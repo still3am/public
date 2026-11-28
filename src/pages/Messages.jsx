@@ -12,6 +12,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { copyText } from '@/lib/shareLink';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { messagesApi as messages } from '@/lib/messagesApi';
 import { useAuth } from '@/lib/AuthContext';
 import { ArrowDown, ArrowUp, BellOff, Check, ChevronLeft, ChevronRight, Clapperboard, Copy, Disc3, ExternalLink, Library, Trash2, Users, MessageCircle, Image, ImagePlus, Info, Music2, Palette, Pause, Play, Plus, Reply, Search, ShoppingBag, SquarePen, TextQuote, UserRound, X } from 'lucide-react';
 import LyricSharePicker from '@/components/LyricSharePicker';
@@ -33,18 +34,6 @@ import '@/components/messages/message-bubbles.css';
 const REACTIONS = ["❤️", "👍", "👎", "😂", "‼️", "❓", "🔥"];
 const REACTION_LABELS = ['Love', 'Like', 'Dislike', 'Laugh', 'Emphasize', 'Question', 'Fire'];
 
-
-async function messages(action, data = {}) {
-  try {
-    const result = await base44.functions.invoke('messages', { action, ...data });
-    if (!result.data || result.data.error) throw Error(result.data?.error || 'Messages are unavailable.');
-    return result.data;
-  } catch (error) {
-    const failure = new Error(error.response?.data?.error || error.message);
-    failure.status = error.response?.status || error.status;
-    throw failure;
-  }
-}
 
 function createSendRequestId() {
   if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
