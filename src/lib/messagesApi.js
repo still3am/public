@@ -62,7 +62,16 @@ const GIF_PATTERN = '^https://media\\.giphy\\.com/media/';
 async function readConversations(action, data, user) {
   const uid = user.id;
   const { Block, Conversation, Follow, Message, PublicProfile } = base44.entities;
-  const blocks = rowsOf(await Block.filter({ $or: [{ user_id: uid }, { blocked_user_id: uid }] }, { limit: 500 }));
+  const blockQuery = { $or: [{ user_id: uid }, { blocked_user_id: uid }] };
+  const blocks = [];
+  let cursor;
+  do {
+    const page = await Block.filter(blockQuery, { limit: 500, ...(cursor ? { cursor } : {}) });
+    blocks.push(...rowsOf(page));
+    if (Array.isArray(page) || !page.has_more) break;
+    if (!page.next_cursor || page.next_cursor === cursor) throw unavailable();
+    cursor = page.next_cursor;
+  } while (cursor);
   const denied = new Set(blocks.map(row => (row.user_id === uid ? row.blocked_user_id : row.user_id)));
 
   async function peopleFor(ids) {
@@ -79,7 +88,7 @@ async function readConversations(action, data, user) {
   if (action === 'inbox') {
     const conversations = rowsOf(await Conversation.filter({ participant_ids: uid, dm_enabled: true }, { sort: '-last_message_at', limit: 100 }));
     const peerOf = (chat) => (chat.participant_ids || []).find(member => member !== uid);
-    const visible = conversations.filter(chat => chat.is_group || (peerOf(chat) && !denied.has(peerOf(chat))));
+    const visible = conversations.filter(chat => chat.participant_ids?.includes(uid) && (chat.is_group || (peerOf(chat) && !denied.has(peerOf(chat)))));
     const people = await peopleFor(visible.flatMap(chat => chat.participant_ids || []));
     const unread = visible.length
       ? rowsOf(await Message.filter({ conversation_id: { $in: visible.map(chat => chat.id) }, recipient_id: uid, read: false }, { limit: 500 }))
@@ -124,11 +133,13 @@ async function readConversations(action, data, user) {
   if (!chat?.dm_enabled || !(chat.participant_ids || []).includes(uid)) throw unavailable();
   const peer = (chat.participant_ids || []).find(member => member !== uid);
   if (!chat.is_group && (!peer || denied.has(peer))) throw unavailable();
-  if (chat.is_group && (chat.invited_ids || []).includes(uid) && action !== 'shared') {
+  if (chat.is_group && (chat.invited_ids || []).includes(uid)) {
+    if (action !== 'read') throw unavailable();
     return { nextCursor: null, chat: { ...chat, background: { type: 'none' }, last_message_text: 'Group invitation', members: [] }, messages: [] };
   }
 
   const kind = data.kind;
+  if (action === 'shared' && !['music', 'gifs', 'photos'].includes(kind)) throw unavailable();
   const query = {
     conversation_id: chat.id,
     ...(action === 'shared'
@@ -141,7 +152,7 @@ async function readConversations(action, data, user) {
   };
   const page = action === 'read'
     ? await Message.filter(query, { sort: '-created_date', limit: 100 })
-    : await Message.filter(query, { limit: action === 'shared' ? 40 : 100, ...(data.cursor ? { cursor: data.cursor } : {}) });
+    : await Message.filter(query, { sort: '-created_date', limit: action === 'shared' ? 40 : 100, ...(data.cursor ? { cursor: data.cursor } : {}) });
   const messages = rowsOf(page).reverse();
   const people = await peopleFor([...(chat.participant_ids || []), ...messages.map(message => message.sender_id)]);
   return {
@@ -166,7 +177,7 @@ export async function messagesApi(action, data = {}) {
     });
     if (statusOf(failure) === 402 && ['inbox', 'read', 'history', 'shared', 'contacts'].includes(action)) {
       const user = await base44.auth.me().catch(() => null);
-      if (user?.id && !user.disabled && !user.is_blocked) {
+      if (user?.id && user.role === 'admin' && !user.disabled && !user.is_blocked) {
         return readConversations(action, data, user);
       }
     }
