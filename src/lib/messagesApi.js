@@ -1,4 +1,4 @@
-import { base44 } from '@/api/base44Client';
+import { adminDatabase, base44 } from '@/api/base44Client';
 
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
 const rowsOf = (result) => (Array.isArray(result) ? result : result?.items || []);
@@ -61,7 +61,7 @@ const GIF_PATTERN = '^https://media\\.giphy\\.com/media/';
 // their participants and messages only by their sender or recipients.
 async function readConversations(action, data, user) {
   const uid = user.id;
-  const { Block, Conversation, Follow, Message, PublicProfile } = base44.entities;
+  const { Block, Conversation, Follow, Message, PublicProfile } = adminDatabase.entities;
   const blockQuery = { $or: [{ user_id: uid }, { blocked_user_id: uid }] };
   const blocks = [];
   let cursor;
@@ -176,7 +176,7 @@ export async function messagesApi(action, data = {}) {
       status: error.response?.status || error.status,
     });
     if (statusOf(failure) === 402 && ['inbox', 'read', 'history', 'shared', 'contacts'].includes(action)) {
-      const user = await base44.auth.me().catch(() => null);
+      const user = await adminDatabase.auth.me().catch(() => null);
       if (user?.id && user.role === 'admin' && !user.disabled && !user.is_blocked) {
         return readConversations(action, data, user);
       }
