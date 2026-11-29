@@ -7,6 +7,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { actionError } from "@/lib/actionError";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
+import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
 import { createMixRunner, resolveCoverArt } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
@@ -19,10 +20,6 @@ import StudioTracklist from "@/components/playlist/studio/StudioTracklist";
 import "./studio/playlist-studio.css";
 
 const EXAMPLES = ["Late-night drill for a rainy drive", "Sunlit soul and funk, nothing sad", "Afrobeats for a backyard party"];
-
-const isQuota = (error) =>
-  (error?.status ?? error?.response?.status) === 402 ||
-  /limit of integrations|integration credits/i.test(String(error?.response?.data?.error || error?.message || ""));
 
 // One screen for making a playlist: name it and add songs by hand, or describe
 // a mix in the fixed composer below. The same composer refines the result.
@@ -48,6 +45,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [coverError, setCoverError] = useState("");
   const [seed, setSeed] = useState("");
   const [details, setDetails] = useState(false);
+  const [picks, setPicks] = useState([]);
+  const [fallback, setFallback] = useState(false);
 
   const alive = useRef(true);
   const pending = useRef(false);
@@ -143,14 +142,37 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     return rows;
   }
 
-  async function buildMix() {
-    const text = prompt.trim();
+  // Quota exhaustion only: the mix is built locally from the published catalog,
+  // with no integration call. Every other failure keeps its existing AI error.
+  function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [] }) {
+    const outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
+    setPicks(outcome.suggestions || []);
+    setQuota(false);
+    if (outcome.status !== "ready") {
+      setFallback(false);
+      setError(outcome.message);
+      return false;
+    }
+    setFallback(true);
+    setError(
+      outcome.coverage === "partial" ? `Catalog mix. No ${outcome.missing.join(" or ")} matches, so these are the closest.` : ""
+    );
+    setTitle(outcome.mix.title || "Catalog mix");
+    setDescription(outcome.mix.description || "");
+    setTrackIds(outcome.mix.trackIds);
+    setSeed(text || prompt);
+    return true;
+  }
+
+  async function buildMix(override) {
+    const text = (override ?? prompt).trim();
     if (!text || pending.current) return;
     const ticket = ++attempt.current;
     pending.current = true;
     setBusy("generate");
     setError("");
     setQuota(false);
+    setPicks([]);
     setSubmitted(text);
     setStage("matching");
     try {
@@ -158,11 +180,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       const result = await runner.current.run({ prompt: text, rows, user, size: 16 });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
+        if (isQuotaError(result.error) && runFallback({ rows, size: 16, text })) {
+          setPinnedIds([]);
+          setConstraints([]);
+          setStage("result");
+          return;
+        }
         setError(aiErrorMessage(result.error));
-        setQuota(isQuota(result.error));
+        setQuota(isQuotaError(result.error));
         setStage("draft");
         return;
       }
+      setFallback(false);
       setTitle(result.mix.title || "Untitled mix");
       setDescription(result.mix.description || "");
       setTrackIds(result.mix.trackIds);
@@ -172,8 +201,14 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       setStage("result");
     } catch (failure) {
       if (!alive.current || ticket !== attempt.current) return;
+      if (isQuotaError(failure) && runFallback({ rows: catalog || [], size: 16, text })) {
+        setPinnedIds([]);
+        setConstraints([]);
+        setStage("result");
+        return;
+      }
       setError(aiErrorMessage(failure));
-      setQuota(isQuota(failure));
+      setQuota(isQuotaError(failure));
       setStage("draft");
     } finally {
       if (alive.current && ticket === attempt.current) {
@@ -192,14 +227,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setStage("draft");
   }
 
-  async function refineMix() {
-    const instruction = refine.trim();
+  async function refineMix(override) {
+    const instruction = (override ?? refine).trim();
     if (!instruction || pending.current) return;
     const ticket = ++attempt.current;
     pending.current = true;
     setBusy("refine");
     setError("");
     setQuota(false);
+    setPicks([]);
     try {
       const result = await runner.current.run({
         prompt: prompt.trim() || title,
@@ -213,10 +249,27 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
+        if (
+          isQuotaError(result.error) &&
+          runFallback({
+            rows: catalog || [],
+            size: Math.max(8, trackIds.length),
+            text: prompt.trim() || title,
+            instruction,
+            constraints,
+            current: trackIds,
+            pinned: pinnedIds,
+          })
+        ) {
+          setConstraints((previous) => [...previous, instruction]);
+          setRefine("");
+          return;
+        }
         setError(aiErrorMessage(result.error));
-        setQuota(isQuota(result.error));
+        setQuota(isQuotaError(result.error));
         return;
       }
+      setFallback(false);
       if (result.mix.title) setTitle(result.mix.title);
       if (result.mix.description) setDescription(result.mix.description);
       setTrackIds(result.mix.trackIds);
@@ -229,6 +282,19 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         pending.current = false;
         setBusy("");
       }
+    }
+  }
+
+  // A quick pick runs as the next request, in the stage the user is in.
+  function applyPick(pick) {
+    setPicks([]);
+    setError("");
+    if (stage === "result") {
+      setRefine(pick);
+      refineMix(pick);
+    } else {
+      setPrompt(pick);
+      buildMix(pick);
     }
   }
 
@@ -440,11 +506,14 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     <>
                       {stage === "result" ? (
                         <div className="studio-list-head">
-                          <h3>Your mix</h3>
+                          <h3>
+                            Your mix
+                            {fallback ? <span className="studio-mix-badge">Catalog mix</span> : null}
+                          </h3>
                           <button
                             type="button"
                             className="studio-chip"
-                            onClick={buildMix}
+                            onClick={() => buildMix()}
                             disabled={!!busy || !prompt.trim()}
                           >
                             <RotateCcw size={13} aria-hidden="true" /> Try again
@@ -490,6 +559,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             {error ? (
               <div role="alert" className="studio-error">
                 <p>{quota ? "Mix generation is unavailable right now." : error}</p>
+              </div>
+            ) : null}
+            {picks.length ? (
+              <div className="studio-picks" role="group" aria-label="Quick picks">
+                {picks.map((pick) => (
+                  <button key={pick} type="button" className="studio-chip" onClick={() => applyPick(pick)} disabled={!!busy}>
+                    {pick}
+                  </button>
+                ))}
               </div>
             ) : null}
             {stage === "result" ? (
