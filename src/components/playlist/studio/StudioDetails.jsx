@@ -35,9 +35,6 @@ export default function StudioDetails({
           ) : (
             <ImagePlus className="studio-cover-icon" size={20} aria-hidden="true" />
           )}
-          <span className="studio-cover-label" aria-hidden="true">
-            {coverPreview ? "Change cover" : "Add cover"}
-          </span>
         </button>
         <input
           ref={fileRef}

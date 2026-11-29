@@ -71,11 +71,11 @@ assert.doesNotMatch(h.privateList, /Anyone can find and listen/, 'a private play
 assert.doesNotMatch(h.publicList, /Only you can find and listen/);
 assert.match(h.privateList, /aria-label="Make playlist public"/, 'the accessible name stays the same in both states');
 
-// 2. Cover: one button opens the picker, the caption lives inside the tile.
+// 2. Cover: one button opens the picker, the tile itself carries no caption.
 assert.match(h.publicList, /<button type="button" class="studio-cover" aria-label="Add playlist cover"/);
-assert.match(h.publicList, />Add cover</, 'the caption sits in the tile');
+assert.doesNotMatch(h.publicList, /studio-cover-label/, 'no caption sits in the tile');
 assert.match(h.withArt, /aria-label="Change playlist cover"/);
-assert.match(h.withArt, />Change cover</);
+assert.doesNotMatch(h.withArt, />Change cover</, 'the visible caption is gone while the accessible name stays');
 assert.match(h.withArt, /class="studio-cover has-art"/);
 assert.match(h.withArt, /class="studio-cover-art" src="blob:cover"/, 'the preview is a cropped artwork layer');
 assert.match(h.publicList, /type="file"[^>]*class="studio-file"/, 'the picker input is the clipped, real input');
