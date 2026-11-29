@@ -28,6 +28,13 @@ export function parseYoutubeVideoUrl(raw) {
   return '';
 }
 
+/** Every music video link on a track, in order, without duplicates or bad ids. */
+export function trackYoutubeIds(track) {
+  const list = Array.isArray(track?.music_video_youtube_ids) ? track.music_video_youtube_ids : [];
+  const ids = [...list, track?.music_video_youtube_id].filter(isYoutubeVideoId);
+  return [...new Set(ids)];
+}
+
 export function youtubeEmbedUrl(id) {
   return isYoutubeVideoId(id) ? 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0&modestbranding=1&playsinline=1' : '';
 }

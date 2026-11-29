@@ -319,6 +319,14 @@
       "default": "",
       "description": "Optional 11-character YouTube video id chosen by the uploader; played as an in-page embed on the track page."
     },
+    "music_video_youtube_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Every YouTube music video link added to this track, in display order. The first one is also kept in music_video_youtube_id."
+    },
     "music_video_rights_confirmed_at": {
       "type": "string",
       "format": "date-time"

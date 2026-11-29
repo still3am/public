@@ -142,7 +142,8 @@ export default function TrackDetail() {
   const isCurrent = p.currentTrack?.id === track.id;
   const isOwner = !!user?.id && track.uploader_id === user.id;
   const canEditVideo = isOwner || user?.role === "admin";
-  const hasMusicVideo = !!(track._has_music_video || track.music_video_file_uri || isYoutubeVideoId(track.music_video_youtube_id));
+  const videoIds = [...(Array.isArray(track.music_video_youtube_ids) ? track.music_video_youtube_ids : []), track.music_video_youtube_id].filter(isYoutubeVideoId);
+  const hasMusicVideo = !!(track._has_music_video || track.music_video_file_uri || videoIds.length);
   const isPlaying = isCurrent && p.isPlaying;
   const displayArtist = track.artist || "";
   const canShuffle = moreTracks.length > 0 || (isCurrent && p.queue?.length > 1);
@@ -206,7 +207,7 @@ export default function TrackDetail() {
         
         {track.description && <div className="mt-4"><CollapsibleText text={track.description} className="selectable-content leading-relaxed" /></div>}
       </section>
-      {(hasMusicVideo || canEditVideo) && <TrackMusicVideo key={track.id + ":" + (track.music_video_file_uri || track.music_video_youtube_id || "")} track={track} canEdit={canEditVideo} onVideoSaved={(id) => setTrack((prev) => ({ ...prev, music_video_youtube_id: id }))} />}
+      {(hasMusicVideo || canEditVideo) && <TrackMusicVideo key={track.id + ":" + (track.music_video_file_uri || videoIds.join())} track={track} canEdit={canEditVideo} onVideoSaved={(ids) => setTrack((prev) => ({ ...prev, music_video_youtube_ids: ids, music_video_youtube_id: ids[0] || "" }))} />}
       </div>
 
       {moreTracks.length > 0 && <section className="track-page-section">
