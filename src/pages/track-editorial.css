@@ -25,7 +25,8 @@
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-detail-columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:36px;min-width:0;max-width:1120px;margin:0 auto 42px}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-detail-columns>.track-page-section[aria-label="Song lyrics"]{grid-column:1;grid-row:1;width:100%;min-width:0;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-sizing:border-box}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-detail-columns>.release-credits{grid-column:2;grid-row:1;width:100%;min-width:0;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-sizing:border-box}
-.public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-detail-columns>.music-video-section{grid-column:1 / -1;display:block;width:100%;max-width:none;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;box-sizing:border-box}
+/* The player breaks out past the reading column so it reads wider than the lyrics. */
+.public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-detail-columns>.music-video-section{grid-column:1 / -1;justify-self:center;display:block;width:calc(100% + 2 * var(--app-gutter));max-width:calc(1360px - 2 * var(--app-gutter));min-width:0;margin:0 calc(-1 * var(--app-gutter));padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;box-sizing:border-box}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout :is(.track-details-title,.track-page-section>h2){margin:0 0 20px;font-size:25px;font-weight:700;line-height:1.25;letter-spacing:-.035em;color:hsl(var(--foreground))}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-page-lyrics{font-size:clamp(20px,2vw,26px);font-weight:600;line-height:1.65;letter-spacing:-.025em;color:hsl(var(--foreground)/.85)}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .track-page-section>div>div.flex{justify-content:flex-start}
@@ -49,8 +50,7 @@
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:hsl(var(--muted));color:hsl(var(--muted-foreground));font-size:11px;font-weight:650;letter-spacing:0}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-edit{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid hsl(var(--border));border-radius:999px;background:hsl(var(--card));color:hsl(var(--foreground));font-size:12px;font-weight:650;white-space:nowrap}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-edit:hover{background:hsl(var(--accent))}
-.public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-card{width:100%;max-width:none;margin:0;border:1px solid hsl(var(--border));border-radius:20px;overflow:hidden;background:hsl(var(--card))}
-.public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#08080a}
+.public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;isolation:isolate;border:1px solid hsl(var(--border));border-radius:20px;background:#08080a;box-shadow:0 30px 70px -46px rgb(0 0 0/.6)}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame :is(video,.music-video-poster,.music-video-embed){position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:#08080a;object-fit:cover}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame video{object-fit:contain}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-poster{cursor:pointer}
@@ -71,19 +71,18 @@
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-thumb span{position:absolute;left:5px;bottom:5px;display:grid;place-items:center;min-width:17px;height:17px;border-radius:6px;background:rgb(0 0 0/.72);color:#fff;font-size:10px;font-weight:700}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-add{display:grid;place-items:center;flex:0 0 108px;width:108px;height:62px;padding:0;border:1px dashed hsl(var(--border));border-radius:10px;background:hsl(var(--muted)/.35);color:hsl(var(--muted-foreground))}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-add:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
-.public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{padding:0 18px 14px;font-size:12px;color:hsl(var(--muted-foreground))}
+.public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{margin:0;padding:10px 2px 0;font-size:12px;color:hsl(var(--muted-foreground))}
 /* Pocket music video: the player fills the whole card, exactly like desktop. */
 @media(max-width:767px){
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-head{margin-bottom:12px;align-items:baseline}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-head>h2{font-size:19px;letter-spacing:-.03em}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-count{min-width:20px;height:20px;font-size:10px}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-card{margin-inline:0;border:1px solid hsl(var(--border));border-radius:16px;background:hsl(var(--card))}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame{width:100%;aspect-ratio:16/9}
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame{width:100%;aspect-ratio:16/9;border-radius:16px;box-shadow:0 18px 44px -34px rgb(0 0 0/.55)}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-poster>span{width:54px;height:54px}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta{padding:12px 14px 14px}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta h3{font-size:15px;font-weight:650;letter-spacing:-.015em}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta p{margin-top:2px;font-size:12px}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{padding:0 14px 12px;font-size:11px}
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{padding:8px 2px 0;font-size:11px}
 }
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout :is(button,a):focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .release-header-full :is(button,a):focus-visible{outline-color:white}
