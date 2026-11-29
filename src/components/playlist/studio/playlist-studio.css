@@ -44,11 +44,11 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(58% 46% at 18% 116%, rgb(255 255 255 / 0.44), transparent 78%),
-    radial-gradient(52% 42% at 62% 120%, rgb(255 255 255 / 0.32), transparent 80%),
-    radial-gradient(46% 38% at 96% 112%, rgb(255 255 255 / 0.24), transparent 80%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 40%, transparent 78%);
-  mask-image: linear-gradient(to top, #000 0%, #000 40%, transparent 78%);
+    radial-gradient(88% 72% at 50% 112%, rgb(255 255 255 / 0.16), transparent 74%),
+    radial-gradient(74% 62% at 16% 110%, rgb(255 255 255 / 0.12), transparent 78%),
+    radial-gradient(72% 60% at 86% 108%, rgb(255 255 255 / 0.11), transparent 78%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 16%, rgb(0 0 0 / 0.62) 44%, rgb(0 0 0 / 0.26) 66%, transparent 88%);
+  mask-image: linear-gradient(to top, #000 0%, #000 16%, rgb(0 0 0 / 0.62) 44%, rgb(0 0 0 / 0.26) 66%, transparent 88%);
 }
 .playlist-studio-panel * {
   min-width: 0;
