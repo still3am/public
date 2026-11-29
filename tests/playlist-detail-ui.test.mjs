@@ -23,6 +23,8 @@ const React=globalThis.__React;
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const useParams=()=>({id:globalThis.__route||'p1'}),useNavigate=()=>()=>{},useAuth=()=>({user:{id:globalThis.__viewer||'owner'}}),usePlayer=()=>globalThis.__player||({}),useToast=()=>({toast(){}}),useCoverUrl=v=>v;
 const base44={},readAllPages=()=>{},shareLink=()=>{},removePlaylistTracks=()=>{},reorderPlaylistTracks=()=>{},movePlaylistTrack=()=>{},shufflePlaylist=v=>v;
+const getUsersByIds=()=>Promise.resolve([]),Link=({to,children,...rest})=>React.createElement('a',{href:to,...rest},children);
+const flowTheme=()=>({}),PlaylistArtwork=({name,cover,collage,seed})=>React.createElement('div',{className:'pl-art'+(cover?'':' is-flow'),'data-collage':(collage||[]).length,'data-seed':seed,'aria-label':name+' playlist artwork'});
 const GripVertical=()=>null,Users=GripVertical;
 const DragDropContext=({children})=>children,Droppable=({children})=>children({innerRef(){},droppableProps:{},placeholder:null}),Draggable=({children})=>children({innerRef(){},draggableProps:{style:{}},dragHandleProps:{role:'button',tabIndex:0}},{isDragging:false});
 const Play=()=>null,Pause=Play,Shuffle=Play,Plus=Play,Pencil=Play,Trash2=Play,Share2=Play,ListMusic=Play,Search=Play,ArrowUp=Play,ArrowDown=Play,X=Play,Check=Play,Loader2=Play,ImagePlus=Play,ChevronLeft=Play,MoreHorizontal=Play,Copy=Play;
@@ -35,6 +37,8 @@ function render(){globalThis.__rows=[];return renderToStaticMarkup(React.createE
 let html=render();
 assert.match(html,/Night drive/);assert.match(html,/>Songs</);assert.doesNotMatch(html,/Invite collaborators|playlist-collaboration/,'collaboration controls stay in the options menu');
 assert.doesNotMatch(html,/aria-label="Select First song"|Move First song|Remove First song|Select visible/);
+assert.match(html,/aria-label="More playlist options"/,'the overflow sits beside play and shuffle');
+assert.match(html,/aria-label="Shuffle playlist"/);
 globalThis.__managing=true;html=render();
 assert.match(html,/aria-label="Select First song"/);assert.match(html,/Reorder First song/);assert.doesNotMatch(html,/Move First song up|Move First song down/);assert.match(html,/Remove First song from playlist/);assert.match(html,/Select visible/);
 globalThis.__viewer='visitor';html=render();
@@ -54,8 +58,15 @@ html=render();assert.match(html,/aria-label="Pause Night drive"/);assert.match(h
 globalThis.__player.isPlaying=false;assert.match(render(),/aria-label="Resume Night drive"/);
 globalThis.__player.queue=[globalThis.__tracks[0]];assert.match(render(),/aria-label="Play Night drive"/,'a different queue must not show playlist pause');
 globalThis.__tracks=[1,2,3,4].map(n=>({id:'t'+n,title:'Song '+n,cover_art_url:'https://example.test/'+n+'.jpg'}));
-html=render();assert.match(html,/playlist-cover release-art playlist-collage/);assert.equal((html.match(/class="playlist-collage-tile"/g)||[]).length,4);
-globalThis.__playlist.cover_art_url='https://example.test/custom.jpg';assert.doesNotMatch(render(),/playlist-cover release-art playlist-collage/,'custom artwork takes priority');
-globalThis.__tracks=[];html=render();assert.match(html,/Add your first songs/);
+html=render();assert.match(html,/data-collage="4"/,'four song covers make a collage');assert.match(html,/data-seed="p1"/,'FLOW artwork is seeded from the playlist');
+globalThis.__playlist.cover_art_url='https://example.test/custom.jpg';assert.match(render(),/data-collage="0"/,'custom artwork takes priority');
+globalThis.__playlist.cover_art_url='';globalThis.__tracks=[];html=render();assert.match(html,/Add your first songs/);
 globalThis.__viewer='visitor';assert.doesNotMatch(render(),/Add your first songs/);
-console.log('PASS compact listening, ownership, search mapping, route recovery, player state, artwork collage and empty actions');
+// The saved playlist detail page owns its redesign: charcoal page, glass controls,
+// one songs section, and no leftover stylesheet for the old layout.
+const css=fs.readFileSync('src/components/playlist/playlist-detail.css','utf8');
+assert.match(css,/\.pl-page\{/);assert.match(css,/\.pl-glass\{/);assert.match(css,/\.pl-play\{/);
+assert.match(css,/@media\(max-width:767px\)/,'mobile stacks the hero');
+assert.ok(!fs.existsSync('src/components/playlist/playlist-release.css'),'the replaced stylesheet is gone');
+assert.ok(!source.includes('playlist-release.css'));
+console.log('PASS compact listening, ownership, search mapping, route recovery, player state, collage/FLOW artwork, empty actions and page styling');

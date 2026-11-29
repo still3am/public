@@ -226,7 +226,7 @@ export default function PlaylistDetail() {
    </div>}</Draggable>)}{drop.placeholder}</div>}</Droppable></DragDropContext>}
   </section>
 
-  {showMore && <PlaylistActionsSheet name={playlist.name} cover={cover} subtitle={meta} onClose={() => setShowMore(false)} actions={[
+  {showMore && <PlaylistActionsSheet name={playlist.name} cover={cover} subtitle={meta + ' · ' + (playlist.is_public ? 'Public playlist' : 'Private playlist')} onClose={() => setShowMore(false)} actions={[
     { label: 'Add to queue', description: 'Play after your current queue', icon: ListMusic, disabled: !tracks.length, onClick: () => {p.addManyToQueue(tracks);toast({ title: 'Playlist added to queue' });} },
     { label: 'Share playlist', description: playlist.is_public ? 'Send a link to this playlist' : 'Copy your private playlist link', icon: Share2, onClick: share },
     ...(!isOwn && canEditSongs ? [{ label: 'Add songs', icon: Plus, disabled: busy, onClick: () => setShowAdd(true) }, { label: 'Edit songs', icon: ListMusic, disabled: busy, onClick: editSongs }] : []),
