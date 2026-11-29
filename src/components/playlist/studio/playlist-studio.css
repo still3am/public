@@ -470,6 +470,68 @@
 .studio-add:hover {
   background: rgb(255 255 255 / 0.24);
 }
+.studio-add:disabled {
+  opacity: 0.4;
+}
+/* A chosen row stays exactly where it was and turns into its Added state, so
+   the list never shifts under a repeated tap. */
+.studio-add.is-added,
+.studio-add.is-added:disabled {
+  opacity: 1;
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  cursor: default;
+}
+.studio-results li.is-added {
+  background: rgb(255 255 255 / 0.09);
+}
+.studio-added-mark {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.62);
+  white-space: nowrap;
+}
+.studio-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+}
+.studio-more:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+.studio-more:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.studio-more:disabled {
+  opacity: 0.4;
+}
+/* Additions are announced politely; the region stays in the accessibility tree
+   without taking any room on screen. */
+.studio-search-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* Matching: the submitted prompt stays on screen with real progress. */
 .studio-matching {
