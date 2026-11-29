@@ -1,8 +1,9 @@
 /* ---------------------------------------------------------------------------
-   Saved playlist: a listening-first release page. Charcoal glass over the
-   artwork's own colours, or PUBLIC's five-colour FLOW when there is no art.
+   Saved playlist: a listening-first release page. Charcoal glass on a neutral
+   black, white and gray backdrop; the artwork keeps its own colours.
 --------------------------------------------------------------------------- */
 .pl-page{position:relative;isolation:isolate;width:100%;max-width:1180px;margin:0 auto;padding:6px 0 calc(34px + env(safe-area-inset-bottom));color:#fff}
+.pl-page::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:#0b0b0d}
 .pl-page::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,13,.38),rgba(10,10,13,.7) 46%,rgba(10,10,13,.9))}
 
 /* Top bar */
@@ -18,10 +19,8 @@
 .pl-art-img{display:block;width:100%;height:100%;object-fit:cover}
 .pl-art.is-collage{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
 .pl-art-tile{display:block;width:100%;height:100%;object-fit:cover;background:#242429}
-.pl-art-flow{position:absolute;inset:0;display:grid;place-items:center}
-.pl-art-flow-canvas{position:absolute;inset:0;width:100%;height:100%}
-.pl-art-flow-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(0,0,0,.42))}
-.pl-art-flow-label{position:relative;font-size:12px;font-weight:750;letter-spacing:.2em;color:#fff}
+.pl-art-flow{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 100% at 22% 0%,#2c2c31,#141417 72%)}
+.pl-art-flow-label{position:relative;font-size:12px;font-weight:750;letter-spacing:.2em;color:rgba(255,255,255,.9)}
 .pl-cover-change{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(16,16,19,.72);color:#fff;font-size:12px;font-weight:650;cursor:pointer;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .pl-cover-change:hover{background:rgba(16,16,19,.86)}
 
@@ -49,7 +48,7 @@
 .pl-pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff;font-size:13px;font-weight:650;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .pl-pill:hover:not(:disabled){background:rgba(255,255,255,.17)}
 .pl-pill.primary{background:#fff;border-color:#fff;color:#111114}
-.pl-pill.danger{color:#ff9a92;border-color:rgba(255,120,110,.4)}
+.pl-pill.danger{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.14)}
 .pl-pill:disabled{opacity:.45}
 .pl-textarea{display:block;width:100%;max-width:44rem;margin-top:16px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font-size:14px;line-height:1.6;resize:vertical}
 .pl-check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;font-size:13px;color:rgba(255,255,255,.8)}
@@ -68,7 +67,7 @@
 .pl-sort{min-height:46px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:12px}
 .pl-selection{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);font-size:13px;color:#fff}
 .pl-clear{font-size:12px;color:rgba(255,255,255,.7);text-decoration:underline;text-underline-offset:3px}
-.pl-remove-selected{display:inline-flex;align-items:center;gap:7px;margin-left:auto;min-height:44px;color:#ff9a92;font-size:13px;font-weight:650}
+.pl-remove-selected{display:inline-flex;align-items:center;gap:7px;margin-left:auto;min-height:44px;color:#fff;font-size:13px;font-weight:650}
 
 .pl-list{border-top:1px solid rgba(255,255,255,.14)}
 .pl-row{display:flex;align-items:center;gap:8px;min-height:64px;padding-inline:4px;border-bottom:1px solid rgba(255,255,255,.09);transition:background .16s ease}
@@ -140,4 +139,4 @@
 /* Collaborator dialog owned by this page's playlist. */
 .playlist-collaborators-dialog{max-height:85dvh;overflow-y:auto;overscroll-behavior:contain}
 .playlist-collaborators-dialog .playlist-collaborator-panel{padding-top:8px}
-.playlist-collaborator-error{padding:12px;border-radius:12px;background:hsl(var(--destructive)/.12);color:hsl(var(--destructive));font-size:13px}
+.playlist-collaborator-error{padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:13px}

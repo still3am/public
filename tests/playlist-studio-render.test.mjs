@@ -31,7 +31,7 @@ export const html = {
   head: renderToStaticMarkup(<StudioHead busy={false} signedIn onClose={noop} onSave={noop} />),
   headSaving: renderToStaticMarkup(<StudioHead saving busy signedIn onClose={noop} onSave={noop} />),
   headDetails: renderToStaticMarkup(<StudioHead details onBack={noop} onDone={noop} />),
-  hero: renderToStaticMarkup(<StudioHero title="" onTitle={noop} count={0} isPublic colors={["#ff5a3c"]} seed="public" coverPreview="" onDetails={noop} onPlay={noop} canPlay={false} />),
+  hero: renderToStaticMarkup(<StudioHero title="" onTitle={noop} count={0} isPublic colors={["#9a9aa2"]} seed="public" coverPreview="" onDetails={noop} onPlay={noop} canPlay={false} />),
 };
 `;
 

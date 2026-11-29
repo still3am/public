@@ -24,7 +24,7 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const useParams=()=>({id:globalThis.__route||'p1'}),useNavigate=()=>()=>{},useAuth=()=>({user:{id:globalThis.__viewer||'owner'}}),usePlayer=()=>globalThis.__player||({}),useToast=()=>({toast(){}}),useCoverUrl=v=>v;
 const base44={},readAllPages=()=>{},shareLink=()=>{},removePlaylistTracks=()=>{},reorderPlaylistTracks=()=>{},movePlaylistTrack=()=>{},shufflePlaylist=v=>v;
 const getUsersByIds=()=>Promise.resolve([]),Link=({to,children,...rest})=>React.createElement('a',{href:to,...rest},children);
-const flowTheme=()=>({}),PlaylistArtwork=({name,cover,collage,seed})=>React.createElement('div',{className:'pl-art'+(cover?'':' is-flow'),'data-collage':(collage||[]).length,'data-seed':seed,'aria-label':name+' playlist artwork'});
+const PlaylistArtwork=({name,cover,collage})=>React.createElement('div',{className:'pl-art'+(cover?'':' is-flow'),'data-collage':(collage||[]).length,'aria-label':name+' playlist artwork'});
 const GripVertical=()=>null,Users=GripVertical;
 const DragDropContext=({children})=>children,Droppable=({children})=>children({innerRef(){},droppableProps:{},placeholder:null}),Draggable=({children})=>children({innerRef(){},draggableProps:{style:{}},dragHandleProps:{role:'button',tabIndex:0}},{isDragging:false});
 const Play=()=>null,Pause=Play,Shuffle=Play,Plus=Play,Pencil=Play,Trash2=Play,Share2=Play,ListMusic=Play,Search=Play,ArrowUp=Play,ArrowDown=Play,X=Play,Check=Play,Loader2=Play,ImagePlus=Play,ChevronLeft=Play,MoreHorizontal=Play,Copy=Play;
@@ -58,7 +58,7 @@ html=render();assert.match(html,/aria-label="Pause Night drive"/);assert.match(h
 globalThis.__player.isPlaying=false;assert.match(render(),/aria-label="Resume Night drive"/);
 globalThis.__player.queue=[globalThis.__tracks[0]];assert.match(render(),/aria-label="Play Night drive"/,'a different queue must not show playlist pause');
 globalThis.__tracks=[1,2,3,4].map(n=>({id:'t'+n,title:'Song '+n,cover_art_url:'https://example.test/'+n+'.jpg'}));
-html=render();assert.match(html,/data-collage="4"/,'four song covers make a collage');assert.match(html,/data-seed="p1"/,'FLOW artwork is seeded from the playlist');
+html=render();assert.match(html,/data-collage="4"/,'four song covers make a collage');assert.match(html,/aria-label="Night drive playlist artwork"/,'the artwork keeps its place without a cover');
 globalThis.__playlist.cover_art_url='https://example.test/custom.jpg';assert.match(render(),/data-collage="0"/,'custom artwork takes priority');
 globalThis.__playlist.cover_art_url='';globalThis.__tracks=[];html=render();assert.match(html,/Add your first songs/);
 globalThis.__viewer='visitor';assert.doesNotMatch(render(),/Add your first songs/);

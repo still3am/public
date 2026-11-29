@@ -1,12 +1,13 @@
-// Deterministic five-colour FLOW artwork for a playlist draft.
+// Deterministic neutral artwork for a playlist draft: black, white and gray
+// fields only, so every playlist surface stays monochrome.
 // Drawn locally so the studio always has a cover, then uploaded once on save.
 
 const FLOW_SETS = [
-  ["#ff5a3c", "#ffc93c", "#3ddc97", "#4d8dff", "#b06bff"],
-  ["#ff3d7f", "#ff9f3d", "#ffe14d", "#3ddc97", "#4d7cff"],
-  ["#4d7cff", "#8f5cff", "#ff5ca8", "#ff8a4d", "#ffd24d"],
-  ["#3ddc97", "#4d7cff", "#b06bff", "#ff5a3c", "#ffc93c"],
-  ["#ffd24d", "#ff8a4d", "#ff5a8a", "#8f5cff", "#3ec9ff"],
+  ["#2a2a2f", "#45454b", "#6c6c74", "#9a9aa2", "#cfcfd5"],
+  ["#232328", "#3b3b42", "#5e5e66", "#8b8b93", "#bdbdc4"],
+  ["#313136", "#4d4d54", "#73737b", "#a1a1a9", "#d8d8dd"],
+  ["#26262b", "#404047", "#66666e", "#94949c", "#c6c6cc"],
+  ["#2e2e33", "#48484f", "#6f6f77", "#9e9ea6", "#d2d2d8"],
 ];
 
 function hash(value) {
@@ -23,7 +24,7 @@ export function flowColors(seed) {
   return FLOW_SETS[hash(seed) % FLOW_SETS.length];
 }
 
-// Five soft colour fields folding over charcoal, saved as a square PNG File.
+// Five soft gray fields folding over charcoal, saved as a square PNG File.
 export async function makeFlowCover(seed, size = 1000) {
   const colors = flowColors(seed);
   const h = hash(seed);

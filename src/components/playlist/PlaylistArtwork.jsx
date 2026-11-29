@@ -1,5 +1,3 @@
-import MotionGradient from "@/components/MotionGradient";
-import { flowColors } from "@/lib/flowArtwork";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 
 function Tile({ url }) {
@@ -8,8 +6,9 @@ function Tile({ url }) {
 }
 
 // The playlist's square artwork: an uploaded cover, a collage of four song
-// covers, or PUBLIC's five-colour FLOW surface for older playlists with none.
-export default function PlaylistArtwork({ name, cover, collage = [], seed = "" }) {
+// covers, or PUBLIC's plain charcoal surface for playlists with none. Only the
+// fallback is generated, so only it is drawn in black, white and gray.
+export default function PlaylistArtwork({ name, cover, collage = [] }) {
   const isCollage = !cover && collage.length === 4;
   return (
     <div className={"pl-art" + (isCollage ? " is-collage" : "")} role="img" aria-label={name + " playlist artwork"}>
@@ -19,22 +18,9 @@ export default function PlaylistArtwork({ name, cover, collage = [], seed = "" }
         collage.map((url) => <Tile key={url} url={url} />)
       ) : (
         <div className="pl-art-flow">
-          <MotionGradient colors={flowColors(seed)} speed={0.5} className="pl-art-flow-canvas" />
-          <span className="pl-art-flow-shade" aria-hidden="true" />
           <span className="pl-art-flow-label">PUBLIC.</span>
         </div>
       )}
     </div>
   );
-}
-
-// FLOW colours as the page backdrop when a playlist has no artwork of its own.
-export function flowTheme(seed) {
-  const [one, two, three] = flowColors(seed);
-  return {
-    "--release-surface": "#121214",
-    "--release-color-one": one,
-    "--release-color-two": two,
-    "--release-color-three": three,
-  };
 }

@@ -1,11 +1,9 @@
 import {DragDropContext,Droppable,Draggable} from '@hello-pangea/dnd';
 import './track-editorial.css';
-import { useReleaseTheme } from '@/hooks/useReleaseTheme';
-import ReleaseAtmosphere from '@/components/ReleaseAtmosphere';
 import { getPlaylist } from "@/lib/collaborativePlaylists";
 import PlaylistCollaborators from "@/components/playlist/PlaylistCollaborators";
 import PlaylistActionsSheet from '@/components/playlist/PlaylistActionsSheet';
-import PlaylistArtwork, { flowTheme } from '@/components/playlist/PlaylistArtwork';
+import PlaylistArtwork from '@/components/playlist/PlaylistArtwork';
 import { getUsersByIds } from '@/lib/userLookup';
 import { shareLink } from '@/lib/shareLink';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -76,8 +74,6 @@ export default function PlaylistDetail() {
   const isOwn = !!user && playlist?.creator_id === user.id;
   const canEditSongs = isOwn || !!user && playlist?.collaboration_enabled && (playlist.collaborator_ids || []).includes(user.id);
   const cover = useCoverUrl(preview || playlist?.cover_art_url || tracks.find((t) => t.cover_art_url)?.cover_art_url || '');
-  const releaseTheme = useReleaseTheme(cover);
-  const atmosphereTheme = cover ? releaseTheme : flowTheme(id);
   const collage = useMemo(() => [...new Set(tracks.map((t) => t.cover_art_url).filter(Boolean))].slice(0, 4), [tracks]);
   const useCollage = !preview && !playlist?.cover_art_url && collage.length === 4;
   const sameQueue = tracks.length > 0 && p.queue?.length === tracks.length && tracks.every((t, i) => p.queue[i]?.id === t.id);
@@ -180,13 +176,12 @@ export default function PlaylistDetail() {
   if (error && !playlist) return <LoadError onRetry={load} />;
   if (loading && !playlist) return <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
   if (!playlist) return <EmptyState title="Playlist unavailable" />;
-  return <div className="pl-page" style={atmosphereTheme} data-managing={managing && canEditSongs}>
-  <ReleaseAtmosphere theme={atmosphereTheme} />
+  return <div className="pl-page" data-managing={managing && canEditSongs}>
   <nav className="pl-nav" aria-label="Playlist navigation"><button data-navigation-circle="" type="button" disabled={busy} onClick={() => nav('/library')} className="pl-round" aria-label="Back to Library"><ChevronLeft size={22} /></button></nav>
   {error && <button type="button" disabled={loading || busy || editing} onClick={load} className="pl-pill">Refresh playlist</button>}
   <section className="pl-hero">
    <div className="pl-hero-art">
-    <PlaylistArtwork name={playlist.name} cover={useCollage ? '' : cover} collage={useCollage ? collage : []} seed={playlist.id} />
+    <PlaylistArtwork name={playlist.name} cover={useCollage ? '' : cover} collage={useCollage ? collage : []} />
     {isOwn && editing && <label className="pl-cover-change"><ImagePlus size={15} />Change cover<input aria-label="Playlist cover" disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => {const f = e.target.files?.[0];e.target.value = '';if (!f || writeLock.current) return;if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) {toast({ title: 'Choose a JPEG, PNG or WebP image under 10 MB', variant: 'destructive' });return;}setCoverFile(f);setPreview(URL.createObjectURL(f));}} /></label>}
    </div>
    <div className="pl-info">

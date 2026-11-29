@@ -1,8 +1,8 @@
 import MotionGradient from "@/components/MotionGradient";
 import { flowColors } from "@/lib/flowArtwork";
 
-// The studio's five-colour FLOW cover, drawn live so every draft has artwork
-// before anything is uploaded.
+// The studio's neutral cover, drawn live so every draft has artwork before
+// anything is uploaded: gray fields over charcoal, never colour.
 export default function FlowArtwork({ seed = "", colors, className = "", label = "FLOW" }) {
   const palette = colors || flowColors(seed);
   return (
