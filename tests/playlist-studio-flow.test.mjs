@@ -82,6 +82,19 @@ for (const rule of ['.studio-send', '.studio-icon', '.studio-add', '.studio-row-
   const block = css.slice(css.indexOf(rule + ' {'));
   assert.match(block.slice(0, 400), /(width|min-height): ?4[0-9]px/, rule + ' is a 44px tap target');
 }
+// Add songs search: no inner rectangle, one rounded wrapper ring, no iOS zoom.
+assert.match(
+  css,
+  /\.studio-search:focus-within\s*\{[^}]*box-shadow: 0 0 0 2px/,
+  'the rounded wrapper carries the only focus indicator'
+);
+assert.match(
+  css,
+  /\.studio-search input:focus-visible\s*\{[^}]*outline: none/,
+  'the inner input never paints its own outline'
+);
+assert.match(css, /\.studio-search input:focus-visible\s*\{[^}]*-webkit-appearance: none/, 'iOS native input chrome is suppressed');
+assert.match(css, /\.studio-search input:focus-visible\s*\{[^}]*font-size: 16px/, 'a 16px input keeps iOS from zooming');
 assert.match(css, /--studio-keyboard-inset/, 'the composer clears the phone keyboard');
 assert.match(css, /env\(safe-area-inset-bottom\)/, 'the composer clears the home indicator');
 
