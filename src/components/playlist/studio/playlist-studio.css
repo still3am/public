@@ -44,11 +44,11 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(58% 46% at 18% 116%, rgb(255 255 255 / 0.24), transparent 74%),
-    radial-gradient(52% 42% at 62% 120%, rgb(255 255 255 / 0.16), transparent 76%),
-    radial-gradient(46% 38% at 96% 112%, rgb(255 255 255 / 0.12), transparent 76%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 60%);
-  mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 60%);
+    radial-gradient(58% 46% at 18% 116%, rgb(255 255 255 / 0.44), transparent 78%),
+    radial-gradient(52% 42% at 62% 120%, rgb(255 255 255 / 0.32), transparent 80%),
+    radial-gradient(46% 38% at 96% 112%, rgb(255 255 255 / 0.24), transparent 80%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 40%, transparent 78%);
+  mask-image: linear-gradient(to top, #000 0%, #000 40%, transparent 78%);
 }
 .playlist-studio-panel * {
   min-width: 0;
@@ -940,7 +940,7 @@
   gap: 10px;
   padding: 12px 18px calc(max(12px, env(safe-area-inset-bottom)) + var(--studio-keyboard-inset, 0px));
   border-top: 1px solid rgb(255 255 255 / 0.1);
-  background: linear-gradient(180deg, rgb(10 10 12 / 0.12), rgb(8 8 10 / 0.5));
+  background: linear-gradient(180deg, rgb(10 10 12 / 0.1), rgb(8 8 10 / 0.36));
   backdrop-filter: blur(26px);
   -webkit-backdrop-filter: blur(26px);
 }

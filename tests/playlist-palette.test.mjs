@@ -56,15 +56,18 @@ assert.match(glow, /pointer-events: none/, 'the glow never blocks a tap');
 assert.match(glow, /radial-gradient\(58% 46% at 18% 116%/, 'the lower-left silver pocket keeps its geometry');
 assert.match(glow, /radial-gradient\(52% 42% at 62% 120%/, 'the centre pocket keeps its geometry');
 assert.match(glow, /radial-gradient\(46% 38% at 96% 112%/, 'the lower-right pocket keeps its geometry');
-assert.match(glow, /rgb\(255 255 255 \/ 0\.24\)/, 'the glow is bright enough to be seen');
-assert.match(glow, /mask-image: linear-gradient\(to top, #000 0%, #000 26%, transparent 60%\)/, 'it is visible at the bottom and fades to black up the screen');
+const alphas = [...glow.matchAll(/rgb\(255 255 255 \/ (0\.\d+)\)/g)].map((m) => Number(m[1]));
+assert.equal(alphas.length, 3, 'three silver pockets make the glow');
+assert.deepEqual(alphas, [0.44, 0.32, 0.24], 'every pocket is bright enough to be clearly seen');
+assert.ok(Math.min(...alphas) >= 0.2, 'even the softest pocket reads against the charcoal');
+assert.match(glow, /mask-image: linear-gradient\(to top, #000 0%, #000 40%, transparent 78%\)/, 'it is visible at the bottom and fades to black up the screen');
 assert.doesNotMatch(studio, /radial-gradient\([^)]*rgb\(255 90 60/, 'no coloured glow survives');
 assert.doesNotMatch(studio, /\.studio-glow[^{]*\{[^}]*display: none/, 'the glow is never hidden');
 for (const selector of ['.studio-head', '.studio-body', '.studio-foot']) {
   assert.match(block(selector), /z-index: 1/, `${selector} paints above the glow`);
   assert.match(block(selector), /position: relative/);
 }
-assert.match(block('.studio-foot'), /rgb\(8 8 10 \/ 0\.5\)/, 'the composer band is translucent enough to show the glow');
+assert.match(block('.studio-foot'), /rgb\(8 8 10 \/ 0\.36\)/, 'the composer band is translucent enough to show the glow');
 assert.match(block('.playlist-studio-panel'), /linear-gradient\(180deg, #17171c/, 'the panel itself keeps its charcoal base');
 const checkedTrack = studio.slice(studio.indexOf('.studio-switch[aria-checked="true"] .studio-switch-track'));
 assert.doesNotMatch(checkedTrack.slice(0, 200), /linear-gradient/, 'the on state is a solid neutral track');
