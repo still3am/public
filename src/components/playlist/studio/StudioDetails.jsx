@@ -70,7 +70,6 @@ export default function StudioDetails({
           value={name}
           onChange={(event) => onName(event.target.value)}
           maxLength={160}
-          placeholder="Playlist name"
           aria-label="Playlist name"
           disabled={disabled}
         />
