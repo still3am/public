@@ -1,21 +1,19 @@
 import {useEffect,useRef,useState} from "react";
-import {Play,Loader2,Plus} from "lucide-react";
+import {Play,Loader2} from "lucide-react";
 import {base44} from "@/api/base44Client";
 import {usePlayer} from "@/context/PlayerContext";
-import TrackVideoLinksDialog from "@/components/TrackVideoLinksDialog";
-import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail,youtubeWatchUrl} from "@/lib/youtubeVideo";
+import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail} from "@/lib/youtubeVideo";
 
 // An attached private file always wins over linked YouTube videos, so legacy
 // tracks that carry both keep playing their own upload. Otherwise every link
 // the uploader added is available, with the first one playing by default.
-export default function TrackMusicVideo({track,canEdit=false,onVideoSaved}){
+export default function TrackMusicVideo({track}){
  const p=usePlayer(),video=useRef(null),alive=useRef(true),lock=useRef(false);
  const hasFile=!!(track.music_video_file_uri||track._has_music_video);
  const ids=hasFile?[]:trackYoutubeIds(track);
- const [activeId,setActiveId]=useState(ids[0]||"");
- const youtubeId=ids.includes(activeId)?activeId:ids[0]||"";
+ const youtubeId=ids[0]||"";
  const hasVideo=hasFile||!!youtubeId;
- const [url,setUrl]=useState(""),[loading,setLoading]=useState(false),[notice,setNotice]=useState(""),[embed,setEmbed]=useState(false),[editing,setEditing]=useState(false);
+ const [url,setUrl]=useState(""),[loading,setLoading]=useState(false),[notice,setNotice]=useState(""),[embed,setEmbed]=useState(false);
  // The video shows its own frame, never the song cover art.
  const poster=youtubeId?youtubeThumbnail(youtubeId):"";
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;video.current?.pause();};},[]);
@@ -31,10 +29,6 @@ export default function TrackMusicVideo({track,canEdit=false,onVideoSaved}){
    if(alive.current)setUrl(result.url);
   }catch{if(alive.current)setNotice("Video couldn't load. Try again.");}
   finally{lock.current=false;if(alive.current)setLoading(false);}
- }
- function select(id){
-  if(id===youtubeId)return;
-  setActiveId(id);setEmbed(false);setUrl("");setNotice("");
  }
  // A song with no music video hides this whole section until one is added.
  if(!hasVideo)return null;
@@ -53,18 +47,8 @@ export default function TrackMusicVideo({track,canEdit=false,onVideoSaved}){
     </div>
     <div className="music-video-meta">
      <div className="min-w-0"><h3>{track.title}</h3><p>{track.artist||track.uploader_name}</p></div>
-     {embed&&youtubeId&&<a className="music-video-fallback" href={youtubeWatchUrl(youtubeId)} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>}
     </div>
-    {(ids.length>1||(canEdit&&ids.length>0))&&<div className="music-video-rail" role="tablist" aria-label="Music videos">
-     {ids.map((id,index)=>
-      <button key={id} type="button" role="tab" aria-selected={id===youtubeId} className="music-video-thumb" onClick={()=>select(id)}>
-       <img src={youtubeThumbnail(id)} alt="" loading="lazy"/>
-       <span>{index+1}</span>
-      </button>)}
-     {canEdit&&<button type="button" className="music-video-add" onClick={()=>setEditing(true)} aria-label="Add another music video"><Plus size={18}/></button>}
-    </div>}
-   {notice&&<p role="status" className="music-video-notice">{notice}</p>}
-  </div>
-  {editing&&<TrackVideoLinksDialog track={track} onClose={()=>setEditing(false)} onSaved={(list)=>{setActiveId(list[0]||"");setEmbed(false);setUrl("");setNotice("");onVideoSaved?.(list);}}/>}
- </section>;
+    {notice&&<p role="status" className="music-video-notice">{notice}</p>}
+    </div>
+    </section>;
 }

@@ -207,7 +207,7 @@ export default function TrackDetail() {
         
         {track.description && <div className="mt-4"><CollapsibleText text={track.description} className="selectable-content leading-relaxed" /></div>}
       </section>
-      {(hasMusicVideo || canEditVideo) && <TrackMusicVideo key={track.id + ":" + (track.music_video_file_uri || videoIds.join())} track={track} canEdit={canEditVideo} onVideoSaved={(ids) => setTrack((prev) => ({ ...prev, music_video_youtube_ids: ids, music_video_youtube_id: ids[0] || "" }))} />}
+      {(hasMusicVideo || canEditVideo) && <TrackMusicVideo key={track.id + ":" + (track.music_video_file_uri || videoIds.join())} track={track} />}
       </div>
 
       {moreTracks.length > 0 && <section className="track-page-section">

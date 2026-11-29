@@ -72,21 +72,18 @@
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-add{display:grid;place-items:center;flex:0 0 108px;width:108px;height:62px;padding:0;border:1px dashed hsl(var(--border));border-radius:10px;background:hsl(var(--muted)/.35);color:hsl(var(--muted-foreground))}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-add:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{padding:0 18px 14px;font-size:12px;color:hsl(var(--muted-foreground))}
-/* Pocket music video: edge-to-edge player, one compact credit line, swipeable videos. */
+/* Pocket music video: the player fills the whole card, exactly like desktop. */
 @media(max-width:767px){
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-head{margin-bottom:12px;align-items:baseline}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-head>h2{font-size:19px;letter-spacing:-.03em}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-count{min-width:20px;height:20px;font-size:10px}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-card{margin-inline:calc(-1 * var(--app-gutter));border-inline:0;border-radius:0;background:transparent}
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-card{margin-inline:0;border:1px solid hsl(var(--border));border-radius:16px;background:hsl(var(--card))}
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-frame{width:100%;aspect-ratio:16/9}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-poster>span{width:54px;height:54px}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta{padding:12px var(--app-gutter) 10px;gap:10px;align-items:center}
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta{padding:12px 14px 14px}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta h3{font-size:15px;font-weight:650;letter-spacing:-.015em}
  .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-meta p{margin-top:2px;font-size:12px}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-fallback{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid hsl(var(--border));border-radius:999px;background:hsl(var(--card));font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-rail{gap:8px;padding:0 var(--app-gutter) 12px;scroll-snap-type:x proximity}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-thumb,.public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-add{flex:0 0 96px;width:96px;height:54px;border-radius:9px;scroll-snap-align:start}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-thumb span{left:4px;bottom:4px;min-width:16px;height:16px;font-size:9px}
- .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{padding:0 var(--app-gutter) 12px;font-size:11px}
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .music-video-notice{padding:0 14px 12px;font-size:11px}
 }
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout :is(button,a):focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px}
 .public-app .artwork-content .track-page.track-editorial.track-artist-layout .release-header-full :is(button,a):focus-visible{outline-color:white}
