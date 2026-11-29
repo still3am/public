@@ -1,5 +1,5 @@
+import { useRef } from "react";
 import { ImagePlus } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 
 // Artwork, name, description and privacy live behind one clearly labelled
 // action, so the playlist screen itself stays about the songs.
@@ -12,18 +12,39 @@ export default function StudioDetails({
   onPublic,
   coverPreview,
   onCover,
+  coverError = "",
   nameRef,
   disabled = false,
 }) {
+  const fileRef = useRef(null);
+
   return (
     <div className="studio-details">
-      <label className="studio-cover">
-        {coverPreview ? <img src={coverPreview} alt="" /> : <ImagePlus size={22} aria-hidden="true" />}
+      <div className="studio-cover-block">
+        <button
+          type="button"
+          className={coverPreview ? "studio-cover has-art" : "studio-cover"}
+          aria-label={coverPreview ? "Change playlist cover" : "Add playlist cover"}
+          aria-describedby="studio-cover-hint"
+          onClick={() => fileRef.current?.click()}
+          disabled={disabled}
+        >
+          {coverPreview ? (
+            <img className="studio-cover-art" src={coverPreview} alt="" />
+          ) : (
+            <ImagePlus className="studio-cover-icon" size={20} aria-hidden="true" />
+          )}
+          <span className="studio-cover-label" aria-hidden="true">
+            {coverPreview ? "Change cover" : "Add cover"}
+          </span>
+        </button>
         <input
+          ref={fileRef}
           type="file"
           accept="image/*"
-          className="sr-only"
-          aria-label="Choose playlist cover"
+          className="studio-file"
+          tabIndex={-1}
+          aria-hidden="true"
           disabled={disabled}
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -31,8 +52,15 @@ export default function StudioDetails({
             if (file) onCover(file);
           }}
         />
-        <span className="studio-cover-hint">{coverPreview ? "Change cover" : "Add cover"}</span>
-      </label>
+        <p id="studio-cover-hint" className="studio-cover-hint">
+          Square image · up to 10 MB
+        </p>
+        {coverError ? (
+          <p className="studio-cover-error" role="alert">
+            {coverError}
+          </p>
+        ) : null}
+      </div>
 
       <label className="studio-field">
         <span>Name</span>
@@ -63,14 +91,25 @@ export default function StudioDetails({
       </label>
 
       <div className="studio-visibility">
-        <div>
+        <div className="studio-visibility-copy">
           <strong>Public</strong>
-          <span>Anyone can find and listen</span>
+          <span id="studio-public-desc">Anyone can find and listen</span>
         </div>
-        <Switch checked={isPublic} onCheckedChange={onPublic} aria-label="Make playlist public" disabled={disabled} />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isPublic}
+          aria-label="Make playlist public"
+          aria-describedby="studio-public-desc"
+          className="studio-switch"
+          onClick={() => onPublic(!isPublic)}
+          disabled={disabled}
+        >
+          <span className="studio-switch-track" aria-hidden="true">
+            <span className="studio-switch-thumb" />
+          </span>
+        </button>
       </div>
-
-      <p className="studio-hint">Cover artwork: an image up to 10 MB.</p>
     </div>
   );
 }

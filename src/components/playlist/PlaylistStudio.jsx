@@ -45,6 +45,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [catalog, setCatalog] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
+  const [coverError, setCoverError] = useState("");
   const [seed, setSeed] = useState("");
   const [details, setDetails] = useState(false);
 
@@ -54,6 +55,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const runner = useRef(null);
   const titleRef = useRef(null);
   const detailsTrigger = useRef(null);
+  const restoreFocus = useRef(false);
   const bodyRef = useRef(null);
   const wantsName = useRef(false);
   if (!runner.current) runner.current = createMixRunner(generateMix);
@@ -115,6 +117,14 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     wantsName.current = false;
     const timer = setTimeout(() => titleRef.current?.focus(), 80);
     return () => clearTimeout(timer);
+  }, [details]);
+
+  // Leaving details puts focus back on the control that opened it, once the
+  // draft is on screen again.
+  useEffect(() => {
+    if (details || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    detailsTrigger.current?.focus();
   }, [details]);
 
   useEffect(() => {
@@ -292,10 +302,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const addTrack = (id) => setTrackIds((previous) => (previous.includes(id) ? previous : [...previous, id]));
 
   function chooseCover(file) {
-    if (!file?.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
-      setError("Choose an image under 10 MB.");
+    if (!file?.type.startsWith("image/")) {
+      setCoverError("Choose an image file, like a JPG or PNG.");
       return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      setCoverError("That image is over 10 MB. Choose a smaller file.");
+      return;
+    }
+    setCoverError("");
     setError("");
     setCoverFile(file);
     setCoverPreview(URL.createObjectURL(file));
@@ -306,8 +321,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   function closeDetails() {
+    restoreFocus.current = true;
     setDetails(false);
-    requestAnimationFrame(() => detailsTrigger.current?.focus());
   }
 
   function requestClose() {
@@ -344,6 +359,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       <section
         className="playlist-studio-panel"
         data-stage={stage}
+        data-details={details}
         aria-busy={!!busy}
       >
         <StudioHead
@@ -374,6 +390,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 onPublic={setIsPublic}
                 coverPreview={coverPreview}
                 onCover={chooseCover}
+                coverError={coverError}
                 nameRef={titleRef}
                 disabled={saving}
               />
