@@ -1,8 +1,9 @@
 // A local, no-AI mix builder used only when Base44's AI integration credits are
 // exhausted. It reads nothing but the published catalog the studio already
 // holds: no integration calls, no invented moods or metadata. It only honours
-// what the catalog really records — genre, release year, length and explicit
-// flag — and says so honestly when a request asks for more than that.
+// what the catalog really records — genre, release year, track length, total
+// runtime and the explicit flag — and says so honestly when a request asks for
+// more than that.
 
 const norm = (value) =>
   String(value || "")
@@ -17,12 +18,6 @@ export function isQuotaError(error) {
   return status === 402 || /limit of integrations|integration credits/i.test(text);
 }
 
-const STOP = new Set(
-  "a an the and or of for with without to in on at by from that this these those some any all more most very just really please make create build playlist mix song songs track tracks music vibe vibes feel feels like want wants need needs no not about into over under it is are be as my me i we you something nothing".split(
-    " "
-  )
-);
-
 // Spellings the catalog stores differently from how people type them.
 const ALIASES = {
   "hip hop": "hip-hop",
@@ -31,14 +26,21 @@ const ALIASES = {
   "r n b": "r&b",
   rnb: "r&b",
   "drum and bass": "drum & bass",
+  "drum n bass": "drum & bass",
   dnb: "drum & bass",
   "lo fi": "lo-fi",
   lofi: "lo-fi",
   kpop: "k-pop",
+  "k pop": "k-pop",
   jpop: "j-pop",
+  "j pop": "j-pop",
   "afro beats": "afrobeats",
   "afro beat": "afrobeats",
   "dance hall": "dancehall",
+  "alt rock": "alternative rock",
+  "alt r&b": "alternative r&b",
+  "singer songwriter": "singer/songwriter",
+  "r&b soul": "r&b",
 };
 
 const playable = (rows, allowExplicit) =>
@@ -80,18 +82,49 @@ export function parseEra(text) {
   return null;
 }
 
+// Per-track length: how long each song is, never the length of the whole mix.
+const UNDER = /\b(?:under|below|less than|shorter than|no more than|at most|up to)\s*(\d{1,2})\s*(?:min|mins|minute|minutes)\b/;
+const OVER = /\b(?:over|above|more than|longer than|at least)\s*(\d{1,2})\s*(?:min|mins|minute|minutes)\b/;
+const PER_TRACK_MINUTES = /\b(\d{1,2})\s*(?:min|mins|minute|minutes)\s*(?:songs?|tracks?)\b/;
+
+const PER_TRACK_PHRASES = [
+  /\b(?:under|below|less than|shorter than|no more than|at most|up to|over|above|more than|longer than|at least)\s*\d{1,2}\s*(?:min|mins|minute|minutes)\b/g,
+  /\b\d{1,2}\s*(?:min|mins|minute|minutes)\s*(?:songs?|tracks?)\b/g,
+  /\b(?:short|long)(?:er)?\s*(?:songs?|tracks?)\b/g,
+];
+
 export function parseLength(text) {
-  let match = text.match(/\bunder (\d{1,2}) ?(?:min|mins|minutes)\b/);
+  let match = text.match(UNDER);
   if (match) return { max: Number(match[1]) * 60, label: `under ${match[1]} min` };
-  match = text.match(/\bover (\d{1,2}) ?(?:min|mins|minutes)\b/);
+  match = text.match(OVER);
   if (match) return { min: Number(match[1]) * 60, label: `over ${match[1]} min` };
-  if (/\bshort(?:er)?(?: songs| tracks)?\b/.test(text)) return { max: 180, label: "short songs" };
-  if (/\blong(?:er)?(?: songs| tracks)?\b/.test(text)) return { min: 300, label: "long songs" };
+  match = text.match(PER_TRACK_MINUTES);
+  if (match) return { max: Number(match[1]) * 60, label: `under ${match[1]} min` };
+  if (/\bshort(?:er)?\s*(?:songs?|tracks?)?\b/.test(text)) return { max: 180, label: "short songs" };
+  if (/\blong(?:er)?\s*(?:songs?|tracks?)?\b/.test(text)) return { min: 300, label: "long songs" };
   return null;
 }
 
-// What the catalog can actually answer: genres it carries, a decade, a length
-// and a clean-only request. Anything else is left for the quick picks.
+// Total runtime: "45 minutes of 90s R&B", "1 hour", "30-minute mix", "make it
+// 20 minutes". Per-track phrases are removed first so they never read as a
+// target runtime.
+export function parseRuntime(text) {
+  let cleaned = text;
+  for (const pattern of PER_TRACK_PHRASES) cleaned = cleaned.replace(pattern, " ");
+  let match = cleaned.match(/\b(\d{1,2})\s*[- ]?\s*(?:hour|hours|hr|hrs)\b/);
+  if (match && Number(match[1])) return { seconds: Number(match[1]) * 3600, label: `${Number(match[1])} hr` };
+  if (/\b(?:half an hour|half hour)\b/.test(cleaned)) return { seconds: 1800, label: "30 min" };
+  match = cleaned.match(/\b(\d{1,3})\s*[- ]?\s*(?:min|mins|minute|minutes)\b/);
+  if (match) {
+    const minutes = Number(match[1]);
+    if (minutes >= 5 && minutes <= 600) return { seconds: minutes * 60, label: `${minutes} min` };
+  }
+  return null;
+}
+
+// What the catalog can actually answer: genres it carries, a decade, a total
+// runtime, a per-track length and a clean-only request. Anything else is left
+// for the quick picks.
 export function parseMixRequest(text, rows) {
   const phrase = norm(text);
   const genres = catalogGenres(rows);
@@ -109,17 +142,49 @@ export function parseMixRequest(text, rows) {
     genres: matched,
     era: parseEra(phrase),
     length: parseLength(phrase),
+    runtime: parseRuntime(phrase),
     clean: /\bclean\b|\bno explicit\b|\bfamily friendly\b/.test(phrase),
   };
 }
 
+const EMPTY_CRITERIA = () => ({ genres: [], era: null, length: null, runtime: null, clean: false });
+
+const hasCriteria = (criteria) =>
+  !!(criteria.genres.length || criteria.era || criteria.length || criteria.runtime || criteria.clean);
+
+// A request arrives as a sequence — the original prompt, then every refinement
+// in order. Each step overrides only the dimension it names, so a new era,
+// genre or runtime replaces the old value while everything else carries over.
+export function foldMixRequest(steps, rows) {
+  const criteria = EMPTY_CRITERIA();
+  for (const step of steps || []) {
+    if (!step) continue;
+    const parsed = parseMixRequest(step, rows);
+    if (parsed.genres.length) criteria.genres = parsed.genres;
+    if (parsed.era) criteria.era = parsed.era;
+    if (parsed.length) criteria.length = parsed.length;
+    if (parsed.runtime) criteria.runtime = parsed.runtime;
+    if (parsed.clean) criteria.clean = true;
+  }
+  return criteria;
+}
+
 const decadeOf = (year) => Math.floor(year / 10) * 10;
+
+export function formatRuntime(seconds) {
+  const total = Math.max(0, Math.round((Number(seconds) || 0) / 60));
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
+}
 
 // Concise picks built from what is really in the catalog.
 export function quickPicks(rows) {
-  const genres = catalogGenres(rows).slice(0, 3).map((entry) => entry.name);
+  const list = rows || [];
+  const genres = catalogGenres(list).slice(0, 2).map((entry) => entry.name);
   const decades = new Map();
-  for (const track of rows || []) {
+  for (const track of list) {
     const year = Number(track?.release_year);
     if (!year) continue;
     const decade = decadeOf(year);
@@ -127,12 +192,17 @@ export function quickPicks(rows) {
   }
   const eras = [...decades.entries()]
     .sort((a, b) => b[1] - a[1] || b[0] - a[0])
-    .slice(0, 2)
+    .slice(0, 1)
     .map(([decade]) => eraLabel(decade));
+  // Runtime picks only when the catalog really has durations to work with.
+  const totalSeconds = list.reduce((sum, track) => sum + (Number(track?.duration_seconds) || 0), 0);
+  const runtimes = [];
+  if (totalSeconds >= 3600) runtimes.push("1-hour mix");
+  if (totalSeconds >= 1800) runtimes.push("30-minute mix");
   const lengths = [];
-  if ((rows || []).some((track) => track.duration_seconds > 0 && track.duration_seconds < 180)) lengths.push("Short songs");
-  if ((rows || []).some((track) => track.duration_seconds >= 300)) lengths.push("Long songs");
-  return [...genres, ...eras, ...lengths].slice(0, 6);
+  if (list.some((track) => track.duration_seconds > 0 && track.duration_seconds < 180)) lengths.push("Short songs");
+  else if (list.some((track) => track.duration_seconds >= 300)) lengths.push("Long songs");
+  return [...genres, ...eras, ...runtimes, ...lengths].slice(0, 6);
 }
 
 const titleCase = (value) =>
@@ -142,16 +212,24 @@ const titleCase = (value) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
-function describe(criteria, count, missing) {
+const secondsOf = (track) => Number(track?.duration_seconds) || 0;
+
+function describe(criteria, tracks) {
   const bits = [];
   if (criteria.era) bits.push(criteria.era.label);
   if (criteria.genres.length) bits.push(criteria.genres.join(" & "));
   if (criteria.clean) bits.push("clean");
   if (criteria.length) bits.push(criteria.length.label);
   const title = titleCase(bits.join(" ")) || "Catalog Mix";
-  const summary = `Catalog mix: ${count} ${count === 1 ? "song" : "songs"}` + (bits.length ? ` · ${bits.join(" · ")}` : "");
-  const note = missing.length ? ` The catalog has no ${missing.join(" or ")} matches yet, so these are the closest.` : "";
-  return { title: title.slice(0, 60), description: (summary + "." + note).slice(0, 240) };
+  const total = tracks.reduce((sum, track) => sum + secondsOf(track), 0);
+  const runtime = criteria.runtime
+    ? ` · ${formatRuntime(total)} of ${formatRuntime(criteria.runtime.seconds)}`
+    : total
+      ? ` · ${formatRuntime(total)}`
+      : "";
+  const count = tracks.length;
+  const summary = `Catalog mix: ${count} ${count === 1 ? "song" : "songs"}${runtime}` + (bits.length ? ` · ${bits.join(" · ")}` : "");
+  return { title: title.slice(0, 60), description: `${summary}.`.slice(0, 240) };
 }
 
 const inEra = (track, era) => {
@@ -160,15 +238,19 @@ const inEra = (track, era) => {
 };
 
 const inLength = (track, length) => {
-  const seconds = Number(track.duration_seconds) || 0;
+  const seconds = secondsOf(track);
   if (!seconds) return false;
   if (length.max && seconds >= length.max) return false;
   if (length.min && seconds < length.min) return false;
   return true;
 };
 
-const tokensOf = (text) =>
-  [...new Set(norm(text).split(" ").filter((word) => word.length > 2 && !STOP.has(word)))];
+const scopeLabel = (criteria) => {
+  const bits = [];
+  if (criteria.era) bits.push(criteria.era.label);
+  if (criteria.genres.length) bits.push(criteria.genres.join(" or "));
+  return bits.join(" ") || "catalog";
+};
 
 // Builds one mix from the catalog alone. Pinned songs always stay, the current
 // mix is kept where it still fits, and a request the catalog cannot answer
@@ -185,120 +267,226 @@ export function buildCatalogMix({
 }) {
   const available = playable(rows, user?.show_explicit === true);
   const suggestions = quickPicks(available);
-  const text = [prompt, ...constraints, instruction].filter(Boolean).join(" ");
-  const criteria = parseMixRequest(text, available);
-  const requested = criteria.genres.length || criteria.era || criteria.length || criteria.clean;
 
   if (!available.length) {
     return { status: "picks", message: "The catalog has nothing to build from yet.", suggestions: [] };
   }
+
+  const criteria = foldMixRequest([prompt, ...(constraints || []), instruction], available);
+
   // A refinement the catalog cannot act on leaves the mix exactly as it is.
-  if (instruction) {
-    const step = parseMixRequest(instruction, available);
-    if (!step.genres.length && !step.era && !step.length && !step.clean) {
-      return {
-        status: "picks",
-        message: current.length
-          ? "The catalog can only filter genre, era and length, so this mix is unchanged."
-          : "That request needs a genre, an era or a length the catalog can match.",
-        suggestions,
-      };
-    }
-  }
-  if (!requested) {
+  if (instruction && !hasCriteria(parseMixRequest(instruction, available))) {
     return {
       status: "picks",
       message: current.length
-        ? "The catalog can only filter genre, era and length, so this mix is unchanged."
-        : "That request needs a genre, an era or a length the catalog can match.",
+        ? "The catalog can only filter genre, era, runtime and song length, so this mix is unchanged."
+        : "That request needs a genre, an era, a runtime or a song length the catalog can match.",
+      suggestions,
+    };
+  }
+  if (!hasCriteria(criteria)) {
+    return {
+      status: "picks",
+      message: current.length
+        ? "The catalog can only filter genre, era, runtime and song length, so this mix is unchanged."
+        : "That request needs a genre, an era, a runtime or a song length the catalog can match.",
       suggestions,
     };
   }
 
   const byId = new Map(available.map((track) => [track.id, track]));
-  const pinnedTracks = pinned.map((id) => byId.get(id)).filter(Boolean);
-  const missing = [];
-  let pool = available;
+  const pinnedTracks = (pinned || []).map((id) => byId.get(id)).filter(Boolean);
 
+  // A clean mix cannot carry an explicit pinned song, and nothing else may be
+  // dropped to make that work: the draft stays and the conflict is explained.
+  if (criteria.clean) {
+    const offender = pinnedTracks.find((track) => track.explicit);
+    if (offender) {
+      return {
+        status: "conflict",
+        message: `“${offender.title}” is explicit, so it can’t sit in a clean mix. Unpin it, or ask for a mix without clean.`,
+        suggestions: [],
+      };
+    }
+  }
+
+  const matches = (track) => {
+    if (criteria.genres.length && !criteria.genres.map(norm).includes(norm(track.genre))) return false;
+    if (criteria.clean && track.explicit) return false;
+    if (criteria.era && !inEra(track, criteria.era)) return false;
+    if (criteria.length && !inLength(track, criteria.length)) return false;
+    return true;
+  };
+
+  // Hard filters, checked one dimension at a time so nothing requested is ever
+  // quietly widened away to fill the mix.
+  let pool = available;
   if (criteria.genres.length) {
-    const wanted = new Set(criteria.genres.map(norm));
-    const genrePool = pool.filter((track) => wanted.has(norm(track.genre)));
-    if (!genrePool.length) {
+    pool = pool.filter((track) => criteria.genres.map(norm).includes(norm(track.genre)));
+    if (!pool.length) {
+      return { status: "picks", message: `The catalog has no ${criteria.genres.join(" or ")} tracks yet.`, suggestions };
+    }
+  }
+  if (criteria.era) {
+    pool = pool.filter((track) => inEra(track, criteria.era));
+    if (!pool.length) {
       return {
         status: "picks",
-        message: `The catalog has no ${criteria.genres.join(" or ")} tracks yet.`,
+        message: `The catalog has no ${criteria.era.label} ${criteria.genres.join(" or ")} tracks yet.`.replace(/\s+/g, " "),
         suggestions,
       };
     }
-    pool = genrePool;
-  }
-  if (criteria.clean) pool = pool.filter((track) => !track.explicit);
-  if (criteria.era) {
-    const eraPool = pool.filter((track) => inEra(track, criteria.era));
-    if (eraPool.length) pool = eraPool;
-    else missing.push(criteria.era.label);
   }
   if (criteria.length) {
-    const lengthPool = pool.filter((track) => inLength(track, criteria.length));
-    if (lengthPool.length) pool = lengthPool;
-    else missing.push(criteria.length.label);
+    pool = pool.filter((track) => inLength(track, criteria.length));
+    if (!pool.length) {
+      return {
+        status: "picks",
+        message: `The catalog has no ${criteria.length.label} ${scopeLabel(criteria)} songs yet.`.replace(/\s+/g, " "),
+        suggestions,
+      };
+    }
   }
-  if (!pool.length) {
-    return {
-      status: "picks",
-      message: "Nothing in the catalog matches all of that yet.",
-      suggestions,
-    };
+  if (criteria.clean) {
+    pool = pool.filter((track) => !track.explicit);
+    if (!pool.length) {
+      return {
+        status: "picks",
+        message: `Every ${scopeLabel(criteria)} song in the catalog is explicit, so there is no clean mix.`.replace(/\s+/g, " "),
+        suggestions,
+      };
+    }
   }
-
-  const tokens = tokensOf(text);
-  const scoreOf = (track) => {
-    const hay = norm(`${track.title || ""} ${track.artist || ""} ${track.album_name || ""}`);
-    let score = Math.min(20, (Number(track.play_count) || 0) / 250);
-    for (const token of tokens) if (mentions(hay, token)) score += 6;
-    return score;
-  };
 
   const chosen = [];
-  const seen = new Set();
-  const add = (track) => {
-    if (!track || seen.has(track.id)) return;
-    seen.add(track.id);
+  const chosenTracks = [];
+  const seenIds = new Set();
+  const seenNames = new Set();
+  const artistCounts = new Map();
+  const notes = [];
+
+  const nameKey = (track) => `${norm(track.title)}|${norm(track.artist)}`;
+
+  // Pinned and current songs are the listener's own choice, so they are added
+  // without the duplicate-title check; new picks below must respect it.
+  const take = (track, strictNames) => {
+    if (!track || seenIds.has(track.id)) return false;
+    const key = nameKey(track);
+    if (strictNames && key !== "|" && seenNames.has(key)) return false;
+    seenIds.add(track.id);
+    if (key !== "|") seenNames.add(key);
     chosen.push(track.id);
-  };
-  pinnedTracks.forEach(add);
-  current
-    .map((id) => byId.get(id))
-    .filter((track) => track && pool.some((entry) => entry.id === track.id))
-    .forEach(add);
-
-  const ranked = pool
-    .filter((track) => !seen.has(track.id))
-    .map((track) => ({ track, score: scoreOf(track) }))
-    .sort((a, b) => b.score - a.score);
-
-  const target = Math.max(1, Math.min(size, pool.length + pinnedTracks.length));
-  const perArtist = new Map();
-  for (const { track } of ranked) {
-    if (chosen.length >= target) break;
+    chosenTracks.push(track);
     const artist = norm(track.artist);
-    const used = perArtist.get(artist) || 0;
-    if (artist && used >= 2) continue;
-    perArtist.set(artist, used + 1);
-    add(track);
-  }
-  // Only when the catalog is too thin for two songs per artist does variety give way.
-  for (const { track } of ranked) {
-    if (chosen.length >= target) break;
-    add(track);
+    if (artist) artistCounts.set(artist, (artistCounts.get(artist) || 0) + 1);
+    return true;
+  };
+
+  const totalSeconds = () => chosenTracks.reduce((sum, track) => sum + secondsOf(track), 0);
+
+  pinnedTracks.forEach((track) => take(track, false));
+
+  // Current songs stay only while they still match the request, and — when a
+  // runtime is set — while there is room for them inside it.
+  const keptCurrent = [];
+  const droppedForFilter = [];
+  const droppedForRoom = [];
+  for (const id of current || []) {
+    const track = byId.get(id);
+    if (!track || seenIds.has(track.id)) continue;
+    if (!matches(track)) {
+      droppedForFilter.push(id);
+      continue;
+    }
+    if (criteria.runtime && secondsOf(track) && totalSeconds() + secondsOf(track) > criteria.runtime.seconds + 60) {
+      droppedForRoom.push(id);
+      continue;
+    }
+    if (take(track, false)) keptCurrent.push(track.id);
   }
 
-  const { title, description } = describe(criteria, chosen.length, missing);
+  // Deterministic ranking: the catalog's own popularity, then title and id, so
+  // the same request always builds the same mix.
+  const ranked = pool
+    .filter((track) => !seenIds.has(track.id))
+    .sort(
+      (a, b) =>
+        (Number(b.play_count) || 0) - (Number(a.play_count) || 0) ||
+        String(a.title || "").localeCompare(String(b.title || "")) ||
+        String(a.id).localeCompare(String(b.id))
+    );
+
+  if (criteria.runtime) {
+    const target = criteria.runtime.seconds;
+    // A song's own tail is the only slack allowed, so the mix lands close to
+    // the target instead of overshooting it.
+    const tolerance = 90;
+    let total = totalSeconds();
+
+    const fill = (ignoreArtistCap) => {
+      for (const track of ranked) {
+        if (chosen.length >= 60) return;
+        if (seenIds.has(track.id)) continue;
+        const seconds = secondsOf(track);
+        // Without a known duration a song cannot be counted towards a runtime.
+        if (!seconds) continue;
+        if (total + seconds > target + tolerance) continue;
+        const artist = norm(track.artist);
+        if (!ignoreArtistCap && artist && (artistCounts.get(artist) || 0) >= 2) continue;
+        if (take(track, true)) total += seconds;
+      }
+    };
+    fill(false);
+    if (total < target - tolerance) fill(true);
+
+    const built = totalSeconds();
+    if (built > target + tolerance) {
+      notes.push(`The pinned songs already run ${formatRuntime(built)}, past the ${formatRuntime(target)} asked for.`);
+    } else if (target - built > tolerance) {
+      notes.push(
+        `The catalog only holds ${formatRuntime(built)} of ${scopeLabel(criteria)} music, so this mix is ${formatRuntime(
+          target - built
+        )} short of ${formatRuntime(target)}.`
+      );
+    }
+  } else {
+    const target = Math.max(1, Math.min(size, pool.length + pinnedTracks.length));
+    const fill = (ignoreArtistCap) => {
+      for (const track of ranked) {
+        if (chosen.length >= target) return;
+        if (seenIds.has(track.id)) continue;
+        const artist = norm(track.artist);
+        if (!ignoreArtistCap && artist && (artistCounts.get(artist) || 0) >= 2) continue;
+        take(track, true);
+      }
+    };
+    fill(false);
+    // Only when the catalog is too thin for two songs per artist does variety give way.
+    fill(true);
+  }
+
+  if (chosen.length === 0) {
+    return { status: "picks", message: "Nothing in the catalog matches all of that yet.", suggestions };
+  }
+
+  // Pinned songs the request would otherwise exclude stay, and say so.
+  const outside = pinnedTracks.filter((track) => !matches(track));
+  if (outside.length) {
+    const names = outside.map((track) => `“${track.title}”`).join(", ");
+    notes.push(`${names} ${outside.length === 1 ? "is" : "are"} pinned, so ${outside.length === 1 ? "it stays" : "they stay"} outside the request.`);
+  }
+  if (droppedForFilter.length) notes.push("Earlier songs that didn’t match the new request were left out.");
+  if (droppedForRoom.length) notes.push("Earlier songs that didn’t fit the new runtime were left out.");
+
+  const { title, description } = describe(criteria, chosenTracks);
   return {
     status: "ready",
     mix: { title, description, trackIds: chosen },
-    coverage: missing.length ? "partial" : "full",
-    missing,
+    coverage: notes.length ? "partial" : "full",
+    note: notes.join(" "),
+    runtimeSeconds: totalSeconds(),
+    targetSeconds: criteria.runtime ? criteria.runtime.seconds : 0,
+    keptCurrent,
     label: "Catalog mix",
   };
 }

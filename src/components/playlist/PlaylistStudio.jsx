@@ -144,24 +144,24 @@ export default function PlaylistStudio({ onClose, onCreated }) {
 
   // Quota exhaustion only: the mix is built locally from the published catalog,
   // with no integration call. Every other failure keeps its existing AI error.
+  // Returns "ready", "picks" (leave the draft, show the picks) or "conflict"
+  // (leave the draft, explain what to unpin or change).
   function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [] }) {
     const outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
     setPicks(outcome.suggestions || []);
     setQuota(false);
     if (outcome.status !== "ready") {
       setFallback(false);
-      setError(outcome.message);
-      return false;
+      setError(outcome.message || "");
+      return outcome.status;
     }
     setFallback(true);
-    setError(
-      outcome.coverage === "partial" ? `Catalog mix. No ${outcome.missing.join(" or ")} matches, so these are the closest.` : ""
-    );
+    setError(outcome.note || "");
     setTitle(outcome.mix.title || "Catalog mix");
     setDescription(outcome.mix.description || "");
     setTrackIds(outcome.mix.trackIds);
     setSeed(text || prompt);
-    return true;
+    return "ready";
   }
 
   async function buildMix(override) {
@@ -180,14 +180,19 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       const result = await runner.current.run({ prompt: text, rows, user, size: 16 });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
-        if (isQuotaError(result.error) && runFallback({ rows, size: 16, text })) {
-          setPinnedIds([]);
-          setConstraints([]);
-          setStage("result");
+        if (isQuotaError(result.error)) {
+          const outcome = runFallback({ rows, size: 16, text });
+          if (outcome === "ready") {
+            setPinnedIds([]);
+            setConstraints([]);
+            setStage("result");
+          } else if (outcome) {
+            setStage("draft");
+          }
           return;
         }
         setError(aiErrorMessage(result.error));
-        setQuota(isQuotaError(result.error));
+        setQuota(false);
         setStage("draft");
         return;
       }
@@ -201,14 +206,19 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       setStage("result");
     } catch (failure) {
       if (!alive.current || ticket !== attempt.current) return;
-      if (isQuotaError(failure) && runFallback({ rows: catalog || [], size: 16, text })) {
-        setPinnedIds([]);
-        setConstraints([]);
-        setStage("result");
+      if (isQuotaError(failure)) {
+        const outcome = runFallback({ rows: catalog || [], size: 16, text });
+        if (outcome === "ready") {
+          setPinnedIds([]);
+          setConstraints([]);
+          setStage("result");
+        } else if (outcome) {
+          setStage("draft");
+        }
         return;
       }
       setError(aiErrorMessage(failure));
-      setQuota(isQuotaError(failure));
+      setQuota(false);
       setStage("draft");
     } finally {
       if (alive.current && ticket === attempt.current) {
@@ -249,9 +259,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
-        if (
-          isQuotaError(result.error) &&
-          runFallback({
+        if (isQuotaError(result.error)) {
+          const outcome = runFallback({
             rows: catalog || [],
             size: Math.max(8, trackIds.length),
             text: prompt.trim() || title,
@@ -259,14 +268,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             constraints,
             current: trackIds,
             pinned: pinnedIds,
-          })
-        ) {
-          setConstraints((previous) => [...previous, instruction]);
-          setRefine("");
+          });
+          if (outcome === "ready") {
+            setConstraints((previous) => [...previous, instruction]);
+            setRefine("");
+          }
           return;
         }
         setError(aiErrorMessage(result.error));
-        setQuota(isQuotaError(result.error));
+        setQuota(false);
         return;
       }
       setFallback(false);
@@ -276,7 +286,24 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       setConstraints((previous) => [...previous, instruction]);
       setRefine("");
     } catch (failure) {
-      if (alive.current && ticket === attempt.current) setError(aiErrorMessage(failure));
+      if (!alive.current || ticket !== attempt.current) return;
+      if (isQuotaError(failure)) {
+        const outcome = runFallback({
+          rows: catalog || [],
+          size: Math.max(8, trackIds.length),
+          text: prompt.trim() || title,
+          instruction,
+          constraints,
+          current: trackIds,
+          pinned: pinnedIds,
+        });
+        if (outcome === "ready") {
+          setConstraints((previous) => [...previous, instruction]);
+          setRefine("");
+        }
+        return;
+      }
+      setError(aiErrorMessage(failure));
     } finally {
       if (alive.current && ticket === attempt.current) {
         pending.current = false;

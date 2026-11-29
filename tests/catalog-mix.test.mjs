@@ -22,20 +22,33 @@ const track = (id, title, artist, genre, year, seconds, explicit = false, plays 
 });
 
 const rows = [
+  // Drill: one artist carries three songs, plus a duplicate title/artist pair.
   track('d1', 'Night One', 'Alpha', 'Drill', 2022, 170, false, 900),
   track('d2', 'Night Two', 'Alpha', 'Drill', 2023, 165, false, 800),
   track('d3', 'Night Three', 'Alpha', 'Drill', 2021, 190, false, 700),
   track('d4', 'Cold Street', 'Bravo', 'Drill', 2022, 175, false, 600),
   track('d5', 'Cold Block', 'Charlie', 'Drill', 2023, 160, false, 500),
   track('d6', 'Cold Winter', 'Bravo', 'Drill', 2020, 210, true, 400),
-  track('p1', 'Sunny Day', 'Delta', 'Pop', 2020, 205, false, 1200),
-  track('p2', 'Bright Eyes', 'Echo', 'Pop', 2019, 195, false, 1100),
+  track('dd1', 'Twin Flame', 'Duo', 'Drill', 2022, 180, false, 100),
+  track('dd2', 'Twin Flame', 'Duo', 'Drill', 2022, 180, false, 90),
+  // 90s R&B — 20 minutes in total, three songs by one artist.
+  track('r1', 'Slow Motion', 'Mira', 'R&B', 1994, 210, false, 900),
+  track('r2', 'Honey', 'Nia', 'R&B', 1997, 230, false, 800),
+  track('r3', 'Creep', 'TLCX', 'R&B', 1992, 260, false, 700),
+  track('r4', 'Waterfalls', 'TLCX', 'R&B', 1995, 270, false, 600),
+  track('r5', 'No Scrubs', 'TLCX', 'R&B', 1999, 230, false, 500),
+  // 80s funk.
+  track('g1', 'Jungle Love', 'Morris', 'Funk', 1984, 200, false, 700),
+  track('g2', 'Let It Whip', 'Dazz', 'Funk', 1982, 240, false, 650),
+  track('g3', 'Fantastic Voyage', 'Lakeside', 'Funk', 1980, 300, false, 600),
+  // Soul, for clean and per-track length.
   track('s1', 'Velvet Room', 'Foxtrot', 'Soul', 1994, 170, false, 300),
   track('s2', 'Long Goodbye', 'Foxtrot', 'Soul', 1996, 320, false, 250),
   track('s3', 'Velvet Night', 'Golf', 'Soul', 1992, 200, true, 220),
-  track('f1', 'Pocket Change', 'Hotel', 'Funk', 1993, 165, false, 280),
-  track('f2', 'Pocket Groove', 'Hotel', 'Funk', 2004, 190, false, 260),
 ];
+
+const byId = new Map(rows.map((row) => [row.id, row]));
+const secondsOf = (ids) => ids.reduce((sum, id) => sum + (byId.get(id)?.duration_seconds || 0), 0);
 
 // --- AI stays the first choice, unchanged ----------------------------------
 const calls = [];
@@ -44,7 +57,7 @@ globalThis.__base44 = {
     Core: {
       InvokeLLM: async (payload) => {
         calls.push(payload);
-        return { title: 'AI Mix', description: 'From the model.', track_ids: ['d1', 'd2', 'p1'] };
+        return { title: 'AI Mix', description: 'From the model.', track_ids: ['d1', 'd2', 'r1'] };
       },
     },
   },
@@ -56,12 +69,13 @@ const ai = await import('data:text/javascript;base64,' + Buffer.from(aiSource).t
 const aiMix = await ai.generateMix({ prompt: 'late-night drill', rows, user: {}, size: 4 });
 assert.equal(calls.length, 1, 'the model is called once');
 assert.equal(aiMix.title, 'AI Mix');
-assert.deepEqual(aiMix.trackIds, ['d1', 'd2', 'p1'], 'AI ids pass through untouched');
+assert.deepEqual(aiMix.trackIds, ['d1', 'd2', 'r1'], 'AI ids pass through untouched');
 
 // --- The fallback engine never calls an integration ------------------------
 const localSource = fs.readFileSync(new URL('../src/lib/catalogMix.js', import.meta.url), 'utf8');
 assert.doesNotMatch(localSource, /InvokeLLM|base44Client|base44\./, 'the catalog engine is fully local');
 assert.equal((localSource.match(/^import /gm) || []).length, 0, 'the engine imports nothing that could call out');
+assert.doesNotMatch(localSource, /Math\.random/, 'results are deterministic');
 
 // --- Quota recognition is narrow -------------------------------------------
 assert.equal(isQuotaError({ status: 402 }), true);
@@ -70,101 +84,155 @@ assert.equal(isQuotaError({ status: 500 }), false);
 assert.equal(isQuotaError({ code: 'empty' }), false);
 assert.equal(isQuotaError(null), false);
 
+// --- Total runtime is never confused with per-track length -----------------
+const fortyFive = parseMixRequest('45 minutes of 90s R&B', rows);
+assert.equal(fortyFive.runtime.seconds, 2700, '45 minutes is the whole mix');
+assert.equal(fortyFive.runtime.label, '45 min');
+assert.equal(fortyFive.length, null, 'a mix runtime is not a song-length filter');
+assert.equal(fortyFive.era.start, 1990);
+assert.deepEqual(fortyFive.genres, ['R&B']);
+
+assert.equal(parseMixRequest('1 hour', rows).runtime.seconds, 3600);
+assert.equal(parseMixRequest('1-hour mix', rows).runtime.seconds, 3600);
+assert.equal(parseMixRequest('30-minute mix', rows).runtime.seconds, 1800);
+assert.equal(parseMixRequest('make it 20 minutes', rows).runtime.seconds, 1200);
+assert.equal(parseMixRequest('half an hour', rows).runtime.seconds, 1800);
+
+const perTrack = parseMixRequest('songs under 3 minutes', rows);
+assert.equal(perTrack.length.max, 180, 'under 3 minutes filters each song');
+assert.equal(perTrack.runtime, null, 'a per-track cap never becomes a mix runtime');
+
+const shortSongs = parseMixRequest('short songs', rows);
+assert.equal(shortSongs.length.max, 180);
+assert.equal(shortSongs.runtime, null);
+assert.equal(parseMixRequest('long songs', rows).length.min, 300);
+
+const both = parseMixRequest('45 minutes of short songs', rows);
+assert.equal(both.runtime.seconds, 2700, 'the runtime still reads through a per-track phrase');
+assert.equal(both.length.max, 180);
+
+assert.equal(parseMixRequest('no explicit please', rows).clean, true);
+
+// --- Genre aliases, and free text that is not a filter ---------------------
+assert.deepEqual(parseMixRequest('rnb', rows).genres, ['R&B']);
+assert.deepEqual(parseMixRequest('r and b', rows).genres, ['R&B']);
+assert.deepEqual(parseMixRequest('90s r&b', rows).genres, ['R&B']);
+
+const generic = buildCatalogMix({ prompt: 'something smooth and warm for the evening', rows, user: {}, size: 16 });
+assert.equal(generic.status, 'picks', 'unsupported words never become a precise match');
+
 // --- Initial generation: a genre prompt becomes a targeted catalog mix -----
 const drill = buildCatalogMix({ prompt: 'Late-night drill for a rainy drive', rows, user: {}, size: 16 });
 assert.equal(drill.status, 'ready');
 assert.equal(drill.label, 'Catalog mix');
-assert.equal(drill.coverage, 'full');
-assert.match(drill.mix.title, /Drill/);
-assert.equal(drill.mix.trackIds.length, 5, 'every playable drill song, nothing else');
 assert.ok(!drill.mix.trackIds.includes('d6'), 'an explicit song stays out until the listener enables explicit');
 assert.ok(
-  drill.mix.trackIds.every((id) => rows.find((r) => r.id === id).genre === 'Drill'),
+  drill.mix.trackIds.every((id) => byId.get(id).genre === 'Drill'),
   'no unrelated genre leaks in'
 );
-assert.equal(new Set(drill.mix.trackIds).size, drill.mix.trackIds.length, 'no duplicates');
-const artists = drill.mix.trackIds.map((id) => rows.find((r) => r.id === id).artist);
+assert.equal(new Set(drill.mix.trackIds).size, drill.mix.trackIds.length, 'no duplicate ids');
+const twin = drill.mix.trackIds.filter((id) => byId.get(id).title === 'Twin Flame');
+assert.equal(twin.length, 1, 'the same title by the same artist is only picked once');
+
+const variety = buildCatalogMix({ prompt: 'drill', rows, user: {}, size: 4 });
+const alphas = variety.mix.trackIds.filter((id) => byId.get(id).artist === 'Alpha').length;
+assert.ok(alphas <= 2, 'artist variety comes before a third song by the same artist');
+
+// --- Target runtime: land near it, keep artists varied, never pad ----------
+const quarterHour = buildCatalogMix({ prompt: '90s R&B', instruction: 'make it 15 minutes', rows, user: {}, size: 16 });
+assert.equal(quarterHour.status, 'ready');
+assert.equal(quarterHour.targetSeconds, 900);
+assert.ok(quarterHour.runtimeSeconds >= 810 && quarterHour.runtimeSeconds <= 990, 'the mix lands near 15 minutes');
+assert.ok(quarterHour.mix.trackIds.length < 5, 'it stops at the runtime instead of taking every song');
 assert.ok(
-  drill.mix.trackIds.slice(0, 4).filter((id) => rows.find((r) => r.id === id).artist === 'Alpha').length <= 2,
-  'artist variety comes before the third song by the same artist'
+  quarterHour.mix.trackIds.every((id) => byId.get(id).genre === 'R&B'),
+  'runtime is filled from the requested genre only'
+);
+assert.match(quarterHour.mix.description, /of 15 min/);
+
+const sparseRuntime = buildCatalogMix({ prompt: '45 minutes of 90s R&B', rows, user: {}, size: 16 });
+assert.equal(sparseRuntime.status, 'ready');
+assert.equal(sparseRuntime.runtimeSeconds, 1200, 'the catalog only holds 20 minutes of 90s R&B');
+assert.equal(sparseRuntime.coverage, 'partial');
+assert.match(sparseRuntime.note, /short of 45 min/, 'the shortfall is stated, not padded');
+assert.ok(
+  sparseRuntime.mix.trackIds.every((id) => byId.get(id).genre === 'R&B' && byId.get(id).release_year < 2000),
+  'nothing outside the request fills the runtime'
 );
 
-// The studio's existing quick prompts map to real presets.
-const soulFunk = buildCatalogMix({ prompt: 'Sunlit soul and funk, nothing sad', rows, user: {}, size: 16 });
-assert.ok(soulFunk.mix.trackIds.every((id) => ['Soul', 'Funk'].includes(rows.find((r) => r.id === id).genre)));
+// --- Hard filters: a requested era is never silently dropped --------------
+const ninetiesDrill = buildCatalogMix({ prompt: '90s drill', rows, user: {}, size: 16 });
+assert.equal(ninetiesDrill.status, 'picks', 'an impossible era is explained, not ignored');
+assert.match(ninetiesDrill.message, /no 90s Drill tracks/);
+
+const ninetiesClean = buildCatalogMix({ prompt: '90s clean short songs', rows, user: {}, size: 16 });
+assert.equal(ninetiesClean.status, 'ready');
+assert.deepEqual(ninetiesClean.mix.trackIds.slice().sort(), ['s1'], 'only 90s, clean, under three minutes');
+
 const afro = buildCatalogMix({ prompt: 'Afrobeats for a backyard party', rows, user: {}, size: 16 });
 assert.equal(afro.status, 'picks', 'a genre the catalog lacks is offered as picks, never faked');
 
-// --- Clean, era and length are enforced ------------------------------------
-const ninetiesClean = buildCatalogMix({ prompt: '90s clean short songs', rows, user: {}, size: 16 });
-assert.equal(ninetiesClean.status, 'ready');
-assert.equal(ninetiesClean.coverage, 'full');
-assert.deepEqual(
-  ninetiesClean.mix.trackIds.slice().sort(),
-  ['f1', 's1'],
-  'only 90s, clean, under three minutes'
+// --- Clean handling, including a pinned conflict --------------------------
+const cleanDrill = buildCatalogMix({ prompt: 'clean drill', rows, user: { show_explicit: true }, size: 16 });
+assert.equal(cleanDrill.status, 'ready');
+assert.ok(cleanDrill.mix.trackIds.every((id) => !byId.get(id).explicit), 'clean never carries an explicit song');
+
+const conflict = buildCatalogMix({ prompt: 'clean drill', pinned: ['d6'], rows, user: { show_explicit: true }, size: 16 });
+assert.equal(conflict.status, 'conflict', 'a pinned explicit song blocks a clean mix');
+assert.equal(conflict.mix, undefined, 'the draft is left untouched');
+assert.match(conflict.message, /Unpin it/, 'the way out is explained');
+
+// --- Pins stay, and a conflict with the request is disclosed --------------
+const pinnedOutside = buildCatalogMix({ prompt: '90s R&B', pinned: ['g1'], rows, user: {}, size: 16 });
+assert.equal(pinnedOutside.status, 'ready');
+assert.equal(pinnedOutside.mix.trackIds[0], 'g1', 'a pinned song leads the mix');
+assert.ok(pinnedOutside.mix.trackIds.includes('r1'));
+assert.match(pinnedOutside.note, /pinned/);
+assert.match(pinnedOutside.note, /outside the request/);
+
+// --- Refinements override the same dimension and keep the rest ------------
+const overrideEraAndGenre = buildCatalogMix({ prompt: '90s R&B', instruction: 'make it 80s funk', rows, user: {}, size: 16 });
+assert.equal(overrideEraAndGenre.status, 'ready');
+assert.ok(
+  overrideEraAndGenre.mix.trackIds.every((id) => byId.get(id).genre === 'Funk' && byId.get(id).release_year < 1990),
+  'the newer era and genre replace the older ones'
 );
+assert.ok(!overrideEraAndGenre.mix.trackIds.some((id) => byId.get(id).genre === 'R&B'));
 
-const decades = parseMixRequest('90s', rows);
-assert.deepEqual({ start: decades.era.start, end: decades.era.end, label: decades.era.label }, { start: 1990, end: 1999, label: '90s' });
-assert.equal(parseMixRequest('2020s', rows).era.start, 2020);
-assert.equal(parseMixRequest('2010s', rows).era.start, 2010);
-assert.equal(parseMixRequest('long songs', rows).length.min, 300);
-assert.equal(parseMixRequest('under 3 minutes', rows).length.max, 180);
-assert.equal(parseMixRequest('no explicit please', rows).clean, true);
-
-// --- Honest partial matches ------------------------------------------------
-const ninetiesDrill = buildCatalogMix({ prompt: '90s drill', rows, user: {}, size: 16 });
-assert.equal(ninetiesDrill.status, 'ready');
-assert.equal(ninetiesDrill.coverage, 'partial', 'the decade is reported as missing, not invented');
-assert.ok(ninetiesDrill.missing.includes('90s'));
-assert.ok(ninetiesDrill.mix.trackIds.every((id) => rows.find((r) => r.id === id).genre === 'Drill'));
-
-// --- Sparse or unsupported requests return quick picks ---------------------
-const vague = buildCatalogMix({ prompt: 'something for a rainy drive', rows, user: {}, size: 16 });
-assert.equal(vague.status, 'picks');
-assert.ok(vague.suggestions.length >= 3 && vague.suggestions.length <= 6);
-for (const pick of vague.suggestions) {
-  const parsed = parseMixRequest(pick, rows);
-  assert.ok(parsed.genres.length || parsed.era || parsed.length, `"${pick}" is a pick the engine can use`);
-}
-
-const unsupported = buildCatalogMix({ prompt: 'polka and yodelling', rows, user: {}, size: 16 });
-assert.equal(unsupported.status, 'picks', 'an unsupported genre never becomes an arbitrary playlist');
-
-const empty = buildCatalogMix({ prompt: 'drill', rows: [], user: {}, size: 16 });
-assert.equal(empty.status, 'picks');
-assert.deepEqual(empty.suggestions, []);
-
-// Explicit requests are enforced against the listener's own setting.
-const explicitOff = buildCatalogMix({ prompt: 'drill', rows, user: { show_explicit: false }, size: 16 });
-assert.ok(!explicitOff.mix.trackIds.includes('d6'), 'explicit songs stay out when the listener hides them');
-
-// --- Refinements keep pins, the current mix and earlier constraints --------
-const refined = buildCatalogMix({
-  prompt: 'soul',
-  instruction: 'funk too',
-  constraints: [],
-  pinned: ['p1'],
-  current: ['s1', 's2'],
+const runtimeOverride = buildCatalogMix({
+  prompt: '90s R&B',
+  constraints: ['make it 30 minutes'],
+  instruction: 'make it 15 minutes',
   rows,
   user: {},
-  size: 8,
+  size: 16,
 });
-assert.equal(refined.status, 'ready');
-assert.equal(refined.mix.trackIds[0], 'p1', 'a pinned song leads the mix');
-assert.deepEqual(refined.mix.trackIds.slice(1, 3), ['s1', 's2'], 'the current order survives');
-assert.ok(refined.mix.trackIds.some((id) => ['f1', 'f2'].includes(id)), 'the refinement adds funk');
+assert.equal(runtimeOverride.targetSeconds, 900, 'the newest runtime wins');
+assert.ok(runtimeOverride.mix.trackIds.every((id) => byId.get(id).genre === 'R&B'), 'the genre still applies');
 
-const withConstraints = buildCatalogMix({
-  prompt: 'soul',
-  instruction: 'shorter',
-  constraints: ['funk'],
+const keptCurrent = buildCatalogMix({
+  prompt: '90s R&B',
+  instruction: 'make it 15 minutes',
+  current: ['r1', 'r5'],
   rows,
   user: {},
-  size: 8,
+  size: 16,
 });
-assert.ok(withConstraints.mix.trackIds.some((id) => ['f1', 'f2'].includes(id)), 'earlier constraints still apply');
+assert.deepEqual(keptCurrent.mix.trackIds.slice(0, 2), ['r1', 'r5'], 'compatible current songs keep their place');
+assert.ok(keptCurrent.runtimeSeconds <= 990, 'the current songs fit inside the new runtime');
+assert.deepEqual(keptCurrent.keptCurrent, ['r1', 'r5']);
+
+const droppedCurrent = buildCatalogMix({
+  prompt: 'funk',
+  instruction: 'make it 80s',
+  current: ['r1', 'g1'],
+  rows,
+  user: {},
+  size: 16,
+});
+assert.ok(droppedCurrent.mix.trackIds.includes('g1'), 'a compatible current song stays');
+assert.ok(!droppedCurrent.mix.trackIds.includes('r1'), 'an incompatible one leaves');
+assert.match(droppedCurrent.note, /didn’t match the new request/);
 
 const vagueRefinement = buildCatalogMix({
   prompt: 'soul',
@@ -172,25 +240,51 @@ const vagueRefinement = buildCatalogMix({
   current: ['s1'],
   rows,
   user: {},
-  size: 8,
+  size: 16,
 });
 assert.equal(vagueRefinement.status, 'picks', 'a mood the catalog cannot filter is offered as picks');
 assert.match(vagueRefinement.message, /unchanged/);
 
+// --- Sparse or unsupported requests return quick picks ---------------------
+const vague = buildCatalogMix({ prompt: 'something for a rainy drive', rows, user: {}, size: 16 });
+assert.equal(vague.status, 'picks');
+assert.ok(vague.suggestions.length >= 3 && vague.suggestions.length <= 6);
+for (const pick of vague.suggestions) {
+  const parsed = parseMixRequest(pick, rows);
+  assert.ok(
+    parsed.genres.length || parsed.era || parsed.length || parsed.runtime,
+    `"${pick}" is a pick the engine can use`
+  );
+}
+assert.ok(
+  vague.suggestions.some((pick) => /minute mix|hour mix/.test(pick)),
+  'runtime picks appear when the catalog has usable durations'
+);
+
+const empty = buildCatalogMix({ prompt: 'drill', rows: [], user: {}, size: 16 });
+assert.equal(empty.status, 'picks');
+assert.deepEqual(empty.suggestions, []);
+
+// --- Deterministic: the same request builds the same mix ------------------
+const first = buildCatalogMix({ prompt: '90s R&B', rows, user: {}, size: 5 });
+const second = buildCatalogMix({ prompt: '90s R&B', rows, user: {}, size: 5 });
+assert.deepEqual(first.mix, second.mix);
+
 // --- Catalog helpers read only real metadata -------------------------------
-assert.deepEqual(catalogGenres(rows).slice(0, 2).map((g) => g.name), ['Drill', 'Soul']);
+assert.deepEqual(catalogGenres(rows).slice(0, 3).map((g) => g.name), ['Drill', 'R&B', 'Funk']);
 assert.ok(quickPicks(rows).every((pick) => typeof pick === 'string' && pick.length > 0));
 
 // --- The studio wires the fallback to quota failures only ------------------
 const studio = fs.readFileSync(new URL('../src/components/playlist/PlaylistStudio.jsx', import.meta.url), 'utf8');
 assert.match(studio, /import \{ buildCatalogMix, isQuotaError \} from "@\/lib\/catalogMix"/);
 assert.equal(
-  (studio.match(/isQuotaError\(result\.error\)\s*&&\s*runFallback/g) || []).length,
+  (studio.match(/isQuotaError\(result\.error\)/g) || []).length,
   2,
   'both generation and refinement fall back'
 );
+assert.equal((studio.match(/isQuotaError\(failure\)/g) || []).length, 2, 'a thrown quota error falls back too');
 assert.match(studio, /<span className="studio-mix-badge">Catalog mix<\/span>/, 'a fallback mix is labelled briefly');
 assert.match(studio, /className="studio-picks" role="group" aria-label="Quick picks"/);
 assert.match(studio, /onSubmit=\{buildMix\}/, 'AI generation stays the first choice');
 
-console.log('PASS AI first, local quota fallback, genre/era/length/clean, partial matches, picks, pins and refinements');
+console.log('PASS runtime vs song length, hard filters, sparse runtime, overrides, pins, clean, variety, determinism');
