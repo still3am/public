@@ -33,8 +33,7 @@ export default function TrackMusicVideo({track}){
  // A song with no music video hides this whole section until one is added.
  if(!hasVideo)return null;
  // The player is the whole section: no heading or card chrome around it.
- return <section className="track-page-section music-video-section">
-  <div className="music-video-card">
+ return <section className="music-video-section" aria-label={track.title+" music video"}>
    <div className="music-video-frame">
     {embed&&youtubeId?
      <div className="music-video-embed">
@@ -44,6 +43,5 @@ export default function TrackMusicVideo({track}){
      :<button type="button" className="music-video-poster" onClick={watch} disabled={loading} aria-label={"Watch "+track.title+" music video"}>{poster&&<img src={poster} alt=""/>}<span>{loading?<Loader2 size={24} className="animate-spin"/>:<Play size={27} fill="currentColor"/>}</span></button>}
     </div>
     {notice&&<p role="status" className="music-video-notice">{notice}</p>}
-    </div>
     </section>;
 }
