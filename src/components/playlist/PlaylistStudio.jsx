@@ -489,12 +489,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           <footer className="studio-foot">
             {error ? (
               <div role="alert" className="studio-error">
-                <p>{error}</p>
-                {quota ? (
-                  <p className="studio-error-hint">
-                    Everything you typed is still here. Add songs by hand and save whenever you’re ready.
-                  </p>
-                ) : null}
+                <p>{quota ? "Mix generation is unavailable right now." : error}</p>
               </div>
             ) : null}
             {stage === "result" ? (

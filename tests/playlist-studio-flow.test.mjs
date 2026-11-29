@@ -63,6 +63,16 @@ assert.match(hero, /aria-label="Edit playlist details"/);
 assert.match(hero, /aria-label="Playlist name"/);
 assert.equal((studio.match(/<StudioComposer/g) || []).length, 2, 'one composer per state, never two at once');
 
+// A quota failure shows one short sentence in the same alert, nothing more.
+assert.match(
+  studio,
+  /<div role="alert" className="studio-error">\s*<p>\{quota \? "Mix generation is unavailable right now\." : error\}<\/p>/,
+  'the quota warning replaces the message inside the existing alert'
+);
+assert.doesNotMatch(studio, /Everything you typed is still here/, 'the second paragraph is gone');
+assert.doesNotMatch(studio, /studio-error-hint/, 'no extra paragraph is rendered');
+assert.equal((studio.match(/role="alert"/g) || []).length, 2, 'the draft and details alerts both stay');
+
 const composer = fs.readFileSync(new URL('../src/components/playlist/studio/StudioComposer.jsx', import.meta.url), 'utf8');
 assert.equal((composer.match(/type="submit"/g) || []).length, 1, 'exactly one send button');
 assert.match(composer, /aria-label=\{sendLabel\}/);
