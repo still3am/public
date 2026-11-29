@@ -64,8 +64,8 @@ export function useUploadQueue({ user }) {
  const [catalogError,setCatalogError]=useState('');
  const itemsRef=useRef(items);itemsRef.current=items;
  const catalog=useRef([]),assets=useRef(new Map()),busy=useRef(new Set()),claimedHashes=useRef(new Map()),generation=useRef(0),batchBusy=useRef(false);
- useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();claimedHashes.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
- const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null),coverUploads=useRef(new WeakMap());
+ useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();genreLookups.current=new Set();claimedHashes.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
+ const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null),coverUploads=useRef(new WeakMap()),genreLookups=useRef(new Set());
  const updateItem=(id,data)=>setItems(prev=>prev.map(it=>it.id===id?{...it,...data}:it));
  const markEdited=(id,data)=>{
   const edited=metadataEdits.current.get(id)||{};
@@ -196,20 +196,44 @@ export function useUploadQueue({ user }) {
   await Promise.all(Array.from({length:Math.min(2,batch.length)},worker));
   await Promise.all([...lookupLanes,...comparisonJobs]);
  }
- async function findGenre(id){
-  const item=itemsRef.current.find(row=>row.id===id);
-  if(!item||item.status!=='ready'||item.detecting||item.genre||!item.title?.trim()||!item.artist?.trim())return;
+ async function findGenres(ids){
   const epoch=generation.current;
-  updateItem(id,{detecting:true,genreChecked:false});
-  const meta=await detectMeta(item.title,item.artist,item.duration,{album_name:item.album_name});
-  if(epoch!==generation.current)return;
-  setItems(prev=>prev.map(row=>{
-   if(row.id!==id)return row;
-   const sameRecording=row.title===item.title&&row.artist===item.artist&&row.album_name===item.album_name;
-   return {...row,detecting:false,genreChecked:sameRecording,
-    genre:row.status==='ready'&&sameRecording&&!row.genre ? meta?.genre||'' : row.genre};
-  }));
+  const active=genreLookups.current;
+  const selected=new Set(ids);
+  const tracks=itemsRef.current.filter(item=>selected.has(item.id)&&!active.has(item.id)&&
+   item.status==='ready'&&!item.detecting&&!item.genre&&item.title?.trim()&&item.artist?.trim());
+  if(!tracks.length)return {checked:0,matched:0};
+  const queued=new Set(tracks.map(item=>item.id));
+  queued.forEach(id=>active.add(id));
+  setItems(prev=>prev.map(item=>queued.has(item.id)?{...item,detecting:true,genreChecked:false}:item));
+
+  let cursor=0,checked=0,matched=0;
+  const isSameRecording=(row,item)=>row?.title===item.title&&row.artist===item.artist&&row.album_name===item.album_name;
+  const worker=async()=>{
+   while(epoch===generation.current&&cursor<tracks.length){
+    const item=tracks[cursor++];
+    const current=itemsRef.current.find(row=>row.id===item.id);
+    const shouldCheck=current?.status==='ready'&&!current.genre&&isSameRecording(current,item);
+    const meta=shouldCheck?await detectMeta(item.title,item.artist,item.duration,{album_name:item.album_name}):null;
+    if(epoch!==generation.current)return;
+    const latest=itemsRef.current.find(row=>row.id===item.id);
+    if(shouldCheck&&latest?.status==='ready'&&!latest.genre&&isSameRecording(latest,item)){
+     checked++;
+     if(meta?.genre)matched++;
+    }
+    setItems(prev=>prev.map(row=>{
+     if(row.id!==item.id)return row;
+     const stillMatches=shouldCheck&&isSameRecording(row,item);
+     return {...row,detecting:false,genreChecked:stillMatches,
+      genre:row.status==='ready'&&stillMatches&&!row.genre ? meta?.genre||'' : row.genre};
+    }));
+   }
+  };
+  try{await Promise.all(Array.from({length:Math.min(2,tracks.length)},worker));}
+  finally{queued.forEach(id=>active.delete(id));}
+  return {checked,matched};
  }
+ const findGenre=id=>findGenres([id]);
  function remove(id){
   const item=itemsRef.current.find(it=>it.id===id);if(item?.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);
   assets.current.delete(id);metadataEdits.current.delete(id);setItems(prev=>prev.filter(it=>it.id!==id));setDupes(prev=>prev?.filter(it=>it.id!==id));
@@ -304,5 +328,5 @@ export function useUploadQueue({ user }) {
   finally{if(epoch===generation.current)batchBusy.current=false;}
  }
  const clearFinished=()=>{itemsRef.current.filter(it=>it.status==='done').forEach(it=>remove(it.id));};
- return {items,addFiles,fillBatchDetails,findGenre,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
+ return {items,addFiles,fillBatchDetails,findGenre,findGenres,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
 }

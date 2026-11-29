@@ -27,10 +27,12 @@ export default function Upload() {
   const [batchDetails, setBatchDetails] = useState({ artist: '', album: '', artwork: null });
   const [coverLoading, setCoverLoading] = useState(false),[batchFeedback, setBatchFeedback] = useState('');
   const coverInput = useRef(null);
+  const [genreBatch, setGenreBatch] = useState({ running: false, message: '' });
   const admin = user?.role === 'admin',busy = sending || q.items.some((t) => ['uploading', 'enhancing'].includes(t.status));
   const pending = q.items.filter((t) => t.status !== 'done'),completed = q.items.filter((t) => t.status === 'done');
   const reviewable = pending.filter(item => item.status === 'ready' && !item.detecting);
   const needsGenre = reviewable.filter(item => !item.genre);
+  const searchableGenres = needsGenre.filter(item => item.title?.trim() && item.artist?.trim());
   const missingArtist = reviewable.filter(item => !item.artist?.trim()).length;
   const missingAlbum = reviewable.filter(item => !item.album_name?.trim()).length;
   const missingCover = reviewable.filter(item => !item.coverFile && !item.catalogCoverUrl).length;
@@ -71,6 +73,16 @@ export default function Upload() {
     setBatchFeedback(count ? `Updated ${count} ${count === 1 ? 'track' : 'tracks'}.` : 'No tracks needed those details.');
     setBatchDetails({ artist: '', album: '', artwork: null });
   }
+  async function findBatchGenres() {
+    if (genreBatch.running || !searchableGenres.length) return;
+    setGenreBatch({ running: true, message: `Looking up genres for ${searchableGenres.length} tracks…` });
+    try {
+      const { checked, matched } = await q.findGenres(searchableGenres.map(item => item.id));
+      setGenreBatch({ running: false, message: checked ? `Found genres for ${matched} of ${checked} ${checked === 1 ? 'track' : 'tracks'}.` : 'No tracks needed a lookup.' });
+    } catch {
+      setGenreBatch({ running: false, message: 'Genre lookup could not finish. Try again or choose genres manually.' });
+    }
+  }
   async function upload(items) {if (batchLock.current || busy || loading || !items.length) return;batchLock.current = true;setSending(true);try {await q.uploadAll(items);} finally {batchLock.current = false;setSending(false);}}
   if(!canUploadMusic(user))return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36}/><h1>For approved creators.</h1><p>Music uploads are available to admins, approved uploaders, and artists. Listeners can explore, save, and share music.</p><Link className="upload-primary" to="/artist-registration">Apply as an artist</Link><Link to="/">Explore music</Link></div></div>;
   if (!loading && availabilityError && !admin) return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36} /><h1>Couldn’t check upload availability</h1><p>Try again to check whether uploads are open.</p><button type="button" className="upload-primary" onClick={reload}>Retry</button></div></div>;
@@ -107,7 +119,9 @@ export default function Upload() {
       needsGenre.forEach(item => q.patch(item.id, { genre: batchGenre }));
       setBatchGenre('');
     }}>Fill missing genres</button>
+    {!!searchableGenres.length && <button type="button" className="upload-back" disabled={loading || busy || genreBatch.running} onClick={findBatchGenres}>Find missing genres</button>}
   </div>}
+  {genreBatch.message && <p className="upload-note" role="status">{genreBatch.message}</p>}
   {q.items.length > 1 && (missingArtist > 0 || missingAlbum > 0 || missingCover > 0) && <details className="upload-warning">
     <summary className="cursor-pointer font-medium">Fill missing artist, album, or artwork</summary>
     <div className="mt-3 flex flex-wrap items-end gap-3">
