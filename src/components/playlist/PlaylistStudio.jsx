@@ -1,44 +1,62 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, Play, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
 import { actionError } from "@/lib/actionError";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
+import { createMixRunner } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
-import { Switch } from "@/components/ui/switch";
-import FlowArtwork from "@/components/playlist/studio/FlowArtwork";
+import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
-import StudioManual from "@/components/playlist/studio/StudioManual";
-import StudioRefine from "@/components/playlist/studio/StudioRefine";
+import StudioDetails from "@/components/playlist/studio/StudioDetails";
+import StudioHead from "@/components/playlist/studio/StudioHead";
+import StudioHero from "@/components/playlist/studio/StudioHero";
+import StudioMatching from "@/components/playlist/studio/StudioMatching";
 import StudioTracklist from "@/components/playlist/studio/StudioTracklist";
 import "./studio/playlist-studio.css";
 
-// One editor for both ways of making a playlist: describe a mix for the AI, or
-// build it by hand. Both save through the same moderated playlist create.
+const EXAMPLES = ["Late-night drill for a rainy drive", "Sunlit soul and funk, nothing sad", "Afrobeats for a backyard party"];
+
+const isQuota = (error) =>
+  (error?.status ?? error?.response?.status) === 402 ||
+  /limit of integrations|integration credits/i.test(String(error?.response?.data?.error || error?.message || ""));
+
+// One screen for making a playlist: name it and add songs by hand, or describe
+// a mix in the fixed composer below. The same composer refines the result.
 export default function PlaylistStudio({ onClose, onCreated }) {
   const { user } = useAuth();
   const player = usePlayer();
-  const [mode, setMode] = useState("ai");
-  const [stage, setStage] = useState("compose");
+  const [stage, setStage] = useState("draft");
   const [prompt, setPrompt] = useState("");
+  const [refine, setRefine] = useState("");
+  const [submitted, setSubmitted] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [trackIds, setTrackIds] = useState([]);
   const [pinnedIds, setPinnedIds] = useState([]);
   const [constraints, setConstraints] = useState([]);
-  const [refine, setRefine] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [quota, setQuota] = useState(false);
   const [catalog, setCatalog] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
   const [seed, setSeed] = useState("");
-  const lock = useRef(false);
+  const [details, setDetails] = useState(false);
+
   const alive = useRef(true);
+  const pending = useRef(false);
+  const attempt = useRef(0);
+  const runner = useRef(null);
+  const titleRef = useRef(null);
+  const detailsTrigger = useRef(null);
+  const bodyRef = useRef(null);
+  const wantsName = useRef(false);
+  if (!runner.current) runner.current = createMixRunner(generateMix);
 
   useEffect(() => {
     alive.current = true;
@@ -46,12 +64,31 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       alive.current = false;
     };
   }, []);
+
   useEffect(
     () => () => {
       if (coverPreview) URL.revokeObjectURL(coverPreview);
     },
     [coverPreview]
   );
+
+  // Keep the fixed composer above the phone keyboard.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const sync = () => {
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      document.documentElement.style.setProperty("--studio-keyboard-inset", inset + "px");
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      document.documentElement.style.removeProperty("--studio-keyboard-inset");
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -67,13 +104,27 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     };
   }, [user?.show_explicit]);
 
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const timer = setTimeout(() => titleRef.current?.focus(), 90);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!details || !wantsName.current) return;
+    wantsName.current = false;
+    const timer = setTimeout(() => titleRef.current?.focus(), 80);
+    return () => clearTimeout(timer);
+  }, [details]);
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [stage, details]);
+
   const byId = useMemo(() => new Map((catalog || []).map((track) => [track.id, track])), [catalog]);
   const draftTracks = useMemo(() => trackIds.map((id) => byId.get(id)).filter(Boolean), [trackIds, byId]);
   const colors = useMemo(() => flowColors(seed || prompt || title || "public"), [seed, prompt, title]);
-  const fullscreen = stage === "result" || busy === "generate";
   const saving = busy === "save";
-  const needsTracks = stage === "result";
-  const canSave = !!user?.id && !!title.trim() && (!needsTracks || trackIds.length > 0);
 
   async function rowsForMix() {
     if (catalog?.length) return catalog;
@@ -83,37 +134,64 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   async function buildMix() {
-    if (lock.current || !prompt.trim()) return;
-    lock.current = true;
+    const text = prompt.trim();
+    if (!text || pending.current) return;
+    const ticket = ++attempt.current;
+    pending.current = true;
     setBusy("generate");
     setError("");
+    setQuota(false);
+    setSubmitted(text);
+    setStage("matching");
     try {
       const rows = await rowsForMix();
-      const mix = await generateMix({ prompt: prompt.trim(), rows, user, size: 16 });
-      if (!alive.current) return;
-      setTitle(mix.title || "Untitled mix");
-      setDescription(mix.description || "");
-      setTrackIds(mix.trackIds);
+      const result = await runner.current.run({ prompt: text, rows, user, size: 16 });
+      if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
+      if (result.status === "failed") {
+        setError(aiErrorMessage(result.error));
+        setQuota(isQuota(result.error));
+        setStage("draft");
+        return;
+      }
+      setTitle(result.mix.title || "Untitled mix");
+      setDescription(result.mix.description || "");
+      setTrackIds(result.mix.trackIds);
       setPinnedIds([]);
       setConstraints([]);
-      setSeed(prompt.trim());
+      setSeed(text);
       setStage("result");
     } catch (failure) {
-      if (alive.current) setError(aiErrorMessage(failure));
+      if (!alive.current || ticket !== attempt.current) return;
+      setError(aiErrorMessage(failure));
+      setQuota(isQuota(failure));
+      setStage("draft");
     } finally {
-      lock.current = false;
-      if (alive.current) setBusy("");
+      if (alive.current && ticket === attempt.current) {
+        pending.current = false;
+        setBusy("");
+      }
     }
+  }
+
+  function cancelMatching() {
+    runner.current.cancel();
+    attempt.current += 1;
+    pending.current = false;
+    setBusy("");
+    setError("");
+    setStage("draft");
   }
 
   async function refineMix() {
     const instruction = refine.trim();
-    if (lock.current || !instruction) return;
-    lock.current = true;
+    if (!instruction || pending.current) return;
+    const ticket = ++attempt.current;
+    pending.current = true;
     setBusy("refine");
     setError("");
+    setQuota(false);
     try {
-      const mix = await generateMix({
+      const result = await runner.current.run({
         prompt: prompt.trim() || title,
         rows: catalog || [],
         user,
@@ -123,32 +201,41 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         current: trackIds,
         instruction,
       });
-      if (!alive.current) return;
-      if (mix.title) setTitle(mix.title);
-      if (mix.description) setDescription(mix.description);
-      setTrackIds(mix.trackIds);
+      if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
+      if (result.status === "failed") {
+        setError(aiErrorMessage(result.error));
+        setQuota(isQuota(result.error));
+        return;
+      }
+      if (result.mix.title) setTitle(result.mix.title);
+      if (result.mix.description) setDescription(result.mix.description);
+      setTrackIds(result.mix.trackIds);
       setConstraints((previous) => [...previous, instruction]);
       setRefine("");
     } catch (failure) {
-      if (alive.current) setError(aiErrorMessage(failure));
+      if (alive.current && ticket === attempt.current) setError(aiErrorMessage(failure));
     } finally {
-      lock.current = false;
-      if (alive.current) setBusy("");
+      if (alive.current && ticket === attempt.current) {
+        pending.current = false;
+        setBusy("");
+      }
     }
   }
 
   async function save() {
-    if (lock.current || !user?.id) return;
+    if (pending.current) return;
+    if (!user?.id) {
+      setError("Sign in to save a playlist.");
+      return;
+    }
     const name = title.trim();
     if (!name) {
-      setError("Give this playlist a name.");
+      setError("Give this playlist a name before saving.");
+      wantsName.current = true;
+      setDetails(true);
       return;
     }
-    if (needsTracks && !trackIds.length) {
-      setError("Add at least one song before saving.");
-      return;
-    }
-    lock.current = true;
+    pending.current = true;
     setBusy("save");
     setError("");
     try {
@@ -176,7 +263,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     } catch (failure) {
       if (alive.current) setError(actionError(failure, "Couldn’t save this playlist. Your draft is still here, try again."));
     } finally {
-      lock.current = false;
+      pending.current = false;
       if (alive.current) setBusy("");
     }
   }
@@ -207,6 +294,20 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setCoverPreview(URL.createObjectURL(file));
   }
 
+  function openDetails() {
+    setDetails(true);
+  }
+
+  function closeDetails() {
+    setDetails(false);
+    requestAnimationFrame(() => detailsTrigger.current?.focus());
+  }
+
+  function requestClose() {
+    if (busy === "save") return;
+    onClose();
+  }
+
   function playDraft() {
     if (draftTracks.length) player.playTrackAt(draftTracks, 0);
   }
@@ -219,189 +320,175 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       data-public-dialog
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          if (!busy) onClose();
-        }
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        if (details) closeDetails();
+        else if (stage === "matching") cancelMatching();
+        else if (!busy) onClose();
       }}
       className="playlist-studio-overlay"
     >
       <div
         className="playlist-studio-scrim"
         onClick={() => {
-          if (!busy) onClose();
+          if (!details && !busy) onClose();
         }}
       />
-      <section className={"playlist-studio-panel" + (fullscreen ? " is-fullscreen" : "")}>
-        <header className="studio-head">
-          <div>
-            <p className="studio-eyebrow">Playlist studio</p>
-            <h2 className="studio-title">{stage === "result" ? "Your mix" : "New playlist"}</h2>
-          </div>
-          <button
-            type="button"
-            className="studio-icon"
-            onClick={() => {
-              if (!busy) onClose();
-            }}
-            aria-label="Close playlist studio"
-            disabled={!!busy}
-          >
-            <X size={18} />
-          </button>
-        </header>
+      <section
+        className="playlist-studio-panel"
+        data-stage={stage}
+        aria-busy={!!busy}
+      >
+        <StudioHead
+          details={details}
+          saving={saving}
+          busy={!!busy}
+          signedIn={!!user?.id}
+          onClose={requestClose}
+          onSave={save}
+          onBack={closeDetails}
+          onDone={closeDetails}
+        />
 
-        {stage === "compose" ? (
-          <div className="studio-switch" role="tablist" aria-label="How to build this playlist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "ai"}
-              className={mode === "ai" ? "is-active" : ""}
-              onClick={() => setMode("ai")}
-            >
-              Describe a mix
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "manual"}
-              className={mode === "manual" ? "is-active" : ""}
-              onClick={() => setMode("manual")}
-            >
-              Build manually
-            </button>
-          </div>
-        ) : null}
-
-        <div className="studio-body">
-          {stage === "compose" && mode === "ai" ? (
-            <StudioComposer
-              prompt={prompt}
-              onPrompt={setPrompt}
-              onGenerate={buildMix}
-              busy={busy === "generate"}
-              error={error}
-            />
-          ) : null}
-
-          {stage === "compose" && mode === "manual" ? (
-            <StudioManual
-              name={title}
-              onName={setTitle}
-              description={description}
-              onDescription={setDescription}
-              isPublic={isPublic}
-              onPublic={setIsPublic}
-              coverPreview={coverPreview}
-              onCover={chooseCover}
-              tracks={draftTracks}
-              pinnedIds={pinnedIds}
-              colors={colors}
-              catalog={catalog || []}
-              onAdd={addTrack}
-              onMove={moveTrack}
-              onRemove={removeTrack}
-              onTogglePin={togglePin}
-              disabled={!!busy}
-            />
-          ) : null}
-
-          {stage === "result" ? (
-            <div className="studio-result">
-              <div className="studio-hero">
-                <FlowArtwork seed={seed} className="studio-hero-art" />
-                <div className="studio-hero-fields">
-                  <input
-                    className="studio-input studio-name"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    maxLength={160}
-                    aria-label="Mix name"
-                    disabled={!!busy}
-                  />
-                  <textarea
-                    className="studio-input studio-textarea"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    maxLength={2000}
-                    rows={2}
-                    placeholder="Describe this mix…"
-                    aria-label="Mix description"
-                    disabled={!!busy}
-                  />
-                  <p className="studio-meta">
-                    {trackIds.length} {trackIds.length === 1 ? "song" : "songs"} · from the PUBLIC catalog
-                  </p>
+        <div className="studio-body" ref={bodyRef}>
+          {details ? (
+            <>
+              {error ? (
+                <div role="alert" className="studio-error">
+                  <p>{error}</p>
                 </div>
-              </div>
-
-              <div className="studio-list-head">
-                <h3>Tracklist</h3>
-                <button type="button" onClick={buildMix} disabled={!!busy}>
-                  {busy === "generate" ? <Loader2 size={14} className="animate-spin" /> : "Try again"}
-                </button>
-              </div>
-
-              <StudioTracklist
-                tracks={draftTracks}
-                pinnedIds={pinnedIds}
-                colors={colors}
-                onMove={moveTrack}
-                onRemove={removeTrack}
-                onTogglePin={togglePin}
-                disabled={!!busy}
+              ) : null}
+              <StudioDetails
+                name={title}
+                onName={setTitle}
+                description={description}
+                onDescription={setDescription}
+                isPublic={isPublic}
+                onPublic={setIsPublic}
+                coverPreview={coverPreview}
+                onCover={chooseCover}
+                nameRef={titleRef}
+                disabled={saving}
               />
-            </div>
-          ) : null}
+            </>
+          ) : (
+            <>
+              <StudioHero
+                title={title}
+                onTitle={setTitle}
+                titleRef={titleRef}
+                count={draftTracks.length}
+                isPublic={isPublic}
+                colors={colors}
+                seed={seed || prompt || title || "public"}
+                coverPreview={coverPreview}
+                onDetails={openDetails}
+                onPlay={playDraft}
+                detailsRef={detailsTrigger}
+                disabled={saving}
+                canPlay={!!draftTracks.length && !busy}
+              />
+
+              {stage === "matching" ? (
+                <StudioMatching prompt={submitted} onCancel={cancelMatching} />
+              ) : (
+                <>
+                  <StudioAddSongs
+                    catalog={catalog}
+                    chosenIds={trackIds}
+                    onAdd={addTrack}
+                    loading={catalog === null}
+                    disabled={!!busy}
+                  />
+
+                  {draftTracks.length ? (
+                    <>
+                      {stage === "result" ? (
+                        <div className="studio-list-head">
+                          <h3>Your mix</h3>
+                          <button
+                            type="button"
+                            className="studio-chip"
+                            onClick={buildMix}
+                            disabled={!!busy || !prompt.trim()}
+                          >
+                            <RotateCcw size={13} aria-hidden="true" /> Try again
+                          </button>
+                        </div>
+                      ) : null}
+                      <StudioTracklist
+                        tracks={draftTracks}
+                        pinnedIds={pinnedIds}
+                        onMove={moveTrack}
+                        onRemove={removeTrack}
+                        onTogglePin={togglePin}
+                        disabled={!!busy}
+                      />
+                    </>
+                  ) : (
+                    <div className="studio-empty">
+                      <p className="studio-empty-title">No songs yet</p>
+                      <p className="studio-empty-copy">Add songs above, or start from one of these:</p>
+                      <div className="studio-empty-examples">
+                        {EXAMPLES.map((example) => (
+                          <button
+                            key={example}
+                            type="button"
+                            className="studio-example"
+                            onClick={() => setPrompt(example)}
+                            disabled={!!busy}
+                          >
+                            {example}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
         </div>
 
-        <footer className="studio-foot">
-          {stage === "result" ? (
-            <StudioRefine
-              value={refine}
-              onChange={setRefine}
-              onSubmit={refineMix}
-              busy={busy === "refine"}
-              disabled={!!busy}
-            />
-          ) : null}
-          <div className="studio-foot-row">
-            <div className="studio-visibility studio-visibility-compact">
-              <Switch
-                checked={isPublic}
-                onCheckedChange={setIsPublic}
-                aria-label="Make playlist public"
-                disabled={!!busy}
-              />
-              <span>{isPublic ? "Public" : "Private"}</span>
-            </div>
-            {stage === "result" ? (
-              <button
-                type="button"
-                className="studio-button"
-                onClick={playDraft}
-                disabled={!draftTracks.length || !!busy}
-              >
-                <Play size={15} fill="currentColor" /> Play
-              </button>
+        {details ? null : (
+          <footer className="studio-foot">
+            {error ? (
+              <div role="alert" className="studio-error">
+                <p>{error}</p>
+                {quota ? (
+                  <p className="studio-error-hint">
+                    Everything you typed is still here. Add songs by hand and save whenever you’re ready.
+                  </p>
+                ) : null}
+              </div>
             ) : null}
-            <button
-              type="button"
-              className="studio-button studio-button-primary"
-              onClick={save}
-              disabled={!canSave || !!busy}
-            >
-              {saving ? <Loader2 size={15} className="animate-spin" /> : null}
-              {saving ? "Saving…" : "Save playlist"}
-            </button>
-          </div>
-          {(stage === "result" || (stage === "compose" && mode === "manual")) && error ? (
-            <p role="alert" className="studio-error">
-              {error}
-            </p>
-          ) : null}
-        </footer>
+            {stage === "result" ? (
+              <StudioComposer
+                value={refine}
+                onChange={setRefine}
+                onSubmit={refineMix}
+                busy={busy === "refine"}
+                disabled={!!busy}
+                placeholder="Refine this mix: more energy, drop the sad ones…"
+                ariaLabel="Refine this mix"
+                sendLabel="Refine this mix"
+                hint="Say what to change. Pinned songs always stay."
+              />
+            ) : (
+              <StudioComposer
+                value={prompt}
+                onChange={setPrompt}
+                onSubmit={buildMix}
+                busy={busy === "generate"}
+                disabled={!!busy}
+                placeholder="Describe a mix: a mood, a genre, an era…"
+                ariaLabel="Describe your mix"
+                sendLabel="Generate mix"
+                hint="Every song is a real, playable PUBLIC release."
+              />
+            )}
+          </footer>
+        )}
       </section>
     </div>,
     document.body

@@ -578,6 +578,12 @@ html.dark {
 .library-apple .library-heading { display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px; }
 .library-apple .library-heading h1 { margin:0;font-size:clamp(36px,5vw,52px);line-height:1.12;letter-spacing:-.045em; }
 .library-header-actions { display:flex;align-items:center;gap:12px;flex-shrink:0; }
+/* Create playlist: one 44px target with the icon dead centre. */
+.library-apple .library-create { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;line-height:1;white-space:nowrap; }
+.library-apple .library-create svg { display:block;flex:none; }
+@media(max-width:767px) {
+ .library-apple .library-create { display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0; }
+}
 .library-apple .library-back { display:flex;align-items:center;gap:2px;min-height:36px;font-size:14px;color:hsl(var(--muted-foreground));margin-bottom:8px; }
 .library-collection-rows { margin:0 0 36px; }
 .library-collection-rows>a,.library-collection-rows>button { width:100%;display:grid;grid-template-columns:30px minmax(0,1fr) 22px;align-items:center;gap:18px;text-align:left;min-height:76px;background:transparent;border:0;border-radius:0;position:relative;padding:12px 0;color:hsl(var(--foreground)); }
