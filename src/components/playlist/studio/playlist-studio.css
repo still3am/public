@@ -166,6 +166,22 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  /* The first and last result always clear the header and the composer, even
+     with the keyboard up. */
+  scroll-padding-block: 10px calc(14px + var(--studio-keyboard-inset, 0px));
+}
+.studio-search-panel,
+.studio-list,
+.studio-empty {
+  scroll-margin-block: 8px;
+}
+.studio-results > li:first-child,
+.studio-list > li:first-child {
+  scroll-margin-top: 6px;
+}
+.studio-results > li:last-child,
+.studio-list > li:last-child {
+  scroll-margin-bottom: 8px;
 }
 
 /* Details has no composer, so the keyboard inset belongs to the scrolling form:
@@ -671,49 +687,69 @@
   color: #fff;
 }
 
-/* Empty draft. */
+/* Empty draft: one short line and small example chips, so Add songs and the
+   composer both stay in reach on a phone and in a narrow split window. */
 .studio-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 30px 18px 26px;
-  border: 1px dashed rgb(255 255 255 / 0.16);
-  border-radius: 20px;
+  gap: 7px;
+  padding: 2px 2px 4px;
   text-align: center;
 }
 .studio-empty-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 .studio-empty-copy {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  line-height: 1.45;
   color: var(--studio-dim);
 }
 .studio-empty-examples {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: 100%;
-  margin-top: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 3px;
+  max-width: 100%;
 }
 .studio-example {
-  min-height: 44px;
-  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 14px;
+  border-radius: 999px;
   background: rgb(255 255 255 / 0.05);
   color: rgb(255 255 255 / 0.85);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
+  line-height: 1.25;
   text-align: left;
+  overflow-wrap: anywhere;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 .studio-example:hover {
   background: rgb(255 255 255 / 0.12);
   color: #fff;
+}
+.studio-example[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.studio-example:focus-visible {
+  outline: 2px solid rgb(178 178 178 / 0.9);
+  outline-offset: 2px;
+}
+.studio-example:disabled {
+  opacity: 0.4;
 }
 
 /* Details screen. */
@@ -989,6 +1025,26 @@
 @keyframes studio-rotate {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Narrow iPad split view: the same column, tightened so Add songs, the
+   tracklist and the composer all fit without crowding. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .studio-body {
+    gap: 12px;
+    padding: 14px 14px 16px;
+  }
+  .studio-art {
+    width: 92px;
+    height: 92px;
+    border-radius: 18px;
+  }
+  .studio-title-input {
+    font-size: 27px;
+  }
+  .studio-add-row {
+    min-height: 54px;
   }
 }
 

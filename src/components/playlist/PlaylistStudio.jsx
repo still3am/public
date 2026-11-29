@@ -535,13 +535,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                   ) : (
                     <div className="studio-empty">
                       <p className="studio-empty-title">No songs yet</p>
-                      <p className="studio-empty-copy">Add songs above, or start from one of these:</p>
-                      <div className="studio-empty-examples">
+                      <p className="studio-empty-copy">Add songs above, or tap an idea to start.</p>
+                      <div className="studio-empty-examples" role="group" aria-label="Example mix ideas">
                         {EXAMPLES.map((example) => (
                           <button
                             key={example}
                             type="button"
                             className="studio-example"
+                            aria-pressed={prompt === example}
+                            aria-label={"Use this example mix: " + example}
                             onClick={() => setPrompt(example)}
                             disabled={!!busy}
                           >
