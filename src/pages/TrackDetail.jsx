@@ -2,6 +2,7 @@ import SongCatalogInfo from '@/components/SongCatalogInfo';
 import TrackCatalogLyrics from '@/components/TrackCatalogLyrics';
 import { entityRows } from "@/lib/entityRows";
 import TrackMusicVideo from "@/components/TrackMusicVideo";
+import { isYoutubeVideoId } from "@/lib/youtubeVideo";
 import "./track-editorial.css";
 import { shareTrack } from "@/lib/shareTrack";
 import { prepareTrackShare } from "@/lib/trackShareUrl";
@@ -203,7 +204,7 @@ export default function TrackDetail() {
         
         {track.description && <div className="mt-4"><CollapsibleText text={track.description} className="selectable-content leading-relaxed" /></div>}
       </section>
-      {(track._has_music_video || track.music_video_file_uri) && <TrackMusicVideo key={track.id + ":" + (track.music_video_file_uri || "")} track={track} />}
+      {(track._has_music_video || track.music_video_file_uri || isYoutubeVideoId(track.music_video_youtube_id)) && <TrackMusicVideo key={track.id + ":" + (track.music_video_file_uri || track.music_video_youtube_id || "")} track={track} />}
       </div>
 
       {moreTracks.length > 0 && <section className="track-page-section">

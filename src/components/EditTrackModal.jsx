@@ -1,4 +1,5 @@
 import MusicVideoPicker from "@/components/upload/MusicVideoPicker";
+import MusicVideoSearch from "@/components/upload/MusicVideoSearch";
 import AlbumMetadataFields from "@/components/upload/AlbumMetadataFields";
 import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
@@ -21,6 +22,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
   const [cover, setCover] = useState(null);
   const [videoFile,setVideoFile]=useState(null),[videoRemoved,setVideoRemoved]=useState(false),[videoRights,setVideoRights]=useState(false);
   const videoUpload=useRef(null);
+  const [youtubeId,setYoutubeId]=useState(track.music_video_youtube_id||"");
   const [coverPreview, setCoverPreview] = useState(track.cover_art_url || "");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -64,6 +66,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
         if(videoUpload.current?.file!==videoFile){const uploaded=await base44.integrations.Core.UploadPrivateFile({file:videoFile});if(!uploaded?.file_uri)throw Error('Video did not upload');videoUpload.current={file:videoFile,uri:uploaded.file_uri};}
         payload.music_video_file_uri=videoUpload.current.uri;payload.video_rights_confirmed=true;
       }else if(videoRemoved)payload.music_video_file_uri='';
+      if(youtubeId!==(track.music_video_youtube_id||''))payload.music_video_youtube_id=youtubeId;
       if(!alive.current)return;
       if(!Object.keys(payload).length){onClose();return;}
       const saved=await base44.entities.Track.update(track.id,payload);
@@ -153,6 +156,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
           />
 
           <MusicVideoPicker file={videoFile} existing={!videoRemoved&&!!(track.music_video_file_uri||track._has_music_video)} disabled={saving||deleting} onChange={file=>{setVideoFile(file);setVideoRights(false);}} onRemoveExisting={()=>setVideoRemoved(true)} />
+          <MusicVideoSearch value={youtubeId} onChange={setYoutubeId} title={form.title} artist={form.artist} durationSeconds={track.duration_seconds||0} disabled={saving||deleting} />
           {videoFile&&<label className="flex items-start gap-2 text-xs leading-relaxed"><input type="checkbox" checked={videoRights} onChange={event=>setVideoRights(event.target.checked)} disabled={saving||deleting}/>I own or have permission to distribute this video.</label>}
           <textarea
             aria-label="Track description" disabled={saving||deleting}

@@ -314,6 +314,11 @@
         }
       }
     },
+    "music_video_youtube_id": {
+      "type": "string",
+      "default": "",
+      "description": "Optional 11-character YouTube video id chosen by the uploader; played as an in-page embed on the track page."
+    },
     "music_video_rights_confirmed_at": {
       "type": "string",
       "format": "date-time"
