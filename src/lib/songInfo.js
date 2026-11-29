@@ -10,7 +10,7 @@ export function selectRecording(track,rows){
  if(!duration&&new Set(matches.map(r=>Math.round((r.length||0)/10000))).size>1)return null;
  return ranked[0]||null;
 }
-export async function lookupItunesCover(track){
+async function lookupItunesTrack(track){
  if(!track?.title||!track?.artist)return null;
  const term=[track.title,track.artist,track.album_name||track.album_title||track.album].filter(Boolean).join(' ');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
@@ -31,13 +31,26 @@ export async function lookupItunesCover(track){
    const durationScore=duration?(Math.abs((Number(a.trackTimeMillis)||0)/1000-duration)-Math.abs((Number(b.trackTimeMillis)||0)/1000-duration)):0;
    return albumScore||durationScore;
   });
-  const raw=matches[0].artworkUrl100;
-  if(!raw)return null;
-  const url=new URL(raw);
-  if(!/\.mzstatic\.com$/i.test(url.hostname))return null;
-  url.pathname=url.pathname.replace(/\/\d+x\d+bb\.(?:jpg|png)$/i,'/4096x4096bb.jpg');
-  return {url:url.href,source:'Apple Music catalog artwork'};
+  const best = matches[0];
+  let url = '';
+  try {
+   const artwork = new URL(best.artworkUrl100);
+   if (artwork.protocol === 'https:' && /\.mzstatic\.com$/i.test(artwork.hostname)) {
+    artwork.pathname = artwork.pathname.replace(/\/\d+x\d+bb\.(?:jpg|png)$/i, '/4096x4096bb.jpg');
+    url = artwork.href;
+   }
+  } catch {}
+  const matchingAlbum = album && matches.some(row => norm(row.collectionName) === norm(album));
+  const verified = matches.filter(row => (!duration || Math.abs(Number(row.trackTimeMillis) / 1000 - duration) <= 8) &&
+   (!matchingAlbum || norm(row.collectionName) === norm(album)));
+  const genres = [...new Set(verified.map(row => row.primaryGenreName).filter(Boolean))];
+  return { url, source: 'Apple Music catalog artwork', genre: genres.length === 1 ? genres[0] : '' };
  }catch{return null;}finally{clearTimeout(timer);}
+}
+
+export async function lookupItunesCover(track) {
+ const result = await lookupItunesTrack(track);
+ return result?.url ? { url: result.url, source: result.source } : null;
 }
 
 export async function getMusicBrainz(path){
@@ -48,11 +61,11 @@ export async function getMusicBrainz(path){
  });queue=task.then(()=>{},()=>{});return task;
 }
 /** @param {any} track */
-export async function findSongInfo(track,{includeArtwork=false,includeAlbumGenres=false}={}){
+export async function findSongInfo(track,{includeArtwork=false,includeAlbumGenres=false,includeCatalogGenre=false}={}){
  if(!track.title||!track.artist)return null;
- const key=[track.title,track.artist,track.duration_seconds,track.album_name||track.album_title||track.album,includeArtwork,includeAlbumGenres].join('|'),old=cache.get(key);
+ const key=[track.title,track.artist,track.duration_seconds,track.album_name||track.album_title||track.album,includeArtwork,includeAlbumGenres,includeCatalogGenre].join('|'),old=cache.get(key);
  if(old&&Date.now()-old.time<600000)return old.value;
- const itunesPromise=includeArtwork?lookupItunesCover(track):Promise.resolve(null);
+ const itunesPromise=includeArtwork||includeCatalogGenre?lookupItunesTrack(track):Promise.resolve(null);
  const quote=s=>'"'+String(s).replace(/[\\"]/g,' ').slice(0,180)+'"';
  const query='recording:'+quote(track.title)+' AND artist:'+quote(String(track.artist).split(/,| feat\.? | ft\.? /i)[0]);
  const found=await getMusicBrainz('recording/?'+new URLSearchParams({query,fmt:'json',limit:'20'})).catch(()=>({recordings:[]}));
@@ -68,7 +81,7 @@ export async function findSongInfo(track,{includeArtwork=false,includeAlbumGenre
   const writers=types=>[...new Set(workRelations.filter(r=>types.includes(r.type)&&r.artist?.name).map(r=>r.artist.name))].join(', ');
   const performers=[...new Set((record.relations||[]).filter(r=>['vocal','instrument','performer'].includes(r.type)&&r.artist?.name).map(r=>r.artist.name+((r.attributes||[]).length?' ('+r.attributes.join(', ')+')':'')))].join(', ');
   const cover=includeArtwork&&release?.id?await lookupReleaseCover(release.id).catch(()=>null):null;
-  const itunes=await itunesPromise,bestCover=cover||itunes;
+  const itunes=await itunesPromise,bestCover=cover||(includeArtwork?itunes:null);
   const people=type=>[...new Set((record.relations||[]).filter(r=>r.type===type&&r.artist?.name).map(r=>r.artist.name))].join(', ');
   const rankGenres=rows=>[...(rows||[])].filter(g=>g.name&&Number(g.count??1)>0).sort((a,b)=>(b.count||0)-(a.count||0)).map(g=>g.name);
   const genres=rankGenres(record.genres);
@@ -77,9 +90,10 @@ export async function findSongInfo(track,{includeArtwork=false,includeAlbumGenre
    const album=await getMusicBrainz('release-group/'+groupId+'?fmt=json&inc=genres').catch(()=>null);
    genres.push(...rankGenres(album?.genres));
   }
+  if(includeCatalogGenre&&itunes?.genre)genres.push(itunes.genre);
   value={id:match.id,title:record.title,genres,artists:(record['artist-credit']||[]).map(a=>(a.name||a.artist?.name||'')+(a.joinphrase||'')).join(''),album:release?.title||'',albumArtist:(release?.['artist-credit']||record['artist-credit']||[]).map(a=>(a.name||a.artist?.name||'')+(a.joinphrase||'')).join(''),releaseDate:release?.date||'',producer:people('producer'),mixer:people('mix'),engineer:people('engineer'),composer:writers(['composer']),lyricist:writers(['lyricist']),writer:writers(['writer']),arranger:writers(['arranger']),performers,releaseId:release?.id||'',coverUrl:bestCover?.url||'',coverSource:bestCover?.source||''};
  }
- if(!value&&includeArtwork){const itunes=await itunesPromise;if(itunes)value={title:track.title,artists:track.artist,album:track.album_name||track.album_title||track.album||'',albumArtist:'',releaseDate:'',genres:[],coverUrl:itunes.url,coverSource:itunes.source};}
+ if(!value&&(includeArtwork||includeCatalogGenre)){const itunes=await itunesPromise;if(itunes?.url||itunes?.genre)value={title:track.title,artists:track.artist,album:track.album_name||track.album_title||track.album||'',albumArtist:'',releaseDate:'',genres:includeCatalogGenre&&itunes.genre?[itunes.genre]:[],coverUrl:includeArtwork?itunes.url:'',coverSource:includeArtwork&&itunes.url?itunes.source:''};}
  cache.set(key,{time:Date.now(),value});if(cache.size>50)cache.delete(cache.keys().next().value);return value;
 }
 
