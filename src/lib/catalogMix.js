@@ -120,7 +120,7 @@ function splitExclusions(text) {
 const BY_CLAUSE = /\bby\s+([^,.;!?]+)/gi;
 const MORE_CLAUSE = /\bmore\s+([^,.;!?]+)/gi;
 
-const eraLabel = (start) => (start >= 2000 ? `${start}s` : `${String(start).slice(2)}s`);
+export const eraLabel = (start) => (start >= 2000 ? `${start}s` : `${String(start).slice(2)}s`);
 
 export function parseEra(text) {
   let match = text.match(/\b(19)?([6-9]0)s\b/);
@@ -713,5 +713,12 @@ export function buildCatalogMix({
     targetSeconds: criteria.runtime ? criteria.runtime.seconds : 0,
     keptCurrent,
     label: "Catalog mix",
+    // The filters this mix was built from, so the fallback UI can show them.
+    criteria: {
+      genres: criteria.genres,
+      era: criteria.era,
+      runtime: criteria.runtime,
+      clean: criteria.clean,
+    },
   };
 }

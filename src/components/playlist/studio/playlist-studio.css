@@ -560,11 +560,7 @@
   letter-spacing: 0.1em;
   color: rgb(255 255 255 / 0.72);
 }
-.studio-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
+/* Catalog fallback filters live in studio-filters.css. */
 .studio-list {
   display: flex;
   flex-direction: column;
