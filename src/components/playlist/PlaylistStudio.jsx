@@ -472,7 +472,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 placeholder="Refine this mix: more energy, drop the sad ones…"
                 ariaLabel="Refine this mix"
                 sendLabel="Refine this mix"
-                hint="Say what to change. Pinned songs always stay."
               />
             ) : (
               <StudioComposer
@@ -484,7 +483,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 placeholder="Describe a mix: a mood, a genre, an era…"
                 ariaLabel="Describe your mix"
                 sendLabel="Generate mix"
-                hint="Every song is a real, playable PUBLIC release."
               />
             )}
           </footer>

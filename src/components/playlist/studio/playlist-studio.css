@@ -797,13 +797,6 @@
 .studio-send:disabled {
   opacity: 0.32;
 }
-.studio-composer-hint {
-  margin: 0;
-  padding-inline: 4px;
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: rgb(255 255 255 / 0.5);
-}
 .studio-error {
   margin: 0;
   padding: 10px 12px;

@@ -11,7 +11,6 @@ export default function StudioComposer({
   placeholder,
   ariaLabel,
   sendLabel,
-  hint,
 }) {
   const blocked = disabled || busy;
   return (
@@ -42,7 +41,6 @@ export default function StudioComposer({
           )}
         </button>
       </div>
-      {hint ? <p className="studio-composer-hint">{hint}</p> : null}
     </form>
   );
 }
