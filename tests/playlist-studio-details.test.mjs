@@ -12,7 +12,7 @@ import StudioDetails from "@/components/playlist/studio/StudioDetails";
 import StudioHead from "@/components/playlist/studio/StudioHead";
 const noop = () => {};
 const details = (props) => renderToStaticMarkup(
-  <StudioDetails name="Night Drive" onName={noop} description="" onDescription={noop} isPublic onPublic={noop} coverPreview="" onCover={noop} {...props} />
+  <StudioDetails name="Night Drive" onName={noop} description="" onDescription={noop} isPublic onPublic={noop} coverPreview="" onCover={noop} onRemoveCover={noop} {...props} />
 );
 export const html = {
   publicList: details({}),
@@ -49,9 +49,27 @@ assert.match(h.publicList, /role="switch"/, 'privacy is a switch control');
 assert.match(h.publicList, /aria-checked="true"/);
 assert.match(h.privateList, /aria-checked="false"/, 'a private playlist reports the off state');
 assert.match(h.publicList, /aria-label="Make playlist public"/, 'the switch has its own accessible name');
-assert.match(h.publicList, /aria-describedby="studio-public-desc"/);
-assert.match(h.publicList, /id="studio-public-desc">Anyone can find and listen</);
+const describedBy = h.publicList.match(/aria-describedby="([^"]+)"/);
+assert.ok(describedBy, 'the switch points at its helper copy');
+assert.equal(
+  (h.publicList.match(/aria-describedby="([^"]+)"/g) || []).length,
+  1,
+  'the switch has exactly one description'
+);
+assert.match(
+  h.publicList,
+  new RegExp(`id="${describedBy[1]}">Anyone can find and listen<`),
+  'the described element is the helper copy itself'
+);
 assert.equal((h.publicList.match(/role="switch"/g) || []).length, 1, 'one switch, not a duplicated control');
+
+// 1b. Both privacy states read as what they do.
+assert.match(h.publicList, /<strong>Public<\/strong>/);
+assert.match(h.privateList, /<strong>Private<\/strong>/);
+assert.match(h.privateList, /Only you can find and listen/);
+assert.doesNotMatch(h.privateList, /Anyone can find and listen/, 'a private playlist never claims to be findable');
+assert.doesNotMatch(h.publicList, /Only you can find and listen/);
+assert.match(h.privateList, /aria-label="Make playlist public"/, 'the accessible name stays the same in both states');
 
 // 2. Cover: one button opens the picker, the caption lives inside the tile.
 assert.match(h.publicList, /<button type="button" class="studio-cover" aria-label="Add playlist cover"/);
@@ -64,6 +82,14 @@ assert.match(h.publicList, /type="file"[^>]*class="studio-file"/, 'the picker in
 assert.match(h.publicList, /tabindex="-1"/, 'the hidden input stays out of the tab order');
 assert.doesNotMatch(h.publicList, /class="sr-only"/, 'the file input is no longer the unstyleable sr-only one');
 assert.doesNotMatch(h.publicList, /studio-cover-hint/, 'no hint copy sits under the cover');
+
+// 2b. A chosen cover can be taken back off, and only then is the action shown.
+assert.doesNotMatch(h.publicList, /studio-cover-remove/, 'no remove action before artwork is chosen');
+assert.match(h.withArt, /class="studio-cover-remove"/);
+assert.match(h.withArt, /aria-label="Remove playlist cover"/);
+assert.match(h.withArt, />Remove cover</, 'the action carries a visible label');
+assert.match(h.withArt, /type="file"[^>]*class="studio-file"/, 'the picker stays available to choose another cover');
+assert.doesNotMatch(h.coverError, /studio-cover-remove/, 'an error without artwork offers nothing to remove');
 
 // 3. A rejected file explains itself next to the cover.
 assert.match(h.coverError, /role="alert"/);
@@ -125,5 +151,36 @@ assert.match(studio, /if \(!file\?\.type\.startsWith\("image\/"\)\) \{[\s\S]*set
 assert.match(studio, /file\.size > 10 \* 1024 \* 1024[\s\S]*setCoverError/, 'an oversized file is refused by size');
 assert.match(studio, /setCoverFile\(file\);\s*setCoverPreview\(URL\.createObjectURL\(file\)\);/, 'a valid pick still previews the chosen file');
 assert.match(studio, /setCoverFile\(null\)|resolveCoverArt\(\{[\s\S]*coverFile/, 'the pending upload still comes from the chosen file');
+assert.match(
+  studio,
+  /function clearCover\(\) \{\s*setCoverFile\(null\);\s*setCoverPreview\(""\);\s*setCoverError\(""\);/,
+  'removing the cover drops the chosen file, its preview and the artwork error'
+);
+assert.match(studio, /onRemoveCover=\{clearCover\}/, 'the form is wired to that reset');
+assert.match(studio, /if \(coverPreview\) URL\.revokeObjectURL\(coverPreview\)/, 'the preview URL is still released by its own cleanup');
+
+// 7. With no chosen cover the save falls back to the generated FLOW artwork.
+const {resolveCoverArt} = await import(pathToFileURL(path.join(process.cwd(), 'src/lib/playlistStudio.js')).href);
+let generated = 0;
+const fallback = await resolveCoverArt({
+  coverFile: null,
+  upload: async () => ({file_url: 'https://files/flow.png'}),
+  makeFlowCover: async () => {
+    generated += 1;
+    return new Blob();
+  },
+  seed: 'night drive',
+});
+assert.equal(generated, 1, 'a removed cover regenerates the default artwork');
+assert.equal(fallback, 'https://files/flow.png');
+const chosen = await resolveCoverArt({
+  coverFile: new Blob(),
+  upload: async () => ({file_url: 'https://files/mine.png'}),
+  makeFlowCover: async () => {
+    throw new Error('not needed');
+  },
+  seed: 'night drive',
+});
+assert.equal(chosen, 'https://files/mine.png', 'a chosen cover still wins over the generated one');
 
 console.log('PASS details switch, cover picker, header actions, focus return and narrow-width styles');

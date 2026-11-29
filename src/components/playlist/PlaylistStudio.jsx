@@ -316,6 +316,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setCoverPreview(URL.createObjectURL(file));
   }
 
+  // Dropping a chosen cover returns the playlist to the generated FLOW artwork;
+  // the preview's object URL is released by the effect that owns it.
+  function clearCover() {
+    setCoverFile(null);
+    setCoverPreview("");
+    setCoverError("");
+    setError("");
+  }
+
   function openDetails() {
     setDetails(true);
   }
@@ -390,6 +399,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 onPublic={setIsPublic}
                 coverPreview={coverPreview}
                 onCover={chooseCover}
+                onRemoveCover={clearCover}
                 coverError={coverError}
                 nameRef={titleRef}
                 disabled={saving}

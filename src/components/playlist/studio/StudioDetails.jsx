@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { ImagePlus } from "lucide-react";
+import { useId, useRef } from "react";
+import { ImagePlus, X } from "lucide-react";
 
 // Artwork, name, description and privacy live behind one clearly labelled
 // action, so the playlist screen itself stays about the songs.
@@ -12,11 +12,13 @@ export default function StudioDetails({
   onPublic,
   coverPreview,
   onCover,
+  onRemoveCover,
   coverError = "",
   nameRef,
   disabled = false,
 }) {
   const fileRef = useRef(null);
+  const privacyId = useId();
 
   return (
     <div className="studio-details">
@@ -51,6 +53,18 @@ export default function StudioDetails({
             if (file) onCover(file);
           }}
         />
+        {coverPreview && onRemoveCover ? (
+          <button
+            type="button"
+            className="studio-cover-remove"
+            onClick={onRemoveCover}
+            aria-label="Remove playlist cover"
+            disabled={disabled}
+          >
+            <X size={13} aria-hidden="true" />
+            <span aria-hidden="true">Remove cover</span>
+          </button>
+        ) : null}
         {coverError ? (
           <p className="studio-cover-error" role="alert">
             {coverError}
@@ -87,15 +101,15 @@ export default function StudioDetails({
 
       <div className="studio-visibility">
         <div className="studio-visibility-copy">
-          <strong>Public</strong>
-          <span id="studio-public-desc">Anyone can find and listen</span>
+          <strong>{isPublic ? "Public" : "Private"}</strong>
+          <span id={privacyId}>{isPublic ? "Anyone can find and listen" : "Only you can find and listen"}</span>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={isPublic}
           aria-label="Make playlist public"
-          aria-describedby="studio-public-desc"
+          aria-describedby={privacyId}
           className="studio-switch"
           onClick={() => onPublic(!isPublic)}
           disabled={disabled}
