@@ -78,7 +78,9 @@ const composer = fs.readFileSync(new URL('../src/components/playlist/studio/Stud
 assert.equal((composer.match(/type="submit"/g) || []).length, 1, 'exactly one send button');
 assert.match(composer, /aria-label=\{sendLabel\}/);
 
-const css = fs.readFileSync(new URL('../src/components/playlist/studio/playlist-studio.css', import.meta.url), 'utf8');
+const css =
+  fs.readFileSync(new URL('../src/components/playlist/studio/playlist-studio.css', import.meta.url), 'utf8') +
+  fs.readFileSync(new URL('../src/components/playlist/studio/studio-composer.css', import.meta.url), 'utf8');
 for (const rule of ['.studio-send', '.studio-icon', '.studio-add', '.studio-row-tools button', '.studio-row-actions button', '.studio-primary']) {
   const block = css.slice(css.indexOf(rule + ' {'));
   assert.match(block.slice(0, 400), /(width|min-height): ?4[0-9]px/, rule + ' is a 44px tap target');

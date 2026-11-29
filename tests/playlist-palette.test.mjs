@@ -38,7 +38,9 @@ assert.match(artwork, /const FLOW_SETS = \[/, 'one shared palette drives the art
 assert.match(artwork, /"flow-cover\.png"/, 'the generated file keeps its name');
 
 // 2. Studio stylesheet: charcoal surface, gray glow, neutral states.
-const studio = read('src/components/playlist/studio/playlist-studio.css');
+const studio =
+  read('src/components/playlist/studio/playlist-studio.css') +
+  read('src/components/playlist/studio/studio-composer.css');
 assert.deepEqual(saturated(studio), [], 'the studio stylesheet uses only black, white and gray');
 const block = (selector) => {
   const start = studio.indexOf('\n' + selector + ' {');

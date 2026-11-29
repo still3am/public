@@ -20,6 +20,7 @@ import StudioHero from "@/components/playlist/studio/StudioHero";
 import StudioMatching from "@/components/playlist/studio/StudioMatching";
 import StudioTracklist from "@/components/playlist/studio/StudioTracklist";
 import "./studio/playlist-studio.css";
+import "./studio/studio-composer.css";
 
 const EXAMPLES = ["Late-night drill for a rainy drive", "Sunlit soul and funk, nothing sad", "Afrobeats for a backyard party"];
 
@@ -579,7 +580,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 onSubmit={refineMix}
                 busy={busy === "refine"}
                 disabled={!!busy}
-                placeholder="Refine this mix: more energy, drop the sad ones…"
+                placeholder="Refine this mix…"
                 ariaLabel="Refine this mix"
                 sendLabel="Refine this mix"
               />
@@ -591,7 +592,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 busy={busy === "generate"}
                 disabled={!!busy}
                 allowEmpty={hasFilters}
-                placeholder="Describe a mix: a mood, a genre, an era…"
+                placeholder="Describe a mix…"
                 ariaLabel="Describe your mix"
                 sendLabel="Build mix"
               />

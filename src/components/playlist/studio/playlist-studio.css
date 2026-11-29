@@ -954,191 +954,7 @@
   cursor: not-allowed;
 }
 
-/* Optional mix filters: one compact row beside the composer, both paths. */
-.studio-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 1px 2px;
-  scrollbar-width: none;
-}
-.studio-filters::-webkit-scrollbar {
-  display: none;
-}
-.studio-filter {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-}
-.studio-filter select {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 34px;
-  max-width: 150px;
-  padding: 0 26px 0 12px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  outline: none;
-  color-scheme: dark;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition: background 0.16s ease, border-color 0.16s ease;
-}
-.studio-filter select:hover {
-  background: rgb(255 255 255 / 0.13);
-}
-.studio-filter[data-set="true"] select {
-  background: rgb(255 255 255 / 0.2);
-  border-color: rgb(255 255 255 / 0.4);
-}
-.studio-filter select:disabled {
-  opacity: 0.45;
-}
-.studio-filter select:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.studio-filter svg {
-  position: absolute;
-  right: 9px;
-  color: #fff;
-  opacity: 0.6;
-  pointer-events: none;
-}
-.studio-filter-clean,
-.studio-filter-clear {
-  flex: none;
-  height: 34px;
-  padding: 0 13px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 650;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-}
-.studio-filter-clean:hover,
-.studio-filter-clear:hover {
-  background: rgb(255 255 255 / 0.14);
-}
-.studio-filter-clean[aria-pressed="true"] {
-  background: #fff;
-  border-color: #fff;
-  color: #101013;
-}
-.studio-filter-clean:disabled,
-.studio-filter-clear:disabled {
-  opacity: 0.4;
-}
-.studio-filter-clear {
-  border-color: transparent;
-  background: transparent;
-  color: rgb(255 255 255 / 0.62);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.studio-filter-clean:focus-visible,
-.studio-filter-clear:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-/* Fixed composer. */
-.studio-foot {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 18px calc(max(12px, env(safe-area-inset-bottom)) + var(--studio-keyboard-inset, 0px));
-  border-top: 1px solid rgb(255 255 255 / 0.1);
-  background: linear-gradient(180deg, rgb(10 10 12 / 0.1), rgb(8 8 10 / 0.36));
-  backdrop-filter: blur(26px);
-  -webkit-backdrop-filter: blur(26px);
-}
-.studio-composer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.studio-composer-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 5px 5px 16px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 26px;
-  background: rgb(255 255 255 / 0.09);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  transition: border-color 0.18s ease, background 0.18s ease;
-}
-.studio-composer-field:focus-within {
-  border-color: rgb(255 255 255 / 0.44);
-  background: rgb(255 255 255 / 0.13);
-}
-.studio-composer-input {
-  flex: 1;
-  min-width: 0;
-  height: 42px;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  font-size: 14.5px;
-  outline: none;
-}
-.studio-composer-input::placeholder {
-  color: rgb(255 255 255 / 0.45);
-}
-.studio-composer-input:disabled {
-  opacity: 0.7;
-}
-.studio-send {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: #101013;
-  transition: opacity 0.16s ease, transform 0.16s ease;
-}
-.studio-send:hover:not(:disabled) {
-  transform: scale(1.04);
-}
-.studio-send:disabled {
-  opacity: 0.32;
-}
-.studio-error {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid rgb(255 255 255 / 0.34);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.12);
-  font-size: 12px;
-  line-height: 1.5;
-  color: #fff;
-}
-.studio-error p {
-  margin: 0;
-}
-.studio-error-hint {
-  margin-top: 5px !important;
-  font-size: 11px;
-  color: rgb(255 255 255 / 0.78);
-}
+/* The mix filters, composer and send control live in studio-composer.css. */
 
 /* FLOW artwork. */
 .studio-flow {
@@ -1237,9 +1053,6 @@
   .studio-visibility {
     padding: 8px 8px 8px 12px;
   }
-  .studio-foot {
-    padding: 10px 14px calc(max(10px, env(safe-area-inset-bottom)) + var(--studio-keyboard-inset, 0px));
-  }
 }
 
 @media (max-width: 359px) {
@@ -1283,13 +1096,8 @@
     animation: none;
   }
   .studio-chev,
-  .studio-composer-field,
-  .studio-send,
   .studio-switch-track,
-  .studio-switch-thumb,
-  .studio-filter select,
-  .studio-filter-clean,
-  .studio-filter-clear {
+  .studio-switch-thumb {
     transition: none;
   }
 }

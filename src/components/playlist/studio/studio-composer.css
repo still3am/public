@@ -1,0 +1,255 @@
+/* The studio's one mix composer: optional filters, the prompt bar and the send
+   control. Kept beside playlist-studio.css so the studio's focus treatment can
+   be reasoned about in one place. */
+
+/* Optional mix filters: one compact row beside the composer, both paths. */
+.studio-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 2px;
+  margin: -5px -2px;
+  scroll-padding-inline: 2px;
+  scrollbar-width: none;
+}
+.studio-filters::-webkit-scrollbar {
+  display: none;
+}
+.studio-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.studio-filter select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 34px;
+  max-width: 150px;
+  padding: 0 26px 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  outline: none;
+  color-scheme: dark;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.studio-filter select:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+.studio-filter[data-set="true"] select {
+  background: rgb(255 255 255 / 0.2);
+  border-color: rgb(255 255 255 / 0.4);
+}
+.studio-filter select:disabled {
+  opacity: 0.45;
+}
+.studio-filter select:focus-visible {
+  outline: 2px solid rgb(178 178 178 / 0.9);
+  outline-offset: 2px;
+}
+.studio-filter svg {
+  position: absolute;
+  right: 9px;
+  color: #fff;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.studio-filter-clean,
+.studio-filter-clear {
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 650;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.studio-filter-clean:hover,
+.studio-filter-clear:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.studio-filter-clean[aria-pressed="true"] {
+  background: #fff;
+  border-color: #fff;
+  color: #101013;
+}
+.studio-filter-clean:disabled,
+.studio-filter-clear:disabled {
+  opacity: 0.4;
+}
+.studio-filter-clear {
+  border-color: transparent;
+  background: transparent;
+  color: rgb(255 255 255 / 0.62);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.studio-filter-clean:focus-visible,
+.studio-filter-clear:focus-visible {
+  outline: 2px solid rgb(178 178 178 / 0.9);
+  outline-offset: 2px;
+}
+
+/* Fixed composer. */
+.studio-foot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 18px calc(max(12px, env(safe-area-inset-bottom)) + var(--studio-keyboard-inset, 0px));
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  background: linear-gradient(180deg, rgb(10 10 12 / 0.1), rgb(8 8 10 / 0.36));
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+.studio-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* One dark rounded bar. The input never paints its own focus chrome (iOS
+   otherwise draws a bright rectangle inside it), and the whole bar answers
+   focus with a restrained neutral-gray surface change, never a white ring. */
+.studio-composer-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 26px;
+  background: rgb(0 0 0 / 0.34);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  outline: none;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.studio-composer-field:focus,
+.studio-composer-field:focus-visible,
+.studio-composer-field:focus-within {
+  outline: none;
+  outline-offset: 0;
+}
+.studio-composer-field:focus-within {
+  border-color: rgb(255 255 255 / 0.26);
+  background: rgb(0 0 0 / 0.46);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.studio-composer-input,
+.studio-composer-input:focus,
+.studio-composer-input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  outline-offset: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  color: #fff;
+  caret-color: #fff;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.studio-composer-input::placeholder {
+  color: rgb(255 255 255 / 0.42);
+}
+.studio-composer-input:disabled {
+  opacity: 0.55;
+}
+.studio-composer-input:disabled::placeholder {
+  color: rgb(255 255 255 / 0.3);
+}
+.studio-send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #101013;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.studio-send:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+.studio-send:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.studio-send:disabled {
+  opacity: 0.32;
+}
+/* A neutral gray cue, so the composer never shows a white outline. */
+.studio-send:focus-visible {
+  outline: 2px solid rgb(178 178 178 / 0.9);
+  outline-offset: 3px;
+}
+.studio-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 255 255 / 0.34);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.12);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #fff;
+}
+.studio-error p {
+  margin: 0;
+}
+.studio-error-hint {
+  margin-top: 5px !important;
+  font-size: 11px;
+  color: rgb(255 255 255 / 0.78);
+}
+
+/* A narrow iPad split window wraps the filters instead of hiding any. */
+@media (max-width: 1023px) {
+  .studio-filters {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding: 5px 2px;
+    margin: -3px -2px;
+  }
+  .studio-filter select {
+    max-width: 132px;
+  }
+}
+
+@media (max-width: 767px) {
+  .studio-foot {
+    padding: 10px 14px calc(max(10px, env(safe-area-inset-bottom)) + var(--studio-keyboard-inset, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-composer-field,
+  .studio-send,
+  .studio-filter select,
+  .studio-filter-clean,
+  .studio-filter-clear {
+    transition: none;
+  }
+}
