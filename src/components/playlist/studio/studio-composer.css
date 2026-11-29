@@ -128,7 +128,7 @@
    focus with a restrained neutral-gray surface change, never a white ring. */
 .studio-composer-field {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
   padding: 4px 4px 4px 16px;
   border: 1px solid rgb(255 255 255 / 0.14);
@@ -151,13 +151,17 @@
   background: rgb(0 0 0 / 0.46);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
+/* Compact multiline prompt: one line when empty, three at most, then it
+   scrolls inside. The send arrow sits on the last line. */
 .studio-composer-input,
 .studio-composer-input:focus,
 .studio-composer-input:focus-visible {
+  display: block;
   flex: 1;
   min-width: 0;
-  height: 44px;
-  padding: 0;
+  min-height: 44px;
+  max-height: 88px;
+  padding: 11px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -166,10 +170,13 @@
   outline-offset: 0;
   -webkit-appearance: none;
   appearance: none;
+  resize: none;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
   color: #fff;
   caret-color: #fff;
   font-size: 16px;
-  line-height: 1.3;
+  line-height: 1.375;
 }
 .studio-composer-input::placeholder {
   color: rgb(255 255 255 / 0.42);
