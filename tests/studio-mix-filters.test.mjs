@@ -87,7 +87,7 @@ const filtersUi = fs.readFileSync(
 assert.match(filtersUi, /aria-label="Genre filter"/);
 assert.match(filtersUi, /aria-label="Era filter"/);
 assert.match(filtersUi, /aria-label="Runtime filter"/);
-assert.match(filtersUi, /aria-pressed=\{!!filters\.clean\}/);
+assert.doesNotMatch(filtersUi, /studio-filter-clean/, 'the clean button is gone');
 assert.match(filtersUi, /onClick=\{onClear\}/);
 
 console.log('PASS unified mix filters: one prompt, filters on both paths, no separate catalog mode');

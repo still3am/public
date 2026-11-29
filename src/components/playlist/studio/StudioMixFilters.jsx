@@ -51,17 +51,6 @@ export default function StudioMixFilters({
         <ChevronDown size={13} aria-hidden="true" />
       </span>
 
-      <button
-        type="button"
-        className="studio-filter-clean"
-        aria-pressed={!!filters.clean}
-        aria-label="Clean lyrics only"
-        onClick={() => onChange({ ...filters, clean: !filters.clean })}
-        disabled={disabled}
-      >
-        Clean
-      </button>
-
       {active ? (
         <button type="button" className="studio-filter-clear" onClick={onClear} disabled={disabled}>
           Clear
