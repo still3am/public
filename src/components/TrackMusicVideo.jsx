@@ -32,10 +32,8 @@ export default function TrackMusicVideo({track}){
  }
  // A song with no music video hides this whole section until one is added.
  if(!hasVideo)return null;
+ // The player is the whole section: no heading or card chrome around it.
  return <section className="track-page-section music-video-section">
-  <div className="music-video-head">
-   <h2>Music Videos{ids.length>1&&<span className="music-video-count">{ids.length}</span>}</h2>
-  </div>
   <div className="music-video-card">
    <div className="music-video-frame">
     {embed&&youtubeId?
@@ -44,9 +42,6 @@ export default function TrackMusicVideo({track}){
      </div>
      :url?<video ref={video} src={url} poster={poster||undefined} controls playsInline preload="metadata" controlsList={track.is_downloadable?undefined:"nodownload"} onPlay={()=>{if(p.isPlaying)p.togglePlay();}} onError={()=>{setUrl("");setNotice("Video couldn't play. Try again to refresh its link.");}} aria-label={track.title+" music video"}/>
      :<button type="button" className="music-video-poster" onClick={watch} disabled={loading} aria-label={"Watch "+track.title+" music video"}>{poster&&<img src={poster} alt=""/>}<span>{loading?<Loader2 size={24} className="animate-spin"/>:<Play size={27} fill="currentColor"/>}</span></button>}
-    </div>
-    <div className="music-video-meta">
-     <div className="min-w-0"><h3>{track.title}</h3><p>{track.artist||track.uploader_name}</p></div>
     </div>
     {notice&&<p role="status" className="music-video-notice">{notice}</p>}
     </div>
