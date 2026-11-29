@@ -7,7 +7,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { actionError } from "@/lib/actionError";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
-import { createMixRunner } from "@/lib/playlistStudio";
+import { createMixRunner, resolveCoverArt } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
@@ -241,11 +241,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     try {
       let cover_art_url = "";
       try {
-        const file = coverFile || (await makeFlowCover(seed || prompt || name));
-        const uploaded = await base44.integrations.Core.UploadFile({ file });
-        cover_art_url = uploaded?.file_url || "";
+        cover_art_url = await resolveCoverArt({
+          coverFile,
+          upload: (file) => base44.integrations.Core.UploadFile({ file }),
+          makeFlowCover,
+          seed: seed || prompt || name,
+        });
       } catch {
-        cover_art_url = "";
+        // A chosen cover has to land, so nothing is created without it.
+        if (alive.current) {
+          setError("Your cover couldn’t upload. Your draft and cover are still here, so try saving again.");
+        }
+        return;
       }
       const playlist = await base44.entities.Playlist.create({
         name,
