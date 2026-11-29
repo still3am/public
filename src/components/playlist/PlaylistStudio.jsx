@@ -371,6 +371,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         data-details={details}
         aria-busy={!!busy}
       >
+        <div className="studio-glow" aria-hidden="true" />
         <StudioHead
           details={details}
           saving={saving}

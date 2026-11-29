@@ -40,13 +40,32 @@ assert.match(artwork, /"flow-cover\.png"/, 'the generated file keeps its name');
 // 2. Studio stylesheet: charcoal surface, gray glow, neutral states.
 const studio = read('src/components/playlist/studio/playlist-studio.css');
 assert.deepEqual(saturated(studio), [], 'the studio stylesheet uses only black, white and gray');
-assert.match(studio, /\.playlist-studio-panel \{[\s\S]*?radial-gradient\([^)]*rgb\(255 255 255 \/ 0\.13\)/, 'the lower glow is gray');
-assert.doesNotMatch(studio, /radial-gradient\([^)]*rgb\(255 90 60/, 'no coloured glow survives');
 const block = (selector) => {
   const start = studio.indexOf('\n' + selector + ' {');
   assert.ok(start > -1, `${selector} is styled`);
   return studio.slice(start, studio.indexOf('}', start));
 };
+
+// The ambient glow is back, bottom-anchored and achromatic: silver pockets just
+// below the lower edge, faded to black up the screen, behind every control.
+const glow = block('.studio-glow');
+assert.match(glow, /position: absolute/);
+assert.match(glow, /inset: 0/, 'the glow covers the panel at the original geometry');
+assert.match(glow, /z-index: 0/, 'the glow sits behind the content');
+assert.match(glow, /pointer-events: none/, 'the glow never blocks a tap');
+assert.match(glow, /radial-gradient\(58% 46% at 18% 116%/, 'the lower-left silver pocket keeps its geometry');
+assert.match(glow, /radial-gradient\(52% 42% at 62% 120%/, 'the centre pocket keeps its geometry');
+assert.match(glow, /radial-gradient\(46% 38% at 96% 112%/, 'the lower-right pocket keeps its geometry');
+assert.match(glow, /rgb\(255 255 255 \/ 0\.24\)/, 'the glow is bright enough to be seen');
+assert.match(glow, /mask-image: linear-gradient\(to top, #000 0%, #000 26%, transparent 60%\)/, 'it is visible at the bottom and fades to black up the screen');
+assert.doesNotMatch(studio, /radial-gradient\([^)]*rgb\(255 90 60/, 'no coloured glow survives');
+assert.doesNotMatch(studio, /\.studio-glow[^{]*\{[^}]*display: none/, 'the glow is never hidden');
+for (const selector of ['.studio-head', '.studio-body', '.studio-foot']) {
+  assert.match(block(selector), /z-index: 1/, `${selector} paints above the glow`);
+  assert.match(block(selector), /position: relative/);
+}
+assert.match(block('.studio-foot'), /rgb\(8 8 10 \/ 0\.5\)/, 'the composer band is translucent enough to show the glow');
+assert.match(block('.playlist-studio-panel'), /linear-gradient\(180deg, #17171c/, 'the panel itself keeps its charcoal base');
 const checkedTrack = studio.slice(studio.indexOf('.studio-switch[aria-checked="true"] .studio-switch-track'));
 assert.doesNotMatch(checkedTrack.slice(0, 200), /linear-gradient/, 'the on state is a solid neutral track');
 assert.match(block('.studio-error'), /color: #fff/, 'errors are read as text, not colour');
@@ -65,6 +84,15 @@ assert.doesNotMatch(detail, /ReleaseAtmosphere/, 'the colourful atmosphere is go
 assert.doesNotMatch(detail, /useReleaseTheme|flowTheme/, 'no artwork palette is derived for the backdrop');
 assert.match(detail, /<PlaylistArtwork name=\{playlist\.name\}/, 'the artwork itself still renders');
 assert.match(detail, /const cover = useCoverUrl\(/, 'a real cover is still shown as it was uploaded');
+
+// 3b. The glow layer is rendered once, inside the panel and ahead of its content.
+const studioMarkup = read('src/components/playlist/PlaylistStudio.jsx');
+assert.match(studioMarkup, /<div className="studio-glow" aria-hidden="true" \/>/, 'the glow is decorative');
+assert.ok(
+  studioMarkup.indexOf('className="studio-glow"') < studioMarkup.indexOf('<StudioHead'),
+  'the glow is painted before the header and body'
+);
+assert.equal((studioMarkup.match(/studio-glow/g) || []).length, 1, 'there is exactly one glow layer');
 
 // 4. Artwork rendering: only the generated fallback is neutral, covers are not recoloured.
 const artworkComponent = read('src/components/playlist/PlaylistArtwork.jsx');
