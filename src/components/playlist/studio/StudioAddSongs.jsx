@@ -32,7 +32,6 @@ export default function StudioAddSongs({ catalog, chosenIds = [], onAdd, loading
         </span>
         <span className="studio-add-copy">
           <strong>Add songs</strong>
-          <span>Search the PUBLIC catalog</span>
         </span>
         <ChevronDown size={18} className="studio-chev" aria-hidden="true" />
       </button>
