@@ -73,9 +73,54 @@ assert.ok(studio.indexOf('<StudioMixFilters') < rowStart, 'the filters panel sit
 const row = studio.slice(rowStart, studio.indexOf('</footer>'));
 assert.ok(row.indexOf('<StudioFiltersToggle') < row.indexOf('<StudioComposer'), 'the + is to the left of the prompt bar');
 assert.match(studio, /count=\{filterCount\(filters\)\}/, 'the folded count comes from the studio filters');
-assert.match(composer, /\.studio-mix-row \{\n  display: flex;\n  align-items: flex-end;/, 'the row bottom aligns as the field grows');
+assert.match(
+  composer,
+  /\.studio-mix-row \{\n  --studio-bar-pad: 4px;\n  --studio-bar-border: 1px;\n  display: flex;\n  align-items: flex-end;/,
+  'the row bottom aligns as the field grows'
+);
 assert.match(composer, /\.studio-mix-row > \.studio-composer \{\n  flex: 1;\n  min-width: 0;/, 'the bar takes the rest of the row');
 assert.match(composer, /\.studio-filters-toggle \{[\s\S]*?align-self: flex-end/, 'the button stays level with the bar');
+
+// --- The circle centres on the send arrow, never flush with the outer edge ---
+// One shared number ties the two together: the bar's own inner padding.
+const barPad = Number(composer.match(/--studio-bar-pad: (\d+)px/)[1]);
+const fieldPad = composer.match(/\.studio-composer-field \{[\s\S]*?padding: ([^;]+);/)[1];
+assert.equal(
+  fieldPad,
+  `var(--studio-bar-pad, ${barPad}px) var(--studio-bar-pad, ${barPad}px) var(--studio-bar-pad, ${barPad}px) 16px`,
+  'the bar pads with the shared value'
+);
+const barBorder = Number(composer.match(/--studio-bar-border: (\d+)px/)[1]);
+const phoneToggle = composer.slice(composer.indexOf('.studio-filters-toggle {\n    position: relative;'));
+const circleBox = phoneToggle.match(/width: (\d+)px;[\s\S]*?height: (\d+)px;/);
+const circle = Number(circleBox[1]);
+const circleHeight = Number(circleBox[2]);
+const sendBox = composer.match(/\.studio-send \{[\s\S]*?width: (\d+)px;[\s\S]*?height: (\d+)px;/);
+const sendSize = Number(sendBox[1]);
+assert.equal(circle, sendSize, 'same size as the send arrow');
+assert.equal(circleHeight, sendSize);
+assert.match(
+  composer,
+  new RegExp(`border: var\\(--studio-bar-border, ${barBorder}px\\) solid`),
+  'the bar border shares the same number'
+);
+assert.match(
+  phoneToggle,
+  new RegExp(`margin-bottom: calc\\(var\\(--studio-bar-pad, ${barPad}px\\) \\+ var\\(--studio-bar-border, ${barBorder}px\\)\\);`),
+  'lifted off the row edge by the bar padding and border, never flush'
+);
+// The arrow's centre sits border + pad + half the arrow above the bar's outer
+// bottom; the circle's centre sits margin + half its own size above the same
+// edge, so the two must resolve to the same number.
+const sendOffset = barBorder + barPad + sendSize / 2;
+const circleOffset = barBorder + barPad + circle / 2;
+assert.equal(circleOffset, sendOffset, 'circle centre meets the arrow centre');
+// Single line: the bar is border + pad + arrow + pad + border tall, and the
+// arrow's centre is the bar's centre, so the circle centres on the bar too.
+const barHeight = barBorder * 2 + barPad * 2 + sendSize;
+assert.equal(barHeight / 2, sendOffset, 'centred on the single-line bar');
+// Grown field: both ride the bottom padding, so they stay level on every line.
+assert.equal(circle / 2, sendSize / 2, 'level with the arrow once the prompt grows');
 assert.match(composer, /\.studio-filters-toggle \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;[\s\S]*?border-radius: 50%/, 'one round 44px target');
 assert.match(composer, /\.studio-filters-count \{[\s\S]*?position: absolute;[\s\S]*?top: -3px;/, 'the folded count rides the corner');
 assert.doesNotMatch(composer, /\.studio-filters-chev/, 'no dead chevron styles');
