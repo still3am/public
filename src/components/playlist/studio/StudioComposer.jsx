@@ -11,14 +11,16 @@ export default function StudioComposer({
   placeholder,
   ariaLabel,
   sendLabel,
+  allowEmpty = false,
 }) {
   const blocked = disabled || busy;
+  const canSend = !blocked && (allowEmpty || !!value.trim());
   return (
     <form
       className="studio-composer"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!blocked && value.trim()) onSubmit();
+        if (canSend) onSubmit();
       }}
     >
       <div className="studio-composer-field">
@@ -33,7 +35,7 @@ export default function StudioComposer({
           autoComplete="off"
           disabled={blocked}
         />
-        <button type="submit" className="studio-send" aria-label={sendLabel} disabled={blocked || !value.trim()}>
+        <button type="submit" className="studio-send" aria-label={sendLabel} disabled={!canSend}>
           {busy ? (
             <Loader2 size={18} className="studio-spin" aria-hidden="true" />
           ) : (

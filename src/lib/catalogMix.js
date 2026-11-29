@@ -362,7 +362,7 @@ function describe(criteria, tracks) {
   const head = titleCase(bits.join(" "));
   const title = head
     ? [head, artistPart].filter(Boolean).join(" ")
-    : criteria.artists.join(" & ") || "Catalog Mix";
+    : criteria.artists.join(" & ") || "New mix";
   const total = tracks.reduce((sum, track) => sum + secondsOf(track), 0);
   const runtime = criteria.runtime
     ? ` · ${formatRuntime(total)} of ${formatRuntime(criteria.runtime.seconds)}`
@@ -376,7 +376,7 @@ function describe(criteria, tracks) {
   const summaryBits = [...bits, artistPart, ...excluded].filter(Boolean);
   const count = tracks.length;
   const summary =
-    `Catalog mix: ${count} ${count === 1 ? "song" : "songs"}${runtime}` +
+    `${count} ${count === 1 ? "song" : "songs"}${runtime}` +
     (summaryBits.length ? ` · ${summaryBits.join(" · ")}` : "");
   return { title: title.slice(0, 60), description: `${summary}.`.slice(0, 240) };
 }
@@ -712,13 +712,5 @@ export function buildCatalogMix({
     runtimeSeconds: totalSeconds(),
     targetSeconds: criteria.runtime ? criteria.runtime.seconds : 0,
     keptCurrent,
-    label: "Catalog mix",
-    // The filters this mix was built from, so the fallback UI can show them.
-    criteria: {
-      genres: criteria.genres,
-      era: criteria.era,
-      runtime: criteria.runtime,
-      clean: criteria.clean,
-    },
   };
 }

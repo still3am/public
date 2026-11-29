@@ -8,10 +8,12 @@ import { actionError } from "@/lib/actionError";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
+import { EMPTY_FILTERS, composeMixPrompt, filterEras, filterGenres, filtersActive } from "@/lib/mixFilters";
 import { createMixRunner, resolveCoverArt } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
+import StudioMixFilters from "@/components/playlist/studio/StudioMixFilters";
 import StudioDetails from "@/components/playlist/studio/StudioDetails";
 import StudioHead from "@/components/playlist/studio/StudioHead";
 import StudioHero from "@/components/playlist/studio/StudioHero";
@@ -38,14 +40,13 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [constraints, setConstraints] = useState([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [quota, setQuota] = useState(false);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [catalog, setCatalog] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
   const [coverError, setCoverError] = useState("");
   const [seed, setSeed] = useState("");
   const [details, setDetails] = useState(false);
-  const [fallback, setFallback] = useState(false);
 
   const alive = useRef(true);
   const pending = useRef(false);
@@ -131,6 +132,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
 
   const byId = useMemo(() => new Map((catalog || []).map((track) => [track.id, track])), [catalog]);
   const draftTracks = useMemo(() => trackIds.map((id) => byId.get(id)).filter(Boolean), [trackIds, byId]);
+  const genreOptions = useMemo(() => filterGenres(catalog || []), [catalog]);
+  const eraOptions = useMemo(() => filterEras(catalog || []), [catalog]);
+  const hasFilters = filtersActive(filters);
   const colors = useMemo(() => flowColors(seed || prompt || title || "public"), [seed, prompt, title]);
   const saving = busy === "save";
 
@@ -147,15 +151,12 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   // in place and explains what to change.
   function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [] }) {
     const outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
-    setQuota(false);
     if (outcome.status !== "ready") {
-      setFallback(false);
       setError(outcome.message || "");
       return outcome.status;
     }
-    setFallback(true);
     setError(outcome.note || "");
-    setTitle(outcome.mix.title || "Catalog mix");
+    setTitle(outcome.mix.title || "New mix");
     setDescription(outcome.mix.description || "");
     setTrackIds(outcome.mix.trackIds);
     setSeed(text || prompt);
@@ -163,13 +164,12 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   async function buildMix(override) {
-    const text = (override ?? prompt).trim();
+    const text = composeMixPrompt(override ?? prompt, filters);
     if (!text || pending.current) return;
     const ticket = ++attempt.current;
     pending.current = true;
     setBusy("generate");
     setError("");
-    setQuota(false);
     setSubmitted(text);
     setStage("matching");
     try {
@@ -189,11 +189,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           return;
         }
         setError(aiErrorMessage(result.error));
-        setQuota(false);
         setStage("draft");
         return;
       }
-      setFallback(false);
       setTitle(result.mix.title || "Untitled mix");
       setDescription(result.mix.description || "");
       setTrackIds(result.mix.trackIds);
@@ -215,7 +213,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         return;
       }
       setError(aiErrorMessage(failure));
-      setQuota(false);
       setStage("draft");
     } finally {
       if (alive.current && ticket === attempt.current) {
@@ -237,14 +234,14 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   async function refineMix(override) {
     const instruction = (override ?? refine).trim();
     if (!instruction || pending.current) return;
+    const base = composeMixPrompt(prompt.trim() || title, filters);
     const ticket = ++attempt.current;
     pending.current = true;
     setBusy("refine");
     setError("");
-    setQuota(false);
     try {
       const result = await runner.current.run({
-        prompt: prompt.trim() || title,
+        prompt: base,
         rows: catalog || [],
         user,
         size: Math.max(8, trackIds.length),
@@ -259,7 +256,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           const outcome = runFallback({
             rows: catalog || [],
             size: Math.max(8, trackIds.length),
-            text: prompt.trim() || title,
+            text: base,
             instruction,
             constraints,
             current: trackIds,
@@ -272,10 +269,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           return;
         }
         setError(aiErrorMessage(result.error));
-        setQuota(false);
         return;
       }
-      setFallback(false);
       if (result.mix.title) setTitle(result.mix.title);
       if (result.mix.description) setDescription(result.mix.description);
       setTrackIds(result.mix.trackIds);
@@ -287,7 +282,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         const outcome = runFallback({
           rows: catalog || [],
           size: Math.max(8, trackIds.length),
-          text: prompt.trim() || title,
+          text: base,
           instruction,
           constraints,
           current: trackIds,
@@ -516,15 +511,12 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     <>
                       {stage === "result" ? (
                         <div className="studio-list-head">
-                          <h3>
-                            Your mix
-                            {fallback ? <span className="studio-mix-badge">Catalog mix</span> : null}
-                          </h3>
+                          <h3>Your mix</h3>
                           <button
                             type="button"
                             className="studio-chip"
                             onClick={() => buildMix()}
-                            disabled={!!busy || !prompt.trim()}
+                            disabled={!!busy || (!prompt.trim() && !filtersActive(filters))}
                           >
                             <RotateCcw size={13} aria-hidden="true" /> Try again
                           </button>
@@ -568,9 +560,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           <footer className="studio-foot">
             {error ? (
               <div role="alert" className="studio-error">
-                <p>{quota ? "Mix generation is unavailable right now." : error}</p>
+                <p>{error}</p>
               </div>
             ) : null}
+            <StudioMixFilters
+              genres={genreOptions}
+              eras={eraOptions}
+              filters={filters}
+              onChange={setFilters}
+              onClear={() => setFilters(EMPTY_FILTERS)}
+              active={hasFilters}
+              disabled={!!busy}
+            />
             {stage === "result" ? (
               <StudioComposer
                 value={refine}
@@ -589,9 +590,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 onSubmit={buildMix}
                 busy={busy === "generate"}
                 disabled={!!busy}
+                allowEmpty={hasFilters}
                 placeholder="Describe a mix: a mood, a genre, an era…"
                 ariaLabel="Describe your mix"
-                sendLabel="Generate mix"
+                sendLabel="Build mix"
               />
             )}
           </footer>

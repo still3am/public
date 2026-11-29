@@ -129,7 +129,7 @@ assert.equal(generic.status, 'picks', 'unsupported words never become a precise 
 // --- Initial generation: a genre prompt becomes a targeted catalog mix -----
 const drill = buildCatalogMix({ prompt: 'Late-night drill for a rainy drive', rows, user: {}, size: 16 });
 assert.equal(drill.status, 'ready');
-assert.equal(drill.label, 'Catalog mix');
+assert.ok(!/catalog mix/i.test(`${drill.mix.title} ${drill.mix.description}`), 'a catalog build is never labelled separately');
 assert.ok(!drill.mix.trackIds.includes('d6'), 'an explicit song stays out until the listener enables explicit');
 assert.ok(
   drill.mix.trackIds.every((id) => byId.get(id).genre === 'Drill'),
@@ -366,8 +366,7 @@ assert.equal(
   'both generation and refinement fall back'
 );
 assert.equal((studio.match(/isQuotaError\(failure\)/g) || []).length, 2, 'a thrown quota error falls back too');
-assert.match(studio, /<span className="studio-mix-badge">Catalog mix<\/span>/, 'a fallback mix is labelled briefly');
-assert.ok(!/StudioCatalogFilters|catalogFilters/.test(studio), 'the fallback filter panel is not part of the user-facing studio');
+assert.ok(!/Catalog mix|studio-mix-badge|fallback\b(?!\s*\{)/.test(studio), 'no separate catalog mode or label in the studio');
 assert.match(studio, /onSubmit=\{buildMix\}/, 'AI generation stays the first choice');
 
 console.log('PASS runtime vs song length, artists, exclusions, pins, clean, overrides, sparse runtime, determinism');
