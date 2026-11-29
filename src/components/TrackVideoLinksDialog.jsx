@@ -15,7 +15,7 @@ export default function TrackVideoLinksDialog({track,onClose,onSaved}){
 
  function add(id){
   if(!id)return;
-  setList(previous=>previous.includes(id)||previous.length>=12?previous:[...previous,id]);
+  setList(previous=>previous.includes(id)||previous.length>=50?previous:[...previous,id]);
   setNotice("");
  }
 
@@ -43,7 +43,7 @@ export default function TrackVideoLinksDialog({track,onClose,onSaved}){
      </li>)}
     </ul>}
     <MusicVideoSearch value="" onChange={add} title={track.title} artist={track.artist} durationSeconds={track.duration_seconds||0} disabled={saving}/>
-    <p className="text-xs text-muted-foreground">{list.length} {list.length===1?"video":"videos"} on this song. Add as many as you like, up to 12.</p>
+    <p className="text-xs text-muted-foreground">{list.length} {list.length===1?"video":"videos"} on this song. Add as many as you like, up to 50.</p>
    </div>
    {notice&&<p role="status" className="text-xs text-muted-foreground">{notice}</p>}
    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

@@ -428,7 +428,7 @@ export default async function handleRequest(req) {
           content.music_video_youtube_id=youtubeId;
         }
         if(content.music_video_youtube_ids!==undefined){
-          if(!Array.isArray(content.music_video_youtube_ids)||content.music_video_youtube_ids.length>12)fail('Too many music videos',422);
+          if(!Array.isArray(content.music_video_youtube_ids)||content.music_video_youtube_ids.length>50)fail('Too many music videos',422);
           const ids=content.music_video_youtube_ids.map((id:unknown)=>typeof id==='string'?id.trim():'');
           if(ids.some((id:string)=>id&&!/^[A-Za-z0-9_-]{11}$/.test(id)))fail('Invalid YouTube video',422);
           content.music_video_youtube_ids=[...new Set(ids.filter(Boolean))];

@@ -2,7 +2,6 @@ import {useEffect,useRef,useState} from "react";
 import {Play,Loader2,Video,Plus} from "lucide-react";
 import {base44} from "@/api/base44Client";
 import {usePlayer} from "@/context/PlayerContext";
-import {useCoverUrl} from "@/hooks/useCoverUrl";
 import TrackVideoLinksDialog from "@/components/TrackVideoLinksDialog";
 import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail,youtubeWatchUrl} from "@/lib/youtubeVideo";
 
@@ -17,7 +16,8 @@ export default function TrackMusicVideo({track,canEdit=false,onVideoSaved}){
  const youtubeId=ids.includes(activeId)?activeId:ids[0]||"";
  const hasVideo=hasFile||!!youtubeId;
  const [url,setUrl]=useState(""),[loading,setLoading]=useState(false),[notice,setNotice]=useState(""),[embed,setEmbed]=useState(false),[editing,setEditing]=useState(false);
- const cover=useCoverUrl(track.cover_art_url),poster=cover||(youtubeId?youtubeThumbnail(youtubeId):"");
+ // The video shows its own frame, never the song cover art.
+ const poster=youtubeId?youtubeThumbnail(youtubeId):"";
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;video.current?.pause();};},[]);
  useEffect(()=>{if(p.isPlaying)video.current?.pause();},[p.isPlaying]);
  useEffect(()=>{if(url)video.current?.play().catch(()=>{});},[url]);
