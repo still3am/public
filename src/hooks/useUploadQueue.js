@@ -65,17 +65,27 @@ export function useUploadQueue({ user }) {
  const itemsRef=useRef(items);itemsRef.current=items;
  const catalog=useRef([]),assets=useRef(new Map()),busy=useRef(new Set()),claimedHashes=useRef(new Map()),generation=useRef(0),batchBusy=useRef(false);
  useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();claimedHashes.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
- const metadataEdits=useRef(new Map());
+ const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null);
  const updateItem=(id,data)=>setItems(prev=>prev.map(it=>it.id===id?{...it,...data}:it));
  const patch=(id,data)=>{
   const edited=metadataEdits.current.get(id)||{};
   for(const key of ['title','artist','genre','explicit','album_name','album_artist','track_number','disc_number','release_year','coverFile'])if(Object.hasOwn(data,key))edited[key]=true;
   metadataEdits.current.set(id,edited);updateItem(id,data);
  };
- async function refreshDuplicates(){
+ function refreshDuplicates(){
   const epoch=generation.current;
-  try{const next=await readAllPages(opts=>base44.entities.Track.filter({},{sort:'-created_date',fields:['id','title','artist','duration_seconds','uploader_id','uploader_name','audio_url'],...opts}));if(epoch===generation.current){catalog.current=next;setCatalogError('');}}
-  catch{if(epoch===generation.current)setCatalogError('Metadata comparison is unavailable. Exact-file verification still runs before upload. Retry the comparison.');}
+  if(duplicateRefresh.current?.epoch===epoch)return duplicateRefresh.current.task;
+  const task=(async()=>{
+   try{
+    const next=await readAllPages(opts=>base44.entities.Track.filter({},{sort:'-created_date',fields:['id','title','artist','duration_seconds','uploader_id','uploader_name','audio_url'],...opts}));
+    if(epoch===generation.current){catalog.current=next;setCatalogError('');}
+   }catch{
+    if(epoch===generation.current)setCatalogError('Metadata comparison is unavailable. Exact-file verification still runs before upload. Retry the comparison.');
+   }
+  })();
+  duplicateRefresh.current={epoch,task};
+  void task.then(()=>{if(duplicateRefresh.current?.task===task)duplicateRefresh.current=null;});
+  return task;
  }
  const warn=(item,hits)=>{
   if(!hits.length)return;
@@ -87,13 +97,24 @@ export function useUploadQueue({ user }) {
   const all=Array.from(fileList),files=all.filter(isAudioFile),coverFallback=all.find(f=>f.type.startsWith('image/')||IMAGE_EXT_RE.test(f.name||''));
   if(!files.length)return;
   const batch=files.map(file=>({id:nextId(),file,title:deriveDefaultTitle(file),artist:'',album_name:'',album_artist:'',track_number:0,disc_number:0,release_year:0,genre:'',duration:0,explicit:false,rightsConfirmed:false,allowDownloads:false,videoFile:null,coverFile:null,coverPreviewUrl:'',status:'analyzing',detecting:true,error:'',duplicateAcknowledged:false}));
-  setItems(prev=>[...prev,...batch]);await refreshDuplicates();if(epoch!==generation.current)return;
-  let cursor=0;
-  const worker=async()=>{while(cursor<batch.length){const item=batch[cursor++];try{
+  setItems(prev=>[...prev,...batch]);
+  const catalogReady=refreshDuplicates();
+  const comparisonJobs=[];
+  const lookupLanes=[Promise.resolve(),Promise.resolve()];
+  let cursor=0,lookupIndex=0;
+  let fallbackArtwork;
+  const readArtwork=async file=>{
+   if(!file)return {cover:null,coverQuality:null};
+   const cover=await ensureHighResCover(file);
+   return {cover,coverQuality:cover?await getCoverImageDimensions(cover):null};
+  };
+  const worker=async()=>{while(epoch===generation.current&&cursor<batch.length){const item=batch[cursor++];try{
    const [duration,tagTitle,tagArtist,embedded,sha,{genre_tags,...albumTags}]=await Promise.all([getAudioDuration(item.file),extractEmbeddedTitle(item.file),extractEmbeddedArtist(item.file),extractEmbeddedCover(item.file),hashAudioFile(item.file),extractAlbumMetadata(item.file)]);
    if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
    const taggedGenre=supportedGenre(genre_tags||[]);
-    const title=tagTitle||item.title,artist=tagArtist||'',rawCover=embedded||coverFallback||null,cover=rawCover?await ensureHighResCover(rawCover):null,coverQuality=cover?await getCoverImageDimensions(cover):null;
+   const title=tagTitle||item.title,artist=tagArtist||'';
+   const {cover,coverQuality}=await (embedded ? readArtwork(embedded) : (fallbackArtwork ||= readArtwork(coverFallback)));
+   const needsLookup=!!artist && !(tagTitle&&taggedGenre&&cover&&albumTags.album_name&&!/^(unknown(?: album)?|untitled|n\/a)$/i.test(albumTags.album_name));
    if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
    const coverPreviewUrl=cover?URL.createObjectURL(cover):'';
    const analyzed={...item,title,artist,duration,audio_sha256:sha,coverFile:cover,coverPreviewUrl,coverQuality,status:'ready'};
@@ -104,33 +125,41 @@ export function useUploadQueue({ user }) {
     return {...it,...Object.fromEntries(Object.entries(albumTags).filter(([key])=>!edited[key])),duration,audio_sha256:sha,
      title:edited.title?it.title:title,artist:edited.artist?it.artist:artist,genre:edited.genre?it.genre:taggedGenre,
      coverFile:it.coverFile||cover,coverPreviewUrl:it.coverPreviewUrl||coverPreviewUrl,coverQuality:it.coverQuality||coverQuality,
-     status:'ready',detecting:true};
+     status:'ready',detecting:needsLookup};
    }));
-   // Include this batch in duplicate comparisons, not only persisted songs.
-   const local=catalog.current.concat(batch.filter(t=>t.id!==item.id&&assets.current.get(t.id)?.sha).map(t=>({...t,audio_sha256:assets.current.get(t.id).sha})));
-   const hits=findDuplicateTracks(local,analyzed);warn(analyzed,hits);
-   const meta=await detectMeta(title,artist,duration,albumTags,true);
-   if(epoch!==generation.current)return;
-   setItems(prev=>prev.map(it=>{
-    if(it.id!==item.id)return it;
-    if(it.status!=='ready')return {...it,detecting:false};
-    const edited=metadataEdits.current.get(item.id)||{};
-    const text=key=>typeof meta?.[key]==='string'?meta[key].trim():'';
-    const missingAlbum=!it.album_name||/^(unknown(?: album)?|untitled|n\/a)$/i.test(it.album_name.trim());
-    return {...it,detecting:false,genreChecked:!!(title.trim()&&artist.trim()),
-     catalogCoverUrl:!edited.coverFile?(meta?.catalogCoverUrl||''):'',
-     coverPreviewUrl:!edited.coverFile&&meta?.catalogCoverUrl?meta.catalogCoverUrl:it.coverPreviewUrl,
-     coverQuality:!edited.coverFile&&meta?.catalogCoverUrl?{source:'catalog'}:it.coverQuality,
-     album_name:!edited.album_name&&missingAlbum?(text('album_name')||it.album_name):it.album_name,
-     album_artist:!edited.album_artist&&!it.album_artist?(text('album_artist')||it.album_artist):it.album_artist,
-     release_year:!edited.release_year&&!it.release_year?(meta?.release_year||0):it.release_year,
-     explicit:edited.explicit?it.explicit:it.explicit||meta?.explicit===true,
-     title:!edited.title&&it.title===title?(text('title')||it.title):it.title,
-     artist:edited.artist?it.artist:it.artist||text('artist'),
-     genre:edited.genre || edited.title || edited.artist || edited.album_name ? it.genre : it.genre || text('genre')};
+   comparisonJobs.push(catalogReady.then(()=>{
+    if(epoch!==generation.current||!assets.current.has(item.id))return;
+    const local=catalog.current.concat(batch.filter(row=>row.id!==item.id&&assets.current.get(row.id)?.sha).map(row=>({...row,audio_sha256:assets.current.get(row.id).sha})));
+    warn(analyzed,findDuplicateTracks(local,analyzed));
    }));
+   if(!needsLookup)continue;
+   const lane=lookupIndex++%lookupLanes.length;
+   lookupLanes[lane]=lookupLanes[lane].then(async()=>{
+    if(epoch!==generation.current||!assets.current.has(item.id))return;
+    const meta=await detectMeta(title,artist,duration,albumTags,!cover);
+    if(epoch!==generation.current)return;
+    setItems(prev=>prev.map(it=>{
+     if(it.id!==item.id)return it;
+     if(it.status!=='ready')return {...it,detecting:false};
+     const edited=metadataEdits.current.get(item.id)||{};
+     const text=key=>typeof meta?.[key]==='string'?meta[key].trim():'';
+     const missingAlbum=!it.album_name||/^(unknown(?: album)?|untitled|n\/a)$/i.test(it.album_name.trim());
+     return {...it,detecting:false,genreChecked:!!(title.trim()&&artist.trim()),
+      catalogCoverUrl:!edited.coverFile?(meta?.catalogCoverUrl||''):'',
+      coverPreviewUrl:!edited.coverFile&&meta?.catalogCoverUrl?meta.catalogCoverUrl:it.coverPreviewUrl,
+      coverQuality:!edited.coverFile&&meta?.catalogCoverUrl?{source:'catalog'}:it.coverQuality,
+      album_name:!edited.album_name&&missingAlbum?(text('album_name')||it.album_name):it.album_name,
+      album_artist:!edited.album_artist&&!it.album_artist?(text('album_artist')||it.album_artist):it.album_artist,
+      release_year:!edited.release_year&&!it.release_year?(meta?.release_year||0):it.release_year,
+      explicit:edited.explicit?it.explicit:it.explicit||meta?.explicit===true,
+      title:!edited.title&&it.title===title?(text('title')||it.title):it.title,
+      artist:edited.artist?it.artist:it.artist||text('artist'),
+      genre:edited.genre || edited.title || edited.artist || edited.album_name ? it.genre : it.genre || text('genre')};
+    }));
+   });
   }catch(e){if(epoch===generation.current)updateItem(item.id,{status:'error',detecting:false,error:e.message||'File analysis failed. Remove this file and try again.'});}}};
   await Promise.all(Array.from({length:Math.min(2,batch.length)},worker));
+  await Promise.all([...lookupLanes,...comparisonJobs]);
  }
  async function findGenre(id){
   const item=itemsRef.current.find(row=>row.id===id);
@@ -182,6 +211,8 @@ export function useUploadQueue({ user }) {
    // not both pass the same local-file check while awaiting verification.
    claimedHashes.current.set(memo.sha,item.id);
    const current=await base44.auth.me();if(current?.id!==user?.id)throw Error('Your account changed. Start this upload again.');if(!canUploadMusic(current))throw Error('Upload access requires administrator approval.');
+   await duplicateRefresh.current?.task;
+   if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    const candidate={...item,audio_sha256:memo.sha};
    const check=(await retryUploadRequest(()=>base44.functions.invoke('securityGateway',{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:memo.sha,upload_request_id:item.id}]}),epoch)).data;
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
