@@ -64,14 +64,49 @@ export function useUploadQueue({ user }) {
  const [catalogError,setCatalogError]=useState('');
  const itemsRef=useRef(items);itemsRef.current=items;
  const catalog=useRef([]),assets=useRef(new Map()),busy=useRef(new Set()),claimedHashes=useRef(new Map()),generation=useRef(0),batchBusy=useRef(false);
- useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();claimedHashes.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
- const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null);
+ useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();claimedHashes.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
+ const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null),coverUploads=useRef(new WeakMap());
  const updateItem=(id,data)=>setItems(prev=>prev.map(it=>it.id===id?{...it,...data}:it));
- const patch=(id,data)=>{
+ const markEdited=(id,data)=>{
   const edited=metadataEdits.current.get(id)||{};
   for(const key of ['title','artist','genre','explicit','album_name','album_artist','track_number','disc_number','release_year','coverFile'])if(Object.hasOwn(data,key))edited[key]=true;
-  metadataEdits.current.set(id,edited);updateItem(id,data);
+  metadataEdits.current.set(id,edited);
  };
+ const patch=(id,data)=>{markEdited(id,data);updateItem(id,data);};
+ function fillBatchDetails({artist,album,artwork}){
+  const updates=new Map();
+  for(const item of itemsRef.current){
+   if(item.status!=='ready'||item.detecting||busy.current.has(item.id))continue;
+   const changes={};
+   if(artist&&!item.artist?.trim())changes.artist=artist;
+   if(album&&!item.album_name?.trim())changes.album_name=album;
+   if(artwork&&!item.coverFile&&!item.catalogCoverUrl){
+    changes.coverFile=artwork.file;
+    changes.coverPreviewUrl=URL.createObjectURL(artwork.file);
+    changes.coverQuality=artwork.quality;
+    changes.rightsConfirmed=false;
+   }
+   if(!Object.keys(changes).length)continue;
+   markEdited(item.id,changes);
+   updates.set(item.id,changes);
+  }
+  if(updates.size)setItems(prev=>prev.map(item=>updates.has(item.id)?{...item,...updates.get(item.id)}:item));
+  return updates.size;
+ }
+ async function uploadCoverOnce(file){
+  const uploads=coverUploads.current;
+  let request=uploads.get(file);
+  if(!request){
+   request=(async()=>{
+    const result=await base44.integrations.Core.UploadFile({file});
+    if(!result.file_url)throw Error('Artwork could not upload. Retry without re-uploading your audio.');
+    return result.file_url;
+   })();
+   uploads.set(file,request);
+  }
+  try{return await request;}
+  catch(error){if(uploads.get(file)===request)uploads.delete(file);throw error;}
+ }
  function refreshDuplicates(){
   const epoch=generation.current;
   if(duplicateRefresh.current?.epoch===epoch)return duplicateRefresh.current.task;
@@ -229,9 +264,7 @@ export function useUploadQueue({ user }) {
    const userSelectedCover=!!metadataEdits.current.get(item.id)?.coverFile;
    const useCatalogCover=!!item.catalogCoverUrl&&!userSelectedCover;
    if(item.coverFile&&!useCatalogCover&&(memo.coverFile!==item.coverFile||!memo.cover_art_url)){
-    const uploadedCover=(await base44.integrations.Core.UploadFile({file:item.coverFile})).file_url;
-    if(!uploadedCover)throw Error('Artwork could not upload. Retry without re-uploading your audio.');
-    memo.cover_art_url=uploadedCover;
+    memo.cover_art_url=await uploadCoverOnce(item.coverFile);
     memo.coverFile=item.coverFile;
    }
    const coverUrl=useCatalogCover?item.catalogCoverUrl:item.coverFile?memo.cover_art_url:item.catalogCoverUrl||'';
@@ -271,5 +304,5 @@ export function useUploadQueue({ user }) {
   finally{if(epoch===generation.current)batchBusy.current=false;}
  }
  const clearFinished=()=>{itemsRef.current.filter(it=>it.status==='done').forEach(it=>remove(it.id));};
- return {items,addFiles,findGenre,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
+ return {items,addFiles,fillBatchDetails,findGenre,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
 }
