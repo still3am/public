@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { EMPTY_FILTERS, filterCount } from '../src/lib/mixFilters.js';
+
+const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+const phone = read('../src/components/playlist/studio/studio-phone.css');
+const base = read('../src/components/playlist/studio/playlist-studio.css');
+const composer = read('../src/components/playlist/studio/studio-composer.css');
+const filtersUi = read('../src/components/playlist/studio/StudioMixFilters.jsx');
+const studio = read('../src/components/playlist/PlaylistStudio.jsx');
+
+// --- Active filter count drives the collapsed disclosure ---------------------
+assert.equal(filterCount(EMPTY_FILTERS), 0);
+assert.equal(filterCount({ ...EMPTY_FILTERS, genre: 'Drill' }), 1);
+assert.equal(filterCount({ genre: 'Drill', era: '1990', runtime: '1800', clean: true }), 4);
+assert.equal(filterCount(undefined), 0);
+
+// --- The phone stylesheet is loaded, and the old rules are gone --------------
+assert.match(studio, /import "\.\/studio\/studio-phone\.css"/);
+assert.doesNotMatch(base, /Pocket: the studio owns the screen/, 'phone rules moved out of the shared file');
+
+// --- Header and artwork row are compact, controls stay 44px ------------------
+assert.match(base, /\.studio-icon \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;[\s\S]*?min-height: 44px/);
+assert.match(phone, /\.studio-head \{[\s\S]*?padding: calc\(6px \+ env\(safe-area-inset-top\)\) 12px 6px/);
+assert.match(phone, /\.studio-primary \{[\s\S]*?min-height: 44px/);
+assert.match(phone, /\.studio-art \{[\s\S]*?width: 72px;[\s\S]*?height: 72px/);
+assert.match(phone, /\.studio-title-input \{[\s\S]*?font-size: 22px/);
+assert.match(phone, /\.studio-chip \{[\s\S]*?min-height: 44px/);
+
+// --- One scroll surface: the body, never nested results ----------------------
+assert.match(base, /\.studio-body \{[\s\S]*?flex: 1;[\s\S]*?min-height: 0;[\s\S]*?overflow-y: auto/);
+assert.match(phone, /\.studio-results \{[\s\S]*?max-height: none;[\s\S]*?overflow: visible/);
+assert.match(base, /\.studio-results \{[\s\S]*?max-height: 44dvh/, 'tablet and desktop keep their inner results scroll');
+
+// --- The panel shrinks with the keyboard, so nothing is pushed off screen ----
+assert.match(phone, /height: calc\(100dvh - var\(--studio-keyboard-inset, 0px\)\)/);
+assert.match(phone, /max-height: calc\(100dvh - var\(--studio-keyboard-inset, 0px\)\)/);
+const phoneFoot = composer.slice(composer.indexOf('@media (max-width: 767px)'));
+const phoneFootRule = phoneFoot.match(/\.studio-foot \{[\s\S]*?\n  \}/)[0];
+assert.doesNotMatch(phoneFootRule, /studio-keyboard-inset/, 'on a phone the foot no longer grows past the panel');
+assert.match(phoneFootRule, /padding: 8px 12px max\(8px, env\(safe-area-inset-bottom\)\)/);
+
+// --- Filters fold into a disclosure on a phone, and stay put when collapsed --
+assert.match(composer, /\.studio-filters-toggle \{\n  display: none;\n\}/, 'hidden from tablet up');
+assert.match(filtersUi, /className="studio-filters-toggle"/);
+assert.match(filtersUi, /aria-expanded=\{open\}/);
+assert.match(filtersUi, /aria-controls="studio-mix-filters"/);
+assert.match(filtersUi, /aria-label=\{count \? `Filters, \$\{count\} active` : "Filters"\}/);
+assert.match(filtersUi, /className="studio-filters-count">\{count\}/, 'the active count is visible while collapsed');
+assert.match(filtersUi, /data-collapsed=\{!open\}/);
+assert.match(composer, /\.studio-filters\[data-collapsed="true"\] \{\n    display: none;\n  \}/);
+assert.match(composer, /@media \(max-width: 767px\) \{[\s\S]*?\.studio-filters-toggle \{[\s\S]*?min-height: 44px/);
+assert.match(composer, /@media \(max-width: 767px\) \{[\s\S]*?\.studio-filters \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+assert.match(composer, /\.studio-filter select \{[\s\S]*?height: 44px/, 'collapsed or open, each select is a full tap target');
+// Selection lives in the studio, so folding the disclosure can never clear it.
+assert.match(studio, /<StudioMixFilters[\s\S]*?filters=\{filters\}[\s\S]*?onChange=\{setFilters\}/);
+assert.doesNotMatch(filtersUi, /onChange\(EMPTY_FILTERS\)|setFilters\(/, 'the disclosure only shows and hides');
+
+// --- Short landscape and 320px ---------------------------------------------
+assert.match(phone, /@media \(max-width: 767px\) and \(max-height: 480px\)/);
+assert.match(phone, /\.studio-art \{\n    width: 52px;\n    height: 52px;/, 'short landscape keeps the header and prompt on screen');
+assert.match(phone, /@media \(max-width: 359px\)/);
+assert.match(phone, /\.studio-art \{\n    width: 64px;\n    height: 64px;/, '320px still leaves room for the songs');
+
+// --- Behaviour that must not change ----------------------------------------
+assert.match(studio, /composeMixPrompt\(override \?\? prompt, filters\)/);
+assert.match(studio, /composeMixPrompt\(prompt\.trim\(\) \|\| title, filters\)/);
+assert.match(studio, /onClear=\{\(\) => setFilters\(EMPTY_FILTERS\)\}/);
+assert.equal((studio.match(/<StudioComposer/g) || []).length, 2, 'one composer for building, the same one for refining');
+assert.match(composer, /\.studio-composer-field:focus-within \{[\s\S]*?border-color: rgb\(255 255 255 \/ 0\.26\)/, 'no white outline on the prompt');
+assert.match(base, /\.studio-glow \{/, 'the monochrome panel glow is unchanged');
+
+console.log('PASS phone studio: compact header, single scroll surface, filters disclosure, keyboard-safe prompt');

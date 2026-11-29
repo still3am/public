@@ -36,6 +36,13 @@ export function filtersActive(filters) {
   return !!(filters?.genre || filters?.era || filters?.runtime || filters?.clean);
 }
 
+// How many optional filters are set — the phone disclosure shows this while
+// collapsed, so a folded filter is never invisible.
+export function filterCount(filters) {
+  if (!filters) return 0;
+  return [filters.genre, filters.era, filters.runtime, filters.clean].filter(Boolean).length;
+}
+
 const runtimePhrase = (value) => {
   const seconds = Number(value);
   if (seconds === 3600) return "1-hour mix";

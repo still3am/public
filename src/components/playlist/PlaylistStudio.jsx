@@ -21,6 +21,7 @@ import StudioMatching from "@/components/playlist/studio/StudioMatching";
 import StudioTracklist from "@/components/playlist/studio/StudioTracklist";
 import "./studio/playlist-studio.css";
 import "./studio/studio-composer.css";
+import "./studio/studio-phone.css";
 
 const EXAMPLES = ["Late-night drill for a rainy drive", "Sunlit soul and funk, nothing sad", "Afrobeats for a backyard party"];
 

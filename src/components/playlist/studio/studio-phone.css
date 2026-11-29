@@ -1,0 +1,186 @@
+/* Playlist Studio — phone and short-landscape layout. Split out of
+   playlist-studio.css so the shared panel styles stay readable.
+   Charcoal surface, monochrome glow and the no-white-outline composer are
+   unchanged; this file only decides how much room each region gets. */
+
+/* Pocket: the studio owns the screen, with the composer pinned above the
+   keyboard and the safe area. */
+@media (max-width: 767px) {
+  .playlist-studio-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+  /* The panel is exactly the visible area, keyboard included: the header keeps
+     the top, the composer sits on the keyboard's edge, and the body takes
+     whatever is left as the one scrolling surface. */
+  .playlist-studio-panel {
+    width: 100%;
+    height: calc(100dvh - var(--studio-keyboard-inset, 0px));
+    max-height: calc(100dvh - var(--studio-keyboard-inset, 0px));
+    border: 0;
+    border-radius: 0;
+  }
+  .studio-head {
+    gap: 8px;
+    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+  }
+  .studio-head-title {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .studio-primary {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 12px;
+  }
+  .studio-body {
+    gap: 12px;
+    padding: 10px 12px 14px;
+    scroll-padding-block: 8px;
+  }
+  .playlist-studio-panel[data-details="true"] .studio-body {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: 16px;
+  }
+  /* Artwork and metadata stay one compact row; every control keeps 44px. */
+  .studio-hero {
+    gap: 12px;
+  }
+  .studio-art {
+    width: 72px;
+    height: 72px;
+    border-radius: 15px;
+  }
+  .studio-hero-copy {
+    gap: 6px;
+  }
+  .studio-title-input {
+    font-size: 22px;
+  }
+  .studio-meta {
+    font-size: 11px;
+  }
+  .studio-hero-actions {
+    gap: 6px;
+  }
+  .studio-chip {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .studio-add-row {
+    min-height: 52px;
+  }
+  /* Search results and the draft scroll with the body, never inside it. */
+  .studio-results {
+    max-height: none;
+    overflow: visible;
+  }
+  .studio-row-main {
+    gap: 9px;
+    padding: 7px 4px 7px 9px;
+  }
+  .studio-row-art {
+    width: 42px;
+    height: 42px;
+  }
+  .studio-row-tools button {
+    width: 42px;
+    height: 44px;
+  }
+  .studio-cover {
+    width: 96px;
+    height: 96px;
+    border-radius: 16px;
+  }
+  .studio-details {
+    gap: 12px;
+  }
+  .studio-input {
+    padding: 10px 12px;
+  }
+  .studio-textarea {
+    min-height: 72px;
+  }
+  .studio-visibility {
+    padding: 8px 8px 8px 12px;
+  }
+}
+
+/* Short landscape: the header, the songs and the prompt all stay on screen. */
+@media (max-width: 767px) and (max-height: 480px) {
+  .studio-head {
+    padding: calc(2px + env(safe-area-inset-top)) 12px 2px;
+  }
+  .studio-head-title {
+    font-size: 9px;
+  }
+  .studio-body {
+    gap: 8px;
+    padding: 6px 12px 8px;
+  }
+  .studio-hero {
+    gap: 10px;
+  }
+  .studio-art {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+  }
+  .studio-title-input {
+    font-size: 18px;
+  }
+  .studio-meta {
+    font-size: 10px;
+  }
+  .studio-chip {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .studio-add-row {
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+  .studio-row-main {
+    min-height: 48px;
+  }
+  .studio-row-art {
+    width: 34px;
+    height: 34px;
+  }
+  .studio-empty {
+    padding-block: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .studio-search {
+    gap: 8px;
+    padding-left: 10px;
+  }
+  .studio-head {
+    padding-inline: 12px;
+  }
+  .studio-head-title {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .studio-primary {
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .studio-cover {
+    width: 88px;
+    height: 88px;
+  }
+  .studio-art {
+    width: 64px;
+    height: 64px;
+  }
+  .studio-title-input {
+    font-size: 21px;
+  }
+  .studio-row-copy strong {
+    font-size: 13px;
+  }
+}

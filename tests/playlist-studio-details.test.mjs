@@ -134,8 +134,9 @@ assert.match(rule('.studio-head'), /grid-template-columns: 1fr auto 1fr/, 'the h
 assert.match(rule('.studio-icon'), /min-height: 44px/, 'the back target stays 44px');
 assert.match(rule('.studio-cover-art'), /object-fit: cover/, 'the preview crops instead of squashing');
 assert.match(rule('.studio-cover'), /grid-template-rows: 1fr auto/, 'icon and caption share one centred tile');
-assert.match(css, /@media \(max-width: 767px\)[\s\S]*\.studio-cover \{\s*width: 96px/, 'phone widths use the smaller tile');
-assert.match(css, /@media \(max-width: 359px\)[\s\S]*\.studio-primary \{\s*padding: 0 14px/, 'very narrow headers stay unclipped');
+const phoneCss = fs.readFileSync('src/components/playlist/studio/studio-phone.css', 'utf8');
+assert.match(phoneCss, /\.studio-cover \{\s*width: 96px/, 'phone widths use the smaller tile');
+assert.match(phoneCss, /@media \(max-width: 359px\)[\s\S]*\.studio-primary \{\s*padding: 0 14px/, 'very narrow headers stay unclipped');
 assert.doesNotMatch(css, /\.studio-cover-hint \{\s*position: absolute/, 'the caption is no longer pinned off-centre');
 assert.match(css, /\[data-details="true"\] \.studio-body \{[\s\S]*--studio-keyboard-inset/, 'the form scrolls clear of an open keyboard');
 
