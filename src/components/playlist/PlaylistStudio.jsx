@@ -8,11 +8,9 @@ import { actionError } from "@/lib/actionError";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
-import { catalogFilterGroups, composeFilterPrompt, filtersFromCriteria } from "@/lib/catalogFilters";
 import { createMixRunner, resolveCoverArt } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
-import StudioCatalogFilters from "@/components/playlist/studio/StudioCatalogFilters";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
 import StudioDetails from "@/components/playlist/studio/StudioDetails";
 import StudioHead from "@/components/playlist/studio/StudioHead";
@@ -47,8 +45,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [coverError, setCoverError] = useState("");
   const [seed, setSeed] = useState("");
   const [details, setDetails] = useState(false);
-  const [catalogMode, setCatalogMode] = useState(false);
-  const [filters, setFilters] = useState({});
   const [fallback, setFallback] = useState(false);
 
   const alive = useRef(true);
@@ -134,7 +130,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }, [stage, details]);
 
   const byId = useMemo(() => new Map((catalog || []).map((track) => [track.id, track])), [catalog]);
-  const filterGroups = useMemo(() => catalogFilterGroups(catalog || [], filters), [catalog, filters]);
   const draftTracks = useMemo(() => trackIds.map((id) => byId.get(id)).filter(Boolean), [trackIds, byId]);
   const colors = useMemo(() => flowColors(seed || prompt || title || "public"), [seed, prompt, title]);
   const saving = busy === "save";
@@ -148,11 +143,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
 
   // Quota exhaustion only: the mix is built locally from the published catalog,
   // with no integration call. Every other failure keeps its existing AI error.
-  // Returns "ready", "picks" (leave the draft, show the catalog filters) or
-  // "conflict" (leave the draft, explain what to unpin or change).
+  // Returns "ready", "picks" or "conflict" — anything but ready leaves the draft
+  // in place and explains what to change.
   function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [] }) {
     const outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
-    setCatalogMode(true);
     setQuota(false);
     if (outcome.status !== "ready") {
       setFallback(false);
@@ -165,7 +159,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setDescription(outcome.mix.description || "");
     setTrackIds(outcome.mix.trackIds);
     setSeed(text || prompt);
-    setFilters(filtersFromCriteria(outcome.criteria));
     return "ready";
   }
 
@@ -313,36 +306,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         setBusy("");
       }
     }
-  }
-
-  // The chips compose one catalog request. The same local engine builds it, and
-  // the draft's pinned and still-matching songs stay where they fit.
-  function applyFilters() {
-    if (pending.current) return;
-    const text = composeFilterPrompt(filters);
-    if (!text) return;
-    setPrompt(text);
-    setRefine("");
-    setError("");
-    const outcome = runFallback({
-      rows: catalog || [],
-      size: Math.max(8, trackIds.length),
-      text,
-      current: trackIds,
-      pinned: pinnedIds,
-    });
-    setConstraints(outcome === "ready" ? [text] : []);
-    if (outcome === "ready") setStage("result");
-  }
-
-  // Tapping a selected chip clears just that filter.
-  function toggleFilter(key, value) {
-    setFilters((previous) => {
-      const next = { ...previous };
-      if (previous[key] === value) delete next[key];
-      else next[key] = value;
-      return next;
-    });
   }
 
   async function save() {
@@ -536,19 +499,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 disabled={saving}
                 canPlay={!!draftTracks.length && !busy}
               />
-
-              {catalogMode ? (
-                <StudioCatalogFilters
-                  groups={filterGroups}
-                  selected={filters}
-                  onToggle={toggleFilter}
-                  onClear={() => setFilters({})}
-                  onApply={applyFilters}
-                  applyLabel={stage === "result" ? "Apply" : "Build mix"}
-                  busy={!!busy}
-                  disabled={catalog === null}
-                />
-              ) : null}
 
               {stage === "matching" ? (
                 <StudioMatching prompt={submitted} onCancel={cancelMatching} />

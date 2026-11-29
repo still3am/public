@@ -367,8 +367,7 @@ assert.equal(
 );
 assert.equal((studio.match(/isQuotaError\(failure\)/g) || []).length, 2, 'a thrown quota error falls back too');
 assert.match(studio, /<span className="studio-mix-badge">Catalog mix<\/span>/, 'a fallback mix is labelled briefly');
-assert.match(studio, /<StudioCatalogFilters/, 'the quota fallback offers composable catalog filters');
-assert.match(studio, /applyLabel=\{stage === "result" \? "Apply" : "Build mix"\}/);
+assert.ok(!/StudioCatalogFilters|catalogFilters/.test(studio), 'the fallback filter panel is not part of the user-facing studio');
 assert.match(studio, /onSubmit=\{buildMix\}/, 'AI generation stays the first choice');
 
 console.log('PASS runtime vs song length, artists, exclusions, pins, clean, overrides, sparse runtime, determinism');
