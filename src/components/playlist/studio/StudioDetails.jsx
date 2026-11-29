@@ -25,7 +25,6 @@ export default function StudioDetails({
           type="button"
           className={coverPreview ? "studio-cover has-art" : "studio-cover"}
           aria-label={coverPreview ? "Change playlist cover" : "Add playlist cover"}
-          aria-describedby="studio-cover-hint"
           onClick={() => fileRef.current?.click()}
           disabled={disabled}
         >
@@ -52,9 +51,6 @@ export default function StudioDetails({
             if (file) onCover(file);
           }}
         />
-        <p id="studio-cover-hint" className="studio-cover-hint">
-          Square image · up to 10 MB
-        </p>
         {coverError ? (
           <p className="studio-cover-error" role="alert">
             {coverError}

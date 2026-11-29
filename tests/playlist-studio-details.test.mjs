@@ -63,7 +63,7 @@ assert.match(h.withArt, /class="studio-cover-art" src="blob:cover"/, 'the previe
 assert.match(h.publicList, /type="file"[^>]*class="studio-file"/, 'the picker input is the clipped, real input');
 assert.match(h.publicList, /tabindex="-1"/, 'the hidden input stays out of the tab order');
 assert.doesNotMatch(h.publicList, /class="sr-only"/, 'the file input is no longer the unstyleable sr-only one');
-assert.match(h.publicList, /id="studio-cover-hint" class="studio-cover-hint">Square image · up to 10 MB</, 'the size hint sits by the file');
+assert.doesNotMatch(h.publicList, /studio-cover-hint/, 'no hint copy sits under the cover');
 
 // 3. A rejected file explains itself next to the cover.
 assert.match(h.coverError, /role="alert"/);

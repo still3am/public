@@ -751,12 +751,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.studio-cover-hint {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.45;
-  color: rgb(255 255 255 / 0.52);
-}
 .studio-cover-error {
   margin: 0;
   font-size: 11.5px;
