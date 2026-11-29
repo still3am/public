@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {
   buildCatalogMix,
   catalogGenres,
+  foldMixRequest,
   isQuotaError,
   parseMixRequest,
   quickPicks,
@@ -41,10 +42,14 @@ const rows = [
   track('g1', 'Jungle Love', 'Morris', 'Funk', 1984, 200, false, 700),
   track('g2', 'Let It Whip', 'Dazz', 'Funk', 1982, 240, false, 650),
   track('g3', 'Fantastic Voyage', 'Lakeside', 'Funk', 1980, 300, false, 600),
-  // Soul, for clean and per-track length.
+  // Soul, for clean and per-track length — plus an artist one letter away from Mira.
   track('s1', 'Velvet Room', 'Foxtrot', 'Soul', 1994, 170, false, 300),
   track('s2', 'Long Goodbye', 'Foxtrot', 'Soul', 1996, 320, false, 250),
   track('s3', 'Velvet Night', 'Golf', 'Soul', 1992, 200, true, 220),
+  track('m1', 'Heat Haze', 'Mirage', 'Soul', 1998, 215, false, 400),
+  // Pop, for exclusion clauses.
+  track('p1', 'Sunny Day', 'Delta', 'Pop', 2020, 205, false, 1200),
+  track('p2', 'Bright Eyes', 'Echo', 'Pop', 2019, 195, false, 1100),
 ];
 
 const byId = new Map(rows.map((row) => [row.id, row]));
@@ -265,13 +270,91 @@ const empty = buildCatalogMix({ prompt: 'drill', rows: [], user: {}, size: 16 })
 assert.equal(empty.status, 'picks');
 assert.deepEqual(empty.suggestions, []);
 
+// --- Artists: exact catalog names only, never a partial guess -------------
+assert.deepEqual(parseMixRequest('songs by Mira', rows).artists, ['Mira']);
+assert.deepEqual(parseMixRequest('more Mira', rows).artists, ['Mira']);
+assert.deepEqual(parseMixRequest('songs by Mirage', rows).artists, ['Mirage'], 'Mirage is its own artist');
+assert.deepEqual(parseMixRequest('songs by Mir', rows).artists, [], 'a partial name never resolves to Mira');
+assert.deepEqual(parseMixRequest('songs by Mir', rows).unknownArtists, ['Mir']);
+assert.deepEqual(parseMixRequest('late-night drill', rows).artists, [], 'free text never becomes an artist target');
+
+const byArtist = buildCatalogMix({ prompt: 'songs by Mira', rows, user: {}, size: 16 });
+assert.equal(byArtist.status, 'ready');
+assert.ok(byArtist.mix.trackIds.every((id) => byId.get(id).artist === 'Mira'), 'only the named artist');
+assert.match(byArtist.mix.title, /Mira/);
+
+const moreArtist = buildCatalogMix({ prompt: 'songs by Mira', instruction: 'more Mirage', rows, user: {}, size: 16 });
+assert.ok(moreArtist.mix.trackIds.every((id) => byId.get(id).artist === 'Mirage'), 'the newer artist replaces the older one');
+
+const unknownArtist = buildCatalogMix({ prompt: 'songs by Nobody', rows, user: {}, size: 16 });
+assert.equal(unknownArtist.status, 'picks', 'an unknown artist is never disguised as a match');
+assert.match(unknownArtist.message, /no artist called “Nobody”/);
+assert.ok(unknownArtist.suggestions.length > 0, 'useful picks come with the message');
+
+const partialArtist = buildCatalogMix({ prompt: 'songs by Mir', rows, user: {}, size: 16 });
+assert.equal(partialArtist.status, 'picks');
+assert.match(partialArtist.message, /no artist called “Mir”/);
+
+const mixedArtist = buildCatalogMix({ prompt: 'songs by Mira and Nobody', rows, user: {}, size: 16 });
+assert.equal(mixedArtist.status, 'ready', 'the known artist still builds');
+assert.match(mixedArtist.note, /no artist called “Nobody”/);
+
+// --- Exclusions are strict, and never become a request for that thing -----
+const noPop = parseMixRequest('R&B, no pop', rows);
+assert.deepEqual(noPop.genres, ['R&B'], 'the excluded genre is never read as a positive match');
+assert.deepEqual(noPop.excludeGenres, ['Pop']);
+
+const withoutPop = buildCatalogMix({ prompt: 'pop and R&B', instruction: 'no pop', rows, user: {}, size: 16 });
+assert.equal(withoutPop.status, 'ready');
+assert.ok(withoutPop.mix.trackIds.every((id) => byId.get(id).genre === 'R&B'), 'the exclusion overrides the genre');
+
+const notPop = buildCatalogMix({ prompt: 'no pop', rows, user: {}, size: 16 });
+assert.equal(notPop.status, 'ready');
+assert.ok(notPop.mix.trackIds.every((id) => byId.get(id).genre !== 'Pop'), 'exclusions apply to every candidate');
+
+const noMira = buildCatalogMix({ prompt: 'R&B, without Mira', rows, user: {}, size: 16 });
+assert.equal(noMira.status, 'ready');
+assert.ok(noMira.mix.trackIds.every((id) => byId.get(id).artist !== 'Mira'), 'an excluded artist is never picked');
+
+// --- A pinned song that a rule excludes is surfaced, never dropped --------
+const popPin = buildCatalogMix({ prompt: 'R&B, no pop', pinned: ['p1'], rows, user: {}, size: 16 });
+assert.equal(popPin.status, 'conflict');
+assert.equal(popPin.mix, undefined, 'the draft is left alone');
+assert.match(popPin.message, /leaves out/);
+assert.match(popPin.message, /Unpin it/);
+
+const artistPin = buildCatalogMix({ prompt: 'R&B, no Mira', pinned: ['r1'], rows, user: {}, size: 16 });
+assert.equal(artistPin.status, 'conflict');
+assert.match(artistPin.message, /by Mira/);
+
+const allowedPin = buildCatalogMix({ prompt: 'R&B, no pop', pinned: ['s1'], rows, user: {}, size: 16 });
+assert.equal(allowedPin.status, 'ready', 'a pin the rules allow still stays');
+assert.equal(allowedPin.mix.trackIds[0], 's1');
+assert.match(allowedPin.note, /outside the request/);
+
+// --- Exclusions and artist targets compose with runtime and clean ---------
+const artistRuntime = buildCatalogMix({ prompt: 'songs by TLCX', instruction: '10 minutes', rows, user: {}, size: 16 });
+assert.equal(artistRuntime.status, 'ready');
+assert.equal(artistRuntime.targetSeconds, 600);
+assert.ok(artistRuntime.mix.trackIds.every((id) => byId.get(id).artist === 'TLCX'));
+assert.ok(artistRuntime.runtimeSeconds <= 690, 'the named artist still respects the runtime');
+
+const folded = foldMixRequest(['R&B, no pop', 'no Mira'], rows);
+assert.deepEqual(folded.genres, ['R&B']);
+assert.deepEqual(folded.excludeGenres, ['Pop'], 'a different exclusion dimension is kept');
+assert.deepEqual(folded.excludeArtists, ['Mira']);
+
+const reIncluded = foldMixRequest(['no pop', 'pop'], rows);
+assert.deepEqual(reIncluded.genres, ['Pop'], 'a later request can undo an exclusion');
+assert.deepEqual(reIncluded.excludeGenres, []);
+
 // --- Deterministic: the same request builds the same mix ------------------
 const first = buildCatalogMix({ prompt: '90s R&B', rows, user: {}, size: 5 });
 const second = buildCatalogMix({ prompt: '90s R&B', rows, user: {}, size: 5 });
 assert.deepEqual(first.mix, second.mix);
 
 // --- Catalog helpers read only real metadata -------------------------------
-assert.deepEqual(catalogGenres(rows).slice(0, 3).map((g) => g.name), ['Drill', 'R&B', 'Funk']);
+assert.deepEqual(catalogGenres(rows).slice(0, 3).map((g) => g.name), ['Drill', 'R&B', 'Soul']);
 assert.ok(quickPicks(rows).every((pick) => typeof pick === 'string' && pick.length > 0));
 
 // --- The studio wires the fallback to quota failures only ------------------
@@ -287,4 +370,4 @@ assert.match(studio, /<span className="studio-mix-badge">Catalog mix<\/span>/, '
 assert.match(studio, /className="studio-picks" role="group" aria-label="Quick picks"/);
 assert.match(studio, /onSubmit=\{buildMix\}/, 'AI generation stays the first choice');
 
-console.log('PASS runtime vs song length, hard filters, sparse runtime, overrides, pins, clean, variety, determinism');
+console.log('PASS runtime vs song length, artists, exclusions, pins, clean, overrides, sparse runtime, determinism');

@@ -61,6 +61,65 @@ export function catalogGenres(rows) {
   return [...names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
 }
 
+// Artists and genres the catalog really carries, keyed by normalized name.
+const artistIndex = (rows) => {
+  const names = new Map();
+  for (const track of rows || []) {
+    const artist = String(track?.artist || "").trim();
+    if (!artist) continue;
+    names.set(norm(artist), artist);
+  }
+  return names;
+};
+
+const genreIndex = (rows) => new Map(catalogGenres(rows).map((entry) => [norm(entry.name), entry.name]));
+
+const dedupe = (values) => [...new Set(values)];
+
+// Words that only decorate a clause, never part of an artist's own name.
+const FILLER = new Set([
+  "a", "an", "the", "please", "music", "song", "songs", "track", "tracks", "mix", "playlist",
+  "only", "too", "now", "for", "me", "some", "any", "as", "well", "and", "or", "by", "more",
+]);
+
+const trimClause = (value) => {
+  const words = String(value || "").split(/\s+/).filter(Boolean);
+  while (words.length > 1 && FILLER.has(words[words.length - 1].toLowerCase())) words.pop();
+  return words.join(" ").trim();
+};
+
+// A clause names something exactly, or — when the words around it are only
+// decoration — a catalog name it clearly contains. Partial spellings never match.
+const resolveNames = (part, index) => {
+  const key = norm(part);
+  if (!key) return [];
+  if (index.has(key)) return [index.get(key)];
+  return [...index.keys()].filter((name) => mentions(key, name)).map((name) => index.get(name));
+};
+
+const splitParts = (chunk) =>
+  String(chunk || "")
+    .split(/\s*(?:,|&|\band\b|\bor\b|\bwith\b|\bplus\b)\s*/i)
+    .map((part) => trimClause(part))
+    .filter(Boolean);
+
+// Negative clauses ("no pop", "without Mira", "R&B, no pop") are cut out of the
+// request before anything positive is read, so an excluded genre can never come
+// back as a request for it.
+const NEGATIVE_CLAUSE = /\b(?:no|without|not|except|excluding|exclude|minus|skip)\b[^,.;!?]*/gi;
+
+function splitExclusions(text) {
+  const chunks = [];
+  const positive = String(text || "").replace(NEGATIVE_CLAUSE, (whole) => {
+    chunks.push(whole.replace(/^\s*(?:no|without|not|except|excluding|exclude|minus|skip)\b/i, ""));
+    return " ";
+  });
+  return { positive, chunks };
+}
+
+const BY_CLAUSE = /\bby\s+([^,.;!?]+)/gi;
+const MORE_CLAUSE = /\bmore\s+([^,.;!?]+)/gi;
+
 const eraLabel = (start) => (start >= 2000 ? `${start}s` : `${String(start).slice(2)}s`);
 
 export function parseEra(text) {
@@ -126,7 +185,8 @@ export function parseRuntime(text) {
 // runtime, a per-track length and a clean-only request. Anything else is left
 // for the quick picks.
 export function parseMixRequest(text, rows) {
-  const phrase = norm(text);
+  const raw = String(text || "");
+  const phrase = norm(raw);
   const genres = catalogGenres(rows);
   const byKey = new Map();
   for (const { name } of genres) byKey.set(norm(name), name);
@@ -134,33 +194,111 @@ export function parseMixRequest(text, rows) {
     const genre = genres.find((entry) => norm(entry.name) === norm(target));
     if (genre) byKey.set(norm(alias), genre.name);
   }
+
+  const { positive, chunks } = splitExclusions(raw);
+  const positivePhrase = norm(positive);
+
   const matched = [];
   for (const [key, name] of byKey) {
-    if (mentions(phrase, key) && !matched.includes(name)) matched.push(name);
+    if (mentions(positivePhrase, key) && !matched.includes(name)) matched.push(name);
   }
+
+  const artists = artistIndex(rows);
+  const genresByName = genreIndex(rows);
+
+  // "songs by Mira", "more Mira" — an artist is only ever an exact catalog name.
+  const named = [];
+  const unknown = [];
+  for (const match of positive.matchAll(BY_CLAUSE)) {
+    for (const part of splitParts(match[1])) {
+      const found = resolveNames(part, artists);
+      if (found.length) named.push(...found);
+      else if (norm(part).split(" ").length <= 4) unknown.push(part);
+    }
+  }
+  for (const match of positive.matchAll(MORE_CLAUSE)) {
+    for (const part of splitParts(match[1])) named.push(...resolveNames(part, artists));
+  }
+
+  // Exclusions resolve to real genres and artists; anything else is nothing to
+  // exclude, so it is quietly ignored.
+  const excludeGenres = [];
+  const excludeArtists = [];
+  for (const chunk of chunks) {
+    for (const part of splitParts(chunk.split(/[,.;!?]/)[0])) {
+      excludeGenres.push(...resolveNames(part, genresByName));
+      excludeArtists.push(...resolveNames(part, artists));
+    }
+  }
+
   return {
     genres: matched,
-    era: parseEra(phrase),
-    length: parseLength(phrase),
-    runtime: parseRuntime(phrase),
+    artists: dedupe(named),
+    excludeGenres: dedupe(excludeGenres),
+    excludeArtists: dedupe(excludeArtists),
+    unknownArtists: dedupe(unknown),
+    era: parseEra(positivePhrase),
+    length: parseLength(positivePhrase),
+    runtime: parseRuntime(positivePhrase),
     clean: /\bclean\b|\bno explicit\b|\bfamily friendly\b/.test(phrase),
   };
 }
 
-const EMPTY_CRITERIA = () => ({ genres: [], era: null, length: null, runtime: null, clean: false });
+const EMPTY_CRITERIA = () => ({
+  genres: [],
+  artists: [],
+  excludeGenres: [],
+  excludeArtists: [],
+  unknownArtists: [],
+  era: null,
+  length: null,
+  runtime: null,
+  clean: false,
+});
 
 const hasCriteria = (criteria) =>
-  !!(criteria.genres.length || criteria.era || criteria.length || criteria.runtime || criteria.clean);
+  !!(
+    criteria &&
+    (criteria.genres.length ||
+      criteria.artists.length ||
+      criteria.excludeGenres.length ||
+      criteria.excludeArtists.length ||
+      criteria.era ||
+      criteria.length ||
+      criteria.runtime ||
+      criteria.clean)
+  );
 
 // A request arrives as a sequence — the original prompt, then every refinement
 // in order. Each step overrides only the dimension it names, so a new era,
-// genre or runtime replaces the old value while everything else carries over.
+// genre, artist or runtime replaces the old value while everything else carries
+// over. A name can never be both asked for and excluded: the latest mention wins.
 export function foldMixRequest(steps, rows) {
   const criteria = EMPTY_CRITERIA();
   for (const step of steps || []) {
     if (!step) continue;
     const parsed = parseMixRequest(step, rows);
-    if (parsed.genres.length) criteria.genres = parsed.genres;
+
+    if (parsed.genres.length) {
+      criteria.excludeGenres = criteria.excludeGenres.filter((name) => !parsed.genres.includes(name));
+      criteria.genres = parsed.genres.filter((name) => !parsed.excludeGenres.includes(name));
+    }
+    if (parsed.excludeGenres.length) {
+      criteria.excludeGenres = parsed.excludeGenres;
+      criteria.genres = criteria.genres.filter((name) => !parsed.excludeGenres.includes(name));
+    }
+    if (parsed.artists.length) {
+      criteria.excludeArtists = criteria.excludeArtists.filter((name) => !parsed.artists.includes(name));
+      criteria.artists = parsed.artists.filter((name) => !parsed.excludeArtists.includes(name));
+      criteria.unknownArtists = parsed.unknownArtists;
+    } else if (parsed.unknownArtists.length) {
+      criteria.unknownArtists = parsed.unknownArtists;
+    }
+    if (parsed.excludeArtists.length) {
+      criteria.excludeArtists = parsed.excludeArtists;
+      criteria.artists = criteria.artists.filter((name) => !parsed.excludeArtists.includes(name));
+    }
+
     if (parsed.era) criteria.era = parsed.era;
     if (parsed.length) criteria.length = parsed.length;
     if (parsed.runtime) criteria.runtime = parsed.runtime;
@@ -220,15 +358,26 @@ function describe(criteria, tracks) {
   if (criteria.genres.length) bits.push(criteria.genres.join(" & "));
   if (criteria.clean) bits.push("clean");
   if (criteria.length) bits.push(criteria.length.label);
-  const title = titleCase(bits.join(" ")) || "Catalog Mix";
+  const artistPart = criteria.artists.length ? `by ${criteria.artists.join(" & ")}` : "";
+  const head = titleCase(bits.join(" "));
+  const title = head
+    ? [head, artistPart].filter(Boolean).join(" ")
+    : criteria.artists.join(" & ") || "Catalog Mix";
   const total = tracks.reduce((sum, track) => sum + secondsOf(track), 0);
   const runtime = criteria.runtime
     ? ` · ${formatRuntime(total)} of ${formatRuntime(criteria.runtime.seconds)}`
     : total
       ? ` · ${formatRuntime(total)}`
       : "";
+  const excluded = [
+    ...criteria.excludeGenres.map((name) => `no ${name}`),
+    ...criteria.excludeArtists.map((name) => `no ${name}`),
+  ];
+  const summaryBits = [...bits, artistPart, ...excluded].filter(Boolean);
   const count = tracks.length;
-  const summary = `Catalog mix: ${count} ${count === 1 ? "song" : "songs"}${runtime}` + (bits.length ? ` · ${bits.join(" · ")}` : "");
+  const summary =
+    `Catalog mix: ${count} ${count === 1 ? "song" : "songs"}${runtime}` +
+    (summaryBits.length ? ` · ${summaryBits.join(" · ")}` : "");
   return { title: title.slice(0, 60), description: `${summary}.`.slice(0, 240) };
 }
 
@@ -249,7 +398,15 @@ const scopeLabel = (criteria) => {
   const bits = [];
   if (criteria.era) bits.push(criteria.era.label);
   if (criteria.genres.length) bits.push(criteria.genres.join(" or "));
-  return bits.join(" ") || "catalog";
+  if (criteria.artists.length) bits.push(`by ${criteria.artists.join(" or ")}`);
+  return bits.join(" ") || "catalog music";
+};
+
+const scopePrefix = (criteria) => {
+  const bits = [];
+  if (criteria.era) bits.push(criteria.era.label);
+  if (criteria.genres.length) bits.push(criteria.genres.join(" or "));
+  return bits.length ? `${bits.join(" ")} ` : "";
 };
 
 // Builds one mix from the catalog alone. Pinned songs always stay, the current
@@ -273,32 +430,47 @@ export function buildCatalogMix({
   }
 
   const criteria = foldMixRequest([prompt, ...(constraints || []), instruction], available);
+  const instructionStep = instruction ? parseMixRequest(instruction, available) : null;
 
   // A refinement the catalog cannot act on leaves the mix exactly as it is.
-  if (instruction && !hasCriteria(parseMixRequest(instruction, available))) {
+  if (instruction && !hasCriteria(instructionStep) && !instructionStep.unknownArtists.length) {
     return {
       status: "picks",
       message: current.length
-        ? "The catalog can only filter genre, era, runtime and song length, so this mix is unchanged."
-        : "That request needs a genre, an era, a runtime or a song length the catalog can match.",
+        ? "The catalog can only filter genre, artist, era, runtime and song length, so this mix is unchanged."
+        : "That request needs a genre, an artist, an era, a runtime or a song length the catalog can match.",
       suggestions,
     };
   }
+
+  // An artist the catalog has never carried is named, never turned into a guess.
+  if (!criteria.artists.length && criteria.unknownArtists.length) {
+    return {
+      status: "picks",
+      message: `The catalog has no artist called “${criteria.unknownArtists[0]}” yet. Try a genre, an era or a runtime instead.`,
+      suggestions,
+    };
+  }
+
   if (!hasCriteria(criteria)) {
     return {
       status: "picks",
       message: current.length
-        ? "The catalog can only filter genre, era, runtime and song length, so this mix is unchanged."
-        : "That request needs a genre, an era, a runtime or a song length the catalog can match.",
+        ? "The catalog can only filter genre, artist, era, runtime and song length, so this mix is unchanged."
+        : "That request needs a genre, an artist, an era, a runtime or a song length the catalog can match.",
       suggestions,
     };
   }
 
   const byId = new Map(available.map((track) => [track.id, track]));
   const pinnedTracks = (pinned || []).map((id) => byId.get(id)).filter(Boolean);
+  const artistNames = criteria.artists.map(norm);
+  const excludedGenreKeys = new Set(criteria.excludeGenres.map(norm));
+  const excludedArtistKeys = new Set(criteria.excludeArtists.map(norm));
 
-  // A clean mix cannot carry an explicit pinned song, and nothing else may be
-  // dropped to make that work: the draft stays and the conflict is explained.
+  // A pinned song the request rules out can never be dropped silently, and
+  // nothing else may be bent to make it work: the draft stays and the conflict
+  // is explained.
   if (criteria.clean) {
     const offender = pinnedTracks.find((track) => track.explicit);
     if (offender) {
@@ -309,9 +481,23 @@ export function buildCatalogMix({
       };
     }
   }
+  const bannedPin = pinnedTracks.find(
+    (track) => excludedGenreKeys.has(norm(track.genre)) || excludedArtistKeys.has(norm(track.artist))
+  );
+  if (bannedPin) {
+    const reason = excludedArtistKeys.has(norm(bannedPin.artist)) ? `by ${bannedPin.artist}` : `${bannedPin.genre}`;
+    return {
+      status: "conflict",
+      message: `“${bannedPin.title}” is ${reason}, which this mix leaves out. Unpin it, or drop the exclusion.`,
+      suggestions: [],
+    };
+  }
 
   const matches = (track) => {
     if (criteria.genres.length && !criteria.genres.map(norm).includes(norm(track.genre))) return false;
+    if (artistNames.length && !artistNames.includes(norm(track.artist))) return false;
+    if (excludedGenreKeys.has(norm(track.genre))) return false;
+    if (excludedArtistKeys.has(norm(track.artist))) return false;
     if (criteria.clean && track.explicit) return false;
     if (criteria.era && !inEra(track, criteria.era)) return false;
     if (criteria.length && !inLength(track, criteria.length)) return false;
@@ -357,6 +543,37 @@ export function buildCatalogMix({
       };
     }
   }
+  if (artistNames.length) {
+    pool = pool.filter((track) => artistNames.includes(norm(track.artist)));
+    if (!pool.length) {
+      return {
+        status: "picks",
+        message: `The catalog has no ${scopePrefix(criteria)}music by ${criteria.artists.join(" or ")} yet.`.replace(/\s+/g, " "),
+        suggestions,
+      };
+    }
+  }
+  // Exclusions are strict for every candidate the engine picks itself.
+  if (excludedGenreKeys.size) {
+    pool = pool.filter((track) => !excludedGenreKeys.has(norm(track.genre)));
+    if (!pool.length) {
+      return {
+        status: "picks",
+        message: `Everything matching that is ${criteria.excludeGenres.join(" or ")}, which this mix leaves out.`.replace(/\s+/g, " "),
+        suggestions,
+      };
+    }
+  }
+  if (excludedArtistKeys.size) {
+    pool = pool.filter((track) => !excludedArtistKeys.has(norm(track.artist)));
+    if (!pool.length) {
+      return {
+        status: "picks",
+        message: `Every song matching that is by ${criteria.excludeArtists.join(" or ")}, which this mix leaves out.`.replace(/\s+/g, " "),
+        suggestions,
+      };
+    }
+  }
 
   const chosen = [];
   const chosenTracks = [];
@@ -364,6 +581,9 @@ export function buildCatalogMix({
   const seenNames = new Set();
   const artistCounts = new Map();
   const notes = [];
+  // A mix aimed at named artists is allowed to repeat them; anything else keeps
+  // the usual two-per-artist variety.
+  const artistCap = criteria.artists.length ? Number.POSITIVE_INFINITY : 2;
 
   const nameKey = (track) => `${norm(track.title)}|${norm(track.artist)}`;
 
@@ -432,7 +652,7 @@ export function buildCatalogMix({
         if (!seconds) continue;
         if (total + seconds > target + tolerance) continue;
         const artist = norm(track.artist);
-        if (!ignoreArtistCap && artist && (artistCounts.get(artist) || 0) >= 2) continue;
+        if (!ignoreArtistCap && artist && (artistCounts.get(artist) || 0) >= artistCap) continue;
         if (take(track, true)) total += seconds;
       }
     };
@@ -444,7 +664,7 @@ export function buildCatalogMix({
       notes.push(`The pinned songs already run ${formatRuntime(built)}, past the ${formatRuntime(target)} asked for.`);
     } else if (target - built > tolerance) {
       notes.push(
-        `The catalog only holds ${formatRuntime(built)} of ${scopeLabel(criteria)} music, so this mix is ${formatRuntime(
+        `The catalog only holds ${formatRuntime(built)} of ${scopeLabel(criteria)}, so this mix is ${formatRuntime(
           target - built
         )} short of ${formatRuntime(target)}.`
       );
@@ -456,7 +676,7 @@ export function buildCatalogMix({
         if (chosen.length >= target) return;
         if (seenIds.has(track.id)) continue;
         const artist = norm(track.artist);
-        if (!ignoreArtistCap && artist && (artistCounts.get(artist) || 0) >= 2) continue;
+        if (!ignoreArtistCap && artist && (artistCounts.get(artist) || 0) >= artistCap) continue;
         take(track, true);
       }
     };
@@ -474,6 +694,11 @@ export function buildCatalogMix({
   if (outside.length) {
     const names = outside.map((track) => `“${track.title}”`).join(", ");
     notes.push(`${names} ${outside.length === 1 ? "is" : "are"} pinned, so ${outside.length === 1 ? "it stays" : "they stay"} outside the request.`);
+  }
+  if (criteria.unknownArtists.length && criteria.artists.length) {
+    notes.push(
+      `The catalog has no artist called “${criteria.unknownArtists[0]}”, so only ${criteria.artists.join(" or ")} was used.`
+    );
   }
   if (droppedForFilter.length) notes.push("Earlier songs that didn’t match the new request were left out.");
   if (droppedForRoom.length) notes.push("Earlier songs that didn’t fit the new runtime were left out.");
