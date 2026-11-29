@@ -7,11 +7,12 @@ import { usePlayer } from "@/context/PlayerContext";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
-import { EMPTY_FILTERS, composeMixPrompt, filterEras, filterGenres, filtersActive } from "@/lib/mixFilters";
+import { EMPTY_FILTERS, composeMixPrompt, filterCount, filterEras, filterGenres, filtersActive } from "@/lib/mixFilters";
 import { createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
+import StudioFiltersToggle from "@/components/playlist/studio/StudioFiltersToggle";
 import StudioMixFilters from "@/components/playlist/studio/StudioMixFilters";
 import StudioDetails from "@/components/playlist/studio/StudioDetails";
 import StudioHead from "@/components/playlist/studio/StudioHead";
@@ -42,6 +43,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalog, setCatalog] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
@@ -55,6 +57,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const runner = useRef(null);
   const titleRef = useRef(null);
   const detailsTrigger = useRef(null);
+  const filtersToggle = useRef(null);
   const restoreFocus = useRef(false);
   const bodyRef = useRef(null);
   const wantsName = useRef(false);
@@ -407,6 +410,13 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setDetails(false);
   }
 
+  // Folding the filters hands focus back to the round button that opened them,
+  // so the keyboard never lands on a hidden select.
+  function closeFilters() {
+    setFiltersOpen(false);
+    filtersToggle.current?.focus();
+  }
+
   function requestClose() {
     if (busy === "save") return;
     onClose();
@@ -575,31 +585,44 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               onClear={() => setFilters(EMPTY_FILTERS)}
               active={hasFilters}
               disabled={!!busy}
+              open={filtersOpen}
+              onClose={closeFilters}
             />
-            {stage === "result" ? (
-              <StudioComposer
-                value={refine}
-                onChange={setRefine}
-                onSubmit={refineMix}
-                busy={busy === "refine"}
+            {/* The filters control and the prompt bar are siblings in one row,
+                the round button bottom aligned beside the field as it grows. */}
+            <div className="studio-mix-row">
+              <StudioFiltersToggle
+                open={filtersOpen}
+                count={filterCount(filters)}
+                onToggle={() => (filtersOpen ? closeFilters() : setFiltersOpen(true))}
                 disabled={!!busy}
-                placeholder="Refine this mix…"
-                ariaLabel="Refine this mix"
-                sendLabel="Refine this mix"
+                buttonRef={filtersToggle}
               />
-            ) : (
-              <StudioComposer
-                value={prompt}
-                onChange={setPrompt}
-                onSubmit={buildMix}
-                busy={busy === "generate"}
-                disabled={!!busy}
-                allowEmpty={hasFilters}
-                placeholder="Describe a mix…"
-                ariaLabel="Describe your mix"
-                sendLabel="Build mix"
-              />
-            )}
+              {stage === "result" ? (
+                <StudioComposer
+                  value={refine}
+                  onChange={setRefine}
+                  onSubmit={refineMix}
+                  busy={busy === "refine"}
+                  disabled={!!busy}
+                  placeholder="Refine this mix…"
+                  ariaLabel="Refine this mix"
+                  sendLabel="Refine this mix"
+                />
+              ) : (
+                <StudioComposer
+                  value={prompt}
+                  onChange={setPrompt}
+                  onSubmit={buildMix}
+                  busy={busy === "generate"}
+                  disabled={!!busy}
+                  allowEmpty={hasFilters}
+                  placeholder="Describe a mix…"
+                  ariaLabel="Describe your mix"
+                  sendLabel="Build mix"
+                />
+              )}
+            </div>
           </footer>
         )}
       </section>

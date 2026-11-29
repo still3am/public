@@ -3,17 +3,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
 
-// Renders the real disclosure, so the round trigger's markup is checked rather
-// than described: an icon-only button with an accessible name, a "+" while the
-// filters are folded, and the active count riding the corner.
+// Renders the real disclosure, so its markup is checked rather than described:
+// one icon-only round button beside the prompt bar with an accessible name, a
+// "+" while the filters are folded, a close mark once they open, and the
+// labelled panel that unfolds above the row.
 const entry = `
 import { renderToStaticMarkup } from "react-dom/server";
+import StudioFiltersToggle from "@/components/playlist/studio/StudioFiltersToggle";
 import StudioMixFilters from "@/components/playlist/studio/StudioMixFilters";
 const noop = () => {};
+const empty = { genre: "", era: "", runtime: "", clean: false };
 export const html = {
-  plain: renderToStaticMarkup(<StudioMixFilters filters={{ genre: "", era: "", runtime: "", clean: false }} onChange={noop} onClear={noop} />),
-  withCount: renderToStaticMarkup(<StudioMixFilters filters={{ genre: "Drill", era: "", runtime: "", clean: false }} onChange={noop} onClear={noop} active />),
-  disabled: renderToStaticMarkup(<StudioMixFilters filters={{ genre: "", era: "", runtime: "", clean: false }} onChange={noop} onClear={noop} disabled />),
+  plain: renderToStaticMarkup(<StudioFiltersToggle onToggle={noop} />),
+  withCount: renderToStaticMarkup(<StudioFiltersToggle count={1} onToggle={noop} />),
+  open: renderToStaticMarkup(<StudioFiltersToggle open count={1} onToggle={noop} />),
+  disabled: renderToStaticMarkup(<StudioFiltersToggle onToggle={noop} disabled />),
+  folded: renderToStaticMarkup(<StudioMixFilters filters={empty} onChange={noop} onClear={noop} open={false} />),
+  unfolded: renderToStaticMarkup(<StudioMixFilters filters={{ ...empty, genre: "Drill" }} onChange={noop} onClear={noop} open active />),
 };
 `;
 
@@ -34,32 +40,36 @@ await esbuild.build({
 const { html } = await import(`file://${outfile}`);
 fs.rmSync(outfile, { force: true });
 
-// --- One icon-only button with a real accessible name ----------------------
-const trigger = (markup) => markup.slice(markup.indexOf('<button'), markup.indexOf('</button>') + 9);
+const glyph = (markup) => markup.match(/<svg[\s\S]*?<\/svg>/)[0];
 
-const plain = trigger(html.plain);
-assert.match(plain, /class="studio-filters-toggle"/);
-assert.match(plain, /aria-label="Filters"/, 'the round button is named for screen readers');
-assert.match(plain, /aria-expanded="false"/);
-assert.match(plain, /aria-controls="studio-mix-filters"/);
-assert.doesNotMatch(plain, />Filters</, 'no text label sits beside the icon');
-assert.doesNotMatch(plain, /studio-filters-count/, 'no count until a filter is set');
+// --- One icon-only button with a real accessible name ----------------------
+assert.match(html.plain, /class="studio-filters-toggle"/);
+assert.match(html.plain, /aria-label="Filters"/, 'the round button is named for screen readers');
+assert.match(html.plain, /aria-expanded="false"/);
+assert.match(html.plain, /aria-controls="studio-mix-filters"/);
+assert.doesNotMatch(html.plain, />Filters</, 'no text label sits beside the icon');
+assert.doesNotMatch(html.plain, /studio-filters-count/, 'no count until a filter is set');
 
 // --- Folded with a filter: the "+" and the count ---------------------------
-const counted = trigger(html.withCount);
-assert.match(counted, /aria-label="Filters, 1 active"/);
-assert.match(counted, /class="studio-filters-count">1</, 'the folded count is visible');
-assert.match(counted, /<svg/, 'the + glyph is drawn');
+assert.match(html.withCount, /aria-label="Filters, 1 active"/);
+assert.match(html.withCount, /class="studio-filters-count">1</, 'the folded count is visible');
 
-// --- The panel itself stays a labelled group, folded until opened ----------
-assert.match(html.plain, /id="studio-mix-filters"[^>]*role="group"[^>]*aria-label="Optional mix filters"[^>]*data-collapsed="true"/);
-assert.match(html.plain, /<select[^>]*aria-label="Genre filter"/);
-assert.match(html.plain, /<select[^>]*aria-label="Era filter"/);
-assert.match(html.plain, /<select[^>]*aria-label="Runtime filter"/);
-assert.doesNotMatch(html.plain, /studio-filter-clear/, 'nothing to clear when no filter is set');
-assert.match(html.withCount, /class="studio-filter-clear"/, 'a set filter can be cleared from the panel');
+// --- Opened: the same spot shows a close mark, never a second control ------
+assert.match(html.open, /aria-label="Close filters"/);
+assert.match(html.open, /aria-expanded="true"/);
+assert.doesNotMatch(html.open, /studio-filters-count/, 'the count is only needed while folded');
+assert.notEqual(glyph(html.open), glyph(html.plain), 'the + is replaced by the close mark');
 
 // --- Busy states cannot open the disclosure ------------------------------
-assert.match(trigger(html.disabled), /disabled=""/);
+assert.match(html.disabled, /disabled=""/);
 
-console.log('PASS filters trigger is one named icon button, count while folded, panel stays labelled');
+// --- The panel stays a labelled group, folded until opened ----------------
+assert.match(html.folded, /id="studio-mix-filters"[^>]*role="group"[^>]*aria-label="Optional mix filters"[^>]*data-collapsed="true"/);
+assert.match(html.unfolded, /data-collapsed="false"/);
+assert.match(html.folded, /<select[^>]*aria-label="Genre filter"/);
+assert.match(html.folded, /<select[^>]*aria-label="Era filter"/);
+assert.match(html.folded, /<select[^>]*aria-label="Runtime filter"/);
+assert.doesNotMatch(html.folded, /studio-filter-clear/, 'nothing to clear when no filter is set');
+assert.match(html.unfolded, /class="studio-filter-clear"/, 'a set filter can be cleared from the panel');
+
+console.log('PASS filters trigger is one named icon button beside the prompt, count while folded, panel stays labelled');

@@ -7,6 +7,7 @@ const phone = read('../src/components/playlist/studio/studio-phone.css');
 const base = read('../src/components/playlist/studio/playlist-studio.css');
 const composer = read('../src/components/playlist/studio/studio-composer.css');
 const filtersUi = read('../src/components/playlist/studio/StudioMixFilters.jsx');
+const toggleUi = read('../src/components/playlist/studio/StudioFiltersToggle.jsx');
 const studio = read('../src/components/playlist/PlaylistStudio.jsx');
 
 // --- Active filter count drives the collapsed disclosure ---------------------
@@ -42,26 +43,39 @@ assert.match(phoneFootRule, /padding: 8px 12px max\(8px, env\(safe-area-inset-bo
 
 // --- Filters fold into a disclosure on a phone, and stay put when collapsed --
 assert.match(composer, /\.studio-filters-toggle \{\n  display: none;\n\}/, 'hidden from tablet up');
-assert.match(filtersUi, /className="studio-filters-toggle"/);
-assert.match(filtersUi, /aria-expanded=\{open\}/);
-assert.match(filtersUi, /aria-controls="studio-mix-filters"/);
+assert.match(toggleUi, /className="studio-filters-toggle"/);
+assert.match(toggleUi, /aria-expanded=\{open\}/);
+assert.match(toggleUi, /aria-controls="studio-mix-filters"/);
 assert.match(
-  filtersUi,
+  toggleUi,
   /aria-label=\{open \? "Close filters" : count \? `Filters, \$\{count\} active` : "Filters"\}/,
   'the round button always has an accessible name'
 );
-assert.match(filtersUi, /className="studio-filters-count">\{count\}/, 'the active count is visible while collapsed');
-assert.match(filtersUi, /count && !open/, 'the count is only needed while folded');
+assert.match(toggleUi, /className="studio-filters-count">\{count\}/, 'the active count is visible while collapsed');
+assert.match(toggleUi, /count && !open/, 'the count is only needed while folded');
 assert.match(filtersUi, /data-collapsed=\{!open\}/);
 
 // --- The trigger is icon-only: "+" folds them out, then a close mark ---------
-assert.doesNotMatch(filtersUi, />Filters</, 'no text label beside the icon');
-assert.doesNotMatch(filtersUi, /studio-filters-chev/, 'the chevron label row is gone');
-assert.match(filtersUi, /import \{ ChevronDown, Plus, X \} from "lucide-react"/);
-assert.match(filtersUi, /open \? <X size=\{18\} aria-hidden="true" \/> : <Plus size=\{18\} aria-hidden="true" \/>/, 'the + disappears once the filters open');
-assert.match(filtersUi, /event\.key !== "Escape" \|\| !open/, 'Escape closes the expanded filters');
-assert.match(filtersUi, /event\.stopPropagation\(\);[\s\S]*?close\(\);/, 'Escape folds the filters without closing the studio');
-assert.match(filtersUi, /toggleRef\.current\?\.focus\(\)/, 'closing returns focus to the button');
+assert.doesNotMatch(toggleUi, />Filters</, 'no text label beside the icon');
+assert.doesNotMatch(toggleUi, /studio-filters-chev/, 'the chevron label row is gone');
+assert.match(toggleUi, /import \{ Plus, X \} from "lucide-react"/);
+assert.match(toggleUi, /open \? <X size=\{18\} aria-hidden="true" \/> : <Plus size=\{18\} aria-hidden="true" \/>/, 'the + disappears once the filters open');
+assert.match(toggleUi, /event\.key !== "Escape" \|\| !open/, 'Escape closes the expanded filters');
+assert.match(toggleUi, /event\.stopPropagation\(\);[\s\S]*?onToggle\(\);/, 'Escape folds the filters without closing the studio');
+assert.match(filtersUi, /event\.key !== "Escape" \|\| !open/, 'Escape from a select folds them too');
+assert.match(filtersUi, /event\.stopPropagation\(\);[\s\S]*?onClose\?\.\(\);/, 'Escape in the panel never closes the studio');
+assert.match(studio, /filtersToggle\.current\?\.focus\(\)/, 'closing returns focus to the button');
+
+// --- The button and the prompt share one row, bottom aligned ----------------
+const rowStart = studio.indexOf('<div className="studio-mix-row">');
+assert.ok(rowStart > 0, 'the prompt row exists');
+assert.ok(studio.indexOf('<StudioMixFilters') < rowStart, 'the filters panel sits above the row');
+const row = studio.slice(rowStart, studio.indexOf('</footer>'));
+assert.ok(row.indexOf('<StudioFiltersToggle') < row.indexOf('<StudioComposer'), 'the + is to the left of the prompt bar');
+assert.match(studio, /count=\{filterCount\(filters\)\}/, 'the folded count comes from the studio filters');
+assert.match(composer, /\.studio-mix-row \{\n  display: flex;\n  align-items: flex-end;/, 'the row bottom aligns as the field grows');
+assert.match(composer, /\.studio-mix-row > \.studio-composer \{\n  flex: 1;\n  min-width: 0;/, 'the bar takes the rest of the row');
+assert.match(composer, /\.studio-filters-toggle \{[\s\S]*?align-self: flex-end/, 'the button stays level with the bar');
 assert.match(composer, /\.studio-filters-toggle \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;[\s\S]*?border-radius: 50%/, 'one round 44px target');
 assert.match(composer, /\.studio-filters-count \{[\s\S]*?position: absolute;[\s\S]*?top: -3px;/, 'the folded count rides the corner');
 assert.doesNotMatch(composer, /\.studio-filters-chev/, 'no dead chevron styles');

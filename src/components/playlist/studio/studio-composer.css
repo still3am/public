@@ -2,14 +2,20 @@
    control. Kept beside playlist-studio.css so the studio's focus treatment can
    be reasoned about in one place. */
 
-/* Optional mix filters: one compact row beside the composer, both paths. The
-   wrapper also carries the phone-only disclosure, hidden from tablet up. */
-.studio-filter-bar {
+/* The prompt row: the round filters control and the composer sit side by side,
+   bottom aligned, so the button stays level with the bar as the field grows. */
+.studio-mix-row {
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
   min-width: 0;
 }
+.studio-mix-row > .studio-composer {
+  flex: 1;
+  min-width: 0;
+}
+/* Optional mix filters: one compact row above the prompt, both paths. The
+   round toggle is the phone-only disclosure, hidden from tablet up. */
 .studio-filters-toggle {
   display: none;
 }
@@ -269,7 +275,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    align-self: flex-start;
+    flex: none;
+    align-self: flex-end;
     width: 44px;
     height: 44px;
     min-height: 44px;
