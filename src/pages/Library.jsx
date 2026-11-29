@@ -17,7 +17,7 @@ import TrackCard from "@/components/TrackCard";
 import EmptyState from "@/components/EmptyState";
 import PullToRefresh from "@/components/PullToRefresh";
 import PlaylistCard from "@/components/playlist/PlaylistCard";
-import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
+import PlaylistStudio from "@/components/playlist/PlaylistStudio";
 import LibraryBulkBar from "@/components/library/LibraryBulkBar";
 import BulkAddToPlaylistSheet from "@/components/library/BulkAddToPlaylistSheet";
 import { useToast } from "@/components/ui/use-toast";
@@ -271,7 +271,7 @@ export default function Library() {
         </>}
       </PullToRefresh>
       {showOrganize && <BulkOrganizeSheet folders={folders} trackIds={selectedIds} onClose={() => setShowOrganize(false)} onDone={() => {setShowOrganize(false);exitEditMode();load();}} />}
-      {showCreate && <CreatePlaylistModal onClose={() => setShowCreate(false)} onCreated={() => {reloadPlaylists();chooseView("playlists");}} />}
+      {showCreate && <PlaylistStudio onClose={() => setShowCreate(false)} onCreated={() => {reloadPlaylists();chooseView("playlists");}} />}
       {showBulkPlaylist && <BulkAddToPlaylistSheet trackIds={selectedIds} playlists={playlists} error={playlistError} onRetry={()=>reloadPlaylists()} onClose={() => setShowBulkPlaylist(false)} onDone={() => {setShowBulkPlaylist(false);exitEditMode();}} />}
     </div>);
 
