@@ -4,12 +4,11 @@ import { RotateCcw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
-import { actionError } from "@/lib/actionError";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
 import { EMPTY_FILTERS, composeMixPrompt, filterEras, filterGenres, filtersActive } from "@/lib/mixFilters";
-import { createMixRunner, resolveCoverArt } from "@/lib/playlistStudio";
+import { createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
@@ -337,10 +336,11 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         }
         return;
       }
-      const playlist = await base44.entities.Playlist.create({
+      // The app's authorised save path, so an ordinary listener can save a
+      // draft made of published songs by any artist.
+      const playlist = await createPlaylist(base44, {
         name,
         description: description.trim(),
-        creator_id: user.id,
         track_ids: trackIds,
         is_public: isPublic,
         cover_art_url,
@@ -351,7 +351,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         onClose();
       }
     } catch (failure) {
-      if (alive.current) setError(actionError(failure, "Couldn’t save this playlist. Your draft is still here, try again."));
+      if (alive.current) setError(saveErrorMessage(failure, "Couldn’t save this playlist. Your draft is still here, try again."));
     } finally {
       pending.current = false;
       if (alive.current) setBusy("");

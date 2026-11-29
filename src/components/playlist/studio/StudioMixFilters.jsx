@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { useRef, useState } from "react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { RUNTIMES, filterCount } from "@/lib/mixFilters";
 
 // Optional filters for the one mix flow. They sit with the prompt and apply to
-// both the AI and the catalog path. On a phone they fold into a compact
-// disclosure: the active count stays visible, the chosen values survive
-// collapsing, and the prompt keeps the room it needs.
+// both the AI and the catalog path. On a phone they fold behind a single round
+// "+" button: the active count stays visible while folded, the chosen values
+// survive collapsing, and the prompt keeps the room it needs. Tapping the
+// button again (now a close mark) or pressing Escape folds them back.
 export default function StudioMixFilters({
   genres = [],
   eras = [],
@@ -16,23 +17,38 @@ export default function StudioMixFilters({
   disabled = false,
 }) {
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef(null);
   const count = filterCount(filters);
   const set = (key) => (event) => onChange({ ...filters, [key]: event.target.value });
+
+  // Folding always hands focus back to the button that opened the panel, so the
+  // keyboard lands somewhere sensible instead of on a hidden select.
+  function close() {
+    setOpen(false);
+    toggleRef.current?.focus();
+  }
+
   return (
-    <div className="studio-filter-bar">
+    <div
+      className="studio-filter-bar"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.stopPropagation();
+        close();
+      }}
+    >
       <button
+        ref={toggleRef}
         type="button"
         className="studio-filters-toggle"
         aria-expanded={open}
         aria-controls="studio-mix-filters"
-        aria-label={count ? `Filters, ${count} active` : "Filters"}
-        onClick={() => setOpen((value) => !value)}
+        aria-label={open ? "Close filters" : count ? `Filters, ${count} active` : "Filters"}
+        onClick={() => (open ? close() : setOpen(true))}
         disabled={disabled}
       >
-        <SlidersHorizontal size={14} aria-hidden="true" />
-        <span>Filters</span>
-        {count ? <span className="studio-filters-count">{count}</span> : null}
-        <ChevronDown size={13} className="studio-filters-chev" aria-hidden="true" />
+        {open ? <X size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+        {count && !open ? <span className="studio-filters-count">{count}</span> : null}
       </button>
 
       <div

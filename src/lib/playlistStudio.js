@@ -1,3 +1,29 @@
+import { actionError } from "./actionError.js";
+
+// What to tell someone whose save was refused. The save path's own reason
+// ("Track unavailable", "Playlist name must be 1–160 characters", "Safety
+// review is unavailable") is the most useful thing to show, so it wins over
+// the studio's retry wording.
+export function saveErrorMessage(error, fallback) {
+  const reason = error?.response?.data?.error;
+  if (typeof reason === "string" && reason.trim() && reason.length <= 200) return reason.trim();
+  return actionError(error, fallback);
+}
+
+// Creating a playlist goes through the app's save path, which validates the
+// name, the visibility and every song, runs the safety review and makes the
+// signed-in user the owner. The owner is never taken from the client.
+export async function createPlaylist(client, payload) {
+  const response = await client.functions.invoke("securityGateway", {
+    entity: "Playlist",
+    action: "create",
+    args: [payload],
+  });
+  const playlist = response?.data?.result;
+  if (!playlist?.id) throw Object.assign(new Error("Playlist save was not confirmed."), { status: 503 });
+  return playlist;
+}
+
 // The cover a playlist saves with. A cover the user chose must land: a rejected
 // upload or a missing URL throws, so the studio can keep the draft instead of
 // quietly saving a playlist with no artwork. The optional generated FLOW cover

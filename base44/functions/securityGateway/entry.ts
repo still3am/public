@@ -554,8 +554,12 @@ export default async function handleRequest(req) {
           if(data.description?.length>2000)fail('Description must be at most 2000 characters',422);
           if(data.is_public!==undefined&&typeof data.is_public!=='boolean')fail('Invalid visibility',400);
           if(data.track_ids){if(!Array.isArray(data.track_ids)||data.track_ids.length>5000||data.track_ids.some(id=>typeof id!=='string'))fail('Invalid songs',400);data.track_ids=[...new Set(data.track_ids)];}
+          // Check every song before the safety review, so an unavailable or
+          // unpublished song is refused on its own and no AI call is spent.
+          // Validation never needs a signed URL, so integration credits can
+          // never stop an ordinary save.
+          for(const tid of data.track_ids||[])await requireTrack(tid,false);
           await moderate(svc,[data.name,data.description].filter(Boolean).join('\n'));
-          for(const tid of data.track_ids||[])await requireTrack(tid);
           if(kind==='create')data.creator_id=user.id;
         }
       } else if(entity==='User') {

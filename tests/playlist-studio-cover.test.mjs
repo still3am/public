@@ -61,9 +61,9 @@ assert.equal(
 
 // --- The studio itself stops before creating the playlist -------------------
 const studio = fs.readFileSync(new URL('../src/components/playlist/PlaylistStudio.jsx', import.meta.url), 'utf8');
-assert.match(studio, /import \{ createMixRunner, resolveCoverArt \} from "@\/lib\/playlistStudio"/);
+assert.match(studio, /import \{ createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage \} from "@\/lib\/playlistStudio"/);
 const failure = studio.indexOf('Your cover couldn’t upload');
-const create = studio.indexOf('base44.entities.Playlist.create');
+const create = studio.indexOf('createPlaylist(base44, {');
 assert.ok(failure > 0, 'the cover failure has a clear inline message');
 assert.ok(failure < create, 'a failed chosen cover returns before the playlist is created');
 const failurePath = studio.slice(failure, create);

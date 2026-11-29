@@ -45,9 +45,26 @@ assert.match(composer, /\.studio-filters-toggle \{\n  display: none;\n\}/, 'hidd
 assert.match(filtersUi, /className="studio-filters-toggle"/);
 assert.match(filtersUi, /aria-expanded=\{open\}/);
 assert.match(filtersUi, /aria-controls="studio-mix-filters"/);
-assert.match(filtersUi, /aria-label=\{count \? `Filters, \$\{count\} active` : "Filters"\}/);
+assert.match(
+  filtersUi,
+  /aria-label=\{open \? "Close filters" : count \? `Filters, \$\{count\} active` : "Filters"\}/,
+  'the round button always has an accessible name'
+);
 assert.match(filtersUi, /className="studio-filters-count">\{count\}/, 'the active count is visible while collapsed');
+assert.match(filtersUi, /count && !open/, 'the count is only needed while folded');
 assert.match(filtersUi, /data-collapsed=\{!open\}/);
+
+// --- The trigger is icon-only: "+" folds them out, then a close mark ---------
+assert.doesNotMatch(filtersUi, />Filters</, 'no text label beside the icon');
+assert.doesNotMatch(filtersUi, /studio-filters-chev/, 'the chevron label row is gone');
+assert.match(filtersUi, /import \{ ChevronDown, Plus, X \} from "lucide-react"/);
+assert.match(filtersUi, /open \? <X size=\{18\} aria-hidden="true" \/> : <Plus size=\{18\} aria-hidden="true" \/>/, 'the + disappears once the filters open');
+assert.match(filtersUi, /event\.key !== "Escape" \|\| !open/, 'Escape closes the expanded filters');
+assert.match(filtersUi, /event\.stopPropagation\(\);[\s\S]*?close\(\);/, 'Escape folds the filters without closing the studio');
+assert.match(filtersUi, /toggleRef\.current\?\.focus\(\)/, 'closing returns focus to the button');
+assert.match(composer, /\.studio-filters-toggle \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;[\s\S]*?border-radius: 50%/, 'one round 44px target');
+assert.match(composer, /\.studio-filters-count \{[\s\S]*?position: absolute;[\s\S]*?top: -3px;/, 'the folded count rides the corner');
+assert.doesNotMatch(composer, /\.studio-filters-chev/, 'no dead chevron styles');
 assert.match(composer, /\.studio-filters\[data-collapsed="true"\] \{\n    display: none;\n  \}/);
 assert.match(composer, /@media \(max-width: 767px\) \{[\s\S]*?\.studio-filters-toggle \{[\s\S]*?min-height: 44px/);
 assert.match(composer, /@media \(max-width: 767px\) \{[\s\S]*?\.studio-filters \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
