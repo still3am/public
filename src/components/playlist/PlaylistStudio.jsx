@@ -154,11 +154,15 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   // with no integration call. Every other failure keeps its existing AI error.
   // Returns "ready", "picks" or "conflict" — anything but ready leaves the draft
   // in place and explains what to change.
-  function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [] }) {
+  function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [], previousIds }) {
     const outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
     if (outcome.status !== "ready") {
       setError(outcome.message || "");
       return outcome.status;
+    }
+    if (previousIds?.size && !outcome.mix.trackIds.some((id) => !previousIds.has(id))) {
+      setError("No different songs match this mix. Try changing your filters.");
+      return "picks";
     }
     setError(outcome.note || "");
     setTitle(outcome.mix.title || "New mix");
@@ -174,6 +178,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     const previousStage = stage === "result" ? "result" : "draft";
     matchingReturnStage.current = previousStage;
     const mixOptions = previousStage === "result" ? { pinned: pinnedIds, constraints } : {};
+    const previousIds = new Set(previousStage === "result" ? trackIds : []);
+    const pins = new Set(pinnedIds);
+    const alternateRows = (rows) => rows.filter((track) => !previousIds.has(track.id) || pins.has(track.id));
+    const retryMessage = "No different songs match this mix. Try changing your filters.";
     const ticket = ++attempt.current;
     pending.current = true;
     setBusy("generate");
@@ -181,12 +189,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setSubmitted(text);
     setStage("matching");
     try {
-      const rows = await rowsForMix();
+      const rows = alternateRows(await rowsForMix());
+      if (!alive.current || ticket !== attempt.current) return;
+      if (previousIds.size && !rows.some((track) => !previousIds.has(track.id))) {
+        setError(retryMessage);
+        setStage(previousStage);
+        return;
+      }
       const result = await runner.current.run({ prompt: text, rows, user, size: 16, ...mixOptions });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
         if (isQuotaError(result.error)) {
-          const outcome = runFallback({ rows, size: 16, text, ...mixOptions });
+          const outcome = runFallback({ rows, size: 16, text, ...mixOptions, previousIds });
           if (outcome === "ready") {
             setStage("result");
           } else if (outcome) {
@@ -198,6 +212,11 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         setStage(previousStage);
         return;
       }
+      if (previousIds.size && !result.mix.trackIds.some((id) => !previousIds.has(id))) {
+        setError(retryMessage);
+        setStage(previousStage);
+        return;
+      }
       setTitle(result.mix.title || "Untitled mix");
       setDescription(result.mix.description || "");
       setTrackIds(result.mix.trackIds);
@@ -206,7 +225,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     } catch (failure) {
       if (!alive.current || ticket !== attempt.current) return;
       if (isQuotaError(failure)) {
-        const outcome = runFallback({ rows: catalog || [], size: 16, text, ...mixOptions });
+        const outcome = runFallback({ rows: alternateRows(catalog || []), size: 16, text, ...mixOptions });
         if (outcome === "ready") {
           setStage("result");
         } else if (outcome) {
