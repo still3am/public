@@ -462,6 +462,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           signedIn={!!user?.id}
           onClose={requestClose}
           onSave={save}
+          onDetails={openDetails}
+          detailsRef={detailsTrigger}
           onBack={closeDetails}
           onDone={closeDetails}
         />
@@ -504,7 +506,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     coverPreview={coverPreview}
                     onDetails={openDetails}
                     onPlay={playDraft}
-                    detailsRef={detailsTrigger}
                     disabled={saving}
                     canPlay={!!draftTracks.length && !busy}
                   />
@@ -539,10 +540,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                           />
                         </>
                       ) : (
-                        <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-left max-[639px]:!items-start max-[639px]:!pb-2">
+                        <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-center max-[639px]:!items-center max-[639px]:!pb-2">
                           <p className="studio-empty-title">No songs yet</p>
                           <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
-                          <div className="studio-empty-examples max-[639px]:!flex max-[639px]:!justify-start max-[639px]:!gap-1.5" role="group" aria-label="Example mix ideas">
+                          <div className="studio-empty-examples max-[639px]:!flex max-[639px]:!justify-center max-[639px]:!gap-1.5" role="group" aria-label="Example mix ideas">
                             {EXAMPLES.map((example) => (
                               <button
                                 key={example}

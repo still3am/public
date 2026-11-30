@@ -1,4 +1,4 @@
-import { ChevronLeft, Loader2, X } from "lucide-react";
+import { ChevronLeft, Loader2, SlidersHorizontal, X } from "lucide-react";
 
 // Compact studio header: close and the one save action, or the details screen's
 // back and Done.
@@ -9,11 +9,13 @@ export default function StudioHead({
   signedIn = true,
   onClose,
   onSave,
+  onDetails,
+  detailsRef,
   onBack,
   onDone,
 }) {
   return (
-    <header className="studio-head">
+    <header className={details ? "studio-head" : "studio-head !grid-cols-[auto_minmax(0,1fr)_auto]"}>
       {details ? (
         <>
           <button
@@ -47,15 +49,28 @@ export default function StudioHead({
             <X size={19} aria-hidden="true" />
           </button>
           <p className="studio-head-title max-[639px]:!text-sm max-[639px]:!normal-case max-[639px]:!tracking-normal">New playlist</p>
-          <button
-            type="button"
-            className="studio-primary studio-head-save max-[639px]:!px-4"
-            onClick={onSave}
-            disabled={!!busy || !signedIn}
-          >
-            {saving ? <Loader2 size={15} className="studio-spin" aria-hidden="true" /> : null}
-            <span>{saving ? "Saving…" : "Save"}</span>
-          </button>
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              className="studio-icon"
+              ref={detailsRef}
+              onClick={onDetails}
+              aria-label="Playlist details"
+              title="Playlist details"
+              disabled={saving}
+            >
+              <SlidersHorizontal size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="studio-primary studio-head-save max-[639px]:!px-4"
+              onClick={onSave}
+              disabled={!!busy || !signedIn}
+            >
+              {saving ? <Loader2 size={15} className="studio-spin" aria-hidden="true" /> : null}
+              <span>{saving ? "Saving…" : "Save"}</span>
+            </button>
+          </div>
         </>
       )}
     </header>

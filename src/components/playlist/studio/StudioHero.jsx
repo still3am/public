@@ -1,4 +1,4 @@
-import { Play, SlidersHorizontal } from "lucide-react";
+import { Play } from "lucide-react";
 import FlowArtwork from "@/components/playlist/studio/FlowArtwork";
 
 // Artwork, editable name and the two things you do here: play the draft, or
@@ -14,7 +14,6 @@ export default function StudioHero({
   coverPreview,
   onDetails,
   onPlay,
-  detailsRef,
   disabled = false,
   canPlay = false,
 }) {
@@ -41,16 +40,6 @@ export default function StudioHero({
         <div className="studio-hero-actions max-[639px]:!flex-wrap max-[639px]:!justify-center max-[639px]:!gap-1.5">
           <button type="button" className="studio-chip" onClick={onPlay} disabled={!canPlay}>
             <Play size={13} fill="currentColor" aria-hidden="true" /> Play
-          </button>
-          <button
-            type="button"
-            className="studio-chip"
-            onClick={onDetails}
-            ref={detailsRef}
-            aria-label="Playlist details"
-            disabled={disabled}
-          >
-            <SlidersHorizontal size={13} aria-hidden="true" /> Details
           </button>
         </div>
       </div>
