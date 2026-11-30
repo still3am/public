@@ -9,10 +9,11 @@ import { usePlayer } from "@/context/PlayerContext";
 import { X, Plus, Check, Loader2, Search } from "lucide-react";
 
 /** @param {any} props */
-export default function QueueLibraryPicker({ open, onClose }) {
+export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack, chosenIds }) {
   const { user } = useAuth();
   const { ids } = useLibrary();
   const p = usePlayer();
+  const playlist = typeof onAddTrack === "function";
   const [tracks, setTracks] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -50,44 +51,47 @@ export default function QueueLibraryPicker({ open, onClose }) {
   useEffect(() => {addedRef.current = new Set();setAddedIds(new Set());setQuery("");}, [open, user?.id]);
   useEffect(() => {
     if (!open) return;
-    const queued = new Set((p.queue || []).map((track) => track?.id).filter(Boolean));
+    const queued = new Set(playlist ? chosenIds : (p.queue || []).map((track) => track?.id).filter(Boolean));
     queued.forEach((id) => addedRef.current.add(id));
     setAddedIds((previous) => {
       const next = new Set(previous);
       queued.forEach((id) => next.add(id));
       return next;
     });
-  }, [open, p.queue]);
+  }, [open, p.queue, playlist, chosenIds]);
   useEffect(() => {setTracks(null);loadVersion.current++;}, [user?.id]);
-  useEffect(() => {if (open) load();return () => {loadVersion.current++;};}, [open, load, ids]);
+  useEffect(() => {if (open && !playlist) load();return () => {loadVersion.current++;};}, [open, load, ids, playlist]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return tracks || [];
-    return (tracks || []).filter(
+    const rows = (playlist ? catalog : tracks) || [];
+    if (!q) return rows;
+    return rows.filter(
       (t) =>
       t.title?.toLowerCase().includes(q) ||
       t.artist?.toLowerCase().includes(q) ||
       t.uploader_name?.toLowerCase().includes(q)
     );
-  }, [tracks, query]);
+  }, [tracks, query, catalog, playlist]);
 
   if (!open) return null;
 
   const addOne = (track) => {
     if (addedRef.current.has(track.id)) return;
-    addedRef.current.add(track.id);p.addToQueue(track);
+    addedRef.current.add(track.id);
+    if (playlist) onAddTrack(track);
+    else p.addToQueue(track);
     setAddedIds((prev) => new Set(prev).add(track.id));
   };
 
   const addAll = () => {const remaining = filtered.filter((track) => !addedRef.current.has(track.id));if (!remaining.length) return;remaining.forEach((track) => addedRef.current.add(track.id));p.addManyToQueue(remaining);setAddedIds(new Set(addedRef.current));};
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Add music from your library" onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();onClose();}}} data-public-dialog tabIndex={-1} className="queue-library-picker absolute inset-0 z-[60] text-white flex flex-col animate-[fadeIn_.2s_ease-out]">
+    <div role="dialog" aria-modal="true" aria-label={playlist ? "Add songs to playlist" : "Add music from your library"} onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();onClose();}}} data-public-dialog tabIndex={-1} className="queue-library-picker absolute inset-0 z-[60] text-white flex flex-col animate-[fadeIn_.2s_ease-out]">
       <div className="flex items-center justify-between px-5 pt-8 pb-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           
-          <h2 className="text-lg font-bold truncate">Add to queue</h2>
+          <h2 className="text-lg font-bold truncate">{playlist ? "Add songs" : "Add to queue"}</h2>
         </div>
         <button
           onClick={onClose}
@@ -108,11 +112,11 @@ export default function QueueLibraryPicker({ open, onClose }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();onClose();}}}
-            aria-label="Search songs to add to queue" placeholder="Search your library"
+            aria-label={playlist ? "Search songs to add to playlist" : "Search songs to add to queue"} placeholder={playlist ? "Search songs or artists" : "Search your library"}
             className="queue-library-search w-full pl-10 pr-3 py-2.5 rounded-full border text-sm placeholder:text-white/55 focus:outline-none transition" />
           
         </div>
-        {filtered.length > 0 &&
+        {!playlist && filtered.length > 0 &&
         <button
           type="button"
           onClick={addAll} disabled={filtered.every((track) => addedIds.has(track.id))}
@@ -125,14 +129,14 @@ export default function QueueLibraryPicker({ open, onClose }) {
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-10">
         {loadError && <div role="alert" className="px-3 py-4 text-sm"><p>Couldn’t load your library. Your saved music is still there.</p><button className="playlist-action mt-3" disabled={loading} onClick={load}>Retry</button></div>}
-        {loading && tracks === null ?
+        {(playlist ? catalog === null : loading && tracks === null) ?
         <div className="flex justify-center py-16">
             <Loader2 className="animate-spin text-muted-foreground" />
           </div> :
         loadError && tracks === null ? null : !filtered.length ?
         <div className="text-center py-16 px-6">
             <p className="text-sm text-muted-foreground">
-              {query ? "No matches." : "Your library is empty."}
+              {query ? "No matches." : playlist ? "No songs available." : "Your library is empty."}
             </p>
           </div> :
 
@@ -164,7 +168,7 @@ export default function QueueLibraryPicker({ open, onClose }) {
                 "bg-muted hover:bg-accent"}`
                 }
                 aria-pressed={added}
-                aria-label={added ? `${t.title} is in the queue` : `Add ${t.title} to queue`}>
+                aria-label={added ? `${t.title} is already added` : `Add ${t.title} to ${playlist ? "playlist" : "queue"}`}>
                 
                     {added ? <Check size={16} /> : <Plus size={16} />}
                   </button>

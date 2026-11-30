@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { RUNTIMES } from "@/lib/mixFilters";
+import { SONG_COUNTS } from "@/lib/mixFilters";
 
 // Optional filters for the one mix flow. They apply to both the AI and the
 // catalog path. From tablet up the panel sits inline with the prompt; on a
@@ -8,7 +8,6 @@ import { RUNTIMES } from "@/lib/mixFilters";
 // survive collapsing and the prompt keeps the room it needs.
 export default function StudioMixFilters({
   genres = [],
-  eras = [],
   filters,
   onChange,
   onClear,
@@ -45,26 +44,10 @@ export default function StudioMixFilters({
         <ChevronDown size={13} aria-hidden="true" />
       </span>
 
-      <span className="studio-filter" data-set={!!filters.era}>
-        <select value={filters.era} onChange={set("era")} aria-label="Era filter" disabled={disabled}>
-          <option value="">Era</option>
-          {eras.map((decade) => (
-            <option key={decade} value={decade}>
-              {decade}s
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={13} aria-hidden="true" />
-      </span>
-
-      <span className="studio-filter" data-set={!!filters.runtime}>
-        <select value={filters.runtime} onChange={set("runtime")} aria-label="Runtime filter" disabled={disabled}>
-          <option value="">Runtime</option>
-          {RUNTIMES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+      <span className="studio-filter" data-set={!!filters.count}>
+        <select value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
+          <option value="">How many songs</option>
+          {SONG_COUNTS.map((count) => <option key={count} value={count}>{count} songs</option>)}
         </select>
         <ChevronDown size={13} aria-hidden="true" />
       </span>

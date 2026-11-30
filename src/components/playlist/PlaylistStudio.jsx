@@ -5,12 +5,13 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
 import { getPublishedTracks } from "@/lib/catalogCache";
-import { aiErrorMessage, generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
+import { aiErrorMessage, generateMix, mixSongKey, playableTracks, shortlist } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
-import { EMPTY_FILTERS, composeMixPrompt, filterCount, filterEras, filterGenres, filtersActive } from "@/lib/mixFilters";
+import { EMPTY_FILTERS, composeMixPrompt, filterCount, filterGenres, filtersActive } from "@/lib/mixFilters";
 import { createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage } from "@/lib/playlistStudio";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
-import StudioAddSongs from "@/components/playlist/studio/StudioAddSongs";
+import QueueLibraryPicker from "@/components/QueueLibraryPicker";
+import { useMixArtworkColors } from "@/lib/useMixArtworkColors";
 import StudioComposer from "@/components/playlist/studio/StudioComposer";
 import StudioFiltersToggle from "@/components/playlist/studio/StudioFiltersToggle";
 import StudioMixFilters from "@/components/playlist/studio/StudioMixFilters";
@@ -44,6 +45,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [error, setError] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [catalog, setCatalog] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
@@ -139,9 +141,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const byId = useMemo(() => new Map((catalog || []).map((track) => [track.id, track])), [catalog]);
   const draftTracks = useMemo(() => trackIds.map((id) => byId.get(id)).filter(Boolean), [trackIds, byId]);
   const genreOptions = useMemo(() => filterGenres(catalog || []), [catalog]);
-  const eraOptions = useMemo(() => filterEras(catalog || []), [catalog]);
   const hasFilters = filtersActive(filters);
-  const colors = useMemo(() => flowColors(seed || prompt || title || "public"), [seed, prompt, title]);
+  const neutralColors = useMemo(() => flowColors(seed || prompt || title || "public"), [seed, prompt, title]);
+  const colors = useMixArtworkColors(stage === "result" ? draftTracks : [], neutralColors);
+  const selectedCount = Number(filters.count) || 0;
   const saving = busy === "save";
 
   async function rowsForMix() {
@@ -156,7 +159,16 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   // Returns "ready", "picks" or "conflict" — anything but ready leaves the draft
   // in place and explains what to change.
   function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [], previousIds }) {
-    const outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
+    let outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
+    if (outcome.status !== "ready" && !instruction && !filters.genre && /request needs a genre/i.test(outcome.message || "")) {
+      const ranked = shortlist(rows, text);
+      const pinSet = new Set(pinned);
+      const trackIds = [...pinned, ...ranked.filter((track) => !pinSet.has(track.id)).map((track) => track.id)]
+        .slice(0, Math.max(size, pinned.length));
+      if (trackIds.length) {
+        outcome = { status: "ready", mix: { title: text.slice(0, 60), description: "", trackIds }, note: "Closest matches from Public." };
+      }
+    }
     if (outcome.status !== "ready") {
       setError(outcome.message || "");
       return outcome.status;
@@ -165,7 +177,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       setError("No different songs match this mix. Try changing your filters.");
       return "picks";
     }
-    setError(outcome.note || "");
+    setError(outcome.note || (selectedCount && outcome.mix.trackIds.length < selectedCount ? `Found ${outcome.mix.trackIds.length} matching songs.` : ""));
     setTitle(outcome.mix.title || "New mix");
     setDescription(outcome.mix.description || "");
     outcome.mix.trackIds.forEach((id) => heardMixIds.current.add(id));
@@ -202,11 +214,11 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         setStage(previousStage);
         return;
       }
-      const result = await runner.current.run({ prompt: text, rows, user, size: 16, ...mixOptions });
+      const result = await runner.current.run({ prompt: text, rows, user, size: selectedCount || 16, ...mixOptions });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
         if (isQuotaError(result.error)) {
-          const outcome = runFallback({ rows, size: 16, text, ...mixOptions, previousIds });
+          const outcome = runFallback({ rows, size: selectedCount || 16, text, ...mixOptions, previousIds });
           if (outcome === "ready") {
             setStage("result");
           } else if (outcome) {
@@ -223,6 +235,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         setStage(previousStage);
         return;
       }
+      if (selectedCount && result.mix.trackIds.length < selectedCount) setError(`Found ${result.mix.trackIds.length} matching songs.`);
       setTitle(result.mix.title || "Untitled mix");
       setDescription(result.mix.description || "");
       result.mix.trackIds.forEach((id) => heardMixIds.current.add(id));
@@ -232,7 +245,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     } catch (failure) {
       if (!alive.current || ticket !== attempt.current) return;
       if (isQuotaError(failure)) {
-        const outcome = runFallback({ rows: alternateRows(catalog || []), size: 16, text, ...mixOptions, previousIds });
+        const outcome = runFallback({ rows: alternateRows(catalog || []), size: selectedCount || 16, text, ...mixOptions, previousIds });
         if (outcome === "ready") {
           setStage("result");
         } else if (outcome) {
@@ -272,7 +285,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         prompt: base,
         rows: catalog || [],
         user,
-        size: Math.max(8, trackIds.length),
+        size: selectedCount || Math.max(8, trackIds.length),
         pinned: pinnedIds,
         constraints,
         current: trackIds,
@@ -283,7 +296,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         if (isQuotaError(result.error)) {
           const outcome = runFallback({
             rows: catalog || [],
-            size: Math.max(8, trackIds.length),
+            size: selectedCount || Math.max(8, trackIds.length),
             text: base,
             instruction,
             constraints,
@@ -310,7 +323,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       if (isQuotaError(failure)) {
         const outcome = runFallback({
           rows: catalog || [],
-          size: Math.max(8, trackIds.length),
+          size: selectedCount || Math.max(8, trackIds.length),
           text: base,
           instruction,
           constraints,
@@ -479,6 +492,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         data-details={details}
         aria-busy={!!busy}
       >
+        {songPickerOpen ? (
+          <QueueLibraryPicker open catalog={catalog} chosenIds={trackIds} onAddTrack={(track) => addTrack(track.id)} onClose={() => setSongPickerOpen(false)} />
+        ) : null}
         <div className="studio-glow" aria-hidden="true" />
         <StudioHead
           details={details}
@@ -604,19 +620,12 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               </div>
             ) : null}
             {filtersOpen && stage !== "matching" ? (
-              <div className="max-h-[30dvh] overflow-y-auto overscroll-contain">
-                <StudioAddSongs
-                    catalog={catalog}
-                    chosenIds={trackIds}
-                    onAdd={addTrack}
-                    loading={catalog === null}
-                    disabled={!!busy}
-                  />
-              </div>
+              <button type="button" className="studio-add-row" disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
+                Add songs
+              </button>
             ) : null}
             <StudioMixFilters
               genres={genreOptions}
-              eras={eraOptions}
               filters={filters}
               onChange={setFilters}
               onClear={() => setFilters(EMPTY_FILTERS)}

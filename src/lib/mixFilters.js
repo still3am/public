@@ -4,14 +4,9 @@ import { catalogGenres } from "./catalogMix.js";
 // into the request text, so the AI path and the local catalog path read the
 // same thing and behave the same way. Nothing here is a mode switch.
 
-export const EMPTY_FILTERS = { genre: "", era: "", runtime: "", clean: false };
+export const EMPTY_FILTERS = { genre: "", count: "", clean: false };
 
-export const RUNTIMES = [
-  { value: "1800", label: "30 min" },
-  { value: "2700", label: "45 min" },
-  { value: "3600", label: "1 hr" },
-  { value: "5400", label: "90 min" },
-];
+export const SONG_COUNTS = [5, 10, 15, 20, 25, 30, 50];
 
 // Genres the catalog really carries, so a filter can never be invented.
 export function filterGenres(rows) {
@@ -33,29 +28,22 @@ export function filterEras(rows) {
 }
 
 export function filtersActive(filters) {
-  return !!(filters?.genre || filters?.era || filters?.runtime || filters?.clean);
+  return !!(filters?.genre || filters?.count || filters?.clean);
 }
 
 // How many optional filters are set — the phone disclosure shows this while
 // collapsed, so a folded filter is never invisible.
 export function filterCount(filters) {
   if (!filters) return 0;
-  return [filters.genre, filters.era, filters.runtime, filters.clean].filter(Boolean).length;
+  return [filters.genre, filters.count, filters.clean].filter(Boolean).length;
 }
-
-const runtimePhrase = (value) => {
-  const seconds = Number(value);
-  if (seconds === 3600) return "1-hour mix";
-  return `${Math.round(seconds / 60)}-minute mix`;
-};
 
 // A plain sentence fragment both readers understand: "R&B, 1990s, 1-hour mix, clean".
 export function filterPhrase(filters) {
   if (!filters) return "";
   const bits = [];
   if (filters.genre) bits.push(filters.genre);
-  if (filters.era) bits.push(`${filters.era}s`);
-  if (filters.runtime) bits.push(runtimePhrase(filters.runtime));
+  if (filters.count) bits.push(`${filters.count} songs`);
   if (filters.clean) bits.push("clean");
   return bits.join(", ");
 }
