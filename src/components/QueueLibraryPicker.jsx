@@ -18,6 +18,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
+  const searchInput = useRef(null);
   const [addedIds, setAddedIds] = useState(new Set());
   const addedRef = useRef(new Set()),loadVersion = useRef(0);
 
@@ -66,6 +67,15 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
     const q = query.trim().toLowerCase();
     const rows = (playlist ? catalog : tracks) || [];
     if (!q) return rows;
+    if (playlist) {
+      const normalize = (value) => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+      const words = normalize(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      if (!words.length) return [];
+      return rows.filter((track) => {
+        const searchable = normalize([track.title, track.artist, track.album_name].filter(Boolean).join(" "));
+        return words.every((word) => searchable.includes(word));
+      });
+    }
     return rows.filter(
       (t) =>
       t.title?.toLowerCase().includes(q) ||
@@ -109,12 +119,26 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
             className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
           
           <input
+            ref={searchInput}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();onClose();}}}
             aria-label={playlist ? "Search songs to add to playlist" : "Search songs to add to queue"} placeholder={playlist ? "Search songs or artists" : "Search your library"}
-            className="queue-library-search w-full pl-10 pr-3 py-2.5 rounded-full border text-sm placeholder:text-white/55 focus:outline-none transition" />
+            className={"queue-library-search w-full pl-10 py-2.5 rounded-full border placeholder:text-white/55 focus:outline-none transition " + (playlist ? "pr-12 text-base" : "pr-3 text-sm")} />
           
+          {playlist && query ? (
+            <button
+              type="button"
+              className="absolute inset-y-0 right-0 grid min-w-11 place-items-center"
+              aria-label="Clear song search"
+              onClick={() => {
+                setQuery("");
+                searchInput.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
         {!playlist && filtered.length > 0 &&
         <button
