@@ -449,7 +449,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         }}
       />
       <section
-        className="playlist-studio-panel"
+        className={"playlist-studio-panel" + (details ? "" : " min-[1024px]:!w-[min(920px,calc(100vw-64px))] min-[1024px]:!max-w-none")}
         data-stage={stage}
         data-details={details}
         aria-busy={!!busy}
@@ -491,79 +491,84 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             </>
           ) : (
             <>
-              <StudioHero
-                title={title}
-                onTitle={setTitle}
-                titleRef={titleRef}
-                count={draftTracks.length}
-                isPublic={isPublic}
-                colors={colors}
-                seed={seed || prompt || title || "public"}
-                coverPreview={coverPreview}
-                onDetails={openDetails}
-                onPlay={playDraft}
-                detailsRef={detailsTrigger}
-                disabled={saving}
-                canPlay={!!draftTracks.length && !busy}
-              />
-
-              {stage === "matching" ? (
-                <StudioMatching prompt={submitted} onCancel={cancelMatching} />
-              ) : (
-                <>
-                  {draftTracks.length ? (
-                    <>
-                      {stage === "result" ? (
-                        <div className="studio-list-head">
-                          <h3>Your mix</h3>
-                          <button
-                            type="button"
-                            className="studio-chip"
-                            onClick={() => buildMix()}
-                            disabled={!!busy || (!prompt.trim() && !filtersActive(filters))}
-                          >
-                            <RotateCcw size={13} aria-hidden="true" /> Try again
-                          </button>
-                        </div>
-                      ) : null}
-                      <StudioTracklist
-                        tracks={draftTracks}
-                        pinnedIds={pinnedIds}
-                        onMove={moveTrack}
-                        onRemove={removeTrack}
-                        onTogglePin={togglePin}
-                        disabled={!!busy}
-                      />
-                    </>
+              <div className="grid min-w-0 content-start gap-3 min-[1024px]:grid-cols-[220px_minmax(0,1fr)] min-[1024px]:gap-7">
+                <div className="min-w-0 min-[1024px]:[&_.studio-art]:!h-auto min-[1024px]:[&_.studio-art]:!w-full min-[1024px]:[&_.studio-art]:aspect-square min-[1024px]:[&_.studio-hero]:!grid min-[1024px]:[&_.studio-hero]:!grid-cols-1 min-[1024px]:[&_.studio-hero]:!gap-4">
+                  <StudioHero
+                    title={title}
+                    onTitle={setTitle}
+                    titleRef={titleRef}
+                    count={draftTracks.length}
+                    isPublic={isPublic}
+                    colors={colors}
+                    seed={seed || prompt || title || "public"}
+                    coverPreview={coverPreview}
+                    onDetails={openDetails}
+                    onPlay={playDraft}
+                    detailsRef={detailsTrigger}
+                    disabled={saving}
+                    canPlay={!!draftTracks.length && !busy}
+                  />
+                </div>
+                <div className="min-w-0 min-[1024px]:border-l min-[1024px]:border-white/10 min-[1024px]:pl-7">
+                  {stage === "matching" ? (
+                    <StudioMatching prompt={submitted} onCancel={cancelMatching} />
                   ) : (
-                    <div className="studio-empty">
-                      <p className="studio-empty-title">No songs yet</p>
-                      <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
-                      <div className="studio-empty-examples" role="group" aria-label="Example mix ideas">
-                        {EXAMPLES.map((example) => (
-                          <button
-                            key={example}
-                            type="button"
-                            className="studio-example"
-                            aria-pressed={prompt === example}
-                            aria-label={"Use this example mix: " + example}
-                            onClick={() => setPrompt(example)}
+                    <>
+                      {draftTracks.length ? (
+                        <>
+                          {stage === "result" ? (
+                            <div className="studio-list-head">
+                              <h3>Your mix</h3>
+                              <button
+                                type="button"
+                                className="studio-chip"
+                                onClick={() => buildMix()}
+                                disabled={!!busy || (!prompt.trim() && !filtersActive(filters))}
+                              >
+                                <RotateCcw size={13} aria-hidden="true" /> Try again
+                              </button>
+                            </div>
+                          ) : null}
+                          <StudioTracklist
+                            tracks={draftTracks}
+                            pinnedIds={pinnedIds}
+                            onMove={moveTrack}
+                            onRemove={removeTrack}
+                            onTogglePin={togglePin}
                             disabled={!!busy}
-                          >
-                            {example}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                          />
+                        </>
+                      ) : (
+                        <div className="studio-empty">
+                          <p className="studio-empty-title">No songs yet</p>
+                          <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
+                          <div className="studio-empty-examples" role="group" aria-label="Example mix ideas">
+                            {EXAMPLES.map((example) => (
+                              <button
+                                key={example}
+                                type="button"
+                                className="studio-example"
+                                aria-pressed={prompt === example}
+                                aria-label={"Use this example mix: " + example}
+                                onClick={() => setPrompt(example)}
+                                disabled={!!busy}
+                              >
+                                {example}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
-              )}
+                </div>
+              </div>
             </>
           )}
         </div>
 
         {details ? null : (
-          <footer className="studio-foot">
+          <footer className="studio-foot min-[1024px]:!pl-[calc(247px+var(--studio-footer-inset,20px))]">
             {error ? (
               <div role="alert" className="studio-error">
                 <p>{error}</p>
