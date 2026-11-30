@@ -18,7 +18,7 @@ export default function StudioHero({
   canPlay = false,
 }) {
   return (
-    <div className="studio-hero max-[639px]:!mt-12 max-[639px]:!grid max-[639px]:!grid-cols-[minmax(0,1fr)] max-[639px]:!justify-items-center max-[639px]:!text-center max-[639px]:!gap-3">
+    <div className="studio-hero max-[639px]:!mt-16 max-[639px]:!grid max-[639px]:!grid-cols-[minmax(0,1fr)] max-[639px]:!justify-items-center max-[639px]:!text-center max-[639px]:!gap-3">
       <button type="button" className="studio-art max-[639px]:!h-auto max-[639px]:!w-[clamp(104px,38vw,176px)] max-[639px]:aspect-square" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
         <FlowArtwork seed={seed} colors={colors} className="studio-art-flow" label="" />
         {coverPreview ? <img src={coverPreview} alt="" className="studio-art-cover" /> : null}
