@@ -54,6 +54,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const alive = useRef(true);
   const pending = useRef(false);
   const attempt = useRef(0);
+  const matchingReturnStage = useRef("draft");
   const runner = useRef(null);
   const titleRef = useRef(null);
   const detailsTrigger = useRef(null);
@@ -170,6 +171,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   async function buildMix(override) {
     const text = composeMixPrompt(override ?? prompt, filters);
     if (!text || pending.current) return;
+    const previousStage = stage === "result" ? "result" : "draft";
+    matchingReturnStage.current = previousStage;
+    const mixOptions = previousStage === "result" ? { pinned: pinnedIds, constraints } : {};
     const ticket = ++attempt.current;
     pending.current = true;
     setBusy("generate");
@@ -178,46 +182,40 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setStage("matching");
     try {
       const rows = await rowsForMix();
-      const result = await runner.current.run({ prompt: text, rows, user, size: 16 });
+      const result = await runner.current.run({ prompt: text, rows, user, size: 16, ...mixOptions });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
         if (isQuotaError(result.error)) {
-          const outcome = runFallback({ rows, size: 16, text });
+          const outcome = runFallback({ rows, size: 16, text, ...mixOptions });
           if (outcome === "ready") {
-            setPinnedIds([]);
-            setConstraints([]);
             setStage("result");
           } else if (outcome) {
-            setStage("draft");
+            setStage(previousStage);
           }
           return;
         }
         setError(aiErrorMessage(result.error));
-        setStage("draft");
+        setStage(previousStage);
         return;
       }
       setTitle(result.mix.title || "Untitled mix");
       setDescription(result.mix.description || "");
       setTrackIds(result.mix.trackIds);
-      setPinnedIds([]);
-      setConstraints([]);
       setSeed(text);
       setStage("result");
     } catch (failure) {
       if (!alive.current || ticket !== attempt.current) return;
       if (isQuotaError(failure)) {
-        const outcome = runFallback({ rows: catalog || [], size: 16, text });
+        const outcome = runFallback({ rows: catalog || [], size: 16, text, ...mixOptions });
         if (outcome === "ready") {
-          setPinnedIds([]);
-          setConstraints([]);
           setStage("result");
         } else if (outcome) {
-          setStage("draft");
+          setStage(previousStage);
         }
         return;
       }
       setError(aiErrorMessage(failure));
-      setStage("draft");
+      setStage(previousStage);
     } finally {
       if (alive.current && ticket === attempt.current) {
         pending.current = false;
@@ -232,7 +230,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     pending.current = false;
     setBusy("");
     setError("");
-    setStage("draft");
+    setStage(matchingReturnStage.current);
   }
 
   async function refineMix(override) {
