@@ -28,6 +28,14 @@ export function playableTracks(rows, { allowExplicit = true } = {}) {
   );
 }
 
+// Match duplicate catalog entries even when their release IDs differ.
+export function mixSongKey(track) {
+  if (!track?.title || !track?.artist) return "";
+  const normalize = (value) => value.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const title = track.title.replace(/\s*\((?:feat\.?|ft\.?|featuring)\s+[^)]+\)\s*$/iu, "");
+  return `${normalize(title)}|${normalize(track.artist)}`;
+}
+
 function relevance(track, tokens, phrase) {
   const hay = `${track.title || ""} ${track.artist || ""} ${track.genre || ""} ${track.album_name || ""} ${track.description || ""}`.toLowerCase();
   let score = 0;

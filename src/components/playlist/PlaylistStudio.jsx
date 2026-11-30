@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
 import { getPublishedTracks } from "@/lib/catalogCache";
-import { aiErrorMessage, generateMix, playableTracks } from "@/lib/aiPlaylist";
+import { aiErrorMessage, generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
 import { EMPTY_FILTERS, composeMixPrompt, filterCount, filterEras, filterGenres, filtersActive } from "@/lib/mixFilters";
 import { createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage } from "@/lib/playlistStudio";
@@ -55,6 +55,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const pending = useRef(false);
   const attempt = useRef(0);
   const matchingReturnStage = useRef("draft");
+  const heardMixIds = useRef(new Set());
   const runner = useRef(null);
   const titleRef = useRef(null);
   const detailsTrigger = useRef(null);
@@ -167,6 +168,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     setError(outcome.note || "");
     setTitle(outcome.mix.title || "New mix");
     setDescription(outcome.mix.description || "");
+    outcome.mix.trackIds.forEach((id) => heardMixIds.current.add(id));
     setTrackIds(outcome.mix.trackIds);
     setSeed(text || prompt);
     return "ready";
@@ -178,9 +180,13 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     const previousStage = stage === "result" ? "result" : "draft";
     matchingReturnStage.current = previousStage;
     const mixOptions = previousStage === "result" ? { pinned: pinnedIds, constraints } : {};
-    const previousIds = new Set(previousStage === "result" ? trackIds : []);
+    const previousIds = new Set(previousStage === "result" ? [...heardMixIds.current, ...trackIds] : []);
     const pins = new Set(pinnedIds);
-    const alternateRows = (rows) => rows.filter((track) => !previousIds.has(track.id) || pins.has(track.id));
+    const alternateRows = (rows) => {
+      if (!previousIds.size) return rows;
+      const previousSongs = new Set(rows.filter((track) => previousIds.has(track.id)).map(mixSongKey).filter(Boolean));
+      return rows.filter((track) => pins.has(track.id) || (!previousIds.has(track.id) && !previousSongs.has(mixSongKey(track))));
+    };
     const retryMessage = "No different songs match this mix. Try changing your filters.";
     const ticket = ++attempt.current;
     pending.current = true;
@@ -219,6 +225,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       }
       setTitle(result.mix.title || "Untitled mix");
       setDescription(result.mix.description || "");
+      result.mix.trackIds.forEach((id) => heardMixIds.current.add(id));
       setTrackIds(result.mix.trackIds);
       setSeed(text);
       setStage("result");
@@ -294,6 +301,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       }
       if (result.mix.title) setTitle(result.mix.title);
       if (result.mix.description) setDescription(result.mix.description);
+      result.mix.trackIds.forEach((id) => heardMixIds.current.add(id));
       setTrackIds(result.mix.trackIds);
       setConstraints((previous) => [...previous, instruction]);
       setRefine("");
