@@ -511,14 +511,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 <StudioMatching prompt={submitted} onCancel={cancelMatching} />
               ) : (
                 <>
-                  <StudioAddSongs
-                    catalog={catalog}
-                    chosenIds={trackIds}
-                    onAdd={addTrack}
-                    loading={catalog === null}
-                    disabled={!!busy}
-                  />
-
                   {draftTracks.length ? (
                     <>
                       {stage === "result" ? (
@@ -546,7 +538,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                   ) : (
                     <div className="studio-empty">
                       <p className="studio-empty-title">No songs yet</p>
-                      <p className="studio-empty-copy">Add songs above, or tap an idea to start.</p>
+                      <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
                       <div className="studio-empty-examples" role="group" aria-label="Example mix ideas">
                         {EXAMPLES.map((example) => (
                           <button
@@ -575,6 +567,17 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             {error ? (
               <div role="alert" className="studio-error">
                 <p>{error}</p>
+              </div>
+            ) : null}
+            {filtersOpen && stage !== "matching" ? (
+              <div className="max-h-[30dvh] overflow-y-auto overscroll-contain">
+                <StudioAddSongs
+                    catalog={catalog}
+                    chosenIds={trackIds}
+                    onAdd={addTrack}
+                    loading={catalog === null}
+                    disabled={!!busy}
+                  />
               </div>
             ) : null}
             <StudioMixFilters
