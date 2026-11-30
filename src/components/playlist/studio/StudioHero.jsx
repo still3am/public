@@ -19,15 +19,15 @@ export default function StudioHero({
   canPlay = false,
 }) {
   return (
-    <div className="studio-hero">
-      <button type="button" className="studio-art" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
+    <div className="studio-hero max-[639px]:!grid max-[639px]:!grid-cols-[64px_minmax(0,1fr)] max-[639px]:!items-start max-[639px]:!gap-3">
+      <button type="button" className="studio-art max-[639px]:!h-16 max-[639px]:!w-16" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
         <FlowArtwork seed={seed} colors={colors} className="studio-art-flow" label="" />
         {coverPreview ? <img src={coverPreview} alt="" className="studio-art-cover" /> : null}
       </button>
-      <div className="studio-hero-copy">
+      <div className="studio-hero-copy min-w-0">
         <input
           ref={titleRef}
-          className="studio-title-input"
+          className="studio-title-input max-[639px]:!text-xl max-[639px]:!leading-tight"
           value={title}
           onChange={(event) => onTitle(event.target.value)}
           maxLength={160}
@@ -38,7 +38,7 @@ export default function StudioHero({
         <p className="studio-meta">
           {count} {count === 1 ? "song" : "songs"} · {isPublic ? "Public" : "Private"}
         </p>
-        <div className="studio-hero-actions">
+        <div className="studio-hero-actions max-[639px]:!flex-wrap max-[639px]:!gap-1.5">
           <button type="button" className="studio-chip" onClick={onPlay} disabled={!canPlay}>
             <Play size={13} fill="currentColor" aria-hidden="true" /> Play
           </button>

@@ -46,10 +46,10 @@ export default function StudioHead({
           >
             <X size={19} aria-hidden="true" />
           </button>
-          <p className="studio-head-title">New playlist</p>
+          <p className="studio-head-title max-[639px]:!text-sm max-[639px]:!normal-case max-[639px]:!tracking-normal">New playlist</p>
           <button
             type="button"
-            className="studio-primary studio-head-save"
+            className="studio-primary studio-head-save max-[639px]:!px-4"
             onClick={onSave}
             disabled={!!busy || !signedIn}
           >
