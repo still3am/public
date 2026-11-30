@@ -516,15 +516,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                       {draftTracks.length ? (
                         <>
                           {stage === "result" ? (
-                            <div className="studio-list-head">
-                              <h3>Your mix</h3>
+                            <div className="studio-list-head max-[639px]:!mb-2 max-[639px]:!justify-end">
+                              <h3 className="max-[639px]:sr-only">Your mix</h3>
                               <button
                                 type="button"
-                                className="studio-chip"
+                                className="studio-chip max-[639px]:!w-11 max-[639px]:!min-w-11 max-[639px]:!px-0 max-[639px]:!justify-center"
+                                aria-label="Try again"
+                                title="Try again"
                                 onClick={() => buildMix()}
                                 disabled={!!busy || (!prompt.trim() && !filtersActive(filters))}
                               >
-                                <RotateCcw size={13} aria-hidden="true" /> Try again
+                                <RotateCcw size={16} aria-hidden="true" />
+                                <span className="max-[639px]:hidden">Try again</span>
                               </button>
                             </div>
                           ) : null}
