@@ -225,7 +225,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     } catch (failure) {
       if (!alive.current || ticket !== attempt.current) return;
       if (isQuotaError(failure)) {
-        const outcome = runFallback({ rows: alternateRows(catalog || []), size: 16, text, ...mixOptions });
+        const outcome = runFallback({ rows: alternateRows(catalog || []), size: 16, text, ...mixOptions, previousIds });
         if (outcome === "ready") {
           setStage("result");
         } else if (outcome) {
