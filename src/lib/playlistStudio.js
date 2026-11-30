@@ -29,24 +29,27 @@ export async function createPlaylist(client, payload) {
 // quietly saving a playlist with no artwork. The optional generated FLOW cover
 // is best effort, so its failure just leaves the playlist without one.
 export async function resolveCoverArt({ coverFile, upload, makeFlowCover, seed }) {
-  if (coverFile) {
-    let uploaded = null;
-    try {
-      uploaded = await upload(coverFile);
-    } catch {
-      uploaded = null;
-    }
-    const url = uploaded?.file_url;
-    if (!url) throw new Error("cover_upload_failed");
-    return url;
-  }
+  let timeout;
   try {
-    const file = await makeFlowCover(seed);
-    const uploaded = await upload(file);
-    return uploaded?.file_url || "";
+    const prepare = async () => {
+      const file = coverFile || await makeFlowCover(seed);
+      if (!file) return "";
+      const uploaded = await upload(file);
+      return uploaded?.file_url || "";
+    };
+    const url = await Promise.race([
+      prepare(),
+      new Promise((resolve) => {
+        timeout = setTimeout(() => resolve(""), coverFile ? 12000 : 1500);
+      }),
+    ]);
+    if (url || !coverFile) return url;
   } catch {
-    return "";
+    if (!coverFile) return "";
+  } finally {
+    clearTimeout(timeout);
   }
+  throw new Error("cover_upload_failed");
 }
 
 // One in-flight mix request at a time. Cancel, or a newer request, always wins
