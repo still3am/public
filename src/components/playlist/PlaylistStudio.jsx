@@ -491,7 +491,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             </>
           ) : (
             <>
-              <div className="grid min-w-0 content-start gap-3 min-[1024px]:grid-cols-[220px_minmax(0,1fr)] min-[1024px]:gap-7">
+              <div className="grid min-w-0 content-start gap-3 max-[639px]:min-h-full max-[639px]:grid-rows-[auto_minmax(min-content,1fr)] max-[639px]:content-stretch min-[1024px]:grid-cols-[220px_minmax(0,1fr)] min-[1024px]:gap-7">
                 <div className="min-w-0 min-[1024px]:[&_.studio-art]:!h-auto min-[1024px]:[&_.studio-art]:!w-full min-[1024px]:[&_.studio-art]:aspect-square min-[1024px]:[&_.studio-hero]:!grid min-[1024px]:[&_.studio-hero]:!grid-cols-1 min-[1024px]:[&_.studio-hero]:!gap-4">
                   <StudioHero
                     title={title}
@@ -509,7 +509,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     canPlay={!!draftTracks.length && !busy}
                   />
                 </div>
-                <div className="min-w-0 min-[1024px]:border-l min-[1024px]:border-white/10 min-[1024px]:pl-7">
+                <div className={"min-w-0 " + (!draftTracks.length && stage === "draft" ? "max-[639px]:flex max-[639px]:flex-col max-[639px]:justify-end " : "") + "min-[1024px]:border-l min-[1024px]:border-white/10 min-[1024px]:pl-7"}>
                   {stage === "matching" ? (
                     <StudioMatching prompt={submitted} onCancel={cancelMatching} />
                   ) : (
@@ -539,10 +539,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                           />
                         </>
                       ) : (
-                        <div className="studio-empty">
+                        <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-left max-[639px]:!items-start max-[639px]:!pb-2">
                           <p className="studio-empty-title">No songs yet</p>
                           <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
-                          <div className="studio-empty-examples" role="group" aria-label="Example mix ideas">
+                          <div className="studio-empty-examples max-[639px]:!flex max-[639px]:!justify-start max-[639px]:!gap-1.5" role="group" aria-label="Example mix ideas">
                             {EXAMPLES.map((example) => (
                               <button
                                 key={example}
