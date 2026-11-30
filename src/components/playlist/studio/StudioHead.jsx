@@ -14,6 +14,8 @@ export default function StudioHead({
 }) {
   return (
     <header className="studio-head !bg-transparent !border-b-0 !shadow-none !backdrop-blur-none">
+      <style>{`.playlist-studio-panel .studio-empty-title,
+.playlist-studio-panel .studio-empty-copy { display: none; }`}</style>
       {details ? (
         <>
           <button
@@ -46,7 +48,7 @@ export default function StudioHead({
           >
             <X size={19} aria-hidden="true" />
           </button>
-          <p className="studio-head-title max-[639px]:!text-sm max-[639px]:!normal-case max-[639px]:!tracking-normal">New playlist</p>
+          <span aria-hidden="true" />
           <button
             type="button"
             className="studio-primary studio-head-save max-[639px]:!px-4"
