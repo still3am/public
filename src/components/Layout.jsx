@@ -56,7 +56,7 @@ export default function Layout() {
     if (cached) {
       preloadProfileSummary(user.id, cached);
     } else if (event.type !== 'pointerover') {
-      void getUsersByIds([targetId]).then(([profile]) => {
+      void getUsersByIds([targetId], { fresh: true }).then(([profile]) => {
         preloadProfileSummary(user.id, profile);
       }).catch(() => {});
     }

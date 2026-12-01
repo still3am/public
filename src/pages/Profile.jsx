@@ -43,7 +43,6 @@ import {
   MapPin,
   Globe,
   AtSign,
-  Calendar,
   Share2,
   MessageCircle,
   QrCode,
@@ -212,7 +211,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     setLoading(true);
 
     async function loadSections() {
-      const trackList = readProfileTracks(me.id, targetId);
+      const trackList = readProfileTracks(me.id, targetId, fresh);
       const reads = [
         trackList.then((rows) => {
           if (!active()) return;
@@ -227,6 +226,8 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
             if (active() && revision === followRevision.current) {
               setStats((old) => ({ ...old, [field]: count }));
             }
+          }).catch((error) => {
+            if (revision === followRevision.current) throw error;
           })
         ),
       ];
@@ -236,6 +237,8 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
             setFollowing(relation);
             setFollowReady(true);
           }
+        }).catch((error) => {
+          if (revision === followRevision.current) throw error;
         }));
       }
       const results = await Promise.allSettled(reads);
@@ -318,13 +321,22 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     let alive = true,request = 0;
     const refresh = async (event) => {
       const change = event.detail;
-      if (!change || change.uid !== me?.id || ![change.uid, change.followingId].includes(targetId)) return;
+      if (!targetId || !me?.id || (change && (change.uid !== me.id || ![change.uid, change.followingId].includes(targetId)))) return;
       const seq = ++request,key = identity.current;followRevision.current++;
-      if (change.followingId === targetId && !isOwn) {setFollowing(!!change.following);setFollowReady(true);}
-      await Promise.allSettled(['followers', 'following'].map(async (field) => {
+      const current = () => alive && request === seq && identity.current === key;
+      const reads = ['followers', 'following'].map(async (field) => {
         const count = await readProfileFollowCount(me.id, targetId, field, true);
-        if (alive && request === seq && identity.current === key) setStats((old) => ({ ...old, [field]: count }));
-      }));
+        if (current()) setStats((old) => ({ ...old, [field]: count }));
+      });
+      if (!isOwn && change?.followingId === targetId && typeof change.following === 'boolean') {
+        setFollowing(change.following);
+        setFollowReady(true);
+      } else if (!isOwn && !change) {
+        reads.push(readProfileRelationship(me.id, targetId, true).then((relation) => {
+          if (current()) { setFollowing(relation); setFollowReady(true); }
+        }));
+      }
+      await Promise.allSettled(reads);
     };
     window.addEventListener('follows:changed', refresh);
     return () => {alive = false;window.removeEventListener('follows:changed', refresh);};

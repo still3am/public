@@ -7,6 +7,20 @@ const STALE_TIME = 30_000;
 const key = (viewerId, targetId, field) => ['profile-summary', viewerId, targetId, field];
 
 window.addEventListener('account:cleared', () => cache.removeQueries({ queryKey: ['profile-summary'] }));
+window.addEventListener('follows:changed', (event) => {
+  const change = event.detail;
+  const filter = {
+    queryKey: ['profile-summary'],
+    predicate: ({ queryKey: [, viewerId, targetId, field] }) =>
+      (field === 'followers' || field === 'following' || field === 'relationship') &&
+      (!change?.uid || (viewerId === change.uid && [change.uid, change.followingId].includes(targetId))),
+  };
+  void cache.cancelQueries(filter);
+  void cache.invalidateQueries({ ...filter, refetchType: 'none' });
+  if (change?.uid && change.followingId && typeof change.following === 'boolean') {
+    cache.setQueryData(key(change.uid, change.followingId, 'relationship'), change.following);
+  }
+});
 
 export function cachedProfileSummary(viewerId, targetId) {
   const read = (field) => cache.getQueryData(key(viewerId, targetId, field));
@@ -26,6 +40,7 @@ function readSummary(viewerId, targetId, field, queryFn, fresh) {
     queryFn,
     staleTime: fresh ? 0 : STALE_TIME,
     retry: false,
+    networkMode: 'always',
   });
 }
 
@@ -56,12 +71,6 @@ export function readProfileRelationship(viewerId, targetId, fresh = false) {
   }, fresh);
 }
 
-export function rememberProfileRelationship(viewerId, targetId, following) {
-  const queryKey = key(viewerId, targetId, 'relationship');
-  void cache.cancelQueries({ queryKey, exact: true });
-  cache.setQueryData(queryKey, following);
-}
-
 export function readProfileTotals(viewerId, targetId, readTracks, fresh = false) {
   const query = viewerId === targetId ? { uploader_id: targetId } : { uploader_id: targetId, is_published: true };
   return readSummary(viewerId, targetId, 'totals', async () => {
@@ -87,9 +96,11 @@ export function readProfileTotals(viewerId, targetId, readTracks, fresh = false)
   }, fresh);
 }
 
-export function readProfileTracks(viewerId, targetId) {
+export function readProfileTracks(viewerId, targetId, fresh = false) {
   const filter = viewerId === targetId ? { uploader_id: targetId } : { uploader_id: targetId, is_published: true };
-  return readAllPages((options) => base44.entities.Track.filter(filter, { ...options, sort: '-created_date' }));
+  return readSummary(viewerId, targetId, 'tracks', () =>
+    readAllPages((options) => base44.entities.Track.filter(filter, { ...options, sort: '-created_date' })), fresh
+  );
 }
 
 export function preloadProfileSummary(viewerId, profile) {
