@@ -4,6 +4,7 @@ import { getPlaylist } from "@/lib/collaborativePlaylists";
 import PlaylistCollaborators from "@/components/playlist/PlaylistCollaborators";
 import PlaylistActionsSheet from '@/components/playlist/PlaylistActionsSheet';
 import PlaylistArtwork from '@/components/playlist/PlaylistArtwork';
+import MotionGradient from '@/components/MotionGradient';
 import { getUsersByIds } from '@/lib/userLookup';
 import { shareLink } from '@/lib/shareLink';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -107,7 +108,10 @@ export default function PlaylistDetail() {
       }
       const original = baseline.current || playlist,values = { name: form.name.trim(), description: form.description.trim(), is_public: form.is_public };
       const payload = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== (key === 'is_public' ? !!original[key] : original[key] || '')));
-      if (coverFile) payload.cover_art_url = url;
+      if (coverFile) {
+        payload.cover_art_url = url;
+        payload.flow_colors = [];
+      }
       const result = Object.keys(payload).length ? await base44.entities.Playlist.update(id, payload) : playlist;
       baseline.current = result;setPlaylist(result);setEditing(false);setPreview('');setCoverFile(null);toast({ title: 'Playlist updated' });
     });
@@ -142,7 +146,7 @@ export default function PlaylistDetail() {
 
   async function duplicate() {
     if (!user) {nav('/login?returnTo=' + encodeURIComponent(window.location.pathname));return;}
-    await write(async () => {const copy = await base44.entities.Playlist.create({ name: (playlist.name + ' — Copy').slice(0, 160), description: playlist.description || '', cover_art_url: playlist.cover_art_url || '', is_public: false, track_ids: tracks.map((t) => t.id) });nav('/playlist/' + copy.id);toast({ title: 'Private playlist copy created' });});
+    await write(async () => {const copy = await base44.entities.Playlist.create({ name: (playlist.name + ' — Copy').slice(0, 160), description: playlist.description || '', cover_art_url: playlist.cover_art_url || '', ...(playlist.flow_colors?.length ? { flow_colors: playlist.flow_colors } : {}), is_public: false, track_ids: tracks.map((t) => t.id) });nav('/playlist/' + copy.id);toast({ title: 'Private playlist copy created' });});
   }
   async function toggleSaved() {
     if (!user) {nav('/login?returnTo=' + encodeURIComponent(window.location.pathname));return;}
@@ -181,7 +185,11 @@ export default function PlaylistDetail() {
   {error && <button type="button" disabled={loading || busy || editing} onClick={load} className="pl-pill">Refresh playlist</button>}
   <section className="pl-hero">
    <div className="pl-hero-art">
-    <PlaylistArtwork name={playlist.name} cover={useCollage ? '' : cover} collage={useCollage ? collage : []} />
+    {playlist.flow_colors?.length && !preview ? (
+      <MotionGradient colors={playlist.flow_colors} speed={0.5} className="aspect-square w-full rounded-[inherit]" style={{ position: "relative" }} />
+    ) : (
+      <PlaylistArtwork name={playlist.name} cover={useCollage ? '' : cover} collage={useCollage ? collage : []} />
+    )}
     {isOwn && editing && <label className="pl-cover-change"><ImagePlus size={15} />Change cover<input aria-label="Playlist cover" disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => {const f = e.target.files?.[0];e.target.value = '';if (!f || writeLock.current) return;if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) {toast({ title: 'Choose a JPEG, PNG or WebP image under 10 MB', variant: 'destructive' });return;}setCoverFile(f);setPreview(URL.createObjectURL(f));}} /></label>}
    </div>
    <div className="pl-info">
