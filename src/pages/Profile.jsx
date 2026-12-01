@@ -14,12 +14,16 @@ import { shareLink } from '@/lib/shareLink';
 import { actionError, reportActionError } from '@/lib/actionError';
 import LoadError from '@/components/LoadError';
 import { useRef } from 'react';
-import { readAllPages } from '@/lib/readPages';
+import { withReadTimeout } from '@/lib/readTimeout';
+import {
+  cachedProfileSummary, readProfileFollowCount, readProfileRelationship,
+  readProfileTotals, readProfileTracks,
+} from '@/lib/profileSummary';
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { getUsersByIds } from "@/lib/userLookup";
+import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
 import SafetyControls from '@/components/SafetyControls';
 import { clearPersonalData } from '@/lib/clearPersonalData';
 import EmptyState from "@/components/EmptyState";
@@ -97,9 +101,14 @@ function formFromProfile(prof) {
 export default function Profile({ ownProfileTab = false }) {
   const { id: routeId } = useParams();
   const id = ownProfileTab ? undefined : routeId;
-  const { pathname } = useLocation();
   const { user: me, checkUserAuth } = useAuth();
   const isOwn = !id || id === me?.id;
+  const targetId = isOwn ? me?.id : id;
+  return <ProfilePage key={JSON.stringify([me?.id, targetId])} {...{ id, me, checkUserAuth, isOwn, targetId }} />;
+}
+
+function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
+  const { pathname } = useLocation();
   const [unreadMessageOwner, setUnreadMessageOwner] = useState(null);
   const hasUnreadMessages = isOwn && Boolean(me?.id) && unreadMessageOwner === me.id;
   useEffect(() => {
@@ -129,16 +138,15 @@ export default function Profile({ ownProfileTab = false }) {
 
   // This page can stay mounted in the background as a kept-alive tab.
   const isCurrentPage = pathname === (id ? `/profile/${id}` : "/profile");
-  const targetId = isOwn ? me?.id : id;
-
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(() => isOwn ? me : getCachedUser(targetId));
   const [loading, setLoading] = useState(true);
   const [tracks, setTracks] = useState([]);
   const [topTracks, setTopTracks] = useState([]);
-  const [following, setFollowing] = useState(false);
-  const [followReady, setFollowReady] = useState(false);
+  const [initialSummary] = useState(() => cachedProfileSummary(me?.id, targetId));
+  const [following, setFollowing] = useState(initialSummary.relationship === true);
+  const [followReady, setFollowReady] = useState(initialSummary.relationship !== null);
   const identity = useRef("");identity.current = [me?.id, targetId].join(":");
-  const [stats, setStats] = useState({ followers: null, following: null, plays: 0, likes: 0 });
+  const [stats, setStats] = useState(initialSummary);
   const [editMode, setEditMode] = useState(false);
   const [gallery, setGallery] = useState(null);
   useEffect(() => {if (!editMode) setGallery(null);}, [editMode]);
@@ -190,81 +198,89 @@ export default function Profile({ ownProfileTab = false }) {
 
   const loadVersion = useRef(0);
   const [loadError, setLoadError] = useState(false);
-  const [sectionError, setSectionError] = useState("");
+  const [sectionError, setSectionError] = useState(false);
   const [followMessage, setFollowMessage] = useState("");
   const [followingBusy, setFollowingBusy] = useState(false);
   const followBusyRef = useRef(false),followRevision = useRef(0);
-  async function load() {
+  async function load(fresh = false) {
+    if (!targetId || !me?.id) return;
     const revision = followRevision.current;
-    const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);setSectionError("");
-    request === loadVersion.current && setLoading(true);
-    try {
-      // Another member's profile comes from the public-profiles endpoint: the
-      // built-in User rules only let admins read other users, so a direct
-      // User.get left every other profile showing as "not found".
-      let prof = isOwn ? await base44.auth.me() : (await getUsersByIds([targetId], { fresh: true }))[0] || null;
-      if (isOwn && prof?.id) {
-        // The built-in User record can omit the GIF field even when it is saved
-        // on PublicProfile. Merge that animation when the profile poster matches.
-        try {
-          const result = await base44.entities.PublicProfile.filter({ user_id: prof.id, visible: true }, "-updated_date", 1);
-          const publicProfile = (Array.isArray(result) ? result : result?.items || [])[0];
-          if (publicProfile?.avatar_url && publicProfile.avatar_url === prof.avatar_url) {
-            prof = {
-              ...prof,
-              avatar_gif_url: prof.avatar_gif_url || publicProfile.avatar_gif_url || "",
-              avatar_video_url: prof.avatar_video_url || publicProfile.avatar_video_url || ""
-            };
+    const request = ++loadVersion.current;
+    const active = () => request === loadVersion.current;
+    setLoadError(false);
+    setSectionError(false);
+    setLoading(true);
+
+    async function loadSections() {
+      const trackList = readProfileTracks(me.id, targetId);
+      const reads = [
+        trackList.then((rows) => {
+          if (!active()) return;
+          setTracks(rows);
+          setTopTracks([...rows].sort((a, b) => (b.play_count || 0) - (a.play_count || 0)).slice(0, 5));
+        }),
+        readProfileTotals(me.id, targetId, () => trackList, fresh).then((totals) => {
+          if (active()) setStats((old) => ({ ...old, ...totals }));
+        }),
+        ...['followers', 'following'].map((field) =>
+          readProfileFollowCount(me.id, targetId, field, fresh).then((count) => {
+            if (active() && revision === followRevision.current) {
+              setStats((old) => ({ ...old, [field]: count }));
+            }
+          })
+        ),
+      ];
+      if (!isOwn) {
+        reads.push(readProfileRelationship(me.id, targetId, fresh).then((relation) => {
+          if (active() && revision === followRevision.current) {
+            setFollowing(relation);
+            setFollowReady(true);
           }
-        } catch {}
+        }));
       }
-      if (!prof) {
-        request === loadVersion.current && setProfile(null);
-        return;
+      const results = await Promise.allSettled(reads);
+      if (active()) setSectionError(results.some((result) => result.status === 'rejected'));
+    }
+
+    try {
+      if (isOwn) {
+        // The signed-in profile already arrived with the session. The public
+        // poster record can add a GIF or video that the account record omits.
+        const sections = loadSections();
+        const publicMedia = withReadTimeout(base44.entities.PublicProfile.filter(
+          { user_id: targetId, visible: true }, '-updated_date', 1
+        )).then((result) => entityRows(result)[0]).catch(() => null);
+        const account = fresh ? await withReadTimeout(base44.auth.me()) : me;
+        if (active() && account?.id === targetId && fresh) setProfile(account);
+        const publicProfile = await publicMedia;
+        if (active() && publicProfile?.avatar_url) {
+          setProfile((previous) => previous?.avatar_url === publicProfile.avatar_url ? {
+            ...previous,
+            avatar_gif_url: previous.avatar_gif_url || publicProfile.avatar_gif_url || '',
+            avatar_video_url: previous.avatar_video_url || publicProfile.avatar_video_url || '',
+          } : previous);
+        }
+        await sections;
+      } else {
+        const [next] = await withReadTimeout(getUsersByIds([targetId], { fresh: true }));
+        if (!active()) return;
+        setProfile(next ?? null);
+        setLoading(false);
+        if (next && next.profile_private !== true) await loadSections();
       }
-      request === loadVersion.current && setProfile(prof);
-      if (!isOwn && prof.profile_private === true) return;
-      request === loadVersion.current && setForm(formFromProfile(prof));
-      // Owners see all their own tracks (pending/private/approved); others only see approved ones.
-      const trackFilter = isOwn ?
-      { uploader_id: targetId } :
-      { uploader_id: targetId, is_published: true };
-      // The track list is one page (it fills the grids); the totals are counted on
-      // the server so they stay right for artists with more than a page of
-      // uploads, and the follower numbers never pull a thousand rows to measure.
-      const responses = await Promise.allSettled([
-      readAllPages((opts) => base44.entities.Track.filter(trackFilter, { sort: "-created_date", ...opts })),
-      base44.entities.Track.aggregate({ query: trackFilter, sum: ["play_count", "like_count"] }),
-      base44.entities.Follow.count({ following_id: targetId }),
-      base44.entities.Follow.count({ follower_id: targetId }),
-      !isOwn && me?.id ? base44.entities.Follow.filter({ follower_id: me.id, following_id: targetId }, "-created_date", 1) : Promise.resolve([])]
-      );
-      if (request !== loadVersion.current) return;
-      const result = (response) => response.status === "fulfilled" ? response.value : null;
-      const t = result(responses[0]),totals = result(responses[1]),followersCount = result(responses[2]),followingCount = result(responses[3]),relToUser = result(responses[4]);
-      if (t) {setTracks(t);setTopTracks([...t].sort((a, b) => (b.play_count || 0) - (a.play_count || 0)).slice(0, 5));}
-      const totalsRow = totals?.rows?.[0];
-      setStats((previous) => ({
-        followers: revision === followRevision.current && typeof followersCount === "number" ? followersCount : previous.followers,
-        following: revision === followRevision.current && typeof followingCount === "number" ? followingCount : previous.following,
-        plays: totalsRow ? totalsRow.sum_play_count || 0 : t ? t.reduce((sum, x) => sum + (x.play_count || 0), 0) : previous.plays,
-        likes: totalsRow ? totalsRow.sum_like_count || 0 : t ? t.reduce((sum, x) => sum + (x.like_count || 0), 0) : previous.likes
-      }));
-      if (relToUser && revision === followRevision.current) {setFollowing((Array.isArray(relToUser) ? relToUser : relToUser.items || []).length > 0);setFollowReady(true);}
-      if (responses.some((r, i) => i !== 1 && r.status === "rejected")) setSectionError("Some profile information could not refresh. Saved music and follows have not been removed.");
-    } catch {request === loadVersion.current && setLoadError(true);
+    } catch {
+      if (active()) setLoadError(true);
     } finally {
-      request === loadVersion.current && setLoading(false);
+      if (active()) setLoading(false);
     }
   }
 
   useEffect(() => {
-    setEditMode(false);setSaving(false);bannerVersion.current++;bannerBusy.current = false;setUploadingBanner(false);
-    setFollowMessage("");setProfile(null);setTracks([]);setTopTracks([]);setFollowing(false);setFollowReady(false);setStats({ followers: null, following: null, plays: 0, likes: 0 });
-    if (targetId) load();
-    return () => {loadVersion.current++;};
+    void load();
+    return () => { loadVersion.current++; };
+    // The keyed page remounts when the account or target changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetId, me?.id]);
+  }, []);
 
   // Kept-alive visitor pages must refresh across devices as well as on navigation.
   useEffect(() => {
@@ -279,7 +295,6 @@ export default function Profile({ ownProfileTab = false }) {
       } catch {/* Keep the last confirmed profile during a temporary outage. */} finally
       {busy = false;}
     };
-    void refresh();
     const timer = window.setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
@@ -306,9 +321,10 @@ export default function Profile({ ownProfileTab = false }) {
       if (!change || change.uid !== me?.id || ![change.uid, change.followingId].includes(targetId)) return;
       const seq = ++request,key = identity.current;followRevision.current++;
       if (change.followingId === targetId && !isOwn) {setFollowing(!!change.following);setFollowReady(true);}
-      const counts = await Promise.allSettled([base44.entities.Follow.count({ following_id: targetId }), base44.entities.Follow.count({ follower_id: targetId })]);
-      if (!alive || request !== seq || identity.current !== key) return;
-      setStats((old) => ({ ...old, ...(counts[0].status === "fulfilled" && typeof counts[0].value === "number" ? { followers: counts[0].value } : {}), ...(counts[1].status === "fulfilled" && typeof counts[1].value === "number" ? { following: counts[1].value } : {}) }));
+      await Promise.allSettled(['followers', 'following'].map(async (field) => {
+        const count = await readProfileFollowCount(me.id, targetId, field, true);
+        if (alive && request === seq && identity.current === key) setStats((old) => ({ ...old, [field]: count }));
+      }));
     };
     window.addEventListener('follows:changed', refresh);
     return () => {alive = false;window.removeEventListener('follows:changed', refresh);};
@@ -347,7 +363,7 @@ export default function Profile({ ownProfileTab = false }) {
       followRevision.current++;setFollowing(result.following);
       if (result.changed) setStats((s) => ({ ...s, followers: s.followers === null ? null : Math.max(0, s.followers + (result.following ? 1 : -1)) }));
       if (result.changed && result.following) base44.entities.Notification.create({ user_id: profile.id, type: "new_follower", actor_id: me.id }).catch(() => {});
-      if (identity.current === started) window.dispatchEvent(new CustomEvent('follows:changed', { detail: { uid: me.id, followingId: profile.id, following: !wasFollowing } }));
+      if (identity.current === started) window.dispatchEvent(new CustomEvent('follows:changed', { detail: { uid: me.id, followingId: profile.id, following: result.following } }));
     } catch (error) {
       if (identity.current !== started) return;
       followRevision.current++;setFollowMessage(followError(error));
@@ -451,12 +467,11 @@ export default function Profile({ ownProfileTab = false }) {
     }
   }
 
-  if (loadError && !profile) return <LoadError onRetry={load} />;
-  if (loading && !profile)
-  return (
-    <div role="status" aria-label="Loading page" className="py-20 grid place-items-center">
-        <Loader2 className="animate-spin" />
-      </div>);
+  const refreshProfile = () => load(true);
+  if (loadError && !profile) return <LoadError message="This profile couldn’t open." onRetry={refreshProfile} />;
+  if (loading && !profile) {
+    return <p role="status" className="py-12 text-center text-muted-foreground">Opening profile…</p>;
+  }
 
   if (!profile) return <EmptyState title="User not found" />;
   if (!isOwn && profile.profile_private === true) return <section className="mx-auto max-w-md rounded-2xl border bg-card p-8 text-center">
@@ -468,6 +483,12 @@ export default function Profile({ ownProfileTab = false }) {
   </section>;
 
   const isAdminProfile = isOwn ? me?.role === "admin" : profile.is_public_admin === true;
+  const showPlays = isAdminProfile || ["artist", "uploader"].includes(profile.creator_role);
+  const hasStats = stats.followers !== null || stats.following !== null || stats.likes !== null || (showPlays && stats.plays !== null);
+  const beginEdit = () => {
+    setForm(formFromProfile(profile));
+    setEditMode(true);
+  };
   const displayName = profile.display_name || profile.full_name || "Unnamed";
   const avatarUrl = editMode ? form.avatar_url : profile.avatar_url;
   const backgroundValue = { mode: profile.profile_background_mode || "auto", motion: profile.profile_background_motion === "still" ? "still" : "flow", speed: Math.max(.35, Math.min(1.6, Number(profile.profile_background_speed) || 1)), colors: (profile.profile_background_colors || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 5) };
@@ -491,12 +512,12 @@ export default function Profile({ ownProfileTab = false }) {
 
 
   return (
-    <PullToRefresh onRefresh={load} disabled={followingBusy || editMode || showMedia || saving || uploadingAvatar || uploadingBanner || showSettings || showDelete || showQR || showColors || !!followList}>
+    <PullToRefresh onRefresh={refreshProfile} disabled={followingBusy || editMode || showMedia || saving || uploadingAvatar || uploadingBanner || showSettings || showDelete || showQR || showColors || !!followList}>
 
     {backgroundColors.length > 0 && <MotionGradient colors={backgroundColors} motion={currentBackground.motion} speed={currentBackground.speed} active={gradientActive} pauseWhenCovered className="profile-artwork-background fixed inset-0 pointer-events-none z-0" style={{ opacity: 1 }} />}
     {!backgroundColors.length && currentBackground.mode === "auto" && coverUrl && <div aria-hidden="true" className="profile-artwork-background fixed inset-0 pointer-events-none z-0" style={{ backgroundImage: `url(${JSON.stringify(coverUrl)})`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(45px) saturate(1.35)", transform: "scale(1.12)", opacity: 1 }} />}
     <div className={`profile-page profile-redesigned max-w-6xl mx-auto relative z-10 ${editMode ? "profile-is-editing" : ""}`}>
-      {!editMode && loadError && <LoadError message="This profile couldn’t refresh." onRetry={load} />}
+      {!editMode && loadError && <LoadError message="This profile couldn’t refresh." onRetry={refreshProfile} />}
       {editMode && saveError && <p role="alert" className="rounded-2xl border border-red-400/30 bg-card px-4 py-3 text-sm mb-3">{saveError}</p>}
       {editMode && <div className="profile-edit-toolbar" role="region" aria-label="Profile editing"><div><strong>Edit profile</strong><p>Changes apply when you save.</p></div><div><button type="button" className="playlist-action" disabled={saving} onClick={cancelEdit}>Cancel</button><button type="button" className="chrome-button" disabled={saving || uploadingAvatar || uploadingBanner} onClick={saveProfile}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {saving ? 'Saving…' : 'Save changes'}</button></div></div>}
 
@@ -559,16 +580,19 @@ export default function Profile({ ownProfileTab = false }) {
                 </div>
                   }
 
-              <div data-creator={isAdminProfile || ["artist", "uploader"].includes(profile.creator_role) ? "true" : "false"} className="profile-stats flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 mt-2.5 text-sm md:text-base">
-                <button onClick={() => setFollowList("followers")} className="hover:underline transition">
-                  <span className="font-bold">{stats.followers === null ? "—" : formatNumber(stats.followers)}</span> <span className="text-foreground/50">followers</span>
-                </button>
-                <button onClick={() => setFollowList("following")} className="hover:underline transition">
-                  <span className="font-bold">{stats.following === null ? "—" : formatNumber(stats.following)}</span> <span className="text-foreground/50">following</span>
-                </button>
-                {(isAdminProfile || ["artist", "uploader"].includes(profile.creator_role)) && <span><span className="font-bold">{formatNumber(stats.plays)}</span> <span className="text-foreground/50 text-center">song plays</span></span>}
-                <span className={stats.likes > 0 ? "" : "profile-zero-stat"}><span className="font-bold">{formatNumber(stats.likes)}</span> <span className="text-foreground/50">likes</span></span>
-              </div>
+              {hasStats && <div data-creator={showPlays ? "true" : "false"} className="profile-stats flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 mt-2.5 text-sm md:text-base">
+                {stats.followers !== null && <button onClick={() => setFollowList("followers")} className="hover:underline transition">
+                  <span className="font-bold">{formatNumber(stats.followers)}</span> <span className="text-foreground/50">followers</span>
+                </button>}
+                {stats.following !== null && <button onClick={() => setFollowList("following")} className="hover:underline transition">
+                  <span className="font-bold">{formatNumber(stats.following)}</span> <span className="text-foreground/50">following</span>
+                </button>}
+                {showPlays && stats.plays !== null && <span><span className="font-bold">{formatNumber(stats.plays)}</span> <span className="text-foreground/50 text-center">song plays</span></span>}
+                {stats.likes !== null && <span className={stats.likes > 0 ? "" : "profile-zero-stat"}><span className="font-bold">{formatNumber(stats.likes)}</span> <span className="text-foreground/50">likes</span></span>}
+              </div>}
+              {!editMode && sectionError && <p role="status" className="mt-2 text-sm text-muted-foreground">
+                Some profile information couldn’t refresh. <button type="button" onClick={refreshProfile} className="underline underline-offset-2">Retry</button>
+              </p>}
 
               {editMode ?
                   <textarea
@@ -631,14 +655,14 @@ export default function Profile({ ownProfileTab = false }) {
                 {isOwn ?
                     editMode ? null :
                     <button
-                      onClick={() => setEditMode(true)}
+                      onClick={beginEdit}
                       title="Edit profile"
                       aria-label="Edit profile"
                       className="profile-primary-action playlist-action">
                     <Pencil size={16} /><span>Edit profile</span>
                   </button> :
-                    <button
-                      disabled={followingBusy || !followReady} onClick={toggleFollow}
+                    followReady && <button
+                      disabled={followingBusy} onClick={toggleFollow}
                       title={following ? "Following (click to unfollow)" : "Follow"}
                       aria-describedby={followMessage ? "profile-follow-message" : undefined}
                       aria-label={following ? "Unfollow" : "Follow"}
@@ -707,7 +731,7 @@ export default function Profile({ ownProfileTab = false }) {
       </div>
 
       <TopTracks
-              onEdit={isOwn ? () => setEditMode(true) : undefined}
+              onEdit={isOwn ? beginEdit : undefined}
               disabled={saving}
               label={editMode ? form.top_tracks_label : profile?.top_tracks_label}
               onLabelChange={(value) => setForm((old) => ({ ...old, top_tracks_label: value }))}

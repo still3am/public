@@ -1,6 +1,6 @@
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -19,6 +19,8 @@ import Home from "@/pages/Home";
 import Search from "@/pages/Search";
 import Library from "@/pages/Library";
 import Profile from "@/pages/Profile";
+import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
+import { preloadProfileSummary } from "@/lib/profileSummary";
 import NewMemberOnboarding from "@/components/NewMemberOnboarding";
 
 /**
@@ -38,6 +40,28 @@ export default function Layout() {
   const reducedMotion=useReducedMotion();
   const artworkPage = /^\/(?:track\/[^/]+|album\/[^/]+|playlist\/[^/]+|mix\/[^/]+|recap\/[^/]+(?:\/[^/]+)?|records\/[^/]+|artist|profile(?:\/[^/]+)?)\/?$/.test(location.pathname);
   const { user } = useAuth();
+  useEffect(() => {
+    if (user?.id) preloadProfileSummary(user.id, user);
+  }, [user]);
+
+  function preloadLinkedProfile(event) {
+    if (!user?.id || user.disabled || user.is_blocked) return;
+    const link = event.target instanceof Element && event.target.closest('a[href]');
+    if (!link || link.origin !== window.location.origin) return;
+    const match = /^\/profile\/([^/]+)\/?$/.exec(link.pathname);
+    if (!match) return;
+    const targetId = match[1];
+    if (targetId === user.id) return;
+    const cached = getCachedUser(targetId);
+    if (cached) {
+      preloadProfileSummary(user.id, cached);
+    } else if (event.type !== 'pointerover') {
+      void getUsersByIds([targetId]).then(([profile]) => {
+        preloadProfileSummary(user.id, profile);
+      }).catch(() => {});
+    }
+  }
+
   const momentsRoute = !user?.disabled && !user?.is_blocked && /^\/moments(?:\/[^/]+)?\/?$/.test(location.pathname);
   const {currentTrack}=usePlayer();
   useScrollRestore();
@@ -51,7 +75,7 @@ export default function Layout() {
   if (activeTab) mountedTabs.current.add(activeTab.path);
 
   return (
-    <div className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
+    <div onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
       <div aria-hidden="true" className="public-status-bar-shield" />
       <a href="#main-content" className="public-skip-link">Skip to content</a>
       <Sidebar />
