@@ -1,7 +1,7 @@
 import { Loader2, X } from "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
 
-const MATCHING_COLORS = ["#19141d", "#534a69", "#4a6582", "#965961", "#262231"];
+const MATCHING_COLORS = ["#23132f", "#65489a", "#486db0", "#ac526f", "#c47161"];
 
 export default function StudioMatching({ prompt, colors = [], onCancel }) {
   const palette = colors.some((color) => /^#[\da-f]{6}$/i.test(color) && !/^#([\da-f]{2})\1\1$/i.test(color))
@@ -10,9 +10,9 @@ export default function StudioMatching({ prompt, colors = [], onCancel }) {
 
   return (
     <div className="relative isolate flex min-h-[min(68dvh,520px)] flex-1 flex-col justify-between overflow-hidden p-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
-      <MotionGradient colors={palette} speed={0.5} style={{ position: "absolute", inset: 0, zIndex: -2 }} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-gradient-to-b from-black/65 via-black/10 to-black/60" />
-      <div className="flex flex-col items-start gap-4">
+      <MotionGradient colors={palette} speed={0.75} style={{ position: "absolute", inset: 0, zIndex: 0 }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-black/55 via-transparent to-black/35" />
+      <div className="relative z-20 flex flex-col items-start gap-4">
         <button type="button" className="studio-icon" onClick={onCancel} aria-label="Cancel and keep my draft">
           <X size={18} aria-hidden="true" />
         </button>
@@ -21,7 +21,7 @@ export default function StudioMatching({ prompt, colors = [], onCancel }) {
           Finding song matches…
         </p>
       </div>
-      <p className="max-h-24 overflow-y-auto break-words rounded-3xl bg-black/45 px-4 py-3 text-center text-sm text-white">
+      <p className="relative z-20 mx-auto w-full max-w-md max-h-24 overflow-y-auto break-words rounded-3xl bg-black/45 px-4 py-3 text-center text-sm text-white backdrop-blur-md">
         {prompt}
       </p>
     </div>
