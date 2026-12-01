@@ -549,7 +549,8 @@ export default async function handleRequest(req) {
         if(old&&!mine(old,'creator_id'))fail('Playlist access denied');
         if(kind==='delete'){await svc.entities.SavedPlaylist.deleteMany({playlist_id:id});await svc.entities.PlaylistCollaboration.deleteMany({playlist_id:id});return await handler.delete(id);}
         if(kind!=='delete'){
-          data=pick(data,['name','description','cover_art_url','is_public','track_ids']);
+          data=pick(data,['name','description','cover_art_url','is_public','track_ids','flow_colors']);
+          if(data.flow_colors!==undefined&&(!Array.isArray(data.flow_colors)||data.flow_colors.length>5||data.flow_colors.some(color=>typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))))fail('Invalid playlist colors',422);
           if(data.name!==undefined&&(typeof data.name!=='string'||!data.name.trim()||data.name.length>160))fail('Playlist name must be 1–160 characters',422);
           if(data.description?.length>2000)fail('Description must be at most 2000 characters',422);
           if(data.is_public!==undefined&&typeof data.is_public!=='boolean')fail('Invalid visibility',400);
