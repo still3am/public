@@ -6,6 +6,8 @@ const IDEAS = [
   ["Mellow R&B after midnight", "Feel-good house for a long drive", "Indie rock for a slow morning"],
   ["Throwback hip-hop for the gym", "Reggae for a sunny afternoon", "Soft jazz for winding down"],
   ["Pop songs for a road trip", "Smooth soul for a quiet evening", "High-energy dance for getting ready"],
+  ["Deep house for a night drive", "Classic rock for a weekend", "Afrobeats for a summer cookout"],
+  ["Neo-soul for a Sunday morning", "Upbeat funk for a workout", "Alternative R&B for late nights"],
 ];
 let nextGroup = 0;
 
@@ -24,14 +26,11 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused }
 
   useEffect(() => {
     if (prompt.trim() || disabled || paused || hovered || focused) return;
-    const timer = window.setTimeout(() => {
-      setGroup((current) => {
-        const next = (current + 1) % IDEAS.length;
-        return next;
-      });
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setGroup((current) => (current + 1) % IDEAS.length);
     }, 7500);
-    return () => window.clearTimeout(timer);
-  }, [group, prompt, disabled, paused, hovered, focused]);
+    return () => window.clearInterval(timer);
+  }, [prompt, disabled, paused, hovered, focused]);
 
   return (
     <div role="group" aria-label="Example mix ideas"
@@ -41,16 +40,19 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused }
       onFocus={() => setFocused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       {IDEAS[group].map((example, slot) => (
-        <button key={slot} type="button" className="studio-example" disabled={disabled}
+        <button key={slot} type="button" className="studio-example !grid !w-full max-w-[260px] !min-h-11 !place-items-center !text-center" disabled={disabled}
           aria-pressed={prompt === example} aria-label={"Use this example mix: " + example}
           onClick={() => onSelect(example)}>
-          <AnimatePresence initial={false} mode="wait">
-            <motion.span key={example} initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}>
-              {example}
-            </motion.span>
-          </AnimatePresence>
+          {reduceMotion ? example : (
+            <AnimatePresence initial={false}>
+              <motion.span key={example} aria-hidden="true" className="col-start-1 row-start-1"
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.28, delay: slot * 0.045 } }}
+                exit={{ opacity: 0, y: -5, transition: { duration: 0.18 } }}>
+                {example}
+              </motion.span>
+            </AnimatePresence>
+          )}
         </button>
       ))}
     </div>
