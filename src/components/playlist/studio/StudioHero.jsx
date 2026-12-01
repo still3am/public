@@ -18,15 +18,15 @@ export default function StudioHero({
   canPlay = false,
 }) {
   return (
-    <div className="studio-hero max-[639px]:!mt-16 max-[639px]:!grid max-[639px]:!grid-cols-[minmax(0,1fr)] max-[639px]:!justify-items-center max-[639px]:!text-center max-[639px]:!gap-3">
-      <button type="button" className="studio-art max-[639px]:!h-auto max-[639px]:!w-[clamp(104px,38vw,176px)] max-[639px]:aspect-square" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
+    <div className="studio-hero max-[639px]:!mt-16 !grid !grid-cols-[minmax(0,1fr)] !justify-items-center !text-center !gap-3">
+      <button type="button" className="studio-art !h-auto !w-[clamp(104px,38vw,176px)] aspect-square" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
         <FlowArtwork seed={seed} colors={colors} className="studio-art-flow" label="" />
         {coverPreview ? <img src={coverPreview} alt="" className="studio-art-cover" /> : null}
       </button>
-      <div className="studio-hero-copy min-w-0 max-[639px]:w-full">
+      <div className="studio-hero-copy min-w-0 w-full">
         <input
           ref={titleRef}
-          className="studio-title-input max-[639px]:!text-xl max-[639px]:!leading-tight max-[639px]:!text-center"
+          className="studio-title-input !text-xl !leading-tight !text-center"
           value={title}
           onChange={(event) => onTitle(event.target.value)}
           maxLength={160}
@@ -37,7 +37,7 @@ export default function StudioHero({
         <p className="studio-meta">
           {count} {count === 1 ? "song" : "songs"} · {isPublic ? "Public" : "Private"}
         </p>
-        <div className="studio-hero-actions max-[639px]:!flex-wrap max-[639px]:!justify-center max-[639px]:!gap-1.5">
+        <div className="studio-hero-actions !flex-wrap !justify-center !gap-1.5">
           <button type="button" className="studio-chip" onClick={onPlay} disabled={!canPlay}>
             <Play size={13} fill="currentColor" aria-hidden="true" /> Play
           </button>
