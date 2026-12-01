@@ -19,11 +19,7 @@
   flex: 1;
   min-width: 0;
 }
-/* Optional mix filters: one compact row above the prompt, both paths. The
-   round toggle is the phone-only disclosure, hidden from tablet up. */
-.studio-filters-toggle {
-  display: none;
-}
+/* Optional mix filters sit above the prompt on every screen size. */
 .studio-filters {
   display: flex;
   align-items: center;
@@ -274,6 +270,8 @@
     gap: 8px;
     padding: 8px 12px max(8px, env(safe-area-inset-bottom));
   }
+}
+
   /* One round, icon-only button. The "+" is replaced by a close mark once the
      filters are open, so the same 44px target both opens and closes them. It
      lifts off the row's bottom edge by the bar's own padding, which puts its
@@ -363,7 +361,6 @@
     grid-column: 1 / -1;
     height: 44px;
   }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .studio-composer-field,
