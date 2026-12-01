@@ -13,6 +13,22 @@
         }
       }
     },
+    "flow_colors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "maxItems": 5,
+      "rls": {
+        "read": true,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
     "cover_art_url": {
       "type": "string",
       "default": "",
