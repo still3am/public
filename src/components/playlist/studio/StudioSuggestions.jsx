@@ -46,9 +46,9 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused }
           {reduceMotion ? example : (
             <AnimatePresence initial={false}>
               <motion.span key={example} aria-hidden="true" className="col-start-1 row-start-1"
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0, transition: { duration: 0.28, delay: slot * 0.045 } }}
-                exit={{ opacity: 0, y: -5, transition: { duration: 0.18 } }}>
+                initial={{ opacity: 0, y: 2 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.42, delay: slot * 0.035, ease: "easeInOut" } }}
+                exit={{ opacity: 0, y: -2, transition: { duration: 0.42, delay: slot * 0.035, ease: "easeInOut" } }}>
                 {example}
               </motion.span>
             </AnimatePresence>
