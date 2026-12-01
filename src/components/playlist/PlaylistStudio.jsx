@@ -20,11 +20,10 @@ import StudioHead from "@/components/playlist/studio/StudioHead";
 import StudioHero from "@/components/playlist/studio/StudioHero";
 import StudioMatching from "@/components/playlist/studio/StudioMatching";
 import StudioTracklist from "@/components/playlist/studio/StudioTracklist";
+import StudioSuggestions from "@/components/playlist/studio/StudioSuggestions";
 import "./studio/playlist-studio.css";
 import "./studio/studio-composer.css";
 import "./studio/studio-phone.css";
-
-const EXAMPLES = ["Late-night drill for a rainy drive", "Sunlit soul and funk, nothing sad", "Afrobeats for a backyard party"];
 
 // One screen for making a playlist: name it and add songs by hand, or describe
 // a mix in the fixed composer below. The same composer refines the result.
@@ -589,21 +588,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                         <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-center max-[639px]:!items-center max-[639px]:!pb-2">
                           <p className="studio-empty-title">No songs yet</p>
                           <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
-                          <div className="studio-empty-examples max-[639px]:!flex max-[639px]:!justify-center max-[639px]:!gap-1.5" role="group" aria-label="Example mix ideas">
-                            {EXAMPLES.map((example) => (
-                              <button
-                                key={example}
-                                type="button"
-                                className="studio-example"
-                                aria-pressed={prompt === example}
-                                aria-label={"Use this example mix: " + example}
-                                onClick={() => setPrompt(example)}
-                                disabled={!!busy}
-                              >
-                                {example}
-                              </button>
-                            ))}
-                          </div>
+                          <StudioSuggestions prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={filtersOpen || songPickerOpen} />
                         </div>
                       )}
                     </>
