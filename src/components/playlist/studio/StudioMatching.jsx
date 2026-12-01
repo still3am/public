@@ -1,32 +1,29 @@
-import { useEffect, useRef } from "react";
 import { Loader2, X } from "lucide-react";
+import MotionGradient from "@/components/MotionGradient";
 
-// The matching state: what was asked for, kept on screen, with a way back to
-// the draft that changes nothing.
-export default function StudioMatching({ prompt, onCancel }) {
-  const panel = useRef(null);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = panel.current?.animate?.(
-      [{ opacity: 0.55, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 220, easing: "ease-out" }
-    );
-    return () => animation?.cancel();
-  }, []);
+const MATCHING_COLORS = ["#19141d", "#534a69", "#4a6582", "#965961", "#262231"];
+
+export default function StudioMatching({ prompt, colors = [], onCancel }) {
+  const palette = colors.some((color) => /^#[\da-f]{6}$/i.test(color) && !/^#([\da-f]{2})\1\1$/i.test(color))
+    ? colors
+    : MATCHING_COLORS;
 
   return (
-    <div ref={panel} className="studio-matching" role="status" aria-live="polite">
-      <p className="studio-matching-label">Building your mix</p>
-      <blockquote className="studio-matching-prompt">“{prompt}”</blockquote>
-      <div className="studio-matching-bar" aria-hidden="true">
-        <span />
+    <div className="relative isolate flex min-h-[min(68dvh,520px)] flex-1 flex-col justify-between overflow-hidden p-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
+      <MotionGradient colors={palette} speed={0.5} style={{ position: "absolute", inset: 0, zIndex: -2 }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-gradient-to-b from-black/65 via-black/10 to-black/60" />
+      <div className="flex flex-col items-start gap-4">
+        <button type="button" className="studio-icon" onClick={onCancel} aria-label="Cancel and keep my draft">
+          <X size={18} aria-hidden="true" />
+        </button>
+        <p role="status" className="flex items-center gap-2 text-sm font-medium text-white">
+          <Loader2 size={16} className="studio-spin" aria-hidden="true" />
+          Finding song matches…
+        </p>
       </div>
-      <p className="studio-matching-step">
-        <Loader2 size={14} className="studio-spin" aria-hidden="true" /> Finding songs in the PUBLIC catalog…
+      <p className="max-h-24 overflow-y-auto break-words rounded-3xl bg-black/45 px-4 py-3 text-center text-sm text-white">
+        {prompt}
       </p>
-      <button type="button" className="studio-ghost" onClick={onCancel}>
-        <X size={15} aria-hidden="true" /> Cancel and keep my draft
-      </button>
     </div>
   );
 }
