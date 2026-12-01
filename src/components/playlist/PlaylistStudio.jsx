@@ -143,7 +143,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const genreOptions = useMemo(() => filterGenres(catalog || []), [catalog]);
   const hasFilters = filtersActive(filters);
   const neutralColors = useMemo(() => flowColors(seed || prompt || title || "public"), [seed, prompt, title]);
-  const colors = useMixArtworkColors(stage === "result" ? draftTracks : [], neutralColors);
+  const colors = useMixArtworkColors(draftTracks, neutralColors);
   const selectedCount = Number(filters.count) || 0;
   const saving = busy === "save";
 
@@ -385,6 +385,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         track_ids: trackIds,
         is_public: isPublic,
         cover_art_url,
+        ...(coverFile ? {} : { flow_colors: colors }),
       });
       window.dispatchEvent(new Event("playlists:changed"));
       if (alive.current) {
@@ -495,6 +496,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         {songPickerOpen ? (
           <QueueLibraryPicker open catalog={catalog} chosenIds={trackIds} onAddTrack={(track) => addTrack(track.id)} onClose={() => setSongPickerOpen(false)} />
         ) : null}
+        {stage === "matching" ? (
+          <StudioMatching prompt={submitted} colors={colors} onCancel={cancelMatching} />
+        ) : (
+        <>
         <div className="studio-glow" aria-hidden="true" />
         <StudioHead
           details={details}
@@ -552,9 +557,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                   />
                 </div>
                 <div className={"min-w-0" + (!draftTracks.length && stage === "draft" ? " flex flex-col justify-end" : "")}>
-                  {stage === "matching" ? (
-                    <StudioMatching prompt={submitted} onCancel={cancelMatching} />
-                  ) : (
                     <>
                       {draftTracks.length ? (
                         <>
@@ -605,7 +607,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                         </div>
                       )}
                     </>
-                  )}
                 </div>
               </div>
             </>
@@ -670,6 +671,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               )}
             </div>
           </footer>
+        )}
+        </>
         )}
       </section>
     </div>,
