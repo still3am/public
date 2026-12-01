@@ -272,95 +272,95 @@
   }
 }
 
-  /* One round, icon-only button. The "+" is replaced by a close mark once the
-     filters are open, so the same 44px target both opens and closes them. It
-     lifts off the row's bottom edge by the bar's own padding, which puts its
-     centre exactly on the send arrow's centre: mid-bar when the prompt is one
-     line, level with the arrow at the bottom once the field grows. */
-  .studio-filters-toggle {
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
-    align-self: flex-end;
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    margin-bottom: calc(var(--studio-bar-pad, 4px) + var(--studio-bar-border, 1px));
-    padding: 0;
-    border: 1px solid rgb(255 255 255 / 0.18);
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.07);
-    color: #fff;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    transition: background 0.16s ease, border-color 0.16s ease;
-  }
-  .studio-filters-toggle svg {
-    display: block;
-  }
-  .studio-filters-toggle:hover {
-    background: rgb(255 255 255 / 0.13);
-  }
-  .studio-filters-toggle[aria-expanded="true"] {
-    border-color: rgb(255 255 255 / 0.3);
-    background: rgb(255 255 255 / 0.16);
-  }
-  .studio-filters-toggle:focus-visible {
-    outline: 2px solid rgb(178 178 178 / 0.9);
-    outline-offset: 2px;
-  }
-  .studio-filters-toggle:disabled {
-    opacity: 0.4;
-  }
-  /* Folded with filters set: the count rides the button's corner so the choice
-     is never invisible while the panel is closed. */
-  .studio-filters-count {
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    display: grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: #fff;
-    color: #101013;
-    font-size: 10px;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 2px #101013;
-  }
-  .studio-filters {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding: 0;
-    margin: 0;
-    overflow: visible;
-  }
-  .studio-filters[data-collapsed="true"] {
-    display: none;
-  }
-  .studio-filter {
-    display: flex;
-    min-width: 0;
-  }
-  .studio-filter select {
-    width: 100%;
-    max-width: none;
-    height: 44px;
-    font-size: 12px;
-  }
-  .studio-filter svg {
-    top: 50%;
-    transform: translateY(-50%);
-  }
-  .studio-filter-clear {
-    grid-column: 1 / -1;
-    height: 44px;
-  }
+/* One round, icon-only button. The "+" is replaced by a close mark once the
+   filters are open, so the same 44px target both opens and closes them. It
+   lifts off the row's bottom edge by the bar's own padding, which puts its
+   centre exactly on the send arrow's centre: mid-bar when the prompt is one
+   line, level with the arrow at the bottom once the field grows. */
+.studio-filters-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-end;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-bottom: calc(var(--studio-bar-pad, 4px) + var(--studio-bar-border, 1px));
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.studio-filters-toggle svg {
+  display: block;
+}
+.studio-filters-toggle:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+.studio-filters-toggle[aria-expanded="true"] {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.16);
+}
+.studio-filters-toggle:focus-visible {
+  outline: 2px solid rgb(178 178 178 / 0.9);
+  outline-offset: 2px;
+}
+.studio-filters-toggle:disabled {
+  opacity: 0.4;
+}
+/* Folded with filters set: the count rides the button's corner so the choice
+   is never invisible while the panel is closed. */
+.studio-filters-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  color: #101013;
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #101013;
+}
+.studio-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+.studio-filters[data-collapsed="true"] {
+  display: none;
+}
+.studio-filter {
+  display: flex;
+  min-width: 0;
+}
+.studio-filter select {
+  width: 100%;
+  max-width: none;
+  height: 44px;
+  font-size: 12px;
+}
+.studio-filter svg {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.studio-filter-clear {
+  grid-column: 1 / -1;
+  height: 44px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .studio-composer-field,
