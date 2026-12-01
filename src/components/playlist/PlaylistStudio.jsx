@@ -487,7 +487,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         }}
       />
       <section
-        className={"playlist-studio-panel" + (details ? "" : " min-[1024px]:!w-[min(920px,calc(100vw-64px))] min-[1024px]:!max-w-none")}
+        className={"playlist-studio-panel" + (details ? "" : " md:!w-[min(100%,560px)] md:h-[min(84dvh,760px)]")}
         data-stage={stage}
         data-details={details}
         aria-busy={!!busy}
@@ -534,8 +534,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             </>
           ) : (
             <>
-              <div className="grid min-w-0 content-start gap-3 max-[639px]:min-h-full max-[639px]:grid-rows-[auto_minmax(min-content,1fr)] max-[639px]:content-stretch min-[1024px]:grid-cols-[220px_minmax(0,1fr)] min-[1024px]:gap-7">
-                <div className="min-w-0 min-[1024px]:[&_.studio-art]:!h-auto min-[1024px]:[&_.studio-art]:!w-full min-[1024px]:[&_.studio-art]:aspect-square min-[1024px]:[&_.studio-hero]:!grid min-[1024px]:[&_.studio-hero]:!grid-cols-1 min-[1024px]:[&_.studio-hero]:!gap-4">
+              <div className="grid min-h-full min-w-0 grid-rows-[auto_minmax(min-content,1fr)] gap-3">
+                <div className="min-w-0">
                   <StudioHero
                     title={title}
                     onTitle={setTitle}
@@ -551,7 +551,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     canPlay={!!draftTracks.length && !busy}
                   />
                 </div>
-                <div className={"min-w-0 " + (!draftTracks.length && stage === "draft" ? "max-[639px]:flex max-[639px]:flex-col max-[639px]:justify-end " : "") + "min-[1024px]:border-l min-[1024px]:border-white/10 min-[1024px]:pl-7"}>
+                <div className={"min-w-0" + (!draftTracks.length && stage === "draft" ? " flex flex-col justify-end" : "")}>
                   {stage === "matching" ? (
                     <StudioMatching prompt={submitted} onCancel={cancelMatching} />
                   ) : (
@@ -559,18 +559,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                       {draftTracks.length ? (
                         <>
                           {stage === "result" ? (
-                            <div className="studio-list-head max-[639px]:!mb-2 max-[639px]:!justify-end">
-                              <h3 className="max-[639px]:sr-only">Your mix</h3>
+                            <div className="studio-list-head !mb-2 !justify-end">
+                              <h3 className="sr-only">Your mix</h3>
                               <button
                                 type="button"
-                                className="studio-chip max-[639px]:!w-11 max-[639px]:!min-w-11 max-[639px]:!px-0 max-[639px]:!justify-center"
+                                className="studio-chip !w-11 !min-w-11 !px-0 !justify-center"
                                 aria-label="Try again"
                                 title="Try again"
                                 onClick={() => buildMix()}
                                 disabled={!!busy || (!prompt.trim() && !filtersActive(filters))}
                               >
                                 <RotateCcw size={16} aria-hidden="true" />
-                                <span className="max-[639px]:hidden">Try again</span>
+                                
                               </button>
                             </div>
                           ) : null}
@@ -613,7 +613,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         </div>
 
         {details ? null : (
-          <footer className="studio-foot min-[1024px]:!pl-[calc(247px+var(--studio-footer-inset,20px))]">
+          <footer className="studio-foot">
             {error ? (
               <div role="alert" className="studio-error">
                 <p>{error}</p>
