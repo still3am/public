@@ -86,10 +86,15 @@ function Shelf({ title, children, onNearEnd }) {
 
 function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
   const PlaybackIcon = playing ? Pause : Play;
-  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[72%] max-w-sm sm:w-[43%] lg:w-[30%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
-    <Link to={to} className="block">
-      <Artwork source={source} className={`${wide ? "aspect-video" : "aspect-square"} w-full rounded-xl border border-border object-cover`} />
-      <span className="mt-2 block truncate text-sm font-semibold">{title}</span>
+  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[90%] max-w-3xl sm:w-[72%] lg:w-[58%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
+    <Link to={to} className="block" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
+      <div className="relative">
+        <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full border border-border object-cover`} />
+        {wide && <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 grid size-12 place-items-center rounded-full border border-white/30 bg-black/70 text-white backdrop-blur">
+          <Play size={20} fill="currentColor" />
+        </span>}
+      </div>
+      <span className={`mt-2 block truncate font-semibold ${wide ? "text-base md:text-lg" : "text-sm"}`}>{title}</span>
       <span className="block truncate text-xs text-muted-foreground">{artist}</span>
     </Link>
     {onPlay && <button type="button" onClick={onPlay} aria-label={`${playing ? "Pause" : "Play"} ${title}`}
