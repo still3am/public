@@ -6,7 +6,7 @@ import { useTheme } from "@/lib/useTheme";
 
 /** @param {any} props */
 export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "" }) {
-  const { theme, toggle, palette, setPalette } = useTheme();
+  const { theme, toggle, setTheme, palette, setPalette } = useTheme();
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
   const title = useRef(null);
@@ -87,8 +87,16 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
         }}>
         <header className="pr-10">
           <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
-          <DialogDescription className="mt-1">Choose the colors for {dark ? "dark" : "light"} mode.</DialogDescription>
+          <DialogDescription className="mt-1">Pick a different palette for each mode.</DialogDescription>
         </header>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance mode">
+          {["light", "dark"].map(mode => (
+            <button key={mode} type="button" aria-pressed={theme === mode} onClick={() => setTheme(mode)}
+              className="min-h-10 rounded-lg px-3 text-sm font-semibold capitalize text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground">
+              {mode}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-2.5" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
           {THEME_PALETTES[theme].map(name => (
             <button key={name} type="button" aria-pressed={palette === name} onClick={() => setPalette(name)}
