@@ -1,4 +1,5 @@
 import { entityRows } from "@/lib/entityRows";
+import MotionGradient from "@/components/MotionGradient";
 import ScrollShelf from "@/components/ScrollShelf";
 import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -7,17 +8,34 @@ import { base44 } from "@/api/base44Client";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { usePlaylistCover } from "@/hooks/usePlaylistCover";
 import "./profile-playlists.css";
-function PlaylistTile({ playlist }) {
+
+function PlaylistImage({ playlist, name }) {
   const source = usePlaylistCover(playlist);
-  const cover = useCoverUrl(source),[failed, setFailed] = useState(false);
+  const cover = useCoverUrl(source);
+  const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [cover]);
+
+  if (cover && !failed) {
+    return <div className="profile-playlist-art"><img src={cover} alt="" loading="lazy" onError={() => setFailed(true)} /></div>;
+  }
+
+  const hue = [...name].reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 360, 0);
+  return <div className="profile-playlist-art" style={{ backgroundImage: `linear-gradient(145deg,hsl(${hue} 22% 38%),hsl(${(hue + 45) % 360} 18% 15%))` }}>
+    <span className="profile-playlist-fallback"><ListMusic size={44} aria-hidden="true" /><span>PUBLIC</span></span>
+  </div>;
+}
+
+function PlaylistTile({ playlist, active }) {
   const name = playlist.name || "Untitled playlist";
   const count = new Set((Array.isArray(playlist.track_ids) ? playlist.track_ids : []).filter(Boolean)).size;
-  const hue = [...name].reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 360, 0);
   return <Link to={"/playlist/" + encodeURIComponent(playlist.id)} className="profile-playlist-tile" aria-label={"Open " + name}>
-  <div className="profile-playlist-art" style={!cover || failed ? { backgroundImage: "linear-gradient(145deg,hsl(" + hue + " 22% 38%),hsl(" + (hue + 45) % 360 + " 18% 15%))" } : undefined}>{cover && !failed ? <img src={cover} alt="" loading="lazy" onError={() => setFailed(true)} /> : <span className="profile-playlist-fallback"><ListMusic size={44} aria-hidden="true" /><span>PUBLIC</span></span>}</div>
-  <div className="profile-playlist-caption"><h3>{name}</h3><p>{count} {count === 1 ? "song" : "songs"}</p></div>
- </Link>;
+    {Array.isArray(playlist.flow_colors) && playlist.flow_colors.length > 0
+      ? <div className="profile-playlist-art">
+          <MotionGradient colors={playlist.flow_colors} speed={0.5} active={active} className="absolute inset-0" />
+        </div>
+      : <PlaylistImage playlist={playlist} name={name} />}
+    <div className="profile-playlist-caption"><h3>{name}</h3><p>{count} {count === 1 ? "song" : "songs"}</p></div>
+  </Link>;
 }
 
 export default function ProfilePlaylists({ userId, active }) {
@@ -44,7 +62,7 @@ export default function ProfilePlaylists({ userId, active }) {
   const rows = state.userId === userId ? state.rows : [];
   if (!rows.length && !state.loading && !state.error) return null;
   return <section className="profile-public-playlists" aria-label="Public playlists"><header className="profile-playlists-heading"><h2>Playlists</h2></header>
- {rows.length > 0 && <ScrollShelf paged className="profile-playlist-shelf" label="Playlists">{rows.map((playlist) => <PlaylistTile key={playlist.id} playlist={playlist} />)}</ScrollShelf>}
+ {rows.length > 0 && <ScrollShelf paged className="profile-playlist-shelf" label="Playlists">{rows.map((playlist) => <PlaylistTile key={playlist.id} playlist={playlist} active={active} />)}</ScrollShelf>}
  {state.error && <div className="profile-playlist-status" role="status"><span>Playlists couldn’t refresh. Previously loaded playlists are still here.</span><button type="button" onClick={() => load()}>Retry</button></div>}
  {state.loading && !rows.length && <div className="profile-playlist-loading" role="status" aria-label="Loading playlists">{[0, 1, 2].map((index) => <div key={index} aria-hidden="true"><i /><span /><small /></div>)}</div>}
  {state.more && !state.error && <button type="button" disabled={state.loading} className="profile-playlists-more" onClick={() => load(true)}>Show more playlists</button>}
