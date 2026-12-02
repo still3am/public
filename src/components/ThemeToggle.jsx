@@ -5,7 +5,7 @@ import { THEME_PALETTES } from "@/lib/themePalettes";
 import { useTheme } from "@/lib/useTheme";
 
 /** @param {any} props */
-export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "" }) {
+export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "", renderTrigger }) {
   const { theme, toggle, setTheme, palette, setPalette } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -49,35 +49,38 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
     setOpen(true);
   }
 
+  const triggerProps = {
+    ref: trigger,
+    type: "button",
+    onClick(event) {
+      if (!held.current || event.detail === 0) toggle();
+      held.current = false;
+    },
+    onPointerDown: beginHold,
+    onPointerMove: checkMovement,
+    onPointerUp: cancelHold,
+    onPointerLeave: cancelHold,
+    onPointerCancel: cancelHold,
+    onContextMenu: openPicker,
+    onKeyDown(event) {
+      if (event.key === "ArrowDown" || (event.shiftKey && event.key === "F10")) openPicker(event);
+    },
+    "aria-keyshortcuts": "ArrowDown Shift+F10",
+  };
+
   return <>
-    <button
-      ref={trigger}
-      type="button"
-      onClick={event => {
-        if (!held.current || event.detail === 0) toggle();
-        held.current = false;
-      }}
-      onPointerDown={beginHold}
-      onPointerMove={checkMovement}
-      onPointerUp={cancelHold}
-      onPointerLeave={cancelHold}
-      onPointerCancel={cancelHold}
-      onContextMenu={openPicker}
-      onKeyDown={event => {
-        if (event.key === "ArrowDown" || (event.shiftKey && event.key === "F10")) openPicker(event);
-      }}
+    {renderTrigger ? renderTrigger(triggerProps, dark) : <button {...triggerProps}
       className={`flex w-full select-none items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition [-webkit-touch-callout:none] ${
         dark
           ? "bg-foreground/[0.06] text-foreground"
           : "text-foreground/60 hover:bg-foreground/[0.03] hover:text-foreground"
       } ${className}`}
       aria-label="Toggle theme"
-      aria-keyshortcuts="ArrowDown Shift+F10"
       title="Toggle theme · Hold for palettes"
     >
       {dark ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
       {withLabel && <span className={labelClassName}>{dark ? "Light mode" : "Dark mode"}</span>}
-    </button>
+    </button>}
     <Dialog open={open} onOpenChange={next => {
       setOpen(next);
       if (!next) setQuery("");

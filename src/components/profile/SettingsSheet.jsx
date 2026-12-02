@@ -5,7 +5,7 @@ import PureControls from "@/components/PureControls";
 import { usePlayer } from "@/context/PlayerContext";
 import { ArrowLeft, AudioLines, Play, Pause, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, BarChart3, Loader2, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
 import { reportActionError } from "@/lib/actionError";
-import { useTheme } from "@/lib/useTheme";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/AuthContext";
 import { clearPersonalData } from "@/lib/clearPersonalData";
 import { useSafety } from "@/context/SafetyContext";
@@ -34,7 +34,7 @@ function SettingGroup({ title, children }) {
 export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const player = usePlayer();
   const [pureOpen, setPureOpen] = useState(false);
-  const safety = useSafety(),{ user } = useAuth(),theme = useTheme();
+  const safety = useSafety(),{ user } = useAuth();
   const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
@@ -85,7 +85,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     catch (error) {reportActionError(error, "Couldn’t unblock this account.");} finally
     {blockedLock.current = false;setUnblocking("");}
   }
-  const dialog = <div role="dialog" aria-modal="true" aria-label={pureOpen ? "PURE settings" : "Settings"} data-public-dialog tabIndex={-1} onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();if (pureOpen) setPureOpen(false);else onClose();}}} className="profile-settings-dialog fixed inset-0 z-[80] flex items-end md:items-center justify-center md:p-5">
+  const dialog = <div role="dialog" aria-modal="true" aria-label={pureOpen ? "PURE settings" : "Settings"} data-public-dialog tabIndex={-1} onKeyDown={(e) => {if (e.key === "Escape" && e.currentTarget.contains(e.target)) {e.stopPropagation();if (pureOpen) setPureOpen(false);else onClose();}}} className="profile-settings-dialog fixed inset-0 z-[80] flex items-end md:items-center justify-center md:p-5">
   <div className="absolute inset-0 bg-black/55 backdrop-blur-md" onClick={onClose} />
   <div className="profile-settings-panel relative w-full md:max-w-lg max-h-[92dvh] md:max-h-[86dvh] flex flex-col bg-background text-foreground border border-border/70 rounded-t-[28px] md:rounded-[28px] shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
    <header className="shrink-0 px-5 pt-3 pb-4 border-b border-border/60 bg-background">
@@ -102,7 +102,17 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title="Finish setting up PUBLIC" description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <SettingRow icon={AudioLines} title="PURE" description="Clarity, body and balanced sound" onClick={() => setPureOpen(true)}>{player.pure?.enabled && !player.pureSuspended && <span className="w-1.5 h-1.5 rounded-full bg-foreground/60" aria-label="PURE enabled" />}<ChevronRight size={16} className="text-muted-foreground/60 shrink-0" /></SettingRow>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
-     <SettingRow icon={theme.isDark ? Moon : Sun} title="Appearance" description={theme.isDark ? "Dark backgrounds, softer light" : "Light backgrounds, clear contrast"}><SettingSwitch label="Appearance" checked={theme.isDark} onChange={theme.toggle} /></SettingRow>
+     <ThemeToggle renderTrigger={(props, dark) => (
+       <button {...props} role="switch" aria-label="Appearance" aria-checked={dark}
+         className="flex w-full min-h-[64px] touch-pan-y select-none items-center gap-3 px-4 py-3 text-left [-webkit-touch-callout:none]">
+         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.06]">{dark ? <Moon size={18} /> : <Sun size={18} />}</span>
+         <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Appearance</span>
+           <span className="block text-xs text-muted-foreground">{dark ? "Dark backgrounds, softer light" : "Light backgrounds, clear contrast"}</span></span>
+         <span aria-hidden="true" className={"relative mx-1 h-7 w-12 shrink-0 rounded-full " + (dark ? "bg-foreground" : "bg-foreground/20")}>
+           <span className={"absolute left-1 top-1 h-5 w-5 rounded-full bg-background shadow-sm transition-transform " + (dark ? "translate-x-5" : "")} />
+         </span>
+       </button>
+     )} />
     </SettingGroup>
     {user?.role !== "admin" && <SettingGroup title="Creator">
      <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?"Verified by PUBLIC":user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
