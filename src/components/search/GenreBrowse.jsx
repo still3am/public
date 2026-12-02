@@ -1,6 +1,6 @@
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, ExternalLink, Pause, Play } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
 import { MixArt } from "@/components/home/MadeForYou";
 import TrackRow from "@/components/TrackRow";
 import { usePlayer } from "@/context/PlayerContext";
@@ -29,8 +29,8 @@ export function GenreHeader({ genre, tracks, onBack }) {
       {covers.map(source => <Artwork key={source} source={source} className="aspect-square w-28 shrink-0 rounded-xl object-cover sm:w-40 lg:w-52" />)}
     </div>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
-    <button type="button" onClick={onBack} aria-label="Back to all genres" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/30 px-3 text-sm font-medium hover:bg-black/50">
-      <ArrowLeft size={17} />
+    <button data-navigation-circle="" type="button" onClick={onBack} aria-label="Back to all genres" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/30 hover:bg-black/50">
+      <ArrowLeft size={20} />
     </button>
     <h1 className="mt-3 max-w-[20ch] sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
   </header>;
@@ -51,9 +51,8 @@ function Shelf({ title, children }) {
       setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end });
 
     };
-    measure();
+    const desktop = window.matchMedia("(min-width: 768px)");
     const observer = new ResizeObserver(() => measure());
-    observer.observe(element);
     const handleScroll = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -61,10 +60,21 @@ function Shelf({ title, children }) {
         measure();
       });
     };
-    element.addEventListener("scroll", handleScroll, { passive: true });
+    const sync = () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", handleScroll);
+      if (desktop.matches) {
+        measure();
+        observer.observe(element);
+        element.addEventListener("scroll", handleScroll, { passive: true });
+      }
+    };
+    sync();
+    desktop.addEventListener("change", sync);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      desktop.removeEventListener("change", sync);
       element.removeEventListener("scroll", handleScroll);
     };
   }, [childCount]);
@@ -84,7 +94,7 @@ function Shelf({ title, children }) {
         <button type="button" disabled={edges.end} className="rounded-full border border-border p-2 hover:bg-muted disabled:opacity-30" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
       </div>}
     </div>
-    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
+    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 gap-3 md:snap-x md:snap-proximity overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
       {children}
     </div>
   </section>;
@@ -175,7 +185,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
     {mixes.length > 0 && <Shelf title="Genre playlists">
       {mixes.map(mix => <Link key={mix.id} className="personal-mix-card"
         to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} aria-label={`Open ${mix.title}`}>
-        <MixArt mix={mix} />
+        <MixArt mix={mix} lightweight />
       </Link>)}
     </Shelf>}
   </div>;
@@ -191,23 +201,16 @@ function MusicNews({ genre, tracks }) {
   const stories = useMemo(() => selectGenreNews(articles, genre, tracks), [articles, genre, tracks]);
 
   if (!stories.length) return null;
-  const [lead, ...headlines] = stories;
-  return <section aria-labelledby="genre-news-title">
-    <h2 id="genre-news-title" className="mb-4 border-b border-border pb-2 text-xl font-bold tracking-tight md:text-2xl">Music news</h2>
-    <div className={headlines.length ? "grid gap-4 lg:grid-cols-2" : ""}>
-      <NewsStory story={lead} lead />
-      {headlines.length > 0 && <ul className="min-w-0 divide-y divide-border rounded-2xl border border-border bg-card">
-        {headlines.map(story => <li key={story.url}><NewsStory story={story} /></li>)}
-      </ul>}
-    </div>
-  </section>;
+  return <Shelf title="Music news">
+    {stories.map((story, index) => <NewsStory key={story.url} story={story} lead={index === 0} />)}
+  </Shelf>;
 }
 
 function NewsStory({ story, lead = false }) {
   return <a href={story.url} target="_blank" rel="noopener noreferrer"
     className={lead
-      ? "group flex min-h-48 flex-col justify-between gap-6 rounded-2xl border border-border bg-gradient-to-br from-foreground/10 to-card p-5 transition-colors hover:from-foreground/15 md:p-6"
-      : "group flex min-h-16 items-start justify-between gap-4 px-4 py-3 transition-colors hover:bg-foreground/5"}>
+      ? "flex min-h-40 w-[88%] max-w-xl shrink-0 snap-start flex-col gap-4 rounded-2xl sm:w-[65%] lg:w-[46%] border border-border bg-gradient-to-br from-foreground/10 to-card p-5 transition-colors hover:from-foreground/15 md:p-6"
+      : "flex min-h-40 w-[78%] max-w-md shrink-0 snap-start flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-foreground/5 sm:w-[55%] lg:w-[36%]"}>
     <div className="min-w-0">
       <p className={lead ? "text-2xl font-bold leading-tight tracking-tight md:text-3xl" : "text-sm font-semibold leading-snug md:text-base"}>{story.title}</p>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -217,6 +220,5 @@ function NewsStory({ story, lead = false }) {
         </time>
       </p>
     </div>
-    <ExternalLink size={lead ? 19 : 15} aria-hidden="true" className="shrink-0 text-muted-foreground group-hover:text-foreground" />
   </a>;
 }

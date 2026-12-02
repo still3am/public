@@ -37,12 +37,12 @@ export default function PullToRefresh({
   useEffect(()=>{
     if(disabled){startY.current=null;pullRef.current=0;setPull(0);return;}
     let alive=true,startX=null;
-    const cancel=()=>{startY.current=null;startX=null;if(!refreshingRef.current){pullRef.current=0;setPull(0);}};
+    const cancel=()=>{window.removeEventListener("touchmove",onMove);startY.current=null;startX=null;if(!refreshingRef.current){pullRef.current=0;setPull(0);}};
     const onStart=event=>{
       const root=rootRef.current,target=event.target;
       if(!isVisible()||!root?.contains(target)||event.touches.length!==1||window.scrollY>0||refreshingRef.current)return;
       if(target instanceof Element&&target.closest('button,a,input,textarea,select,[role="button"],[role="checkbox"],[role="dialog"],[data-rfd-drag-handle-draggable-id],[data-horizontal-scroll]'))return;
-      const touch=event.touches[0];startY.current=touch.clientY;startX=touch.clientX;
+      const touch=event.touches[0];startY.current=touch.clientY;startX=touch.clientX;window.addEventListener("touchmove",onMove,{passive:false});
     };
     const onMove=event=>{
       if(startY.current==null||refreshingRef.current||!isVisible())return;
@@ -52,6 +52,7 @@ export default function PullToRefresh({
       if(dy>4&&dy>dx){if(event.cancelable)event.preventDefault();const next=Math.min(THRESHOLD*1.5,dy*.5);pullRef.current=next;setPull(next);}
     };
     const onEnd=async()=>{
+      window.removeEventListener("touchmove",onMove);
       const reached=startY.current!=null&&isVisible()&&window.scrollY<=0&&pullRef.current>=THRESHOLD;
       startY.current=null;startX=null;
       if(!reached||refreshingRef.current||!onRefreshRef.current){if(!refreshingRef.current){pullRef.current=0;setPull(0);}return;}
@@ -59,7 +60,7 @@ export default function PullToRefresh({
       try{await onRefreshRef.current();}catch{/* Keep the loaded page available after a failed refresh. */}
       finally{refreshingRef.current=false;pullRef.current=0;if(alive){setRefreshing(false);setPull(0);}}
     };
-    window.addEventListener('touchstart',onStart,{passive:true});window.addEventListener('touchmove',onMove,{passive:false});window.addEventListener('touchend',onEnd,{passive:true});window.addEventListener('touchcancel',cancel,{passive:true});
+    window.addEventListener('touchstart',onStart,{passive:true});window.addEventListener('touchend',onEnd,{passive:true});window.addEventListener('touchcancel',cancel,{passive:true});
     return()=>{alive=false;startY.current=null;window.removeEventListener('touchstart',onStart);window.removeEventListener('touchmove',onMove);window.removeEventListener('touchend',onEnd);window.removeEventListener('touchcancel',cancel);};
   },[disabled]);
 

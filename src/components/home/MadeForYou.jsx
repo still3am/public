@@ -15,8 +15,11 @@ import TrackRow from '@/components/TrackRow';
 import Logo from '@/components/Logo';
 import './home-personal.css';
 
-export function MixArt({ mix, className = '', children = null }) {
-  return <div className={'personal-mix-art ' + className}><MotionGradient colors={mix.palette} speed={.9} pauseWhenCovered className="personal-mix-gradient" /><span className="personal-mix-brand"><Logo width="72px" className="personal-mix-logo" /></span><strong>{mix.artTitle || mix.title}</strong><span className="personal-mix-artists">{mix.artists}</span>{children}</div>;
+export function MixArt({ mix, className = '', children = null, lightweight = false }) {
+  return <div className={'personal-mix-art ' + className}>{lightweight
+    ? <div aria-hidden="true" className="personal-mix-gradient motion-gradient-fallback"
+        style={{ backgroundImage: `linear-gradient(135deg, ${mix.palette.join(", ")})` }} />
+    : <MotionGradient colors={mix.palette} speed={.9} pauseWhenCovered className="personal-mix-gradient" />}<span className="personal-mix-brand"><Logo width="72px" className="personal-mix-logo" /></span><strong>{mix.artTitle || mix.title}</strong><span className="personal-mix-artists">{mix.artists}</span>{children}</div>;
 }
 export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backLabel = "Back to Home" }) {
   const p = usePlayer(),{ blocked } = useSafety(),[busy, setBusy] = useState(false),[saving, setSaving] = useState(false),[saved, setSaved] = useState(null),[saveError, setSaveError] = useState('');
