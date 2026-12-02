@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
-import TrackCard from "@/components/TrackCard";
+import GenreBrowse from "@/components/search/GenreBrowse";
 import VinylCrate from "@/components/search/VinylCrate";
 import SearchResults from "@/components/search/SearchResults";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -47,7 +47,7 @@ export default function Search() {
     params.delete("q");
     setSearchParams(params, { replace: true });
   };
-  const chooseGenre = (next) => {const params = new URLSearchParams(searchParams);params.delete("q");params.delete("type");if (next) params.set("genre", next);else params.delete("genre");setQ("");setGenre(next);setSearchParams(params, { replace: true });};
+  const chooseGenre = (next) => {const params = new URLSearchParams(searchParams);params.delete("q");params.delete("type");if (next) params.set("genre", next);else params.delete("genre");setQ("");setGenre(next);setSearchParams(params, { replace: true });window.scrollTo(0, 0);};
   const [browseError, setBrowseError] = useState("");
   const [allTracks, setAllTracks] = useState(peekPublishedTracks);
   const [loadingAll, setLoadingAll] = useState(true);
@@ -157,7 +157,7 @@ export default function Search() {
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
       <div className="search-page">
-        <div className="page-intro"><h1>Search</h1><p>Search songs, artists, lyrics, playlists, and people.</p></div>
+        {(hasQuery || !genre) && <div className="page-intro"><h1>Search</h1><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
         
         
 
@@ -215,34 +215,19 @@ export default function Search() {
 
 
         genre ?
-        <div>
-            <div className="flex items-center gap-3 mb-3">
-              <button data-navigation-circle=""
-              onClick={() => chooseGenre(null)}
-              className="tap-target rounded-full hover:bg-foreground/[0.06]"
-              aria-label="Back to genres">
-                <ArrowLeft size={20} />
-              </button>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-lg font-extrabold tracking-tight truncate">{genre}</h2>
-                
-
-              
-              </div>
-            </div>
-            {genreTracks.length ?
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
-                {genreTracks.map((t) =>
-            <TrackCard key={t.id} track={t} queue={genreTracks} />
-            )}
-              </div> :
-
-          browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> : loadingAll ? loader :
-          <EmptyState
-            title="Nothing here yet"
-            description="No published tracks in this genre." />
-          }
-          </div> :
+        <section aria-label={genre} className="min-w-0">
+          <header className="mb-6 flex items-center gap-3">
+            <button type="button" data-navigation-circle="" onClick={() => chooseGenre(null)}
+              className="tap-target rounded-full hover:bg-foreground/[0.06]" aria-label="Back to genres">
+              <ArrowLeft size={20} />
+            </button>
+            <h1 className="min-w-0 text-3xl font-extrabold tracking-tight md:text-5xl">{genre}</h1>
+          </header>
+          {genreTracks.length ? <GenreBrowse key={genre} tracks={genreTracks} /> :
+            browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
+            loadingAll ? loader :
+            <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}
+        </section> :
         browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> : loadingAll ? loader :
         genreList.length ?
         <VinylCrate genres={genreList} onPick={chooseGenre} /> :
