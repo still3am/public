@@ -93,7 +93,7 @@
 .public-app .personal-mix-immersive .song-row .text-foreground\\/50{color:#ffffffe6;}
 .public-app .personal-mix-immersive .song-row:hover{background:#ffffff0d;}
 .personal-mix-immersive .release-credits{color:#fff7;font-size:11px;line-height:1.6;margin-top:24px;}
-.public-app .personal-mix-immersive .release-round{color:white;background:#0003!important;border-color:#ffffff24;}
+.public-app .personal-mix-immersive .personal-mix-back{color:#fff;background:#0003;border:1px solid #ffffff24;pointer-events:auto;backdrop-filter:blur(20px);}
 @media(max-width:767px){
  .personal-mix-open-art{height:clamp(190px,53vw,310px);}
  .public-app .personal-mix-immersive .release-header-full h1{font-size:clamp(30px,8.5vw,42px);}
