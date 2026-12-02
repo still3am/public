@@ -1,3 +1,16 @@
+/* Messages owns the viewport. Only the inbox and history should scroll. */
+html:has(.public-messages),
+body:has(.public-messages) {
+  height:100%;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+body:has(.public-messages) {
+  position:fixed;
+  inset:0;
+  width:100%;
+}
+
 /* Canonical frame for the standalone Messages route. */
 .public-messages {
   position:fixed;
