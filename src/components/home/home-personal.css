@@ -135,12 +135,12 @@
   text-align: center;
 }
 .public-app .search-genre-mix .genre-mix-brand {
-  width: 112px;
+  width: 160px;
   height: auto;
   margin: 0 auto 20px;
 }
 .public-app .search-genre-mix .genre-mix-brand .personal-mix-logo {
-  width: 112px !important;
+  width: 160px !important;
 }
 .public-app .search-genre-mix .personal-mix-immersive :is(.release-header-full h1, .release-play-controls) {
   margin-inline: auto;
