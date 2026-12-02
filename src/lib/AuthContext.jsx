@@ -3,7 +3,7 @@ import {withReadTimeout} from "./readTimeout.js";
 import { base44 } from '@/api/base44Client';
 import {syncPendingLikes} from "@/lib/likeActions";
 import {clearPersonalData} from '@/lib/clearPersonalData';
-import {forgetAccounts} from '@/lib/accountSessions';
+import {forgetAccounts,listAccounts,rememberAccount} from '@/lib/accountSessions';
 import {setOfflineAccount,migrateLegacyOffline} from '@/lib/offlineCache';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
@@ -110,6 +110,9 @@ export const AuthProvider = ({ children }) => {
       if(previous && previous!==currentUser.id)await clearPersonalData();
       await migrateLegacyOffline(currentUser.id,previous).catch(()=>{});
       if(request!==authVersion.current)return;
+      if (appParams.token && listAccounts().length) {
+        try { rememberAccount(currentUser, appParams.token); } catch {}
+      }
       setOfflineAccount(currentUser.id);
       try{localStorage.setItem("public:active-account",currentUser.id);}catch{}
       setUser(currentUser);

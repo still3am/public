@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { base44 } from "@/api/base44Client";
 import { appParams } from "@/lib/app-params";
 import { clearPersonalData } from "@/lib/clearPersonalData";
-import { listAccounts, rememberAccount, verifyRememberedAccount } from "@/lib/accountSessions";
+import { ACCOUNT_SESSIONS_KEY, listAccounts, rememberAccount, verifyRememberedAccount } from "@/lib/accountSessions";
 
 const rowClass = "flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left";
 
@@ -21,6 +21,13 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const busy = useRef(false);
+  useEffect(() => {
+    const refresh = event => {
+      if (event.key === ACCOUNT_SESSIONS_KEY || event.key === null) setAccounts(listAccounts());
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
   const close = () => {
     if (!busy.current) onClose();
   };
@@ -31,7 +38,7 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
       rememberAccount(user, appParams.token);
       window.location.assign("/login?switchAccount=1&returnTo=%2Fprofile");
     } catch {
-      setError("This account couldn’t be remembered in this browser tab.");
+      setError("This account couldn’t be remembered in this browser.");
     }
   }
 
