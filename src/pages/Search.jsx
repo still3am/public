@@ -30,7 +30,6 @@ export default function Search() {
   const scope = active ? searchParams.get("type") === "people" ? "people" : "all" : lastScope.current;
   if (active) lastScope.current = scope;
   const peopleMode = scope === "people";
-  function chooseScope(next) {const params = new URLSearchParams(searchParams);params.delete("genre");if (next === "people") params.set("type", "people");else params.delete("type");setSearchParams(params, { replace: true });setGenre(null);}
   const [q, setQ] = useState(urlQ);
   const [genre, setGenre] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -195,9 +194,6 @@ export default function Search() {
         </div>
 
         
-        {hasQuery && <div className="flex gap-2 mb-5" role="group" aria-label="Search category">
-          {[["all", "All"], ["people", "People"]].map(([value, label]) => <button key={value} type="button" aria-pressed={scope === value} onClick={() => chooseScope(value)} className={`px-4 py-2 rounded-full border text-sm font-semibold transition ${scope === value ? "bg-foreground text-background border-foreground" : "border-border hover:bg-foreground/5"}`}>{label}</button>)}
-        </div>}
         {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <button type="button" className="underline" onClick={refresh}>Retry</button></p>}
         {!hasQuery && !genre && !peopleMode && <div className="desktop-browse-label hidden md:flex"><h2>Browse by genre</h2><span>{genreList.length} genres to explore</span></div>}
         {!hasQuery && !genre && history.length > 0 && <section className="search-history mb-6" aria-label="Recent searches"><div className="flex justify-between items-center mb-3"><h2 className="font-semibold">Recent searches</h2><button className="playlist-action" onClick={() => {clearSearchHistory(user?.id);setHistory([]);}}>Clear</button></div><div className="flex gap-2 flex-wrap">{history.map((term) => <button key={term} className="playlist-action" onClick={() => updateQuery(term)}>{term}</button>)}</div></section>}
