@@ -1,5 +1,5 @@
 /* Sender names above received bubbles; portraits beside the last bubble in a run. */
-.public-messages-stream { gap:4px; }
+.public-messages-stream { gap:5px; }
 .public-messages .public-messages-stream>.public-message-group {
   display:flex;
   flex-direction:row;
@@ -17,8 +17,8 @@
   align-self:flex-end;
   justify-content:flex-end;
 }
-.public-messages-stream>.public-message-group[data-run-start="true"] { margin-top:10px; }
-.public-messages-stream>.public-message-group[data-run-end="true"] { margin-bottom:15px; }
+.public-messages .public-messages-stream > .public-message-group[data-run-start="true"] { margin-top:8px; }
+.public-messages .public-messages-stream > .public-message-group[data-run-end="true"] { margin-bottom:8px; }
 .public-message-avatar-rail {
   position:relative;
   display:flex;
@@ -78,13 +78,20 @@
 .public-messages-stream .public-message-content>.public-message-bubble {
   max-width:100%;
   margin:0;
-  padding:9px 14px;
+  padding:10px 14px;
+  font-size:16px;
   line-height:1.4;
 }
 .public-messages-stream .public-message-content>:is(.moment-comment-gif,.public-message-upload,.public-message-open-media,.public-message-song,.public-message-reply-quote) {
   max-width:100%;
   margin:0;
   flex-shrink:0;
+}
+.public-messages-stream .public-message-reaction-target > :is(.moment-comment-gif,.public-message-open-media) {
+  width:min(300px,100%);
+  max-width:100%;
+  overflow:hidden;
+  border-radius:20px;
 }
 .public-message-body>.public-message-timestamp {
   position:absolute;
