@@ -61,20 +61,20 @@ function ReleaseRow({ track, tracks, index }) {
 }
 
 /** @param {any} props */
-export default function ReleaseList({ tracks }) {
+export default function ReleaseList({ tracks, queue = tracks, label = "New releases" }) {
   if (!tracks?.length) return null;
   const chunks = [];
   for (let i = 0; i < tracks.length; i += 4) {
     chunks.push(tracks.slice(i, i + 4));
   }
   return (
-    <ScrollShelf label="New releases" className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory overscroll-x-contain pb-2 -mx-4 px-4 sm:-mx-5 sm:px-5 md:mx-0 md:px-0">
+    <ScrollShelf label={label} className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory overscroll-x-contain pb-2 -mx-4 px-4 sm:-mx-5 sm:px-5 md:mx-0 md:px-0">
       {chunks.map((group, gi) => (
         <div
           key={gi}
           className="snap-start shrink-0 w-[88%] sm:w-[calc(50%-0.375rem)] md:w-[340px] lg:w-[360px] rounded-2xl border border-border/60 bg-card/60 p-1 divide-y divide-foreground/[0.05]">
           {group.map((t, i) => (
-            <ReleaseRow key={t.id} track={t} tracks={tracks} index={gi * 4 + i} />
+            <ReleaseRow key={t.id} track={t} tracks={queue} index={gi * 4 + i} />
           ))}
         </div>
       ))}

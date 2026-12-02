@@ -2,7 +2,7 @@ import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
 import { MixArt } from "@/components/home/MadeForYou";
-import TrackRow from "@/components/TrackRow";
+import ReleaseList from "@/components/ReleaseList";
 import { usePlayer } from "@/context/PlayerContext";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { albumUrl, groupAlbums } from "@/lib/albumModel";
@@ -147,8 +147,6 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
     });
     return { popular, recent, emerging, videos, releases: groupAlbums(recent).slice(0, 14) };
   }, [tracks]);
-  const withArtwork = popular.filter(track => track.cover_art_url).slice(0, 5);
-  const featured = withArtwork.length ? withArtwork : popular.slice(0, 1);
   const songCard = (track, queue, index) => {
     const current = player.currentTrack?.id === track.id;
     return <CoverCard key={track.id} to={`/track/${track.id}`} source={track.cover_art_url}
@@ -156,41 +154,19 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
       onPlay={() => current ? player.togglePlay() : player.playTrackAt(queue, index)} />;
   };
 
-  const sections = [
-    ...(mixes.length ? [["genre-playlists", "Playlists"]] : []),
-    ["genre-featured", "Featured"],
-    ...(popular.length ? [["genre-top-songs", "Top songs"]] : []),
-    ...(videos.length ? [["genre-videos", "Videos"]] : []),
-  ];
-
   return <div className="genre-detail">
-    <nav aria-label="On this genre page" className="genre-section-links">
-      {sections.map(([id, title]) => <button key={id} type="button" onClick={() =>
-        document.getElementById(id)?.scrollIntoView({ block: "start" })}>{title}</button>)}
-    </nav>
     {mixes.length > 0 && <Shelf id="genre-playlists" title="Genre playlists">
       {mixes.map(mix => <Link key={mix.id} className="personal-mix-card genre-mix-card"
         to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} aria-label={`Open ${mix.title}`}>
-        <MixArt mix={mix} lightweight />
+        <MixArt mix={mix} />
       </Link>)}
     </Shelf>}
-    <div className="genre-discovery-layout">
-    <Shelf id="genre-featured" title="Featured">
-      {featured.map((track, index) => songCard(track, featured, index))}
-    </Shelf>
-
-    {popular.length > 0 && <Shelf id="genre-top-songs" title="Top songs">
-      {Array.from({ length: Math.ceil(Math.min(popular.length, 16) / 4) }, (_, column) => {
-        const start = column * 4;
-        return <div key={start} className="genre-top-column w-full min-w-0 shrink-0 snap-start xl:w-[48%]">
-          {popular.slice(start, start + 4).map((track, index) =>
-            <TrackRow key={track.id} track={track} genreShelf index={start + index}
-              queue={popular} queueIndex={start + index} />)}
-        </div>;
-      })}
-    </Shelf>}
-
-    </div>
+    {popular.length > 0 && <section aria-labelledby="genre-top-songs-heading" className="genre-shelf min-w-0">
+      <div className="genre-shelf-heading">
+        <h2 id="genre-top-songs-heading" className="genre-shelf-title">Top songs</h2>
+      </div>
+      <ReleaseList tracks={popular.slice(0, 16)} queue={popular} label="Top songs" />
+    </section>}
 
     {releases.length > 0 && <Shelf title="Releases">
       {releases.map(album => <CoverCard key={album.key} to={albumUrl(album)}
