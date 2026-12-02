@@ -26,10 +26,6 @@ export default function Search() {
   useEffect(() => setHistory(readSearchHistory(user?.id)), [user?.id]);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQ = searchParams.get("q") || "";
-  const lastScope = useRef("all");
-  const scope = active ? searchParams.get("type") === "people" ? "people" : "all" : lastScope.current;
-  if (active) lastScope.current = scope;
-  const peopleMode = scope === "people";
   const [q, setQ] = useState(urlQ);
   const [genre, setGenre] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -66,7 +62,7 @@ export default function Search() {
     peopleFailed,
     hasQuery,
     refresh } =
-  useGlobalSearch(q, scope);
+  useGlobalSearch(q);
 
   useEffect(() => {
     if (!active || !hasQuery || searching || failed || peopleFailed) return;
@@ -113,10 +109,10 @@ export default function Search() {
   }, []);
 
   useEffect(() => {
-    if (!active || peopleMode || hasQuery || catalogueLoaded.current) return;
+    if (!active || hasQuery || catalogueLoaded.current) return;
     catalogueLoaded.current = true;
     loadCatalogue();
-  }, [active, hasQuery, peopleMode, catalogueRevision]);
+  }, [active, hasQuery, catalogueRevision]);
 
   // Pulling down re-runs whatever the page is currently showing: the live
   // search when a term is typed, otherwise the genre crate.
@@ -158,7 +154,7 @@ export default function Search() {
 
 
   return (
-    <PullToRefresh onRefresh={handleRefresh} disabled={peopleMode && !hasQuery} showRefreshIndicator={false}>
+    <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
       <div className="search-page">
         <div className="page-intro"><h1>Search</h1><p>Explore music, artists, playlists, and people.</p></div>
         
@@ -173,7 +169,7 @@ export default function Search() {
             data-desktop-search
             value={q}
             onChange={(e) => {updateQuery(e.target.value);setGenre(null);}}
-            aria-label={peopleMode ? "Search people by name" : "Search tracks, artists, people"} placeholder={peopleMode ? "Search people by name…" : "Search tracks, artists, people…"}
+            aria-label="Search tracks, artists, people" placeholder="Search tracks, artists, people…"
             className="w-full pl-11 pr-20 py-3.5 rounded-full border border-border bg-background text-sm font-medium focus:outline-none focus:ring-2 focus:ring-foreground/10 transition shadow-sm" />
 
           {searching && !firstSearchInFlight &&
@@ -195,7 +191,7 @@ export default function Search() {
 
         
         {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <button type="button" className="underline" onClick={refresh}>Retry</button></p>}
-        {!hasQuery && !genre && !peopleMode && <div className="desktop-browse-label hidden md:flex"><h2>Browse by genre</h2><span>{genreList.length} genres to explore</span></div>}
+        {!hasQuery && !genre && <div className="desktop-browse-label hidden md:flex"><h2>Browse by genre</h2><span>{genreList.length} genres to explore</span></div>}
         {!hasQuery && !genre && history.length > 0 && <section className="search-history mb-6" aria-label="Recent searches"><div className="flex justify-between items-center mb-3"><h2 className="font-semibold">Recent searches</h2><button className="playlist-action" onClick={() => {clearSearchHistory(user?.id);setHistory([]);}}>Clear</button></div><div className="flex gap-2 flex-wrap">{history.map((term) => <button key={term} className="playlist-action" onClick={() => updateQuery(term)}>{term}</button>)}</div></section>}
         {/* Body */}
         {hasQuery ?
@@ -216,7 +212,6 @@ export default function Search() {
           dimmed={searching} /> :
 
 
-        peopleMode ? <EmptyState icon={SearchIcon} title="Find people on PUBLIC" description="Search by display name or full name to open their profile and follow them." /> :
         genre ?
         <div>
             <div className="flex items-center gap-3 mb-3">
