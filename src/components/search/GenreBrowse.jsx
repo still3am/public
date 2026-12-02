@@ -32,7 +32,7 @@ export function GenreHeader({ genre, tracks, onBack }) {
     <button data-navigation-circle="" type="button" onClick={onBack} aria-label="Back to all genres" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/30 hover:bg-black/50">
       <ArrowLeft size={20} />
     </button>
-    <h1 className="mt-3 max-w-[20ch] sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
+    <h1 className="mx-auto mt-3 max-w-[20ch] text-center sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
   </header>;
 }
 
@@ -97,8 +97,8 @@ function Shelf({ title, children }) {
     <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-2">
       <h2 className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
       {!(edges.start && edges.end) && <div className="hidden gap-2 md:flex">
-        <button type="button" disabled={edges.start} className="rounded-full border border-border p-2 hover:bg-muted disabled:opacity-30" aria-label={`Previous ${title.toLowerCase()}`} onClick={() => scroll(-1)}><ChevronLeft size={17} /></button>
-        <button type="button" disabled={edges.end} className="rounded-full border border-border p-2 hover:bg-muted disabled:opacity-30" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
+        <button data-navigation-circle="" type="button" disabled={edges.start} className="border border-border hover:bg-muted disabled:opacity-30" aria-label={`Previous ${title.toLowerCase()}`} onClick={() => scroll(-1)}><ChevronLeft size={17} /></button>
+        <button data-navigation-circle="" type="button" disabled={edges.end} className="border border-border hover:bg-muted disabled:opacity-30" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
       </div>}
     </div>
     <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 gap-3 md:snap-x md:snap-proximity overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
