@@ -28,6 +28,7 @@ export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQ = searchParams.get("q") || "";
   const [q, setQ] = useState(urlQ);
+  const desktopInputRef = useRef(null);
   const [genre, setGenre] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get("genre") || null;
@@ -171,34 +172,38 @@ export default function Search() {
 
 
         
-        {/* Desktop people search; mobile uses the expanding bottom field. */}
+        {/* Mobile uses the expanding bottom field. */}
         {(!genreMix || hasQuery) && <div className="desktop-page-search relative mb-6 max-w-2xl hidden md:block">
-          <SearchIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/40 pointer-events-none" />
+          <SearchIcon size={18} className="absolute inset-y-0 left-4 my-auto text-foreground/40 pointer-events-none" />
           <input
+            ref={desktopInputRef}
             data-desktop-search
             value={q}
-            onChange={(e) => {updateQuery(e.target.value);setGenre(null);}}
+            onChange={(e) => updateQuery(e.target.value)}
             aria-label="Search tracks, artists, people" placeholder="Search tracks, artists, people…"
-            className="w-full pl-11 pr-20 py-3.5 rounded-full border border-border bg-background text-sm font-medium focus:outline-none focus:ring-2 focus:ring-foreground/10 transition shadow-sm" />
+            className="w-full pl-11 pr-24 py-3.5 rounded-full border border-border bg-background text-sm font-medium focus:outline-none focus:ring-2 focus:ring-foreground/10 transition shadow-sm" />
 
           {searching && !firstSearchInFlight &&
-          <Loader2
-            size={15}
-            className="hidden md:block animate-spin absolute right-11 top-1/2 -translate-y-1/2 text-foreground/40 pointer-events-none" />
-
+            <Loader2
+              size={15}
+              className="animate-spin absolute inset-y-0 right-16 my-auto text-foreground/40 pointer-events-none" />
           }
 
-          {q.trim() &&
-          <button
-            onClick={() => updateQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-foreground/5 text-foreground/40"
-            aria-label="Clear search">
-            <X size={16} />
-          </button>
+          {q &&
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                updateQuery("");
+                desktopInputRef.current?.focus({ preventScroll: true });
+              }}
+              className="absolute inset-y-0 right-1.5 my-auto grid size-11 place-items-center rounded-full p-0 text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
+              aria-label="Clear search">
+              <X size={18} aria-hidden="true" />
+            </button>
           }
         </div>}
 
-        
         {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <button type="button" className="underline" onClick={refresh}>Retry</button></p>}
         {!hasQuery && !genre && <div className="desktop-browse-label hidden md:flex"><h2>Browse by genre</h2><span>{genreList.length} genres to explore</span></div>}
         {!hasQuery && !genre && history.length > 0 && <section className="search-history mb-6" aria-label="Recent searches"><div className="flex justify-between items-center mb-3"><h2 className="font-semibold">Recent searches</h2><button className="playlist-action" onClick={() => {clearSearchHistory(user?.id);setHistory([]);}}>Clear</button></div><div className="flex gap-2 flex-wrap">{history.map((term) => <button key={term} className="playlist-action" onClick={() => updateQuery(term)}>{term}</button>)}</div></section>}
