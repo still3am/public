@@ -21,6 +21,7 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const busy = useRef(false);
+  const titleRef = useRef(null);
   useEffect(() => {
     const refresh = event => {
       if (event.key === ACCOUNT_SESSIONS_KEY || event.key === null) setAccounts(listAccounts());
@@ -66,16 +67,21 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
 
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
     <DialogContent data-public-dialog className="max-w-[440px] gap-4 rounded-[28px] p-5 max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:animate-none"
+      onOpenAutoFocus={event => {
+        if (!titleRef.current) return;
+        event.preventDefault();
+        titleRef.current.focus({ preventScroll: true });
+      }}
       onCloseAutoFocus={event => {
         if (!restoreFocus) return;
         event.preventDefault();
         restoreFocus();
       }}>
       <header className="pr-12 pt-1">
-        <DialogTitle>Switch accounts</DialogTitle>
+        <DialogTitle ref={titleRef} tabIndex={-1}>Switch accounts</DialogTitle>
         <DialogDescription className="mt-1">Choose a PUBLIC account.</DialogDescription>
       </header>
-      <ul className="overflow-hidden rounded-2xl border border-border divide-y divide-border">
+      <ul className="overflow-hidden rounded-2xl border border-border">
         <li className={rowClass + " bg-foreground/[0.04]"} aria-current="true">
           <Avatar user={user} size={44} />
           <AccountLabel name={name} email={user.email} />
@@ -85,7 +91,7 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
         </li>
         {accounts.filter(account => account.id !== user.id).map(account => (
           <li key={account.id}>
-            <button type="button" className={rowClass + " hover:bg-foreground/[0.04] disabled:opacity-60"} disabled={!!pending} onClick={() => switchAccount(account.id)}>
+            <button type="button" className={rowClass + " hover:bg-foreground/[0.04] focus-visible:outline-offset-[-3px] disabled:opacity-60"} disabled={!!pending} onClick={() => switchAccount(account.id)}>
               <Avatar user={{ id: account.id, display_name: account.name, avatar_url: account.avatarUrl }} size={44} />
               <AccountLabel name={account.name} email={account.email} />
               {pending === account.id ? <Loader2 size={17} className="shrink-0 animate-spin" /> : <ChevronRight size={17} className="shrink-0 text-muted-foreground" />}
