@@ -10,13 +10,13 @@ function readAccounts() {
 }
 
 export function listAccounts() {
-  return readAccounts().map(({ id, name, email }) => ({ id, name, email }));
+  return readAccounts().map(({ id, name, email, avatarUrl }) => ({ id, name, email, avatarUrl }));
 }
 
 export function rememberAccount(user, token) {
   if (!user?.id || !token) throw Error("An authenticated session is required");
   const accounts = readAccounts().filter(account => account.id !== user.id);
-  accounts.unshift({ id: user.id, name: user.display_name || user.full_name || user.email || "PUBLIC listener", email: user.email || "", token });
+  accounts.unshift({ id: user.id, name: user.display_name || user.full_name || user.email || "PUBLIC listener", email: user.email || "", avatarUrl: user.avatar_url || "", token });
   window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
 }
 

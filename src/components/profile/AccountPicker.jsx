@@ -1,0 +1,95 @@
+import { useRef, useState } from "react";
+import { Check, ChevronRight, Loader2, Plus } from "lucide-react";
+import Avatar from "@/components/Avatar";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { base44 } from "@/api/base44Client";
+import { appParams } from "@/lib/app-params";
+import { clearPersonalData } from "@/lib/clearPersonalData";
+import { listAccounts, rememberAccount, verifyRememberedAccount } from "@/lib/accountSessions";
+
+const rowClass = "flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left";
+
+function AccountLabel({ name, email }) {
+  return <span className="min-w-0 flex-1">
+    <span className="block truncate text-sm font-semibold">{name}</span>
+    {email && email !== name && <span className="block truncate text-xs text-muted-foreground">{email}</span>}
+  </span>;
+}
+
+export default function AccountPicker({ user, onClose, restoreFocus = null }) {
+  const [accounts, setAccounts] = useState(listAccounts);
+  const [pending, setPending] = useState("");
+  const [error, setError] = useState("");
+  const busy = useRef(false);
+  const close = () => {
+    if (!busy.current) onClose();
+  };
+
+  function addAccount() {
+    if (busy.current) return;
+    try {
+      rememberAccount(user, appParams.token);
+      window.location.assign("/login?switchAccount=1&returnTo=%2Fprofile");
+    } catch {
+      setError("This account couldn’t be remembered in this browser tab.");
+    }
+  }
+
+  async function switchAccount(id) {
+    if (busy.current || id === user.id) return;
+    busy.current = true;
+    setPending(id);
+    setError("");
+    try {
+      const token = await verifyRememberedAccount(id, appParams.appId);
+      rememberAccount(user, appParams.token);
+      await clearPersonalData();
+      base44.auth.setToken(token);
+      if (window.localStorage.getItem("base44_access_token") !== token) throw Error("Session storage unavailable");
+      window.location.replace("/profile");
+    } catch (failure) {
+      setAccounts(listAccounts());
+      setError(failure.expired ? "That session expired. Add the account again to sign in." : "Couldn’t switch accounts. Please try again.");
+      busy.current = false;
+      setPending("");
+    }
+  }
+
+  const name = user.display_name || user.full_name || user.email || "PUBLIC listener";
+
+  return <Dialog open onOpenChange={open => { if (!open) close(); }}>
+    <DialogContent data-public-dialog className="max-w-[440px] gap-4 rounded-[28px] p-5 max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:animate-none"
+      onCloseAutoFocus={event => {
+        if (!restoreFocus) return;
+        event.preventDefault();
+        restoreFocus();
+      }}>
+      <header className="pr-12 pt-1">
+        <DialogTitle>Switch accounts</DialogTitle>
+        <DialogDescription className="mt-1">Choose a PUBLIC account.</DialogDescription>
+      </header>
+      <ul className="overflow-hidden rounded-2xl border border-border divide-y divide-border">
+        <li className={rowClass + " bg-foreground/[0.04]"} aria-current="true">
+          <Avatar user={user} size={44} />
+          <AccountLabel name={name} email={user.email} />
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-background">
+            <Check size={15} aria-hidden="true" /><span className="sr-only">Current account</span>
+          </span>
+        </li>
+        {accounts.filter(account => account.id !== user.id).map(account => (
+          <li key={account.id}>
+            <button type="button" className={rowClass + " hover:bg-foreground/[0.04] disabled:opacity-60"} disabled={!!pending} onClick={() => switchAccount(account.id)}>
+              <Avatar user={{ id: account.id, display_name: account.name, avatar_url: account.avatarUrl }} size={44} />
+              <AccountLabel name={account.name} email={account.email} />
+              {pending === account.id ? <Loader2 size={17} className="shrink-0 animate-spin" /> : <ChevronRight size={17} className="shrink-0 text-muted-foreground" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-60" disabled={!!pending} onClick={addAccount}>
+        <Plus size={18} aria-hidden="true" /> Add existing account
+      </button>
+      {error && <p role="alert" className="text-sm text-muted-foreground">{error}</p>}
+    </DialogContent>
+  </Dialog>;
+}
