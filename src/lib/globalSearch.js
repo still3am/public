@@ -1,12 +1,11 @@
 import {readAllPages} from "@/lib/readPages";
-import {scoreTrack,searchScore} from "@/lib/searchMatching";
+import {scoreTrack,searchScore,normalizeSearch} from "@/lib/searchMatching";
 import { base44 } from "@/api/base44Client";
 import { getPublishedTracks,getArtists,peekPublishedTracks } from "@/lib/catalogCache";
 import { splitArtistNames } from "@/lib/artistTracks";
 
-// Global search runs on the server so the whole catalogue is searchable without
-// downloading it: tracks, artists and people are queried in parallel, each
-// narrowed by the term the user has typed so far.
+// Narrow on the server, then rank across title and artist together. Cached
+// catalog reads also recover spelling variations and missing artist records.
 
 const rows = value => Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : [];
 const TRACK_LIMIT = 40;
@@ -186,6 +185,10 @@ async function runSearch(query,scope="all") {
   }
   const pattern = escapeRegex(Q);
   const lower = Q.toLowerCase();
+  const tokens = [...new Set(normalizeSearch(Q).split(" ").filter(Boolean))].slice(0, 20);
+  const metadataMatch = tokens.map(token => ({
+    $or: ["title", "artist", "uploader_name"].map(field => contains(field, escapeRegex(token))),
+  }));
 
   const [trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
     read(
@@ -193,9 +196,9 @@ async function runSearch(query,scope="all") {
         {
           is_published: true,
           $or: [
+            { $and: metadataMatch },
             contains("title", pattern),
             contains("artist", pattern),
-            contains("uploader_name", pattern),
             ...(Q.length>=5?[contains("lyrics_text",pattern)]:[]),
           ],
         },
@@ -235,7 +238,23 @@ async function runSearch(query,scope="all") {
   const candidates=[...new Map([...rows(trackRes.value),...catalog.filter(t=>scoreTrack(t,Q)>0)].map(t=>[t.id,t])).values()];
   const tracks=candidates.sort((a,b)=>scoreTrack(b,Q)-scoreTrack(a,Q)||rank(b,lower)-rank(a,lower)||(b.play_count||0)-(a.play_count||0)).slice(0,TRACK_LIMIT);
   const artistMatches=artistCatalog.filter(a=>scoreArtist(a,Q)>0);
-  const found=pruneArtists([...rows(artistRes.value),...artistMatches],lower).sort((a,b)=>scoreArtist(b,Q)-scoreArtist(a,Q));
+  // A credited musician can have a working artist page before an Artist row
+  // exists. Derive one result per matching credit, using the existing name route.
+  const creditedArtists = new Map();
+  for (const track of [...candidates, ...catalog]) {
+    const credits = String(track.artist || "").replace(/\s+[\[(]?(?:feat(?:uring)?\.?|ft\.?)\s+/gi, ", ");
+    for (const rawName of splitArtistNames(credits, false)) {
+      const name = rawName.replace(/[)\]]\s*$/, "").trim();
+      const key = normalizeName(name);
+      if (!key || searchScore(name, Q) <= 0) continue;
+      const previous = creditedArtists.get(key);
+      if (!previous || (!previous.cover_art_url && track.cover_art_url)) {
+        creditedArtists.set(key, { id: "credit:" + key, name, cover_art_url: track.cover_art_url || "" });
+      }
+    }
+  }
+  const found=pruneArtists([...rows(artistRes.value),...artistMatches,...creditedArtists.values()],lower)
+    .sort((a,b)=>scoreArtist(b,Q)-scoreArtist(a,Q));
   const covers = await artistCovers(found.map((a) => a.name).filter(Boolean));
   const artists = found.map((artist) => ({
     ...artist,

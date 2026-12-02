@@ -14,5 +14,15 @@ export function searchScore(value,query){
  return tokens.every(t=>words.some(w=>w.startsWith(t)||editDistance(w,t)<=(t.length>=7?2:1)))?45:0;
 }
 export function scoreTrack(track,query){
- return Math.max(searchScore(track.title,query),searchScore(track.artist,query)*.9,searchScore(track.uploader_name,query)*.7,normalizeSearch(query).length>=5?searchScore(track.lyrics_text,query)*.5:0);
+ const title = searchScore(track.title, query);
+ const artist = searchScore(track.artist, query);
+ const combined = searchScore([track.artist, track.title].filter(Boolean).join(' '), query);
+ return Math.max(
+   title,
+   artist * 1.1,
+   combined * 1.05,
+   searchScore(track.uploader_name, query) * .7,
+   normalizeSearch(query).length >= 5 ? searchScore(track.lyrics_text, query) * .5 : 0
+ );
 }
+

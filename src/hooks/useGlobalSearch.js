@@ -4,7 +4,7 @@ import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 
 // Long enough that a fast typist fires one server search per pause instead of
 // one per character — each search scans tracks and artists server-side.
-const DEBOUNCE_MS = 400;
+const DEBOUNCE_MS = 250;
 const EMPTY = { tracks: [], artists: [], people: [], playlists: [] };
 
 /**
@@ -39,7 +39,10 @@ export function useGlobalSearch(query,scope="all") {
       return;
     }
 
-    const cached=peekSearch(term,scope);if(cached&&!forceFresh.current)setResults(cached);
+    const cached = peekSearch(term, scope);
+    setResults(cached || EMPTY);
+    setFailed(false);
+    setPeopleFailed(false);
     setSearching(true);
     const id = ++reqId.current;
     // An explicit refresh must bypass the short-lived result reuse below.
@@ -49,7 +52,7 @@ export function useGlobalSearch(query,scope="all") {
       try {
         const res = await globalSearch(term, { fresh,scope });
         if (id === reqId.current) {
-          setResults(prev=>({...res,tracks:res.failed?prev.tracks:res.tracks,people:res.peopleFailed?prev.people:res.people}));
+          setResults(res);
           setPeopleFailed(!!res.peopleFailed);
           setFailed(!!res.failed);
         }

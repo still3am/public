@@ -6,13 +6,8 @@ import ArtistRow from "@/components/search/ArtistRow";
 import PlaylistCard from "@/components/playlist/PlaylistCard";
 
 /** @param {any} props */
-function SectionTitle({ children, count }) {
-  return null;
-
-
-
-
-
+function SectionTitle({ children }) {
+  return <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight mb-3">{children}</h2>;
 }
 
 /** @param {any} props */
@@ -25,6 +20,17 @@ export default function SearchResults({ tracks = [], artists = [], people = [], 
           <div className="search-result-rows space-y-1">
             {artists.map((a) =>
           <ArtistRow key={a.id} artist={a} />
+          )}
+          </div>
+        </section>
+      }
+
+      {tracks.length > 0 &&
+      <section className="search-result-section search-result-tracks" aria-label="Songs">
+          <SectionTitle count={tracks.length}>Songs</SectionTitle>
+          <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {tracks.map((t) =>
+          <TrackCard key={t.id} track={t} queue={tracks} />
           )}
           </div>
         </section>
@@ -62,7 +68,7 @@ export default function SearchResults({ tracks = [], artists = [], people = [], 
       {playlists.length > 0 &&
       <section className="search-result-section search-result-playlists" aria-label="Playlists">
           <SectionTitle count={playlists.length}>Playlists</SectionTitle>
-          <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1">
+          <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {playlists.map((pl) =>
           <PlaylistCard key={pl.id} playlist={pl} />
           )}
@@ -70,16 +76,7 @@ export default function SearchResults({ tracks = [], artists = [], people = [], 
         </section>
       }
 
-      {tracks.length > 0 &&
-      <section className="search-result-section search-result-tracks" aria-label="Songs">
-          <SectionTitle count={tracks.length}>Tracks</SectionTitle>
-          <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1">
-            {tracks.map((t) =>
-          <TrackCard key={t.id} track={t} queue={tracks} />
-          )}
-          </div>
-        </section>
-      }
+
     </div>);
 
 }
