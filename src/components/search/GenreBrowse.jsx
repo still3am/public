@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
+import TrackRow from "@/components/TrackRow";
 import { usePlayer } from "@/context/PlayerContext";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { albumUrl, groupAlbums } from "@/lib/albumModel";
@@ -18,7 +19,7 @@ export function GenreHeader({ genre, tracks, onBack }) {
   const covers = [...new Set(tracks.map(track => track.cover_art_url).filter(Boolean))].slice(0, 3);
   const hue = Array.from(genre).reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
 
-  return <header className="relative isolate mb-8 overflow-hidden rounded-[26px] border border-white/10 p-5 text-white sm:p-7 lg:p-9"
+  return <header className="relative isolate mb-8 overflow-hidden rounded-[22px] border border-white/10 px-4 py-3 text-white sm:rounded-[26px] sm:p-7 lg:p-9"
     style={{ background: `linear-gradient(124deg, hsl(${hue} 45% 18%), hsl(${(hue + 35) % 360} 55% 29%))` }}>
     <div aria-hidden="true" className="pointer-events-none absolute -bottom-7 -right-16 top-5 -z-10 flex rotate-[-12deg] items-center gap-2 opacity-25 sm:-right-6 sm:opacity-50">
       {covers.map(source => <Artwork key={source} source={source} className="aspect-square w-28 shrink-0 rounded-xl object-cover sm:w-40 lg:w-52" />)}
@@ -27,8 +28,8 @@ export function GenreHeader({ genre, tracks, onBack }) {
     <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-black/30 px-3 text-sm font-medium hover:bg-black/50">
       <ArrowLeft size={17} /> All genres
     </button>
-    <h1 className="mt-7 max-w-[20ch] break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
-    {tracks.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <h1 className="mt-3 max-w-[20ch] sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
+    {tracks.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       <button type="button" onClick={() => player.playTrackAt(tracks, 0)}
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-semibold text-black hover:bg-white/90">
         <Play size={16} fill="currentColor" /> Play genre
@@ -118,6 +119,17 @@ export default function GenreBrowse({ tracks }) {
     {releases.length > 0 && <Shelf title="Releases">
       {releases.map(album => <CoverCard key={album.key} to={albumUrl(album)}
         source={album.cover_art_url} title={album.title} artist={album.artist} />)}
+    </Shelf>}
+
+    {popular.length > 1 && <Shelf title="Top songs">
+      {Array.from({ length: Math.ceil(Math.min(popular.length, 16) / 4) }, (_, column) => {
+        const start = column * 4;
+        return <div key={start} className="w-[88%] min-w-0 max-w-xl shrink-0 snap-start divide-y divide-border sm:w-[65%] lg:w-[48%]">
+          {popular.slice(start, start + 4).map((track, index) =>
+            <TrackRow key={track.id} track={track} index={start + index}
+              queue={popular} queueIndex={start + index} />)}
+        </div>;
+      })}
     </Shelf>}
 
     <Shelf title="Recently added">
