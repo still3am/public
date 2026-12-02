@@ -1,6 +1,6 @@
 export const THEME_PALETTES = Object.freeze({
-  light: ["Original", "Pearl Blue", "Soft Sage", "Warm Sand", "Lavender", "Rose Quartz", "Sea Glass", "Peach Cream", "Lemon Sorbet", "Ice Blue", "Lilac Mist", "Apricot", "Pistachio", "Cornflower", "Pink Guava"],
-  dark: ["Original", "Midnight Blue", "Deep Forest", "Dark Cocoa", "Black Plum", "Black Cherry", "Deep Teal", "Burnt Amber", "Olive Night", "Storm Slate", "Indigo Ink", "Neon Orchid", "Petrol Blue", "Copper Ember", "Jade Night"],
+  light: ["Original", "Pearl Blue", "Soft Sage", "Warm Sand", "Lavender", "Rose Quartz", "Sea Glass", "Peach Cream", "Lemon Sorbet", "Ice Blue", "Lilac Mist", "Apricot", "Pistachio", "Cornflower", "Pink Guava", "Mahogany", "Duck Egg Blue", "Royal Purple", "Candy Pink", "Crimson", "Grape", "Silver", "Periwinkle", "Electric Blue", "Pale Peach", "Spearmint", "Mulberry", "Cobalt", "Cherry Red", "Saffron", "Grass Green", "Rust", "Raspberry", "Celadon", "Maroon", "Sapphire"],
+  dark: ["Original", "Midnight Blue", "Deep Forest", "Dark Cocoa", "Black Plum", "Black Cherry", "Deep Teal", "Burnt Amber", "Olive Night", "Storm Slate", "Indigo Ink", "Neon Orchid", "Petrol Blue", "Copper Ember", "Jade Night", "Pine Green", "Electric Lime", "Ultramarine", "Pastel Purple", "Butter", "Seafoam", "Violet", "Fuchsia", "Magenta", "Plum", "Bubblegum Pink", "Pea Green", "Salmon", "Spruce", "Aquamarine", "Aubergine", "Eggshell", "Heather", "Watermelon", "Caramel", "Cerulean"],
 });
 
 export const THEME_PALETTE_KEYS = Object.freeze({

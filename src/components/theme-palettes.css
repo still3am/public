@@ -31,11 +31,11 @@
 
 html[data-public-palette],
 .theme-palette-preview[data-public-palette] {
-  --background:var(--palette-hue) var(--palette-saturation) 95%;
-  --card:var(--palette-hue) var(--palette-saturation) 98%;
-  --muted:var(--palette-hue) var(--palette-saturation) 91%;
-  --accent:var(--palette-hue) var(--palette-saturation) 89%;
-  --border:var(--palette-hue) var(--palette-saturation) 83%;
+  --background:var(--tone-background, var(--palette-hue) var(--palette-saturation) 95%);
+  --card:var(--tone-card, var(--palette-hue) var(--palette-saturation) 98%);
+  --muted:var(--tone-muted, var(--palette-hue) var(--palette-saturation) 91%);
+  --accent:var(--tone-accent, var(--palette-hue) var(--palette-saturation) 89%);
+  --border:var(--tone-border, var(--palette-hue) var(--palette-saturation) 83%);
   --input:var(--border);
   --secondary:var(--muted);
   --popover:var(--card);
@@ -45,20 +45,20 @@ html[data-public-palette],
 }
 html.dark[data-public-palette],
 .dark .theme-palette-preview[data-public-palette] {
-  --background:var(--palette-hue) var(--palette-saturation) 9%;
-  --card:var(--palette-hue) var(--palette-saturation) 13%;
-  --muted:var(--palette-hue) var(--palette-saturation) 17%;
-  --accent:var(--palette-hue) var(--palette-saturation) 20%;
-  --border:var(--palette-hue) var(--palette-saturation) 25%;
+  --background:var(--tone-background, var(--palette-hue) var(--palette-saturation) 9%);
+  --card:var(--tone-card, var(--palette-hue) var(--palette-saturation) 13%);
+  --muted:var(--tone-muted, var(--palette-hue) var(--palette-saturation) 17%);
+  --accent:var(--tone-accent, var(--palette-hue) var(--palette-saturation) 20%);
+  --border:var(--tone-border, var(--palette-hue) var(--palette-saturation) 25%);
 }
 .theme-palette-original { --background:0 0% 98.8%; --card:0 0% 100%; --accent:240 5% 94%; }
 .dark .theme-palette-original { --background:240 5% 7%; --card:240 4% 11%; --accent:240 4% 17%; }
 
 .theme-palette-preview {
-  --palette-swatch:hsl(var(--palette-hue) var(--palette-saturation) 58%);
+  --palette-swatch:var(--palette-ink, hsl(var(--palette-hue) var(--palette-saturation) 58%));
 }
 .dark .theme-palette-preview {
-  --palette-swatch:hsl(var(--palette-hue) var(--palette-saturation) 47%);
+  --palette-swatch:var(--palette-ink, hsl(var(--palette-hue) var(--palette-saturation) 47%));
 }
 .theme-palette-preview.theme-palette-original {
   --palette-swatch:hsl(240 5% 48%);
@@ -83,3 +83,48 @@ html[data-public-palette] .public-app .profile-redesigned :is(.profile-overview 
   background: var(--profile-hero-surface) !important;
   border-color: hsl(var(--profile-palette-border)) !important;
 }
+
+:where(.theme-palette-preview) { --palette-ink:initial; --tone-background:initial; --tone-card:initial; --tone-accent:initial; --tone-muted:initial; --tone-border:initial; }
+
+[data-public-palette="Mahogany"] { --palette-ink:#4a0100; --palette-hue:0.81; --palette-saturation:100.00%; --tone-background:0.81 16.97% 88.03%; --tone-card:0.81 16.97% 92.31%; --tone-accent:0.81 16.97% 77.77%; --tone-muted:0.81 16.97% 82.90%; --tone-border:0.81 16.97% 70.93%; }
+[data-public-palette="Duck Egg Blue"] { --palette-ink:#c3fbf4; --palette-hue:172.50; --palette-saturation:87.50%; --tone-background:172.50 87.50% 98.24%; --tone-card:172.50 87.50% 98.87%; --tone-accent:172.50 87.50% 96.74%; --tone-muted:172.50 87.50% 97.49%; --tone-border:172.50 87.50% 95.73%; }
+[data-public-palette="Royal Purple"] { --palette-ink:#4b006e; --palette-hue:280.91; --palette-saturation:100.00%; --tone-background:280.91 27.50% 89.02%; --tone-card:280.91 27.50% 92.94%; --tone-accent:280.91 27.50% 79.61%; --tone-muted:280.91 27.50% 84.31%; --tone-border:280.91 27.50% 73.33%; }
+[data-public-palette="Candy Pink"] { --palette-ink:#ff63e9; --palette-hue:308.46; --palette-saturation:100.00%; --tone-background:308.46 100.00% 95.72%; --tone-card:308.46 100.00% 97.25%; --tone-accent:308.46 100.00% 92.05%; --tone-muted:308.46 100.00% 93.88%; --tone-border:308.46 100.00% 89.60%; }
+[data-public-palette="Crimson"] { --palette-ink:#8c000f; --palette-hue:353.57; --palette-saturation:100.00%; --tone-background:353.57 37.84% 89.84%; --tone-card:353.57 37.84% 93.47%; --tone-accent:353.57 37.84% 81.14%; --tone-muted:353.57 37.84% 85.49%; --tone-border:353.57 37.84% 75.33%; }
+[data-public-palette="Grape"] { --palette-ink:#6c3461; --palette-hue:311.79; --palette-saturation:35.00%; --tone-background:311.79 16.00% 90.39%; --tone-card:311.79 16.00% 93.82%; --tone-accent:311.79 16.00% 82.16%; --tone-muted:311.79 16.00% 86.27%; --tone-border:311.79 16.00% 76.67%; }
+[data-public-palette="Silver"] { --palette-ink:#c5c9c7; --palette-hue:150.00; --palette-saturation:3.57%; --tone-background:150.00 3.57% 96.93%; --tone-card:150.00 3.57% 98.02%; --tone-accent:150.00 3.57% 94.29%; --tone-muted:150.00 3.57% 95.61%; --tone-border:150.00 3.57% 92.53%; }
+[data-public-palette="Periwinkle"] { --palette-ink:#8e82fe; --palette-hue:245.81; --palette-saturation:98.41%; --tone-background:245.81 98.41% 96.54%; --tone-card:245.81 98.41% 97.78%; --tone-accent:245.81 98.41% 93.58%; --tone-muted:245.81 98.41% 95.06%; --tone-border:245.81 98.41% 91.60%; }
+[data-public-palette="Electric Blue"] { --palette-ink:#0652ff; --palette-hue:221.69; --palette-saturation:100.00%; --tone-background:221.69 100.00% 93.16%; --tone-card:221.69 100.00% 95.61%; --tone-accent:221.69 100.00% 87.31%; --tone-muted:221.69 100.00% 90.24%; --tone-border:221.69 100.00% 83.40%; }
+[data-public-palette="Pale Peach"] { --palette-ink:#ffe5ad; --palette-hue:40.98; --palette-saturation:100.00%; --tone-background:40.98 100.00% 97.75%; --tone-card:40.98 100.00% 98.55%; --tone-accent:40.98 100.00% 95.82%; --tone-muted:40.98 100.00% 96.78%; --tone-border:40.98 100.00% 94.53%; }
+[data-public-palette="Spearmint"] { --palette-ink:#1ef876; --palette-hue:144.22; --palette-saturation:93.97%; --tone-background:144.22 93.97% 93.63%; --tone-card:144.22 93.97% 95.91%; --tone-accent:144.22 93.97% 88.17%; --tone-muted:144.22 93.97% 90.90%; --tone-border:144.22 93.97% 84.53%; }
+[data-public-palette="Mulberry"] { --palette-ink:#920a4e; --palette-hue:330.00; --palette-saturation:87.18%; --tone-background:330.00 38.42% 90.28%; --tone-card:330.00 38.42% 93.75%; --tone-accent:330.00 38.42% 81.95%; --tone-muted:330.00 38.42% 86.12%; --tone-border:330.00 38.42% 76.40%; }
+[data-public-palette="Cobalt"] { --palette-ink:#1e488f; --palette-hue:217.70; --palette-saturation:65.32%; --tone-background:217.70 33.53% 90.75%; --tone-card:217.70 33.53% 94.05%; --tone-accent:217.70 33.53% 82.82%; --tone-muted:217.70 33.53% 86.78%; --tone-border:217.70 33.53% 77.53%; }
+[data-public-palette="Cherry Red"] { --palette-ink:#f7022a; --palette-hue:350.20; --palette-saturation:98.39%; --tone-background:350.20 93.87% 92.84%; --tone-card:350.20 93.87% 95.39%; --tone-accent:350.20 93.87% 86.69%; --tone-muted:350.20 93.87% 89.76%; --tone-border:350.20 93.87% 82.60%; }
+[data-public-palette="Saffron"] { --palette-ink:#feb209; --palette-hue:41.39; --palette-saturation:99.19%; --tone-background:41.39 99.19% 93.22%; --tone-card:41.39 99.19% 95.64%; --tone-accent:41.39 99.19% 87.41%; --tone-muted:41.39 99.19% 90.31%; --tone-border:41.39 99.19% 83.53%; }
+[data-public-palette="Grass Green"] { --palette-ink:#3f9b0b; --palette-hue:98.33; --palette-saturation:86.75%; --tone-background:98.33 41.86% 90.56%; --tone-card:98.33 41.86% 93.93%; --tone-accent:98.33 41.86% 82.46%; --tone-muted:98.33 41.86% 86.51%; --tone-border:98.33 41.86% 77.07%; }
+[data-public-palette="Rust"] { --palette-ink:#a83c09; --palette-hue:19.25; --palette-saturation:89.83%; --tone-background:19.25 47.75% 90.86%; --tone-card:19.25 47.75% 94.12%; --tone-accent:19.25 47.75% 83.02%; --tone-muted:19.25 47.75% 86.94%; --tone-border:19.25 47.75% 77.80%; }
+[data-public-palette="Raspberry"] { --palette-ink:#b00149; --palette-hue:335.31; --palette-saturation:98.87%; --tone-background:335.31 52.55% 90.86%; --tone-card:335.31 52.55% 94.12%; --tone-accent:335.31 52.55% 83.02%; --tone-muted:335.31 52.55% 86.94%; --tone-border:335.31 52.55% 77.80%; }
+[data-public-palette="Celadon"] { --palette-ink:#befdb7; --palette-hue:114.00; --palette-saturation:94.59%; --tone-background:114.00 94.59% 97.97%; --tone-card:114.00 94.59% 98.69%; --tone-accent:114.00 94.59% 96.23%; --tone-muted:114.00 94.59% 97.10%; --tone-border:114.00 94.59% 95.07%; }
+[data-public-palette="Maroon"] { --palette-ink:#650021; --palette-hue:340.40; --palette-saturation:100.00%; --tone-background:340.40 24.69% 88.77%; --tone-card:340.40 24.69% 92.78%; --tone-accent:340.40 24.69% 79.15%; --tone-muted:340.40 24.69% 83.96%; --tone-border:340.40 24.69% 72.73%; }
+[data-public-palette="Sapphire"] { --palette-ink:#2138ab; --palette-hue:230.00; --palette-saturation:67.65%; --tone-background:230.00 45.10% 91.60%; --tone-card:230.00 45.10% 94.60%; --tone-accent:230.00 45.10% 84.40%; --tone-muted:230.00 45.10% 88.00%; --tone-border:230.00 45.10% 79.60%; }
+[data-public-palette="Pine Green"] { --palette-ink:#0a481e; --palette-hue:139.35; --palette-saturation:75.61%; --tone-background:139.35 43.74% 6.39%; --tone-card:139.35 37.96% 5.76%; --tone-accent:139.35 53.84% 7.90%; --tone-muted:139.35 49.32% 7.15%; --tone-border:139.35 58.68% 8.91%; }
+[data-public-palette="Electric Lime"] { --palette-ink:#a8ff04; --palette-hue:80.80; --palette-saturation:100.00%; --tone-background:80.80 78.74% 14.38%; --tone-card:80.80 73.75% 12.01%; --tone-accent:80.80 85.91% 20.05%; --tone-muted:80.80 82.92% 17.21%; --tone-border:80.80 88.80% 23.83%; }
+[data-public-palette="Ultramarine"] { --palette-ink:#2000b1; --palette-hue:250.85; --palette-saturation:100.00%; --tone-background:250.85 74.76% 10.68%; --tone-card:250.85 68.52% 9.12%; --tone-accent:250.85 84.23% 14.42%; --tone-muted:250.85 80.20% 12.55%; --tone-border:250.85 88.21% 16.92%; }
+[data-public-palette="Pastel Purple"] { --palette-ink:#caa0ff; --palette-hue:266.53; --palette-saturation:100.00%; --tone-background:266.53 20.01% 21.41%; --tone-card:266.53 19.14% 17.52%; --tone-accent:266.53 21.20% 30.76%; --tone-muted:266.53 20.71% 26.08%; --tone-border:266.53 21.66% 36.99%; }
+[data-public-palette="Butter"] { --palette-ink:#ffff81; --palette-hue:60.00; --palette-saturation:100.00%; --tone-background:60.00 28.39% 20.01%; --tone-card:60.00 27.08% 16.42%; --tone-accent:60.00 30.20% 28.63%; --tone-muted:60.00 29.46% 24.32%; --tone-border:60.00 30.91% 34.37%; }
+[data-public-palette="Seafoam"] { --palette-ink:#80f9ad; --palette-hue:142.31; --palette-saturation:90.98%; --tone-background:142.31 27.70% 19.70%; --tone-card:142.31 26.40% 16.18%; --tone-accent:142.31 29.50% 28.15%; --tone-muted:142.31 28.76% 23.92%; --tone-border:142.31 30.20% 33.78%; }
+[data-public-palette="Violet"] { --palette-ink:#9a0eea; --palette-hue:278.18; --palette-saturation:88.71%; --tone-background:278.18 71.48% 13.88%; --tone-card:278.18 66.81% 11.62%; --tone-accent:278.18 78.25% 19.29%; --tone-muted:278.18 75.42% 16.59%; --tone-border:278.18 80.98% 22.90%; }
+[data-public-palette="Fuchsia"] { --palette-ink:#ed0dd9; --palette-hue:305.36; --palette-saturation:89.60%; --tone-background:305.36 72.31% 13.97%; --tone-card:305.36 67.61% 11.69%; --tone-accent:305.36 79.11% 19.43%; --tone-muted:305.36 76.27% 16.70%; --tone-border:305.36 81.85% 23.07%; }
+[data-public-palette="Magenta"] { --palette-ink:#c20078; --palette-hue:322.89; --palette-saturation:100.00%; --tone-background:322.89 76.45% 11.44%; --tone-card:322.89 70.46% 9.72%; --tone-accent:322.89 85.41% 15.59%; --tone-muted:322.89 81.61% 13.52%; --tone-border:322.89 89.13% 18.35%; }
+[data-public-palette="Plum"] { --palette-ink:#580f41; --palette-hue:318.90; --palette-saturation:70.87%; --tone-background:318.90 44.85% 7.34%; --tone-card:318.90 39.61% 6.51%; --tone-accent:318.90 53.62% 9.34%; --tone-muted:318.90 49.76% 8.34%; --tone-border:318.90 57.63% 10.68%; }
+[data-public-palette="Bubblegum Pink"] { --palette-ink:#fe83cc; --palette-hue:324.39; --palette-saturation:98.40%; --tone-background:324.39 27.66% 20.06%; --tone-card:324.39 26.38% 16.46%; --tone-accent:324.39 29.42% 28.70%; --tone-muted:324.39 28.69% 24.38%; --tone-border:324.39 30.10% 34.46%; }
+[data-public-palette="Pea Green"] { --palette-ink:#8eab12; --palette-hue:71.37; --palette-saturation:80.95%; --tone-background:71.37 61.51% 11.22%; --tone-card:71.37 56.60% 9.54%; --tone-accent:71.37 68.87% 15.25%; --tone-muted:71.37 65.75% 13.23%; --tone-border:71.37 71.95% 17.93%; }
+[data-public-palette="Salmon"] { --palette-ink:#ff796c; --palette-hue:5.31; --palette-saturation:100.00%; --tone-background:5.31 34.77% 19.07%; --tone-card:5.31 33.08% 15.68%; --tone-accent:5.31 37.11% 27.19%; --tone-muted:5.31 36.14% 23.13%; --tone-border:5.31 38.02% 32.60%; }
+[data-public-palette="Spruce"] { --palette-ink:#0a5f38; --palette-hue:152.47; --palette-saturation:80.95%; --tone-background:152.47 51.59% 7.43%; --tone-card:152.47 45.62% 6.58%; --tone-accent:152.47 61.53% 9.48%; --tone-muted:152.47 57.16% 8.46%; --tone-border:152.47 66.06% 10.85%; }
+[data-public-palette="Aquamarine"] { --palette-ink:#04d8b2; --palette-hue:169.25; --palette-saturation:96.36%; --tone-background:169.25 75.78% 12.62%; --tone-card:169.25 70.36% 10.63%; --tone-accent:169.25 83.74% 17.37%; --tone-muted:169.25 80.39% 14.99%; --tone-border:169.25 87.01% 20.54%; }
+[data-public-palette="Aubergine"] { --palette-ink:#3d0734; --palette-hue:310.00; --palette-saturation:79.41%; --tone-background:310.00 42.27% 5.76%; --tone-card:310.00 36.16% 5.27%; --tone-accent:310.00 53.39% 6.94%; --tone-muted:310.00 48.34% 6.35%; --tone-border:310.00 58.91% 7.73%; }
+[data-public-palette="Eggshell"] { --palette-ink:#ffffd4; --palette-hue:60.00; --palette-saturation:100.00%; --tone-background:60.00 8.16% 23.76%; --tone-card:60.00 7.84% 19.35%; --tone-accent:60.00 8.60% 34.32%; --tone-muted:60.00 8.42% 29.04%; --tone-border:60.00 8.76% 41.37%; }
+[data-public-palette="Heather"] { --palette-ink:#a484ac; --palette-hue:288.00; --palette-saturation:19.42%; --tone-background:288.00 11.00% 16.40%; --tone-card:288.00 10.38% 13.60%; --tone-accent:288.00 11.86% 23.14%; --tone-muted:288.00 11.50% 19.77%; --tone-border:288.00 12.21% 27.63%; }
+[data-public-palette="Watermelon"] { --palette-ink:#fd4659; --palette-hue:353.77; --palette-saturation:97.86%; --tone-background:353.77 47.81% 17.26%; --tone-card:353.77 45.26% 14.27%; --tone-accent:353.77 51.38% 24.44%; --tone-muted:353.77 49.90% 20.85%; --tone-border:353.77 52.79% 29.23%; }
+[data-public-palette="Caramel"] { --palette-ink:#af6f09; --palette-hue:36.87; --palette-saturation:90.22%; --tone-background:36.87 68.10% 10.99%; --tone-card:36.87 62.57% 9.36%; --tone-accent:36.87 76.44% 14.90%; --tone-muted:36.87 72.90% 12.95%; --tone-border:36.87 79.94% 17.51%; }
+[data-public-palette="Cerulean"] { --palette-ink:#0485d1; --palette-hue:202.24; --palette-saturation:96.24%; --tone-background:202.24 75.16% 12.30%; --tone-card:202.24 69.65% 10.39%; --tone-accent:202.24 83.28% 16.89%; --tone-muted:202.24 79.86% 14.60%; --tone-border:202.24 86.62% 19.95%; }
