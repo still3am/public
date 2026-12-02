@@ -44,7 +44,7 @@ async function changeConversation(db, id, uid, compute, allowInvited = false) {
 Deno.serve(async req => {
   try {
     const client = createClientFromRequest(req);
-    const user = await client.auth.me().catch(() => null);
+    const user = await client.auth.me();
     if (!user?.id || user.disabled || user.is_blocked) fail('Sign in to use Messages.', 401);
     const {action, id, username, recipientId, offset, text, trackId, accept, requestId, replyId, messageId, lyrics, gifId, emoji, media, typing, background, memberIds, name, photo, memberId, enabled, cursor, kind} = await req.json();
     const db = client.asServiceRole.entities;
@@ -484,6 +484,7 @@ Deno.serve(async req => {
     });
     return Response.json({ok:true});
   } catch (error) {
-    return Response.json({error:error.status ? error.message : 'Messages are temporarily unavailable.'},{status:error.status || 500});
+    const status = Number(error.status || error.response?.status) || 500;
+    return Response.json({error:status < 500 ? error.message : 'Messages are temporarily unavailable.'},{status});
   }
 });
