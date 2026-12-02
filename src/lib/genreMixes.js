@@ -1,12 +1,12 @@
 const formats = [
   ['essentials', 'Essentials', 'The most played songs in this genre.', ['#db1764', '#711fbd', '#251751']],
-  ['fresh', 'Fresh Finds', 'Recently added music from this genre.', ['#006D62', '#2DBA8A', '#C0DF58']],
-  ['discovery', 'Under the Radar', 'Discover songs with fewer plays.', ['#37248E', '#7754ED', '#35C5E2']],
-  ['rotation', 'In Rotation', 'A rotating mix of songs from this genre.', ['#85214E', '#EC5B68', '#FAAC70']],
-  ['deep-cuts', 'Deep Cuts', 'Dig further into the PUBLIC catalog.', ['#102541', '#17588C', '#45B8C8']],
+  ['fresh', 'Fresh Finds', 'Recently added music from this genre.', ['#034C45', '#00F5A0', '#A9FF29']],
+  ['discovery', 'Under the Radar', 'Discover songs with fewer plays.', ['#4522AC', '#8E32FF', '#27E6FF']],
+  ['rotation', 'In Rotation', 'A rotating mix of songs from this genre.', ['#871638', '#FF285C', '#FF9726']],
+  ['deep-cuts', 'Deep Cuts', 'Dig further into the PUBLIC catalog.', ['#092C58', '#007BFF', '#00FFCE']],
   ['rewind', 'Rewind', 'Revisit songs added earlier to PUBLIC.', ['#1249F5', '#F319A7', '#6818DC']],
-  ['after-hours', 'After Hours', 'Another side of the genre, mixed by PUBLIC.', ['#211531', '#63306D', '#D758AC']],
-  ['selects', 'PUBLIC Selects', 'A cross-section of the genre on PUBLIC.', ['#203C43', '#5A805B', '#D0B766']],
+  ['after-hours', 'After Hours', 'Another side of the genre, mixed by PUBLIC.', ['#250C58', '#8C22F2', '#FF3CF7']],
+  ['selects', 'PUBLIC Selects', 'A cross-section of the genre on PUBLIC.', ['#694300', '#FFCE18', '#DEFF38']],
 ];
 
 const addedAt = track => Date.parse(track.published_at || track.created_date || '') || 0;
