@@ -161,7 +161,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
     </Shelf>}
     {popular.length > 0 && <section aria-labelledby="genre-top-songs-heading" className="genre-shelf min-w-0">
       <div className="genre-shelf-heading">
-        <h2 id="genre-top-songs-heading" className="genre-shelf-title">Top songs</h2>
+        <h2 id="genre-top-songs-heading" className="text-[22px] font-bold tracking-tight md:text-2xl">Top Songs</h2>
       </div>
       <ReleaseList tracks={popular.slice(0, 16)} queue={popular} label="Top songs" />
     </section>}

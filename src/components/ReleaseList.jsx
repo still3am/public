@@ -72,7 +72,7 @@ export default function ReleaseList({ tracks, queue = tracks, label = "New relea
       {chunks.map((group, gi) => (
         <div
           key={gi}
-          className="snap-start shrink-0 w-[88%] sm:w-[calc(50%-0.375rem)] md:w-[340px] lg:w-[360px] rounded-2xl border border-border/60 bg-card/60 p-1 divide-y divide-foreground/[0.05]">
+          className="snap-start shrink-0 w-[88%] sm:w-[calc(50%-0.375rem)] md:w-[340px] lg:w-[360px] rounded-2xl divide-y divide-foreground/[0.05]">
           {group.map((t, i) => (
             <ReleaseRow key={t.id} track={t} tracks={queue} index={gi * 4 + i} />
           ))}
