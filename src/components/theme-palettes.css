@@ -8,6 +8,19 @@
 [data-public-palette="Dark Cocoa"] { --palette-hue:24; --palette-saturation:31%; }
 [data-public-palette="Black Plum"] { --palette-hue:286; --palette-saturation:27%; }
 
+[data-public-palette="Rose Quartz"] { --palette-hue:344; --palette-saturation:48%; }
+[data-public-palette="Sea Glass"] { --palette-hue:171; --palette-saturation:42%; }
+[data-public-palette="Peach Cream"] { --palette-hue:19; --palette-saturation:65%; }
+[data-public-palette="Lemon Sorbet"] { --palette-hue:54; --palette-saturation:58%; }
+[data-public-palette="Ice Blue"] { --palette-hue:194; --palette-saturation:60%; }
+[data-public-palette="Lilac Mist"] { --palette-hue:301; --palette-saturation:34%; }
+[data-public-palette="Black Cherry"] { --palette-hue:346; --palette-saturation:43%; }
+[data-public-palette="Deep Teal"] { --palette-hue:179; --palette-saturation:36%; }
+[data-public-palette="Burnt Amber"] { --palette-hue:39; --palette-saturation:42%; }
+[data-public-palette="Olive Night"] { --palette-hue:66; --palette-saturation:26%; }
+[data-public-palette="Storm Slate"] { --palette-hue:210; --palette-saturation:14%; }
+[data-public-palette="Indigo Ink"] { --palette-hue:248; --palette-saturation:40%; }
+
 html[data-public-palette],
 .theme-palette-preview[data-public-palette] {
   --background:var(--palette-hue) var(--palette-saturation) 95%;
@@ -32,3 +45,14 @@ html.dark[data-public-palette],
 }
 .theme-palette-original { --background:0 0% 98.8%; --card:0 0% 100%; --accent:240 5% 94%; }
 .dark .theme-palette-original { --background:240 5% 7%; --card:240 4% 11%; --accent:240 4% 17%; }
+
+.theme-palette-preview {
+  --palette-swatch:hsl(var(--palette-hue) var(--palette-saturation) 58%);
+}
+.dark .theme-palette-preview {
+  --palette-swatch:hsl(var(--palette-hue) var(--palette-saturation) 47%);
+}
+.theme-palette-preview.theme-palette-original {
+  --palette-swatch:hsl(240 5% 48%);
+}
+.theme-palette-swatch { background:var(--palette-swatch); }

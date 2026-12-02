@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { THEME_PALETTES } from "@/lib/themePalettes";
 import { useTheme } from "@/lib/useTheme";
 
@@ -76,7 +76,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       {withLabel && <span className={labelClassName}>{dark ? "Light mode" : "Dark mode"}</span>}
     </button>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent data-public-dialog className="max-w-[440px]"
+      <DialogContent data-public-dialog className="flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"
         onOpenAutoFocus={event => {
           event.preventDefault();
           title.current?.focus({ preventScroll: true });
@@ -85,31 +85,36 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
           event.preventDefault();
           trigger.current?.focus({ preventScroll: true });
         }}>
-        <header className="pr-10">
-          <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
-          <DialogDescription className="mt-1">Pick a different palette for each mode.</DialogDescription>
+        <header className="shrink-0 space-y-4 px-5 pt-5 sm:px-6">
+          <div className="pr-12">
+            <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
+            <DialogDescription className="mt-1">Try a color and see it on PUBLIC right away.</DialogDescription>
+          </div>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance mode">
+            {["light", "dark"].map(mode => (
+              <button key={mode} type="button" aria-pressed={theme === mode} onClick={() => setTheme(mode)}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold capitalize text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground">
+                {mode === "light" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}{mode}
+              </button>
+            ))}
+          </div>
         </header>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance mode">
-          {["light", "dark"].map(mode => (
-            <button key={mode} type="button" aria-pressed={theme === mode} onClick={() => setTheme(mode)}
-              className="min-h-10 rounded-lg px-3 text-sm font-semibold capitalize text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground">
-              {mode}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-2.5" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
+        <div key={theme} className="grid min-h-0 grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-5 py-1 min-[500px]:grid-cols-3 sm:px-6" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
           {THEME_PALETTES[theme].map(name => (
             <button key={name} type="button" aria-pressed={palette === name} onClick={() => setPalette(name)}
               className="relative grid gap-2 rounded-2xl border border-border p-2 text-left text-xs font-semibold hover:border-foreground/50 aria-pressed:border-foreground">
               <span aria-hidden="true" data-public-palette={name === "Original" ? undefined : name}
-                className={`theme-palette-preview grid h-12 grid-cols-[1fr_2fr] gap-1 overflow-hidden rounded-xl bg-background p-1.5 ${name === "Original" ? "theme-palette-original" : ""}`}>
-                <span className="rounded-md bg-card" />
+                className={`theme-palette-preview grid h-14 grid-cols-[1fr_2fr] gap-1 overflow-hidden rounded-xl bg-background p-1.5 ${name === "Original" ? "theme-palette-original" : ""}`}>
+                <span className="theme-palette-swatch rounded-md" />
                 <span className="grid grid-rows-2 gap-1"><span className="rounded-md bg-card" /><span className="rounded-md bg-accent" /></span>
               </span>
               <span className="flex items-center justify-between gap-1 px-1 pb-1">{name}{palette === name && <Check size={14} aria-hidden="true" />}</span>
             </button>
           ))}
         </div>
+        <footer className="flex shrink-0 justify-end border-t border-border px-5 pb-4 pt-3 sm:px-6">
+          <DialogClose className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Done</DialogClose>
+        </footer>
       </DialogContent>
     </Dialog>
   </>;

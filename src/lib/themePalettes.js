@@ -1,6 +1,6 @@
 export const THEME_PALETTES = Object.freeze({
-  light: ["Original", "Pearl Blue", "Soft Sage", "Warm Sand", "Lavender"],
-  dark: ["Original", "Midnight Blue", "Deep Forest", "Dark Cocoa", "Black Plum"],
+  light: ["Original", "Pearl Blue", "Soft Sage", "Warm Sand", "Lavender", "Rose Quartz", "Sea Glass", "Peach Cream", "Lemon Sorbet", "Ice Blue", "Lilac Mist"],
+  dark: ["Original", "Midnight Blue", "Deep Forest", "Dark Cocoa", "Black Plum", "Black Cherry", "Deep Teal", "Burnt Amber", "Olive Night", "Storm Slate", "Indigo Ink"],
 });
 
 export const THEME_PALETTE_KEYS = Object.freeze({
