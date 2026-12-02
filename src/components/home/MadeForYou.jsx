@@ -41,7 +41,9 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
   <div className="personal-mix-atmosphere" aria-hidden="true"><MotionGradient colors={mix.palette} speed={1.05} pauseWhenCovered className="personal-mix-page-gradient" /></div>
   <div className="release-toolbar"><button data-navigation-circle="" type="button" className="personal-mix-back" aria-label={backLabel} onClick={onBack}><ChevronLeft size={22} /></button></div>
   <section className="release-header release-header-full">
-   <div className="personal-mix-open-art" aria-hidden="true" />
+   {mix.kind === 'genre'
+    ? <div className="genre-mix-brand personal-mix-toolbar-brand"><Logo width="112px" className="personal-mix-logo" /></div>
+    : <div className="personal-mix-open-art" aria-hidden="true" />}
    <h1>{mix.title}</h1><p className="release-artist personal-mix-curator">{mix.kind === 'recap' ? 'Your music tells a story.' : mix.kind === 'genre' ? 'PUBLIC Genre Playlists' : 'A little more you.'}</p>
    {headerExtra}
    <div className="release-play-controls"><button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>{busy ? <Loader2 size={21} className="animate-spin" /> : playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}{playing ? 'Pause' : 'Play'}</button><button type="button" className="release-add-button" aria-label="Shuffle mix" disabled={busy || !tracks.length} onClick={() => play(true)}><Shuffle size={22} /></button>{uid && <button type="button" className="release-add-button" disabled={saving || !!saved || !tracks.length} aria-label={saved ? 'Playlist saved' : 'Save playlist'} title={saved ? 'Playlist saved' : 'Save playlist'} onClick={save}>{saving ? <Loader2 size={22} className="animate-spin" /> : saved ? <Check size={24} /> : <Plus size={24} />}</button>}</div>
