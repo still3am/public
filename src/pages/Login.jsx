@@ -1,6 +1,6 @@
 import { safeReturnTo } from "@/lib/authReturnTo";
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ import FacebookIcon from "@/components/FacebookIcon";
 import MicrosoftIcon from "@/components/MicrosoftIcon";
 
 export default function Login() {
+  const [searchParams] = useSearchParams();
+  const switchingAccount = searchParams.get("switchAccount") === "1";
   const providers = ["apple", "google", "facebook", "microsoft"];
 
   const [email, setEmail] = useState("");
@@ -56,8 +58,8 @@ export default function Login() {
     <AuthLayout
       brandMotion
       icon={LogIn}
-      title="Welcome back"
-      subtitle="Log in to your account"
+      title={switchingAccount ? "Switch account" : "Welcome back"}
+      subtitle={switchingAccount ? "Sign in to your other PUBLIC account" : "Log in to your account"}
       footer={
       <>
           Don't have an account?{" "}

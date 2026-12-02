@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import PureControls from "@/components/PureControls";
 import { usePlayer } from "@/context/PlayerContext";
-import { ArrowLeft, AudioLines, Play, Pause, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, BarChart3, Loader2, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
+import { ArrowLeft, AudioLines, Play, Pause, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, BarChart3, Loader2, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
 import { reportActionError } from "@/lib/actionError";
 import { useTheme } from "@/lib/useTheme";
 import { useAuth } from "@/lib/AuthContext";
@@ -35,6 +35,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const safety = useSafety(),{ user } = useAuth(),theme = useTheme();
   const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
   const [privacyBusy,setPrivacyBusy]=useState(false),[privacyError,setPrivacyError]=useState("");
@@ -59,11 +60,19 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   },[user?.id]);
 
   useEffect(()=>{const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[]);
-  async function logout() {
+  async function endSession(switchingAccounts = false) {
     if (logoutLock.current || lock.current || blockedLock.current) return;
-    logoutLock.current = true;setLoggingOut(true);
-    try {await clearPersonalData().catch(() => {});await base44.auth.logout(window.location.origin + "/");}
-    catch (error) {logoutLock.current = false;setLoggingOut(false);reportActionError(error, "Couldn’t sign out. Please try again.");}
+    logoutLock.current = true;
+    setLoggingOut(true);
+    try {
+      await clearPersonalData().catch(() => {});
+      const destination = switchingAccounts ? "/login?switchAccount=1&returnTo=%2Fprofile" : "/";
+      base44.auth.logout(new URL(destination, window.location.origin).href);
+    } catch (error) {
+      logoutLock.current = false;
+      setLoggingOut(false);
+      reportActionError(error, switchingAccounts ? "Couldn’t switch accounts. Please try again." : "Couldn’t sign out. Please try again.");
+    }
   }
   async function unblock(row) {
     if (blockedLock.current || logoutLock.current) return;
@@ -108,7 +117,17 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     </SettingGroup>
     {safety.own.length > 0 && <SettingGroup title="Blocked accounts">{safety.own.map((row, i) => <SettingRow key={row.id} icon={Shield} title={"Blocked account " + (i + 1)} description="This account can’t interact with you."><button type="button" disabled={!!unblocking || loggingOut} className="min-h-11 px-3 rounded-full border text-xs font-semibold disabled:opacity-50 shrink-0" onClick={() => unblock(row)}>{unblocking === row.id ? "Unblocking…" : "Unblock"}</button></SettingRow>)}</SettingGroup>}
     <SettingGroup title="Account">
-     <SettingRow icon={loggingOut ? Loader2 : LogOut} title={loggingOut ? "Signing out…" : "Log out"} description="Sign out on this device" disabled={loggingOut || !!saving || !!unblocking} onClick={logout} />
+     {user && <>
+      <SettingRow icon={LogIn} title="Existing account" description="Switch to another PUBLIC account" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setConfirmSwitch(value => !value)} />
+      {confirmSwitch && <div className="px-4 py-3 space-y-3">
+       <p className="text-sm text-muted-foreground">You’ll sign out of this account on this device before signing in to another.</p>
+       <div className="flex flex-wrap gap-2">
+        <button type="button" className="min-h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-50" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => endSession(true)}>{loggingOut ? "Signing out…" : "Continue to sign in"}</button>
+        <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-50" disabled={loggingOut} onClick={() => setConfirmSwitch(false)}>Cancel</button>
+       </div>
+      </div>}
+     </>}
+     <SettingRow icon={loggingOut && !confirmSwitch ? Loader2 : LogOut} title={loggingOut && !confirmSwitch ? "Signing out…" : "Log out"} description="Sign out on this device" disabled={loggingOut || !!saving || !!unblocking} onClick={() => {setConfirmSwitch(false);endSession();}} />
      <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
     </SettingGroup>
     <p className="text-center text-[11px] tracking-[.18em] text-muted-foreground/60 font-semibold hidden">PUBLIC.</p>
