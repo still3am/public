@@ -87,9 +87,17 @@
   margin:0;
   flex-shrink:0;
 }
-.public-messages-stream .public-message-reaction-target > :is(.moment-comment-gif,.public-message-open-media) {
-  width:min(300px,100%);
+.public-messages-stream .public-message-reaction-target:has(> :is(.moment-comment-gif,.public-message-open-media)) {
+  width:300px;
   max-width:100%;
+}
+.public-messages-stream .public-message-reaction-target > :is(.moment-comment-gif,.public-message-open-media) {
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  max-height:360px;
+  object-fit:cover;
   overflow:hidden;
   border-radius:20px;
 }
