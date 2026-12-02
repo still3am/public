@@ -1,3 +1,11 @@
+[data-public-palette="Apricot"] { --palette-hue:28; --palette-saturation:80%; }
+[data-public-palette="Pistachio"] { --palette-hue:91; --palette-saturation:49%; }
+[data-public-palette="Cornflower"] { --palette-hue:235; --palette-saturation:58%; }
+[data-public-palette="Pink Guava"] { --palette-hue:354; --palette-saturation:66%; }
+[data-public-palette="Neon Orchid"] { --palette-hue:298; --palette-saturation:53%; }
+[data-public-palette="Petrol Blue"] { --palette-hue:198; --palette-saturation:58%; }
+[data-public-palette="Copper Ember"] { --palette-hue:14; --palette-saturation:55%; }
+[data-public-palette="Jade Night"] { --palette-hue:135; --palette-saturation:43%; }
 /* Surface palettes also supply the colors for the picker previews. */
 [data-public-palette="Pearl Blue"] { --palette-hue:218; --palette-saturation:46%; }
 [data-public-palette="Soft Sage"] { --palette-hue:142; --palette-saturation:26%; }
@@ -62,4 +70,16 @@ button.theme-palette-option {
   height: auto;
   max-height: none;
   min-height: max-content;
+}
+
+/* Resolve these tokens on the root before profile styles override local card colors. */
+html[data-public-palette] {
+  --profile-palette-surface: var(--card);
+  --profile-palette-border: var(--border);
+}
+html[data-public-palette] .public-app .profile-redesigned :is(.profile-overview .profile-identity, .profile-song-spotlight .profile-feature-song, .profile-song-spotlight .profile-song-edit-card) {
+  --card: var(--profile-palette-surface);
+  --profile-hero-surface: hsl(var(--card));
+  background: var(--profile-hero-surface) !important;
+  border-color: hsl(var(--profile-palette-border)) !important;
 }
