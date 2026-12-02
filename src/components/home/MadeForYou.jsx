@@ -15,14 +15,8 @@ import TrackRow from '@/components/TrackRow';
 import Logo from '@/components/Logo';
 import './home-personal.css';
 
-export function MixArt({ mix, className = '', children = null, useCoverFlow = false }) {
-  return <div className={'personal-mix-art ' + className}>{useCoverFlow
-    ? <span aria-hidden="true" className="personal-mix-cover-flow" style={{
-        '--flow-base': mix.palette[0],
-        '--flow-light': mix.palette[1],
-        '--flow-depth': mix.palette[2],
-      }} />
-    : <MotionGradient colors={mix.palette} speed={.9} pauseWhenCovered className="personal-mix-gradient" />}<span className="personal-mix-brand"><Logo width="72px" className="personal-mix-logo" /></span><strong>{mix.artTitle || mix.title}</strong><span className="personal-mix-artists">{mix.artists}</span>{children}</div>;
+export function MixArt({ mix, className = '', children = null }) {
+  return <div className={'personal-mix-art ' + className}><MotionGradient colors={mix.palette} speed={.9} pauseWhenCovered className="personal-mix-gradient" /><span className="personal-mix-brand"><Logo width="72px" className="personal-mix-logo" /></span><strong>{mix.artTitle || mix.title}</strong><span className="personal-mix-artists">{mix.artists}</span>{children}</div>;
 }
 export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backLabel = "Back to Home" }) {
   const p = usePlayer(),{ blocked } = useSafety(),[busy, setBusy] = useState(false),[saving, setSaving] = useState(false),[saved, setSaved] = useState(null),[saveError, setSaveError] = useState('');
@@ -66,5 +60,5 @@ export default function MadeForYou({ catalog, genres, taste }) {
   useEffect(() => {const update = () => setRecent(getRecentPlays());window.addEventListener('recentplays:change', update);return () => window.removeEventListener('recentplays:change', update);}, []);
   const mixes = useMemo(() => buildPersonalMixes(catalog.filter((t) => !blocked.has(t.uploader_id)), { recent, savedIds: ids, genres, favoriteTrackIds: taste?.favorite_track_ids || [], favoriteArtists: taste?.favorite_artists || [], uid: user?.id || '' }), [catalog, recent, ids, genres, taste, user?.id, blocked]);
   if (!user?.id) return null;
-  return <section className="home-section home-personal-section"><div className="personal-section-heading"><h2>Made for You</h2><span>Your music, remixed</span></div>{mixes.length ? <ScrollShelf label="Made for you" className="personal-mix-shelf">{mixes.map((mix) => <Link key={mix.id} className="personal-mix-card" to={'/mix/' + mix.id} state={{ owner: user.id, mixId: mix.id, trackIds: mix.tracks.map((t) => t.id) }} aria-label={'Open ' + mix.title + ' mix'}><MixArt mix={mix} useCoverFlow /></Link>)}</ScrollShelf> : <p className="personal-mix-note">Save a few songs or choose genres to start shaping your mixes.</p>}</section>;
+  return <section className="home-section home-personal-section"><div className="personal-section-heading"><h2>Made for You</h2><span>Your music, remixed</span></div>{mixes.length ? <ScrollShelf label="Made for you" className="personal-mix-shelf">{mixes.map((mix) => <Link key={mix.id} className="personal-mix-card" to={'/mix/' + mix.id} state={{ owner: user.id, mixId: mix.id, trackIds: mix.tracks.map((t) => t.id) }} aria-label={'Open ' + mix.title + ' mix'}><MixArt mix={mix} /></Link>)}</ScrollShelf> : <p className="personal-mix-note">Save a few songs or choose genres to start shaping your mixes.</p>}</section>;
 }

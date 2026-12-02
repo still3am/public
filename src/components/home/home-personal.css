@@ -7,39 +7,6 @@
 .personal-mix-card{display:block;flex:0 0 clamp(236px,72vw,300px);min-width:0;scroll-snap-align:start;text-align:left;border-radius:22px;overflow:hidden;}
 .personal-mix-art{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:3/4;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;color:#fff;background:#342847;border:1px solid #ffffff24;border-radius:22px;}
 .personal-mix-gradient{position:absolute!important;inset:0;z-index:-2;}
-.personal-mix-cover-flow,
-.personal-mix-cover-flow::after {
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-}
-.personal-mix-cover-flow {
-  z-index:-1;
-  background:
-    radial-gradient(ellipse at 2% 6%,var(--flow-light) 0 12%,transparent 44%),
-    radial-gradient(ellipse at 96% 85%,var(--flow-base) 0 19%,transparent 61%),
-    var(--flow-depth);
-}
-.personal-mix-cover-flow::after {
-  content:"";
-  background:
-    radial-gradient(ellipse at 99% 2%,var(--flow-base) 0 18%,transparent 56%),
-    radial-gradient(ellipse at 2% 98%,var(--flow-light) 0 9%,transparent 40%),
-    var(--flow-depth);
-  opacity:0;
-  animation:personal-mix-color-flow 5s ease-in-out infinite alternate;
-}
-@keyframes personal-mix-color-flow {
-  from {opacity:0}
-  to {opacity:1}
-}
-@media(prefers-reduced-motion:reduce) {
-  /* Keep the color fade gentle with the cover and its text held in place. */
-  .personal-mix-cover-flow::after {
-    animation-duration:10s!important;
-    animation-iteration-count:infinite!important;
-  }
-}
 .personal-mix-artists{text-shadow:0 1px 4px #0007;}
 .personal-mix-brand{position:absolute;right:18px;top:17px;font-size:12px;letter-spacing:.02em;font-weight:750;}
 .personal-mix-art>strong{display:block;text-align:center;font-size:clamp(36px,9vw,48px);font-weight:650;line-height:1.02;letter-spacing:-.055em;max-width:100%;overflow-wrap:break-word;text-shadow:0 2px 18px #0002;}
