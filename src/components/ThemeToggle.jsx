@@ -99,16 +99,16 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
             ))}
           </div>
         </header>
-        <div key={theme} className="grid min-h-0 grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-5 py-1 min-[500px]:grid-cols-3 sm:px-6" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
+        <div key={theme} className="grid min-h-0 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-5 py-1 min-[500px]:grid-cols-3 sm:px-6" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
           {THEME_PALETTES[theme].map(name => (
             <button key={name} type="button" aria-pressed={palette === name} onClick={() => setPalette(name)}
-              className="relative grid gap-2 rounded-2xl border border-border p-2 text-left text-xs font-semibold hover:border-foreground/50 aria-pressed:border-foreground">
+              className="theme-palette-option relative flex min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-border p-2 text-left text-xs font-semibold hover:border-foreground/50 aria-pressed:border-foreground">
               <span aria-hidden="true" data-public-palette={name === "Original" ? undefined : name}
-                className={`theme-palette-preview grid h-14 grid-cols-[1fr_2fr] gap-1 overflow-hidden rounded-xl bg-background p-1.5 ${name === "Original" ? "theme-palette-original" : ""}`}>
+                className={`theme-palette-preview grid h-10 shrink-0 grid-cols-[1fr_2fr] gap-1 overflow-hidden rounded-xl bg-background p-1.5 ${name === "Original" ? "theme-palette-original" : ""}`}>
                 <span className="theme-palette-swatch rounded-md" />
                 <span className="grid grid-rows-2 gap-1"><span className="rounded-md bg-card" /><span className="rounded-md bg-accent" /></span>
               </span>
-              <span className="flex items-center justify-between gap-1 px-1 pb-1">{name}{palette === name && <Check size={14} aria-hidden="true" />}</span>
+              <span className="flex min-h-5 items-center justify-between gap-1 whitespace-normal px-1 leading-snug">{name}{palette === name && <Check size={14} aria-hidden="true" />}</span>
             </button>
           ))}
         </div>

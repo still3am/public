@@ -56,3 +56,10 @@ html.dark[data-public-palette],
   --palette-swatch:hsl(240 5% 48%);
 }
 .theme-palette-swatch { background:var(--palette-swatch); }
+
+/* Let the caption determine the tile height, including at larger text sizes. */
+button.theme-palette-option {
+  height: auto;
+  max-height: none;
+  min-height: max-content;
+}
