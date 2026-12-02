@@ -1,0 +1,34 @@
+/* Surface palettes also supply the colors for the picker previews. */
+[data-public-palette="Pearl Blue"] { --palette-hue:218; --palette-saturation:46%; }
+[data-public-palette="Soft Sage"] { --palette-hue:142; --palette-saturation:26%; }
+[data-public-palette="Warm Sand"] { --palette-hue:35; --palette-saturation:48%; }
+[data-public-palette="Lavender"] { --palette-hue:269; --palette-saturation:44%; }
+[data-public-palette="Midnight Blue"] { --palette-hue:222; --palette-saturation:39%; }
+[data-public-palette="Deep Forest"] { --palette-hue:154; --palette-saturation:27%; }
+[data-public-palette="Dark Cocoa"] { --palette-hue:24; --palette-saturation:31%; }
+[data-public-palette="Black Plum"] { --palette-hue:286; --palette-saturation:27%; }
+
+html[data-public-palette],
+.theme-palette-preview[data-public-palette] {
+  --background:var(--palette-hue) var(--palette-saturation) 95%;
+  --card:var(--palette-hue) var(--palette-saturation) 98%;
+  --muted:var(--palette-hue) var(--palette-saturation) 91%;
+  --accent:var(--palette-hue) var(--palette-saturation) 89%;
+  --border:var(--palette-hue) var(--palette-saturation) 83%;
+  --input:var(--border);
+  --secondary:var(--muted);
+  --popover:var(--card);
+  --sidebar-background:var(--card);
+  --sidebar-accent:var(--accent);
+  --sidebar-border:var(--border);
+}
+html.dark[data-public-palette],
+.dark .theme-palette-preview[data-public-palette] {
+  --background:var(--palette-hue) var(--palette-saturation) 9%;
+  --card:var(--palette-hue) var(--palette-saturation) 13%;
+  --muted:var(--palette-hue) var(--palette-saturation) 17%;
+  --accent:var(--palette-hue) var(--palette-saturation) 20%;
+  --border:var(--palette-hue) var(--palette-saturation) 25%;
+}
+.theme-palette-original { --background:0 0% 98.8%; --card:0 0% 100%; --accent:240 5% 94%; }
+.dark .theme-palette-original { --background:240 5% 7%; --card:240 4% 11%; --accent:240 4% 17%; }
