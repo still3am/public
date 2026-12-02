@@ -8,6 +8,9 @@ import { useTheme } from "@/lib/useTheme";
 export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "" }) {
   const { theme, toggle, setTheme, palette, setPalette } = useTheme();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const matches = THEME_PALETTES[theme].filter(name => name.toLowerCase().includes(search));
   const trigger = useRef(null);
   const title = useRef(null);
   const press = useRef(null);
@@ -75,7 +78,10 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       {dark ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
       {withLabel && <span className={labelClassName}>{dark ? "Light mode" : "Dark mode"}</span>}
     </button>
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={next => {
+      setOpen(next);
+      if (!next) setQuery("");
+    }}>
       <DialogContent data-public-dialog className="flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"
         onOpenAutoFocus={event => {
           event.preventDefault();
@@ -88,7 +94,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
         <header className="shrink-0 space-y-4 px-5 pt-5 sm:px-6">
           <div className="pr-12">
             <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
-            <DialogDescription className="mt-1">Try a color and see it on PUBLIC right away.</DialogDescription>
+            <DialogDescription className="mt-1" aria-live="polite">Active palette · {palette}</DialogDescription>
           </div>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance mode">
             {["light", "dark"].map(mode => (
@@ -98,9 +104,13 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
               </button>
             ))}
           </div>
+          <input type="search" aria-label="Find a palette" placeholder="Find a palette" value={query}
+            onChange={event => setQuery(event.target.value)}
+            className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground" />
         </header>
         <div key={theme} className="grid min-h-0 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-5 py-1 min-[500px]:grid-cols-3 sm:px-6" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
-          {THEME_PALETTES[theme].map(name => (
+          {matches.length === 0 && <p role="status" className="col-span-full py-4 text-center text-sm text-muted-foreground">No matching palettes in {theme} mode.</p>}
+          {matches.map(name => (
             <button key={name} type="button" aria-pressed={palette === name} onClick={() => setPalette(name)}
               className="theme-palette-option relative flex min-w-0 flex-col items-stretch gap-2 rounded-2xl border border-border p-2 text-left text-xs font-semibold hover:border-foreground/50 aria-pressed:border-foreground">
               <span aria-hidden="true" data-public-palette={name === "Original" ? undefined : name}
