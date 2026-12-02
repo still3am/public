@@ -4,15 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search as SearchIcon,
   Loader2,
-  X,
-  ArrowLeft } from
+  X } from
 "lucide-react";
 import { useSearchParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
-import GenreBrowse from "@/components/search/GenreBrowse";
+import GenreBrowse, { GenreHeader } from "@/components/search/GenreBrowse";
 import VinylCrate from "@/components/search/VinylCrate";
 import SearchResults from "@/components/search/SearchResults";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -216,13 +215,7 @@ export default function Search() {
 
         genre ?
         <section aria-label={genre} className="min-w-0">
-          <header className="mb-6 flex items-center gap-3">
-            <button type="button" data-navigation-circle="" onClick={() => chooseGenre(null)}
-              className="tap-target rounded-full hover:bg-foreground/[0.06]" aria-label="Back to genres">
-              <ArrowLeft size={20} />
-            </button>
-            <h1 className="min-w-0 text-3xl font-extrabold tracking-tight md:text-5xl">{genre}</h1>
-          </header>
+          <GenreHeader genre={genre} tracks={genreTracks} onBack={() => chooseGenre(null)} />
           {genreTracks.length ? <GenreBrowse key={genre} tracks={genreTracks} /> :
             browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
             loadingAll ? loader :
