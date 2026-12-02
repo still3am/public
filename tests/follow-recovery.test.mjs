@@ -8,6 +8,7 @@ let caller={id:'viewer',role:'user'},countFails=false,profileFails=false;
 const follows=[{id:'f1',follower_id:'viewer',following_id:'other'},{id:'f2',follower_id:'friend',following_id:'viewer'}];
 const profiles=Array.from({length:100},(_,i)=>({id:'u'+i,display_name:'Listener '+i,email:'private@example.test'}));
 globalThis.__followSDK={auth:{me:async()=>caller},asServiceRole:{entities:{
+ PublicProfile:{filter:async()=>[],create:async value=>({id:"public-profile",...value})},
  User:{filter:async()=>{if(profileFails)throw Error('offline');return {items:profiles};},get:async id=>profiles.find(u=>u.id===id)||null},
  Follow:{count:async q=>{if(countFails)throw Error('count unavailable');return follows.filter(r=>Object.entries(q).every(([k,v])=>r[k]===v)).length;},filter:async(q,options)=>{const rows=follows.filter(r=>Object.entries(q).every(([k,v])=>r[k]===v));return typeof options==='object'?{items:rows,has_more:false}:rows;}}
 }}};
@@ -29,6 +30,8 @@ globalThis.window={addEventListener(){}};
 let failPrimary=true,calls=0;
 globalThis.__lookupSDK={functions:{invoke:async(name)=>{calls++;if(name==='usersByIds'&&failPrimary)throw Error('offline');return name==='usersByIds'?{data:{users:[{id:'u1',display_name:'One'}]}}:{data:{result:[{id:'u1',display_name:'One'}]}};}}};
 const lookup=(await load(source('src/lib/userLookup.js').replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__lookupSDK;').replace(/import \{withPresetAvatar\}[^;]*;/,'const withPresetAvatar=globalThis.__withPreset;'))).getUsersByIds;
+await assert.rejects(lookup(['u1','u1']),/offline/,'an unavailable profile lookup is reported for retry');
+assert.equal(calls,1);failPrimary=false;
 assert.equal((await lookup(['u1','u1']))[0].display_name,'One');assert.equal(calls,2);
 await lookup(['u1']);assert.equal(calls,2,'cached names avoid duplicate lookups');
 console.log('PASS followers/following reads, count fallback, scoped access, full 100-user page hydration, no email disclosure, lookup failure signaling and gateway recovery');
