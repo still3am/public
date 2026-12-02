@@ -79,19 +79,53 @@ export default function Messages() {
   return <MessagesPage key={user?.id} user={user} />;
 }
 
+function readMessageViewport() {
+  const visible = window.visualViewport;
+  // A small difference can be browser chrome or the Home Screen safe area.
+  // Only a keyboard-sized reduction should override the full CSS viewport.
+  const keyboardOpen = Boolean(visible && Math.abs(visible.scale - 1) < 0.01 &&
+    window.innerHeight - visible.height > 150);
+  return {
+    height: keyboardOpen ? visible.height : window.innerHeight,
+    top: keyboardOpen ? visible.offsetTop : 0,
+    keyboardOpen,
+  };
+}
+
 function MessagesPage({ user }) {
   const [params, setParams] = useSearchParams();
-  const [viewport, setViewport] = useState(() => ({ height: window.visualViewport?.height || window.innerHeight, top: window.visualViewport?.offsetTop || 0 }));
+  const [viewport, setViewport] = useState(readMessageViewport);
   useEffect(() => {
     let frame;
-    const sync = () => {cancelAnimationFrame(frame);frame = requestAnimationFrame(() => {const height = window.visualViewport?.height || window.innerHeight,top = window.visualViewport?.offsetTop || 0;setViewport((previous) => Math.abs(previous.height - height) < 1 && Math.abs(previous.top - top) < 1 ? previous : { height, top });});};
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = readMessageViewport();
+        setViewport(previous =>
+          Math.abs(previous.height - next.height) < 1 &&
+          Math.abs(previous.top - next.top) < 1 &&
+          previous.keyboardOpen === next.keyboardOpen ? previous : next
+        );
+      });
+    };
     window.addEventListener('resize', sync);
+    window.addEventListener('pageshow', sync);
     window.visualViewport?.addEventListener('resize', sync);
     window.visualViewport?.addEventListener('scroll', sync);
     sync();
-    return () => {cancelAnimationFrame(frame);window.removeEventListener('resize', sync);window.visualViewport?.removeEventListener('resize', sync);window.visualViewport?.removeEventListener('scroll', sync);};
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('pageshow', sync);
+      window.visualViewport?.removeEventListener('resize', sync);
+      window.visualViewport?.removeEventListener('scroll', sync);
+    };
   }, []);
-  const viewportStyle = { '--messages-viewport-height': viewport.height + 'px', '--messages-viewport-top': viewport.top + 'px', '--messages-sheet-top': viewport.top + Math.max(12, (viewport.height - 860) / 2) + 'px' };
+  const viewportStyle = {
+    '--messages-viewport-height': viewport.keyboardOpen ? viewport.height + 'px' : '100dvh',
+    '--messages-viewport-top': viewport.top + 'px',
+    '--messages-sheet-top': viewport.top + Math.max(12, (viewport.height - 860) / 2) + 'px',
+  };
   const id = params.get('chat');
   const threadCache=useRef(new Map());
   const [inbox, setInbox] = useState(null),[loadedThread, setThread] = useState(null),[requests, setRequests] = useState(false);
