@@ -7,13 +7,34 @@
 .personal-mix-card{display:block;flex:0 0 clamp(236px,72vw,300px);min-width:0;scroll-snap-align:start;text-align:left;border-radius:22px;overflow:hidden;}
 .personal-mix-art{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:3/4;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;color:#fff;background:#342847;border:1px solid #ffffff24;border-radius:22px;}
 .personal-mix-gradient{position:absolute!important;inset:0;z-index:-2;}
-.home-personal-section .personal-mix-gradient .motion-gradient-fallback{
-  animation-name:home-mix-flow;
+.personal-mix-cover-flow,
+.personal-mix-cover-flow::after {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
 }
-@keyframes home-mix-flow{
-  0%{transform:scale(1.55) translate(-10%,-6%) rotate(-10deg)}
-  50%{transform:scale(1.65) translate(8%,5%) rotate(7deg)}
-  100%{transform:scale(1.55) translate(-4%,9%) rotate(14deg)}
+.personal-mix-cover-flow {
+  z-index:-1;
+  background:radial-gradient(ellipse at 8% 10%,var(--flow-light),transparent 75%),
+    radial-gradient(ellipse at 96% 94%,var(--flow-depth),transparent 76%),var(--flow-base);
+}
+.personal-mix-cover-flow::after {
+  content:"";
+  background:radial-gradient(ellipse at 92% 17%,var(--flow-light),transparent 74%),
+    radial-gradient(ellipse at 10% 80%,var(--flow-base),transparent 77%),var(--flow-depth);
+  opacity:0;
+  animation:personal-mix-color-flow 5s ease-in-out infinite alternate;
+}
+@keyframes personal-mix-color-flow {
+  from {opacity:0}
+  to {opacity:1}
+}
+@media(prefers-reduced-motion:reduce) {
+  /* Keep the color fade gentle with the cover and its text held in place. */
+  .personal-mix-cover-flow::after {
+    animation-duration:10s!important;
+    animation-iteration-count:infinite!important;
+  }
 }
 .personal-mix-artists{text-shadow:0 1px 4px #0007;}
 .personal-mix-brand{position:absolute;right:18px;top:17px;font-size:12px;letter-spacing:.02em;font-weight:750;}
