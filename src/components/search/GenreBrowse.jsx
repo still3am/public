@@ -81,8 +81,15 @@ function Shelf({ title, children }) {
   const scroll = direction => {
     const element = rail.current;
     if (!element) return;
-    element.scrollBy({
-      left: direction * element.clientWidth * .85,
+    const left = element.scrollLeft;
+    const origin = element.getBoundingClientRect().left + element.clientLeft;
+    const positions = Array.from(element.children, card => left + card.getBoundingClientRect().left - origin);
+    const max = element.scrollWidth - element.clientWidth;
+    const target = direction > 0
+      ? (positions.find(position => position > left + 2) ?? max)
+      : (positions.findLast(position => position < left - 2) ?? 0);
+    element.scrollTo({
+      left: Math.max(0, Math.min(max, target)),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   };
@@ -159,7 +166,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
         source={album.cover_art_url} title={album.title} artist={album.artist} />)}
     </Shelf>}
 
-    {popular.length > 1 && <Shelf title="Top songs">
+    {popular.length > 0 && <Shelf title="Top songs">
       {Array.from({ length: Math.ceil(Math.min(popular.length, 16) / 4) }, (_, column) => {
         const start = column * 4;
         return <div key={start} className="genre-top-column w-full min-w-0 shrink-0 snap-start lg:w-[48%]">
@@ -196,13 +203,28 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
 
 function MusicNews({ genre, tracks }) {
   const [articles, setArticles] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    getMusicNews().then(items => { if (active) setArticles(items); }).catch(() => {});
+    getMusicNews().then(items => {
+      if (active) setArticles(items);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
   const stories = useMemo(() => selectGenreNews(articles, genre, tracks), [articles, genre, tracks]);
 
+  if (failed) return <section aria-label="Music news">
+    <h2 className="mb-2 text-xl font-bold tracking-tight">Music news</h2>
+    <p className="text-sm text-muted-foreground">News couldn’t load.{" "}
+      <button type="button" className="font-semibold underline" onClick={() => {
+        setFailed(false);
+        setAttempt(value => value + 1);
+      }}>Retry</button>
+    </p>
+  </section>;
   if (!stories.length) return null;
   return <Shelf title="Music news">
     {stories.map((story, index) => <NewsStory key={story.url} story={story} lead={index === 0} />)}

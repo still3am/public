@@ -3,7 +3,7 @@ import {useLocation} from "react-router-dom";
 import {Play,Loader2} from "lucide-react";
 import {base44} from "@/api/base44Client";
 import {usePlayer} from "@/context/PlayerContext";
-import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail} from "@/lib/youtubeVideo";
+import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail,youtubeWatchUrl} from "@/lib/youtubeVideo";
 
 // An attached private file always wins over linked YouTube videos, so legacy
 // tracks that carry both keep playing their own upload. Otherwise every link
@@ -52,5 +52,7 @@ export default function TrackMusicVideo({track}){
      :<button type="button" className="music-video-poster" onClick={watch} disabled={loading} aria-label={"Watch "+track.title+" music video"}>{poster&&<img src={poster} alt=""/>}<span>{loading?<Loader2 size={24} className="animate-spin"/>:<Play size={27} fill="currentColor"/>}</span></button>}
     </div>
     {notice&&<p role="status" className="music-video-notice">{notice}</p>}
+    {embed && youtubeId && <a className="inline-block py-2 text-sm underline underline-offset-2"
+      href={youtubeWatchUrl(youtubeId)} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>}
     </section>;
 }

@@ -222,6 +222,13 @@ export default function Search() {
           dimmed={searching} /> :
 
 
+        genre && mixId && !genreMix ?
+        loadingAll ? loader :
+        browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
+        <div className="space-y-4">
+          <EmptyState title="This playlist is unavailable" description="Browse the other playlists in this genre." />
+          <Button variant="outline" onClick={() => chooseGenre(genre)}>Back to genre</Button>
+        </div> :
         genreMix ?
         <PersonalMixContent key={genre + ":" + genreMix.id} mix={genreMix} uid={user?.id}
           onBack={() => chooseGenre(genre)} backLabel="Back to genre" /> :
