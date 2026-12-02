@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, ExternalLink, Pause, Play } from "lucide-react";
 import TrackRow from "@/components/TrackRow";
 import { usePlayer } from "@/context/PlayerContext";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { albumUrl, groupAlbums } from "@/lib/albumModel";
 import { trackYoutubeIds, youtubeThumbnail } from "@/lib/youtubeVideo";
+
+import { getMusicNews, selectGenreNews } from "@/lib/musicNews";
+import "./genrePlayback.css";
 
 function Artwork({ source, className = "" }) {
   const url = useCoverUrl(source);
@@ -16,7 +19,6 @@ function Artwork({ source, className = "" }) {
 }
 
 export function GenreHeader({ genre, tracks, onBack }) {
-  const player = usePlayer();
   const covers = [...new Set(tracks.map(track => track.cover_art_url).filter(Boolean))].slice(0, 3);
   const hue = Array.from(genre).reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
 
@@ -30,12 +32,6 @@ export function GenreHeader({ genre, tracks, onBack }) {
       <ArrowLeft size={17} />
     </button>
     <h1 className="mt-3 max-w-[20ch] sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
-    {tracks.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <button type="button" onClick={() => player.playTrackAt(tracks, 0)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-semibold text-black hover:bg-white/90">
-        <Play size={16} fill="currentColor" /> Play genre
-      </button>
-    </div>}
   </header>;
 }
 
@@ -90,14 +86,14 @@ function Shelf({ title, children, onNearEnd }) {
 
 function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
   const PlaybackIcon = playing ? Pause : Play;
-  return <div className={`relative shrink-0 snap-start ${wide ? "w-[72%] max-w-sm sm:w-[43%] lg:w-[30%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
+  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[72%] max-w-sm sm:w-[43%] lg:w-[30%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
     <Link to={to} className="block">
       <Artwork source={source} className={`${wide ? "aspect-video" : "aspect-square"} w-full rounded-xl border border-border object-cover`} />
       <span className="mt-2 block truncate text-sm font-semibold">{title}</span>
       <span className="block truncate text-xs text-muted-foreground">{artist}</span>
     </Link>
     {onPlay && <button type="button" onClick={onPlay} aria-label={`${playing ? "Pause" : "Play"} ${title}`}
-      className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/65 text-white backdrop-blur hover:bg-black/85">
+      className="genre-play-reveal absolute right-2 top-2 grid size-10 aspect-square shrink-0 place-items-center rounded-full bg-black/65 text-white backdrop-blur hover:bg-black/85">
       <PlaybackIcon size={15} fill="currentColor" />
     </button>}
   </div>;
@@ -105,7 +101,7 @@ function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
 
 const addedAt = track => Date.parse(track.published_at || track.created_date || "") || 0;
 
-export default function GenreBrowse({ tracks }) {
+export default function GenreBrowse({ genre, tracks }) {
   const player = usePlayer();
   const [visibleCount, setVisibleCount] = useState(18);
   const { popular, recent, releases, emerging, videos } = useMemo(() => {
@@ -138,14 +134,14 @@ export default function GenreBrowse({ tracks }) {
         const current = player.currentTrack?.id === track.id;
         const playing = current && player.isPlaying;
         const PlaybackIcon = playing ? Pause : Play;
-        return <article key={track.id} className="relative w-[87%] max-w-xl shrink-0 snap-start overflow-hidden rounded-[22px] border border-border bg-card sm:w-[65%] lg:w-[48%]">
+        return <article key={track.id} className="genre-song-card relative w-[87%] max-w-xl shrink-0 snap-start overflow-hidden rounded-[22px] border border-border bg-card sm:w-[65%] lg:w-[48%]">
           <Artwork source={track.cover_art_url} className="aspect-[1.9] w-full object-cover" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black via-black/85 to-transparent px-4 pb-4 pt-12 text-white md:px-5">
             <div className="min-w-0">
               <Link to={`/track/${track.id}`} className="block truncate text-lg font-bold md:text-2xl">{track.title}</Link>
               <p className="truncate text-sm text-white/80">{track.artist}</p>
             </div>
-            <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30 bg-white/20 backdrop-blur"
+            <button type="button" className="genre-play-reveal grid size-11 aspect-square shrink-0 place-items-center rounded-full border border-white/30 bg-white/20 backdrop-blur"
               aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
               onClick={() => current ? player.togglePlay() : player.playTrackAt(featured, index)}>
               <PlaybackIcon size={17} fill="currentColor" />
@@ -165,7 +161,7 @@ export default function GenreBrowse({ tracks }) {
         const start = column * 4;
         return <div key={start} className="w-[88%] min-w-0 max-w-xl shrink-0 snap-start divide-y divide-border sm:w-[65%] lg:w-[48%]">
           {popular.slice(start, start + 4).map((track, index) =>
-            <TrackRow key={track.id} track={track} index={start + index}
+            <TrackRow key={track.id} track={track} genreShelf index={start + index}
               queue={popular} queueIndex={start + index} />)}
         </div>;
       })}
@@ -184,9 +180,33 @@ export default function GenreBrowse({ tracks }) {
         source={artwork} title={track.title} artist={track.artist} wide />)}
     </Shelf>}
 
+    <MusicNews genre={genre} tracks={tracks} />
+
     {recent.length > 6 && <Shelf title="More songs"
       onNearEnd={visibleCount < recent.length ? () => setVisibleCount(Math.min(visibleCount + 24, recent.length)) : undefined}>
       {recent.slice(6, visibleCount).map((track, index) => songCard(track, recent, index + 6))}
     </Shelf>}
   </div>;
+}
+
+function MusicNews({ genre, tracks }) {
+  const [articles, setArticles] = useState([]);
+  useEffect(() => {
+    let active = true;
+    getMusicNews().then(items => { if (active) setArticles(items); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const stories = useMemo(() => selectGenreNews(articles, genre, tracks), [articles, genre, tracks]);
+
+  if (!stories.length) return null;
+  return <Shelf title="Music news">
+    {stories.map(story => <a key={story.url} href={story.url} target="_blank" rel="noopener noreferrer"
+      className="flex w-[78%] max-w-sm shrink-0 snap-start flex-col gap-3 rounded-xl border border-border bg-card p-4 hover:bg-muted sm:w-[48%] lg:w-[32%]">
+      <span className="flex items-center justify-between text-xs text-muted-foreground">Pitchfork <ExternalLink size={14} aria-hidden="true" /></span>
+      <span className="text-base font-semibold leading-snug">{story.title}</span>
+      <time dateTime={story.publishedAt} className="mt-auto text-xs text-muted-foreground">
+        {new Date(story.publishedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+      </time>
+    </a>)}
+  </Shelf>;
 }

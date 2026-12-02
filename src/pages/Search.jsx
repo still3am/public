@@ -216,7 +216,7 @@ export default function Search() {
         genre ?
         <section aria-label={genre} className="min-w-0">
           <GenreHeader genre={genre} tracks={genreTracks} onBack={() => chooseGenre(null)} />
-          {genreTracks.length ? <GenreBrowse key={genre} tracks={genreTracks} /> :
+          {genreTracks.length ? <GenreBrowse key={genre} genre={genre} tracks={genreTracks} /> :
             browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
             loadingAll ? loader :
             <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}

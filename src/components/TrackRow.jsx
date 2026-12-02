@@ -14,6 +14,7 @@ export default function TrackRow({
   index,
   showArt = true,
   compactRelease = false,
+  genreShelf = false,
   wrapTitle = false,
   albumArtist,
   albumCover,
@@ -42,7 +43,7 @@ export default function TrackRow({
         onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}>
         {isCurrent ? (p.isPlaying?<Pause size={15}/>:<Play size={15}/>) :
           <><span className="song-row-position hidden md:block md:group-hover:hidden">{index!=null?index+1:""}</span><Play size={15} className="song-row-idle-play md:hidden md:group-hover:block"/></>}
-      </button>
+      </button>}
 
       {showArt && (
         <button type="button"
@@ -50,7 +51,7 @@ export default function TrackRow({
           aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
           className="relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
           {coverUrl&&<img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/>}
-          <span className="absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+          <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"}>
             {isCurrent&&p.isPlaying?<Pause size={12}/>:<Play size={12} fill="currentColor"/>}
           </span>
         </button>
@@ -88,21 +89,21 @@ export default function TrackRow({
         </span>
       )}
 
-      {track.genre && (
+      {!genreShelf && track.genre && (
         <span title={track.genre} className="hidden md:block max-w-[9rem] truncate text-xs text-foreground/45 px-2.5 py-1 rounded-full bg-foreground/[0.05] shrink-0">
           {track.genre}
         </span>
       )}
 
-      {track.created_date && (
+      {!genreShelf && track.created_date && (
         <div className="hidden lg:block text-[11px] text-foreground/40 w-16 text-right shrink-0">
           {timeAgo(track.created_date)}
         </div>
       )}
 
-      <div className="hidden md:block text-xs text-foreground/40 w-12 text-right tabular-nums shrink-0">
+      {!genreShelf && <div className="hidden md:block text-xs text-foreground/40 w-12 text-right tabular-nums shrink-0">
         {formatTime(track.duration_seconds)}
-      </div>
+      </div>}
 
       <TrackOptionsMenu track={track} className="song-menu-reveal" openSignal={lp.signal} anchorRef={lp.ref}/>
     </div>
