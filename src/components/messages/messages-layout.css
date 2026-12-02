@@ -192,6 +192,9 @@ body:has(.public-messages) {
   padding:0;
   overflow:hidden;
   isolation:isolate;
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
 }
 .public-messages-thread > .public-messages-thread-header {
   display:grid;
@@ -283,6 +286,8 @@ body:has(.public-messages) {
   overscroll-behavior:contain;
   scroll-padding-block:14px;
   scrollbar-gutter:stable;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 4px),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 4px),transparent);
 }
 .public-messages-history::before {
   content:"";
