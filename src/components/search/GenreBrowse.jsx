@@ -5,6 +5,7 @@ import TrackRow from "@/components/TrackRow";
 import { usePlayer } from "@/context/PlayerContext";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { albumUrl, groupAlbums } from "@/lib/albumModel";
+import { trackYoutubeIds, youtubeThumbnail } from "@/lib/youtubeVideo";
 
 function Artwork({ source, className = "" }) {
   const url = useCoverUrl(source);
@@ -25,8 +26,8 @@ export function GenreHeader({ genre, tracks, onBack }) {
       {covers.map(source => <Artwork key={source} source={source} className="aspect-square w-28 shrink-0 rounded-xl object-cover sm:w-40 lg:w-52" />)}
     </div>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
-    <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-black/30 px-3 text-sm font-medium hover:bg-black/50">
-      <ArrowLeft size={17} /> All genres
+    <button type="button" onClick={onBack} aria-label="Back to all genres" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/30 px-3 text-sm font-medium hover:bg-black/50">
+      <ArrowLeft size={17} />
     </button>
     <h1 className="mt-3 max-w-[20ch] sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
     {tracks.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -34,12 +35,11 @@ export function GenreHeader({ genre, tracks, onBack }) {
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-semibold text-black hover:bg-white/90">
         <Play size={16} fill="currentColor" /> Play genre
       </button>
-      <span className="text-sm text-white/85">{tracks.length.toLocaleString()} {tracks.length === 1 ? "song" : "songs"}</span>
     </div>}
   </header>;
 }
 
-function Shelf({ title, children }) {
+function Shelf({ title, children, onNearEnd }) {
   const rail = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   useEffect(() => {
@@ -54,12 +54,18 @@ function Shelf({ title, children }) {
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     for (const card of element.children) observer.observe(card);
-    element.addEventListener("scroll", measure, { passive: true });
+    const handleScroll = () => {
+      measure();
+      if (element.scrollWidth - element.scrollLeft - element.clientWidth < element.clientWidth / 2) {
+        onNearEnd?.();
+      }
+    };
+    element.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       observer.disconnect();
-      element.removeEventListener("scroll", measure);
+      element.removeEventListener("scroll", handleScroll);
     };
-  }, [children]);
+  }, [children, onNearEnd]);
   const scroll = direction => {
     const element = rail.current;
     if (!element) return;
@@ -82,11 +88,11 @@ function Shelf({ title, children }) {
   </section>;
 }
 
-function CoverCard({ to, source, title, artist, onPlay, playing }) {
+function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
   const PlaybackIcon = playing ? Pause : Play;
-  return <div className="relative w-[42%] max-w-52 shrink-0 snap-start sm:w-[27%] lg:w-[18%]">
+  return <div className={`relative shrink-0 snap-start ${wide ? "w-[72%] max-w-sm sm:w-[43%] lg:w-[30%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
     <Link to={to} className="block">
-      <Artwork source={source} className="aspect-square w-full rounded-xl border border-border object-cover" />
+      <Artwork source={source} className={`${wide ? "aspect-video" : "aspect-square"} w-full rounded-xl border border-border object-cover`} />
       <span className="mt-2 block truncate text-sm font-semibold">{title}</span>
       <span className="block truncate text-xs text-muted-foreground">{artist}</span>
     </Link>
@@ -102,10 +108,20 @@ const addedAt = track => Date.parse(track.published_at || track.created_date || 
 export default function GenreBrowse({ tracks }) {
   const player = usePlayer();
   const [visibleCount, setVisibleCount] = useState(18);
-  const { popular, recent, releases } = useMemo(() => {
+  const { popular, recent, releases, emerging, videos } = useMemo(() => {
     const popular = [...tracks].sort((a, b) => (b.play_count || 0) - (a.play_count || 0) || addedAt(b) - addedAt(a));
     const recent = [...tracks].sort((a, b) => addedAt(b) - addedAt(a));
-    return { popular, recent, releases: groupAlbums(recent).slice(0, 14) };
+    const emerging = recent.slice(0, 60)
+      .filter(track => (track.play_count || 0) <= (popular[Math.floor(popular.length / 2)]?.play_count || 0))
+      .slice(0, 12);
+    const videos = recent.flatMap(track => {
+      const youtubeId = trackYoutubeIds(track)[0];
+      const uploadedVideo = track._has_music_video || track.music_video_file_uri;
+      return uploadedVideo || youtubeId
+        ? [{ track, artwork: uploadedVideo ? track.cover_art_url : youtubeThumbnail(youtubeId) }]
+        : [];
+    });
+    return { popular, recent, emerging, videos, releases: groupAlbums(recent).slice(0, 14) };
   }, [tracks]);
   const withArtwork = popular.filter(track => track.cover_art_url).slice(0, 5);
   const featured = withArtwork.length ? withArtwork : popular.slice(0, 1);
@@ -159,11 +175,18 @@ export default function GenreBrowse({ tracks }) {
       {recent.slice(0, 6).map((track, index) => songCard(track, recent, index))}
     </Shelf>
 
-    {recent.length > 6 && <div>
-      <Shelf title="More songs">
-        {recent.slice(6, visibleCount).map((track, index) => songCard(track, recent, index + 6))}
-      </Shelf>
-      {visibleCount < recent.length && <button type="button" className="playlist-action mt-4" onClick={() => setVisibleCount(count => count + 24)}>Show more songs</button>}
-    </div>}
+    {emerging.length > 0 && <Shelf title="Emerging songs">
+      {emerging.map((track, index) => songCard(track, emerging, index))}
+    </Shelf>}
+
+    {videos.length > 0 && <Shelf title="Music videos">
+      {videos.map(({ track, artwork }) => <CoverCard key={track.id} to={`/track/${track.id}#music-video`}
+        source={artwork} title={track.title} artist={track.artist} wide />)}
+    </Shelf>}
+
+    {recent.length > 6 && <Shelf title="More songs"
+      onNearEnd={visibleCount < recent.length ? () => setVisibleCount(Math.min(visibleCount + 24, recent.length)) : undefined}>
+      {recent.slice(6, visibleCount).map((track, index) => songCard(track, recent, index + 6))}
+    </Shelf>}
   </div>;
 }

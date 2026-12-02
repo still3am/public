@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {useLocation} from "react-router-dom";
 import {Play,Loader2} from "lucide-react";
 import {base44} from "@/api/base44Client";
 import {usePlayer} from "@/context/PlayerContext";
@@ -8,6 +9,8 @@ import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail} from "@/lib/youtubeVid
 // tracks that carry both keep playing their own upload. Otherwise every link
 // the uploader added is available, with the first one playing by default.
 export default function TrackMusicVideo({track}){
+ const { hash } = useLocation();
+ const section = useRef(null);
  const p=usePlayer(),video=useRef(null),alive=useRef(true),lock=useRef(false);
  const hasFile=!!(track.music_video_file_uri||track._has_music_video);
  const ids=hasFile?[]:trackYoutubeIds(track);
@@ -19,6 +22,11 @@ export default function TrackMusicVideo({track}){
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;video.current?.pause();};},[]);
  useEffect(()=>{if(p.isPlaying)video.current?.pause();},[p.isPlaying]);
  useEffect(()=>{if(url)video.current?.play().catch(()=>{});},[url]);
+ useEffect(() => {
+   if (hash !== "#music-video" || !hasVideo) return;
+   const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "center" }));
+   return () => cancelAnimationFrame(frame);
+ }, [hash, hasVideo, track.id]);
  async function watch(){
   if(lock.current)return;
   if(!hasFile&&youtubeId){setEmbed(true);setNotice("");return;}
@@ -33,7 +41,7 @@ export default function TrackMusicVideo({track}){
  // A song with no music video hides this whole section until one is added.
  if(!hasVideo)return null;
  // The player is the whole section: no heading or card chrome around it.
- return <section className="music-video-section" aria-label={track.title+" music video"}>
+ return <section ref={section} id="music-video" className="music-video-section" aria-label={track.title+" music video"}>
    <div className="music-video-frame">
     {embed&&youtubeId?
      <div className="music-video-embed">
