@@ -1,12 +1,28 @@
 import assert from "node:assert/strict";
-import { forgetAccounts, listAccounts, rememberAccount, verifyRememberedAccount } from "../src/lib/accountSessions.js";
+import { ACCOUNT_SESSIONS_KEY, forgetAccounts, listAccounts, rememberAccount, verifyRememberedAccount } from "../src/lib/accountSessions.js";
 
-const saved = new Map();
-globalThis.window = { sessionStorage: {
-  getItem: key => saved.get(key),
-  setItem: (key, value) => saved.set(key, value),
-  removeItem: key => saved.delete(key),
-} };
+function storage(saved = new Map()) {
+  return {
+    getItem: key => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+    removeItem: key => saved.delete(key),
+  };
+}
+
+const persistent = storage();
+const previousTab = storage();
+globalThis.window = { localStorage: persistent, sessionStorage: previousTab };
+previousTab.setItem(ACCOUNT_SESSIONS_KEY, JSON.stringify([{ id: "legacy", name: "Legacy session", token: "mock-legacy" }]));
+assert.deepEqual(listAccounts().map(account => account.id), ["legacy"]);
+assert.equal(previousTab.getItem(ACCOUNT_SESSIONS_KEY), null);
+
+window = { localStorage: persistent, sessionStorage: storage() };
+assert.deepEqual(listAccounts().map(account => account.id), ["legacy"], "accounts survive closing and opening a tab");
+forgetAccounts();
+previousTab.setItem(ACCOUNT_SESSIONS_KEY, JSON.stringify([{ id: "legacy", token: "mock-legacy" }]));
+window.sessionStorage = previousTab;
+assert.deepEqual(listAccounts(), [], "sign-out prevents restoring old tab sessions");
+
 rememberAccount({ id: "one", display_name: "First listener" }, "mock-one");
 rememberAccount({ id: "two", display_name: "Second listener" }, "mock-two");
 rememberAccount({ id: "one", display_name: "First listener" }, "mock-one-renewed");
@@ -35,5 +51,13 @@ assert.deepEqual(listAccounts(), []);
 
 rememberAccount({ id: "one" }, "mock-one");
 forgetAccounts();
+assert.deepEqual(listAccounts(), []);
+rememberAccount({ id: "one" }, "mock-one");
+let respond;
+globalThis.fetch = () => new Promise(resolve => { respond = resolve; });
+const verifying = verifyRememberedAccount("one", "demo");
+forgetAccounts();
+respond(Response.json({ id: "one" }));
+await assert.rejects(verifying, { message: "Saved session changed during verification" });
 assert.deepEqual(listAccounts(), []);
 console.log("PASS: remembered accounts, identity validation, expired sessions, retry and sign-out");
