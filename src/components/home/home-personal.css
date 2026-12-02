@@ -15,13 +15,17 @@
 }
 .personal-mix-cover-flow {
   z-index:-1;
-  background:radial-gradient(ellipse at 8% 10%,var(--flow-light),transparent 75%),
-    radial-gradient(ellipse at 96% 94%,var(--flow-depth),transparent 76%),var(--flow-base);
+  background:
+    radial-gradient(ellipse at 2% 6%,var(--flow-light) 0 12%,transparent 44%),
+    radial-gradient(ellipse at 96% 85%,var(--flow-base) 0 19%,transparent 61%),
+    var(--flow-depth);
 }
 .personal-mix-cover-flow::after {
   content:"";
-  background:radial-gradient(ellipse at 92% 17%,var(--flow-light),transparent 74%),
-    radial-gradient(ellipse at 10% 80%,var(--flow-base),transparent 77%),var(--flow-depth);
+  background:
+    radial-gradient(ellipse at 99% 2%,var(--flow-base) 0 18%,transparent 56%),
+    radial-gradient(ellipse at 2% 98%,var(--flow-light) 0 9%,transparent 40%),
+    var(--flow-depth);
   opacity:0;
   animation:personal-mix-color-flow 5s ease-in-out infinite alternate;
 }
