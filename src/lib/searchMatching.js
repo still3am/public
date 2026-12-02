@@ -25,4 +25,3 @@ export function scoreTrack(track,query){
    normalizeSearch(query).length >= 5 ? searchScore(track.lyrics_text, query) * .5 : 0
  );
 }
-
