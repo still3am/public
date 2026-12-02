@@ -13,15 +13,37 @@ export function searchScore(value,query){
  if(tokens.some(t=>t.length<3))return 0;
  return tokens.every(t=>words.some(w=>w.startsWith(t)||editDistance(w,t)<=(t.length>=7?2:1)))?45:0;
 }
-export function scoreTrack(track,query){
- const title = searchScore(track.title, query);
- const artist = searchScore(track.artist, query);
- const combined = searchScore([track.artist, track.title].filter(Boolean).join(' '), query);
- return Math.max(
-   title,
-   artist * 1.1,
-   combined * 1.05,
-   searchScore(track.uploader_name, query) * .7,
-   normalizeSearch(query).length >= 5 ? searchScore(track.lyrics_text, query) * .5 : 0
+function metadataScore(text, phrase, tokens) {
+ if (!text || !phrase) return 0;
+ if (text === phrase) return 100;
+ const words = text.split(' ');
+ const prefix = words.some((_, start) => tokens.every((token, index) => {
+   const word = words[start + index];
+   return word === token || (index === tokens.length - 1 && token.length >= 2 && word?.startsWith(token));
+ }));
+ if (prefix) return text.startsWith(phrase) ? 90 : 80;
+ if (tokens.length > 1 && tokens.every(token => words.includes(token))) return 70;
+
+ const missing = tokens.filter(token => !words.includes(token));
+ return missing.length === 1 && missing[0].length >= 4 &&
+   words.some(word => editDistance(word, missing[0]) === 1) ? 40 : 0;
+}
+
+export function scoreTrack(track, query) {
+ const phrase = normalizeSearch(query);
+ if (!phrase) return 0;
+ const tokens = phrase.split(' ');
+ const title = normalizeSearch(track.title);
+ const artist = normalizeSearch(track.artist);
+ const metadata = Math.max(
+   metadataScore(title, phrase, tokens),
+   metadataScore(artist, phrase, tokens) * 1.1,
+   metadataScore([artist, title].filter(Boolean).join(' '), phrase, tokens) * 1.05
  );
+ if (metadata >= 70) return metadata;
+ if (tokens.length >= 2 && phrase.length >= 5) {
+   const lyrics = normalizeSearch(String(track.lyrics_text || '').replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, ' '));
+   if ((' ' + lyrics + ' ').includes(' ' + phrase + ' ')) return 60;
+ }
+ return metadata;
 }

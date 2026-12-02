@@ -187,7 +187,7 @@ async function runSearch(query,scope="all") {
   const lower = Q.toLowerCase();
   const tokens = [...new Set(normalizeSearch(Q).split(" ").filter(Boolean))].slice(0, 20);
   const metadataMatch = tokens.map(token => ({
-    $or: ["title", "artist", "uploader_name"].map(field => contains(field, escapeRegex(token))),
+    $or: ["title", "artist"].map(field => contains(field, escapeRegex(token))),
   }));
 
   const [trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
@@ -196,10 +196,10 @@ async function runSearch(query,scope="all") {
         {
           is_published: true,
           $or: [
-            { $and: metadataMatch },
+            ...(metadataMatch.length ? [{ $and: metadataMatch }] : []),
             contains("title", pattern),
             contains("artist", pattern),
-            ...(Q.length>=5?[contains("lyrics_text", Q.split(/\s+/).map(escapeRegex).join("\\s+"))]:[]),
+            ...(tokens.length >= 2 && Q.length >= 5?[contains("lyrics_text", Q.split(/\s+/).map(escapeRegex).join("\\s+"))]:[]),
           ],
         },
         { sort: "-play_count", limit: TRACK_LIMIT }
@@ -235,13 +235,20 @@ async function runSearch(query,scope="all") {
     const extra=await Promise.all([read(getPublishedTracks()),read(getArtists())]);
     catalog=rows(extra[0].value);artistCatalog=rows(extra[1].value);catalogOK=extra[0].ok;
   }
-  const candidates=[...new Map([...rows(trackRes.value),...catalog.filter(t=>scoreTrack(t,Q)>0)].map(t=>[t.id,t])).values()];
-  const tracks=candidates.sort((a,b)=>scoreTrack(b,Q)-scoreTrack(a,Q)||rank(b,lower)-rank(a,lower)||(b.play_count||0)-(a.play_count||0)).slice(0,TRACK_LIMIT);
+  const candidates = [...new Map([...rows(trackRes.value), ...catalog].map(track => [track.id, track])).values()];
+  const ranked = candidates.map(track => ({ track, score: scoreTrack(track, Q) }))
+    .filter(({ score }) => score > 0);
+  const minimum = ranked.some(({ score }) => score >= 100) ? 70 :
+    ranked.some(({ score }) => score >= 60) ? 60 : 1;
+  const tracks = ranked.filter(({ score }) => score >= minimum)
+    .sort((a, b) => b.score - a.score || rank(b.track, lower) - rank(a.track, lower) ||
+      (b.track.play_count || 0) - (a.track.play_count || 0))
+    .slice(0, TRACK_LIMIT).map(({ track }) => track);
   const artistMatches=artistCatalog.filter(a=>scoreArtist(a,Q)>0);
   // A credited musician can have a working artist page before an Artist row
   // exists. Derive one result per matching credit, using the existing name route.
   const creditedArtists = new Map();
-  for (const track of [...candidates, ...catalog]) {
+  for (const track of candidates) {
     const credits = String(track.artist || "").replace(/\s+[\[(]?(?:feat(?:uring)?\.?|ft\.?)\s+/gi, ", ");
     for (const rawName of splitArtistNames(credits, false)) {
       const name = rawName.replace(/[)\]]\s*$/, "").trim();

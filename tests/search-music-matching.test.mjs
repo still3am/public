@@ -5,6 +5,7 @@ import {scoreTrack, searchScore, normalizeSearch} from '../src/lib/searchMatchin
 const lagos = {id:'lagos', title:'Lagos Love', artist:'Tems', cover_art_url:'tems.jpg', play_count:2};
 const tracks = [
   lagos,
+  {id:'unrelated', title:'Tems lagost lovebug', artist:'Someone Else'},
   {id:'other', title:'Lagos Love', artist:'Other Artist'},
   {id:'named-drake', title:'Drake & Josh', artist:'Raq baby'},
   {id:'drake', title:'Best I Ever Had', artist:'Drake'},
@@ -17,6 +18,11 @@ for (const query of ['Tems Lagos love', 'Lagos love Tems', '  TEMS   Lagos Love 
 assert.ok(scoreTrack(tracks[3],'Drake')>scoreTrack(tracks[2],'Drake'),'artist search prioritizes credited songs');
 assert.ok(scoreTrack(lagos,'tems lagso love')>0,'typo fallback matches across fields');
 assert.ok(scoreTrack({title:'Déjà Vu',artist:'Beyoncé'},'beyonce deja vu')>0);
+
+assert.equal(scoreTrack({title:'Another Song', uploader_name:'Lagos Love'},'Lagos Love'),0);
+assert.equal(scoreTrack({lyrics_text:'stay here all night'},'stay night'),0);
+assert.equal(scoreTrack({lyrics_text:'stay here all night'},'stay'),0);
+assert.equal(scoreTrack({lyrics_text:'[00:12.02]Stay here\n[00:14.20]all night'},'stay here all night'),60);
 
 globalThis.window = {addEventListener(){}};
 const queries = [];
@@ -44,7 +50,7 @@ let source = fs.readFileSync('src/lib/globalSearch.js','utf8')
   .replace(/import \{ splitArtistNames \}[^;]*;/,'const splitArtistNames=(value,lower=true)=>value.split(/,\\s*/).map(name=>lower?name.toLowerCase():name);');
 const {globalSearch}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const combined=await globalSearch('Tems Lagos love',{fresh:true});
-assert.equal(combined.tracks[0].id,'lagos');
+assert.deepEqual(combined.tracks.map(track=>track.id),['lagos']);
 assert.ok(queries.some(query=>query.$or?.some(part=>part.$and?.length===3)),'server query matches tokens across metadata fields');
 const tems=await globalSearch('tems',{fresh:true});
 assert.equal(tems.artists.length,1);
