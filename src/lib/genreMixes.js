@@ -4,7 +4,7 @@ const formats = [
   ['discovery', 'Under the Radar', 'Discover songs with fewer plays.', ['#37248E', '#7754ED', '#35C5E2']],
   ['rotation', 'In Rotation', 'A rotating mix of songs from this genre.', ['#85214E', '#EC5B68', '#FAAC70']],
   ['deep-cuts', 'Deep Cuts', 'Dig further into the PUBLIC catalog.', ['#102541', '#17588C', '#45B8C8']],
-  ['rewind', 'Rewind', 'Revisit songs added earlier to PUBLIC.', ['#673022', '#CE6C32', '#E9B15D']],
+  ['rewind', 'Rewind', 'Revisit songs added earlier to PUBLIC.', ['#151A3D', '#7F204A', '#C24D78']],
   ['after-hours', 'After Hours', 'Another side of the genre, mixed by PUBLIC.', ['#211531', '#63306D', '#D758AC']],
   ['selects', 'PUBLIC Selects', 'A cross-section of the genre on PUBLIC.', ['#203C43', '#5A805B', '#D0B766']],
 ];

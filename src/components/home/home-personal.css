@@ -136,8 +136,9 @@
 }
 .public-app .search-genre-mix .genre-mix-brand {
   width: 160px;
-  height: auto;
-  margin: 0 auto 20px;
+  height: 42px;
+  overflow: hidden;
+  margin: 0 auto 10px;
 }
 .public-app .search-genre-mix .genre-mix-brand .personal-mix-logo {
   width: 160px !important;
