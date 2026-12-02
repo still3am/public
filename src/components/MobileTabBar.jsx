@@ -96,7 +96,7 @@ export default function MobileTabBar() {
         <NavLink to={returnTo} onClick={returnFromSearch} className="mobile-search-home" aria-label={"Return to " + returnLabel} title={"Return to " + returnLabel}><ReturnIcon size={25} strokeWidth={1.9} aria-hidden="true" /></NavLink>
         <form role="search" className="mobile-search-field" onSubmit={(event) => {event.preventDefault();inputRef.current?.blur();}}>
           <Search size={22} aria-hidden="true" className="shrink-0" />
-          <input ref={inputRef} type="search" value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Artists, songs, people…" aria-label={params.get("type") === "people" ? "Search people by name" : "Search songs, artists, playlists, and people"} autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" />
+          <input ref={inputRef} type="search" value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Songs, artists, lyrics…" aria-label="Search songs, artists, lyrics, playlists, and people" autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" />
           {query && <button type="button" aria-label="Clear search" onClick={() => {updateQuery("");inputRef.current?.focus({ preventScroll: true });}}><X size={18} /></button>}
         </form>
       </> : <>

@@ -199,7 +199,7 @@ async function runSearch(query,scope="all") {
             { $and: metadataMatch },
             contains("title", pattern),
             contains("artist", pattern),
-            ...(Q.length>=5?[contains("lyrics_text",pattern)]:[]),
+            ...(Q.length>=5?[contains("lyrics_text", Q.split(/\s+/).map(escapeRegex).join("\\s+"))]:[]),
           ],
         },
         { sort: "-play_count", limit: TRACK_LIMIT }

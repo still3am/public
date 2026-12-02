@@ -156,7 +156,7 @@ export default function Search() {
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
       <div className="search-page">
-        <div className="page-intro"><h1>Search</h1><p>Explore music, artists, playlists, and people.</p></div>
+        <div className="page-intro"><h1>Search</h1><p>Search songs, artists, lyrics, playlists, and people.</p></div>
         
         
 
@@ -202,7 +202,7 @@ export default function Search() {
         <EmptyState
           icon={SearchIcon}
           title={`No results for "${q}"`}
-          description="Try a different spelling or search term." /> :
+          description="Try an artist, song title, or a few words you remember from the lyrics." /> :
 
         <SearchResults
           tracks={trackResults}
