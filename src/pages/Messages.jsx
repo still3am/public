@@ -681,7 +681,7 @@ function MessagesPage({ user }) {
       if (received) setNewMessageCount(count => count + received);
     }
   }, [id, lastMessage]);
-  return <main className="public-messages" style={viewportStyle} data-compact={viewport.height < 480} data-thread={Boolean(id)} data-composing={composing}>
+  return <main className="public-messages" style={viewportStyle} data-keyboard={viewport.keyboardOpen} data-compact={viewport.height < 480} data-thread={Boolean(id)} data-composing={composing}>
     {!online&&<p className="public-messages-connection" role="status">You’re offline. Your draft is kept here.</p>}
     {error && <p role="alert" className="rounded-lg border p-3">{error}</p>}
     <div className="public-messages-layout">
@@ -741,7 +741,7 @@ function MessagesPage({ user }) {
             setBackgroundError('');
             if (!groupInvited) setChatDetailsOpen(true);
           }}>
-          <>{thread.chat.is_group ? <GroupChatAvatar chat={thread.chat} /> : <PersonAvatar person={peerFor(thread.chat)} />}</>
+          <>{thread.chat.is_group ? <GroupChatAvatar chat={thread.chat} size={38} /> : <PersonAvatar person={peerFor(thread.chat)} size={38} />}</>
           <h2>{peerName(thread.chat)}</h2>
           {thread.chat.is_group && <span className="public-group-header-count hidden">{thread.chat.participant_ids.length - (thread.chat.invited_ids?.length || 0)} members{(thread.chat.invited_ids?.length || 0) > 0 ? ` · ${thread.chat.invited_ids?.length || 0} invited` : ""}</span>}
         </button>}
@@ -1084,7 +1084,7 @@ function MessagesPage({ user }) {
             <div className="public-message-input-pill" data-has-gif={Boolean(gif)} data-has-lyrics={Boolean(attachment?.lyrics)} data-has-song={Boolean(attachment && !attachment.lyrics)}>
             {attachment && !attachment.lyrics && <SongDraftPreview track={attachment} disabled={busy} onRemove={() => {setAttachment(null);setLyricShare(null);}} />}
             {gif && <div className="public-message-gif-draft"><MomentGif id={gif} label="Selected GIF" /><button type="button" aria-label="Remove GIF" disabled={busy} onClick={() => setGif("")}><X size={15} /></button></div>}
-            <textarea ref={draftInput} rows={1} aria-label={reply ? "Reply" : "Message"} placeholder={attachment && !attachment.lyrics ? "Add a comment or send" : gif ? "Add a comment or send" : reply ? "Reply" : pending ? 'Write a message request…' : 'Write a message…'} className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={draft} maxLength={2000} onChange={(event) => {
+            <textarea ref={draftInput} rows={1} aria-label={reply ? "Reply" : "Message"} placeholder={attachment && !attachment.lyrics ? "Add a comment or send" : gif ? "Add a comment or send" : reply ? "Reply" : pending ? 'Message request…' : 'Message…'} className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={draft} maxLength={2000} onChange={(event) => {
                 const value = event.target.value;
                 lastTypedAt.current = Date.now();
                 setDrafts((previous) => {
