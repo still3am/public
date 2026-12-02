@@ -47,7 +47,6 @@ import Library from '@/pages/Library';
 import Downloads from '@/pages/Downloads';
 import Admin from '@/pages/Admin';
 import SongTransitions from '@/pages/SongTransitions';
-import Messages from '@/pages/Messages';
 import Notifications from '@/pages/Notifications';
 import ArtistDashboard from '@/pages/ArtistDashboard';
 import PlaylistDetail from '@/pages/PlaylistDetail';
@@ -135,7 +134,6 @@ const AuthenticatedApp = () => {
           <Route path="/lounge/:code" element={<Lounge />} />
         </Route>
       </Route>
-      <Route element={<ProtectedRoute />}><Route path="/messages" element={<ErrorBoundary scope="page" resetKey="messages"><Messages /></ErrorBoundary>} /></Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

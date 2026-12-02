@@ -15,7 +15,6 @@ import SyncedLyrics from "@/components/SyncedLyrics";
 import TrackOptionsMenu from "@/components/track/TrackOptionsMenu";
 import { ListMusic, UsersRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import LyricSharePicker from "@/components/LyricSharePicker";
 import {
   SkipBack,
   SkipForward,
@@ -41,9 +40,6 @@ const clampVol = (v) => Math.max(0, Math.min(1, v));
 /** @param {any} props */
 export default function FullScreenPlayer({ onClose }) {
   const navigate = useNavigate();
-  const [sharingLyrics,setSharingLyrics]=useState(false);
-  const [shareLine,setShareLine]=useState(null);
-  function openLyricShare(line=null){setShareLine(line);setSharingLyrics(true);}
   const p = usePlayer();
   const { user } = useAuth();
   const { isInLibrary, toggle: toggleLibrary } = useLibrary();
@@ -267,7 +263,7 @@ export default function FullScreenPlayer({ onClose }) {
             {showQueue && <div className="xl:hidden w-full h-full min-h-0 overflow-hidden"><QueuePanel open={showQueue} onClose={() => setShowQueue(false)} embedded /></div>}
             {showingLyrics &&
             <div className="xl:hidden w-full h-full overflow-hidden flex flex-col min-h-0">
-                <SyncedLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onShareLine={hasLyrics?openLyricShare:undefined} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />
+                <SyncedLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />
               </div>
             }
               <div
@@ -353,18 +349,13 @@ export default function FullScreenPlayer({ onClose }) {
         <div className={`${showLyricsPanel || showQueue ? "hidden xl:flex" : "hidden"} full-player-lyrics flex-col min-h-0 w-[440px] 2xl:w-[480px] shrink-0 bg-white/[0.06] ring-1 ring-white/10 rounded-[2rem] overflow-hidden`}>
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {showQueue && <QueuePanel open={showQueue} onClose={() => setShowQueue(false)} embedded />}
-            {!showQueue && showLyricsPanel && <SyncedLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onShareLine={hasLyrics?openLyricShare:undefined} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />}
+            {!showQueue && showLyricsPanel && <SyncedLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />}
           </div>
         </div>
       </div>
 
       {showConnect && createPortal(<LoungeHostModal lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
 
-      {sharingLyrics&&hasLyrics&&<LyricSharePicker key={t.id} track={t} result={lyricsAvailability} initialLine={shareLine} onClose={()=>setSharingLyrics(false)} onSelect={lyrics=>{
-        setSharingLyrics(false);
-        onClose?.();
-        navigate("/messages",{state:{lyricShare:{id:t.id,title:t.title,artist:t.artist,cover_art_url:t.cover_art_url,lyrics}}});
-      }}/>}
 
 
       {/* copied toast */}
