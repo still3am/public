@@ -21,13 +21,11 @@ function Artwork({ source, className = "" }) {
 }
 
 export function GenreHeader({ genre, tracks, onBack }) {
-  const covers = [...new Set(tracks.map(track => track.cover_art_url).filter(Boolean))].slice(0, 3);
+  const cover = tracks.find(track => track.cover_art_url)?.cover_art_url;
   const hue = Array.from(genre).reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
 
   return <header className="genre-masthead" style={{ "--genre-hue": hue }}>
-    <div aria-hidden="true" className="genre-masthead-covers">
-      {covers.map(source => <Artwork key={source} source={source} />)}
-    </div>
+    {cover && <div aria-hidden="true" className="genre-masthead-cover"><Artwork source={cover} /></div>}
     <button data-navigation-circle="" type="button" onClick={onBack}
       aria-label="Back to all genres" className="genre-masthead-back">
       <ArrowLeft size={20} />
@@ -156,7 +154,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
 
   return <div className="genre-detail">
     {mixes.length > 0 && <Shelf id="genre-playlists" title="Genre playlists">
-      {mixes.map(mix => <Link key={mix.id} className="personal-mix-card genre-mix-card"
+      {mixes.map(mix => <Link key={mix.id} className="personal-mix-card"
         to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} aria-label={`Open ${mix.title}`}>
         <MixArt mix={mix} />
       </Link>)}
