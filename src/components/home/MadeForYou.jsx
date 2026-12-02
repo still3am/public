@@ -47,7 +47,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
    <div className="release-play-controls"><button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>{busy ? <Loader2 size={21} className="animate-spin" /> : playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}{playing ? 'Pause' : 'Play'}</button><button type="button" className="release-add-button" aria-label="Shuffle mix" disabled={busy || !tracks.length} onClick={() => play(true)}><Shuffle size={22} /></button>{uid && <button type="button" className="release-add-button" disabled={saving || !!saved || !tracks.length} aria-label={saved ? 'Playlist saved' : 'Save playlist'} title={saved ? 'Playlist saved' : 'Save playlist'} onClick={save}>{saving ? <Loader2 size={22} className="animate-spin" /> : saved ? <Check size={24} /> : <Plus size={24} />}</button>}</div>
   </section>
   <div className="personal-mix-page-body">
-   <p className="personal-mix-page-description text-left">{mix.subtitle}</p>
+   <p className="personal-mix-page-description text-center">{mix.subtitle}</p>
    {mix.recap && <div className="recap-summary"><div><strong>{mix.recap.plays.toLocaleString()}</strong><span>plays</span></div><div><strong>{mix.recap.unique.toLocaleString()}</strong><span>different songs</span></div><div><strong>{Math.floor(mix.recap.seconds / 60).toLocaleString()}</strong><span>recorded minutes</span></div></div>}
    {saveError && <p role="alert" className="personal-mix-note">{saveError}</p>}
    {saved && <Link className="personal-mix-saved-link" to={'/playlist/' + encodeURIComponent(saved)}>Open saved playlist</Link>}
