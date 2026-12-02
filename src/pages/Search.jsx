@@ -54,6 +54,7 @@ export default function Search() {
 
   const {
     tracks: trackResults,
+    lyricMatchIds,
     artists: artistResults,
     people,
     playlists,
@@ -206,6 +207,7 @@ export default function Search() {
 
         <SearchResults
           tracks={trackResults}
+          lyricMatchIds={lyricMatchIds}
           artists={artistResults}
           people={people}
           playlists={playlists}

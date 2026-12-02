@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {scoreTrack, searchScore, normalizeSearch, rememberProviderLyrics} from '../src/lib/searchMatching.js';
+import {scoreTrack, searchScore, normalizeSearch, rememberProviderLyrics, hasProviderLyrics, LYRIC_MATCH_SCORE} from '../src/lib/searchMatching.js';
 
 const lagos = {id:'lagos', title:'Lagos Love', artist:'Tems', cover_art_url:'tems.jpg', play_count:2};
 const tracks = [
@@ -33,7 +33,7 @@ const matches = (track, query) => {
     field === 'is_published' || (value?.$regex ? new RegExp(value.$regex,value.$options).test(track[field]||'') : true));
 };
 globalThis.__searchMusic = {
-  matching:{scoreTrack,searchScore,normalizeSearch},
+  matching:{scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE},
   tracks,
   api:{entities:{
     Track:{filter:async query=>{queries.push(query);return tracks.filter(track=>matches(track,query));}},
@@ -44,7 +44,7 @@ globalThis.__searchMusic = {
 };
 let source = fs.readFileSync('src/lib/globalSearch.js','utf8')
   .replace(/import \{readAllPages\}[^;]*;/, 'const readAllPages=async fetch=>{const page=await fetch({});return Array.isArray(page)?page:page.items;};')
-  .replace(/import \{scoreTrack,searchScore,normalizeSearch\}[^;]*;/,'const {scoreTrack,searchScore,normalizeSearch}=globalThis.__searchMusic.matching;')
+  .replace(/import \{scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE\}[^;]*;/,'const {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE}=globalThis.__searchMusic.matching;')
   .replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__searchMusic.api;')
   .replace(/import \{ getPublishedTracks,getArtists,peekPublishedTracks \}[^;]*;/,'const getPublishedTracks=async()=>globalThis.__searchMusic.tracks,getArtists=async()=>[],peekPublishedTracks=()=>globalThis.__searchMusic.tracks;')
   .replace(/import \{ splitArtistNames \}[^;]*;/,'const splitArtistNames=(value,lower=true)=>value.split(/,\\s*/).map(name=>lower?name.toLowerCase():name);');
@@ -55,6 +55,7 @@ assert.ok(queries.some(query=>query.$or?.some(part=>part.$and?.length===3)),'ser
 rememberProviderLyrics(lagos, 'A unique phrase from the provider');
 const provider = await globalSearch('unique phrase from the provider', {fresh:true});
 assert.deepEqual(provider.tracks.map(track=>track.id), ['lagos']);
+assert.deepEqual(provider.lyricMatchIds, ['lagos']);
 assert.equal(scoreTrack({...lagos,artist:'Someone Else'}, 'unique phrase from the provider'), 0);
 const tems=await globalSearch('tems',{fresh:true});
 assert.equal(tems.artists.length,1);

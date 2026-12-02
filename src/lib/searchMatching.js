@@ -29,7 +29,12 @@ function metadataScore(text, phrase, tokens) {
    words.some(word => editDistance(word, missing[0]) === 1) ? 40 : 0;
 }
 
+export const LYRIC_MATCH_SCORE = 60;
 const providerLyrics = new Map();
+
+export function hasProviderLyrics() {
+ return providerLyrics.size > 0;
+}
 const trackKey = track => JSON.stringify([track.id, track.title, track.artist]);
 
 export function rememberProviderLyrics(track, text) {
@@ -58,7 +63,7 @@ export function scoreTrack(track, query) {
    if (sources.some(source => {
      const lyrics = normalizeSearch(String(source || '').replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, ' '));
      return (' ' + lyrics + ' ').includes(' ' + phrase + ' ');
-   })) return 60;
+   })) return LYRIC_MATCH_SCORE;
  }
  return metadata;
 }

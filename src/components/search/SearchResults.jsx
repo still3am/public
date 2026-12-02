@@ -11,7 +11,7 @@ function SectionTitle({ children }) {
 }
 
 /** @param {any} props */
-export default function SearchResults({ tracks = [], artists = [], people = [], playlists = [], dimmed }) {
+export default function SearchResults({ tracks = [], lyricMatchIds = [], artists = [], people = [], playlists = [], dimmed }) {
   return (
     <div aria-busy={!!dimmed} className={`search-results-workspace space-y-8 transition-opacity ${dimmed ? "opacity-60" : "opacity-100"}`}>
       {artists.length > 0 &&
@@ -30,7 +30,10 @@ export default function SearchResults({ tracks = [], artists = [], people = [], 
           <SectionTitle count={tracks.length}>Songs</SectionTitle>
           <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {tracks.map((t) =>
-          <TrackCard key={t.id} track={t} queue={tracks} />
+          <div key={t.id} className="min-w-0">
+            <TrackCard track={t} queue={tracks} />
+            {lyricMatchIds.includes(t.id) && <p className="mt-1 text-xs text-muted-foreground">Matches lyrics</p>}
+          </div>
           )}
           </div>
         </section>

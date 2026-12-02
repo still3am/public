@@ -1,5 +1,5 @@
 import {readAllPages} from "@/lib/readPages";
-import {scoreTrack,searchScore,normalizeSearch} from "@/lib/searchMatching";
+import {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE} from "@/lib/searchMatching";
 import { base44 } from "@/api/base44Client";
 import { getPublishedTracks,getArtists,peekPublishedTracks } from "@/lib/catalogCache";
 import { splitArtistNames } from "@/lib/artistTracks";
@@ -230,20 +230,28 @@ async function runSearch(query,scope="all") {
     ),
   ]);
 
-  let catalog=[],artistCatalog=[],catalogOK=false;
-  if(Q.length>=3&&(rows(trackRes.value).length<8||rows(artistRes.value).length<3||tokens.length>=2)){
-    const extra=await Promise.all([read(getPublishedTracks()),read(getArtists())]);
-    catalog=rows(extra[0].value);artistCatalog=rows(extra[1].value);catalogOK=extra[0].ok;
-  }
-  const candidates = [...new Map([...rows(trackRes.value), ...catalog].map(track => [track.id, track])).values()];
+  const serverTracks = rows(trackRes.value);
+  const serverArtists = rows(artistRes.value);
+  const strongTrackMatch = serverTracks.some(track => scoreTrack(track, Q) >= LYRIC_MATCH_SCORE);
+  const strongArtistMatch = serverArtists.some(artist => scoreArtist(artist, Q) >= 70);
+  const shouldReadCatalog = Q.length >= 3 && (!strongTrackMatch || (tokens.length >= 2 && hasProviderLyrics()));
+  const [catalogResult, artistCatalogResult] = await Promise.all([
+    shouldReadCatalog ? read(getPublishedTracks()) : null,
+    Q.length >= 3 && !strongTrackMatch && !strongArtistMatch ? read(getArtists()) : null,
+  ]);
+  const catalogOK = catalogResult?.ok;
+  const artistCatalog = rows(artistCatalogResult?.value);
+  const candidates = [...new Map([...rows(catalogResult?.value), ...serverTracks].map(track => [track.id, track])).values()];
   const ranked = candidates.map(track => ({ track, score: scoreTrack(track, Q) }))
     .filter(({ score }) => score > 0);
   const minimum = ranked.some(({ score }) => score >= 100) ? 70 :
     ranked.some(({ score }) => score >= 60) ? 60 : 1;
-  const tracks = ranked.filter(({ score }) => score >= minimum)
+  const selectedTracks = ranked.filter(({ score }) => score >= minimum)
     .sort((a, b) => b.score - a.score || rank(b.track, lower) - rank(a.track, lower) ||
       (b.track.play_count || 0) - (a.track.play_count || 0))
-    .slice(0, TRACK_LIMIT).map(({ track }) => track);
+    .slice(0, TRACK_LIMIT);
+  const tracks = selectedTracks.map(({ track }) => track);
+  const lyricMatchIds = selectedTracks.filter(({ score }) => score === LYRIC_MATCH_SCORE).map(({ track }) => track.id);
   const artistMatches=artistCatalog.filter(a=>scoreArtist(a,Q)>0);
   // A credited musician can have a working artist page before an Artist row
   // exists. Derive one result per matching credit, using the existing name route.
@@ -262,7 +270,7 @@ async function runSearch(query,scope="all") {
   }
   const found=pruneArtists([...rows(artistRes.value),...artistMatches,...creditedArtists.values()],lower)
     .sort((a,b)=>scoreArtist(b,Q)-scoreArtist(a,Q));
-  const covers = await artistCovers(found.map((a) => a.name).filter(Boolean));
+  const covers = await artistCovers(found.filter(artist => !artist.avatar_url && !artist.cover_art_url).map(artist => artist.name));
   const artists = found.map((artist) => ({
     ...artist,
     cover_candidates: [...new Set([artist.avatar_url,artist.cover_art_url,...coversFor(artist,covers)].filter(value=>typeof value==="string"&&value.trim()))],
@@ -275,6 +283,7 @@ async function runSearch(query,scope="all") {
 
   return {
     tracks,
+    lyricMatchIds,
     artists,
     people: peopleRes.value?.data?.results || [],
     playlists,
