@@ -11,6 +11,8 @@ import { clearPersonalData } from "@/lib/clearPersonalData";
 import { useSafety } from "@/context/SafetyContext";
 import { onboardingComplete } from "@/lib/onboardingModel";
 import { base44 } from "@/api/base44Client";
+import { appParams } from "@/lib/app-params";
+import { forgetAccounts, listAccounts, rememberAccount, verifyRememberedAccount } from "@/lib/accountSessions";
 
 /** @param {any} props */
 function SettingRow({ icon: Icon, title, description, children, to, onClick, danger = false, disabled = false }) {
@@ -35,12 +37,16 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const safety = useSafety(),{ user } = useAuth(),theme = useTheme();
   const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
-  const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [accounts, setAccounts] = useState(listAccounts);
+  const [switching, setSwitching] = useState("");
+  const [accountError, setAccountError] = useState("");
+  const switchLock = useRef(false);
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
   const [privacyBusy,setPrivacyBusy]=useState(false),[privacyError,setPrivacyError]=useState("");
   async function savePrivacy(enabled){
-    if(lock.current||logoutLock.current)return;
+    if(lock.current||logoutLock.current||switchLock.current)return;
     lock.current=true;setPrivacyBusy(true);setPrivacyError("");
     try{
       const result=await base44.functions.invoke("usersByIds",{action:"profile_privacy",enabled});
@@ -60,22 +66,52 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   },[user?.id]);
 
   useEffect(()=>{const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[]);
-  async function endSession(switchingAccounts = false) {
-    if (logoutLock.current || lock.current || blockedLock.current) return;
+  async function endSession() {
+    if (logoutLock.current || lock.current || blockedLock.current || switchLock.current) return;
     logoutLock.current = true;
     setLoggingOut(true);
     try {
+      forgetAccounts();
       await clearPersonalData().catch(() => {});
-      const destination = switchingAccounts ? "/login?switchAccount=1&returnTo=%2Fprofile" : "/";
-      base44.auth.logout(new URL(destination, window.location.origin).href);
+      base44.auth.logout(window.location.origin + "/");
     } catch (error) {
       logoutLock.current = false;
       setLoggingOut(false);
-      reportActionError(error, switchingAccounts ? "Couldn’t switch accounts. Please try again." : "Couldn’t sign out. Please try again.");
+      reportActionError(error, "Couldn’t sign out. Please try again.");
+    }
+  }
+
+  function addAccount() {
+    if (switchLock.current || logoutLock.current || lock.current || blockedLock.current) return;
+    try {
+      rememberAccount(user, appParams.token);
+      window.location.assign("/login?switchAccount=1&returnTo=%2Fprofile");
+    } catch {
+      setAccountError("This account couldn’t be remembered in this browser tab.");
+    }
+  }
+
+  async function switchAccount(id) {
+    if (id === user?.id || switchLock.current || logoutLock.current || lock.current || blockedLock.current) return;
+    switchLock.current = true;
+    setSwitching(id);
+    setAccountError("");
+    try {
+      const token = await verifyRememberedAccount(id, appParams.appId);
+      rememberAccount(user, appParams.token);
+      await clearPersonalData();
+      base44.auth.setToken(token);
+      if (window.localStorage.getItem("base44_access_token") !== token) throw Error("Session storage unavailable");
+      window.location.replace("/profile");
+    } catch (error) {
+      setAccounts(listAccounts());
+      setAccountError(error.expired ? "That session expired. Use Add existing account to sign in again." : "Couldn’t switch accounts. Please try again.");
+      switchLock.current = false;
+      setSwitching("");
     }
   }
   async function unblock(row) {
-    if (blockedLock.current || logoutLock.current) return;
+    if (blockedLock.current || logoutLock.current || switchLock.current) return;
     blockedLock.current = true;setUnblocking(row.id);
     try {await base44.functions.invoke("safety", { action: "block", user_id: row.blocked_user_id, blocked: false });await safety.reload();window.dispatchEvent(new Event("catalog:invalidate"));}
     catch (error) {reportActionError(error, "Couldn’t unblock this account.");} finally
@@ -104,7 +140,6 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?"Verified by PUBLIC":user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
     </SettingGroup>}
-    {user?.role==="admin"&&<SettingGroup title="Preview lab"><SettingRow icon={Sparkles} title="Community preview" description="Explore five styled profile concepts" to="/community-preview" onClick={onClose}/></SettingGroup>}
     <SettingGroup title="Help & privacy">
      <SettingRow icon={Shield} title="Private profile" description="Only you can see your full profile.">
       <SettingSwitch label="Private profile" checked={privateProfile===true} onChange={savePrivacy} busy={privacyBusy||privateProfile===null} showSpinner={false}/>
@@ -118,17 +153,21 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     {safety.own.length > 0 && <SettingGroup title="Blocked accounts">{safety.own.map((row, i) => <SettingRow key={row.id} icon={Shield} title={"Blocked account " + (i + 1)} description="This account can’t interact with you."><button type="button" disabled={!!unblocking || loggingOut} className="min-h-11 px-3 rounded-full border text-xs font-semibold disabled:opacity-50 shrink-0" onClick={() => unblock(row)}>{unblocking === row.id ? "Unblocking…" : "Unblock"}</button></SettingRow>)}</SettingGroup>}
     <SettingGroup title="Account">
      {user && <>
-      <SettingRow icon={LogIn} title="Existing account" description="Switch to another PUBLIC account" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setConfirmSwitch(value => !value)} />
-      {confirmSwitch && <div className="px-4 py-3 space-y-3">
-       <p className="text-sm text-muted-foreground">You’ll sign out of this account on this device before signing in to another.</p>
-       <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-50" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => endSession(true)}>{loggingOut ? "Signing out…" : "Continue to sign in"}</button>
-        <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-50" disabled={loggingOut} onClick={() => setConfirmSwitch(false)}>Cancel</button>
-       </div>
+      <SettingRow icon={LogIn} title="Existing account" description="Add a PUBLIC account or switch between accounts" disabled={loggingOut || !!switching || privacyBusy || !!unblocking} onClick={() => {setAccounts(listAccounts());setAccountError("");setAccountsOpen(open => !open);}} />
+      {accountsOpen && <div className="space-y-2 px-4 py-3">
+       <p className="px-2 py-1 text-sm text-muted-foreground">Signed in as <strong className="text-foreground">{user.display_name || user.full_name || user.email || "PUBLIC listener"}</strong></p>
+       {accounts.filter(account => account.id !== user.id).map(account => (
+        <button key={account.id} type="button" className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 text-left text-sm font-semibold hover:bg-foreground/5 disabled:opacity-50" disabled={!!switching || loggingOut || privacyBusy || !!unblocking} onClick={() => switchAccount(account.id)}>
+         <span className="min-w-0"><span className="block truncate">{account.name}</span>{account.email && account.email !== account.name && <span className="block truncate text-xs font-normal text-muted-foreground">{account.email}</span>}</span>
+         {switching === account.id ? <Loader2 size={16} className="shrink-0 animate-spin" /> : <ChevronRight size={16} className="shrink-0" />}
+        </button>
+       ))}
+       <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-50" disabled={!!switching || loggingOut || privacyBusy || !!unblocking} onClick={addAccount}>Add existing account</button>
+       {accountError && <p role="alert" className="px-2 text-sm text-muted-foreground">{accountError}</p>}
       </div>}
      </>}
-     <SettingRow icon={loggingOut && !confirmSwitch ? Loader2 : LogOut} title={loggingOut && !confirmSwitch ? "Signing out…" : "Log out"} description="Sign out on this device" disabled={loggingOut || !!saving || !!unblocking} onClick={() => {setConfirmSwitch(false);endSession();}} />
-     <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
+     <SettingRow icon={loggingOut ? Loader2 : LogOut} title={loggingOut ? "Signing out…" : "Log out"} description={accounts.length ? "Sign out and clear remembered accounts in this tab" : "Sign out on this device"} disabled={loggingOut || !!switching || !!saving || !!unblocking} onClick={endSession} />
+     <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={loggingOut || !!switching || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
     </SettingGroup>
     <p className="text-center text-[11px] tracking-[.18em] text-muted-foreground/60 font-semibold hidden">PUBLIC.</p>
     </>}

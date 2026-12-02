@@ -10,7 +10,7 @@ const deps={withReadTimeout,
  useState:initial=>{const i=si++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>{states[i]=typeof value==='function'?value(states[i]):value;}];},
  useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:fn=>effects.push(fn),
  base44:{auth:{me:async()=>pending?pending:structuredClone(current),logout(){}},functions:{invoke:async()=>({data:{}})}},
- clearPersonalData:async()=>{clears++;},migrateLegacyOffline:async()=>{},setOfflineAccount(){},syncPendingLikes:async()=>{},appParams:{},createAxiosClient:()=>({get:async()=>({})})
+ clearPersonalData:async()=>{clears++;},forgetAccounts(){},migrateLegacyOffline:async()=>{},setOfflineAccount(){},syncPendingLikes:async()=>{},appParams:{},createAxiosClient:()=>({get:async()=>({})})
 };
 globalThis.__authRefresh=deps;
 const source=fs.readFileSync('src/lib/AuthContext.jsx','utf8').replace(/^import[\s\S]*?;\n/gm,'');

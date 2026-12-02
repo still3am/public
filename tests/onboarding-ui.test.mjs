@@ -21,11 +21,12 @@ const usePlayer=()=>({}),PureControls=()=>null,useLiquidGlass=()=>({mode:"off"})
 const {onboardingComplete}=globalThis.__model;
 const Link=({children,...props})=>React.createElement("a",props,children);
 const X=()=>null,Droplets=X,Lightbulb=X,GitMerge=X,Trash2=X,ChevronRight=X,Sparkles=X,BarChart3=X,Loader2=X,LogIn=X,LogOut=X,Sun=X,Moon=X,Shield=X,Headphones=X,FileText=X;
-const useTheme=()=>({isDark:true,toggle(){}}),reportActionError=()=>{},clearPersonalData=async()=>{},base44={};
+const useTheme=()=>({isDark:true,toggle(){}}),reportActionError=()=>{},clearPersonalData=async()=>{},base44={},listAccounts=()=>[];
 `);
 const settingsMarkup=()=>renderToStaticMarkup(React.createElement(settings.default,{onClose(){},onDeleteAccount(){}}));
 assert.match(settingsMarkup(),/Finish setting up PUBLIC/,"unfinished accounts retain setup");
 assert.match(settingsMarkup(),/Existing account/, "signed-in users can start switching accounts from Settings");
+assert.doesNotMatch(settingsMarkup(),/Preview lab|Community preview/);
 current.onboarding_completed=true;
 assert.doesNotMatch(settingsMarkup(),/Finish setting up PUBLIC|Personalize your PUBLIC/,"completed accounts lose setup");
 current.onboarding_completed=false;

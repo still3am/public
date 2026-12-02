@@ -58,14 +58,15 @@ export default function Login() {
     <AuthLayout
       brandMotion
       icon={LogIn}
-      title={switchingAccount ? "Switch account" : "Welcome back"}
+      title={switchingAccount ? "Add existing account" : "Welcome back"}
       subtitle={switchingAccount ? "Sign in to your other PUBLIC account" : "Log in to your account"}
       footer={
       <>
+          {switchingAccount ? <Link to="/profile" className="text-primary font-medium hover:underline">Back to your current account</Link> : <>
           Don't have an account?{" "}
           <Link to={`/register?returnTo=${encodeURIComponent(safeReturnTo())}`} className="text-primary font-medium hover:underline">
             Create one
-          </Link>
+          </Link></>}
         </>
       }>
       

@@ -26,6 +26,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
 import SafetyControls from '@/components/SafetyControls';
 import { clearPersonalData } from '@/lib/clearPersonalData';
+import { forgetAccounts } from '@/lib/accountSessions';
 import EmptyState from "@/components/EmptyState";
 import TrackCard from "@/components/TrackCard";
 import ProfileAvatar from "@/components/profile/ProfileAvatar";
@@ -443,6 +444,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     try {
       const result = await base44.functions.invoke("deleteMyAccount", { confirmation: "DELETE" });
       if (result.data?.deleted !== true) throw Error("Deletion was not confirmed");
+      forgetAccounts();
       await clearPersonalData({ deleteOffline: true, userId: me?.id }).catch(() => {});
       base44.auth.logout(window.location.origin + "/login");
     } catch (error) {
