@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, ExternalLink, Pause, Play } from "lucide-react";
 import TrackRow from "@/components/TrackRow";
@@ -38,30 +38,41 @@ export function GenreHeader({ genre, tracks, onBack }) {
 function Shelf({ title, children, onNearEnd }) {
   const rail = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: true });
+  const childCount = Children.count(children);
+  const isNearEnd = useRef(onNearEnd);
+  useEffect(() => { isNearEnd.current = onNearEnd; }, [onNearEnd]);
   useEffect(() => {
     const element = rail.current;
     if (!element) return;
-    const measure = () => {
+    let frame = 0;
+    let requestedMore = false;
+    const measure = (fromScroll = false) => {
+      const remaining = element.scrollWidth - element.clientWidth - element.scrollLeft;
       const start = element.scrollLeft <= 1;
-      const end = element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
+      const end = remaining <= 1;
       setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end });
+      if (fromScroll && !requestedMore && isNearEnd.current && remaining < element.clientWidth / 2) {
+        requestedMore = true;
+        isNearEnd.current();
+      }
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => measure());
     observer.observe(element);
-    for (const card of element.children) observer.observe(card);
     const handleScroll = () => {
-      measure();
-      if (element.scrollWidth - element.scrollLeft - element.clientWidth < element.clientWidth / 2) {
-        onNearEnd?.();
-      }
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure(true);
+      });
     };
     element.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       element.removeEventListener("scroll", handleScroll);
     };
-  }, [children, onNearEnd]);
+  }, [childCount]);
   const scroll = direction => {
     const element = rail.current;
     if (!element) return;
@@ -78,7 +89,7 @@ function Shelf({ title, children, onNearEnd }) {
         <button type="button" disabled={edges.end} className="rounded-full border border-border p-2 hover:bg-muted disabled:opacity-30" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
       </div>}
     </div>
-    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
+    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
       {children}
     </div>
   </section>;
@@ -90,9 +101,7 @@ function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
     <Link to={to} className="block" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
       <div className="relative">
         <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full border border-border object-cover`} />
-        {wide && <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 grid size-14 md:size-16 place-items-center rounded-full border border-white/30 bg-black/70 text-white backdrop-blur">
-          <Play size={20} fill="currentColor" />
-        </span>}
+
       </div>
       <span className={`mt-2 block truncate font-semibold ${wide ? "text-base md:text-lg" : "text-sm"}`}>{title}</span>
       <span className="block truncate text-xs text-muted-foreground">{artist}</span>

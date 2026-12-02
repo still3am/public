@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {useLocation} from "react-router-dom";
 import {Play,Loader2} from "lucide-react";
 import {base44} from "@/api/base44Client";
@@ -22,12 +22,7 @@ export default function TrackMusicVideo({track}){
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;video.current?.pause();};},[]);
  useEffect(()=>{if(p.isPlaying)video.current?.pause();},[p.isPlaying]);
  useEffect(()=>{if(url)video.current?.play().catch(()=>{});},[url]);
- useEffect(() => {
-   if (hash !== "#music-video" || !hasVideo) return;
-   const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "center" }));
-   return () => cancelAnimationFrame(frame);
- }, [hash, hasVideo, track.id]);
- async function watch(){
+ const watch = useCallback(async () => {
   if(lock.current)return;
   if(!hasFile&&youtubeId){setEmbed(true);setNotice("");return;}
   lock.current=true;setLoading(true);setNotice("");
@@ -37,7 +32,13 @@ export default function TrackMusicVideo({track}){
    if(alive.current)setUrl(result.url);
   }catch{if(alive.current)setNotice("Video couldn't load. Try again.");}
   finally{lock.current=false;if(alive.current)setLoading(false);}
- }
+ }, [hasFile, youtubeId, track.id]);
+ useEffect(() => {
+   if (hash !== "#music-video" || !hasVideo) return;
+   void watch();
+   const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "center" }));
+   return () => cancelAnimationFrame(frame);
+ }, [hash, hasVideo, watch]);
  // A song with no music video hides this whole section until one is added.
  if(!hasVideo)return null;
  // The player is the whole section: no heading or card chrome around it.
