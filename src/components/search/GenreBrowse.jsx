@@ -118,6 +118,7 @@ function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
   </div>;
 }
 
+const RECENTLY_ADDED_LIMIT = 6;
 const addedAt = track => Date.parse(track.published_at || track.created_date || "") || 0;
 
 export default function GenreBrowse({ genre, tracks, mixes }) {
@@ -125,8 +126,10 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
   const { popular, recent, releases, emerging, videos } = useMemo(() => {
     const popular = [...tracks].sort((a, b) => (b.play_count || 0) - (a.play_count || 0) || addedAt(b) - addedAt(a));
     const recent = [...tracks].sort((a, b) => addedAt(b) - addedAt(a));
-    const emerging = recent.slice(0, 60)
-      .filter(track => (track.play_count || 0) <= (popular[Math.floor(popular.length / 2)]?.play_count || 0))
+    const recentlyAddedIds = new Set(recent.slice(0, RECENTLY_ADDED_LIMIT).map(track => track.id));
+    const medianPlays = popular[Math.floor(popular.length / 2)]?.play_count || 0;
+    const emerging = recent
+      .filter(track => !recentlyAddedIds.has(track.id) && (track.play_count || 0) <= medianPlays)
       .slice(0, 12);
     const videos = recent.flatMap(track => {
       const youtubeId = trackYoutubeIds(track)[0];
@@ -168,7 +171,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
     </Shelf>}
 
     <Shelf title="Recently added">
-      {recent.slice(0, 6).map((track, index) => songCard(track, recent, index))}
+      {recent.slice(0, RECENTLY_ADDED_LIMIT).map((track, index) => songCard(track, recent, index))}
     </Shelf>
 
     {emerging.length > 0 && <Shelf title="Emerging songs">
