@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {scoreTrack, searchScore, normalizeSearch} from '../src/lib/searchMatching.js';
+import {scoreTrack, searchScore, normalizeSearch, rememberProviderLyrics} from '../src/lib/searchMatching.js';
 
 const lagos = {id:'lagos', title:'Lagos Love', artist:'Tems', cover_art_url:'tems.jpg', play_count:2};
 const tracks = [
@@ -52,6 +52,10 @@ const {globalSearch}=await import('data:text/javascript;base64,'+Buffer.from(sou
 const combined=await globalSearch('Tems Lagos love',{fresh:true});
 assert.deepEqual(combined.tracks.map(track=>track.id),['lagos']);
 assert.ok(queries.some(query=>query.$or?.some(part=>part.$and?.length===3)),'server query matches tokens across metadata fields');
+rememberProviderLyrics(lagos, 'A unique phrase from the provider');
+const provider = await globalSearch('unique phrase from the provider', {fresh:true});
+assert.deepEqual(provider.tracks.map(track=>track.id), ['lagos']);
+assert.equal(scoreTrack({...lagos,artist:'Someone Else'}, 'unique phrase from the provider'), 0);
 const tems=await globalSearch('tems',{fresh:true});
 assert.equal(tems.artists.length,1);
 assert.equal(tems.artists[0].name,'Tems');

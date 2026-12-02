@@ -29,6 +29,18 @@ function metadataScore(text, phrase, tokens) {
    words.some(word => editDistance(word, missing[0]) === 1) ? 40 : 0;
 }
 
+const providerLyrics = new Map();
+const trackKey = track => JSON.stringify([track.id, track.title, track.artist]);
+
+export function rememberProviderLyrics(track, text) {
+ if (!track.id || !text || providerLyrics.get(trackKey(track)) === text) return;
+ if (providerLyrics.size >= 250) providerLyrics.delete(providerLyrics.keys().next().value);
+ providerLyrics.set(trackKey(track), text);
+ if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+   window.dispatchEvent(new Event("lyrics:search-index-updated"));
+ }
+}
+
 export function scoreTrack(track, query) {
  const phrase = normalizeSearch(query);
  if (!phrase) return 0;
@@ -42,8 +54,11 @@ export function scoreTrack(track, query) {
  );
  if (metadata >= 70) return metadata;
  if (tokens.length >= 2 && phrase.length >= 5) {
-   const lyrics = normalizeSearch(String(track.lyrics_text || '').replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, ' '));
-   if ((' ' + lyrics + ' ').includes(' ' + phrase + ' ')) return 60;
+   const sources = [track.lyrics_text, providerLyrics.get(trackKey(track))];
+   if (sources.some(source => {
+     const lyrics = normalizeSearch(String(source || '').replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, ' '));
+     return (' ' + lyrics + ' ').includes(' ' + phrase + ' ');
+   })) return 60;
  }
  return metadata;
 }

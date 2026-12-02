@@ -1,3 +1,4 @@
+import { rememberProviderLyrics } from './searchMatching.js';
 import {applyAlignedLyrics} from './alignedLyrics.js';
 const ROOT = 'https://lrclib.net';
 const CLIENT = 'Public/1.0 (https://publicmusic.base44.app)';
@@ -203,5 +204,8 @@ async function findLyricsCatalogRaw(track, options = {}) {
 
 export async function findLyricsCatalog(track,options={}){
  const result=await findLyricsCatalogRaw(track,options);
+ if (!options.signal?.aborted && !choices.has(signature(track)) && !result?.instrumental) {
+   rememberProviderLyrics(track, result?.text);
+ }
  return applyAlignedLyrics(result,track);
 }

@@ -231,7 +231,7 @@ async function runSearch(query,scope="all") {
   ]);
 
   let catalog=[],artistCatalog=[],catalogOK=false;
-  if(Q.length>=3&&(rows(trackRes.value).length<8||rows(artistRes.value).length<3)){
+  if(Q.length>=3&&(rows(trackRes.value).length<8||rows(artistRes.value).length<3||tokens.length>=2)){
     const extra=await Promise.all([read(getPublishedTracks()),read(getArtists())]);
     catalog=rows(extra[0].value);artistCatalog=rows(extra[1].value);catalogOK=extra[0].ok;
   }
@@ -291,6 +291,7 @@ async function runSearch(query,scope="all") {
 const RECENT_TTL = 5 * 60 * 1000;
 const recent = new Map();
 window.addEventListener("catalog:invalidate",()=>recent.clear());
+window.addEventListener("lyrics:search-index-updated",()=>recent.clear());
 window.addEventListener("account:cleared",()=>recent.clear());
 
 export function globalSearch(query, { fresh = false,scope="all" } = {}) {
