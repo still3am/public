@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
 import TrackRow from "@/components/TrackRow";
@@ -41,19 +41,42 @@ export function GenreHeader({ genre, tracks, onBack }) {
 
 function Shelf({ title, children }) {
   const rail = useRef(null);
-  const scroll = direction => rail.current?.scrollBy({
-    left: direction * rail.current.clientWidth * .8,
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-  });
+  const [edges, setEdges] = useState({ start: true, end: true });
+  useEffect(() => {
+    const element = rail.current;
+    if (!element) return;
+    const measure = () => {
+      const start = element.scrollLeft <= 1;
+      const end = element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
+      setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    for (const card of element.children) observer.observe(card);
+    element.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", measure);
+    };
+  }, [children]);
+  const scroll = direction => {
+    const element = rail.current;
+    if (!element) return;
+    element.scrollBy({
+      left: direction * element.clientWidth * .85,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  };
   return <section aria-label={title} className="min-w-0">
     <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-2">
       <h2 className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
-      <div className="hidden gap-2 md:flex">
-        <button type="button" className="rounded-full border border-border p-2 hover:bg-muted" aria-label={`Previous ${title.toLowerCase()}`} onClick={() => scroll(-1)}><ChevronLeft size={17} /></button>
-        <button type="button" className="rounded-full border border-border p-2 hover:bg-muted" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
-      </div>
+      {!(edges.start && edges.end) && <div className="hidden gap-2 md:flex">
+        <button type="button" disabled={edges.start} className="rounded-full border border-border p-2 hover:bg-muted disabled:opacity-30" aria-label={`Previous ${title.toLowerCase()}`} onClick={() => scroll(-1)}><ChevronLeft size={17} /></button>
+        <button type="button" disabled={edges.end} className="rounded-full border border-border p-2 hover:bg-muted disabled:opacity-30" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
+      </div>}
     </div>
-    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:gap-4">
+    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
       {children}
     </div>
   </section>;
