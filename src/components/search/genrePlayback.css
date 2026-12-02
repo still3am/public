@@ -16,3 +16,26 @@
 @media (prefers-reduced-motion: reduce) {
   .genre-play-reveal { transition: none; }
 }
+
+.public-app .genre-top-column > .genre-top-song {
+  min-height: 68px;
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.public-app .genre-top-column > .genre-top-song + .genre-top-song {
+  border-top: 1px solid hsl(var(--border) / .65);
+}
+
+@media (hover: hover) {
+  .public-app .genre-top-column > .genre-top-song:hover {
+    background: hsl(var(--foreground) / .04);
+  }
+}
+
+[data-horizontal-scroll]:has(> .genre-top-column) {
+  scroll-snap-type: x proximity;
+}

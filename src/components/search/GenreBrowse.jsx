@@ -162,7 +162,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
     {popular.length > 1 && <Shelf title="Top songs">
       {Array.from({ length: Math.ceil(Math.min(popular.length, 16) / 4) }, (_, column) => {
         const start = column * 4;
-        return <div key={start} className="w-[88%] min-w-0 max-w-xl shrink-0 snap-start divide-y divide-border sm:w-[65%] lg:w-[48%]">
+        return <div key={start} className="genre-top-column w-full min-w-0 shrink-0 snap-start lg:w-[48%]">
           {popular.slice(start, start + 4).map((track, index) =>
             <TrackRow key={track.id} track={track} genreShelf index={start + index}
               queue={popular} queueIndex={start + index} />)}
