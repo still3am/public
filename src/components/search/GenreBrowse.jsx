@@ -212,8 +212,8 @@ function NewsStory({ story, lead = false }) {
       ? "flex min-h-40 w-[88%] max-w-xl shrink-0 snap-start flex-col gap-4 rounded-2xl sm:w-[65%] lg:w-[46%] border border-border bg-gradient-to-br from-foreground/10 to-card p-5 transition-colors hover:from-foreground/15 md:p-6"
       : "flex min-h-40 w-[78%] max-w-md shrink-0 snap-start flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-foreground/5 sm:w-[55%] lg:w-[36%]"}>
     <div className="min-w-0">
-      <p className={lead ? "text-2xl font-bold leading-tight tracking-tight md:text-3xl" : "text-sm font-semibold leading-snug md:text-base"}>{story.title}</p>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="break-words text-2xl font-bold leading-tight tracking-tight md:text-3xl">{story.title}</p>
+      <p className="mt-3 text-sm text-muted-foreground">
         Pitchfork <span aria-hidden="true">·</span>{" "}
         <time dateTime={story.publishedAt}>
           {new Date(story.publishedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
