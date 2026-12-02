@@ -1,7 +1,4 @@
 /* Sender names above received bubbles; portraits beside the last bubble in a run. */
-.public-messages .public-messages-thread>.public-messages-history {
-  padding-inline:clamp(18px,2.5vw,36px);
-}
 .public-messages-stream { gap:4px; }
 .public-messages .public-messages-stream>.public-message-group {
   display:flex;
@@ -112,7 +109,6 @@
 .public-message-group:has(:focus-visible) .public-message-timestamp { opacity:1; visibility:visible; }
 @media(hover:hover) { .public-message-group:hover .public-message-timestamp { opacity:1; visibility:visible; } }
 @media(max-width:900px) {
-  .public-messages .public-messages-thread>.public-messages-history { padding-inline:max(10px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
   .public-messages .public-messages-stream>.public-message-group { max-width:90%; }
   .public-message-avatar-rail { flex-basis:38px; width:38px; min-width:38px; }
   .public-message-group[data-own="false"]>.public-message-body { max-width:calc(100% - 46px); }

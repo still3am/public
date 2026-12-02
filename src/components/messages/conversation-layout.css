@@ -1,54 +1,4 @@
 /* Shared conversation layout: one header, one scroll area, one composer. */
-.public-messages-thread {
-  min-width:0;
-  min-height:0;
-  overflow:hidden;
-}
-.public-messages-thread .public-messages-thread-header {
-  display:grid;
-  grid-template-columns:44px minmax(0,1fr) 44px;
-  align-items:center;
-  justify-items:stretch;
-  gap:8px;
-  flex:0 0 auto;
-  min-height:98px;
-  padding:10px 16px;
-  box-sizing:border-box;
-}
-.public-messages-thread .public-messages-thread-header>.public-messages-back {
-  position:static;
-  inset:auto;
-  translate:none;
-  grid-column:1;
-  grid-row:1;
-  align-self:center;
-  width:44px;
-  height:44px;
-}
-.public-messages-thread .public-messages-peer {
-  grid-column:2;
-  grid-row:1;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  justify-self:center;
-  width:min(100%,420px);
-  min-width:0;
-  gap:4px;
-  padding:0 4px;
-}
-.public-messages-thread .public-messages-peer h2 {
-  width:100%;
-  min-width:0;
-  margin:0;
-  text-align:center;
-  font-size:14px;
-  line-height:1.3;
-  overflow:hidden;
-  white-space:nowrap;
-  text-overflow:ellipsis;
-}
 .public-group-header-count {
   max-width:100%;
   font-size:11px;
@@ -69,16 +19,6 @@
   border-radius:50%;
   color:hsl(var(--foreground));
   background:hsl(var(--muted)/.65);
-}
-.public-messages-thread .public-messages-history {
-  flex:1 1 0%;
-  min-height:0;
-  min-width:0;
-  gap:5px;
-  padding:18px clamp(16px,3vw,42px);
-  overflow-x:hidden;
-  overflow-y:auto;
-  scroll-padding-block:18px;
 }
 .public-messages-thread .public-message-group {
   flex:0 0 auto;
@@ -108,20 +48,6 @@
 .public-messages-thread .public-message-bubble {
   max-width:100%;
   line-height:1.45;
-}
-.public-messages-thread .public-messages-compose {
-  flex:0 0 auto;
-  width:100%;
-  min-width:0;
-  box-sizing:border-box;
-  padding-inline:clamp(12px,3vw,32px);
-  gap:9px;
-}
-.public-messages-thread .public-messages-compose>button {
-  flex:0 0 44px;
-}
-.public-messages-thread .public-messages-compose textarea {
-  min-width:0;
 }
 .public-messages-thread .public-message-request-actions {
   flex:0 0 auto;
@@ -218,19 +144,11 @@
   overflow-wrap:anywhere;
 }
 @media(min-width:768px) {
-  .public-messages-thread .public-messages-history {
-    padding-inline:max(28px,calc((100% - 880px)/2));
-  }
   .public-messages-thread .public-message-group {
     max-width:min(75%,620px);
   }
 }
 @media(max-width:560px) {
-  .public-messages-thread .public-messages-thread-header {
-    min-height:96px;
-    padding-inline:10px;
-    gap:4px;
-  }
   .public-messages-thread .public-message-group {
     max-width:88%;
   }
