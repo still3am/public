@@ -128,3 +128,41 @@ html[data-public-palette] .public-app .profile-redesigned :is(.profile-overview 
 [data-public-palette="Watermelon"] { --palette-ink:#fd4659; --palette-hue:353.77; --palette-saturation:97.86%; --tone-background:353.77 47.81% 17.26%; --tone-card:353.77 45.26% 14.27%; --tone-accent:353.77 51.38% 24.44%; --tone-muted:353.77 49.90% 20.85%; --tone-border:353.77 52.79% 29.23%; }
 [data-public-palette="Caramel"] { --palette-ink:#af6f09; --palette-hue:36.87; --palette-saturation:90.22%; --tone-background:36.87 68.10% 10.99%; --tone-card:36.87 62.57% 9.36%; --tone-accent:36.87 76.44% 14.90%; --tone-muted:36.87 72.90% 12.95%; --tone-border:36.87 79.94% 17.51%; }
 [data-public-palette="Cerulean"] { --palette-ink:#0485d1; --palette-hue:202.24; --palette-saturation:96.24%; --tone-background:202.24 75.16% 12.30%; --tone-card:202.24 69.65% 10.39%; --tone-accent:202.24 83.28% 16.89%; --tone-muted:202.24 79.86% 14.60%; --tone-border:202.24 86.62% 19.95%; }
+
+[data-public-palette="Yuzu"] { --palette-ink:#d5ed28; --palette-hue:67.31; --palette-saturation:84.55%; --tone-card:67.31 84.55% 93.60%; --tone-background:67.31 84.55% 90.86%; --tone-muted:67.31 84.55% 87.66%; --tone-accent:67.31 84.55% 84.47%; --tone-border:67.31 84.55% 80.35%; }
+
+[data-public-palette="Porcelain Blue"] { --palette-ink:#9dbbcf; --palette-hue:204.00; --palette-saturation:34.25%; --tone-card:204.00 34.25% 95.99%; --tone-background:204.00 34.25% 94.27%; --tone-muted:204.00 34.25% 92.27%; --tone-accent:204.00 34.25% 90.27%; --tone-border:204.00 34.25% 87.69%; }
+
+[data-public-palette="Papaya"] { --palette-ink:#ff9638; --palette-hue:28.34; --palette-saturation:100.00%; --tone-card:28.34 100.00% 94.54%; --tone-background:28.34 100.00% 92.20%; --tone-muted:28.34 100.00% 89.46%; --tone-accent:28.34 100.00% 86.73%; --tone-border:28.34 100.00% 83.22%; }
+
+[data-public-palette="Tea Leaf"] { --palette-ink:#758348; --palette-hue:74.24; --palette-saturation:29.06%; --tone-card:74.24 19.22% 91.57%; --tone-background:74.24 19.22% 87.96%; --tone-muted:74.24 19.22% 83.75%; --tone-accent:74.24 19.22% 79.53%; --tone-border:74.24 19.22% 74.12%; }
+
+[data-public-palette="Malachite"] { --palette-ink:#007b52; --palette-hue:160.00; --palette-saturation:100.00%; --tone-card:160.00 52.87% 6.39%; --tone-background:160.00 63.27% 7.62%; --tone-muted:160.00 71.82% 9.07%; --tone-accent:160.00 78.02% 10.51%; --tone-border:160.00 83.87% 12.37%; }
+
+[data-public-palette="Gold Leaf"] { --palette-ink:#c19a19; --palette-hue:46.07; --palette-saturation:77.06%; --tone-card:46.07 51.27% 8.99%; --tone-background:46.07 58.05% 11.35%; --tone-muted:46.07 63.10% 14.10%; --tone-accent:46.07 66.50% 16.84%; --tone-border:46.07 69.52% 20.38%; }
+
+[data-public-palette="Glacier"] { --palette-ink:#5bdcf4; --palette-hue:189.41; --palette-saturation:87.43%; --tone-card:189.41 34.41% 12.21%; --tone-background:189.41 37.65% 15.94%; --tone-muted:189.41 39.92% 20.29%; --tone-accent:189.41 41.39% 24.64%; --tone-border:189.41 42.66% 30.24%; }
+
+[data-public-palette="Chili Oil"] { --palette-ink:#b33518; --palette-hue:11.23; --palette-saturation:76.35%; --tone-card:11.23 49.58% 8.58%; --tone-background:11.23 56.49% 10.76%; --tone-muted:11.23 61.69% 13.30%; --tone-accent:11.23 65.22% 15.84%; --tone-border:11.23 68.38% 19.11%; }
+
+html[data-public-palette] {
+  --public-card-fill: hsl(var(--card));
+  --public-card-highlight: hsl(var(--accent));
+  --public-card-text: hsl(var(--foreground));
+  --public-card-secondary-text: hsl(var(--muted-foreground));
+}
+html[data-public-palette] .public-app :is(.music-card, .playlist-card, .artist-search-row) {
+  background-color: var(--public-card-fill);
+}
+html[data-public-palette] .public-app :is(.music-card, .playlist-card, .artist-search-row):is(:hover,:focus-visible) {
+  background-color: var(--public-card-highlight);
+}
+html[data-public-palette] .public-app .profile-redesigned .profile-conversation {
+  --card: var(--profile-palette-surface);
+  background: var(--public-card-fill) !important;
+  border-color: hsl(var(--profile-palette-border)) !important;
+}
+html[data-public-palette] .public-app.moments-route .moment-song-card {
+  background: var(--public-card-fill);
+  color: var(--public-card-text);
+}
