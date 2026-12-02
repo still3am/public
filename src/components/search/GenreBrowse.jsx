@@ -86,11 +86,11 @@ function Shelf({ title, children, onNearEnd }) {
 
 function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
   const PlaybackIcon = playing ? Pause : Play;
-  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[90%] max-w-3xl sm:w-[72%] lg:w-[58%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
+  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-full lg:w-[82%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
     <Link to={to} className="block" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
       <div className="relative">
         <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full border border-border object-cover`} />
-        {wide && <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 grid size-12 place-items-center rounded-full border border-white/30 bg-black/70 text-white backdrop-blur">
+        {wide && <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 grid size-14 md:size-16 place-items-center rounded-full border border-white/30 bg-black/70 text-white backdrop-blur">
           <Play size={20} fill="currentColor" />
         </span>}
       </div>
@@ -204,14 +204,32 @@ function MusicNews({ genre, tracks }) {
   const stories = useMemo(() => selectGenreNews(articles, genre, tracks), [articles, genre, tracks]);
 
   if (!stories.length) return null;
-  return <Shelf title="Music news">
-    {stories.map(story => <a key={story.url} href={story.url} target="_blank" rel="noopener noreferrer"
-      className="flex w-[78%] max-w-sm shrink-0 snap-start flex-col gap-3 rounded-xl border border-border bg-card p-4 hover:bg-muted sm:w-[48%] lg:w-[32%]">
-      <span className="flex items-center justify-between text-xs text-muted-foreground">Pitchfork <ExternalLink size={14} aria-hidden="true" /></span>
-      <span className="text-base font-semibold leading-snug">{story.title}</span>
-      <time dateTime={story.publishedAt} className="mt-auto text-xs text-muted-foreground">
-        {new Date(story.publishedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-      </time>
-    </a>)}
-  </Shelf>;
+  const [lead, ...headlines] = stories;
+  return <section aria-labelledby="genre-news-title">
+    <h2 id="genre-news-title" className="mb-4 border-b border-border pb-2 text-xl font-bold tracking-tight md:text-2xl">Music news</h2>
+    <div className={headlines.length ? "grid gap-4 lg:grid-cols-2" : ""}>
+      <NewsStory story={lead} lead />
+      {headlines.length > 0 && <ul className="min-w-0 divide-y divide-border rounded-2xl border border-border bg-card">
+        {headlines.map(story => <li key={story.url}><NewsStory story={story} /></li>)}
+      </ul>}
+    </div>
+  </section>;
+}
+
+function NewsStory({ story, lead = false }) {
+  return <a href={story.url} target="_blank" rel="noopener noreferrer"
+    className={lead
+      ? "group flex min-h-48 flex-col justify-between gap-6 rounded-2xl border border-border bg-gradient-to-br from-foreground/10 to-card p-5 transition-colors hover:from-foreground/15 md:p-6"
+      : "group flex min-h-16 items-start justify-between gap-4 px-4 py-3 transition-colors hover:bg-foreground/5"}>
+    <div className="min-w-0">
+      <p className={lead ? "text-2xl font-bold leading-tight tracking-tight md:text-3xl" : "text-sm font-semibold leading-snug md:text-base"}>{story.title}</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Pitchfork <span aria-hidden="true">·</span>{" "}
+        <time dateTime={story.publishedAt}>
+          {new Date(story.publishedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+        </time>
+      </p>
+    </div>
+    <ExternalLink size={lead ? 19 : 15} aria-hidden="true" className="shrink-0 text-muted-foreground group-hover:text-foreground" />
+  </a>;
 }
