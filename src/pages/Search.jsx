@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
+import { PersonalMixContent } from "@/components/home/MadeForYou";
+import { buildGenreMixes } from "@/lib/genreMixes";
 import GenreBrowse, { GenreHeader } from "@/components/search/GenreBrowse";
 import VinylCrate from "@/components/search/VinylCrate";
 import SearchResults from "@/components/search/SearchResults";
@@ -41,12 +43,12 @@ export default function Search() {
   const updateQuery = (next) => {
     setQ(next);
     const params = new URLSearchParams(searchParams);
-    params.delete("genre");setGenre(null);
+    params.delete("genre");params.delete("mix");setGenre(null);
     if (next) params.set("q", next);else
     params.delete("q");
     setSearchParams(params, { replace: true });
   };
-  const chooseGenre = (next) => {const params = new URLSearchParams(searchParams);params.delete("q");params.delete("type");if (next) params.set("genre", next);else params.delete("genre");setQ("");setGenre(next);setSearchParams(params, { replace: true });window.scrollTo(0, 0);};
+  const chooseGenre = (next) => {const params = new URLSearchParams(searchParams);params.delete("q");params.delete("type");params.delete("mix");if (next) params.set("genre", next);else params.delete("genre");setQ("");setGenre(next);setSearchParams(params, { replace: true });window.scrollTo(0, 0);};
   const [browseError, setBrowseError] = useState("");
   const [allTracks, setAllTracks] = useState(peekPublishedTracks);
   const [loadingAll, setLoadingAll] = useState(true);
@@ -143,6 +145,13 @@ export default function Search() {
     return allTracks.filter((t) => t.genre === genre);
   }, [genre, allTracks]);
 
+  const genreMixes = useMemo(() => genre ? buildGenreMixes(genre, genreTracks) : [], [genre, genreTracks]);
+  const mixId = searchParams.get("mix");
+  const genreMix = genreMixes.find(mix => mix.id === mixId);
+  useEffect(() => {
+    if (active && mixId) window.scrollTo(0, 0);
+  }, [active, mixId]);
+
   const anyResults =
   trackResults.length || artistResults.length || people.length || playlists.length;
   const firstSearchInFlight = hasQuery && searching && anyResults === 0;
@@ -213,10 +222,13 @@ export default function Search() {
           dimmed={searching} /> :
 
 
+        genreMix ?
+        <PersonalMixContent key={genre + ":" + genreMix.id} mix={genreMix} uid={user?.id}
+          onBack={() => chooseGenre(genre)} backLabel="Back to genre" /> :
         genre ?
         <section aria-label={genre} className="min-w-0">
           <GenreHeader genre={genre} tracks={genreTracks} onBack={() => chooseGenre(null)} />
-          {genreTracks.length ? <GenreBrowse key={genre} genre={genre} tracks={genreTracks} /> :
+          {genreTracks.length ? <GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} /> :
             browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
             loadingAll ? loader :
             <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}

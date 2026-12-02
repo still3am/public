@@ -1,6 +1,7 @@
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, ExternalLink, Pause, Play } from "lucide-react";
+import { MixArt } from "@/components/home/MadeForYou";
 import TrackRow from "@/components/TrackRow";
 import { usePlayer } from "@/context/PlayerContext";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
@@ -35,26 +36,20 @@ export function GenreHeader({ genre, tracks, onBack }) {
   </header>;
 }
 
-function Shelf({ title, children, onNearEnd }) {
+function Shelf({ title, children }) {
   const rail = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   const childCount = Children.count(children);
-  const isNearEnd = useRef(onNearEnd);
-  useEffect(() => { isNearEnd.current = onNearEnd; }, [onNearEnd]);
   useEffect(() => {
     const element = rail.current;
     if (!element) return;
     let frame = 0;
-    let requestedMore = false;
-    const measure = (fromScroll = false) => {
+    const measure = () => {
       const remaining = element.scrollWidth - element.clientWidth - element.scrollLeft;
       const start = element.scrollLeft <= 1;
       const end = remaining <= 1;
       setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end });
-      if (fromScroll && !requestedMore && isNearEnd.current && remaining < element.clientWidth / 2) {
-        requestedMore = true;
-        isNearEnd.current();
-      }
+
     };
     measure();
     const observer = new ResizeObserver(() => measure());
@@ -63,7 +58,7 @@ function Shelf({ title, children, onNearEnd }) {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        measure(true);
+        measure();
       });
     };
     element.addEventListener("scroll", handleScroll, { passive: true });
@@ -115,9 +110,8 @@ function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
 
 const addedAt = track => Date.parse(track.published_at || track.created_date || "") || 0;
 
-export default function GenreBrowse({ genre, tracks }) {
+export default function GenreBrowse({ genre, tracks, mixes }) {
   const player = usePlayer();
-  const [visibleCount, setVisibleCount] = useState(18);
   const { popular, recent, releases, emerging, videos } = useMemo(() => {
     const popular = [...tracks].sort((a, b) => (b.play_count || 0) - (a.play_count || 0) || addedAt(b) - addedAt(a));
     const recent = [...tracks].sort((a, b) => addedAt(b) - addedAt(a));
@@ -178,9 +172,11 @@ export default function GenreBrowse({ genre, tracks }) {
 
     <MusicNews genre={genre} tracks={tracks} />
 
-    {recent.length > 6 && <Shelf title="More songs"
-      onNearEnd={visibleCount < recent.length ? () => setVisibleCount(Math.min(visibleCount + 24, recent.length)) : undefined}>
-      {recent.slice(6, visibleCount).map((track, index) => songCard(track, recent, index + 6))}
+    {mixes.length > 0 && <Shelf title="Genre playlists">
+      {mixes.map(mix => <Link key={mix.id} className="personal-mix-card"
+        to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} aria-label={`Open ${mix.title}`}>
+        <MixArt mix={mix} />
+      </Link>)}
     </Shelf>}
   </div>;
 }
