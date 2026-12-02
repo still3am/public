@@ -214,3 +214,19 @@ typingStatus = await invoke('typing_status', { id: typingChat.id }, 'a');
 assert.equal(typingStatus.typing, false);
 assert.deepEqual(typingStatus.people, []);
 console.log('PASS group invitations, membership authorization, shared edits, reactions, replies, admin transfer, mute, limits, DM compatibility, parallel updates, creation retries, pending introductions, and removed-member access');
+
+// Temporary auth-service failures must preserve their status so the page keeps
+// its cached conversation. A real signed-out response still returns 401.
+const savedAuth = globalThis.__groupClient.auth.me;
+for (const status of [429, 503, 401]) {
+  for (const error of [Object.assign(new Error('Auth service failed'), {status}), Object.assign(new Error('Auth service failed'), {response:{status}})]) {
+    globalThis.__groupClient.auth.me = async () => { throw error; };
+    const result = await invoke('inbox', {}, 'b');
+    assert.equal(result.status, status, 'auth errors keep their HTTP status');
+  }
+}
+globalThis.__groupClient.auth.me = async () => null;
+assert.equal((await invoke('inbox', {}, 'b')).status, 401);
+globalThis.__groupClient.auth.me = savedAuth;
+assert.equal((await invoke('read', {id:dm.id}, 'b')).status, 200);
+console.log('PASS transient auth failures preserve cached chats and real signed-out requests remain unauthorized');
