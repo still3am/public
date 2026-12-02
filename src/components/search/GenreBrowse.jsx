@@ -144,25 +144,7 @@ export default function GenreBrowse({ genre, tracks }) {
 
   return <div className="min-w-0 space-y-8 pb-8">
     <Shelf title="Featured">
-      {featured.map((track, index) => {
-        const current = player.currentTrack?.id === track.id;
-        const playing = current && player.isPlaying;
-        const PlaybackIcon = playing ? Pause : Play;
-        return <article key={track.id} className="genre-song-card relative w-[87%] max-w-xl shrink-0 snap-start overflow-hidden rounded-[22px] border border-border bg-card sm:w-[65%] lg:w-[48%]">
-          <Artwork source={track.cover_art_url} className="aspect-[1.9] w-full object-cover" />
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black via-black/85 to-transparent px-4 pb-4 pt-12 text-white md:px-5">
-            <div className="min-w-0">
-              <Link to={`/track/${track.id}`} className="block truncate text-lg font-bold md:text-2xl">{track.title}</Link>
-              <p className="truncate text-sm text-white/80">{track.artist}</p>
-            </div>
-            <button type="button" className="genre-play-reveal grid size-11 aspect-square shrink-0 place-items-center rounded-full border border-white/30 bg-white/20 backdrop-blur"
-              aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
-              onClick={() => current ? player.togglePlay() : player.playTrackAt(featured, index)}>
-              <PlaybackIcon size={17} fill="currentColor" />
-            </button>
-          </div>
-        </article>;
-      })}
+      {featured.map((track, index) => songCard(track, featured, index))}
     </Shelf>
 
     {releases.length > 0 && <Shelf title="Releases">
