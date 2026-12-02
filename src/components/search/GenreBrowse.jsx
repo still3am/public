@@ -10,6 +10,7 @@ import { trackYoutubeIds, youtubeThumbnail } from "@/lib/youtubeVideo";
 
 import { getMusicNews, selectGenreNews } from "@/lib/musicNews";
 import "./genrePlayback.css";
+import "./genreBrowse.css";
 
 function Artwork({ source, className = "" }) {
   const url = useCoverUrl(source);
@@ -23,20 +24,19 @@ export function GenreHeader({ genre, tracks, onBack }) {
   const covers = [...new Set(tracks.map(track => track.cover_art_url).filter(Boolean))].slice(0, 3);
   const hue = Array.from(genre).reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
 
-  return <header className="relative isolate mb-8 overflow-hidden rounded-[22px] border border-white/10 px-4 py-3 text-white sm:rounded-[26px] sm:p-7 lg:p-9"
-    style={{ background: `linear-gradient(124deg, hsl(${hue} 45% 18%), hsl(${(hue + 35) % 360} 55% 29%))` }}>
-    <div aria-hidden="true" className="pointer-events-none absolute -bottom-7 -right-16 top-5 -z-10 flex rotate-[-12deg] items-center gap-2 opacity-25 sm:-right-6 sm:opacity-50">
-      {covers.map(source => <Artwork key={source} source={source} className="aspect-square w-28 shrink-0 rounded-xl object-cover sm:w-40 lg:w-52" />)}
+  return <header className="genre-masthead" style={{ "--genre-hue": hue }}>
+    <div aria-hidden="true" className="genre-masthead-covers">
+      {covers.map(source => <Artwork key={source} source={source} />)}
     </div>
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
-    <button data-navigation-circle="" type="button" onClick={onBack} aria-label="Back to all genres" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/30 hover:bg-black/50">
+    <button data-navigation-circle="" type="button" onClick={onBack}
+      aria-label="Back to all genres" className="genre-masthead-back">
       <ArrowLeft size={20} />
     </button>
-    <h1 className="mx-auto mt-3 max-w-[20ch] text-center sm:mt-6 break-words text-4xl font-extrabold tracking-tight md:text-6xl">{genre}</h1>
+    <h1>{genre}</h1>
   </header>;
 }
 
-function Shelf({ title, children }) {
+function Shelf({ id, title, children }) {
   const rail = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   const childCount = Children.count(children);
@@ -93,15 +93,15 @@ function Shelf({ title, children }) {
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   };
-  return <section aria-label={title} className="min-w-0">
-    <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-2">
-      <h2 className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
+  return <section id={id} aria-label={title} className="genre-shelf min-w-0">
+    <div className="genre-shelf-heading">
+      <h2 className="genre-shelf-title">{title}</h2>
       {!(edges.start && edges.end) && <div className="hidden gap-2 md:flex">
-        <button data-navigation-circle="" type="button" disabled={edges.start} className="border border-border hover:bg-muted disabled:opacity-30" aria-label={`Previous ${title.toLowerCase()}`} onClick={() => scroll(-1)}><ChevronLeft size={17} /></button>
-        <button data-navigation-circle="" type="button" disabled={edges.end} className="border border-border hover:bg-muted disabled:opacity-30" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
+        <button data-navigation-circle="" type="button" disabled={edges.start} className="genre-shelf-arrow" aria-label={`Previous ${title.toLowerCase()}`} onClick={() => scroll(-1)}><ChevronLeft size={17} /></button>
+        <button data-navigation-circle="" type="button" disabled={edges.end} className="genre-shelf-arrow" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
       </div>}
     </div>
-    <div ref={rail} data-horizontal-scroll="" className="flex min-w-0 gap-3 md:snap-x md:snap-proximity overflow-x-auto overscroll-x-contain pb-3 sm:gap-4 lg:gap-5">
+    <div ref={rail} data-horizontal-scroll="" className="genre-shelf-rail">
       {children}
     </div>
   </section>;
@@ -109,10 +109,10 @@ function Shelf({ title, children }) {
 
 function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
   const PlaybackIcon = playing ? Pause : Play;
-  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-full lg:w-[82%]" : "w-[42%] max-w-52 sm:w-[27%] lg:w-[18%]"}`}>
-    <Link to={to} className="block" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
+  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
+    <Link to={to} className="genre-card-link" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
       <div className="relative">
-        <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full border border-border object-cover`} />
+        <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full object-cover`} />
 
       </div>
       <span className={`mt-2 block truncate font-semibold ${wide ? "text-base md:text-lg" : "text-sm"}`}>{title}</span>
@@ -156,25 +156,45 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
       onPlay={() => current ? player.togglePlay() : player.playTrackAt(queue, index)} />;
   };
 
-  return <div className="min-w-0 space-y-8 pb-8">
-    <Shelf title="Featured">
+  const sections = [
+    ...(mixes.length ? [["genre-playlists", "Playlists"]] : []),
+    ["genre-featured", "Featured"],
+    ...(popular.length ? [["genre-top-songs", "Top songs"]] : []),
+    ...(videos.length ? [["genre-videos", "Videos"]] : []),
+  ];
+
+  return <div className="genre-detail">
+    <nav aria-label="On this genre page" className="genre-section-links">
+      {sections.map(([id, title]) => <button key={id} type="button" onClick={() =>
+        document.getElementById(id)?.scrollIntoView({ block: "start" })}>{title}</button>)}
+    </nav>
+    {mixes.length > 0 && <Shelf id="genre-playlists" title="Genre playlists">
+      {mixes.map(mix => <Link key={mix.id} className="personal-mix-card genre-mix-card"
+        to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} aria-label={`Open ${mix.title}`}>
+        <MixArt mix={mix} lightweight />
+      </Link>)}
+    </Shelf>}
+    <div className="genre-discovery-layout">
+    <Shelf id="genre-featured" title="Featured">
       {featured.map((track, index) => songCard(track, featured, index))}
     </Shelf>
 
-    {releases.length > 0 && <Shelf title="Releases">
-      {releases.map(album => <CoverCard key={album.key} to={albumUrl(album)}
-        source={album.cover_art_url} title={album.title} artist={album.artist} />)}
-    </Shelf>}
-
-    {popular.length > 0 && <Shelf title="Top songs">
+    {popular.length > 0 && <Shelf id="genre-top-songs" title="Top songs">
       {Array.from({ length: Math.ceil(Math.min(popular.length, 16) / 4) }, (_, column) => {
         const start = column * 4;
-        return <div key={start} className="genre-top-column w-full min-w-0 shrink-0 snap-start lg:w-[48%]">
+        return <div key={start} className="genre-top-column w-full min-w-0 shrink-0 snap-start xl:w-[48%]">
           {popular.slice(start, start + 4).map((track, index) =>
             <TrackRow key={track.id} track={track} genreShelf index={start + index}
               queue={popular} queueIndex={start + index} />)}
         </div>;
       })}
+    </Shelf>}
+
+    </div>
+
+    {releases.length > 0 && <Shelf title="Releases">
+      {releases.map(album => <CoverCard key={album.key} to={albumUrl(album)}
+        source={album.cover_art_url} title={album.title} artist={album.artist} />)}
     </Shelf>}
 
     <Shelf title="Recently added">
@@ -185,19 +205,12 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
       {emerging.map((track, index) => songCard(track, emerging, index))}
     </Shelf>}
 
-    {videos.length > 0 && <Shelf title="Music videos">
+    {videos.length > 0 && <Shelf id="genre-videos" title="Music videos">
       {videos.map(({ track, artwork }) => <CoverCard key={track.id} to={`/track/${track.id}#music-video`}
         source={artwork} title={track.title} artist={track.artist} wide />)}
     </Shelf>}
 
     <MusicNews genre={genre} tracks={tracks} />
-
-    {mixes.length > 0 && <Shelf title="Genre playlists">
-      {mixes.map(mix => <Link key={mix.id} className="personal-mix-card"
-        to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} aria-label={`Open ${mix.title}`}>
-        <MixArt mix={mix} lightweight />
-      </Link>)}
-    </Shelf>}
   </div>;
 }
 
