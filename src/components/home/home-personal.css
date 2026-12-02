@@ -110,3 +110,13 @@
 }
 
 .shared-song-cover.shared-song-art-link{display:none}
+
+/* Genre playlists open inside the kept-alive Search tab. The mix itself
+   supplies clearance for the mobile controls, so remove the outer gutters. */
+.public-app .desktop-workspace > .app-content:has(> [data-page="search"]:not(.hidden) .search-genre-mix) {
+  max-width: none;
+  padding-block: 0;
+}
+.public-app .search-genre-mix > .personal-mix-immersive {
+  border-radius: 0;
+}

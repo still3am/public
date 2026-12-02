@@ -164,7 +164,7 @@ export default function Search() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
-      <div className="search-page">
+      <div className={genreMix && !hasQuery ? "search-page search-genre-mix" : "search-page"}>
         {(hasQuery || !genre) && <div className="page-intro"><h1>Search</h1><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
         
         
@@ -172,7 +172,7 @@ export default function Search() {
 
         
         {/* Desktop people search; mobile uses the expanding bottom field. */}
-        <div className="desktop-page-search relative mb-6 max-w-2xl hidden md:block">
+        {(!genreMix || hasQuery) && <div className="desktop-page-search relative mb-6 max-w-2xl hidden md:block">
           <SearchIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/40 pointer-events-none" />
           <input
             data-desktop-search
@@ -196,7 +196,7 @@ export default function Search() {
             <X size={16} />
           </button>
           }
-        </div>
+        </div>}
 
         
         {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <button type="button" className="underline" onClick={refresh}>Retry</button></p>}
