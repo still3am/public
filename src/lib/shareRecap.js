@@ -16,7 +16,7 @@ export async function renderRecapCard(mix){
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Your recap image could not be created.")),"image/png"));
 }
 
-export async function renderAnnualRecapCard(palette, {year, label, item, albums, metric}) {
+export async function renderAnnualRecapCard(palette, {year, label, item, albums, months=[], metric}) {
  const canvas=document.createElement('canvas');
  canvas.width=1080;
  canvas.height=1920;
@@ -54,10 +54,20 @@ export async function renderAnnualRecapCard(palette, {year, label, item, albums,
  }
  write('public.',80,178,68,850);
  write(year+' RECAP',720,172,37,780,270);
- if(albums.length>1){
-  await artwork(albums[1].cover_art_url,100,430,320);
+ if(months.length){
+  write('ARTIST BY MONTH',80,410,60,830);
+  await Promise.all(months.map(async (artist,index)=>{
+   const y=535+index*94;
+   await artwork(artist.cover_art_url,215,y-50,60);
+   write(artist.month,80,y,38,700,115);
+   write(artist.title,300,y,48,760,690);
+  }));
+ }else if(albums.length){
+  if(albums[1])await artwork(albums[1].cover_art_url,100,430,320);
   if(albums[2])await artwork(albums[2].cover_art_url,660,430,320);
   await artwork(albums[0].cover_art_url,337,344,405);
+  if(albums[3])await artwork(albums[3].cover_art_url,221,593,230);
+  if(albums[4])await artwork(albums[4].cover_art_url,622,593,230);
   write('TOP ALBUMS',80,875,38,800);
   albums.forEach((record,index)=>{
    const y=1000+index*139;
@@ -66,9 +76,10 @@ export async function renderAnnualRecapCard(palette, {year, label, item, albums,
    write(record.artist+' · '+(record.seconds<60?'<1':Math.floor(record.seconds/60).toLocaleString())+' min',167,y+50,34,550,810);
   });
  }else{
-  await artwork(item?.cover_art_url,80,362,560);
-  write(label.toUpperCase(),80,item?1033:819,39,790);
-  if(item){
+  const artworkItem=label==='Artist by month'?null:item;
+  await artwork(artworkItem?.cover_art_url,80,362,560);
+  write(label.toUpperCase(),80,artworkItem?1033:819,39,790);
+  if(artworkItem){
    write(item.title,76,1170,106,850);
    write(item.artist||item.uploader_name||'',80,1260,54,660);
    write(metric,80,1384,66,800);

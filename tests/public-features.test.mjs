@@ -34,6 +34,12 @@ assert.equal(annual.seconds,141);
 assert.deepEqual(annual.albums.map(({title,seconds})=>[title,seconds]),[["Blue",69],["Red",60]]);
 assert.equal(annual.topSong.id,"c");
 assert.equal(annual.topSong.recap_plays,2);
+assert.equal(annual.topArtist.title,"Artist One");
+assert.equal(annual.artistByMonth[5].title,"Artist One");
+assert.equal(annual.artistByMonth[5].seconds,69);
+assert.equal(annual.artistByMonth[0],null);
+assert.equal(annual.artistByMonth.filter(Boolean).length,1);
+
 assert.equal(buildRecap([albumHistory[2]],[],albumCatalog,"year","2026-06-10T12:00:00").topSong,null);
 assert.equal(buildRecap([albumHistory[4]],[],albumCatalog,"year","2026-06-10T12:00:00").topSong.id,"short");
 

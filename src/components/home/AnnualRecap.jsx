@@ -5,7 +5,6 @@ import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Mic2, Calen
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
-import {flowColors} from '@/lib/flowArtwork';
 import {reportActionError} from '@/lib/actionError';
 import MotionGradient from '@/components/MotionGradient';
 import Logo from '@/components/Logo';
@@ -17,7 +16,7 @@ const shortLabels = ['Minutes', 'Albums', 'Song', 'Artist', 'By month'];
 const chapterIcons = [Clock3, Disc3, Music2, Mic2, CalendarDays];
 const monthFormat = new Intl.DateTimeFormat(undefined, {month:'short'});
 const format = new Intl.NumberFormat();
-const fallback = flowColors('annual recap');
+const fallback = ['#211833','#603dd6','#b853a2','#2aaea2','#183b63'];
 
 function ListeningMinutes({seconds, reduced}) {
   const [total, setTotal] = useState(reduced ? seconds : 0);
