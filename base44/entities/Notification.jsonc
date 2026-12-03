@@ -20,7 +20,8 @@
         "support_reply",
         "music_request_available",
         "music_request_new",
-        "moment_shared"
+        "moment_shared",
+        "recap_ready"
       ],
       "default": "track_liked",
       "rls": {

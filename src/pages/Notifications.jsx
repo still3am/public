@@ -21,6 +21,7 @@ import EmptyState from "@/components/EmptyState";
 import { Image } from "@/components/ui/image";
 
 const ICONS = {
+  recap_ready: Music,
   new_follower: UserPlus,
   track_liked: Heart,
   new_upload_from_followed: Music,
@@ -33,12 +34,13 @@ const ICONS = {
 function activityTime(value){const date=new Date(value);return Number.isNaN(date.getTime())?"":formatDistanceToNow(date,{addSuffix:true});}
 
 function actorName(n) {
-  if(n.type==='music_request_available'||n.type==='music_request_new')return 'PUBLIC';
+  if(n.type==='recap_ready'||n.type==='music_request_available'||n.type==='music_request_new')return 'PUBLIC';
   return n.actor?.display_name || n.actor?.full_name || n.actor_name || "PUBLIC member";
 }
 function getMessage(n) {
   if(n.subscription_id)return "has new music on PUBLIC";
   return ({
+    recap_ready:"Recap is ready. See your listening minutes, top album, and top song.",
     new_follower:"started following you",
     track_liked:"liked your track",
     new_upload_from_followed:"uploaded a new track",
@@ -61,7 +63,7 @@ export default function Notifications() {
   const { notifications, loading, error, hasMore, reload, loadMore, unreadCount, markAllAsRead, markAsRead } =
   useNotifications();
 
-  const visibleNotifications=notifications.filter(n=>!blocked.has(n.actor_id)&&(view!=="unread"||!n.read)&&(view!=="music"||n.type==="track_shared"||n.type==="new_upload_from_followed"||n.type==="music_request_available"||n.type==="music_request_new")&&(view!=="shared"||n.type==="track_shared"||n.type==="moment_shared")&&(!query.trim()||[actorName(n),n.track?.title,n.track?.artist,n.comment,getMessage(n)].some(value=>String(value||"").toLowerCase().includes(query.trim().toLowerCase()))));
+  const visibleNotifications=notifications.filter(n=>!blocked.has(n.actor_id)&&(view!=="unread"||!n.read)&&(view!=="music"||n.type==="track_shared"||n.type==="new_upload_from_followed"||n.type==="music_request_available"||n.type==="music_request_new"||n.type==="recap_ready")&&(view!=="shared"||n.type==="track_shared"||n.type==="moment_shared")&&(!query.trim()||[actorName(n),n.track?.title,n.track?.artist,n.comment,getMessage(n)].some(value=>String(value||"").toLowerCase().includes(query.trim().toLowerCase()))));
 
   if (loading && !notifications.length) {
     return (
@@ -129,7 +131,7 @@ export default function Notifications() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="notification-message text-sm text-foreground/80 leading-snug">
-                    {profileLink ? <Link to={profileLink} onClick={handle} className="font-semibold text-foreground hover:underline focus-visible:underline">{actorName(n)}</Link> : <span className="font-semibold">{actorName(n)}</span>}{" "}{getMessage(n)}
+                    {n.type === "recap_ready" ? <><strong>Your PUBLIC Recap is ready</strong><span className="block">See your listening minutes, top album, and top song.</span></> : <>{profileLink ? <Link to={profileLink} onClick={handle} className="font-semibold text-foreground hover:underline focus-visible:underline">{actorName(n)}</Link> : <span className="font-semibold">{actorName(n)}</span>}{" "}{getMessage(n)}</>}
                   </p>
                   {n.track &&
                   <Link to={`/track/${encodeURIComponent(n.track.id || n.track_id)}`} onClick={handle} aria-label={`Open ${n.track.title}`} className="notification-track mt-2 flex items-center gap-2.5 p-2 rounded-xl bg-foreground/[0.04]">

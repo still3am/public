@@ -9,7 +9,8 @@ export async function syncListeningHistory(uid){
  busy=true;
  try{
   if((await base44.auth.me())?.id!==uid)return;
-  for(const row of read(uid)){
+  const pending=read(uid);
+  for(const row of pending){
    const page=await base44.entities.ListeningSession.filter({session_key:row.session_key},"-created_date",1);
    const found=(Array.isArray(page)?page:entityRows(page)||[])[0];
    if((await base44.auth.me())?.id!==uid)return;
@@ -17,7 +18,7 @@ export async function syncListeningHistory(uid){
    else await base44.entities.ListeningSession.create(row);
    save(uid,read(uid).filter(item=>item.session_key!==row.session_key||item.listened_seconds>row.listened_seconds));
   }
-  window.dispatchEvent(new Event("listening:changed"));
+  if(pending.length)window.dispatchEvent(new Event("listening:changed"));
  }catch{/* Account-scoped outbox retries during playback or the next recap load. */}
  finally{busy=false;}
 }

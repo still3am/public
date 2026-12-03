@@ -90,7 +90,8 @@ export function useNotifications(){
   if(!user?.id)return;
   const reload=coalesce(()=>load(true),1500);let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(()=>reload());}catch{}
   const timer=setInterval(reload,30000);
-  return()=>{epoch.current++;clearInterval(timer);reload.cancel();unsub();};
+  window.addEventListener("notifications:changed",reload);
+  return()=>{epoch.current++;clearInterval(timer);window.removeEventListener("notifications:changed",reload);reload.cancel();unsub();};
  },[load,user?.id]);
  async function markAllAsRead(){
   const uid=user?.id;if(!uid||account.current!==uid||markingAll.current||readingIds.current.size)return;

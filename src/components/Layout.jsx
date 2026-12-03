@@ -1,3 +1,4 @@
+import {useRecapNotification} from '@/hooks/useRecapNotification';
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
 import { useEffect, useRef } from "react";
@@ -40,6 +41,7 @@ export default function Layout() {
   const reducedMotion=useReducedMotion();
   const artworkPage = /^\/(?:track\/[^/]+|album\/[^/]+|playlist\/[^/]+|mix\/[^/]+|recap\/[^/]+(?:\/[^/]+)?|records\/[^/]+|artist|profile(?:\/[^/]+)?)\/?$/.test(location.pathname);
   const { user } = useAuth();
+  useRecapNotification(user);
   useEffect(() => {
     if (user?.id) preloadProfileSummary(user.id, user);
   }, [user]);

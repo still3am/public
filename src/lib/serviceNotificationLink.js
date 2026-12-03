@@ -1,4 +1,5 @@
 export function serviceNotificationLink(note){
+ if(note.type==='recap_ready'&&/^\/recap\/year\/20\d{2}$/.test(note.target_path||''))return {to:note.target_path,label:'View Recap'};
  if(note.type==='moment_shared'&&/^\/moments\/[a-zA-Z0-9_-]{1,100}$/.test(note.target_path||''))return {to:note.target_path,label:'Open Moment'};
  if(note.type==='music_request_new')return {to:/^\/music-requests\?request=[0-9a-f]{64}$/.test(note.target_path||'')?note.target_path:'/music-requests',label:'View music request'};
  if(note.type==='music_request_available'&&/^\/music-requests(?:\?view=following)?#request-[a-zA-Z0-9_-]{1,100}$/.test(note.target_path||''))return {to:note.target_path.replace('/music-requests#','/music-requests?view=following#'),label:'View playlist songs'};
