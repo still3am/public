@@ -135,9 +135,6 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     </AnimatePresence>
     <header className="annual-recap-header">
       <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
-      <nav className="annual-recap-chapters" aria-label="Recap chapters">
-        {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} data-seen={index < page} title={label} onClick={() => go(index)} />)}
-      </nav>
       <div className="annual-recap-header-actions">
         <details key={page} ref={menuRef} className="annual-recap-more">
           <summary className="chrome-button annual-recap-icon" aria-label="More Recap options"><MoreHorizontal size={20} /></summary>
@@ -213,6 +210,8 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     </AnimatePresence>
 
     </section>
-
+      <nav className="annual-recap-chapters" aria-label="Recap chapters">
+        {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} data-seen={index < page} title={label} onClick={() => go(index)} />)}
+      </nav>
   </main>;
 }
