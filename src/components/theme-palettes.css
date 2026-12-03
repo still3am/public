@@ -172,30 +172,28 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
 
 .palette-discovery-fan {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 44px));
-  justify-content: center;
-  align-items: end;
+  place-items: end center;
   height: 5rem;
-  isolation: isolate;
 }
 .palette-discovery-fan button {
-  position: relative;
-  width: 100%;
-  height: 4rem;
+  grid-area: 1 / 1;
   padding: 0;
-  border: 0;
+  position: relative;
+  width: 2.45rem;
+  height: 4rem;
+  border-radius: .65rem;
   background: transparent;
   touch-action: manipulation;
+  transform-origin: 50% 94%;
+  transform: rotate(var(--tilt));
 }
 .palette-discovery-fan button > span {
   position: absolute;
-  inset: 0 -3px;
+  inset: 0;
   pointer-events: none;
   background: var(--palette-ink);
   border: 1px solid rgb(255 255 255 / .45);
-  border-radius: .65rem;
-  transform-origin: 50% 94%;
-  transform: rotate(var(--tilt));
+  border-radius: inherit;
   box-shadow: 0 3px 8px rgb(0 0 0 / .16);
 }
 .palette-discovery-fan button[aria-pressed=true] > span {
@@ -203,11 +201,11 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
   outline-offset: -4px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .palette-discovery-fan button > span { animation: palette-fan-open 460ms cubic-bezier(.22,.8,.28,1) 130ms backwards; }
+  .palette-discovery-fan button { animation: palette-fan-open 460ms cubic-bezier(.22,.8,.28,1) 130ms backwards; }
   .palette-picker-header { animation: palette-picker-arrive 180ms ease-out; }
 }
 @keyframes palette-fan-open {
-  from { transform: translateX(var(--stack-offset)) rotate(0deg); }
+  from { transform: rotate(0deg); }
   to { transform: rotate(var(--tilt)); }
 }
 @keyframes palette-picker-arrive {

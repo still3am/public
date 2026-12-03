@@ -117,7 +117,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
             {fanColors.map((name, i) => (
               <button type="button" key={name} data-public-palette={name} aria-label={name} title={name}
                 aria-pressed={palette === name} onClick={() => setPalette(name)}
-                style={{ "--tilt": ((i - 2) * 10) + "deg", "--stack-offset": ((2 - i) * 100) + "%" }}>
+                style={{ "--tilt": ((i - 2) * 15) + "deg" }}>
                 <span aria-hidden="true" />
               </button>
             ))}
