@@ -1,3 +1,4 @@
+import ListeningRecap from '@/components/home/ListeningRecap';
 import FollowingReleases from "@/components/home/FollowingReleases";
 import { useDismissedRecommendations } from "@/hooks/useDismissedRecommendations";
 import ScrollShelf from "@/components/ScrollShelf";
@@ -266,6 +267,7 @@ export default function Home() {
         
         {genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
         <Section title="New on PUBLIC" icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={newReleases} /></Section>
+        {user && <ListeningRecap key={user.id} catalog={personalCatalog} />}
         <MadeForYou key={"mixes:" + user?.id} catalog={personalCatalog} genres={personalGenres} taste={personal.uid === user?.id ? personal.taste : null} />
         {recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={recent} /></Section>}
         <FollowingReleases />
