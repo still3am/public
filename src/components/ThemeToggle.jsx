@@ -25,9 +25,15 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
 
   useEffect(() => () => cancelHold(), []);
 
+  function reveal() {
+    if (open) return;
+    setDiscovered(claimPaletteDiscovery(accountId));
+    setOpen(true);
+  }
+
   useEffect(() => {
-    if (open) setDiscovered(claimPaletteDiscovery(accountId));
-  }, [open, accountId]);
+    if (open) title.current?.focus({ preventScroll: true });
+  }, [open, discovered]);
 
   function beginHold(event) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -38,7 +44,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       y: event.clientY,
       timer: setTimeout(() => {
         held.current = true;
-        setOpen(true);
+        reveal();
       }, 450),
     };
   }
@@ -51,7 +57,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
   function openPicker(event) {
     event.preventDefault();
     cancelHold();
-    setOpen(true);
+    reveal();
   }
 
   const triggerProps = {
@@ -87,10 +93,14 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       {withLabel && <span className={labelClassName}>{dark ? "Light mode" : "Dark mode"}</span>}
     </button>}
     <Dialog open={open} onOpenChange={next => {
+      if (!next && discovered) {
+        setDiscovered(false);
+        return;
+      }
       setOpen(next);
       if (!next) setQuery("");
     }}>
-      <DialogContent data-public-dialog className="flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"
+      <DialogContent data-public-dialog className={discovered ? "max-w-sm gap-4 px-7 py-8 text-center" : "flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"}
         onOpenAutoFocus={event => {
           event.preventDefault();
           title.current?.focus({ preventScroll: true });
@@ -99,9 +109,13 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
           event.preventDefault();
           trigger.current?.focus({ preventScroll: true });
         }}>
+        {discovered ? <>
+          <DialogTitle ref={title} tabIndex={-1} className="mt-3 text-3xl font-bold">YOU FOUND ME</DialogTitle>
+          <DialogDescription>You unlocked Hidden palettes.</DialogDescription>
+          <button type="button" onClick={() => setDiscovered(false)} className="mt-2 min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Explore palettes</button>
+        </> : <>
         <header className="shrink-0 space-y-4 px-5 pt-5 sm:px-6">
           <div className="pr-12">
-            {discovered && <p className="mb-1 text-xs font-bold tracking-widest" role="status">YOU FOUND ME</p>}
             <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
             <DialogDescription className="mt-1" aria-live="polite">Active palette · {palette}</DialogDescription>
           </div>
@@ -134,6 +148,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
         <footer className="flex shrink-0 justify-end border-t border-border px-5 pb-4 pt-3 sm:px-6">
           <DialogClose className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Done</DialogClose>
         </footer>
+        </>}
       </DialogContent>
     </Dialog>
   </>;
