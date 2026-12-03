@@ -172,12 +172,26 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
 
 .palette-discovery-fan {
   display: grid;
-  place-items: end center;
+  grid-template-columns: repeat(5, minmax(0, 3rem));
+  align-items: end;
+  justify-content: center;
   height: 5rem;
 }
+.palette-discovery-fan button {
+  display: grid;
+  place-items: center;
+  height: 4.5rem;
+  border-radius: .75rem;
+}
+.palette-discovery-fan button:focus-visible,
+.palette-discovery-fan button[aria-pressed=true] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
 .palette-discovery-fan span {
-  grid-area: 1 / 1;
-  width: 2.45rem;
+  pointer-events: none;
+  width: 76%;
+  background: var(--palette-ink);
   height: 4rem;
   border: 1px solid rgb(255 255 255 / .45);
   border-radius: .65rem;
