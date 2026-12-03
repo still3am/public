@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play, X} from 'lucide-react';
+import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
@@ -13,6 +13,7 @@ import ShareRecap from './ShareRecap';
 import './annual-recap.css';
 
 const labels = ['Minutes listened', 'Top album', 'Top song'];
+const chapterIcons = [Clock3, Disc3, Music2];
 const format = new Intl.NumberFormat();
 const fallback = flowColors('annual recap');
 
@@ -61,6 +62,8 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const palette = item ? colors.length ? colors.slice(0,5) : fallback : profile.length ? profile : fallback;
   const playing = !!topSong && player.currentTrack?.id === topSong.id && player.isPlaying;
   const minutes = Math.floor(seconds / 60);
+  const now = new Date();
+  const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   const story = {year, label: labels[page], item, albums: page === 1 && expanded ? albums.slice(0,5) : [], metric: page === 0 ? seconds ? (minutes ? format.format(minutes) : '<1') + ' minutes' : 'Your listening starts here' : item ? page === 1 ? (item.seconds < 60 ? '<1' : format.format(Math.floor(item.seconds / 60))) + ' minutes' : format.format(item.recap_plays) + ' plays' : 'Keep listening on PUBLIC'};
 
   function go(next) {
@@ -78,9 +81,10 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     }
   }
 
-  return <section className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} tabIndex={0}
+  return <main className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} tabIndex={0}
     onKeyDown={event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('[role="dialog"]')) return;
+      if (event.key === 'Escape') {onClose(); return;}
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault(); go(page + (event.key === 'ArrowRight' ? 1 : -1));}
     }}
     onTouchStart={event => {gesture.current = event.touches.length === 1 && !event.target.closest('button,a') ? [event.touches[0].clientX,event.touches[0].clientY] : null;}}
@@ -96,11 +100,9 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       <MotionGradient colors={palette} motion={reduced || (!item && user.profile_background_motion === 'still') ? 'still' : 'flow'} pauseWhenCovered />
     </div>
     <header className="annual-recap-header">
-      <div className="annual-recap-brand"><Logo width="68px" /> <span>Recap ’{year.slice(-2)}</span></div>
-      <div className="annual-recap-steps" role="group" aria-label="Recap screens">
-        {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} onClick={() => go(index)} />)}
-      </div>
-      <button type="button" className="chrome-button annual-recap-icon" aria-label="Close Recap" onClick={onClose}><X size={19} /></button>
+      <div className="annual-recap-brand"><Logo width="78px" /> <span>Recap</span></div>
+      <span className="annual-recap-edition">{year}</span>
+      <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
     </header>
     <AnimatePresence mode="wait" initial={false} custom={direction.current}>
       <motion.div key={page} className="annual-recap-scene" custom={direction.current}
@@ -117,7 +119,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
           </> : <p>{page === 1 ? 'Albums with tracked listening time will appear here.' : 'Play a song to build your ranking.'}</p>}
         </div>
         <div className={'annual-recap-visual' + (expanded ? ' is-expanded' : '') + (page===2 && playing ? ' is-playing' : '')} aria-hidden="true">
-          {page === 0 ? <div className="annual-recap-clock"><Clock3 /></div> : item ? <>
+          {page === 0 ? <div className="annual-recap-clock"><div className="annual-recap-clock-core"><span>{year}</span><Clock3 /></div></div> : item ? <>
             {page === 1 && albums.slice(1,5).map((record,index) => <Cover key={record.key} item={record} className={'recap-fan recap-fan-' + index} />)}
             {page === 2 && <div className="annual-recap-vinyl" />}
             <Cover item={item} className="recap-main-art" />
@@ -125,13 +127,26 @@ export default function AnnualRecap({user, mix, year, onClose}) {
         </div>
       </motion.div>
     </AnimatePresence>
+    <nav className="annual-recap-chapters" aria-label="Recap chapters">
+      {labels.map((label,index) => {
+        const Icon = chapterIcons[index];
+        return <button key={label} type="button" aria-current={page===index?'step':undefined} onClick={() => go(index)}>
+          <Icon size={19} aria-hidden="true" />
+          <span>{label}</span>
+        </button>;
+      })}
+    </nav>
     <footer className="annual-recap-footer">
       <ShareRecap key={page + ':' + expanded} mix={{...mix,palette}} story={story} />
-      {mix.tracks.length > 0 && <Link className="annual-recap-playlist" to={'/recap/year/' + year + '?view=playlist'}>View recap playlist</Link>}
+      <div className="annual-recap-more">
+        {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
+        <Link to={'/recap/month/' + month}>Monthly recap</Link>
+        <Link to="/recap/all">All-time recap</Link>
+      </div>
       <div className="annual-recap-nav">
         <button type="button" className="chrome-button annual-recap-icon" disabled={page===0} aria-label="Previous screen" onClick={() => go(page-1)}><ChevronLeft /></button>
         <button type="button" className="chrome-button annual-recap-icon" disabled={page===2} aria-label="Next screen" onClick={() => go(page+1)}><ChevronRight /></button>
       </div>
     </footer>
-  </section>;
+  </main>;
 }

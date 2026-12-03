@@ -25,7 +25,7 @@ assert.equal(first.ready,true);
 assert.equal(results[1].status,200);
 assert.equal(notices.length,1);
 assert.equal(notices[0].user_id,"viewer");
-assert.equal(notices[0].target_path,"/recap/year/"+first.year);
+assert.equal(notices[0].target_path,"/recap/"+first.year);
 assert.equal((await handler(request({}))).status,200);
 assert.equal(notices.length,1);
 recapClient.auth.me=async()=>({id:"new-listener"});
