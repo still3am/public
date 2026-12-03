@@ -1,3 +1,5 @@
+export const PUBLIC_RECAP_FLOW = ['#29194c','#6a49de','#d75c9b','#36c5b1','#245788'];
+
 // Seasonal palettes follow the month being viewed, including archived recaps.
 export const MONTHLY_RECAP_PALETTES = [
  ['#5B8DEB','#B8D7E5','#5246A2'], // January: ice

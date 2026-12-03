@@ -1,10 +1,11 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play, RotateCcw} from 'lucide-react';
+import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, MoreHorizontal, Pause, Play, RotateCcw} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
+import {PUBLIC_RECAP_FLOW} from '@/lib/recapPresentation';
 import {reportActionError} from '@/lib/actionError';
 import MotionGradient from '@/components/MotionGradient';
 import Logo from '@/components/Logo';
@@ -14,7 +15,7 @@ import './annual-recap.css';
 const labels = ['Minutes listened', 'Top albums', 'Top song', 'Top artist', 'Artist by month', 'Your year'];
 const monthFormat = new Intl.DateTimeFormat(undefined, {month:'short'});
 const format = new Intl.NumberFormat();
-const fallback = ['#211833','#603dd6','#b853a2','#2aaea2','#183b63'];
+const fallback = PUBLIC_RECAP_FLOW;
 
 function ListeningMinutes({seconds, reduced}) {
   const [total, setTotal] = useState(reduced ? seconds : 0);
@@ -115,13 +116,6 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       const touch = event.changedTouches[0], x = touch.clientX-start[0], y = touch.clientY-start[1];
       if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y)*1.4) go(page+(x<0?1:-1));
     }}>
-    <AnimatePresence initial={false}>
-      <motion.div key={page + ':' + palette.join(',')} className="annual-recap-flow" aria-hidden="true"
-        style={{'--recap-hue':palette[0]}} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
-        transition={{duration:reduced ? 0 : .55, ease:'easeInOut'}}>
-        <MotionGradient colors={palette} motion={reduced || (!item && user.profile_background_motion === 'still') ? 'still' : 'flow'} pauseWhenCovered />
-      </motion.div>
-    </AnimatePresence>
     <header className="annual-recap-header">
       <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
       <nav className="annual-recap-chapters" aria-label="Recap chapters">
@@ -129,15 +123,23 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       </nav>
       <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
     </header>
+    <section className="recap-stage" aria-label="Recap story">
+    <AnimatePresence initial={false}>
+      <motion.div key={page + ':' + palette.join(',')} className="annual-recap-flow" aria-hidden="true"
+        style={{'--recap-hue':palette[0]}} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
+        transition={{duration:reduced ? 0 : .55, ease:'easeInOut'}}>
+        <MotionGradient colors={palette} motion={reduced || (!item && user.profile_background_motion === 'still') ? 'still' : 'flow'} pauseWhenCovered />
+      </motion.div>
+    </AnimatePresence>
     <AnimatePresence mode="wait" initial={false} custom={direction.current}>
       <motion.div key={page} className="annual-recap-scene" custom={direction.current}
         variants={{enter: sign => ({opacity:0,x:reduced?0:sign*24}), center:{opacity:1,x:0}, leave:sign => ({opacity:0,x:reduced?0:sign*-24})}}
         initial="enter" animate="center" exit="leave" transition={{duration: reduced ? .11 : .27, ease:'easeOut'}}>
-        <div className="annual-recap-copy">
+        <div className="annual-recap-copy" aria-live="polite">
           <h1>{labels[page]}</h1>
           {page === 0 && <ListeningMinutes seconds={seconds} reduced={reduced} />}
           {page === 1 && (album ? <ol className="annual-recap-ranking" aria-label="Ranked albums">
-            {albums.slice(0,5).map((record,index) => <li key={record.key}><span className="recap-rank">{index+1}</span><Link to={albumUrl(record)}>{record.title}<small>{record.artist}</small></Link><span>{time(record.seconds)}</span></li>)}
+            {albums.slice(0,5).map((record,index) => <li key={record.key}><span className="recap-rank">{index+1}</span><Cover item={record} /><Link to={albumUrl(record)}>{record.title}<small>{record.artist}</small></Link><span>{time(record.seconds)}</span></li>)}
           </ol> : <p>Albums with tracked listening time will appear here.</p>)}
           {page === 2 && (topSong ? <><h2>{topSong.title}</h2><p>{topSong.artist || topSong.uploader_name}</p><strong className="annual-recap-metric">{metric}</strong>
             <button type="button" className="chrome-button" onClick={play}>{playing ? <Pause size={17} /> : <Play size={17}/>} {playing ? 'Pause' : 'Play song'}</button>
@@ -171,12 +173,16 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       </motion.div>
     </AnimatePresence>
 
+    </section>
     <footer className="annual-recap-footer">
-      <div className="annual-recap-more">
+      <details className="annual-recap-more">
+        <summary className="chrome-button annual-recap-icon" aria-label="More Recap options"><MoreHorizontal size={20} /></summary>
+        <div className="recap-options">
         {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
         <Link to={'/recap/month/' + month}>Monthly recap</Link>
         <Link to="/recap/all">All-time recap</Link>
-      </div>
+        </div>
+      </details>
       <ShareRecap key={page} mix={{...mix,palette}} story={story} />
       <div className="annual-recap-nav">
         <button type="button" className="chrome-button annual-recap-icon" disabled={page===0} aria-label="Previous screen" onClick={() => go(page-1)}><ChevronLeft /></button>
