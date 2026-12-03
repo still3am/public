@@ -8,9 +8,14 @@ export const THEME_PALETTE_KEYS = Object.freeze({
   dark: "public-theme-dark-palette",
 });
 
-export function readThemePalette(mode, storage) {
+export function themePaletteKey(mode, accountId) {
+  const key = THEME_PALETTE_KEYS[mode];
+  return accountId ? key + ":" + accountId : key;
+}
+
+export function readThemePalette(mode, storage, accountId) {
   try {
-    const value = storage.getItem(THEME_PALETTE_KEYS[mode]);
+    const value = storage.getItem(themePaletteKey(mode, accountId));
     return THEME_PALETTES[mode].includes(value) ? value : "Original";
   } catch {
     return "Original";

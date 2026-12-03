@@ -196,9 +196,8 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
   border-radius: inherit;
   box-shadow: 0 3px 8px rgb(0 0 0 / .16);
 }
-.palette-discovery-fan button[aria-pressed=true] > span {
-  outline: 2px solid currentColor;
-  outline-offset: -4px;
+.palette-discovery-fan button:active:not(:disabled) {
+  transform: rotate(var(--tilt));
 }
 @media (prefers-reduced-motion: no-preference) {
   .palette-discovery-fan button { animation: palette-fan-open 460ms cubic-bezier(.22,.8,.28,1) 130ms backwards; }

@@ -1,4 +1,5 @@
-import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useState, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import {setThemePaletteAccount} from "./useTheme.js";
 import {withReadTimeout} from "./readTimeout.js";
 import { base44 } from '@/api/base44Client';
 import {syncPendingLikes} from "@/lib/likeActions";
@@ -13,6 +14,7 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  useLayoutEffect(() => { setThemePaletteAccount(user?.id); }, [user?.id]);
   const appVersion=useRef(0);
   const authVersion=useRef(0),account=useRef(null);account.current=user?.id||null;
   const [isAuthenticated, setIsAuthenticated] = useState(false);
