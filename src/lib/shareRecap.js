@@ -15,3 +15,68 @@ export async function renderRecapCard(mix){
  text("Listen. Discover. Make it PUBLIC.",76,1265,25,600,"rgba(255,255,255,.85)");
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Your recap image could not be created.")),"image/png"));
 }
+
+export async function renderAnnualRecapCard(palette, {year, label, item, albums, metric}) {
+ const canvas=document.createElement('canvas');
+ canvas.width=1080;
+ canvas.height=1920;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('Image creation is unavailable on this device.');
+ const colors=palette.length>1?palette:[palette[0]||'#202024','#111114'];
+ const flow=ctx.createLinearGradient(0,1920,1080,0);
+ colors.forEach((color,i)=>flow.addColorStop(i/(colors.length-1),color));
+ ctx.fillStyle=flow;
+ ctx.fillRect(0,0,1080,1920);
+ const shade=ctx.createLinearGradient(0,0,0,1920);
+ shade.addColorStop(0,'#09090ad9');
+ shade.addColorStop(.46,'#09090a40');
+ shade.addColorStop(1,'#09090ae6');
+ ctx.fillStyle=shade;
+ ctx.fillRect(0,0,1080,1920);
+ const write=(value,x,y,size,weight=700,max=912)=>{
+  ctx.fillStyle='#fff';
+  ctx.font=weight+' '+size+'px system-ui, sans-serif';
+  ctx.fillText(value,x,y,max);
+ };
+ async function artwork(url,x,y,size) {
+  if(!url)return;
+  const image=new Image();
+  image.crossOrigin='anonymous';
+  image.src=url;
+  try{await image.decode();}catch{return;}
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x,y,size,size,24);
+  ctx.clip();
+  const crop=Math.min(image.naturalWidth,image.naturalHeight);
+  ctx.drawImage(image,(image.naturalWidth-crop)/2,(image.naturalHeight-crop)/2,crop,crop,x,y,size,size);
+  ctx.restore();
+ }
+ write('public.',80,178,68,850);
+ write(year+' RECAP',720,172,37,780,270);
+ if(albums.length>1){
+  await artwork(albums[1].cover_art_url,100,430,320);
+  if(albums[2])await artwork(albums[2].cover_art_url,660,430,320);
+  await artwork(albums[0].cover_art_url,337,344,405);
+  write('TOP ALBUMS',80,875,38,800);
+  albums.forEach((record,index)=>{
+   const y=1000+index*139;
+   write(String(index+1).padStart(2,'0'),80,y,34,760,65);
+   write(record.title,167,y,53,800,810);
+   write(record.artist+' · '+(record.seconds<60?'<1':Math.floor(record.seconds/60).toLocaleString())+' min',167,y+50,34,550,810);
+  });
+ }else{
+  await artwork(item?.cover_art_url,80,362,560);
+  write(label.toUpperCase(),80,item?1033:819,39,790);
+  if(item){
+   write(item.title,76,1170,106,850);
+   write(item.artist||item.uploader_name||'',80,1260,54,660);
+   write(metric,80,1384,66,800);
+  }else{
+   const split=/^(.*) minutes$/.exec(metric);
+   write(split?split[1]:metric,76,1100,split?220:90,850);
+   if(split)write('minutes on PUBLIC',80,1190,64,700);
+  }
+ }
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Your recap image could not be created.')),'image/png'));
+}

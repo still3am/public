@@ -50,7 +50,6 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const [page, setPage] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const direction = useRef(1);
-  const stage = useRef(null);
   const gesture = useRef(null);
   const reduced = useReducedMotion();
   const player = usePlayer();
@@ -79,7 +78,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     }
   }
 
-  return <section ref={stage} className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} tabIndex={0}
+  return <section className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} tabIndex={0}
     onKeyDown={event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('[role="dialog"]')) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault(); go(page + (event.key === 'ArrowRight' ? 1 : -1));}
