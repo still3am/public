@@ -17,9 +17,6 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
   const press = useRef(null);
   const held = useRef(false);
   const dark = theme === "dark";
-  const discoveryColors = dark
-    ? ["Bubblegum Pink", "Gold Leaf", "Aquamarine", "Cerulean", "Violet"]
-    : ["Cherry Red", "Papaya", "Spearmint", "Electric Blue", "Periwinkle"];
 
   function cancelHold() {
     if (press.current) clearTimeout(press.current.timer);
@@ -113,16 +110,13 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
           trigger.current?.focus({ preventScroll: true });
         }}>
         {discovered ? <>
-          <div role="group" aria-label="Try a palette" className="palette-discovery-fan">
-            {discoveryColors.map((name, i) => (
-              <button type="button" key={name} aria-label={name} title={name} aria-pressed={palette === name}
-                onClick={() => setPalette(name)} style={{ "--tilt": ((i - 2) * 7) + "deg" }}>
-                <span aria-hidden="true" data-public-palette={name} />
-              </button>
+          <div aria-hidden="true" className="palette-discovery-fan">
+            {["#ff5d82", "#ffae49", "#63dfbd", "#619dff", "#aa79ff"].map((color, i) => (
+              <span key={color} style={{ backgroundColor: color, "--tilt": ((i - 2) * 15) + "deg" }} />
             ))}
           </div>
           <DialogTitle ref={title} tabIndex={-1} className="mt-3 text-3xl font-bold">YOU FOUND ME</DialogTitle>
-          <DialogDescription aria-live="polite">{discoveryColors.includes(palette) ? palette + " selected." : "You unlocked Hidden palettes. Tap a color to try it."}</DialogDescription>
+          <DialogDescription>You unlocked Hidden palettes.</DialogDescription>
           <button type="button" onClick={() => setDiscovered(false)} className="mt-2 min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Explore palettes</button>
         </> : <>
         <header className="palette-picker-header shrink-0 space-y-4 px-5 pt-5 sm:px-6">

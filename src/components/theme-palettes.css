@@ -172,26 +172,12 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
 
 .palette-discovery-fan {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 3rem));
-  align-items: end;
-  justify-content: center;
+  place-items: end center;
   height: 5rem;
 }
-.palette-discovery-fan button {
-  display: grid;
-  place-items: center;
-  height: 4.5rem;
-  border-radius: .75rem;
-}
-.palette-discovery-fan button:focus-visible,
-.palette-discovery-fan button[aria-pressed=true] {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
-}
 .palette-discovery-fan span {
-  pointer-events: none;
-  width: 76%;
-  background: var(--palette-ink);
+  grid-area: 1 / 1;
+  width: 2.45rem;
   height: 4rem;
   border: 1px solid rgb(255 255 255 / .45);
   border-radius: .65rem;
@@ -200,11 +186,11 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
   box-shadow: 0 3px 8px rgb(0 0 0 / .16);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .palette-discovery-fan span { animation: palette-fan-open 480ms cubic-bezier(.2,.7,.2,1) both; }
+  .palette-discovery-fan span { animation: palette-fan-open 460ms cubic-bezier(.22,.8,.28,1) 130ms backwards; }
   .palette-picker-header { animation: palette-picker-arrive 180ms ease-out; }
 }
 @keyframes palette-fan-open {
-  from { transform: translateY(4px) rotate(0deg) scale(.94); }
+  from { transform: rotate(0deg); }
   to { transform: rotate(var(--tilt)); }
 }
 @keyframes palette-picker-arrive {
