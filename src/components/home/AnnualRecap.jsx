@@ -175,7 +175,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
 
     </section>
     <footer className="annual-recap-footer">
-      <details className="annual-recap-more">
+      <details key={page} className="annual-recap-more">
         <summary className="chrome-button annual-recap-icon" aria-label="More Recap options"><MoreHorizontal size={20} /></summary>
         <div className="recap-options">
         {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
