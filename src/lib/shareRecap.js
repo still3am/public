@@ -16,7 +16,7 @@ export async function renderRecapCard(mix){
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Your recap image could not be created.")),"image/png"));
 }
 
-export async function renderAnnualRecapCard(palette, {year, label, item, albums, months=[], metric}) {
+export async function renderAnnualRecapCard(palette, {year, label, item, albums, months=[], highlights=[], metric}) {
  const canvas=document.createElement('canvas');
  canvas.width=1080;
  canvas.height=1920;
@@ -54,7 +54,19 @@ export async function renderAnnualRecapCard(palette, {year, label, item, albums,
  }
  write('public.',80,178,68,850);
  write(year+' RECAP',720,172,37,780,270);
- if(months.length){
+ if(highlights.length){
+  write('YOUR YEAR',80,368,51,780);
+  write(year,75,575,220,850);
+  await Promise.all(highlights.map(async ({label,title,image},index)=>{
+   const y=740+index*233;
+   ctx.fillStyle='#ffffff15';
+   ctx.fillRect(80,y,920,192);
+   await artwork(image,106,y+29,134);
+   const x=image?267:107;
+   write(label.toUpperCase(),x,y+64,32,720,700);
+   write(title,x,y+133,64,820,965-x);
+  }));
+ }else if(months.length){
   write('ARTIST BY MONTH',80,410,60,830);
   await Promise.all(months.map(async (artist,index)=>{
    const y=535+index*94;

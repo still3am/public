@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Mic2, CalendarDays, Pause, Play, RotateCcw} from 'lucide-react';
+import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Mic2, CalendarDays, Pause, Play, RotateCcw, ListMusic} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
@@ -11,9 +11,9 @@ import Logo from '@/components/Logo';
 import ShareRecap from './ShareRecap';
 import './annual-recap.css';
 
-const labels = ['Minutes listened', 'Top albums', 'Top song', 'Top artist', 'Artist by month'];
-const shortLabels = ['Minutes', 'Albums', 'Song', 'Artist', 'By month'];
-const chapterIcons = [Clock3, Disc3, Music2, Mic2, CalendarDays];
+const labels = ['Minutes listened', 'Top albums', 'Top song', 'Top artist', 'Artist by month', 'Your year'];
+const shortLabels = ['Minutes', 'Albums', 'Song', 'Artist', 'By month', 'Your year'];
+const chapterIcons = [Clock3, Disc3, Music2, Mic2, CalendarDays, ListMusic];
 const monthFormat = new Intl.DateTimeFormat(undefined, {month:'short'});
 const format = new Intl.NumberFormat();
 const fallback = ['#211833','#603dd6','#b853a2','#2aaea2','#183b63'];
@@ -56,7 +56,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const player = usePlayer();
   const {seconds, albums, topSong, topArtist, artistByMonth} = mix.recap;
   const album = albums[0];
-  const item = [null, album, topSong, topArtist, topArtist][page];
+  const item = [null, album, topSong, topArtist, topArtist, null][page];
   const months = artistByMonth.flatMap((artist,index) => artist ? [{...artist,month:monthFormat.format(new Date(Number(year),index,1))}] : []);
   const hasVisual = !!item;
   const {colors: albumColors} = useCoverPalette(album?.cover_art_url);
@@ -74,10 +74,17 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   if (page === 0) metric = seconds ? (minutes ? format.format(minutes) : '<1') + ' minutes' : 'Your listening starts here';
   if (page === 2 && topSong) metric = format.format(topSong.recap_plays) + ' plays';
   if (page === 3 && topArtist) metric = topArtist.seconds ? time(topArtist.seconds) : format.format(topArtist.plays) + ' plays';
+  const highlights = [
+    seconds ? {page:0,label:labels[0],title:time(seconds)} : null,
+    album ? {page:1,label:'Top album',title:album.title,image:album.cover_art_url} : null,
+    topSong ? {page:2,label:labels[2],title:topSong.title,image:topSong.cover_art_url} : null,
+    topArtist ? {page:3,label:labels[3],title:topArtist.title,image:topArtist.cover_art_url} : null,
+  ].filter(Boolean);
   const story = {
     year, label: labels[page], item, metric,
     albums: page === 1 ? albums.slice(0,5) : [],
     months: page === 4 ? months : [],
+    highlights: page === 5 ? highlights : [],
   };
 
 
@@ -140,6 +147,17 @@ export default function AnnualRecap({user, mix, year, onClose}) {
           {page === 4 && (months.length ? <ol className="recap-months" aria-label="Top artist for each month with listening history">
             {months.map(artist => <li key={artist.month}><span>{artist.month}</span><Cover item={artist} /><Link to={'/artist?name=' + encodeURIComponent(artist.title)}>{artist.title}</Link></li>)}
           </ol> : <p>Artists will appear here as you listen throughout the year.</p>)}
+          {page === 5 && <div className="recap-finale">
+            <h2>{year}</h2>
+            {highlights.length ? <ul>{highlights.map(({page:chapter,label,title,image}) =>
+              <li key={label}><button type="button" onClick={() => go(chapter)}>
+                {image ? <img src={image} alt="" /> : <span className="recap-finale-icon" aria-hidden="true">{chapter === 0 ? <Clock3 /> : <Music2 />}</span>}
+                <span className="recap-finale-stat"><small>{label}</small><strong>{title}</strong></span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button></li>
+            )}</ul> : <p>Your highlights will appear here as you listen.</p>}
+          </div>}
+
         </div>
         {hasVisual && <div className={'annual-recap-visual' + (page===1 ? ' recap-collage' : '') + (page===2 && playing ? ' is-playing' : '')} aria-hidden="true">
           {page === 1 && albums.slice(1,5).map((record,index) => <Cover key={record.key} item={record} className={'recap-fan recap-fan-' + index} />)}

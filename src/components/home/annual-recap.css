@@ -107,7 +107,7 @@
 .annual-recap-ranking small { display: block; font-weight: 500; }
 .annual-recap-ranking .annual-recap-cover { width: 42px; }
 
-.annual-recap-chapters { width: min(100%,1560px); justify-self: center; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 0 var(--recap-gutter); }
+.annual-recap-chapters { width: min(100%,1560px); justify-self: center; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); padding: 0 var(--recap-gutter); }
 .annual-recap-chapters button {
   position: relative;
   display: flex;
@@ -191,4 +191,46 @@
   .recap-months { text-align: left; max-height: 17rem; }
   .annual-recap[data-scene="4"] .annual-recap-visual { width: min(36vw,125px); }
   .annual-recap[data-scene="0"] .annual-recap-scene { min-height: 58svh; }
+}
+
+.annual-recap[data-scene="5"] .annual-recap-scene {
+  grid-template-columns: minmax(0,1fr);
+  max-width: 1050px;
+}
+.annual-recap[data-scene="5"] .annual-recap-copy h1 { text-align: center; }
+.recap-finale h2 { text-align: center; font-size: clamp(4.5rem,14vw,10rem); }
+.recap-finale ul {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  list-style: none;
+  margin: clamp(18px,4vw,34px) 0 0;
+  padding: 0;
+}
+.recap-finale li button {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 17px;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  width: 100%;
+  text-align: left;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #fff4;
+  border-radius: 15px;
+  background: #15131a66;
+  backdrop-filter: blur(18px);
+}
+.recap-finale li button:hover { background: #ffffff22; }
+.recap-finale img, .recap-finale-icon { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.recap-finale-icon { display: grid; place-items: center; background: #ffffff15; }
+.recap-finale-icon svg { width: 18px; }
+.recap-finale-stat { min-width: 0; display: grid; gap: 3px; }
+.recap-finale-stat small { color: #fffc; font-size: .75rem; }
+.recap-finale-stat strong { font-size: .95rem; line-height: 1.24; overflow-wrap: anywhere; }
+.recap-finale p { text-align: center; }
+@media(max-width:540px) {
+  .recap-finale ul { grid-template-columns: 1fr; }
+  .annual-recap-chapters button { font-size: .62rem; white-space: normal; }
 }
