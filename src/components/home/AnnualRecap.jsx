@@ -53,6 +53,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const [monthIndex, setMonthIndex] = useState(null);
   const direction = useRef(1);
   const gesture = useRef(null);
+  const stageRef = useRef(null);
   const reduced = useReducedMotion();
   const player = usePlayer();
   const {seconds, albums, topSong, topArtist, artistByMonth} = mix.recap;
@@ -118,14 +119,6 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       const touch = event.changedTouches[0], x = touch.clientX-start[0], y = touch.clientY-start[1];
       if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y)*1.4) go(page+(x<0?1:-1));
     }}>
-    <header className="annual-recap-header">
-      <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
-      <nav className="annual-recap-chapters" aria-label="Recap chapters">
-        {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} data-seen={index < page} title={label} onClick={() => go(index)} />)}
-      </nav>
-      <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
-    </header>
-    <section className="recap-stage" aria-label="Recap story">
     <AnimatePresence initial={false}>
       <motion.div key={page + ':' + palette.join(',')} className="annual-recap-flow" aria-hidden="true"
         style={{'--recap-hue':palette[0]}} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
@@ -133,7 +126,15 @@ export default function AnnualRecap({user, mix, year, onClose}) {
         <MotionGradient colors={palette} motion={reduced || (!item && user.profile_background_motion === 'still') ? 'still' : 'flow'} pauseWhenCovered />
       </motion.div>
     </AnimatePresence>
-    <AnimatePresence mode="wait" initial={false} custom={direction.current}>
+    <header className="annual-recap-header">
+      <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
+      <nav className="annual-recap-chapters" aria-label="Recap chapters">
+        {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} data-seen={index < page} title={label} onClick={() => go(index)} />)}
+      </nav>
+      <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
+    </header>
+    <section ref={stageRef} className="recap-stage" aria-label="Recap story">
+    <AnimatePresence mode="wait" initial={false} custom={direction.current} onExitComplete={() => { if (stageRef.current) stageRef.current.scrollTop = 0; }}>
       <motion.div key={page} className="annual-recap-scene" custom={direction.current}
         variants={{enter: sign => ({opacity:0,x:reduced?0:sign*24}), center:{opacity:1,x:0}, leave:sign => ({opacity:0,x:reduced?0:sign*-24})}}
         initial="enter" animate="center" exit="leave" transition={{duration: reduced ? .11 : .27, ease:'easeOut'}}>
