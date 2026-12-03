@@ -50,8 +50,8 @@ export function useRecapData(uid, selection, includeAlbums = false) {
     return () => { active = false; };
   }, [albumIds, uid]);
 
-  const records = albumData?.uid === uid ? albumData.records : [];
-  const albumsReady = !includeAlbums || albumIds === '[]' || albumData?.uid === uid;
+  const records = albumData && albumData.uid === uid ? albumData.records : [];
+  const albumsReady = !includeAlbums || albumIds === '[]' || (albumData && albumData.uid === uid);
   const retry = () => { history.retry(); setRevision(value => value + 1); };
   if (!ready || error || !albumsReady) return {mix: null, error, retry};
 
