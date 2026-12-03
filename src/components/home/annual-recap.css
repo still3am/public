@@ -93,31 +93,42 @@
 .annual-recap-visual, .recap-finale-art { width:min(100%,392px); aspect-ratio:1; position:relative; justify-self:center; display:grid; place-items:center; }
 .annual-recap-cover { display:grid; place-items:center; aspect-ratio:1; border-radius:10%; overflow:hidden; background:#2b2634; box-shadow:0 14px 45px #0008,0 0 0 1px #fff4; }
 .annual-recap-cover img { width:100%; height:100%; object-fit:cover; }
-.recap-main-art { width:88%; z-index:2; transition:transform .45s ease; }
+.recap-main-art { width:88%; z-index:2; transition:translate .45s ease; }
 .recap-fan { position:absolute; inset:12%; }
-.recap-collage .recap-main-art { transform:translate(-8%,-8%) rotate(-8deg) scale(.78); }
+.recap-collage .recap-main-art { translate:-8% -8%; rotate:-8deg; width:69%; }
 .recap-fan-0 { transform:translate(35%,-18%) rotate(15deg) scale(.73); }
 .recap-fan-1 { transform:translate(-36%,26%) rotate(-18deg) scale(.55); z-index:3; }
 .recap-fan-2 { transform:translate(14%,39%) rotate(7deg) scale(.58); z-index:3; }
 .recap-fan-3 { transform:translate(47%,27%) rotate(-9deg) scale(.48); z-index:3; }
 .annual-recap-vinyl { position:absolute; inset:12%; border-radius:50%; transform:translateX(18%); background:conic-gradient(transparent,#fff2,transparent 30%,#fff3,transparent 80%),repeating-radial-gradient(circle,#111 0 3px,#444 4px,#161616 5px 7px); transition:transform .45s ease; }
 .is-playing .annual-recap-vinyl { transform:translateX(30%); animation:recap-play 5s linear infinite; }
-.is-playing .recap-main-art { transform:translateX(-10%); }
+.is-playing .recap-main-art { translate:-10% 0; }
 @keyframes recap-play { to { transform:translateX(30%) rotate(1turn); } }
-.annual-recap[data-scene="3"] .recap-main-art, .annual-recap[data-scene="4"] .recap-main-art { border-radius:50%; border:1px solid #ffffff5c; }
+.annual-recap[data-scene="3"] .recap-main-art, .annual-recap[data-scene="4"] .recap-main-art { border-radius:50%; }
+.annual-recap:is([data-scene="3"],[data-scene="4"]) .recap-main-art .annual-recap-cover { border-radius:50%; border:1px solid #ffffff5c; }
 .annual-recap[data-scene="3"] .annual-recap-visual { background:radial-gradient(circle,#ffffff3b 0,transparent 69%); }
 
 .annual-recap-ranking, .recap-months, .recap-finale ul { list-style:none; margin:0; padding:0; }
-.annual-recap-ranking li { display:grid; grid-template-columns:18px 38px minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid #fff3; }
-.annual-recap-ranking .annual-recap-cover { width:38px; box-shadow:none; }
-.annual-recap-ranking a, .recap-months a { font-weight:720; font-size:.9rem; overflow-wrap:anywhere; }
-.annual-recap-ranking small, .annual-recap-ranking li >span, .recap-months li >span { color:#fffc; font-size:.75rem; }
+.annual-recap-ranking li, .recap-months li { margin:0; min-width:0; }
+.annual-recap-ranking button, .recap-months button {
+  display:grid; width:100%; min-height:44px; align-items:center; gap:8px;
+  text-align:left; border-radius:10px; padding:6px 8px; color:inherit;
+}
+.annual-recap-ranking button { grid-template-columns:18px 35px minmax(0,1fr) auto; }
+.annual-recap-ranking .annual-recap-cover { width:35px; box-shadow:none; }
+.recap-row-title { min-width:0; font-weight:720; font-size:.9rem; overflow-wrap:anywhere; }
+.annual-recap-ranking small, .recap-row-time, .recap-month-name, .recap-rank { color:#fffc; font-size:.75rem; }
 .annual-recap-ranking small { display:block; font-weight:500; }
-.recap-months { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
-.recap-months li { display:grid; grid-template-columns:27px 25px minmax(0,1fr); align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid #fff3; }
+.recap-months { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.recap-months button { grid-template-columns:27px 25px minmax(0,1fr); gap:6px; }
 .recap-months .annual-recap-cover { border-radius:50%; width:25px; box-shadow:none; }
 .recap-months .annual-recap-cover svg, .annual-recap-ranking .annual-recap-cover svg { width:16px; }
-.recap-months a:hover, .annual-recap-ranking a:hover { text-decoration:underline; }
+.annual-recap-ranking button:hover, .recap-months button:hover { background:#ffffff14; }
+.annual-recap-ranking button[aria-pressed="true"], .recap-months button[aria-pressed="true"] {
+  background:#ffffff25; box-shadow:inset 2px 0 0 #fffd;
+}
+.recap-selected-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:12px; }
+.recap-selected-meta > span { font-size:.84rem; color:#fffd; }
 
 .recap-finale h2 { font-size:clamp(3.4rem,9vw,8.5rem); margin-bottom:16px; }
 .recap-finale li { border-top:1px solid #fff3; }
@@ -160,9 +171,9 @@
   .annual-recap-visual, .recap-finale-art { grid-row:1; width:min(48vw,28dvh,218px); }
   .annual-recap:is([data-scene="2"],[data-scene="3"]) .annual-recap-copy { text-align:center; }
   .annual-recap[data-scene="4"] .annual-recap-visual { width:min(29vw,95px); }
-  .recap-months a { font-size:.79rem; }
-  .recap-months { gap:0 9px; }
-  .recap-months li { grid-template-columns:23px 21px minmax(0,1fr); gap:4px; }
+  .recap-months .recap-row-title { font-size:.79rem; }
+  .recap-months { gap:3px; }
+  .recap-months button { grid-template-columns:23px 21px minmax(0,1fr); gap:4px; padding-inline:5px; }
   .recap-months .annual-recap-cover { width:21px; }
   .recap-finale h2 { font-size:clamp(3.1rem,15vw,5.5rem); margin-bottom:10px; }
   .recap-finale li button { padding-block:5px; }
