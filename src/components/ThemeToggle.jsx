@@ -100,7 +100,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       setOpen(next);
       if (!next) setQuery("");
     }}>
-      <DialogContent data-public-dialog className={discovered ? "max-w-sm gap-4 px-7 py-8 text-center" : "flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"}
+      <DialogContent data-public-dialog className={discovered ? "max-w-sm gap-3 overflow-y-auto px-7 py-8 text-center" : "flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"}
         onOpenAutoFocus={event => {
           event.preventDefault();
           title.current?.focus({ preventScroll: true });
@@ -110,11 +110,16 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
           trigger.current?.focus({ preventScroll: true });
         }}>
         {discovered ? <>
+          <div aria-hidden="true" className="palette-discovery-fan">
+            {["#ff5d82", "#ffae49", "#63dfbd", "#619dff", "#aa79ff"].map((color, i) => (
+              <span key={color} style={{ backgroundColor: color, "--tilt": ((i - 2) * 15) + "deg" }} />
+            ))}
+          </div>
           <DialogTitle ref={title} tabIndex={-1} className="mt-3 text-3xl font-bold">YOU FOUND ME</DialogTitle>
           <DialogDescription>You unlocked Hidden palettes.</DialogDescription>
           <button type="button" onClick={() => setDiscovered(false)} className="mt-2 min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Explore palettes</button>
         </> : <>
-        <header className="shrink-0 space-y-4 px-5 pt-5 sm:px-6">
+        <header className="palette-picker-header shrink-0 space-y-4 px-5 pt-5 sm:px-6">
           <div className="pr-12">
             <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
             <DialogDescription className="mt-1" aria-live="polite">Active palette · {palette}</DialogDescription>

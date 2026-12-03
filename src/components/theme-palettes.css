@@ -169,3 +169,31 @@ html[data-public-palette] .public-app.moments-route .moment-song-card {
 
 html[data-public-palette] { --muted-foreground:0 0% 34%; }
 html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
+
+.palette-discovery-fan {
+  display: grid;
+  place-items: end center;
+  height: 5rem;
+}
+.palette-discovery-fan span {
+  grid-area: 1 / 1;
+  width: 2.45rem;
+  height: 4rem;
+  border: 1px solid rgb(255 255 255 / .45);
+  border-radius: .65rem;
+  transform-origin: 50% 94%;
+  transform: rotate(var(--tilt));
+  box-shadow: 0 3px 8px rgb(0 0 0 / .16);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .palette-discovery-fan span { animation: palette-fan-open 480ms cubic-bezier(.2,.7,.2,1) both; }
+  .palette-picker-header { animation: palette-picker-arrive 180ms ease-out; }
+}
+@keyframes palette-fan-open {
+  from { transform: translateY(4px) rotate(0deg) scale(.94); }
+  to { transform: rotate(var(--tilt)); }
+}
+@keyframes palette-picker-arrive {
+  from { opacity: .45; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
