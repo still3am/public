@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Mic2, CalendarDays, Pause, Play, RotateCcw, ListMusic} from 'lucide-react';
+import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play, RotateCcw} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
@@ -12,8 +12,6 @@ import ShareRecap from './ShareRecap';
 import './annual-recap.css';
 
 const labels = ['Minutes listened', 'Top albums', 'Top song', 'Top artist', 'Artist by month', 'Your year'];
-const shortLabels = ['Minutes', 'Albums', 'Song', 'Artist', 'By month', 'Your year'];
-const chapterIcons = [Clock3, Disc3, Music2, Mic2, CalendarDays, ListMusic];
 const monthFormat = new Intl.DateTimeFormat(undefined, {month:'short'});
 const format = new Intl.NumberFormat();
 const fallback = ['#211833','#603dd6','#b853a2','#2aaea2','#183b63'];
@@ -102,7 +100,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     }
   }
 
-  return <main className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} tabIndex={0}
+  return <main className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} data-finale-art={page === 5 && highlights.some(highlight => highlight.image)} tabIndex={0}
     onKeyDown={event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('[role="dialog"]')) return;
       if (event.key === 'Escape') {onClose(); return;}
@@ -126,6 +124,9 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     </AnimatePresence>
     <header className="annual-recap-header">
       <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
+      <nav className="annual-recap-chapters" aria-label="Recap chapters">
+        {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} data-seen={index < page} title={label} onClick={() => go(index)} />)}
+      </nav>
       <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
     </header>
     <AnimatePresence mode="wait" initial={false} custom={direction.current}>
@@ -159,6 +160,9 @@ export default function AnnualRecap({user, mix, year, onClose}) {
           </div>}
 
         </div>
+        {page === 5 && highlights.some(highlight => highlight.image) && <div className="recap-finale-art" aria-hidden="true">
+          {highlights.filter(highlight => highlight.image).map(({page:chapter,image}) => <Cover key={chapter} item={{cover_art_url:image}} />)}
+        </div>}
         {hasVisual && <div className={'annual-recap-visual' + (page===1 ? ' recap-collage' : '') + (page===2 && playing ? ' is-playing' : '')} aria-hidden="true">
           {page === 1 && albums.slice(1,5).map((record,index) => <Cover key={record.key} item={record} className={'recap-fan recap-fan-' + index} />)}
           {page === 2 && <div className="annual-recap-vinyl" />}
@@ -166,15 +170,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
         </div>}
       </motion.div>
     </AnimatePresence>
-    <nav className="annual-recap-chapters" aria-label="Recap chapters">
-      {labels.map((label,index) => {
-        const Icon = chapterIcons[index];
-        return <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} onClick={() => go(index)}>
-          <Icon size={19} aria-hidden="true" />
-          <span aria-hidden="true">{shortLabels[index]}</span>
-        </button>;
-      })}
-    </nav>
+
     <footer className="annual-recap-footer">
       <ShareRecap key={page} mix={{...mix,palette}} story={story} />
       <div className="annual-recap-more">

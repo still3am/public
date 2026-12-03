@@ -55,17 +55,19 @@ export async function renderAnnualRecapCard(palette, {year, label, item, albums,
  write('public.',80,178,68,850);
  write(year+' RECAP',720,172,37,780,270);
  if(highlights.length){
-  write('YOUR YEAR',80,368,51,780);
-  write(year,75,575,220,850);
-  await Promise.all(highlights.map(async ({label,title,image},index)=>{
-   const y=740+index*233;
-   ctx.fillStyle='#ffffff15';
-   ctx.fillRect(80,y,920,192);
-   await artwork(image,106,y+29,134);
-   const x=image?267:107;
-   write(label.toUpperCase(),x,y+64,32,720,700);
-   write(title,x,y+133,64,820,965-x);
-  }));
+  const covers = highlights.filter(highlight=>highlight.image);
+  const coverPositions = [[212,415,318],[542,473,318],[383,618,276]];
+  write('YOUR YEAR',80,325,51,780);
+  if(covers.length){
+   for(const [index,cover] of covers.entries()) await artwork(cover.image,...coverPositions[index]);
+  }
+  highlights.forEach(({label,title},index)=>{
+   const y=(covers.length?1045:560)+index*165;
+   ctx.fillStyle='#ffffff53';
+   ctx.fillRect(80,y-47,920,2);
+   write(label.toUpperCase(),80,y,32,720,870);
+   write(title,80,y+73,61,820,920);
+  });
  }else if(months.length){
   write('ARTIST BY MONTH',80,410,60,830);
   await Promise.all(months.map(async (artist,index)=>{
