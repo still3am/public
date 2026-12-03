@@ -172,28 +172,42 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
 
 .palette-discovery-fan {
   display: grid;
-  place-items: end center;
+  grid-template-columns: repeat(5, minmax(0, 44px));
+  justify-content: center;
+  align-items: end;
   height: 5rem;
+  isolation: isolate;
 }
 .palette-discovery-fan button {
-  grid-area: 1 / 1;
-  background: var(--palette-ink);
-  padding: 0;
-  touch-action: manipulation;
-  width: 2.45rem;
+  position: relative;
+  width: 100%;
   height: 4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: manipulation;
+}
+.palette-discovery-fan button > span {
+  position: absolute;
+  inset: 0 -3px;
+  pointer-events: none;
+  background: var(--palette-ink);
   border: 1px solid rgb(255 255 255 / .45);
   border-radius: .65rem;
   transform-origin: 50% 94%;
   transform: rotate(var(--tilt));
   box-shadow: 0 3px 8px rgb(0 0 0 / .16);
 }
+.palette-discovery-fan button[aria-pressed=true] > span {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .palette-discovery-fan button { animation: palette-fan-open 460ms cubic-bezier(.22,.8,.28,1) 130ms backwards; }
+  .palette-discovery-fan button > span { animation: palette-fan-open 460ms cubic-bezier(.22,.8,.28,1) 130ms backwards; }
   .palette-picker-header { animation: palette-picker-arrive 180ms ease-out; }
 }
 @keyframes palette-fan-open {
-  from { transform: rotate(0deg); }
+  from { transform: translateX(var(--stack-offset)) rotate(0deg); }
   to { transform: rotate(var(--tilt)); }
 }
 @keyframes palette-picker-arrive {

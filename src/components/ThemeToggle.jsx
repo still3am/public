@@ -117,7 +117,9 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
             {fanColors.map((name, i) => (
               <button type="button" key={name} data-public-palette={name} aria-label={name} title={name}
                 aria-pressed={palette === name} onClick={() => setPalette(name)}
-                style={{ "--tilt": ((i - 2) * 15) + "deg" }} />
+                style={{ "--tilt": ((i - 2) * 10) + "deg", "--stack-offset": ((2 - i) * 100) + "%" }}>
+                <span aria-hidden="true" />
+              </button>
             ))}
           </div>
           <DialogTitle ref={title} tabIndex={-1} className="mt-3 text-3xl font-bold">YOU FOUND ME</DialogTitle>
