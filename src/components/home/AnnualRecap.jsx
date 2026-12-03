@@ -172,12 +172,12 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     </AnimatePresence>
 
     <footer className="annual-recap-footer">
-      <ShareRecap key={page} mix={{...mix,palette}} story={story} />
       <div className="annual-recap-more">
         {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
         <Link to={'/recap/month/' + month}>Monthly recap</Link>
         <Link to="/recap/all">All-time recap</Link>
       </div>
+      <ShareRecap key={page} mix={{...mix,palette}} story={story} />
       <div className="annual-recap-nav">
         <button type="button" className="chrome-button annual-recap-icon" disabled={page===0} aria-label="Previous screen" onClick={() => go(page-1)}><ChevronLeft /></button>
         <button type="button" className="chrome-button annual-recap-icon" aria-label={page === labels.length - 1 ? "Replay Recap" : "Next screen"} onClick={() => go(page === labels.length - 1 ? 0 : page + 1)}>{page === labels.length - 1 ? <RotateCcw size={19} /> : <ChevronRight />}</button>

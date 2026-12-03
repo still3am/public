@@ -127,6 +127,7 @@
 .annual-recap-chapters button:hover::after, .annual-recap-chapters button[aria-current]::after { background: #fff; }
 .annual-recap-chapters button[aria-current]::after { box-shadow: 0 0 13px #fff9; }
 .annual-recap-footer { padding-bottom: max(23px, env(safe-area-inset-bottom)); }
+@media(min-width:721px) { .annual-recap-footer > button { order: -1; } }
 .annual-recap-nav, .annual-recap-more { display: flex; align-items: center; gap: 9px; }
 .annual-recap-more { flex-wrap: wrap; justify-content: center; gap: 9px 17px; color: #fffc; font-size: .85rem; text-underline-offset: 4px; }
 .annual-recap-more a:hover { color: white; text-decoration: underline; }
@@ -138,7 +139,11 @@
 
 @keyframes recap-play { to { transform: translateX(34%) rotate(1turn); } }
 @media(max-width:720px) {
-  .annual-recap { --recap-gutter: clamp(15px,5vw,30px); grid-template-rows: auto minmax(21rem,1fr) auto; }
+  .annual-recap {
+    --recap-gutter: clamp(15px,5vw,30px);
+    min-height: 100dvh;
+    grid-template-rows: auto 1fr auto;
+  }
   .annual-recap-flow::after { background: linear-gradient(0deg,#101013fc 6%,#1010137a 47%,#10101336 75%,#101013c0); }
   .annual-recap-brand { gap: 8px; }
   .annual-recap-brand span { padding-left: 8px; font-size: .78rem; }
@@ -149,10 +154,15 @@
   .annual-recap-copy h2 { font-size: clamp(2.1rem,10vw,4rem); }
   .annual-recap-number { font-size: clamp(3.35rem,16vw,7.1rem); }
   .annual-recap-ranking { max-height: 11rem; text-align: left; }
-  .annual-recap-footer { display: grid; grid-template-columns:1fr 1fr; gap: 14px; }
-  .annual-recap-footer > button { justify-self: start; }
-  .annual-recap-nav { grid-column:2; grid-row:1; justify-self:end; }
-  .annual-recap-more { grid-column:1/-1; grid-row:2; font-size:.78rem; }
+  .annual-recap-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 12px;
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .annual-recap-footer > button { justify-self: start; grid-column: 1; grid-row: 2; }
+  .annual-recap-nav { grid-column: 2; grid-row: 2; justify-self: end; }
+  .annual-recap-more { grid-column: 1/-1; grid-row: 1; font-size: .78rem; }
   .annual-recap-status { grid-template-rows:auto 1fr; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -189,7 +199,6 @@
 @media(max-width:720px) {
   .recap-months { text-align: left; max-height: 17rem; }
   .annual-recap[data-scene="4"] .annual-recap-visual { width: min(36vw,125px); }
-  .annual-recap[data-scene="0"] .annual-recap-scene { min-height: 58svh; }
 }
 
 .annual-recap[data-scene="5"] .annual-recap-scene { max-width: 1250px; }
