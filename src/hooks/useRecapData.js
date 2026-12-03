@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {useSafety} from '@/context/SafetyContext';
 import {getPublishedTracks} from '@/lib/catalogCache';
 import {linkedAlbumRecords} from '@/lib/albumData';
@@ -35,22 +35,27 @@ export function useRecapData(uid, selection, includeAlbums = false) {
   const ready = valid && !history.loading && !catalog.loading;
   const error = history.error || catalog.error;
   const sessions = history.sessions;
-  useEffect(() => {
-    if (!includeAlbums || !ready || error) return;
-    let active = true;
+  const albumIds = useMemo(() => {
+    if (!includeAlbums || !ready || error) return '';
     const trackIds = new Set(sessions.map(session => session.track_id));
-    const tracks = catalog.tracks.filter(track => trackIds.has(track.id) && track.album_id);
-    linkedAlbumRecords(tracks).catch(() => []).then(records => {
-      if (active) setAlbumData({catalog, sessions, records});
+    const ids = new Set(catalog.tracks.filter(track => trackIds.has(track.id) && track.album_id).map(track => track.album_id));
+    return JSON.stringify([...ids].sort());
+  }, [includeAlbums, ready, error, sessions, catalog]);
+  useEffect(() => {
+    if (!albumIds || albumIds === '[]') return;
+    let active = true;
+    linkedAlbumRecords(JSON.parse(albumIds).map(id => ({album_id:id}))).catch(() => []).then(records => {
+      if (active) setAlbumData({uid, records});
     });
     return () => { active = false; };
-  }, [includeAlbums, ready, error, sessions, catalog]);
+  }, [albumIds, uid]);
 
-  const albumsReady = !includeAlbums || (albumData?.catalog === catalog && albumData?.sessions === sessions);
+  const records = albumData?.uid === uid ? albumData.records : [];
+  const albumsReady = !includeAlbums || albumIds === '[]' || albumData?.uid === uid;
   const retry = () => { history.retry(); setRevision(value => value + 1); };
   if (!ready || error || !albumsReady) return {mix: null, error, retry};
 
   const recap = buildRecap(sessions, history.events, catalog.tracks.filter(track => !blocked.has(track.uploader_id)),
-    selection.period, selection.date, includeAlbums ? albumData.records : []);
+    selection.period, selection.date, includeAlbums ? records : []);
   return {mix: recapMix(selection, recap), error: false, retry};
 }

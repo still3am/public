@@ -7,7 +7,6 @@ export function useRecapHistory(uid) {
  useEffect(()=>{
   if(!uid)return;
   let alive=true;
-  setState({owner:uid,sessions:[],events:[],loading:true,error:false});
   (async()=>{try{
    // Sync is an outbox write; it must not block read-only recap rendering.
    void syncListeningHistory(uid);
@@ -16,7 +15,7 @@ export function useRecapHistory(uid) {
     readAllPages(opts=>base44.entities.PlayEvent.filter({user_id:uid},{sort:'-created_date',...opts}))
    ]);
    if(alive)setState({owner:uid,sessions:[...pendingListening(uid),...sessions],events,loading:false,error:false});
-  }catch{if(alive)setState({owner:uid,sessions:[],events:[],loading:false,error:true});}})();
+  }catch{if(alive)setState(previous=>previous.owner===uid&&!previous.loading&&!previous.error?previous:{owner:uid,sessions:[],events:[],loading:false,error:true});}})();
   return()=>{alive=false;};
  },[uid,revision]);
  useEffect(()=>{

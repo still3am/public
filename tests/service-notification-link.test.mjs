@@ -15,3 +15,7 @@ assert.equal(serviceNotificationLink({type:'music_request_available',target_path
 
 assert.deepEqual(serviceNotificationLink({type:'music_request_new',target_path:'/music-requests?request='+'a'.repeat(64)}),{to:'/music-requests?request='+'a'.repeat(64),label:'View music request'});
 assert.equal(serviceNotificationLink({type:'music_request_new',target_path:'https://evil.test'}).to,'/music-requests');
+
+assert.deepEqual(serviceNotificationLink({type:'recap_ready',target_path:'/recap/year/2026'}),{to:'/recap/2026',label:'View Recap'});
+assert.deepEqual(serviceNotificationLink({type:'recap_ready',target_path:'/recap/2026'}),{to:'/recap/2026',label:'View Recap'});
+assert.equal(serviceNotificationLink({type:'recap_ready',target_path:'//example.test/recap/2026'}),null);

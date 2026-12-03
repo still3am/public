@@ -1,3 +1,4 @@
+import {useRecapNotification} from '@/hooks/useRecapNotification';
 import {useEffect} from "react";
 import MusicRequests from '@/pages/MusicRequests';
 import MusicRequestSync from '@/components/MusicRequestSync';
@@ -55,7 +56,8 @@ import UnfinishedUploads from '@/pages/UnfinishedUploads';
 import Lounge from '@/pages/Lounge';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
+  const { user, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
+  useRecapNotification(user);
 
   useEffect(()=>{if(authError?.type==="auth_required")navigateToLogin();},[authError?.type,navigateToLogin]);
 
