@@ -41,27 +41,6 @@ function ListeningMinutes({seconds, reduced}) {
     <p aria-hidden="true">minutes on PUBLIC</p></>;
 }
 
-function ListeningTimeline({months, year}) {
-  const peak = Math.max(...months);
-  if (!peak) return null;
-  const monthNames = new Intl.DateTimeFormat(undefined, {month: 'long'});
-  const peakMonth = monthNames.format(new Date(Number(year), months.indexOf(peak), 1));
-  return <div className="annual-recap-timeline">
-    <div className="annual-recap-timeline-caption"><strong>Listening by month</strong><span>Peak month: {peakMonth}</span></div>
-    <ol className="annual-recap-months" aria-label="Listening time by month">
-      {months.map((seconds, index) => {
-        const date = new Date(Number(year), index, 1);
-        const name = monthNames.format(date);
-        const minutes = seconds && seconds < 60 ? '<1' : format.format(Math.floor(seconds / 60));
-        return <li key={name} aria-label={name + ': ' + minutes + ' minutes'} title={name + ': ' + minutes + ' min'} data-peak={seconds === peak}>
-          <span className="annual-recap-month-track" aria-hidden="true"><i style={{'--month-height':seconds / peak * 100 + '%', '--month-index':index}} /></span>
-          <span aria-hidden="true">{new Intl.DateTimeFormat(undefined, {month: 'narrow'}).format(date)}</span>
-        </li>;
-      })}
-    </ol>
-  </div>;
-}
-
 function Cover({item, className = ''}) {
   return <div className={'annual-recap-cover ' + className}>
     {item?.cover_art_url ? <img src={item.cover_art_url} alt="" /> : <Disc3 aria-hidden="true" />}
@@ -75,7 +54,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const gesture = useRef(null);
   const reduced = useReducedMotion();
   const player = usePlayer();
-  const {seconds, monthlySeconds, albums, topSong} = mix.recap;
+  const {seconds, albums, topSong} = mix.recap;
   const album = albums[0];
   const item = page === 1 ? album : page === 2 ? topSong : null;
   const {colors: albumColors} = useCoverPalette(album?.cover_art_url);
@@ -127,8 +106,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       </motion.div>
     </AnimatePresence>
     <header className="annual-recap-header">
-      <div className="annual-recap-brand"><Logo width="78px" /> <span>Recap</span></div>
-      <span className="annual-recap-edition">{year}</span>
+      <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
       <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
     </header>
     <AnimatePresence mode="wait" initial={false} custom={direction.current}>
@@ -137,7 +115,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
         initial="enter" animate="center" exit="leave" transition={{duration: reduced ? .11 : .27, ease:'easeOut'}}>
         <div className="annual-recap-copy">
           <h1>{labels[page]}</h1>
-          {page === 0 ? <><ListeningMinutes seconds={seconds} reduced={reduced} /><ListeningTimeline months={monthlySeconds} year={year} /></> : item ? <>
+          {page === 0 ? <ListeningMinutes seconds={seconds} reduced={reduced} /> : item ? <>
             {page === 1 && expanded ? <ol className="annual-recap-ranking" aria-label="Top albums">
               {albums.slice(0,5).map(record => <li key={record.key}><Cover item={record} /><Link to={albumUrl(record)}>{record.title}<small>{record.artist}</small></Link><span>{record.seconds < 60 ? '<1' : format.format(Math.floor(record.seconds/60))} min</span></li>)}
             </ol> : <><h2>{item.title}</h2><p>{item.artist || item.uploader_name}</p><strong className="annual-recap-metric">{story.metric}</strong></>}
@@ -146,7 +124,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
           </> : <p>{page === 1 ? 'Albums with tracked listening time will appear here.' : 'Play a song to build your ranking.'}</p>}
         </div>
         <div className={'annual-recap-visual' + (expanded ? ' is-expanded' : '') + (page===2 && playing ? ' is-playing' : '')} aria-hidden="true">
-          {page === 0 ? <div className="annual-recap-clock"><div className="annual-recap-clock-core"><span>{year}</span><Clock3 /></div></div> : item ? <>
+          {page === 0 ? <div className="annual-recap-record"><span className="annual-recap-record-label"><Logo width="104px" /></span></div> : item ? <>
             {page === 1 && albums.slice(1,5).map((record,index) => <Cover key={record.key} item={record} className={'recap-fan recap-fan-' + index} />)}
             {page === 2 && <div className="annual-recap-vinyl" />}
             <Cover item={item} className="recap-main-art" />

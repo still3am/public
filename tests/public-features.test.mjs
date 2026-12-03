@@ -31,8 +31,6 @@ const albumHistory=[
 ];
 const annual=buildRecap(albumHistory,[{track_id:"c",created_date:"2026-06-15T12:00:00"}],albumCatalog,"year","2026-06-10T12:00:00",[{id:"album-2",title:"Red",artisan:"Artist Two"}]);
 assert.equal(annual.seconds,141);
-assert.deepEqual(annual.monthlySeconds,[0,0,0,0,0,141,0,0,0,0,0,0]);
-assert.equal(buildRecap(sessions,events,catalog,"year","2026-10-15T12:00:00").monthlySeconds[8],50);
 assert.deepEqual(annual.albums.map(({title,seconds})=>[title,seconds]),[["Blue",69],["Red",60]]);
 assert.equal(annual.topSong.id,"c");
 assert.equal(annual.topSong.recap_plays,2);

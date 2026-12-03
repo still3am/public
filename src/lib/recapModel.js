@@ -23,10 +23,8 @@ export function buildRecap(sessions,events,catalog,period,value,albumRecords=[])
   if(lo===times.length||times[lo]>=time+120000)plays.push({track_id:event.track_id,date:event.created_date,seconds:0});
  }
  const secondsByTrack=new Map(),qualified=new Map();
- const monthlySeconds=Array(12).fill(0);
  for(const play of plays){
   if(!tracks.has(play.track_id))continue;
-  if(period==="year")monthlySeconds[new Date(play.date).getMonth()]+=play.seconds;
   secondsByTrack.set(play.track_id,(secondsByTrack.get(play.track_id)||0)+play.seconds);
   const duration=Number(tracks.get(play.track_id).duration_seconds);
   const threshold=duration>0&&duration<30?Math.max(1,Math.floor(duration)-1):30;
@@ -39,5 +37,5 @@ export function buildRecap(sessions,events,catalog,period,value,albumRecords=[])
  const counts=new Map(),artists=new Map(),genres=new Map();
  for(const play of plays){const t=tracks.get(play.track_id);if(!t)continue;counts.set(t.id,(counts.get(t.id)||0)+1);const a=t.artist||t.uploader_name||"Unknown";artists.set(a,(artists.get(a)||0)+1);if(t.genre)genres.set(t.genre,(genres.get(t.genre)||0)+1);}
  const ranked=[...counts].sort((a,b)=>b[1]-a[1]).map(([id,count])=>({...tracks.get(id),recap_plays:count}));
- return {seconds:[...secondsByTrack.values()].reduce((total,seconds)=>total+seconds,0),monthlySeconds,albums,topSong:topSong?{...tracks.get(topSong[0]),recap_plays:topSong[1]}:null,tracks:ranked,plays:ranked.reduce((n,t)=>n+t.recap_plays,0),artist:[...artists].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",genre:[...genres].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",unique:ranked.length};
+ return {seconds:[...secondsByTrack.values()].reduce((total,seconds)=>total+seconds,0),albums,topSong:topSong?{...tracks.get(topSong[0]),recap_plays:topSong[1]}:null,tracks:ranked,plays:ranked.reduce((n,t)=>n+t.recap_plays,0),artist:[...artists].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",genre:[...genres].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",unique:ranked.length};
 }
