@@ -9,12 +9,19 @@ export function useRecapNotification(user) {
     let active = true;
     let busy = false;
     let lastCheck = 0;
+    let retry;
     const check = async () => {
       const now = new Date();
       const year = now.getUTCFullYear() - (now.getUTCMonth() === 11 ? 0 : 1);
       const key = 'public:recap-notice:' + uid + ':' + year;
-      if (busy || Date.now() - lastCheck < 60_000 || !navigator.onLine) return;
+      if (busy || !navigator.onLine) return;
       try { if (sessionStorage.getItem(key)) return; } catch { /* Storage is optional. */ }
+      const wait = 60_000 - (Date.now() - lastCheck);
+      if (wait > 0) {
+        clearTimeout(retry);
+        retry = setTimeout(check, wait);
+        return;
+      }
       busy = true;
       lastCheck = Date.now();
       try {
@@ -29,6 +36,7 @@ export function useRecapNotification(user) {
     for (const event of ['focus','online','listening:changed','recentplays:change']) window.addEventListener(event,check);
     return () => {
       active = false;
+      clearTimeout(retry);
       for (const event of ['focus','online','listening:changed','recentplays:change']) window.removeEventListener(event,check);
     };
   },[uid,enabled]);

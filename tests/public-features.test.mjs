@@ -15,6 +15,28 @@ assert.equal(buildRecap(sessions,events,catalog,"year","2026-10-15T12:00:00").pl
 assert.equal(recapBounds("month","2026-12-15T12:00:00").end.getFullYear(),2027);
 assert.equal(buildRecap(sessions,events,[],"month","2026-10-15T12:00:00").plays,0);
 console.log("PASS monthly/yearly recaps respect date boundaries, deduplicate sync events and omit inaccessible songs");
+const albumCatalog=[
+ {id:"a",title:"Song A",artist:"Artist One",album_name:"Blue"},
+ {id:"b",title:"Song B",artist:"Artist One",album_name:"Blue"},
+ {id:"c",title:"Song C",artist:"Artist Two",album_id:"album-2"},
+ {id:"short",title:"Interlude",artist:"Artist Three",duration_seconds:12},
+];
+const albumHistory=[
+ {session_key:"a",track_id:"a",started_at:"2026-06-10T12:00:00",listened_seconds:35},
+ {session_key:"a",track_id:"a",started_at:"2026-06-10T12:00:00",listened_seconds:40},
+ {session_key:"b",track_id:"b",started_at:"2026-06-11T12:00:00",listened_seconds:29},
+ {session_key:"c",track_id:"c",started_at:"2026-06-12T12:00:00",listened_seconds:60},
+ {session_key:"short",track_id:"short",started_at:"2026-06-13T12:00:00",listened_seconds:12},
+ {session_key:"hidden",track_id:"hidden",started_at:"2026-06-14T12:00:00",listened_seconds:999},
+];
+const annual=buildRecap(albumHistory,[{track_id:"c",created_date:"2026-06-15T12:00:00"}],albumCatalog,"year","2026-06-10T12:00:00",[{id:"album-2",title:"Red",artisan:"Artist Two"}]);
+assert.equal(annual.seconds,141);
+assert.deepEqual(annual.albums.map(({title,seconds})=>[title,seconds]),[["Blue",69],["Red",60]]);
+assert.equal(annual.topSong.id,"c");
+assert.equal(annual.topSong.recap_plays,2);
+assert.equal(buildRecap([albumHistory[2]],[],albumCatalog,"year","2026-06-10T12:00:00").topSong,null);
+assert.equal(buildRecap([albumHistory[4]],[],albumCatalog,"year","2026-06-10T12:00:00").topSong.id,"short");
+
 const all=buildRecap(sessions,events,catalog,"all");
 assert.equal(all.plays,4);assert.equal(all.unique,2);
 assert.equal(buildRecap([...sessions,{...sessions[0],listened_seconds:90}],events,catalog,"month","2026-10-15T12:00:00").seconds,90);
