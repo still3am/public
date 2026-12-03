@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play} from 'lucide-react';
+import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play, RotateCcw} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
@@ -41,6 +41,27 @@ function ListeningMinutes({seconds, reduced}) {
     <p aria-hidden="true">minutes on PUBLIC</p></>;
 }
 
+function ListeningTimeline({months, year}) {
+  const peak = Math.max(...months);
+  if (!peak) return null;
+  const monthNames = new Intl.DateTimeFormat(undefined, {month: 'long'});
+  const peakMonth = monthNames.format(new Date(Number(year), months.indexOf(peak), 1));
+  return <div className="annual-recap-timeline">
+    <div className="annual-recap-timeline-caption"><strong>Listening by month</strong><span>Peak month: {peakMonth}</span></div>
+    <ol className="annual-recap-months" aria-label="Listening time by month">
+      {months.map((seconds, index) => {
+        const date = new Date(Number(year), index, 1);
+        const name = monthNames.format(date);
+        const minutes = seconds && seconds < 60 ? '<1' : format.format(Math.floor(seconds / 60));
+        return <li key={name} aria-label={name + ': ' + minutes + ' minutes'} title={name + ': ' + minutes + ' min'} data-peak={seconds === peak}>
+          <span className="annual-recap-month-track" aria-hidden="true"><i style={{'--month-height':seconds / peak * 100 + '%', '--month-index':index}} /></span>
+          <span aria-hidden="true">{new Intl.DateTimeFormat(undefined, {month: 'narrow'}).format(date)}</span>
+        </li>;
+      })}
+    </ol>
+  </div>;
+}
+
 function Cover({item, className = ''}) {
   return <div className={'annual-recap-cover ' + className}>
     {item?.cover_art_url ? <img src={item.cover_art_url} alt="" /> : <Disc3 aria-hidden="true" />}
@@ -54,10 +75,12 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const gesture = useRef(null);
   const reduced = useReducedMotion();
   const player = usePlayer();
-  const {seconds, albums, topSong} = mix.recap;
+  const {seconds, monthlySeconds, albums, topSong} = mix.recap;
   const album = albums[0];
   const item = page === 1 ? album : page === 2 ? topSong : null;
-  const {colors} = useCoverPalette(item?.cover_art_url);
+  const {colors: albumColors} = useCoverPalette(album?.cover_art_url);
+  const {colors: songColors} = useCoverPalette(topSong?.cover_art_url);
+  const colors = page === 1 ? albumColors : songColors;
   const profile = (user.profile_background_colors || []).filter(color => /^#[0-9a-f]{6}$/i.test(color)).slice(0, 5);
   const palette = item ? colors.length ? colors.slice(0,5) : fallback : profile.length ? profile : fallback;
   const playing = !!topSong && player.currentTrack?.id === topSong.id && player.isPlaying;
@@ -96,9 +119,13 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       const touch = event.changedTouches[0], x = touch.clientX-start[0], y = touch.clientY-start[1];
       if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y)*1.4) go(page+(x<0?1:-1));
     }}>
-    <div className="annual-recap-flow" aria-hidden="true" style={{'--recap-hue':palette[0]}}>
-      <MotionGradient colors={palette} motion={reduced || (!item && user.profile_background_motion === 'still') ? 'still' : 'flow'} pauseWhenCovered />
-    </div>
+    <AnimatePresence initial={false}>
+      <motion.div key={page + ':' + palette.join(',')} className="annual-recap-flow" aria-hidden="true"
+        style={{'--recap-hue':palette[0]}} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
+        transition={{duration:reduced ? 0 : .55, ease:'easeInOut'}}>
+        <MotionGradient colors={palette} motion={reduced || (!item && user.profile_background_motion === 'still') ? 'still' : 'flow'} pauseWhenCovered />
+      </motion.div>
+    </AnimatePresence>
     <header className="annual-recap-header">
       <div className="annual-recap-brand"><Logo width="78px" /> <span>Recap</span></div>
       <span className="annual-recap-edition">{year}</span>
@@ -110,7 +137,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
         initial="enter" animate="center" exit="leave" transition={{duration: reduced ? .11 : .27, ease:'easeOut'}}>
         <div className="annual-recap-copy">
           <h1>{labels[page]}</h1>
-          {page === 0 ? <ListeningMinutes seconds={seconds} reduced={reduced} /> : item ? <>
+          {page === 0 ? <><ListeningMinutes seconds={seconds} reduced={reduced} /><ListeningTimeline months={monthlySeconds} year={year} /></> : item ? <>
             {page === 1 && expanded ? <ol className="annual-recap-ranking" aria-label="Top albums">
               {albums.slice(0,5).map(record => <li key={record.key}><Cover item={record} /><Link to={albumUrl(record)}>{record.title}<small>{record.artist}</small></Link><span>{record.seconds < 60 ? '<1' : format.format(Math.floor(record.seconds/60))} min</span></li>)}
             </ol> : <><h2>{item.title}</h2><p>{item.artist || item.uploader_name}</p><strong className="annual-recap-metric">{story.metric}</strong></>}
@@ -145,7 +172,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       </div>
       <div className="annual-recap-nav">
         <button type="button" className="chrome-button annual-recap-icon" disabled={page===0} aria-label="Previous screen" onClick={() => go(page-1)}><ChevronLeft /></button>
-        <button type="button" className="chrome-button annual-recap-icon" disabled={page===2} aria-label="Next screen" onClick={() => go(page+1)}><ChevronRight /></button>
+        <button type="button" className="chrome-button annual-recap-icon" aria-label={page === 2 ? "Replay Recap" : "Next screen"} onClick={() => go(page === 2 ? 0 : page + 1)}>{page === 2 ? <RotateCcw size={19} /> : <ChevronRight />}</button>
       </div>
     </footer>
   </main>;

@@ -231,3 +231,60 @@
   .annual-recap-more {grid-column:1/-1;grid-row:2;font-size:.78rem;}
   .annual-recap-status {grid-template-rows:auto 1fr;}
 }
+
+.annual-recap-timeline {
+  width: min(100%, 32rem);
+  margin-top: clamp(18px, 3vw, 36px);
+}
+.annual-recap-timeline-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: .875rem;
+}
+.annual-recap-timeline-caption span { color: #fffc; }
+.annual-recap-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0,1fr));
+  gap: clamp(4px,1vw,11px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.annual-recap-months li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: #fffc;
+  font-size: .75rem;
+}
+.annual-recap-month-track {
+  position: relative;
+  display: block;
+  height: clamp(31px,6vw,63px);
+  width: 100%;
+  border-radius: 5px;
+  background: #ffffff10;
+  overflow: hidden;
+}
+.annual-recap-month-track i {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--month-height);
+  border-radius: inherit;
+  background: linear-gradient(0deg,#fff4,#fffd);
+  transform-origin: center bottom;
+  animation: recap-month-rise .5s cubic-bezier(.22,.8,.26,1) backwards;
+  animation-delay: calc(var(--month-index) * 33ms);
+}
+.annual-recap-months li[data-peak="true"] i { background: #fbf7ff; }
+@keyframes recap-month-rise { from { transform: scaleY(0); } }
+@media(max-width:720px) {
+  .annual-recap-timeline { margin-inline: auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .annual-recap-month-track i { animation: none; }
+}
