@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, MoreHorizontal, Pause, Play, RotateCcw} from 'lucide-react';
+import {ArrowLeft, ChevronRight, Clock3, Disc3, Music2, MoreHorizontal, Pause, Play} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
@@ -54,6 +54,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   const direction = useRef(1);
   const gesture = useRef(null);
   const stageRef = useRef(null);
+  const menuRef = useRef(null);
   const reduced = useReducedMotion();
   const player = usePlayer();
   const {seconds, albums, topSong, topArtist, artistByMonth} = mix.recap;
@@ -107,7 +108,13 @@ export default function AnnualRecap({user, mix, year, onClose}) {
   return <main className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} data-finale-art={page === 5 && highlights.some(highlight => highlight.image)} tabIndex={0}
     onKeyDown={event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('[role="dialog"]')) return;
-      if (event.key === 'Escape') {onClose(); return;}
+      if (event.key === 'Escape') {
+        if (menuRef.current?.open) {
+          menuRef.current.open = false;
+          menuRef.current.querySelector('summary')?.focus();
+        } else onClose();
+        return;
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault(); go(page + (event.key === 'ArrowRight' ? 1 : -1));}
     }}
     onTouchStart={event => {gesture.current = event.touches.length === 1 && !event.target.closest('button,a') ? [event.touches[0].clientX,event.touches[0].clientY] : null;}}
@@ -131,7 +138,18 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       <nav className="annual-recap-chapters" aria-label="Recap chapters">
         {labels.map((label,index) => <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} data-seen={index < page} title={label} onClick={() => go(index)} />)}
       </nav>
-      <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
+      <div className="annual-recap-header-actions">
+        <details key={page} ref={menuRef} className="annual-recap-more">
+          <summary className="chrome-button annual-recap-icon" aria-label="More Recap options"><MoreHorizontal size={20} /></summary>
+          <div className="recap-options">
+            <ShareRecap mix={{...mix,palette}} story={story} buttonLabel="Share" />
+            {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
+            <Link to={'/recap/month/' + month}>Monthly recap</Link>
+            <Link to="/recap/all">All-time recap</Link>
+          </div>
+        </details>
+        <button type="button" className="annual-recap-exit" onClick={onClose}><ArrowLeft size={18} /> <span>Back</span></button>
+      </div>
     </header>
     <section ref={stageRef} className="recap-stage" aria-label="Recap story">
     <AnimatePresence mode="wait" initial={false} custom={direction.current} onExitComplete={() => { if (stageRef.current) stageRef.current.scrollTop = 0; }}>
@@ -195,20 +213,6 @@ export default function AnnualRecap({user, mix, year, onClose}) {
     </AnimatePresence>
 
     </section>
-    <footer className="annual-recap-footer">
-      <details key={page} className="annual-recap-more">
-        <summary className="chrome-button annual-recap-icon" aria-label="More Recap options"><MoreHorizontal size={20} /></summary>
-        <div className="recap-options">
-        {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
-        <Link to={'/recap/month/' + month}>Monthly recap</Link>
-        <Link to="/recap/all">All-time recap</Link>
-        </div>
-      </details>
-      <ShareRecap key={page} mix={{...mix,palette}} story={story} />
-      <div className="annual-recap-nav">
-        <button type="button" className="chrome-button annual-recap-icon" disabled={page===0} aria-label="Previous screen" onClick={() => go(page-1)}><ChevronLeft /></button>
-        <button type="button" className="chrome-button annual-recap-icon" aria-label={page === labels.length - 1 ? "Replay Recap" : "Next screen"} onClick={() => go(page === labels.length - 1 ? 0 : page + 1)}>{page === labels.length - 1 ? <RotateCcw size={19} /> : <ChevronRight />}</button>
-      </div>
-    </footer>
+
   </main>;
 }
