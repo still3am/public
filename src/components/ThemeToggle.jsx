@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { THEME_PALETTES } from "@/lib/themePalettes";
+import { claimPaletteDiscovery, THEME_PALETTES } from "@/lib/themePalettes";
 import { useTheme } from "@/lib/useTheme";
 
 /** @param {any} props */
-export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "", renderTrigger }) {
+export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "", renderTrigger, accountId }) {
   const { theme, toggle, setTheme, palette, setPalette } = useTheme();
   const [open, setOpen] = useState(false);
+  const [discovered, setDiscovered] = useState(false);
   const [query, setQuery] = useState("");
   const search = query.trim().toLowerCase();
   const matches = THEME_PALETTES[theme].filter(name => name.toLowerCase().includes(search));
@@ -23,6 +24,10 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
   }
 
   useEffect(() => () => cancelHold(), []);
+
+  useEffect(() => {
+    if (open) setDiscovered(claimPaletteDiscovery(accountId));
+  }, [open, accountId]);
 
   function beginHold(event) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -96,6 +101,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
         }}>
         <header className="shrink-0 space-y-4 px-5 pt-5 sm:px-6">
           <div className="pr-12">
+            {discovered && <p className="mb-1 text-xs font-bold tracking-widest" role="status">YOU FOUND ME</p>}
             <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
             <DialogDescription className="mt-1" aria-live="polite">Active palette · {palette}</DialogDescription>
           </div>

@@ -16,3 +16,18 @@ export function readThemePalette(mode, storage) {
     return "Original";
   }
 }
+
+const seenDiscoveries = new Set();
+
+export function claimPaletteDiscovery(accountId) {
+  const key = "public-hidden-palettes-found:" + (accountId || "guest");
+  if (seenDiscoveries.has(key)) return false;
+  seenDiscoveries.add(key);
+  try {
+    if (window.localStorage.getItem(key)) return false;
+    window.localStorage.setItem(key, "1");
+  } catch {
+    // Keep the discovery once per session when browser storage is unavailable.
+  }
+  return true;
+}

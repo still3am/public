@@ -102,7 +102,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title="Finish setting up PUBLIC" description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <SettingRow icon={AudioLines} title="PURE" description="Clarity, body and balanced sound" onClick={() => setPureOpen(true)}>{player.pure?.enabled && !player.pureSuspended && <span className="w-1.5 h-1.5 rounded-full bg-foreground/60" aria-label="PURE enabled" />}<ChevronRight size={16} className="text-muted-foreground/60 shrink-0" /></SettingRow>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
-     <ThemeToggle renderTrigger={(props, dark) => (
+     <ThemeToggle accountId={user?.id} renderTrigger={(props, dark) => (
        <button {...props} role="switch" aria-label="Appearance" aria-checked={dark}
          className="flex w-full min-h-[64px] touch-pan-y select-none items-center gap-3 px-4 py-3 text-left [-webkit-touch-callout:none]">
          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.06]">{dark ? <Moon size={18} /> : <Sun size={18} />}</span>
