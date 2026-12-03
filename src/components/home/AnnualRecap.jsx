@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Pause, Play, RotateCcw} from 'lucide-react';
+import {ArrowLeft, ChevronLeft, ChevronRight, Clock3, Disc3, Music2, Mic2, CalendarDays, Pause, Play, RotateCcw} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {albumUrl} from '@/lib/albumModel';
@@ -12,8 +12,10 @@ import Logo from '@/components/Logo';
 import ShareRecap from './ShareRecap';
 import './annual-recap.css';
 
-const labels = ['Minutes listened', 'Top album', 'Top song'];
-const chapterIcons = [Clock3, Disc3, Music2];
+const labels = ['Minutes listened', 'Top albums', 'Top song', 'Top artist', 'Artist by month'];
+const shortLabels = ['Minutes', 'Albums', 'Song', 'Artist', 'By month'];
+const chapterIcons = [Clock3, Disc3, Music2, Mic2, CalendarDays];
+const monthFormat = new Intl.DateTimeFormat(undefined, {month:'short'});
 const format = new Intl.NumberFormat();
 const fallback = flowColors('annual recap');
 
@@ -49,29 +51,40 @@ function Cover({item, className = ''}) {
 
 export default function AnnualRecap({user, mix, year, onClose}) {
   const [page, setPage] = useState(0);
-  const [expanded, setExpanded] = useState(false);
   const direction = useRef(1);
   const gesture = useRef(null);
   const reduced = useReducedMotion();
   const player = usePlayer();
-  const {seconds, albums, topSong} = mix.recap;
+  const {seconds, albums, topSong, topArtist, artistByMonth} = mix.recap;
   const album = albums[0];
-  const item = page === 1 ? album : page === 2 ? topSong : null;
+  const item = [null, album, topSong, topArtist, topArtist][page];
+  const months = artistByMonth.flatMap((artist,index) => artist ? [{...artist,month:monthFormat.format(new Date(Number(year),index,1))}] : []);
+  const hasVisual = !!item;
   const {colors: albumColors} = useCoverPalette(album?.cover_art_url);
   const {colors: songColors} = useCoverPalette(topSong?.cover_art_url);
-  const colors = page === 1 ? albumColors : songColors;
+  const {colors: artistColors} = useCoverPalette(topArtist?.cover_art_url);
+  const colors = page === 1 ? albumColors : page === 2 ? songColors : artistColors;
   const profile = (user.profile_background_colors || []).filter(color => /^#[0-9a-f]{6}$/i.test(color)).slice(0, 5);
   const palette = item ? colors.length ? colors.slice(0,5) : fallback : profile.length ? profile : fallback;
   const playing = !!topSong && player.currentTrack?.id === topSong.id && player.isPlaying;
   const minutes = Math.floor(seconds / 60);
   const now = new Date();
   const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-  const story = {year, label: labels[page], item, albums: page === 1 && expanded ? albums.slice(0,5) : [], metric: page === 0 ? seconds ? (minutes ? format.format(minutes) : '<1') + ' minutes' : 'Your listening starts here' : item ? page === 1 ? (item.seconds < 60 ? '<1' : format.format(Math.floor(item.seconds / 60))) + ' minutes' : format.format(item.recap_plays) + ' plays' : 'Keep listening on PUBLIC'};
+  const time = value => (value < 60 ? '<1' : format.format(Math.floor(value / 60))) + ' minutes';
+  let metric = 'Keep listening on PUBLIC';
+  if (page === 0) metric = seconds ? (minutes ? format.format(minutes) : '<1') + ' minutes' : 'Your listening starts here';
+  if (page === 2 && topSong) metric = format.format(topSong.recap_plays) + ' plays';
+  if (page === 3 && topArtist) metric = topArtist.seconds ? time(topArtist.seconds) : format.format(topArtist.plays) + ' plays';
+  const story = {
+    year, label: labels[page], item, metric,
+    albums: page === 1 ? albums.slice(0,5) : [],
+    months: page === 4 ? months : [],
+  };
+
 
   function go(next) {
     if (next < 0 || next >= labels.length || next === page) return;
     direction.current = next > page ? 1 : -1;
-    setExpanded(false);
     setPage(next);
   }
   async function play() {
@@ -115,34 +128,38 @@ export default function AnnualRecap({user, mix, year, onClose}) {
         initial="enter" animate="center" exit="leave" transition={{duration: reduced ? .11 : .27, ease:'easeOut'}}>
         <div className="annual-recap-copy">
           <h1>{labels[page]}</h1>
-          {page === 0 ? <ListeningMinutes seconds={seconds} reduced={reduced} /> : item ? <>
-            {page === 1 && expanded ? <ol className="annual-recap-ranking" aria-label="Top albums">
-              {albums.slice(0,5).map(record => <li key={record.key}><Cover item={record} /><Link to={albumUrl(record)}>{record.title}<small>{record.artist}</small></Link><span>{record.seconds < 60 ? '<1' : format.format(Math.floor(record.seconds/60))} min</span></li>)}
-            </ol> : <><h2>{item.title}</h2><p>{item.artist || item.uploader_name}</p><strong className="annual-recap-metric">{story.metric}</strong></>}
-            {page === 1 && albums.length > 1 && <button type="button" className="chrome-button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide Top Albums' : 'See Top Albums'}</button>}
-            {page === 2 && <button type="button" className="chrome-button" onClick={play}>{playing ? <Pause size={17} /> : <Play size={17}/>} {playing ? 'Pause' : 'Play song'}</button>}
-          </> : <p>{page === 1 ? 'Albums with tracked listening time will appear here.' : 'Play a song to build your ranking.'}</p>}
+          {page === 0 && <ListeningMinutes seconds={seconds} reduced={reduced} />}
+          {page === 1 && (album ? <ol className="annual-recap-ranking" aria-label="Ranked albums">
+            {albums.slice(0,5).map((record,index) => <li key={record.key}><span className="recap-rank">{index+1}</span><Link to={albumUrl(record)}>{record.title}<small>{record.artist}</small></Link><span>{time(record.seconds)}</span></li>)}
+          </ol> : <p>Albums with tracked listening time will appear here.</p>)}
+          {page === 2 && (topSong ? <><h2>{topSong.title}</h2><p>{topSong.artist || topSong.uploader_name}</p><strong className="annual-recap-metric">{metric}</strong>
+            <button type="button" className="chrome-button" onClick={play}>{playing ? <Pause size={17} /> : <Play size={17}/>} {playing ? 'Pause' : 'Play song'}</button>
+          </> : <p>Play a song to build your ranking.</p>)}
+          {page === 3 && (topArtist ? <><h2>{topArtist.title}</h2><strong className="annual-recap-metric">{metric}</strong>
+            <Link className="chrome-button recap-artist-link" to={'/artist?name=' + encodeURIComponent(topArtist.title)}>Open artist</Link>
+          </> : <p>Your top artist will appear as you listen.</p>)}
+          {page === 4 && (months.length ? <ol className="recap-months" aria-label="Top artist for each month with listening history">
+            {months.map(artist => <li key={artist.month}><span>{artist.month}</span><Cover item={artist} /><Link to={'/artist?name=' + encodeURIComponent(artist.title)}>{artist.title}</Link></li>)}
+          </ol> : <p>Artists will appear here as you listen throughout the year.</p>)}
         </div>
-        <div className={'annual-recap-visual' + (expanded ? ' is-expanded' : '') + (page===2 && playing ? ' is-playing' : '')} aria-hidden="true">
-          {page === 0 ? <div className="annual-recap-record"><span className="annual-recap-record-label"><Logo width="104px" /></span></div> : item ? <>
-            {page === 1 && albums.slice(1,5).map((record,index) => <Cover key={record.key} item={record} className={'recap-fan recap-fan-' + index} />)}
-            {page === 2 && <div className="annual-recap-vinyl" />}
-            <Cover item={item} className="recap-main-art" />
-          </> : <Music2 className="annual-recap-empty" />}
-        </div>
+        {hasVisual && <div className={'annual-recap-visual' + (page===1 ? ' recap-collage' : '') + (page===2 && playing ? ' is-playing' : '')} aria-hidden="true">
+          {page === 1 && albums.slice(1,5).map((record,index) => <Cover key={record.key} item={record} className={'recap-fan recap-fan-' + index} />)}
+          {page === 2 && <div className="annual-recap-vinyl" />}
+          <Cover item={item} className="recap-main-art" />
+        </div>}
       </motion.div>
     </AnimatePresence>
     <nav className="annual-recap-chapters" aria-label="Recap chapters">
       {labels.map((label,index) => {
         const Icon = chapterIcons[index];
-        return <button key={label} type="button" aria-current={page===index?'step':undefined} onClick={() => go(index)}>
+        return <button key={label} type="button" aria-label={label} aria-current={page===index?'step':undefined} onClick={() => go(index)}>
           <Icon size={19} aria-hidden="true" />
-          <span>{label}</span>
+          <span aria-hidden="true">{shortLabels[index]}</span>
         </button>;
       })}
     </nav>
     <footer className="annual-recap-footer">
-      <ShareRecap key={page + ':' + expanded} mix={{...mix,palette}} story={story} />
+      <ShareRecap key={page} mix={{...mix,palette}} story={story} />
       <div className="annual-recap-more">
         {mix.tracks.length > 0 && <Link to={'/recap/year/' + year + '?view=playlist'}>Recap playlist</Link>}
         <Link to={'/recap/month/' + month}>Monthly recap</Link>
@@ -150,7 +167,7 @@ export default function AnnualRecap({user, mix, year, onClose}) {
       </div>
       <div className="annual-recap-nav">
         <button type="button" className="chrome-button annual-recap-icon" disabled={page===0} aria-label="Previous screen" onClick={() => go(page-1)}><ChevronLeft /></button>
-        <button type="button" className="chrome-button annual-recap-icon" aria-label={page === 2 ? "Replay Recap" : "Next screen"} onClick={() => go(page === 2 ? 0 : page + 1)}>{page === 2 ? <RotateCcw size={19} /> : <ChevronRight />}</button>
+        <button type="button" className="chrome-button annual-recap-icon" aria-label={page === labels.length - 1 ? "Replay Recap" : "Next screen"} onClick={() => go(page === labels.length - 1 ? 0 : page + 1)}>{page === labels.length - 1 ? <RotateCcw size={19} /> : <ChevronRight />}</button>
       </div>
     </footer>
   </main>;

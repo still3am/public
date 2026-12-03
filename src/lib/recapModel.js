@@ -1,10 +1,26 @@
 import {groupAlbums} from './albumModel.js';
+import {artistKey,artistReleaseNames} from './artistReleaseModel.js';
 
 export function recapBounds(period,value){
  if(period==="all")return {start:new Date(0),end:new Date(8640000000000000)};
  const date=new Date(value||Date.now()),year=date.getFullYear(),month=date.getMonth();
  return {start:new Date(year,period==="year"?0:month,1),end:new Date(period==="year"?year+1:year,period==="year"?0:month+1,1)};
 }
+function recordArtist(rankings, key, artist, track, seconds) {
+ const entry=rankings.get(key)||{key,title:artist,seconds:0,plays:0,cover_art_url:'',coverSeconds:-1};
+ entry.seconds+=seconds;
+ entry.plays++;
+ if(track.cover_art_url&&seconds>entry.coverSeconds){
+  entry.cover_art_url=track.cover_art_url;
+  entry.coverSeconds=seconds;
+ }
+ rankings.set(key,entry);
+}
+
+function leadArtist(rankings) {
+ return [...rankings.values()].sort((a,b)=>b.seconds-a.seconds||b.plays-a.plays||a.key.localeCompare(b.key))[0]||null;
+}
+
 export function buildRecap(sessions,events,catalog,period,value,albumRecords=[]){
  const {start,end}=recapBounds(period,value),tracks=new Map(catalog.map(t=>[t.id,t]));
  const inPeriod=value=>{const d=new Date(value);return d>=start&&d<end;};
@@ -23,10 +39,20 @@ export function buildRecap(sessions,events,catalog,period,value,albumRecords=[])
   if(lo===times.length||times[lo]>=time+120000)plays.push({track_id:event.track_id,date:event.created_date,seconds:0});
  }
  const secondsByTrack=new Map(),qualified=new Map();
+ const artistRanks=new Map(),months=Array.from({length:12},()=>new Map());
  for(const play of plays){
   if(!tracks.has(play.track_id))continue;
   secondsByTrack.set(play.track_id,(secondsByTrack.get(play.track_id)||0)+play.seconds);
-  const duration=Number(tracks.get(play.track_id).duration_seconds);
+  const track=tracks.get(play.track_id);
+  if(period==='year'){
+   const artist=artistReleaseNames(track.artist)[0];
+   const key=artistKey(artist);
+   if(key){
+    recordArtist(artistRanks,key,artist,track,play.seconds);
+    recordArtist(months[new Date(play.date).getMonth()],key,artist,track,play.seconds);
+   }
+  }
+  const duration=Number(track.duration_seconds);
   const threshold=duration>0&&duration<30?Math.max(1,Math.floor(duration)-1):30;
   if(play.seconds===0||play.seconds>=threshold)qualified.set(play.track_id,(qualified.get(play.track_id)||0)+1);
  }
@@ -37,5 +63,5 @@ export function buildRecap(sessions,events,catalog,period,value,albumRecords=[])
  const counts=new Map(),artists=new Map(),genres=new Map();
  for(const play of plays){const t=tracks.get(play.track_id);if(!t)continue;counts.set(t.id,(counts.get(t.id)||0)+1);const a=t.artist||t.uploader_name||"Unknown";artists.set(a,(artists.get(a)||0)+1);if(t.genre)genres.set(t.genre,(genres.get(t.genre)||0)+1);}
  const ranked=[...counts].sort((a,b)=>b[1]-a[1]).map(([id,count])=>({...tracks.get(id),recap_plays:count}));
- return {seconds:[...secondsByTrack.values()].reduce((total,seconds)=>total+seconds,0),albums,topSong:topSong?{...tracks.get(topSong[0]),recap_plays:topSong[1]}:null,tracks:ranked,plays:ranked.reduce((n,t)=>n+t.recap_plays,0),artist:[...artists].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",genre:[...genres].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",unique:ranked.length};
+ return {seconds:[...secondsByTrack.values()].reduce((total,seconds)=>total+seconds,0),albums,topArtist:leadArtist(artistRanks),artistByMonth:months.map(leadArtist),topSong:topSong?{...tracks.get(topSong[0]),recap_plays:topSong[1]}:null,tracks:ranked,plays:ranked.reduce((n,t)=>n+t.recap_plays,0),artist:[...artists].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",genre:[...genres].sort((a,b)=>b[1]-a[1])[0]?.[0]||"",unique:ranked.length};
 }
