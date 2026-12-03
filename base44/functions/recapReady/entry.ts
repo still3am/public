@@ -20,7 +20,7 @@ export async function ensureNotice(client: any, uid: string, year: number) {
     actor_name: 'PUBLIC',
     type: 'recap_ready',
     source_key,
-    target_path: '/recap/year/' + year,
+    target_path: '/recap/' + year,
     read: false,
   });
   if (!notice?.id) throw Error('Recap notification was not confirmed.');

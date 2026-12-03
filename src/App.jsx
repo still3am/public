@@ -31,6 +31,7 @@ import Home from '@/pages/Home';
 import Moments from '@/pages/Moments';
 import PersonalMix from '@/pages/PersonalMix';
 import RecapPlaylist from '@/pages/RecapPlaylist';
+import RecapPage from '@/pages/RecapPage';
 import Search from '@/pages/Search';
 import TopCharts from '@/pages/TopCharts';
 import RecentlyAdded from '@/pages/RecentlyAdded';
@@ -87,7 +88,10 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      {/* A single layout for every screen, so the mobile tabs stay mounted when
+      <Route element={<ProtectedRoute />}>
+        <Route path="/recap/:year?" element={<RecapPage />} />
+      </Route>
+      {/* The shared layout keeps mobile tabs mounted when
           moving between public and personal sections */}
       <Route element={<Layout />}>
         {/* Public browsing — no login required */}
@@ -111,7 +115,9 @@ const AuthenticatedApp = () => {
         {/* Personal features — login required */}
         <Route element={<ProtectedRoute />}>
           <Route path="/mix/:id" element={<PersonalMix />} />
-          <Route path="/recap/:period/:value?" element={<RecapPlaylist />} />
+          <Route path="/recap/month/:value" element={<RecapPlaylist period="month" />} />
+          <Route path="/recap/all" element={<RecapPlaylist period="all" />} />
+          <Route path="/recap/year/:value" element={<RecapPlaylist period="year" />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:id" element={<Profile />} />
           <Route path="/music-requests" element={<MusicRequests />} />
