@@ -36,14 +36,19 @@ function ListeningMinutes({ seconds, reduced }) {
   }, [seconds, reduced]);
   if (!seconds) return <p>Start listening on PUBLIC to see your minutes here.</p>;
   const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
   return <><span className="sr-only">{minutes ? format.format(minutes) + ' minutes' : 'Under a minute'}</span>
     <strong aria-hidden="true" className="annual-recap-number">{minutes ? format.format(Math.floor(total / 60)) : '<1'}</strong>
-    <p aria-hidden="true">minutes on PUBLIC</p></>;
+    <p aria-hidden="true">minutes on PUBLIC</p>
+    {hours > 0 && <span className="recap-listening-equivalent">{format.format(hours)} hr{remaining > 0 ? ' ' + format.format(remaining) + ' min' : ''}</span>}</>;
 }
 
 function Cover({ item, className = '' }) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  const url = item?.cover_art_url;
   return <div className={'annual-recap-cover ' + className}>
-    {item?.cover_art_url ? <img src={item.cover_art_url} alt="" /> : <Disc3 aria-hidden="true" />}
+    {url && url !== failedUrl ? <img src={url} alt="" decoding="async" onError={() => setFailedUrl(url)} /> : <Disc3 aria-hidden="true" />}
   </div>;
 }
 
@@ -158,7 +163,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
           {page === 1 && (selectedAlbum ? <>
             <ol className="annual-recap-ranking" aria-label="Ranked albums">
               {rankedAlbums.map((record, index) => <li key={record.key}><button type="button" aria-pressed={record === selectedAlbum} onClick={() => setAlbumKey(record.key)}>
-                <span className="recap-rank">{index + 1}</span><Cover item={record} />
+                <span className="recap-rank" aria-label={'Rank ' + (index + 1)}>{index + 1}</span><Cover item={record} />
                 <span className="recap-row-title">{record.title}<small>{record.artist}</small></span><span className="recap-row-time">{time(record.seconds)}</span>
               </button></li>)}
             </ol>
@@ -167,7 +172,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
           {page === 2 && (topSong ? <><h2>{topSong.title}</h2><p>{topSong.artist || topSong.uploader_name}</p>
             <div className="recap-playback"><button data-recap-action type="button" className="chrome-button annual-recap-icon" aria-label={playing ? 'Pause song' : 'Play song'} onClick={play}>{playing ? <Pause size={18} /> : <Play size={18} />}</button><strong>{metric}</strong></div>
           </> : <p>Play a song to build your ranking.</p>)}
-          {page === 3 && (topArtist ? <><h2>{topArtist.title}</h2><strong className="annual-recap-metric">{metric}</strong>
+          {page === 3 && (topArtist ? <><h2>{topArtist.title}</h2><strong className="annual-recap-metric recap-artist-metric">{metric}</strong>
             <Link data-recap-action className="chrome-button recap-artist-link" to={'/artist?name=' + encodeURIComponent(topArtist.title)}>Open artist</Link>
           </> : <p>Your top artist will appear as you listen.</p>)}
           {page === 4 && (selectedMonth ? <>
@@ -185,7 +190,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
             <h2>{year}</h2>
             {highlights.length ? <ul>{highlights.map(({ page: chapter, label, title, image }) =>
                 <li key={label}><button type="button" onClick={() => go(chapter)}>
-                {image ? <img src={image} alt="" /> : <span className="recap-finale-icon" aria-hidden="true">{chapter === 0 ? <Clock3 /> : <Music2 />}</span>}
+                {image ? <Cover item={{ cover_art_url: image }} className="recap-finale-icon" /> : <span className="recap-finale-icon" aria-hidden="true">{chapter === 0 ? <Clock3 /> : <Music2 />}</span>}
                 <span className="recap-finale-stat"><small>{label}</small><strong>{title}</strong></span>
                 <ChevronRight data-recap-action size={17} aria-hidden="true" />
               </button></li>
@@ -204,7 +209,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
             transition={{ duration: reduced ? 0 : .26, ease: 'easeOut' }}>
             <Cover item={item} />
           </motion.div>
-          {page === 4 && <div className="recap-month-feature"><span>{selectedMonth.month}</span><strong>{selectedMonth.title}</strong></div>}
+          {page === 4 && <div className="recap-month-feature"><span>{selectedMonth.month} {year}</span><strong>{selectedMonth.title}</strong></div>}
         </div>}
       </motion.div>
     </AnimatePresence>

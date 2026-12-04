@@ -68,7 +68,18 @@ export async function renderAnnualRecapCard(palette, story, signal) {
     const canvas = await capture(poster, {
       width: 540, height: 960, windowWidth: 540, windowHeight: 960,
       scale: 2, useCORS: true, backgroundColor: null, logging: false,
-      onclone: (_document, node) => { node.style.position = 'absolute'; node.style.left = '0'; node.style.top = '0'; },
+      onclone: async (clonedDocument, node) => {
+        Object.assign(node.style, {position:'absolute', left:'0', top:'0'});
+        await clonedDocument.fonts?.ready;
+        const content = node.querySelector('.annual-recap-scene');
+        const available = node.clientHeight - node.querySelector('.recap-export-brand').offsetHeight;
+        const needed = content.scrollHeight;
+        if (needed > available) {
+          content.style.alignSelf = 'start';
+          content.style.transformOrigin = 'top center';
+          content.style.transform = 'scale(' + (available / needed) + ')';
+        }
+      },
     });
     signal?.throwIfAborted();
     poster.remove();

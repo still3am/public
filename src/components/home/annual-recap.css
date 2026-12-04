@@ -314,3 +314,49 @@
 .recap-export .annual-recap-scene[data-chapter="5"] .recap-finale ul { grid-template-columns:minmax(0,1fr); }
 .recap-export .recap-finale li button { grid-template-columns:38px minmax(0,1fr); }
 .recap-export .annual-recap-vinyl { animation:none; }
+
+.recap-listening-equivalent {
+  display: inline-block;
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff7a;
+  font-size: clamp(.85rem,2vw,1.1rem);
+  font-variant-numeric: tabular-nums;
+}
+.annual-recap-scene { overflow-wrap: anywhere; }
+.annual-recap-scene .recap-rank,
+.annual-recap-scene .recap-row-time,
+.recap-month-name { font-variant-numeric: tabular-nums; }
+.annual-recap-scene .recap-rank { align-self: center; font-weight: 700; }
+.annual-recap-scene[data-chapter="1"] .recap-main-art .annual-recap-cover {
+  box-shadow: 0 16px 44px #0007, 0 0 0 1px #ffffff86;
+}
+.annual-recap-scene[data-chapter="2"] .recap-playback strong,
+.recap-artist-metric {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 8px 13px;
+  background: #221a2b66;
+  border: 1px solid #ffffff59;
+  font-variant-numeric: tabular-nums;
+}
+.annual-recap-scene[data-chapter="3"] .annual-recap-copy h2 {
+  font-size: clamp(2.25rem,6.1vw,6rem);
+}
+.annual-recap-scene[data-chapter="4"] .recap-selected-meta {
+  border-top: 1px solid #ffffff66;
+  padding-top: 9px;
+}
+.recap-month-feature strong { text-wrap: balance; }
+.recap-finale-icon.annual-recap-cover { box-shadow: none; }
+.annual-recap .recap-finale li button,
+.annual-recap-ranking li button {
+  min-height: 48px;
+}
+@media(max-width:720px) {
+  .annual-recap-scene[data-chapter="3"] .annual-recap-copy h2 { font-size: clamp(2rem,10vw,4rem); }
+  .annual-recap-scene[data-chapter="3"] .recap-artist-metric { margin-inline: auto; }
+  .annual-recap-scene[data-chapter="4"] .recap-months button { min-height: 42px; }
+  .annual-recap-scene[data-chapter="5"] .recap-finale h2 { line-height: .95; }
+}
+.recap-export .annual-recap-scene[data-chapter="4"] .recap-months button { min-height: 36px; }
