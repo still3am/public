@@ -158,8 +158,8 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
           {page === 0 && <>
             <ListeningMinutes seconds={seconds} reduced={reduced} />
             {seconds > 0 && <div className="recap-meter-art" aria-hidden="true">
-              {[16, 24, 37, 27, 51, 67, 40, 82, 60, 93, 100, 83, 61, 76, 43, 61, 31, 41, 24, 17].map((height, index) =>
-                <i key={index} style={{ '--peak': height + '%', '--beat-delay': -index * .12 + 's' }} className="hidden" />
+              {[16, 24, 37, 27, 51, 67, 40, 82, 60, 93, 100, 83, 61, 76, 43, 61, 31, 41, 24, 17].map((height, index) => null
+
                 )}
             </div>}
           </>}
