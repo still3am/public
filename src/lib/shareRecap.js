@@ -29,7 +29,24 @@ export async function renderAnnualRecapCard(palette, story) {
   const header = document.createElement('div');
   header.className = 'recap-export-brand';
   const logo = slide.closest('.annual-recap')?.querySelector('.annual-recap-brand img');
-  if (logo) header.append(logo.cloneNode(true));
+  if (logo) {
+    const wordmark = document.createElement('canvas');
+    wordmark.width = 328;
+    wordmark.height = 68;
+    const ink = wordmark.getContext('2d');
+    try {
+      await logo.decode();
+      ink.drawImage(logo, 0, 0, wordmark.width, wordmark.height);
+      ink.globalCompositeOperation = 'source-in';
+      ink.fillStyle = '#fff';
+      ink.fillRect(0, 0, wordmark.width, wordmark.height);
+      header.append(wordmark);
+    } catch {
+      const fallback = document.createElement('strong');
+      fallback.textContent = 'PUBLIC.';
+      header.append(fallback);
+    }
+  }
   const edition = document.createElement('span');
   edition.textContent = 'Recap ' + story.year;
   header.append(edition);

@@ -8,7 +8,7 @@ import { albumUrl } from '@/lib/albumModel';
 import { PUBLIC_RECAP_FLOW } from '@/lib/recapPresentation';
 import { reportActionError } from '@/lib/actionError';
 import MotionGradient from '@/components/MotionGradient';
-import Logo from '@/components/Logo';
+import publicWordmark from '@/assets/public-wordmark.svg';
 import ShareRecap from './ShareRecap';
 import './annual-recap.css';
 
@@ -133,7 +133,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
       </motion.div>
     </AnimatePresence>
     <header className="annual-recap-header">
-      <div className="annual-recap-brand"><Logo width="82px" /><span>Recap {year}</span></div>
+      <div className="annual-recap-brand"><img src={publicWordmark} width={82} height={17} alt="PUBLIC." /><span>Recap {year}</span></div>
       <div className="annual-recap-header-actions">
         <details key={page} ref={menuRef} className="annual-recap-more">
           <summary className="chrome-button annual-recap-icon" aria-label="More Recap options"><MoreHorizontal size={20} /></summary>
