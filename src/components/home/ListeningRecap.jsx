@@ -14,7 +14,7 @@ export default function ListeningRecap({ user }) {
     <Link to="/recap" className="home-recap-link">
       <MotionGradient colors={colors.length ? colors : fallback} motion={user.profile_background_motion === 'still' ? 'still' : 'flow'} pauseWhenCovered className="home-recap-flow" />
       <span className="home-recap-copy"><Logo width="75px" /><strong>Your {year} Recap</strong><span>Your listening and the music you came back to</span></span>
-      <span className="home-recap-open hidden">Open Recap</span>
+      
     </Link>
   </section>;
 }
