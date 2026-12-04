@@ -16,96 +16,45 @@ export async function renderRecapCard(mix){
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Your recap image could not be created.")),"image/png"));
 }
 
-export async function renderAnnualRecapCard(palette, {year, label, item, albums, months=[], highlights=[], metric}) {
- const canvas=document.createElement('canvas');
- canvas.width=1080;
- canvas.height=1920;
- const ctx=canvas.getContext('2d');
- if(!ctx)throw Error('Image creation is unavailable on this device.');
- const colors=palette.length>1?palette:[palette[0]||'#202024','#111114'];
- ctx.fillStyle='#100e16';
- ctx.fillRect(0,0,1080,1920);
- const flow=ctx.createLinearGradient(72,1600,1010,240);
- colors.forEach((color,i)=>flow.addColorStop(i/(colors.length-1),color));
- ctx.fillStyle=flow;
- ctx.fillRect(64,250,952,1470);
- const shade=ctx.createLinearGradient(0,0,0,1920);
- shade.addColorStop(0,'#120e24a3');
- shade.addColorStop(.4,'#120e247a');
- shade.addColorStop(1,'#100e16ed');
- ctx.fillStyle=shade;
- ctx.fillRect(64,250,952,1470);
- ctx.strokeStyle='#ffffff46';
- ctx.strokeRect(64,250,952,1470);
- const write=(value,x,y,size,weight=700,max=912)=>{
-  ctx.fillStyle='#fff';
-  ctx.font=weight+' '+size+'px system-ui, sans-serif';
-  ctx.fillText(value,x,y,max);
- };
- async function artwork(url,x,y,size) {
-  if(!url)return;
-  const image=new Image();
-  image.crossOrigin='anonymous';
-  image.src=url;
-  try{await image.decode();}catch{return;}
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(x,y,size,size,24);
-  ctx.clip();
-  const crop=Math.min(image.naturalWidth,image.naturalHeight);
-  ctx.drawImage(image,(image.naturalWidth-crop)/2,(image.naturalHeight-crop)/2,crop,crop,x,y,size,size);
-  ctx.restore();
- }
- write('public.',80,172,68,850);
- write('RECAP '+year,708,165,36,760,290);
- if(highlights.length){
-  const covers = highlights.filter(highlight=>highlight.image);
-  const coverPositions = [[212,415,318],[542,473,318],[383,618,276]];
-  write('YOUR YEAR',80,325,51,780);
-  if(covers.length){
-   for(const [index,cover] of covers.entries()) await artwork(cover.image,...coverPositions[index]);
+export async function renderAnnualRecapCard(palette, story) {
+  const slide = story.getSlide();
+  if (!slide) throw Error('Let the slide finish opening, then try sharing again.');
+
+  const poster = document.createElement('div');
+  poster.className = 'annual-recap recap-export';
+  poster.setAttribute('aria-hidden', 'true');
+  poster.inert = true;
+  poster.style.backgroundImage = 'linear-gradient(145deg,' + palette.join(',') + ')';
+
+  const header = document.createElement('div');
+  header.className = 'recap-export-brand';
+  const logo = slide.closest('.annual-recap')?.querySelector('.annual-recap-brand img');
+  if (logo) header.append(logo.cloneNode(true));
+  const edition = document.createElement('span');
+  edition.textContent = 'Recap ' + story.year;
+  header.append(edition);
+
+  const copy = slide.cloneNode(true);
+  copy.removeAttribute('style');
+  for (const element of copy.querySelectorAll('[data-recap-action]')) element.remove();
+  const number = copy.querySelector('.annual-recap-number');
+  if (number && story.minutes != null) number.textContent = story.minutes;
+  for (const art of copy.querySelectorAll('.recap-main-art')) art.removeAttribute('style');
+  poster.append(header, copy);
+
+  // Render the same slide at a fixed portrait size, outside the visible page.
+  document.body.append(poster);
+  try {
+    const { default: capture } = await import('html2canvas');
+    const canvas = await capture(poster, {
+      width: 540, height: 960, windowWidth: 540, windowHeight: 960,
+      scale: 2, useCORS: true, backgroundColor: null, logging: false,
+      onclone: (_document, node) => { node.style.position = 'absolute'; node.style.left = '0'; node.style.top = '0'; },
+    });
+    return await new Promise((resolve, reject) => canvas.toBlob(
+      blob => blob ? resolve(blob) : reject(Error('Your recap image could not be created.')), 'image/png',
+    ));
+  } finally {
+    poster.remove();
   }
-  highlights.forEach(({label,title},index)=>{
-   const y=(covers.length?1000:560)+index*159;
-   ctx.fillStyle='#ffffff53';
-   ctx.fillRect(80,y-47,920,2);
-   write(label.toUpperCase(),80,y,32,720,870);
-   write(title,80,y+73,61,820,920);
-  });
- }else if(months.length){
-  write('ARTIST BY MONTH',80,410,60,830);
-  await Promise.all(months.map(async (artist,index)=>{
-   const y=535+index*94;
-   await artwork(artist.cover_art_url,215,y-50,60);
-   write(artist.month,80,y,38,700,115);
-   write(artist.title,300,y,48,760,690);
-  }));
- }else if(albums.length){
-  if(albums[1])await artwork(albums[1].cover_art_url,100,430,320);
-  if(albums[2])await artwork(albums[2].cover_art_url,660,430,320);
-  await artwork(albums[0].cover_art_url,337,344,405);
-  if(albums[3])await artwork(albums[3].cover_art_url,221,593,230);
-  if(albums[4])await artwork(albums[4].cover_art_url,622,593,230);
-  write('TOP ALBUMS',80,875,38,800);
-  albums.forEach((record,index)=>{
-   const y=1000+index*139;
-   write(String(index+1).padStart(2,'0'),80,y,34,760,65);
-   write(record.title,167,y,53,800,810);
-   write(record.artist+' · '+(record.seconds<60?'<1':Math.floor(record.seconds/60).toLocaleString())+' min',167,y+50,34,550,810);
-  });
- }else{
-  const artworkItem=label==='Artist by month'?null:item;
-  await artwork(artworkItem?.cover_art_url,240,335,600);
-  write(label.toUpperCase(),100,artworkItem?1033:750,39,790,880);
-  if(artworkItem){
-   write(item.title,100,1160,106,850,880);
-   write(item.artist||item.uploader_name||'',100,1250,54,660,880);
-   write(metric,100,1374,66,800,880);
-  }else{
-   const split=/^(.*) minutes$/.exec(metric);
-   write(split?split[1]:metric,95,1010,split?218:86,850,890);
-   if(split)write('minutes on PUBLIC',100,1107,57,700,880);
-  }
- }
- return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Your recap image could not be created.')),'image/png'));
 }

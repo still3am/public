@@ -74,8 +74,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
   const now = new Date();
   const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   const time = (value) => (value < 60 ? '<1' : format.format(Math.floor(value / 60))) + ' minutes';
-  let metric = 'Keep listening on PUBLIC';
-  if (page === 0) metric = seconds ? (minutes ? format.format(minutes) : '<1') + ' minutes' : 'Your listening starts here';
+  let metric = '';
   if (page === 2 && topSong) metric = format.format(topSong.recap_plays) + ' plays';
   if (page === 3 && topArtist) metric = topArtist.seconds ? time(topArtist.seconds) : format.format(topArtist.plays) + ' plays';
   const highlights = [
@@ -85,10 +84,10 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
   topArtist ? { page: 3, label: labels[3], title: topArtist.title, image: topArtist.cover_art_url } : null].
   filter(Boolean);
   const story = {
-    year, label: labels[page], item, metric,
-    albums: page === 1 ? rankedAlbums : [],
-    months: page === 4 ? months : [],
-    highlights: page === 5 ? highlights : []
+    year,
+    label: labels[page],
+    minutes: page === 0 && seconds > 0 ? (minutes ? format.format(minutes) : '<1') : null,
+    getSlide: () => stageRef.current?.querySelector('[data-chapter="' + page + '"]'),
   };
 
   function go(next) {
@@ -155,14 +154,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
         initial="enter" animate="center" exit="leave" transition={{ duration: reduced ? .11 : .27, ease: 'easeOut' }}>
         <div className="annual-recap-copy" aria-live="polite">
           <h1>{labels[page]}</h1>
-          {page === 0 && <>
-            <ListeningMinutes seconds={seconds} reduced={reduced} />
-            {seconds > 0 && <div className="recap-meter-art" aria-hidden="true">
-              {[16, 24, 37, 27, 51, 67, 40, 82, 60, 93, 100, 83, 61, 76, 43, 61, 31, 41, 24, 17].map((height, index) => null
-
-                )}
-            </div>}
-          </>}
+          {page === 0 && <ListeningMinutes seconds={seconds} reduced={reduced} />}
           {page === 1 && (selectedAlbum ? <>
             <ol className="annual-recap-ranking" aria-label="Ranked albums">
               {rankedAlbums.map((record, index) => <li key={record.key}><button type="button" aria-pressed={record === selectedAlbum} onClick={() => setAlbumKey(record.key)}>
@@ -170,13 +162,13 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
                 <span className="recap-row-title">{record.title}<small>{record.artist}</small></span><span className="recap-row-time">{time(record.seconds)}</span>
               </button></li>)}
             </ol>
-            <Link className="chrome-button" to={albumUrl(selectedAlbum)} aria-label={'Open album: ' + selectedAlbum.title}>Open album <ChevronRight size={15} /></Link>
+            <Link data-recap-action className="chrome-button" to={albumUrl(selectedAlbum)} aria-label={'Open album: ' + selectedAlbum.title}>Open album <ChevronRight size={15} /></Link>
           </> : <p>Albums with tracked listening time will appear here.</p>)}
           {page === 2 && (topSong ? <><h2>{topSong.title}</h2><p>{topSong.artist || topSong.uploader_name}</p>
-            <div className="recap-playback"><button type="button" className="chrome-button annual-recap-icon" aria-label={playing ? 'Pause song' : 'Play song'} onClick={play}>{playing ? <Pause size={18} /> : <Play size={18} />}</button><strong>{metric}</strong></div>
+            <div className="recap-playback"><button data-recap-action type="button" className="chrome-button annual-recap-icon" aria-label={playing ? 'Pause song' : 'Play song'} onClick={play}>{playing ? <Pause size={18} /> : <Play size={18} />}</button><strong>{metric}</strong></div>
           </> : <p>Play a song to build your ranking.</p>)}
           {page === 3 && (topArtist ? <><h2>{topArtist.title}</h2><strong className="annual-recap-metric">{metric}</strong>
-            <Link className="chrome-button recap-artist-link" to={'/artist?name=' + encodeURIComponent(topArtist.title)}>Open artist</Link>
+            <Link data-recap-action className="chrome-button recap-artist-link" to={'/artist?name=' + encodeURIComponent(topArtist.title)}>Open artist</Link>
           </> : <p>Your top artist will appear as you listen.</p>)}
           {page === 4 && (selectedMonth ? <>
             <ol className="recap-months" aria-label="Top artist for each month with listening history">
@@ -186,7 +178,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
             </ol>
             <div className="recap-selected-meta">
               <span>{selectedMonth.seconds ? time(selectedMonth.seconds) : format.format(selectedMonth.plays) + ' plays'} in {selectedMonth.month}</span>
-              <Link className="chrome-button" to={'/artist?name=' + encodeURIComponent(selectedMonth.title)} aria-label={'Open artist: ' + selectedMonth.title}>Open artist <ChevronRight size={15} /></Link>
+              <Link data-recap-action className="chrome-button" to={'/artist?name=' + encodeURIComponent(selectedMonth.title)} aria-label={'Open artist: ' + selectedMonth.title}>Open artist <ChevronRight size={15} /></Link>
             </div>
           </> : <p>Artists will appear here as you listen throughout the year.</p>)}
           {page === 5 && <div className="recap-finale">
@@ -195,7 +187,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
                 <li key={label}><button type="button" onClick={() => go(chapter)}>
                 {image ? <img src={image} alt="" /> : <span className="recap-finale-icon" aria-hidden="true">{chapter === 0 ? <Clock3 /> : <Music2 />}</span>}
                 <span className="recap-finale-stat"><small>{label}</small><strong>{title}</strong></span>
-                <ChevronRight size={17} aria-hidden="true" />
+                <ChevronRight data-recap-action size={17} aria-hidden="true" />
               </button></li>
                 )}</ul> : <p>Your highlights will appear here as you listen.</p>}
           </div>}
