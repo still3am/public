@@ -1,3 +1,5 @@
+import {recordRecapFlow} from './recordRecapFlow.js';
+
 export function recapCardLines(mix){return {title:mix.title,artist:mix.recap.artist||"Your next favorite awaits",stats:[mix.recap.plays.toLocaleString()+" plays",mix.recap.unique.toLocaleString()+" songs",Math.floor(mix.recap.seconds/60).toLocaleString()+" minutes"],songs:mix.tracks.slice(0,5).map((track,i)=>({rank:String(i+1).padStart(2,"0"),title:track.title||"Untitled",artist:track.artist||track.uploader_name||""}))};}
 export async function renderRecapCard(mix){
  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image creation is unavailable on this device.");
@@ -16,7 +18,7 @@ export async function renderRecapCard(mix){
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Your recap image could not be created.")),"image/png"));
 }
 
-export async function renderAnnualRecapCard(palette, story) {
+export async function renderAnnualRecapCard(palette, story, signal) {
   const slide = story.getSlide();
   if (!slide) throw Error('Let the slide finish opening, then try sharing again.');
 
@@ -24,7 +26,7 @@ export async function renderAnnualRecapCard(palette, story) {
   poster.className = 'annual-recap recap-export';
   poster.setAttribute('aria-hidden', 'true');
   poster.inert = true;
-  poster.style.backgroundImage = 'linear-gradient(145deg,' + palette.join(',') + ')';
+  poster.style.background = 'transparent';
 
   const header = document.createElement('div');
   header.className = 'recap-export-brand';
@@ -68,9 +70,9 @@ export async function renderAnnualRecapCard(palette, story) {
       scale: 2, useCORS: true, backgroundColor: null, logging: false,
       onclone: (_document, node) => { node.style.position = 'absolute'; node.style.left = '0'; node.style.top = '0'; },
     });
-    return await new Promise((resolve, reject) => canvas.toBlob(
-      blob => blob ? resolve(blob) : reject(Error('Your recap image could not be created.')), 'image/png',
-    ));
+    signal?.throwIfAborted();
+    poster.remove();
+    return await recordRecapFlow(canvas, palette, signal);
   } finally {
     poster.remove();
   }
