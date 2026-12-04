@@ -19,7 +19,7 @@ export default function ListeningRecap({ user }) {
         <span>Your minutes. Your artists. Your Recap.</span>
         <span className="home-recap-open hidden">Open Recap</span>
       </span>
-      <span className="home-recap-year" aria-hidden="true"><span>{year}</span><span className="home-recap-year-caption">PUBLIC RECAP</span></span>
+      <span className="home-recap-year" aria-hidden="true"><span>{year}</span><span className="home-recap-year-caption hidden">PUBLIC RECAP</span></span>
       
     </Link>
   </section>;

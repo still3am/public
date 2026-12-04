@@ -7,7 +7,7 @@ export default function Logo({ size = 34, width, className = "" }) {
     <img
       src={LOGO_URL}
       alt="PUBLIC."
-      className={`logo-dark-invert ${className}`}
+      className={`logo-dark-invert hidden ${className}`}
       style={width != null ? { width, height: "auto", display: "block" } : { height: size, width: "auto", display: "block" }}
       draggable={false} />);
 
