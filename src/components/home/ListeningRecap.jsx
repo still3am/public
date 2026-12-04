@@ -17,9 +17,9 @@ export default function ListeningRecap({ user }) {
         <Logo width="82px" />
         <strong>Your year<br />in music.</strong>
         <span>Your minutes. Your artists. Your Recap.</span>
-        <span className="home-recap-open hidden">Open Recap</span>
+        
       </span>
-      <span className="home-recap-year" aria-hidden="true"><span>{year}</span><span className="home-recap-year-caption hidden">PUBLIC RECAP</span></span>
+      <span className="home-recap-year" aria-hidden="true"><span>{year}</span></span>
       
     </Link>
   </section>;
