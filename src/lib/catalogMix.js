@@ -625,12 +625,25 @@ export function buildCatalogMix({
     if (take(track, false)) keptCurrent.push(track.id);
   }
 
-  // Deterministic ranking: the catalog's own popularity, then title and id, so
-  // the same request always builds the same mix.
+  // Rank verified descriptive metadata before popularity. Tempo is a pacing
+  // signal only, so it does not stand in for mood or energy.
+  const preference = norm(splitExclusions(instruction || prompt).positive);
+  const cues = ["mellow", "dreamy", "smooth", "chill", "upbeat", "instrumental", "acoustic", "energetic", "danceable"];
+  const requestedCues = cues.filter((cue) => mentions(preference, cue));
+  const pace = /\b(fast|uptempo|up tempo)\b/.test(preference) ? 1
+    : /\b(slow|downtempo|down tempo)\b/.test(preference) ? -1 : 0;
+  const score = (track) => {
+    const tags = norm([track.genre, track.description].filter(Boolean).join(" "));
+    const bpm = Number(track.bpm);
+    const tempoMatch = bpm > 0 && ((pace === 1 && bpm >= 120) || (pace === -1 && bpm <= 95));
+    return requestedCues.filter((cue) => mentions(tags, cue)).length * 2 + Number(tempoMatch);
+  };
+  const scores = new Map(pool.map((track) => [track.id, score(track)]));
   const ranked = pool
     .filter((track) => !seenIds.has(track.id))
     .sort(
       (a, b) =>
+        scores.get(b.id) - scores.get(a.id) ||
         (Number(b.play_count) || 0) - (Number(a.play_count) || 0) ||
         String(a.title || "").localeCompare(String(b.title || "")) ||
         String(a.id).localeCompare(String(b.id))
