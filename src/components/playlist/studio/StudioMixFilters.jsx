@@ -20,7 +20,7 @@ export default function StudioMixFilters({
 
   return (
     <div
-      className="studio-filters"
+      className="studio-filters !m-0 !grid !grid-cols-2 !gap-2 !overflow-visible !p-0"
       id="studio-mix-filters"
       role="group"
       aria-label="Optional mix filters"
@@ -32,29 +32,31 @@ export default function StudioMixFilters({
         onClose?.();
       }}
     >
-      <span className="studio-filter" data-set={!!filters.genre}>
-        <select value={filters.genre} onChange={set("genre")} aria-label="Genre filter" disabled={disabled}>
-          <option value="">Genre</option>
+      <label className="studio-filter !grid !gap-1" data-set={!!filters.genre}>
+        <span className="text-xs font-medium text-white/70">Genre</span>
+        <select className="!h-11 !w-full !max-w-none !rounded-xl" value={filters.genre} onChange={set("genre")} aria-label="Genre filter" disabled={disabled}>
+          <option value="">Any genre</option>
           {genres.map((genre) => (
             <option key={genre} value={genre}>
               {genre}
             </option>
           ))}
         </select>
-        <ChevronDown size={13} aria-hidden="true" />
-      </span>
+        <ChevronDown size={13} className="!bottom-[15px] !top-auto !translate-y-0" aria-hidden="true" />
+      </label>
 
-      <span className="studio-filter" data-set={!!filters.count}>
-        <select value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
-          <option value="">How many songs</option>
+      <label className="studio-filter !grid !gap-1" data-set={!!filters.count}>
+        <span className="text-xs font-medium text-white/70">How many songs</span>
+        <select className="!h-11 !w-full !max-w-none !rounded-xl" value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
+          <option value="">Automatic</option>
           {SONG_COUNTS.map((count) => <option key={count} value={count}>{count} songs</option>)}
         </select>
-        <ChevronDown size={13} aria-hidden="true" />
-      </span>
+        <ChevronDown size={13} className="!bottom-[15px] !top-auto !translate-y-0" aria-hidden="true" />
+      </label>
 
       {active ? (
-        <button type="button" className="studio-filter-clear" onClick={onClear} disabled={disabled}>
-          Clear
+        <button type="button" className="studio-filter-clear col-span-2 !h-11 justify-self-end" onClick={onClear} disabled={disabled}>
+          Reset filters
         </button>
       ) : null}
     </div>
