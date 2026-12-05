@@ -86,10 +86,10 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused, 
       onFocus={() => setFocused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       {ideas.slice(group * 3, group * 3 + 3).map((example, slot) => (
-        <button key={slot} type="button" className="studio-example !grid !grid-cols-[auto_minmax(0,1fr)] !items-center !gap-3 !rounded-none !border-0 !bg-transparent !px-3 !py-2.5 !text-left hover:!bg-white/10" disabled={disabled}
+        <button key={slot} type="button" className="studio-example !grid !grid-cols-[auto_minmax(0,1fr)] !items-center !min-h-14 !gap-3 !rounded-none !border-0 !bg-transparent !px-3 !py-2 !text-left !text-[13px] hover:!bg-white/10" disabled={disabled}
           aria-pressed={prompt === example} aria-label={"Use this example mix: " + example}
           onClick={() => onSelect(example)}>
-          <span className="grid size-8 place-items-center rounded-lg bg-white/10" aria-hidden="true"><Music2 size={16} /></span>
+          <span className="grid size-9 place-items-center rounded-lg bg-white/[0.08] text-white/70" aria-hidden="true"><Music2 size={16} /></span>
           {reduceMotion ? <span>{example}</span> : (
             <AnimatePresence initial={false}>
               <motion.span key={example} aria-hidden="true" className="col-start-2 row-start-1"
