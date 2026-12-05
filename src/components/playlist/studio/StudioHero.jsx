@@ -26,7 +26,7 @@ export default function StudioHero({
       <div className="studio-hero-copy min-w-0 w-full">
         <input
           ref={titleRef}
-          className="studio-title-input !text-xl !leading-tight !text-center"
+          className="studio-title-input !text-xl !leading-tight !text-center focus:!outline-none focus:!ring-0 focus:!shadow-none focus:!border-transparent focus:!bg-white/5"
           value={title}
           onChange={(event) => onTitle(event.target.value)}
           maxLength={160}
