@@ -3,6 +3,9 @@ import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, Library as LibraryIcon } from "lucide-react";
 import MobileMoreSheet from "@/components/MobileMoreSheet";
+import AccountPicker from "@/components/profile/AccountPicker";
+import { useLongPressMenu } from "@/hooks/useLongPressMenu";
+import { useAuth } from "@/lib/AuthContext";
 
 const TABS = [
 { to: "/", label: "Home", Icon: Home, end: true },
@@ -14,6 +17,8 @@ const TABS = [
 export default function MobileTabBar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const { user } = useAuth();
   const inputRef = useRef(null);
   const lastPage = useRef("/");
   const loc = useLocation();
@@ -22,10 +27,17 @@ export default function MobileTabBar() {
   const onSearch = loc.pathname === "/search";
   const expanded = onSearch || searchOpen;
   const query = onSearch ? params.get("q") || "" : "";
+  const profilePress = useLongPressMenu(!user || expanded, { allowMouse: true });
+  const profilePressSignal = profilePress.signal;
+
+  useEffect(() => {
+    if (profilePressSignal > 0) setAccountsOpen(true);
+  }, [profilePressSignal]);
 
   useEffect(() => {
     if (loc.pathname !== "/search") lastPage.current = loc.pathname + loc.search + loc.hash;
     setSearchOpen(false);
+    setAccountsOpen(false);
   }, [loc.pathname]);
   useEffect(() => {
     if (loc.pathname !== "/search") lastPage.current = loc.pathname + loc.search + loc.hash;
@@ -33,7 +45,10 @@ export default function MobileTabBar() {
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
     function closeAtDesktop() {
-      if (desktop.matches) setMoreOpen(false);
+      if (desktop.matches) {
+        setMoreOpen(false);
+        setAccountsOpen(false);
+      }
     }
     desktop.addEventListener("change", closeAtDesktop);
     closeAtDesktop();
@@ -64,6 +79,10 @@ export default function MobileTabBar() {
   }, []);
 
   function handleTab(to, event) {
+    if (to === "/profile" && profilePress.consumeLongPress()) {
+      event.preventDefault();
+      return;
+    }
     if (loc.pathname === to) {
       event.preventDefault();
       window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -72,6 +91,12 @@ export default function MobileTabBar() {
       nav(to);
     }
   }
+  function openAccountsFromKeyboard(event) {
+    if (event.key !== "ArrowDown" && !(event.shiftKey && event.key === "F10")) return;
+    event.preventDefault();
+    setAccountsOpen(true);
+  }
+
   function openSearch(event) {
     event.preventDefault();
     // Mount and focus within the tap gesture so iOS can open its keyboard.
@@ -110,14 +135,43 @@ export default function MobileTabBar() {
         </form>
       </> : <>
         <div className="mobile-nav-pill">
-          {TABS.map(({ to, label, Icon, end }) => <NavLink key={to} to={to} end={end} aria-label={label} onClick={(event) => handleTab(to, event)} className={({ isActive }) => "mobile-nav-tab" + (isActive ? " is-active" : "")}>
-            <Icon size={23} strokeWidth={1.9} aria-hidden="true" />
-          </NavLink>)}
+          {TABS.map(({ to, label, Icon, end }) => {
+            const canSwitchAccounts = to === "/profile" && !!user;
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                aria-label={label}
+                ref={canSwitchAccounts ? profilePress.ref : undefined}
+                title={canSwitchAccounts ? "Open profile · Hold to switch accounts" : undefined}
+                aria-haspopup={canSwitchAccounts ? "dialog" : undefined}
+                aria-expanded={canSwitchAccounts ? accountsOpen : undefined}
+                aria-keyshortcuts={canSwitchAccounts ? "ArrowDown Shift+F10" : undefined}
+                {...(canSwitchAccounts ? profilePress.handlers : {})}
+                onPointerLeave={canSwitchAccounts ? profilePress.handlers.onPointerUp : undefined}
+                onDragStart={canSwitchAccounts ? (event) => event.preventDefault() : undefined}
+                onKeyDown={canSwitchAccounts ? openAccountsFromKeyboard : undefined}
+                onClick={(event) => handleTab(to, event)}
+                className={({ isActive }) => "mobile-nav-tab" + (isActive ? " is-active" : "") +
+                  (canSwitchAccounts ? " select-none [-webkit-touch-callout:none]" : "")}
+              >
+                <Icon size={23} strokeWidth={1.9} aria-hidden="true" />
+              </NavLink>
+            );
+          })}
           <button type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label="More pages" aria-haspopup="dialog" aria-expanded={moreOpen}><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" /></button>
         </div>
         <NavLink to="/search" onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
       </>}
     </nav>
     {moreOpen && <MobileMoreSheet onClose={() => setMoreOpen(false)} />}
+    {accountsOpen && user && (
+      <AccountPicker
+        user={user}
+        onClose={() => setAccountsOpen(false)}
+        restoreFocus={() => profilePress.ref.current?.focus({ preventScroll: true })}
+      />
+    )}
   </>;
 }
