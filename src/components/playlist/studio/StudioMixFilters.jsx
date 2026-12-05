@@ -10,8 +10,6 @@ export default function StudioMixFilters({
   genres = [],
   filters,
   onChange,
-  onClear,
-  active = false,
   disabled = false,
   open = true,
   onClose,
@@ -20,7 +18,7 @@ export default function StudioMixFilters({
 
   return (
     <div
-      className="studio-filters !m-0 !grid !grid-cols-2 !gap-2 !overflow-visible !p-0"
+      className="studio-filters"
       id="studio-mix-filters"
       role="group"
       aria-label="Optional mix filters"
@@ -33,7 +31,7 @@ export default function StudioMixFilters({
       }}
     >
       <span className="studio-filter" data-set={!!filters.genre}>
-        <select className="!h-11 !w-full !max-w-none" value={filters.genre} onChange={set("genre")} aria-label="Genre filter" disabled={disabled}>
+        <select value={filters.genre} onChange={set("genre")} aria-label="Genre filter" disabled={disabled}>
           <option value="">Genre</option>
           {genres.map((genre) => (
             <option key={genre} value={genre}>
@@ -45,18 +43,13 @@ export default function StudioMixFilters({
       </span>
 
       <span className="studio-filter" data-set={!!filters.count}>
-        <select className="!h-11 !w-full !max-w-none" value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
+        <select value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
           <option value="">How many songs</option>
           {SONG_COUNTS.map((count) => <option key={count} value={count}>{count} songs</option>)}
         </select>
         <ChevronDown size={13} aria-hidden="true" />
       </span>
 
-      {active ? (
-        <button type="button" className="studio-filter-clear col-span-2 !h-11 justify-self-end" onClick={onClear} disabled={disabled}>
-          Clear
-        </button>
-      ) : null}
     </div>
   );
 }
