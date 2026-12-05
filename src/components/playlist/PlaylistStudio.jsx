@@ -4,6 +4,8 @@ import { RotateCcw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
+import { useLibrary } from "@/context/LibraryContext";
+import { getRecentPlays } from "@/lib/recentPlays";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, mixSongKey, playableTracks, shortlist } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
@@ -30,6 +32,8 @@ import "./studio/studio-phone.css";
 export default function PlaylistStudio({ onClose, onCreated }) {
   const { user } = useAuth();
   const player = usePlayer();
+  const { ids: savedIds } = useLibrary();
+  const recentPlays = useMemo(() => user?.id ? getRecentPlays() : [], [user?.id]);
   const [stage, setStage] = useState("draft");
   const [prompt, setPrompt] = useState("");
   const [refine, setRefine] = useState("");
@@ -588,7 +592,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                         <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-center max-[639px]:!items-center max-[639px]:!pb-2">
                           <p className="studio-empty-title">No songs yet</p>
                           <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
-                          <StudioSuggestions prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={filtersOpen || songPickerOpen} />
+                          <StudioSuggestions key={user?.id} catalog={catalog} recent={recentPlays} savedIds={savedIds} prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={filtersOpen || songPickerOpen} />
                         </div>
                       )}
                     </>
