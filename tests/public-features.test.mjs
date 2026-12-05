@@ -4,6 +4,7 @@ import {buildRecap,recapBounds} from "../src/lib/recapModel.js";
 import {recapSelection,recapMix,RECAP_PALETTES,MONTHLY_RECAP_PALETTES} from "../src/lib/recapPresentation.js";
 import {searchScore,scoreTrack,editDistance} from "../src/lib/searchMatching.js";
 import {releaseNotifications,artistKey,artistReleaseNames} from "../src/lib/artistReleaseModel.js";
+import {rms,matchedComparisonGain,createPureGraph} from "../src/lib/pureAudio.js";
 import {shouldUseGapless,TRANSITION_MODES} from "../src/lib/transitions.js";
 const catalog=[{id:"a",title:"Dior",artist:"Pop Smoke",genre:"Hip-Hop"},{id:"b",title:"Blinding Lights",artist:"The Weeknd",genre:"Pop"}];
 const sessions=[{session_key:"s1",track_id:"a",started_at:"2026-10-04T12:00:00",listened_seconds:35},{session_key:"s1",track_id:"a",started_at:"2026-10-04T12:00:00",listened_seconds:35},{session_key:"s2",track_id:"b",started_at:"2026-09-01T12:00:00",listened_seconds:50},{session_key:"short",track_id:"a",started_at:"2026-10-05T12:00:00",listened_seconds:1}];
@@ -78,9 +79,14 @@ assert.equal(releases.length,1);assert.equal(releases[0].track_id,"new");assert.
 assert.equal(releaseNotifications([{...follows[0],read_track_ids:["new"]}],releases.map(n=>n.track))[0].read,true);
 assert.equal(releaseNotifications(follows,[{id:"feat",artist:"Drake (feat. The Weeknd)",is_published:true,approval_status:"approved",created_date:"2026-10-04T00:00:00Z"}]).length,1);
 console.log("PASS song-menu artist names and release alerts share feature parsing, exclude old/pending songs and retain read state");
+assert.equal(rms([1,-1]),1);assert.equal(matchedComparisonGain(.5,.25),.5);assert.equal(matchedComparisonGain(0,0,.7),.7);assert.equal(matchedComparisonGain(.01,1),1);
 const album={album_id:"album",track_number:1},next={album_id:"album",track_number:2},fade={mode:TRANSITION_MODES.CROSSFADE,preserveAlbums:true};
 assert.equal(shouldUseGapless(fade,album,next),false);assert.equal(shouldUseGapless({...fade,preserveAlbums:false},album,next),false);assert.equal(shouldUseGapless(fade,album,{...next,track_number:4}),false);assert.equal(shouldUseGapless({mode:"off"},album,next),false);assert.equal(shouldUseGapless({mode:"gapless"},null,null),true);
 console.log("PASS legacy album preferences cannot override crossfade; gapless remains explicit");
+let nodes=[],meters=0;const param=()=>({value:0,cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}}),node=()=>{const n={gain:param(),frequency:param(),Q:param(),threshold:param(),ratio:param(),knee:param(),attack:param(),release:param(),connections:[],connect(to){this.connections.push(to);}};nodes.push(n);return n;};
+const ctx={currentTime:0,createBiquadFilter:node,createGain:node,createDynamicsCompressor:node,createAnalyser(){const n=node(),level=++meters===1?.5:.25;n.getFloatTimeDomainData=a=>a.fill(level);return n;}};
+const graph=createPureGraph(ctx);graph.apply({enabled:true,clarity:50,bass:40,balance:40});for(let i=0;i<30;i++)graph.measure();graph.apply({enabled:false},false,true);assert.ok(Math.abs(nodes[4].gain.value-.5)<.001);assert.equal(nodes[5].ratio.value,1);assert.equal(graph.input,nodes[6]);assert.ok(nodes[6].connections.includes(nodes[0]));
+console.log("PASS PURE meters compare pre-processing and output levels and apply matched dry gain");
 const schema=JSON.parse(fs.readFileSync("base44/entities/Playlist.jsonc","utf8"));assert.notEqual(schema.properties.collaborator_ids.rls.read,true);assert.deepEqual(schema.properties.collaborator_ids.rls.read.$or,[{"data.creator_id":"{{user.id}}"},{"data.collaborator_ids":{$in:["{{user.id}}"]}},{user_condition:{role:"admin"}}]);
 for(const name of ["ListeningSession","PurePreset","ArtistSubscription"]){const s=JSON.parse(fs.readFileSync("base44/entities/"+name+".jsonc","utf8"));assert.deepEqual(s.rls.read,{created_by_id:"{{user.id}}"});}
 console.log("PASS personal features are account-private and public playlists expose no collaboration membership");
