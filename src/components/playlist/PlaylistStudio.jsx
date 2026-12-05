@@ -599,8 +599,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             {filtersOpen ?
             <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
                 <button type="button" className="studio-add-row !flex !min-h-11 !items-center !gap-2 !rounded-full !px-3"
-                  disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
-                  <Plus size={16} className="shrink-0" aria-hidden="true" />
+              disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
+                  <Plus size={16} className="shrink-0 hidden" aria-hidden="true" />
                   <strong className="min-w-0 flex-1 truncate text-left text-xs">Add songs</strong>
                   <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden="true" />
                 </button>
@@ -615,7 +615,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               </div> :
             null}
             {/* The filters control and the prompt bar are siblings in one row,
-                    the round button bottom aligned beside the field as it grows. */}
+                     the round button bottom aligned beside the field as it grows. */}
             <div className="studio-mix-row">
               <StudioFiltersToggle
                 open={filtersOpen}
