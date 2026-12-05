@@ -15,6 +15,15 @@
       "default": [],
       "description": "Custom scrolling banner messages; empty array falls back to defaults"
     },
+    "pure_audio_tuning": {
+      "type": "object",
+      "description": "Public's automatic PURE audio tuning. Values are consumed by the playback engine.",
+      "properties": {
+        "bass_boost_db": { "type": "number", "minimum": 0, "maximum": 1.5, "default": 0.9 },
+        "presence_boost_db": { "type": "number", "minimum": 0, "maximum": 1.5, "default": 1.2 },
+        "peak_control": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6 }
+      }
+    },
     "catalog_count": {
       "type": "integer",
       "default": 0,
