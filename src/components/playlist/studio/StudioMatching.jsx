@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { useReducedMotion } from "framer-motion";
 import { Loader2, X } from "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
 
 const MATCHING_COLORS = ["#23132f", "#65489a", "#486db0", "#ac526f", "#c47161"];
 
 export default function StudioMatching({ prompt, colors = [], onCancel }) {
-  const reducedMotion = useReducedMotion();
   const [visible, setVisible] = useState(0);
   const characters = Array.from(prompt || "");
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setVisible(characters.length);
+      return;
+    }
     setVisible(0);
-    if (reducedMotion || !characters.length) return;
+    if (!characters.length) return;
     const step = Math.max(1, Math.ceil(characters.length / 40));
     let count = 0;
     const timer = window.setInterval(() => {
@@ -21,7 +23,7 @@ export default function StudioMatching({ prompt, colors = [], onCancel }) {
       if (count >= characters.length) window.clearInterval(timer);
     }, 24);
     return () => window.clearInterval(timer);
-  }, [prompt, characters.length, reducedMotion]);
+  }, [prompt, characters.length]);
 
   const palette = colors.some((color) => /^#[\da-f]{6}$/i.test(color) && !/^#([\da-f]{2})\1\1$/i.test(color))
     ? colors
@@ -41,7 +43,7 @@ export default function StudioMatching({ prompt, colors = [], onCancel }) {
         </p>
         <p className="max-h-32 overflow-y-auto break-words text-xl font-semibold leading-snug text-white">
           <span className="sr-only">{prompt}</span>
-          <span aria-hidden="true">{reducedMotion ? prompt : characters.slice(0, visible).join("")}</span>
+          <span aria-hidden="true">{characters.slice(0, visible).join("")}</span>
         </p>
       </div>
     </div>
