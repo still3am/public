@@ -596,14 +596,13 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               </div>
             ) : null}
             {filtersOpen ? (
-              <div className="space-y-3 rounded-2xl border border-white/10 bg-zinc-900/95 p-3 shadow-lg">
-                <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-white/5 px-2 py-1 text-left text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 disabled:opacity-50"
+              <div className="space-y-2 rounded-2xl border border-white/10 bg-black/30 p-2">
+                <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 disabled:opacity-50"
                   disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10">
                     <ListPlus size={18} aria-hidden="true" />
                   </span>
-                  <span className="flex-1">Add songs</span>
-                  <span aria-hidden="true" className="pr-2 text-white/60">›</span>
+                  Add songs
                 </button>
                 <StudioMixFilters
                   genres={genreOptions}
