@@ -503,7 +503,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         }} />
       
       <section
-        className={"playlist-studio-panel" + (details ? "" : " md:!w-[min(100%,720px)] md:h-[min(86dvh,780px)]")}
+        className={"playlist-studio-panel" + (details ? "" : " md:!w-[min(100%,560px)] md:h-[min(84dvh,760px)]")}
         data-stage={stage}
         data-details={details}
         aria-busy={!!busy && stage !== "matching"}>
@@ -559,11 +559,11 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               <div className="grid min-h-full min-w-0 grid-rows-[auto_minmax(min-content,1fr)] gap-3">
                 <div className="min-w-0">
                   {stage === "draft" && !draftTracks.length ? (
-                    <div className="mx-auto grid w-full max-w-xl gap-5 px-3 pb-5 pt-[clamp(18px,5dvh,56px)] md:px-6">
-                      <input ref={titleRef} className="studio-title-input !text-left !text-[clamp(2rem,7vw,3.25rem)] !leading-tight focus:!outline-none focus:!ring-0 focus:!shadow-none focus:!border-transparent focus:!bg-white/5"
+                    <div className="grid gap-3 px-1 pb-2 pt-2">
+                      <input ref={titleRef} className="studio-title-input !text-left !text-3xl focus:!outline-none focus:!ring-0 focus:!shadow-none focus:!border-transparent focus:!bg-white/5"
                         value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="Playlist title" aria-label="Playlist name" disabled={saving} />
                       <button type="button" onClick={() => setSongPickerOpen(true)} disabled={!!busy}
-                        className="flex min-h-14 w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400">
+                        className="flex min-h-11 w-fit items-center gap-3 rounded-xl pr-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400">
                         <span className="grid size-10 place-items-center rounded-xl bg-white/10"><Music2 size={18} aria-hidden="true" /></span>
                         Add Songs
                       </button>
@@ -607,7 +607,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         </div>
 
         {details ? null :
-          <footer className={"studio-foot" + (stage === "draft" && !draftTracks.length ? " !mx-0 !gap-3 !rounded-t-[30px] !border-t-white/15 !bg-transparent !bg-gradient-to-b !from-[#28282c] !to-[#111113] !px-4 !pt-4 md:!px-6 [&_.studio-mix-row]:mx-auto [&_.studio-mix-row]:w-full [&_.studio-mix-row]:max-w-2xl" : "")}>
+          <footer className={"studio-foot" + (stage === "draft" && !draftTracks.length ? " !mx-2 !rounded-t-3xl !border-t-white/15 !bg-zinc-900/45" : "")}>
             {error ?
             <div role="alert" className="studio-error">
                 <p>{error}</p>
@@ -667,8 +667,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               }
             </div>
             {stage === "draft" && !draftTracks.length && !filtersOpen ? (
-              <section className="min-h-0 mx-auto w-full max-w-2xl max-h-[min(32dvh,230px)] overflow-y-auto overscroll-contain px-1 pb-1" aria-label="Mix ideas">
-                <h2 className="mb-2.5 text-sm font-semibold text-white/85">Mix ideas</h2>
+              <section className="min-h-0 max-h-[min(23dvh,180px)] overflow-y-auto px-1 pb-1" aria-label="Mix ideas">
+                <h2 className="mb-2 text-xs font-semibold text-white/70">Mix ideas</h2>
                 <StudioSuggestions key={user?.id} catalog={catalog} recent={recentPlays} savedIds={savedIds} prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={songPickerOpen} />
               </section>
             ) : null}
