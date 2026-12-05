@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ListPlus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -596,25 +596,22 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               </div>
             ) : null}
             {filtersOpen ? (
-              <div className="space-y-2 rounded-2xl border border-white/10 bg-black/30 p-2">
-                <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 disabled:opacity-50"
+              <>
+                <button type="button" className="studio-add-row"
                   disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10">
-                    <ListPlus size={18} aria-hidden="true" />
-                  </span>
-                  Add songs
+                  <span className="studio-add-icon" aria-hidden="true"><Plus size={18} /></span>
+                  <span className="studio-add-copy"><strong>Add songs</strong></span>
+                  <ChevronDown size={18} className="studio-chev" aria-hidden="true" />
                 </button>
                 <StudioMixFilters
                   genres={genreOptions}
                   filters={filters}
                   onChange={setFilters}
-                  onClear={() => setFilters(EMPTY_FILTERS)}
-                  active={hasFilters}
                   disabled={!!busy}
                   open={filtersOpen}
                   onClose={closeFilters}
                 />
-              </div>
+              </>
             ) : null}
             {/* The filters control and the prompt bar are siblings in one row,
                 the round button bottom aligned beside the field as it grows. */}
