@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Music2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -558,7 +558,17 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             <>
               <div className="grid min-h-full min-w-0 grid-rows-[auto_minmax(min-content,1fr)] gap-3">
                 <div className="min-w-0">
-                  <StudioHero
+                  {stage === "draft" && !draftTracks.length ? (
+                    <div className="grid gap-3 px-1 pb-2 pt-2">
+                      <input ref={titleRef} className="studio-title-input !text-left !text-3xl focus:!outline-none focus:!ring-0 focus:!shadow-none focus:!border-transparent focus:!bg-white/5"
+                        value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="Playlist title" aria-label="Playlist name" disabled={saving} />
+                      <button type="button" onClick={() => setSongPickerOpen(true)} disabled={!!busy}
+                        className="flex min-h-11 w-fit items-center gap-3 rounded-xl pr-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400">
+                        <span className="grid size-10 place-items-center rounded-xl bg-white/10"><Music2 size={18} aria-hidden="true" /></span>
+                        Add Songs
+                      </button>
+                    </div>
+                  ) : <StudioHero
                     title={title}
                     onTitle={setTitle}
                     titleRef={titleRef}
@@ -570,7 +580,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     onDetails={openDetails}
                     onPlay={playDraft}
                     disabled={saving}
-                    canPlay={!!draftTracks.length && !busy} />
+                    canPlay={!!draftTracks.length && !busy} />}
                   
                 </div>
                 <div className={"min-w-0" + (!draftTracks.length && stage === "draft" ? " flex flex-col justify-end" : "")}>
@@ -587,11 +597,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                       
                         </> :
 
-                    <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-center max-[639px]:!items-center max-[639px]:!pb-2">
-                          <p className="studio-empty-title">No songs yet</p>
-                          <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
-                          <StudioSuggestions key={user?.id} catalog={catalog} recent={recentPlays} savedIds={savedIds} prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={filtersOpen || songPickerOpen} />
-                        </div>
+                    null
                     }
                     </>
                 </div>
@@ -601,7 +607,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         </div>
 
         {details ? null :
-          <footer className="studio-foot">
+          <footer className={"studio-foot" + (stage === "draft" && !draftTracks.length ? " !mx-2 !rounded-t-3xl !border-t-white/15 !bg-zinc-900/45" : "")}>
             {error ?
             <div role="alert" className="studio-error">
                 <p>{error}</p>
@@ -654,12 +660,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 busy={busy === "generate"}
                 disabled={!!busy}
                 allowEmpty={hasFilters}
-                placeholder="Describe a mix…"
+                placeholder="What do you want to hear?"
                 ariaLabel="Describe your mix"
                 sendLabel="Build mix" />
 
               }
             </div>
+            {stage === "draft" && !draftTracks.length && !filtersOpen ? (
+              <section className="min-h-0 max-h-[min(23dvh,180px)] overflow-y-auto px-1 pb-1" aria-label="Mix ideas">
+                <h2 className="mb-2 text-xs font-semibold text-white/70">Mix ideas</h2>
+                <StudioSuggestions key={user?.id} catalog={catalog} recent={recentPlays} savedIds={savedIds} prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={songPickerOpen} />
+              </section>
+            ) : null}
           </footer>
           }
         </>
