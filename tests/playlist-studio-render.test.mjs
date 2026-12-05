@@ -28,8 +28,8 @@ export const html = {
   tracklist: renderToStaticMarkup(<StudioTracklist tracks={tracks} pinnedIds={["b"]} onMove={noop} onRemove={noop} onTogglePin={noop} />),
   addSongs: renderToStaticMarkup(<StudioAddSongs catalog={tracks} chosenIds={[]} onAdd={noop} loading={false} />),
   details: renderToStaticMarkup(<StudioDetails name="Night Drive" onName={noop} description="" onDescription={noop} isPublic onPublic={noop} coverPreview="" onCover={noop} />),
-  head: renderToStaticMarkup(<StudioHead busy={false} signedIn onClose={noop} onSave={noop} />),
-  headSaving: renderToStaticMarkup(<StudioHead saving busy signedIn onClose={noop} onSave={noop} />),
+  head: renderToStaticMarkup(<StudioHead busy={false} signedIn onClose={noop} onSave={noop} onRetry={noop} />),
+  headSaving: renderToStaticMarkup(<StudioHead saving busy signedIn onClose={noop} onSave={noop} onRetry={noop} />),
   headDetails: renderToStaticMarkup(<StudioHead details onBack={noop} onDone={noop} />),
   hero: renderToStaticMarkup(<StudioHero title="" onTitle={noop} count={0} isPublic colors={["#9a9aa2"]} seed="public" coverPreview="" onDetails={noop} onPlay={noop} canPlay={false} />),
 };
@@ -78,7 +78,7 @@ assert.equal(/aria-label="Generate mix" disabled/.test(h.composer), false, 'send
 assert.ok(/aria-label="Generate mix" disabled/.test(h.composerEmpty), 'send is disabled when empty');
 assert.ok(h.composerBusy.includes('studio-spin'), 'send shows progress while building');
 assert.ok(h.hero.includes('placeholder="New playlist"'), 'the name is editable up top');
-assert.ok(h.hero.includes('aria-label="Playlist details"'));
+assert.ok(h.hero.includes('aria-label="Edit playlist details"'));
 assert.ok(h.addSongs.includes('aria-expanded="false"'), 'Add songs starts collapsed');
 
 // 2. Matching: the submitted prompt stays on screen with a way back.
@@ -93,8 +93,8 @@ assert.ok(h.tracklist.includes('aria-expanded="false"'));
 // Details, save and close.
 assert.ok(h.details.includes('aria-label="Playlist name"'));
 assert.ok(h.details.includes('aria-label="Make playlist public"'));
-assert.ok(h.head.includes('>Save</span>') && h.head.includes('aria-label="Close playlist studio"'));
-assert.ok(h.headSaving.includes('Saving…') && h.headSaving.includes('aria-label="Close playlist studio" disabled'));
+assert.ok(h.head.includes('aria-label="Save playlist"') && h.head.indexOf('aria-label="Try again"') >= 0 && h.head.indexOf('aria-label="Try again"') < h.head.indexOf('aria-label="Save playlist"') && h.head.includes('aria-label="Close playlist studio"'));
+assert.ok(h.headSaving.includes('Saving playlist') && h.headSaving.includes('aria-label="Close playlist studio" disabled'));
 assert.ok(h.headDetails.includes('>Done<'));
 
 console.log('PASS rendered draft, matching and result states: one send button, prompt kept, compact rows, details, save and close');
