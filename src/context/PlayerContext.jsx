@@ -2,7 +2,8 @@ import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery
 import {withReadTimeout} from '@/lib/readTimeout';
 import {sampleListening} from "@/lib/listeningHistory";
 import {commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
-import {DEFAULT_PURE,normalizePure,readPure,createPureGraph} from "@/lib/pureAudio";
+import {DEFAULT_PURE,readPure,createPureGraph} from "@/lib/pureAudio";
+import {readAppSetting} from "@/lib/appSettings";
 import {useAudioOutput} from "@/hooks/useAudioOutput";
 import {useSafety} from '@/context/SafetyContext';
 import {
@@ -71,11 +72,43 @@ export function PlayerProvider({ children }) {
 
   const activeIdxRef = useRef(0);
   const audioOutput=useAudioOutput(audioRefs,activeIdxRef,audioCtxRef);
-  const [pure,setPureState]=useState(readPure),[pureError,setPureError]=useState(""),[pureComparing,setPureComparing]=useState(false);
-  const pureRef=useRef(pure),pureGraphRef=useRef(null),pureRequestRef=useRef(0);
-  const pureRemote=audioOutput.state.remoteState==="connected";
-  const pureRemoteRef=useRef(pureRemote);pureRemoteRef.current=pureRemote;
-  useEffect(()=>{pureRef.current=pure;pureGraphRef.current?.apply(pureRemote||pureComparing?{...pure,enabled:false}:pure,false,pureComparing&&!pureRemote);try{localStorage.setItem("public:player_pure",JSON.stringify(pure));}catch{}},[pure,pureRemote,pureComparing]);
+  const [pure, setPureState] = useState(readPure);
+  const [pureError, setPureError] = useState("");
+  const pureRef = useRef(pure), pureGraphRef = useRef(null), pureRequestRef = useRef(0);
+  const pureTuningRef = useRef(null);
+  const pureRemote = audioOutput.state.remoteState === "connected";
+  const pureRemoteRef = useRef(pureRemote);
+  pureRemoteRef.current = pureRemote;
+
+  useEffect(() => {
+    pureGraphRef.current?.apply(pureRemote ? DEFAULT_PURE : pureRef.current);
+  }, [pureRemote]);
+
+  useEffect(() => {
+    try { localStorage.setItem("public:player_pure", JSON.stringify(pure)); } catch {}
+  }, [pure]);
+
+  useEffect(() => {
+    if (!pure.enabled) return;
+    let active = true;
+    let lastSetting;
+    function applySetting(setting) {
+      if (!active || setting === lastSetting) return;
+      lastSetting = setting;
+      pureTuningRef.current = setting?.pure_audio_tuning;
+      pureGraphRef.current?.setTuning(pureTuningRef.current);
+    }
+    const changed = (event) => applySetting(event.detail);
+    const reload = () => readAppSetting().then(applySetting).catch(() => {});
+    window.addEventListener("appsettings:changed", changed);
+    window.addEventListener("online", reload);
+    reload();
+    return () => {
+      active = false;
+      window.removeEventListener("appsettings:changed", changed);
+      window.removeEventListener("online", reload);
+    };
+  }, [pure.enabled]);
   const blobUrlRefs = [useRef(null), useRef(null)];
   const sideLoadedIdRef = [useRef(null), useRef(null)];
   const sideReadyRef = [useRef(false), useRef(false)];
@@ -177,7 +210,7 @@ export function PlayerProvider({ children }) {
       if (!AC){failPure();return null;}
       const ctx = new AC();
       let pureGraph;
-      try{pureGraph=createPureGraph(ctx);}catch(error){ctx.close().catch(()=>{});throw error;}
+      try{pureGraph=createPureGraph(ctx, pureTuningRef.current);}catch(error){ctx.close().catch(()=>{});throw error;}
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.82;
@@ -228,10 +261,15 @@ export function PlayerProvider({ children }) {
     return !!analyserRef.current;
   }, [ensureGraph]);
 
-  useEffect(()=>{if(!isPlaying||!pure.enabled||pureComparing||pureRemote)return;const timer=setInterval(()=>pureGraphRef.current?.measure(),200);return()=>clearInterval(timer);},[isPlaying,pure.enabled,pureComparing,pureRemote]);
-  const comparePure=useCallback(value=>setPureComparing(value===true&&pureRef.current.enabled&&!pureRemoteRef.current),[]);
-  const setPureValues=useCallback(async values=>{
-    const next=normalizePure({...pureRef.current,...values}),request=++pureRequestRef.current;
+  useEffect(() => {
+    if (!isPlaying || !pure.enabled || pureRemote) return;
+    const timer = setInterval(() => pureGraphRef.current?.measure(), 200);
+    return () => clearInterval(timer);
+  }, [isPlaying, pure.enabled, pureRemote]);
+
+  const setPureEnabled = useCallback(async enabled => {
+    const next = { enabled: enabled === true };
+    const request = ++pureRequestRef.current;
     setPureError("");
     if(next.enabled&&pureRemoteRef.current){setPureError("Switch playback to this device to use PURE.");return false;}
     // Saving a preference while idle must not depend on autoplay permission.
@@ -251,7 +289,7 @@ export function PlayerProvider({ children }) {
     return true;
   },[ensureGraph]);
   useEffect(()=>{
-    const reset=()=>{setPureComparing(false);pureRequestRef.current++;const off={...DEFAULT_PURE};pureRef.current=off;pureGraphRef.current?.apply(off);setPureState(off);setPureError("");};
+    const reset=()=>{pureRequestRef.current++;const off={...DEFAULT_PURE};pureRef.current=off;pureGraphRef.current?.apply(off);setPureState(off);setPureError("");};
     window.addEventListener("account:cleared",reset);return()=>window.removeEventListener("account:cleared",reset);
   },[]);
   // --- gain helpers ---
@@ -1366,7 +1404,7 @@ export function PlayerProvider({ children }) {
     enableAnalyser,
     dismissed,
     audioOutput,
-    pure,pureError,setPureValues,pureComparing,comparePure,pureSuspended:pureRemote,
+    pure, pureError, setPureEnabled, pureSuspended: pureRemote,
   };
 
   return (
