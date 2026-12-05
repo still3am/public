@@ -1,3 +1,4 @@
+import { Music2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
@@ -79,18 +80,19 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused, 
 
   return (
     <div role="group" aria-label="Example mix ideas"
-      className="grid w-full justify-items-center gap-1.5"
+      className="grid w-full divide-y divide-white/10 overflow-hidden rounded-2xl bg-white/[0.06]"
       onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       {ideas.slice(group * 3, group * 3 + 3).map((example, slot) => (
-        <button key={slot} type="button" className="studio-example !grid !w-full max-w-[260px] !min-h-11 !place-items-center !text-center" disabled={disabled}
+        <button key={slot} type="button" className="studio-example !grid !grid-cols-[auto_minmax(0,1fr)] !items-center !gap-3 !rounded-none !border-0 !bg-transparent !px-3 !py-2.5 !text-left hover:!bg-white/10" disabled={disabled}
           aria-pressed={prompt === example} aria-label={"Use this example mix: " + example}
           onClick={() => onSelect(example)}>
-          {reduceMotion ? example : (
+          <span className="grid size-8 place-items-center rounded-lg bg-white/10" aria-hidden="true"><Music2 size={16} /></span>
+          {reduceMotion ? <span>{example}</span> : (
             <AnimatePresence initial={false}>
-              <motion.span key={example} aria-hidden="true" className="col-start-1 row-start-1"
+              <motion.span key={example} aria-hidden="true" className="col-start-2 row-start-1"
                 initial={{ opacity: 0, y: 2 }}
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.42, delay: slot * 0.035, ease: "easeInOut" } }}
                 exit={{ opacity: 0, y: -2, transition: { duration: 0.42, delay: slot * 0.035, ease: "easeInOut" } }}>
