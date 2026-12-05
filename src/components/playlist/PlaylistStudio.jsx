@@ -559,8 +559,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               <div className="grid min-h-full min-w-0 grid-rows-[auto_minmax(min-content,1fr)] gap-3">
                 <div className="min-w-0">
                   {stage === "draft" && !draftTracks.length ? (
-                    <div className="grid gap-3 px-1 pb-2 pt-2">
-                      <input ref={titleRef} className="studio-title-input !text-left !text-3xl focus:!outline-none focus:!ring-0 focus:!shadow-none focus:!border-transparent focus:!bg-white/5"
+                    <div className="grid gap-3 px-2 pb-2 pt-3">
+                      <input ref={titleRef} className="studio-title-input !text-left !text-[clamp(1.75rem,6vw,2.25rem)] !leading-tight focus:!outline-none focus:!ring-0 focus:!shadow-none focus:!border-transparent focus:!bg-white/5"
                         value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="Playlist title" aria-label="Playlist name" disabled={saving} />
                       <button type="button" onClick={() => setSongPickerOpen(true)} disabled={!!busy}
                         className="flex min-h-11 w-fit items-center gap-3 rounded-xl pr-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400">
@@ -607,7 +607,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         </div>
 
         {details ? null :
-          <footer className={"studio-foot" + (stage === "draft" && !draftTracks.length ? " !mx-2 !rounded-t-3xl !border-t-white/15 !bg-zinc-900/45" : "")}>
+          <footer className={"studio-foot" + (stage === "draft" && !draftTracks.length ? " !mx-3 !mb-[env(safe-area-inset-bottom)] !rounded-[26px] !border !border-white/10 !bg-transparent !bg-gradient-to-b !from-zinc-800/75 !to-zinc-950/85 !px-3 !pb-3 !pt-3" : "")}>
             {error ?
             <div role="alert" className="studio-error">
                 <p>{error}</p>
@@ -667,7 +667,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               }
             </div>
             {stage === "draft" && !draftTracks.length && !filtersOpen ? (
-              <section className="min-h-0 max-h-[min(23dvh,180px)] overflow-y-auto px-1 pb-1" aria-label="Mix ideas">
+              <section className="min-h-0 max-h-[min(28dvh,210px)] overflow-y-auto overscroll-contain px-1 pb-1" aria-label="Mix ideas">
                 <h2 className="mb-2 text-xs font-semibold text-white/70">Mix ideas</h2>
                 <StudioSuggestions key={user?.id} catalog={catalog} recent={recentPlays} savedIds={savedIds} prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={songPickerOpen} />
               </section>
