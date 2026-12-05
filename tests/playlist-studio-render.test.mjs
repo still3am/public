@@ -84,6 +84,8 @@ assert.ok(h.addSongs.includes('aria-expanded="false"'), 'Add songs starts collap
 // 2. Matching: the submitted prompt stays on screen with a way back.
 assert.ok(h.matching.includes('Late-night drill for a rainy drive'));
 assert.ok(h.matching.includes('Cancel and keep my draft'));
+assert.equal((h.matching.match(/role="status"/g) || []).length, 1, 'one status conveys the matching message');
+assert.doesNotMatch(h.matching, /Finding song matches/, 'no heading repeats the typed message');
 
 // 3. Result: compact rows with cover/title/artist, actions per row.
 assert.equal((h.tracklist.match(/studio-row-main/g) || []).length, 2);
