@@ -6,24 +6,28 @@ const MATCHING_COLORS = ["#23132f", "#65489a", "#486db0", "#ac526f", "#c47161"];
 
 export default function StudioMatching({ prompt, colors = [], onCancel }) {
   const [visible, setVisible] = useState(0);
-  const characters = Array.from("Finding your mix…");
+  const request = prompt?.trim();
+  const story = request
+    ? `You asked for “${request}”. I’m looking through Public for songs that fit.`
+    : "I’m looking through Public for songs to build your mix.";
+  const words = story.split(/(\s+)/);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVisible(characters.length);
+      setVisible(words.length);
       return;
     }
     setVisible(0);
-    if (!characters.length) return;
-    const step = Math.max(1, Math.ceil(characters.length / 40));
+    if (!words.length) return;
+    const step = Math.max(1, Math.ceil(words.length / 30));
     let count = 0;
     const timer = window.setInterval(() => {
       count += step;
       setVisible(count);
-      if (count >= characters.length) window.clearInterval(timer);
-    }, 24);
+      if (count >= words.length) window.clearInterval(timer);
+    }, 65);
     return () => window.clearInterval(timer);
-  }, [characters.length]);
+  }, [words.length]);
 
   const palette = colors.some((color) => /^#[\da-f]{6}$/i.test(color) && !/^#([\da-f]{2})\1\1$/i.test(color))
     ? colors
@@ -39,11 +43,11 @@ export default function StudioMatching({ prompt, colors = [], onCancel }) {
         </button>
         <p role="status" className="flex items-center gap-2 text-sm font-medium text-white">
           <Loader2 size={16} className="studio-spin" aria-hidden="true" />
-          <span className="sr-only">Finding song matches…</span>
-          <span aria-hidden="true" className="min-h-5">{characters.slice(0, visible).join("")}</span>
+          Finding song matches…
         </p>
-        <p className="max-h-32 overflow-y-auto break-words text-xl font-semibold leading-snug text-white">
-          {prompt}
+        <p className="max-h-[40dvh] max-w-md overflow-y-auto break-words text-[clamp(1.35rem,4vw,2.35rem)] font-bold leading-tight tracking-tight text-white">
+          <span className="sr-only">{story}</span>
+          <span aria-hidden="true">{words.slice(0, visible).join("")}</span>
         </p>
       </div>
     </div>
