@@ -58,7 +58,7 @@ assert.match(studio, /data-stage=\{stage\}/);
 const head = fs.readFileSync(new URL('../src/components/playlist/studio/StudioHead.jsx', import.meta.url), 'utf8');
 const hero = fs.readFileSync(new URL('../src/components/playlist/studio/StudioHero.jsx', import.meta.url), 'utf8');
 assert.match(head, /aria-label="Close playlist studio"/);
-assert.match(head, /Saving…/);
+assert.match(head, /Saving playlist/);
 assert.match(hero, /aria-label="Edit playlist details"/);
 assert.match(hero, /aria-label="Playlist name"/);
 assert.equal((studio.match(/<StudioComposer/g) || []).length, 2, 'one composer per state, never two at once');
