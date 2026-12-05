@@ -5,6 +5,7 @@ function Row({ item, onPick, roomy }) {
   const Icon = item.icon;
   return (
     <button
+      type="button"
       role="menuitem"
       disabled={item.disabled}
       onClick={() => onPick(item)}
@@ -25,8 +26,22 @@ function Row({ item, onPick, roomy }) {
 /** Standard actions, divided into groups, then any surface-specific extras. */
 /** @param {any} props */
 export default function TrackMenuList({ standard, manage, extras, onPick, roomy, children }) {
+  function moveFocus(event) {
+    const { key } = event;
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
+    const items = Array.from(event.currentTarget.querySelectorAll('button[role^="menuitem"]:not(:disabled)'));
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    let next = 0;
+    if (key === "End") next = items.length - 1;
+    if (key === "ArrowDown") next = (current + 1) % items.length;
+    if (key === "ArrowUp") next = current <= 0 ? items.length - 1 : current - 1;
+    event.preventDefault();
+    items[next].focus();
+  }
+
   return (
-    <div role="menu" className="py-1">
+    <div role="menu" aria-label="Song actions" className="py-1" onKeyDown={moveFocus}>
       {standard.map((item, i) => (
         <Fragment key={item.label}>
           {i > 0 && item.group !== standard[i - 1].group && <div className="my-1 h-px bg-border" />}

@@ -6,8 +6,9 @@
 }
 .public-marketplace-giphy-handle{flex:none;width:40px;height:4px;border-radius:99px;background:#9ba3b0;margin:2px auto 2px}
 .public-marketplace-giphy-header{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:40px;padding-inline:4px;font-size:17px;font-weight:700}
-.public-marketplace-giphy-close{position:relative;inset:auto;display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:0;background:transparent;color:#f6f7f9;opacity:1}
+.public-marketplace-giphy-close{position:relative;inset:auto;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;color:#f6f7f9;opacity:1}
 .public-marketplace-giphy-close:hover{background:transparent;opacity:.75}
+.public-marketplace-giphy-close:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .public-marketplace-giphy-search{display:flex;align-items:center;gap:8px;flex:none;border-radius:999px;background:#292e35;padding:0 12px;color:#aeb6c3}
 .public-marketplace-giphy-search input{flex:1;min-width:0;min-height:48px;background:transparent;color:#f6f7f9;font-size:16px;outline:none}
 .public-marketplace-giphy-search input::placeholder{color:#aeb6c3}

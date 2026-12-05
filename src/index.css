@@ -988,11 +988,11 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
  .home-feature{padding:18px;}
 }
 
-/* Card actions reveal on hover or keyboard focus; touch uses long-press. */
+/* Reveal song actions on hover or keyboard focus and keep them reachable on touchscreens. */
 .song-menu-reveal{opacity:0;pointer-events:none;transition:opacity .15s ease;}
 .song-menu-reveal:focus-within{opacity:1;pointer-events:auto;}
 @media(hover:hover) and (pointer:fine){.song-menu-surface:hover .song-menu-reveal{opacity:1;pointer-events:auto;}}
-@media(hover:none){.song-menu-reveal{width:0;min-width:0;overflow:hidden;}.song-menu-reveal:focus-within{width:auto;overflow:visible;}.song-menu-reveal.absolute{width:auto;}}
+@media(hover:none),(pointer:coarse){.song-menu-reveal{opacity:1;pointer-events:auto;}}
 
 /* Keep the mobile profile song centered without stretching to the identity card. */
 @media(max-width:767px){
@@ -1006,10 +1006,6 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
  .profile-featured-content>button{width:44px;height:44px;min-height:44px;flex-shrink:0;}
 }
 @media(max-width:359px){.profile-featured-content>div:first-child{width:88px;height:88px;flex-basis:88px;}.profile-featured-content{padding:14px;}}
-
-/* Dialog autofocus should not draw a white ring around the More close control. */
-.mobile-more-close,.mobile-more-close:focus,.mobile-more-close:focus-visible{outline:none;box-shadow:none;border:0}
-.mobile-more-close:focus-visible{background:hsl(var(--foreground)/.12)}
 
 /* Shared collection controls and reliable space above fixed playback/navigation. */
 :root{--public-content-clearance:calc(12rem + env(safe-area-inset-bottom,0px));}

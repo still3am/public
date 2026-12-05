@@ -31,6 +31,15 @@ export default function MobileTabBar() {
     if (loc.pathname !== "/search") lastPage.current = loc.pathname + loc.search + loc.hash;
   }, [loc.pathname, loc.search, loc.hash]);
   useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    function closeAtDesktop() {
+      if (desktop.matches) setMoreOpen(false);
+    }
+    desktop.addEventListener("change", closeAtDesktop);
+    closeAtDesktop();
+    return () => desktop.removeEventListener("change", closeAtDesktop);
+  }, []);
+  useEffect(() => {
     const viewport = window.visualViewport;
     const root = document.documentElement;
     const update = () => {
@@ -101,7 +110,7 @@ export default function MobileTabBar() {
         </form>
       </> : <>
         <div className="mobile-nav-pill">
-          {TABS.map(({ to, label, Icon, end }) => <NavLink key={to} to={to} end={end} onClick={(event) => handleTab(to, event)} className={({ isActive }) => "mobile-nav-tab" + (isActive ? " is-active" : "")}>
+          {TABS.map(({ to, label, Icon, end }) => <NavLink key={to} to={to} end={end} aria-label={label} onClick={(event) => handleTab(to, event)} className={({ isActive }) => "mobile-nav-tab" + (isActive ? " is-active" : "")}>
             <Icon size={23} strokeWidth={1.9} aria-hidden="true" />
           </NavLink>)}
           <button type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label="More pages" aria-haspopup="dialog" aria-expanded={moreOpen}><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" /></button>

@@ -4,7 +4,7 @@ import ArtistReleaseFollow from "@/components/ArtistReleaseFollow";
 import {artistKey,artistReleaseNames} from "@/lib/artistReleaseModel";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal, Plus, Music2 } from "lucide-react";
+import { MoreHorizontal, Plus, Music2, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { useTrackMenuState } from "@/hooks/useTrackMenuState";
@@ -17,17 +17,25 @@ import PlaylistPickerModal from "@/components/playlist/PlaylistPickerModal";
 const MENU_WIDTH = 240;
 
 /** @param {any} props */
-function SheetHeader({ track }) {
+function SheetHeader({ track, onClose }) {
   const cover = useCoverUrl(track.cover_art_url);
   return (
     <div className="flex items-center gap-3 px-4 pb-3 border-b border-border">
       <div className="w-11 h-11 rounded-lg overflow-hidden bg-foreground/10 shrink-0 grid place-items-center">
         {cover ? <img src={cover} alt="" className="w-full h-full object-cover" /> : <Music2 size={16} />}
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold truncate">{track.title}</div>
         <div className="text-xs text-muted-foreground truncate">{track.artist || track.uploader_name || "Unknown"}</div>
       </div>
+      <button
+        type="button"
+        onClick={onClose}
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+        aria-label="Close song options"
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
     </div>
   );
 }
@@ -138,14 +146,14 @@ export default function TrackOptionsMenu({
       <button
         type="button"
         data-song-menu-trigger
-        style={{width:appearance==="glass"?44:36,height:appearance==="glass"?44:36,minWidth:appearance==="glass"?44:36,minHeight:appearance==="glass"?44:36,padding:0,borderRadius:"50%",display:"grid",placeItems:"center",flexShrink:0}}
+        style={{"--song-menu-default-size":appearance==="glass"?"44px":"36px"}}
         ref={btnRef}
         onPointerDown={(event) => event.stopPropagation()}
         onTouchStart={(event) => event.stopPropagation()}
         onClick={toggleOpen}
         className={appearance === "glass" ? `player-menu-glass ${buttonClassName || ""}` : buttonClassName || "p-2 rounded-full hover:bg-accent"}
         aria-label="Track options"
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
       >
         {variant === "plus" ? (
@@ -167,7 +175,7 @@ export default function TrackOptionsMenu({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-foreground/20" />
-                  <SheetHeader track={track} />
+                  <SheetHeader track={track} onClose={() => {setOpen(false);btnRef.current?.focus();}} />
                   {list}
                 </div>
               </>

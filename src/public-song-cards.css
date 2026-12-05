@@ -1,5 +1,5 @@
 
-/* Artwork-first catalog cards. Controls reveal only through hover or focus. */
+/* Artwork-first catalog cards with a direct song options button on touchscreens. */
 .public-app .music-card.public-song-card{position:relative;min-width:0;width:100%;padding:0;border:0;border-radius:14px;background:transparent;box-shadow:none;box-sizing:border-box;cursor:pointer;transition:none}
 .public-app .music-card.public-song-card:hover{transform:none;border:0;background:transparent;box-shadow:none}
 .public-app .music-card.public-song-card[data-selected="true"]{outline:2px solid hsl(var(--foreground)/.65);outline-offset:5px}
@@ -27,6 +27,10 @@
 .public-song-explicit{flex:none;margin-top:3px;padding:1px 3px;border-radius:3px;background:hsl(var(--foreground)/.12);color:hsl(var(--foreground)/.7);font-size:8px;font-weight:700;line-height:1.2}
 .public-song-artist{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px;font-size:11px;line-height:1.5;color:hsl(var(--muted-foreground))}
 @media(hover:hover){.public-app .public-song-card:hover :is(.public-song-play,.public-song-menu){opacity:1;pointer-events:auto}.public-app .public-song-card:hover .public-song-art-shade{opacity:1}}
+@media(hover:none),(pointer:coarse){
+ .public-app .public-song-card .public-song-menu{opacity:1;pointer-events:auto}
+ .public-app .public-song-card .public-song-menu-button{width:44px;height:44px;min-width:44px;min-height:44px}
+}
 @media(max-width:639px){.public-app .public-song-card .public-song-art{border-radius:12px}.public-app .public-song-card .public-song-copy{padding-top:9px}.public-song-title{font-size:12px}}
 @keyframes public-card-bars{to{transform:scaleY(.4)}}
 @media(prefers-reduced-motion:reduce){.public-song-playing>i{animation:none}.public-app .public-song-card :is(.public-song-play,.public-song-menu,.public-song-art-shade){transition:none}}

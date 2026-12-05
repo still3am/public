@@ -4,7 +4,7 @@ import {
   Play, Pause, SkipForward, ListPlus, Check, Plus, ListMusic, Download, Heart,
   RefreshCw, Music2, User, UserPlus, UserCheck, Radio, Share2, Flag, EyeOff, Send,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useMatch, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -24,6 +24,7 @@ export function useTrackActions(track, menuState, ui) {
   const { user } = useAuth();
   const p = usePlayer();
   const nav = useNavigate();
+  const viewingTrack = useMatch("/track/:id")?.params.id === track.id;
   const { toast } = useToast();
   const { isInLibrary, isPending, toggle } = useLibrary();
   const mixing=useRef(false),latestPlayer=useRef(p),account=useRef(user?.id),alive=useRef(true);latestPlayer.current=p;account.current=user?.id;
@@ -154,7 +155,7 @@ export function useTrackActions(track, menuState, ui) {
       disabled:!!user&&!menuState.likeReady,
       onClick: toggleLike,
     },
-    { icon: Music2, label: "Go to track", onClick: () => nav(`/track/${track.id}`) },
+    track.id && !viewingTrack && { icon: Music2, label: "Go to track", onClick: () => nav(`/track/${track.id}`) },
     { icon: User, label: "Go to artist", onClick: () => nav(artistPath) },
     user&&!menuState.likeReady&&{icon:RefreshCw,label:"Refresh song actions",keepOpen:true,onClick:menuState.reload},
     { icon: Radio, label: "Mix", onClick: startMix },
