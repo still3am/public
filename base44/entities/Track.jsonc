@@ -60,6 +60,11 @@
       "type": "integer",
       "default": 0
     },
+    "bpm": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Measured tempo in beats per minute, when available."
+    },
     "genre": {
       "type": "string",
       "enum": [
