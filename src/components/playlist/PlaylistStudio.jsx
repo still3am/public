@@ -480,6 +480,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         event.stopPropagation();
         if (details) closeDetails();else
         if (stage === "matching") cancelMatching();else
+        if (filtersOpen) closeFilters();else
         if (!busy) onClose();
       }}
       className="playlist-studio-overlay">
