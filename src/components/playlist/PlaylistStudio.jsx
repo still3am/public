@@ -599,7 +599,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
                 <button type="button" className="s"
               disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
-                  <span className="studio-add-icon hidden" aria-hidden="true"><Plus size={18} /></span>
+                  
                   <span className="studio-add-copy"><strong>Add songs</strong></span>
                   <ChevronDown size={18} className="studio-chev" aria-hidden="true" />
                 </button>
@@ -614,7 +614,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
               </div> :
             null}
             {/* The filters control and the prompt bar are siblings in one row,
-                   the round button bottom aligned beside the field as it grows. */}
+                    the round button bottom aligned beside the field as it grows. */}
             <div className="studio-mix-row">
               <StudioFiltersToggle
                 open={filtersOpen}
