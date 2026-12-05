@@ -1,3 +1,4 @@
+import {releasedRecapYear} from '@/lib/recapRelease';
 import {useEffect} from 'react';
 import {base44} from '@/api/base44Client';
 
@@ -11,8 +12,8 @@ export function useRecapNotification(user) {
     let lastCheck = 0;
     let retry;
     const check = async () => {
-      const now = new Date();
-      const year = now.getUTCFullYear() - (now.getUTCMonth() === 11 ? 0 : 1);
+      const year = releasedRecapYear();
+      if (year === null) return;
       const key = 'public:recap-notice:' + uid + ':' + year;
       if (busy || !navigator.onLine) return;
       try { if (sessionStorage.getItem(key)) return; } catch { /* Storage is optional. */ }

@@ -1,3 +1,4 @@
+import {recapNoticeFilter} from '@/lib/recapRelease';
 import {notificationReadDatabase} from '@/api/base44Client';
 import {markNotificationRead,markAllNotificationsRead} from '@/lib/notificationRead';
 import {useArtistReleases} from "@/hooks/useArtistReleases";
@@ -24,6 +25,7 @@ export function useUnreadCount() {
         // A count, not a page: the badge has to be right even when there are
         // more unread notifications than one page holds.
         const unread = await base44.entities.Notification.count({
+          ...recapNoticeFilter(),
           user_id: user.id,
           read: false,
         });
@@ -59,7 +61,7 @@ export function useNotifications(){
   if(!reset&&busy.current)return;
   const request=++epoch.current,uid=user.id;busy.current=true;setLoading(true);setError(false);
   try{
-   const page=await base44.entities.Notification.filter({user_id:uid},{sort:'-created_date',limit:50,...(!reset&&cursor.current?{cursor:cursor.current}:{})});
+   const page=await base44.entities.Notification.filter({user_id:uid,...recapNoticeFilter()},{sort:'-created_date',limit:50,...(!reset&&cursor.current?{cursor:cursor.current}:{})});
    const items=Array.isArray(page)?page:page?.items;
    if(!Array.isArray(items))throw Error("Invalid notification response");
    if(page.has_more&&(typeof page.next_cursor!=="string"||!page.next_cursor||(!reset&&page.next_cursor===cursor.current)))throw Error("Notifications could not finish loading. Please retry.");
@@ -67,7 +69,7 @@ export function useNotifications(){
    const actorMap=new Map(actors.map(a=>[a.id,a])),trackMap=new Map();
    const ids=[...new Set(items.map(n=>n.track_id).filter(Boolean))];
    if(ids.length){try{const tracks=await base44.entities.Track.filter({id:{$in:ids}},'-created_date',50);tracks.forEach(t=>trackMap.set(t.id,t));}catch{}}
-   const count=await base44.entities.Notification.count({user_id:uid,read:false}).catch(()=>null);
+   const count=await base44.entities.Notification.count({user_id:uid,read:false,...recapNoticeFilter()}).catch(()=>null);
    if(request!==epoch.current||account.current!==uid)return;
    setNotifications(prev=>{
     const previous=new Map(prev.map(n=>[n.id,n]));

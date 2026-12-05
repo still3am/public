@@ -1,3 +1,4 @@
+import {FIRST_RECAP_YEAR, releasedRecapYear} from '@/lib/recapRelease';
 import {Link, Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Loader2} from 'lucide-react';
 import {useAuth} from '@/lib/AuthContext';
@@ -10,6 +11,7 @@ import '@/components/home/recap.css';
 export default function RecapPlaylist({period}) {
   const {value} = useParams();
   const [params] = useSearchParams();
+  if (period === 'year' && (Number(value) < FIRST_RECAP_YEAR || Number(value) > releasedRecapYear())) return <Navigate to="/recap" replace />;
   if (period === 'year' && params.get('view') !== 'playlist' && recapSelection(period, value)) {
     return <Navigate to={'/recap/' + value} replace />;
   }
@@ -31,7 +33,7 @@ function RecapPlaylistContent({period, value}) {
   return <PersonalMixContent key={key} uid={user.id} mix={mix} onBack={back} headerExtra={<div className="flex flex-wrap justify-center items-center gap-3 mt-4">
     {period !== 'all' && <label className="recap-period-control">{period === 'month' ? 'Choose month' : 'Choose year'}
       <input aria-label={period === 'month' ? 'Recap month' : 'Recap year'} type={period === 'month' ? 'month' : 'number'}
-        min={period === 'month' ? '2020-01' : '2020'} max={period === 'month' ? now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') : now.getFullYear()}
+        min={period === 'month' ? '2020-01' : FIRST_RECAP_YEAR} max={period === 'month' ? now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') : releasedRecapYear()}
         value={value} onChange={event => {if (recapSelection(period, event.target.value)) navigate(destination(event.target.value), {replace:true});}} />
     </label>}
     <Link className="playlist-action" to={period === 'year' ? '/recap/' + value : '/recap'}>Recap story</Link>

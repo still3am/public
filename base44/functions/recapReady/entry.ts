@@ -4,6 +4,7 @@ const pending = new Map<string, Promise<boolean>>();
 const rows = (value: any) => Array.isArray(value) ? value : value?.items || [];
 
 export function releasedYear(now = new Date()) {
+  if (now.getTime() < Date.parse('2027-12-01T00:00:00-05:00')) return null;
   return now.getUTCFullYear() - (now.getUTCMonth() === 11 ? 0 : 1);
 }
 
@@ -34,6 +35,7 @@ export default async function handleRequest(req: Request) {
     const user = await client.auth.me().catch(() => null);
     if (!user?.id || user.disabled || user.is_blocked) return Response.json({error:'Account unavailable'},{status:403});
     const year = releasedYear();
+    if (year === null) return Response.json({ready:false,year});
     const key = user.id + ':' + year;
     let work = pending.get(key);
     if (!work) {

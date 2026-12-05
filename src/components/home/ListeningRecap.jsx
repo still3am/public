@@ -1,3 +1,4 @@
+import {releasedRecapYear} from '@/lib/recapRelease';
 import { Link } from 'react-router-dom';
 import MotionGradient from '@/components/MotionGradient';
 import Logo from '@/components/Logo';
@@ -7,9 +8,9 @@ import './recap.css';
 const fallback = PUBLIC_RECAP_FLOW;
 
 export default function ListeningRecap({ user }) {
-  if (!user) return null;
+  const year = releasedRecapYear();
+  if (!user || year === null) return null;
   const colors = (user.profile_background_colors || []).filter((color) => /^#[0-9a-f]{6}$/i.test(color)).slice(0, 5);
-  const year = new Date().getFullYear();
   return <section className="home-section home-recap-entry" aria-label="Your PUBLIC Recap">
     <Link to="/recap" className="home-recap-link">
       <MotionGradient colors={colors.length ? colors : fallback} motion={user.profile_background_motion === 'still' ? 'still' : 'flow'} pauseWhenCovered className="home-recap-flow" />

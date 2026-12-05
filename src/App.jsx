@@ -1,3 +1,4 @@
+import {releasedRecapYear} from '@/lib/recapRelease';
 import {useRecapNotification} from '@/hooks/useRecapNotification';
 import {useEffect} from "react";
 import MusicRequests from '@/pages/MusicRequests';
@@ -6,7 +7,7 @@ import ArtistRegistration from '@/pages/ArtistRegistration';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -82,6 +83,8 @@ const AuthenticatedApp = () => {
     }
   }
 
+  const recapAvailable = releasedRecapYear() !== null;
+
   // Render the main app
   return (
     <Routes>
@@ -91,7 +94,7 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/recap/:year?" element={<RecapPage />} />
+        <Route path="/recap/:year?" element={recapAvailable ? <RecapPage /> : <Navigate to="/" replace />} />
       </Route>
       {/* The shared layout keeps mobile tabs mounted when
           moving between public and personal sections */}
@@ -117,9 +120,9 @@ const AuthenticatedApp = () => {
         {/* Personal features — login required */}
         <Route element={<ProtectedRoute />}>
           <Route path="/mix/:id" element={<PersonalMix />} />
-          <Route path="/recap/month/:value" element={<RecapPlaylist period="month" />} />
-          <Route path="/recap/all" element={<RecapPlaylist period="all" />} />
-          <Route path="/recap/year/:value" element={<RecapPlaylist period="year" />} />
+          <Route path="/recap/month/:value" element={recapAvailable ? <RecapPlaylist period="month" /> : <Navigate to="/" replace />} />
+          <Route path="/recap/all" element={recapAvailable ? <RecapPlaylist period="all" /> : <Navigate to="/" replace />} />
+          <Route path="/recap/year/:value" element={recapAvailable ? <RecapPlaylist period="year" /> : <Navigate to="/" replace />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:id" element={<Profile />} />
           <Route path="/music-requests" element={<MusicRequests />} />

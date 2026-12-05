@@ -1,3 +1,4 @@
+import {FIRST_RECAP_YEAR, releasedRecapYear} from '@/lib/recapRelease';
 import {useEffect} from 'react';
 import {Link, useNavigate, useParams} from 'react-router-dom';
 import {ArrowLeft, Loader2} from 'lucide-react';
@@ -11,8 +12,10 @@ export default function RecapPage() {
   const {user} = useAuth();
   const {year: routeYear} = useParams();
   const navigate = useNavigate();
-  const year = routeYear || String(new Date().getFullYear());
-  const selection = recapSelection('year', year);
+  const releasedYear = releasedRecapYear();
+  const year = routeYear || String(releasedYear);
+  const selection = releasedYear && Number(year) >= FIRST_RECAP_YEAR && Number(year) <= releasedYear
+    ? recapSelection('year', year) : null;
   const data = useRecapData(user?.id, selection, true);
   const exit = () => window.history.state?.idx > 0 ? navigate(-1) : navigate('/');
   useEffect(() => { window.scrollTo(0, 0); }, [year]);
