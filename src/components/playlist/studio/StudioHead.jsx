@@ -1,4 +1,4 @@
-import { ChevronLeft, Loader2, X } from "lucide-react";
+import { Bookmark, ChevronLeft, Loader2, RotateCcw, X } from "lucide-react";
 
 // Compact studio header: close and the one save action, or the details screen's
 // back and Done.
@@ -9,6 +9,8 @@ export default function StudioHead({
   signedIn = true,
   onClose,
   onSave,
+  onRetry,
+  retryDisabled = false,
   onBack,
   onDone,
 }) {
@@ -49,15 +51,19 @@ export default function StudioHead({
             <X size={19} aria-hidden="true" />
           </button>
           <span aria-hidden="true" />
-          <button
-            type="button"
-            className="studio-primary studio-head-save max-[639px]:!px-4"
-            onClick={onSave}
-            disabled={!!busy || !signedIn}
-          >
-            {saving ? <Loader2 size={15} className="studio-spin" aria-hidden="true" /> : null}
-            <span>{saving ? "Saving…" : "Save"}</span>
-          </button>
+          <div className="col-start-3 flex items-center justify-self-end gap-2">
+            {onRetry ? (
+              <button type="button" className="studio-icon" onClick={onRetry} disabled={retryDisabled}
+                aria-label="Try again" title="Try again">
+                <RotateCcw size={17} aria-hidden="true" />
+              </button>
+            ) : null}
+            <button type="button" className="studio-icon studio-head-save !bg-white !text-black"
+              onClick={onSave} disabled={!!busy || !signedIn}
+              aria-label={saving ? "Saving playlist" : "Save playlist"} title="Save playlist">
+              {saving ? <Loader2 size={18} className="studio-spin" aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
+            </button>
+          </div>
         </>
       )}
     </header>
