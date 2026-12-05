@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { RotateCcw } from "lucide-react";
+import { ListPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -511,6 +511,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           signedIn={!!user?.id}
           onClose={requestClose}
           onSave={save}
+          onRetry={stage === "result" && draftTracks.length ? () => buildMix() : undefined}
+          retryDisabled={!!busy || (!prompt.trim() && !hasFilters)}
           onDetails={openDetails}
           detailsRef={detailsTrigger}
           onBack={closeDetails}
@@ -563,22 +565,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     <>
                       {draftTracks.length ? (
                         <>
-                          {stage === "result" ? (
-                            <div className="studio-list-head !mb-2 !justify-end">
-                              <h3 className="sr-only">Your mix</h3>
-                              <button
-                                type="button"
-                                className="studio-chip !w-11 !min-w-11 !px-0 !justify-center"
-                                aria-label="Try again"
-                                title="Try again"
-                                onClick={() => buildMix()}
-                                disabled={!!busy || (!prompt.trim() && !filtersActive(filters))}
-                              >
-                                <RotateCcw size={16} aria-hidden="true" />
-                                
-                              </button>
-                            </div>
-                          ) : null}
                           <StudioTracklist
                             tracks={draftTracks}
                             pinnedIds={pinnedIds}
@@ -609,21 +595,27 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 <p>{error}</p>
               </div>
             ) : null}
-            {filtersOpen && stage !== "matching" ? (
-              <button type="button" className="studio-add-row" disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
-                Add songs
-              </button>
+            {filtersOpen ? (
+              <div className="space-y-2 rounded-2xl border border-white/10 bg-black/30 p-2">
+                <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 disabled:opacity-50"
+                  disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10">
+                    <ListPlus size={18} aria-hidden="true" />
+                  </span>
+                  Add songs
+                </button>
+                <StudioMixFilters
+                  genres={genreOptions}
+                  filters={filters}
+                  onChange={setFilters}
+                  onClear={() => setFilters(EMPTY_FILTERS)}
+                  active={hasFilters}
+                  disabled={!!busy}
+                  open={filtersOpen}
+                  onClose={closeFilters}
+                />
+              </div>
             ) : null}
-            <StudioMixFilters
-              genres={genreOptions}
-              filters={filters}
-              onChange={setFilters}
-              onClear={() => setFilters(EMPTY_FILTERS)}
-              active={hasFilters}
-              disabled={!!busy}
-              open={filtersOpen}
-              onClose={closeFilters}
-            />
             {/* The filters control and the prompt bar are siblings in one row,
                 the round button bottom aligned beside the field as it grows. */}
             <div className="studio-mix-row">
