@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 const IDEAS = [
@@ -9,10 +9,55 @@ const IDEAS = [
   ["Deep house for a night drive", "Classic rock for a weekend", "Afrobeats for a summer cookout"],
   ["Neo-soul for a Sunday morning", "Upbeat funk for a workout", "Alternative R&B for late nights"],
 ];
+const EXTRA_IDEAS = [
+  ["Gospel for a peaceful morning", "Bass-heavy drum and bass for a workout", "Bright K-pop for the commute"],
+  ["Latin pop for a sunset drive", "Dancehall for a weekend party", "Ambient music for deep focus"],
+  ["Country for a backroad drive", "Blues for a rainy evening", "Disco for a kitchen dance party"],
+  ["Amapiano for a rooftop hang", "Dream pop for a quiet night", "Punk rock for a burst of energy"],
+];
+const PROMPTS = [...IDEAS, ...EXTRA_IDEAS].flat();
+const GENRES = [
+  ["drill"], ["soul", "funk"], ["afrobeats"], ["r&b"], ["house"], ["indie rock", "alternative rock"],
+  ["hip-hop", "rap"], ["reggae"], ["jazz"], ["pop"], ["soul"], ["dance", "edm"],
+  ["house"], ["rock"], ["afrobeats"], ["soul", "r&b"], ["funk"], ["r&b"],
+  ["gospel", "christian"], ["drum and bass"], ["k-pop"], ["latin"], ["dancehall"], ["ambient"],
+  ["country"], ["blues"], ["disco"], ["amapiano"], ["dream pop", "indie pop"], ["punk", "rock"],
+];
+
+function genreKey(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^(rhythmandblues|randb)$/, "rb");
+}
+
+function rankIdeas(catalog, recent, savedIds) {
+  const weights = new Map();
+  const add = (track, weight) => {
+    const key = genreKey(track.genre);
+    if (key && key !== "other") weights.set(key, (weights.get(key) || 0) + weight);
+  };
+  recent.forEach((track, index) => add(track, 4 / (1 + index / 5)));
+  for (const track of catalog) {
+    if (savedIds.has(track.id)) add(track, 1);
+  }
+  return PROMPTS.map((prompt, index) => ({
+    prompt,
+    score: Math.max(...GENRES[index].map((genre) => {
+      const key = genreKey(genre);
+      let score = 0;
+      for (const [tag, weight] of weights) {
+        if (tag === key) score += weight;
+        else if (key.length >= 4 && tag.includes(key)) score += weight * 0.55;
+      }
+      return score;
+    })),
+  })).sort((a, b) => b.score - a.score).map(({ prompt }) => prompt);
+}
+
 let nextGroup = 0;
 
-export default function StudioSuggestions({ prompt, onSelect, disabled, paused }) {
-  const [group, setGroup] = useState(() => nextGroup);
+export default function StudioSuggestions({ prompt, onSelect, disabled, paused, catalog, recent, savedIds }) {
+  const ideas = useMemo(() => rankIdeas(catalog || [], recent, savedIds), [catalog, recent, savedIds]);
+  const groupCount = ideas.length / 3;
+  const [group, setGroup] = useState(() => nextGroup % groupCount);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const claimed = useRef(false);
@@ -21,16 +66,16 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused }
   useEffect(() => {
     if (claimed.current) return;
     claimed.current = true;
-    nextGroup = (nextGroup + 1) % IDEAS.length;
+    nextGroup = (nextGroup + 1) % 3;
   }, []);
 
   useEffect(() => {
     if (prompt.trim() || disabled || paused || hovered || focused) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) setGroup((current) => (current + 1) % IDEAS.length);
+      if (!document.hidden) setGroup((current) => (current + 1) % groupCount);
     }, 7500);
     return () => window.clearInterval(timer);
-  }, [prompt, disabled, paused, hovered, focused]);
+  }, [prompt, disabled, paused, hovered, focused, groupCount]);
 
   return (
     <div role="group" aria-label="Example mix ideas"
@@ -39,7 +84,7 @@ export default function StudioSuggestions({ prompt, onSelect, disabled, paused }
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-      {IDEAS[group].map((example, slot) => (
+      {ideas.slice(group * 3, group * 3 + 3).map((example, slot) => (
         <button key={slot} type="button" className="studio-example !grid !w-full max-w-[260px] !min-h-11 !place-items-center !text-center" disabled={disabled}
           aria-pressed={prompt === example} aria-label={"Use this example mix: " + example}
           onClick={() => onSelect(example)}>
