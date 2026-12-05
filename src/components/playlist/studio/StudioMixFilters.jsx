@@ -32,31 +32,29 @@ export default function StudioMixFilters({
         onClose?.();
       }}
     >
-      <label className="studio-filter !grid !gap-1" data-set={!!filters.genre}>
-        <span className="text-xs font-medium text-white/70">Genre</span>
-        <select className="!h-11 !w-full !max-w-none !rounded-xl" value={filters.genre} onChange={set("genre")} aria-label="Genre filter" disabled={disabled}>
-          <option value="">Any genre</option>
+      <span className="studio-filter" data-set={!!filters.genre}>
+        <select className="!h-11 !w-full !max-w-none" value={filters.genre} onChange={set("genre")} aria-label="Genre filter" disabled={disabled}>
+          <option value="">Genre</option>
           {genres.map((genre) => (
             <option key={genre} value={genre}>
               {genre}
             </option>
           ))}
         </select>
-        <ChevronDown size={13} className="!bottom-[15px] !top-auto !translate-y-0" aria-hidden="true" />
-      </label>
+        <ChevronDown size={13} aria-hidden="true" />
+      </span>
 
-      <label className="studio-filter !grid !gap-1" data-set={!!filters.count}>
-        <span className="text-xs font-medium text-white/70">How many songs</span>
-        <select className="!h-11 !w-full !max-w-none !rounded-xl" value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
-          <option value="">Automatic</option>
+      <span className="studio-filter" data-set={!!filters.count}>
+        <select className="!h-11 !w-full !max-w-none" value={filters.count} onChange={set("count")} aria-label="How many songs" disabled={disabled}>
+          <option value="">How many songs</option>
           {SONG_COUNTS.map((count) => <option key={count} value={count}>{count} songs</option>)}
         </select>
-        <ChevronDown size={13} className="!bottom-[15px] !top-auto !translate-y-0" aria-hidden="true" />
-      </label>
+        <ChevronDown size={13} aria-hidden="true" />
+      </span>
 
       {active ? (
         <button type="button" className="studio-filter-clear col-span-2 !h-11 justify-self-end" onClick={onClear} disabled={disabled}>
-          Reset filters
+          Clear
         </button>
       ) : null}
     </div>
