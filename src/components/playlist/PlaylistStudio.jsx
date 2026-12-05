@@ -104,13 +104,13 @@ export default function PlaylistStudio({ onClose, onCreated }) {
 
   useEffect(() => {
     let active = true;
-    getPublishedTracks()
-      .then((rows) => {
-        if (active) setCatalog(playableTracks(rows, { allowExplicit: user?.show_explicit === true }));
-      })
-      .catch(() => {
-        if (active) setCatalog([]);
-      });
+    getPublishedTracks().
+    then((rows) => {
+      if (active) setCatalog(playableTracks(rows, { allowExplicit: user?.show_explicit === true }));
+    }).
+    catch(() => {
+      if (active) setCatalog([]);
+    });
     return () => {
       active = false;
     };
@@ -166,8 +166,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     if (outcome.status !== "ready" && !instruction && !filters.genre && /request needs a genre/i.test(outcome.message || "")) {
       const ranked = shortlist(rows, text);
       const pinSet = new Set(pinned);
-      const trackIds = [...pinned, ...ranked.filter((track) => !pinSet.has(track.id)).map((track) => track.id)]
-        .slice(0, Math.max(size, pinned.length));
+      const trackIds = [...pinned, ...ranked.filter((track) => !pinSet.has(track.id)).map((track) => track.id)].
+      slice(0, Math.max(size, pinned.length));
       if (trackIds.length) {
         outcome = { status: "ready", mix: { title: text.slice(0, 60), description: "", trackIds }, note: "Closest matches from Public." };
       }
@@ -200,7 +200,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     const alternateRows = (rows) => {
       if (!previousIds.size) return rows;
       const previousSongs = new Set(rows.filter((track) => previousIds.has(track.id)).map(mixSongKey).filter(Boolean));
-      return rows.filter((track) => pins.has(track.id) || (!previousIds.has(track.id) && !previousSongs.has(mixSongKey(track))));
+      return rows.filter((track) => pins.has(track.id) || !previousIds.has(track.id) && !previousSongs.has(mixSongKey(track)));
     };
     const retryMessage = "No different songs match this mix. Try changing your filters.";
     const ticket = ++attempt.current;
@@ -292,7 +292,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         pinned: pinnedIds,
         constraints,
         current: trackIds,
-        instruction,
+        instruction
       });
       if (!alive.current || ticket !== attempt.current || result.status === "cancelled") return;
       if (result.status === "failed") {
@@ -304,7 +304,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             instruction,
             constraints,
             current: trackIds,
-            pinned: pinnedIds,
+            pinned: pinnedIds
           });
           if (outcome === "ready") {
             setConstraints((previous) => [...previous, instruction]);
@@ -331,7 +331,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           instruction,
           constraints,
           current: trackIds,
-          pinned: pinnedIds,
+          pinned: pinnedIds
         });
         if (outcome === "ready") {
           setConstraints((previous) => [...previous, instruction]);
@@ -371,7 +371,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
           coverFile,
           upload: (file) => base44.integrations.Core.UploadFile({ file }),
           makeFlowCover,
-          seed: seed || prompt || name,
+          seed: seed || prompt || name
         });
       } catch {
         // A chosen cover has to land, so nothing is created without it.
@@ -388,7 +388,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         track_ids: trackIds,
         is_public: isPublic,
         cover_art_url,
-        ...(coverFile ? {} : { flow_colors: colors }),
+        ...(coverFile ? {} : { flow_colors: colors })
       });
       window.dispatchEvent(new Event("playlists:changed"));
       if (alive.current) {
@@ -404,20 +404,20 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   const moveTrack = (index, delta) =>
-    setTrackIds((previous) => {
-      const target = index + delta;
-      if (target < 0 || target >= previous.length) return previous;
-      const next = [...previous];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
+  setTrackIds((previous) => {
+    const target = index + delta;
+    if (target < 0 || target >= previous.length) return previous;
+    const next = [...previous];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  });
   const removeTrack = (id) => {
     setTrackIds((previous) => previous.filter((value) => value !== id));
     setPinnedIds((previous) => previous.filter((value) => value !== id));
   };
   const togglePin = (id) =>
-    setPinnedIds((previous) => (previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]));
-  const addTrack = (id) => setTrackIds((previous) => (previous.includes(id) ? previous : [...previous, id]));
+  setPinnedIds((previous) => previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]);
+  const addTrack = (id) => setTrackIds((previous) => previous.includes(id) ? previous : [...previous, id]);
 
   function chooseCover(file) {
     if (!file?.type.startsWith("image/")) {
@@ -478,55 +478,55 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.stopPropagation();
-        if (details) closeDetails();
-        else if (stage === "matching") cancelMatching();
-        else if (!busy) onClose();
+        if (details) closeDetails();else
+        if (stage === "matching") cancelMatching();else
+        if (!busy) onClose();
       }}
-      className="playlist-studio-overlay"
-    >
+      className="playlist-studio-overlay">
+      
       <div
         className="playlist-studio-scrim"
         onClick={() => {
           if (!details && !busy) onClose();
-        }}
-      />
+        }} />
+      
       <section
         className={"playlist-studio-panel" + (details ? "" : " md:!w-[min(100%,560px)] md:h-[min(84dvh,760px)]")}
         data-stage={stage}
         data-details={details}
-        aria-busy={!!busy}
-      >
-        {songPickerOpen ? (
-          <QueueLibraryPicker open catalog={catalog} chosenIds={trackIds} onAddTrack={(track) => addTrack(track.id)} onClose={() => setSongPickerOpen(false)} />
-        ) : null}
-        {stage === "matching" ? (
-          <StudioMatching prompt={submitted} colors={colors} onCancel={cancelMatching} />
-        ) : (
+        aria-busy={!!busy}>
+        
+        {songPickerOpen ?
+        <QueueLibraryPicker open catalog={catalog} chosenIds={trackIds} onAddTrack={(track) => addTrack(track.id)} onClose={() => setSongPickerOpen(false)} /> :
+        null}
+        {stage === "matching" ?
+        <StudioMatching prompt={submitted} colors={colors} onCancel={cancelMatching} /> :
+
         <>
         <div className="studio-glow" aria-hidden="true" />
         <StudioHead
-          details={details}
-          saving={saving}
-          busy={!!busy}
-          signedIn={!!user?.id}
-          onClose={requestClose}
-          onSave={save}
-          onRetry={stage === "result" && draftTracks.length ? () => buildMix() : undefined}
-          retryDisabled={!!busy || (!prompt.trim() && !hasFilters)}
-          onDetails={openDetails}
-          detailsRef={detailsTrigger}
-          onBack={closeDetails}
-          onDone={closeDetails}
-        />
+            details={details}
+            saving={saving}
+            busy={!!busy}
+            signedIn={!!user?.id}
+            onClose={requestClose}
+            onSave={save}
+            onRetry={stage === "result" && draftTracks.length ? () => buildMix() : undefined}
+            retryDisabled={!!busy || !prompt.trim() && !hasFilters}
+            onDetails={openDetails}
+            detailsRef={detailsTrigger}
+            onBack={closeDetails}
+            onDone={closeDetails} />
+          
 
         <div className="studio-body" ref={bodyRef}>
-          {details ? (
+          {details ?
             <>
-              {error ? (
-                <div role="alert" className="studio-error">
+              {error ?
+              <div role="alert" className="studio-error">
                   <p>{error}</p>
-                </div>
-              ) : null}
+                </div> :
+              null}
               <StudioDetails
                 name={title}
                 onName={setTitle}
@@ -539,10 +539,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 onRemoveCover={clearCover}
                 coverError={coverError}
                 nameRef={titleRef}
-                disabled={saving}
-              />
-            </>
-          ) : (
+                disabled={saving} />
+              
+            </> :
+
             <>
               <div className="grid min-h-full min-w-0 grid-rows-[auto_minmax(min-content,1fr)] gap-3">
                 <div className="min-w-0">
@@ -558,100 +558,100 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     onDetails={openDetails}
                     onPlay={playDraft}
                     disabled={saving}
-                    canPlay={!!draftTracks.length && !busy}
-                  />
+                    canPlay={!!draftTracks.length && !busy} />
+                  
                 </div>
                 <div className={"min-w-0" + (!draftTracks.length && stage === "draft" ? " flex flex-col justify-end" : "")}>
                     <>
-                      {draftTracks.length ? (
-                        <>
+                      {draftTracks.length ?
+                    <>
                           <StudioTracklist
-                            tracks={draftTracks}
-                            pinnedIds={pinnedIds}
-                            onMove={moveTrack}
-                            onRemove={removeTrack}
-                            onTogglePin={togglePin}
-                            disabled={!!busy}
-                          />
-                        </>
-                      ) : (
-                        <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-center max-[639px]:!items-center max-[639px]:!pb-2">
+                        tracks={draftTracks}
+                        pinnedIds={pinnedIds}
+                        onMove={moveTrack}
+                        onRemove={removeTrack}
+                        onTogglePin={togglePin}
+                        disabled={!!busy} />
+                      
+                        </> :
+
+                    <div className="studio-empty max-[639px]:!mt-0 max-[639px]:!text-center max-[639px]:!items-center max-[639px]:!pb-2">
                           <p className="studio-empty-title">No songs yet</p>
                           <p className="studio-empty-copy">Tap + to add songs, or choose a mix idea.</p>
                           <StudioSuggestions key={user?.id} catalog={catalog} recent={recentPlays} savedIds={savedIds} prompt={prompt} onSelect={setPrompt} disabled={!!busy} paused={filtersOpen || songPickerOpen} />
                         </div>
-                      )}
+                    }
                     </>
                 </div>
               </div>
             </>
-          )}
+            }
         </div>
 
-        {details ? null : (
+        {details ? null :
           <footer className="studio-foot">
-            {error ? (
-              <div role="alert" className="studio-error">
+            {error ?
+            <div role="alert" className="studio-error">
                 <p>{error}</p>
-              </div>
-            ) : null}
-            {filtersOpen ? (
-              <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
+              </div> :
+            null}
+            {filtersOpen ?
+            <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
                 <button type="button" className="studio-add-row"
-                  disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
-                  <span className="studio-add-icon" aria-hidden="true"><Plus size={18} /></span>
+              disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
+                  <span className="studio-add-icon hidden" aria-hidden="true"><Plus size={18} /></span>
                   <span className="studio-add-copy"><strong>Add songs</strong></span>
                   <ChevronDown size={18} className="studio-chev" aria-hidden="true" />
                 </button>
                 <StudioMixFilters
-                  genres={genreOptions}
-                  filters={filters}
-                  onChange={setFilters}
-                  disabled={!!busy}
-                  open={filtersOpen}
-                  onClose={closeFilters}
-                />
-              </div>
-            ) : null}
+                genres={genreOptions}
+                filters={filters}
+                onChange={setFilters}
+                disabled={!!busy}
+                open={filtersOpen}
+                onClose={closeFilters} />
+              
+              </div> :
+            null}
             {/* The filters control and the prompt bar are siblings in one row,
-                the round button bottom aligned beside the field as it grows. */}
+                 the round button bottom aligned beside the field as it grows. */}
             <div className="studio-mix-row">
               <StudioFiltersToggle
                 open={filtersOpen}
                 count={filterCount(filters)}
-                onToggle={() => (filtersOpen ? closeFilters() : setFiltersOpen(true))}
+                onToggle={() => filtersOpen ? closeFilters() : setFiltersOpen(true)}
                 disabled={!!busy}
-                buttonRef={filtersToggle}
-              />
-              {stage === "result" ? (
-                <StudioComposer
-                  value={refine}
-                  onChange={setRefine}
-                  onSubmit={refineMix}
-                  busy={busy === "refine"}
-                  disabled={!!busy}
-                  placeholder="Refine this mix…"
-                  ariaLabel="Refine this mix"
-                  sendLabel="Refine this mix"
-                />
-              ) : (
-                <StudioComposer
-                  value={prompt}
-                  onChange={setPrompt}
-                  onSubmit={buildMix}
-                  busy={busy === "generate"}
-                  disabled={!!busy}
-                  allowEmpty={hasFilters}
-                  placeholder="Describe a mix…"
-                  ariaLabel="Describe your mix"
-                  sendLabel="Build mix"
-                />
-              )}
+                buttonRef={filtersToggle} />
+              
+              {stage === "result" ?
+              <StudioComposer
+                value={refine}
+                onChange={setRefine}
+                onSubmit={refineMix}
+                busy={busy === "refine"}
+                disabled={!!busy}
+                placeholder="Refine this mix…"
+                ariaLabel="Refine this mix"
+                sendLabel="Refine this mix" /> :
+
+
+              <StudioComposer
+                value={prompt}
+                onChange={setPrompt}
+                onSubmit={buildMix}
+                busy={busy === "generate"}
+                disabled={!!busy}
+                allowEmpty={hasFilters}
+                placeholder="Describe a mix…"
+                ariaLabel="Describe your mix"
+                sendLabel="Build mix" />
+
+              }
             </div>
           </footer>
-        )}
+          }
         </>
-        )}
+        }
       </section>
     </div>,
     document.body
