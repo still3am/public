@@ -4,7 +4,6 @@ import {buildRecap,recapBounds} from "../src/lib/recapModel.js";
 import {recapSelection,recapMix,RECAP_PALETTES,MONTHLY_RECAP_PALETTES} from "../src/lib/recapPresentation.js";
 import {searchScore,scoreTrack,editDistance} from "../src/lib/searchMatching.js";
 import {releaseNotifications,artistKey,artistReleaseNames} from "../src/lib/artistReleaseModel.js";
-import {rms,matchedComparisonGain,createPureGraph} from "../src/lib/pureAudio.js";
 import {shouldUseGapless,TRANSITION_MODES} from "../src/lib/transitions.js";
 const catalog=[{id:"a",title:"Dior",artist:"Pop Smoke",genre:"Hip-Hop"},{id:"b",title:"Blinding Lights",artist:"The Weeknd",genre:"Pop"}];
 const sessions=[{session_key:"s1",track_id:"a",started_at:"2026-10-04T12:00:00",listened_seconds:35},{session_key:"s1",track_id:"a",started_at:"2026-10-04T12:00:00",listened_seconds:35},{session_key:"s2",track_id:"b",started_at:"2026-09-01T12:00:00",listened_seconds:50},{session_key:"short",track_id:"a",started_at:"2026-10-05T12:00:00",listened_seconds:1}];

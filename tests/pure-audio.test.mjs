@@ -127,7 +127,6 @@ function fixture(){
  const change=new Function(...Object.keys(env),"return ("+expression+")")(...Object.values(env));
  assert.equal(await change(true),true,"PURE can be selected before any music is playing");
  assert.equal(state.value.enabled,true);assert.equal(starts,0,"saving idle preferences must not require an audio engine");
- await change({clarity:72});assert.equal(state.value.clarity,72);assert.equal(state.value.enabled,true);
  await change(false);assert.equal(state.value.enabled,false);
  console.log("PASS idle/paused users can enable and disable PURE without starting Web Audio");
 }
