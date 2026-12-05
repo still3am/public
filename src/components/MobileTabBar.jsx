@@ -79,7 +79,7 @@ export default function MobileTabBar() {
   }, []);
 
   function handleTab(to, event) {
-    if (to === "/profile" && profilePress.consumeLongPress()) {
+    if (to === "/profile" && profilePress.consumeLongPress() && event.detail !== 0) {
       event.preventDefault();
       return;
     }
