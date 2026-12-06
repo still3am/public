@@ -78,12 +78,14 @@ export default function MelodyAssistant({ onClose }) {
     running.current = true;
     setBusy(true);
     try {
-      if (reference && matches.length && !pick) return respond("That result isn’t in this list.", aloud);
+      if (reference && !pick && (position >= 0 || !/^save\b/.test(command))) {
+        return respond(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.", aloud);
+      }
       if (pick && /^play\b/.test(command) && !/ next$/.test(command)) {
         player.playTrackAt([pick], 0);
         return respond("Playing " + pick.title + ".", aloud);
       }
-      if (pick && (/^queue\b/.test(command) || / next$/.test(command))) {
+      if (pick && (/^queue\b/.test(command) || /^play\b.* next$/.test(command))) {
         player.addNextToQueue(pick);
         return respond("Queued " + pick.title + " to play next.", aloud);
       }
