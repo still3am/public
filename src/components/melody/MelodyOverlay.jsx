@@ -1,0 +1,320 @@
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Check, Disc3, Heart, ListPlus, Loader2, Mic, Play, Search, X } from "lucide-react";
+import MotionGradient from "@/components/MotionGradient";
+import { Image } from "@/components/ui/image";
+import { useAuth } from "@/lib/AuthContext";
+import { useLibrary } from "@/context/LibraryContext";
+import { usePlayer } from "@/context/PlayerContext";
+import { getPublishedTracks } from "@/lib/catalogCache";
+import { findPublicMatch } from "@/lib/melodyMatch";
+import { identifyClip, recordClip } from "@/lib/melodyRecorder";
+import "./melody.css";
+
+const GLOW = ["#ff74b8", "#ffb066", "#5ec8ff", "#7ef0b6"];
+const LISTEN_MS = 8000;
+
+const HEADLINES = {
+  listening: "Listening…",
+  analyzing: "Finding the song…",
+  found: "Found it on Public.",
+  elsewhere: "Found it.",
+  none: "Couldn’t catch that.",
+  blocked: "Microphone is off.",
+  unconfigured: "MELODY isn’t connected yet.",
+  error: "Something went wrong.",
+};
+
+const NOTICES = {
+  none: "We couldn’t match that to a song. Try holding your phone closer to the music.",
+  blocked: "Allow microphone access for Public in your browser settings, then try again.",
+  unconfigured: "Song recognition isn’t set up yet. Please try again later.",
+  error: "Please try again in a moment.",
+};
+
+// MELODY listens to whatever is playing nearby and finds it on Public.
+export default function MelodyOverlay({ onClose }) {
+  const { user } = useAuth();
+  const { isInLibrary, isPending, toggle } = useLibrary();
+  const player = usePlayer();
+  const navigate = useNavigate();
+  const [phase, setPhase] = useState("listening");
+  const [level, setLevel] = useState(0);
+  const [song, setSong] = useState(null);
+  const [match, setMatch] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const alive = useRef(true);
+  const session = useRef(null);
+  const drag = useRef(null);
+  const saved = match ? isInLibrary(match.id) : false;
+
+  const listen = useCallback(async () => {
+    setPhase("listening");
+    setLevel(0);
+    setSong(null);
+    setMatch(null);
+    setNotice("");
+    let active;
+    try {
+      active = await recordClip({ ms: LISTEN_MS, onLevel: setLevel });
+    } catch (error) {
+      if (!alive.current) return;
+      const blocked = error?.name === "NotAllowedError" || error?.name === "SecurityError";
+      setPhase(blocked ? "blocked" : "error");
+      setNotice(blocked ? NOTICES.blocked : error?.message || NOTICES.error);
+      return;
+    }
+    session.current = active;
+    const blob = await active.done;
+    session.current = null;
+    if (!alive.current) return;
+    if (!blob?.size) {
+      setPhase("none");
+      setNotice(NOTICES.none);
+      return;
+    }
+    setPhase("analyzing");
+    try {
+      const result = await identifyClip(blob);
+      if (!alive.current) return;
+      if (result.status === "match" && result.song?.title) {
+        let catalog;
+        try {
+          catalog = await getPublishedTracks();
+        } catch {
+          catalog = null;
+        }
+        if (!alive.current) return;
+        if (!catalog) {
+          setPhase("error");
+          setNotice(`We heard ${result.song.title}, but Public’s catalog couldn’t load. Try again.`);
+          return;
+        }
+        const found = findPublicMatch(catalog, result.song);
+        setSong(result.song);
+        if (found) {
+          setMatch(found);
+          setPhase("found");
+        } else {
+          setPhase("elsewhere");
+        }
+        return;
+      }
+      if (result.status === "none") {
+        setPhase("none");
+        setNotice(NOTICES.none);
+        return;
+      }
+      if (result.status === "unconfigured") {
+        setPhase("unconfigured");
+        setNotice(NOTICES.unconfigured);
+        return;
+      }
+      setPhase("error");
+      setNotice(result.message || result.error || NOTICES.error);
+    } catch (error) {
+      if (!alive.current) return;
+      setPhase("error");
+      setNotice(error?.message || NOTICES.error);
+    }
+  }, []);
+
+  useEffect(() => {
+    alive.current = true;
+    listen();
+    return () => {
+      alive.current = false;
+      session.current?.stop();
+      session.current = null;
+    };
+  }, [listen]);
+
+  function playMatch() {
+    if (!match) return;
+    player.playTrackAt([match], 0);
+    onClose();
+  }
+
+  function queueMatch() {
+    if (!match) return;
+    player.addToQueue(match);
+    setNotice("Added to your queue.");
+  }
+
+  async function saveMatch() {
+    if (!match) return;
+    if (!user?.id) {
+      onClose();
+      navigate("/login");
+      return;
+    }
+    if (isPending(match.id)) return;
+    try {
+      const nowSaved = await toggle(match);
+      setNotice(nowSaved ? "Saved to your library." : "Removed from your library.");
+    } catch {
+      setNotice("Couldn’t save that. Try again.");
+    }
+  }
+
+  function searchPublic() {
+    const query = [song?.title, song?.artist].filter(Boolean).join(" ");
+    onClose();
+    navigate(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+  }
+
+  const listening = phase === "listening";
+  const analyzing = phase === "analyzing";
+  const settled = ["none", "blocked", "unconfigured", "error"].includes(phase);
+
+  return createPortal(
+    <div
+      className="melody-root"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        onClose();
+      }}>
+      <section
+        role="dialog"
+        aria-modal="false"
+        aria-label="MELODY"
+        aria-live="polite"
+        className="melody-sheet"
+        data-phase={phase}
+        data-dragging={dragging}>
+        <div className="melody-glow" aria-hidden="true">
+          <MotionGradient colors={GLOW} speed={0.55} className="melody-glow-fill" />
+        </div>
+
+        <div
+          className="melody-handle"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            drag.current = { y: event.clientY, id: event.pointerId };
+            setDragging(true);
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (!drag.current || drag.current.id !== event.pointerId) return;
+            setDragY(Math.max(0, event.clientY - drag.current.y));
+          }}
+          onPointerUp={() => {
+            if (!drag.current) return;
+            drag.current = null;
+            setDragging(false);
+            if (dragY > 72) onClose();
+            else setDragY(0);
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setDragging(false);
+            setDragY(0);
+          }}>
+          <span />
+        </div>
+
+        <div className="melody-top">
+          <span className="melody-brand">MELODY</span>
+          <button type="button" className="melody-close" onClick={onClose} aria-label="Close MELODY">
+            <X size={17} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="melody-content" style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}>
+          <h2 className="melody-headline">{HEADLINES[phase]}</h2>
+
+          {listening &&
+          <>
+              <div className="melody-listen" data-active="true">
+                <span className="melody-wave" style={{ "--level": level }} aria-hidden="true" />
+                <button type="button" className="melody-mic" onClick={() => session.current?.stop()} aria-label="Stop listening">
+                  <Mic size={24} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="melody-hint">Hold your phone up to the music.</p>
+            </>
+          }
+
+          {analyzing &&
+          <div className="melody-listen" data-active="false">
+              <span className="melody-mic melody-mic-idle">
+                <Loader2 size={22} className="melody-spin" aria-hidden="true" />
+              </span>
+            </div>
+          }
+
+          {phase === "found" && match &&
+          <>
+              <button type="button" className="melody-card" onClick={playMatch}>
+                <span className="melody-card-art">
+                  {match.cover_art_url ?
+                <Image src={match.cover_art_url} alt="" className="w-full h-full" fittingType="fill" /> :
+                <Disc3 size={20} aria-hidden="true" />}
+                </span>
+                <span className="melody-card-copy">
+                  <strong>{match.title}</strong>
+                  <span>{match.artist || match.uploader_name || "Unknown artist"}</span>
+                </span>
+                <span className="melody-card-play" aria-hidden="true">
+                  <Play size={16} fill="currentColor" />
+                </span>
+              </button>
+              <div className="melody-actions">
+                <button type="button" className="melody-action" onClick={playMatch}>
+                  <Play size={15} fill="currentColor" aria-hidden="true" /> Play
+                </button>
+                <button type="button" className="melody-action" onClick={saveMatch} aria-pressed={saved}>
+                  {saved ? <Check size={15} aria-hidden="true" /> : <Heart size={15} aria-hidden="true" />}
+                  {saved ? "Saved" : "Save"}
+                </button>
+                <button type="button" className="melody-action" onClick={queueMatch}>
+                  <ListPlus size={15} aria-hidden="true" /> Queue
+                </button>
+              </div>
+              {notice ? <p className="melody-notice">{notice}</p> : null}
+            </>
+          }
+
+          {phase === "elsewhere" && song &&
+          <>
+              <button type="button" className="melody-card" onClick={searchPublic}>
+                <span className="melody-card-art">
+                  {song.artwork ?
+                <Image src={song.artwork} alt="" className="w-full h-full" fittingType="fill" /> :
+                <Disc3 size={20} aria-hidden="true" />}
+                </span>
+                <span className="melody-card-copy">
+                  <strong>{song.title}</strong>
+                  <span>{song.artist || "Unknown artist"}</span>
+                </span>
+                <span className="melody-card-play" aria-hidden="true">
+                  <Search size={16} />
+                </span>
+              </button>
+              <p className="melody-notice">This one isn’t on Public yet. Search the catalog to see what we have.</p>
+              <button type="button" className="melody-retry" onClick={searchPublic}>
+                <Search size={15} aria-hidden="true" /> Search Public
+              </button>
+            </>
+          }
+
+          {settled &&
+          <>
+              <p className="melody-notice">{notice || NOTICES[phase]}</p>
+              {phase !== "unconfigured" &&
+            <button type="button" className="melody-retry" onClick={listen}>
+                  <Mic size={15} aria-hidden="true" /> Listen again
+                </button>
+            }
+            </>
+          }
+        </div>
+      </section>
+    </div>,
+    document.body
+  );
+}

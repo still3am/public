@@ -1,0 +1,375 @@
+/* MELODY — the listen-and-identify sheet that floats over the player.
+   Dark glass, white type, one fluid band of colour along the lower edge. */
+
+.melody-root {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+}
+
+.melody-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin-inline: auto;
+  width: min(100%, 480px);
+  overflow: hidden;
+  padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  background: rgb(18 18 21 / 0.84);
+  color: #fff;
+  pointer-events: auto;
+  box-shadow: 0 -24px 70px -34px #000;
+  backdrop-filter: blur(30px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: melody-rise 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.melody-sheet[data-dragging="true"] {
+  transition: none;
+}
+
+@keyframes melody-rise {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* The fluid colour band hugs the bottom curve, under everything else. */
+.melody-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -18px;
+  height: 168px;
+  z-index: 0;
+  opacity: 0.5;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 26%, rgb(0 0 0 / 0.55) 62%, transparent 94%);
+  mask-image: linear-gradient(to top, #000 0%, #000 26%, rgb(0 0 0 / 0.55) 62%, transparent 94%);
+}
+.melody-glow-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.melody-handle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 10px;
+  cursor: grab;
+  touch-action: none;
+}
+.melody-handle:active {
+  cursor: grabbing;
+}
+.melody-handle span {
+  display: block;
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.3);
+}
+
+.melody-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.melody-brand {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: rgb(255 255 255 / 0.68);
+}
+.melody-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  flex: none;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  transition: background 0.16s ease;
+}
+.melody-close:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.melody-close:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  outline-offset: 2px;
+}
+
+.melody-content {
+  position: relative;
+  z-index: 1;
+  padding-top: 6px;
+}
+.melody-headline {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.melody-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.6);
+}
+
+/* Listening. The ring opens with the room's volume. */
+.melody-listen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  margin: 20px auto 14px;
+}
+.melody-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  transform: scale(calc(0.84 + var(--level, 0) * 0.46));
+  opacity: calc(0.22 + var(--level, 0) * 0.72);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.melody-listen[data-active="true"] .melody-wave::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  animation: melody-pulse 1.9s ease-out infinite;
+}
+@keyframes melody-pulse {
+  0% { transform: scale(0.86); opacity: 0.6; }
+  70% { transform: scale(1.18); opacity: 0; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+.melody-mic {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.melody-mic:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+.melody-mic:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  outline-offset: 3px;
+}
+.melody-mic-idle {
+  cursor: default;
+  background: rgb(255 255 255 / 0.1);
+}
+.melody-spin {
+  animation: melody-rotate 0.9s linear infinite;
+}
+@keyframes melody-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* The identified song. */
+.melody-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 8px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+  text-align: left;
+  transition: background 0.16s ease;
+}
+.melody-card:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.melody-card:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  outline-offset: 2px;
+}
+.melody-card-art {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.6);
+}
+.melody-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.melody-card-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.melody-card-copy strong,
+.melody-card-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.melody-card-copy strong {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+.melody-card-copy span {
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.62);
+}
+.melody-card-play {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #101013;
+}
+
+.melody-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.melody-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background 0.16s ease;
+}
+.melody-action:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.melody-action[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.22);
+}
+.melody-action:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  outline-offset: 2px;
+}
+.melody-action:disabled {
+  opacity: 0.5;
+}
+
+.melody-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.melody-retry:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.melody-retry:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  outline-offset: 2px;
+}
+
+.melody-notice {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.68);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .melody-sheet {
+    bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 28px;
+    box-shadow: 0 34px 90px -44px #000;
+  }
+}
+
+@media (max-width: 359px) {
+  .melody-sheet {
+    padding-inline: 16px;
+  }
+  .melody-headline {
+    font-size: 19px;
+  }
+  .melody-action {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .melody-sheet {
+    animation: none;
+  }
+  .melody-listen[data-active="true"] .melody-wave::after {
+    animation: none;
+  }
+  .melody-spin {
+    animation: none;
+  }
+  .melody-wave {
+    transition: none;
+  }
+}

@@ -23,11 +23,13 @@ import {
   Volume2,
   VolumeX,
   Volume1,
-  Disc3 } from
+  Disc3,
+  AudioLines } from
 "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
 import PlayPauseButton from "@/components/PlayPauseButton";
 import QueuePanel from "@/components/QueuePanel";
+import MelodyOverlay from "@/components/melody/MelodyOverlay";
 import LoungeHostModal from "@/components/LoungeHostModal";
 import { useLoungeHost } from "@/hooks/useLoungeHost";
 import { useLibrary } from "@/context/LibraryContext";
@@ -51,6 +53,7 @@ export default function FullScreenPlayer({ onClose }) {
   const [copied, setCopied] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [showConnect, setShowConnect] = useState(false);
+  const [showMelody, setShowMelody] = useState(false);
   const lounge = useLoungeHost();
   const [showLyricsPanel, setShowLyricsPanel] = useState(false);
   const t = p.currentTrack;
@@ -98,7 +101,7 @@ export default function FullScreenPlayer({ onClose }) {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target?.closest?.("button,a,input,textarea,select,[contenteditable=true],[role=menu],[data-public-menu]")) return;
       if (e.repeat && e.code === "Space") return;
-      if (showQueue || showConnect) return;
+      if (showQueue || showConnect || showMelody) return;
       switch (e.code) {
         case "Space":
           e.preventDefault();
@@ -135,7 +138,7 @@ export default function FullScreenPlayer({ onClose }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [p, onClose, hasLyrics, showQueue, showConnect]);
+  }, [p, onClose, hasLyrics, showQueue, showConnect, showMelody]);
 
   // Lock the background page while the full-screen player is open so the drag-
   // to-dismiss gesture can't scroll / overscroll the Home feed behind it.
@@ -341,6 +344,9 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { if (!user) { navigate("/login"); return; } setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect with friends" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
+              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowMelody(true); }} aria-label="Identify a song with MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
+                <AudioLines size={22} strokeWidth={1.8} aria-hidden="true" />
+              </button>
             </>
           </div>
         </div>
@@ -355,6 +361,8 @@ export default function FullScreenPlayer({ onClose }) {
       </div>
 
       {showConnect && createPortal(<LoungeHostModal lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
+
+      {showMelody && <MelodyOverlay onClose={() => setShowMelody(false)} />}
 
 
 
