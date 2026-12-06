@@ -151,7 +151,9 @@ export function PlayerProvider({ children }) {
     }
   });
   const volumeRef=useRef(volume);volumeRef.current=volume;
+  const voiceDucks = useRef(new Set());
   const applyVolume=useCallback(value=>{
+    value *= voiceDucks.current.size ? 0.2 : 1;
     const gain=volumeGainRef.current,ctx=audioCtxRef.current;
     els().forEach(audio=>{if(audio)audio.volume=gain?1:value;});
     if(gain&&ctx){gain.gain.cancelScheduledValues(ctx.currentTime);if(value===0)gain.gain.setValueAtTime(0,ctx.currentTime);else gain.gain.setTargetAtTime(value,ctx.currentTime,.015);}
@@ -214,7 +216,7 @@ export function PlayerProvider({ children }) {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.82;
-      const volumeGain=ctx.createGain();volumeGain.gain.value=volumeRef.current;
+      const volumeGain=ctx.createGain();volumeGain.gain.value=volumeRef.current*(voiceDucks.current.size?0.2:1);
       els().forEach((a, i) => {
         if (!a) return;
         const src = ctx.createMediaElementSource(a);
@@ -349,7 +351,7 @@ export function PlayerProvider({ children }) {
   const mirrorPlayback = useCallback(
     (el) => {
       if (!el) return;
-      el.volume = volumeGainRef.current?1:volume;
+      el.volume = volumeGainRef.current?1:volumeRef.current*(voiceDucks.current.size?0.2:1);
       el.muted = muted;
       el.playbackRate = playbackRate;
     },
@@ -968,6 +970,21 @@ export function PlayerProvider({ children }) {
     };
   },[cancelCrossfade,loadOnActive,resumeAndPlay]);
 
+  const duckForVoice = useCallback(() => {
+    // Native iOS media volume can ignore element.volume. Keep native playback
+    // and take the existing temporary pause lease when there is no audio graph.
+    if (isIOSDevice() && !volumeGainRef.current) {
+      const lease = acquireNotePreview(() => {});
+      return lease.release;
+    }
+    const lease = {};
+    voiceDucks.current.add(lease);
+    applyVolume(volumeRef.current);
+    return () => {
+      if (voiceDucks.current.delete(lease)) applyVolume(volumeRef.current);
+    };
+  }, [acquireNotePreview, applyVolume]);
+
   const togglePlay = useCallback(() => {
     cancelNotePreviewRef.current();
     const a = activeEl();
@@ -1375,6 +1392,7 @@ export function PlayerProvider({ children }) {
     currentTrack,
     togglePlay,
     pausePlayback,
+    duckForVoice,
     acquireNotePreview,
     seek,
     setVolume,

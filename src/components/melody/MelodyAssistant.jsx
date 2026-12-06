@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowUp, AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
+import { ArrowUp, AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, Volume2, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
+import MelodyVoice from "./MelodyVoice";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -110,6 +111,7 @@ export default function MelodyAssistant({ onClose }) {
   const voiceTimer = useRef(null);
   const speech = useRef(null);
   const voiceSession = useRef(false);
+  const releaseVoiceAudio = useRef(null);
   const startTurnRef = useRef(null);
   const active = useRef(false);
   const running = useRef(false);
@@ -123,11 +125,14 @@ export default function MelodyAssistant({ onClose }) {
     return () => {
       active.current = false;
       clearTimeout(voiceTimer.current);
+      releaseVoiceAudio.current?.();
+      releaseVoiceAudio.current = null;
       const listener = recognition.current;
       recognition.current = null;
       listener?.abort();
       if (speech.current) {
         clearTimeout(speech.current.timer);
+        clearTimeout(speech.current.startTimer);
         speech.current = null;
         window.speechSynthesis?.cancel();
       }
@@ -135,8 +140,8 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!identify && !sendDraft) closeButton.current?.focus({ preventScroll: true });
-  }, [identify, sendDraft]);
+    if (!identify && !sendDraft && !voiceOn) closeButton.current?.focus({ preventScroll: true });
+  }, [identify, sendDraft, voiceOn]);
 
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
@@ -168,6 +173,7 @@ export default function MelodyAssistant({ onClose }) {
   function cancelSpeech() {
     if (!speech.current) return;
     clearTimeout(speech.current.timer);
+    clearTimeout(speech.current.startTimer);
     speech.current = null;
     setSpeaking(false);
     window.speechSynthesis?.cancel();
@@ -181,6 +187,8 @@ export default function MelodyAssistant({ onClose }) {
     recognition.current = null;
     listener?.abort();
     setListening(false);
+    releaseVoiceAudio.current?.();
+    releaseVoiceAudio.current = null;
     cancelSpeech();
   }
 
@@ -188,13 +196,18 @@ export default function MelodyAssistant({ onClose }) {
     if (!active.current) return;
     setReply(text);
     if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
-    if (!aloud || !voiceSession.current || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    if (aloud && voiceSession.current) speakReply(text);
+  }
+
+  function speakReply(text) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     cancelSpeech();
     const utterance = new SpeechSynthesisUtterance(text);
-    const playback = { timer: null };
+    const playback = { timer: null, startTimer: null };
     const finish = () => {
       if (speech.current !== playback) return;
       clearTimeout(playback.timer);
+      clearTimeout(playback.startTimer);
       speech.current = null;
       setSpeaking(false);
     };
@@ -203,12 +216,35 @@ export default function MelodyAssistant({ onClose }) {
       window.speechSynthesis.cancel();
     }, Math.max(12000, Math.min(120000, text.length * 110)));
     speech.current = playback;
-    utterance.lang = navigator.language || "en-US";
+    const locale = navigator.language || "en-US";
+    const voices = window.speechSynthesis.getVoices();
+    const matches = voices.filter((voice) => voice.lang.toLowerCase().split("-")[0] === locale.toLowerCase().split("-")[0]);
+    const preferred = matches.find((voice) => voice.localService && /samantha|ava|susan|kate/i.test(voice.name))
+      || matches.find((voice) => voice.default) || matches.find((voice) => voice.localService);
+    utterance.lang = preferred?.lang || locale;
+    if (preferred) utterance.voice = preferred;
+    utterance.rate = 0.94;
+    utterance.volume = 1;
+    playback.startTimer = setTimeout(() => {
+      finish();
+      window.speechSynthesis.cancel();
+    }, 3500);
+    utterance.onstart = () => clearTimeout(playback.startTimer);
     utterance.onend = utterance.onerror = finish;
     setSpeaking(true);
     try { window.speechSynthesis.speak(utterance); }
     catch { finish(); }
   }
+
+  useEffect(() => {
+    if (!(listening || speaking)) return;
+    const release = player.duckForVoice();
+    releaseVoiceAudio.current = release;
+    return () => {
+      release();
+      if (releaseVoiceAudio.current === release) releaseVoiceAudio.current = null;
+    };
+  }, [listening, speaking, player.duckForVoice]);
 
   async function melodyCatalog() {
     let tracks;
@@ -621,6 +657,8 @@ export default function MelodyAssistant({ onClose }) {
         clearTimeout(voiceTimer.current);
         recognition.current = null;
         listener.abort();
+        releaseVoiceAudio.current?.();
+        releaseVoiceAudio.current = null;
         setListening(false);
         void submit(text, true);
       };
@@ -651,6 +689,7 @@ export default function MelodyAssistant({ onClose }) {
     }
     voiceSession.current = true;
     setVoiceOn(true);
+    window.speechSynthesis?.resume();
     startVoiceTurn();
   }
 
@@ -732,6 +771,21 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
+  if (voiceOn) return createPortal(
+    <MelodyVoice listening={listening} speaking={speaking} busy={busy}
+      question={pendingQuestion || conversation.at(-1)?.user}
+      reply={reply} onClose={stopVoice}
+      onReplay={() => {
+        const listener = recognition.current;
+        recognition.current = null;
+        clearTimeout(voiceTimer.current);
+        listener?.abort();
+        setListening(false);
+        if (reply) speakReply(reply);
+      }} />,
+    document.body
+  );
+
   if (sendDraft) return <SendTrackModal track={sendDraft.track} initialQuery={sendDraft.recipient}
     onClose={() => setSendDraft(null)} onSent={(person) => {
       const name = person.display_name || person.full_name || "your friend";
@@ -806,6 +860,10 @@ export default function MelodyAssistant({ onClose }) {
             <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
+          {!busy && reply && window.speechSynthesis && window.SpeechSynthesisUtterance &&
+            <button type="button" className="melody-hear-reply" disabled={speaking} onClick={() => speakReply(reply)}>
+              <Volume2 size={15} aria-hidden="true" /> {speaking ? "Speaking…" : "Hear reply"}
+            </button>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
             <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
