@@ -610,3 +610,36 @@
 .melody-assistant .melody-song-menu { width: 44px; height: 44px; }
 .melody-song-options { min-width: 150px; }
 .melody-song-options [role="menuitem"] { gap: 8px; min-height: 36px; }
+
+
+/* Playback and the composer stay reachable while the conversation scrolls. */
+.melody-writing-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  row-gap: 10px;
+  padding: 13px 14px 14px;
+}
+.melody-writing-sheet .melody-chat-log { min-height: 0; }
+.melody-writing-sheet .melody-command { background: rgb(0 0 0 / .43); border-radius: 16px; }
+.melody-result-dock {
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--melody-edge);
+  border-radius: 17px;
+  background: rgb(0 0 0 / .26);
+}
+.melody-result-dock .melody-feature-row { gap: 3px; }
+.melody-result-dock .melody-track[data-featured="true"] { padding: 4px; border-width: 0; background: transparent; }
+.melody-result-dock .melody-track[data-featured="true"]:hover:not(:disabled) { background: rgb(255 255 255 / .10); }
+.melody-result-dock .melody-track[data-featured="true"] .melody-track-art { width: 44px; height: 44px; }
+.melody-result-dock .melody-song-menu { flex: none; align-self: center; background: transparent; border-color: transparent; }
+.melody-result-dock .melody-song-menu:hover, .melody-result-dock .melody-song-menu[aria-expanded="true"] { background: rgb(255 255 255 / .13); }
+.melody-song-options { border-radius: 13px; padding: 5px; }
+.melody-song-options [role="menuitem"] { padding-inline: 10px; }
+.melody-tune-strip { display: flex; gap: 5px; flex-wrap: wrap; padding: 3px 4px; }
+.melody-tune-strip button { min-height: 36px; border-radius: 8px; padding: 0 8px; color: var(--melody-secondary); font-size: 12px; }
+.melody-tune-strip button:hover, .melody-tune-strip button:focus-visible { background: rgb(255 255 255 / .12); color: #fff; }
+.melody-result-dock .melody-status { margin: 3px 5px; }
+@media (max-height: 540px) {
+  .melody-writing-sheet { max-height: calc(100dvh - 22px); }
+}

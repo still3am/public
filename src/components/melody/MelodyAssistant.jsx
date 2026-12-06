@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
+import { ArrowUp, AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
@@ -80,6 +80,7 @@ export default function MelodyAssistant({ onClose }) {
   const focusedMatch = matches[matchIndex];
   const [showMatches, setShowMatches] = useState(false);
   const [tuneVisible, setTuneVisible] = useState(false);
+  const [tuneEngaged, setTuneEngaged] = useState(false);
   const [tuneFeedback, setTuneFeedback] = useState("");
   const [trackFeedback, setTrackFeedback] = useState("");
   const [profileDraft, setProfileDraft] = useState(null);
@@ -91,12 +92,14 @@ export default function MelodyAssistant({ onClose }) {
     setMatchIndex(0);
     setShowMatches(Boolean(tracks.length));
     setTuneVisible(Boolean(tracks.length));
+    setTuneEngaged(false);
     setTuneFeedback("");
     setTrackFeedback("");
   }
   const closeButton = useRef(null);
   const songMenu = useRef(null);
   const tunePanel = useRef(null);
+  const menuOpen = useRef(false);
   const transcript = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
@@ -131,7 +134,7 @@ export default function MelodyAssistant({ onClose }) {
   }, [identify, sendDraft]);
 
   useEffect(() => {
-    if (transcript.current && pendingQuestion) transcript.current.scrollTop = transcript.current.scrollHeight;
+    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
   }, [conversation, pendingQuestion, reply, matches, retry]);
 
   useEffect(() => {
@@ -143,13 +146,13 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!tuneVisible || !showMatches) return;
+    if (!tuneVisible || !showMatches || tuneEngaged || busy) return;
     const timer = setTimeout(() => {
       if (tunePanel.current?.contains(document.activeElement)) songMenu.current?.focus({ preventScroll: true });
       setTuneVisible(false);
     }, 5000);
     return () => clearTimeout(timer);
-  }, [matches, matchIndex, showMatches, tuneVisible]);
+  }, [matches, matchIndex, showMatches, tuneVisible, tuneEngaged, busy]);
 
   useEffect(() => {
     if (!tuneFeedback) return;
@@ -228,6 +231,7 @@ export default function MelodyAssistant({ onClose }) {
     setWriting(null);
     setShowMatches(false);
     setTuneVisible(false);
+    setTuneEngaged(false);
     setTuneFeedback("");
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
@@ -724,7 +728,7 @@ export default function MelodyAssistant({ onClose }) {
     <div className="melody-root">
       <section className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-labelledby="melody-title" data-public-dialog
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (event.key === "Escape" && !menuOpen.current) {
             event.stopPropagation();
             onClose();
           }
@@ -786,17 +790,20 @@ export default function MelodyAssistant({ onClose }) {
             </div>
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
-          {feature && <div className="melody-results">
+        </div>
+          {feature && <div className="melody-results melody-result-dock">
             <div className="melody-feature-row">
               <MelodyTrack track={feature} player={player} disabled={actionsBusy} featured />
-              <DropdownMenu modal={false}>
+              <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
                 <DropdownMenuTrigger asChild>
                   <button ref={songMenu} type="button" className="melody-close melody-song-menu"
                     disabled={actionsBusy} aria-label={"Song options for " + feature.title}>
                     <Ellipsis size={19} aria-hidden="true" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={7} className="melody-song-options z-[120]">
+                <DropdownMenuContent align="end" side="top" sideOffset={8} collisionPadding={12}
+                  onEscapeKeyDown={(event) => event.stopPropagation()}
+                  className="melody-song-options z-[120]">
                   <DropdownMenuItem disabled={featureSaved || library.isPending(feature.id)}
                     onSelect={() => void saveResult(feature)}>
                     {featureSaved ? <Check size={16} aria-hidden="true" /> : <Heart size={16} aria-hidden="true" />}
@@ -810,19 +817,21 @@ export default function MelodyAssistant({ onClose }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            {tuneVisible && <details className="melody-alternatives melody-taste" ref={tunePanel} key={feature.id}>
-              <summary>Tune recommendations <ChevronDown size={14} aria-hidden="true" /></summary>
-              <div className="melody-result-actions">
-                <button type="button" aria-pressed={featureLiked} disabled={actionsBusy}
-                  onClick={() => tuneRecommendation(feature, "like")}>{featureLiked ? "Undo more like this" : "Recommend more like this"}</button>
-                <button type="button" aria-pressed={featureAvoided} disabled={actionsBusy}
-                  onClick={() => tuneRecommendation(feature, "avoid")}>{featureAvoided ? "Allow this song again" : "Skip this song in future picks"}</button>
-              </div>
-            </details>}
+            {tuneVisible && <div className="melody-tune-strip" ref={tunePanel} aria-label="Tune recommendations"
+              onPointerEnter={(event) => { if (event.pointerType === "mouse") setTuneEngaged(true); }}
+              onPointerLeave={() => setTuneEngaged(false)}
+              onFocusCapture={() => setTuneEngaged(true)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setTuneEngaged(false);
+              }}>
+              <button type="button" aria-pressed={featureLiked} disabled={actionsBusy}
+                onClick={() => tuneRecommendation(feature, "like")}>{featureLiked ? "Undo more like this" : "More like this"}</button>
+              <button type="button" aria-pressed={featureAvoided} disabled={actionsBusy}
+                onClick={() => tuneRecommendation(feature, "avoid")}>{featureAvoided ? "Allow again" : "Skip in future picks"}</button>
+            </div>}
             {tuneFeedback && <p className="melody-status" role="status">{tuneFeedback}</p>}
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
-        </div>
         <div className="melody-composer">
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
             <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
