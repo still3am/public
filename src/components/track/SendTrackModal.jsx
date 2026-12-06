@@ -28,7 +28,7 @@ function nameOf(person) {
  * sitting above the search where it is easy to walk straight past.
  */
 /** @param {any} props */
-export default function SendTrackModal({ track, onClose }) {
+export default function SendTrackModal({ track, onClose, initialQuery = "", onSent }) {
   const { user } = useAuth();
   const { blocked } = useSafety();
   useEffect(()=>{const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[]);
@@ -36,7 +36,7 @@ export default function SendTrackModal({ track, onClose }) {
   const alive=useRef(true),seed=useRef("");
   seed.current=[user?.id,track?.id].join(":");
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;request.current++;};},[]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [retry,setRetry]=useState(0);
   const [searchFailed,setSearchFailed]=useState(false);
   const sendingRef=useRef(false);
@@ -102,7 +102,7 @@ export default function SendTrackModal({ track, onClose }) {
   );
   const visibleResults = [...new Map([...results.filter(eligible), ...localMatches].map((person) => [person.id, person])).values()];
 
-  useEffect(()=>{setPicked(null);setSent(null);setNote("");setQuery("");setResults([]);},[track?.id,user?.id]);
+  useEffect(()=>{setPicked(null);setSent(null);setNote("");setQuery(initialQuery);setResults([]);},[track?.id,user?.id,initialQuery]);
 
   if (!track) return null;
 
@@ -118,7 +118,10 @@ export default function SendTrackModal({ track, onClose }) {
         comment: note.trim(),
       });
       if(!saved?.id)throw Error("Song delivery was not confirmed");
-      if(alive.current&&seed.current===started)setSent({ person: picked, note: note.trim() });
+      if (alive.current && seed.current === started) {
+        setSent({ person: picked, note: note.trim() });
+        onSent?.(picked);
+      }
     } catch(error) {
       if(alive.current&&seed.current===started)reportActionError(error,"Couldn’t send this song. Your message is still here.");
     } finally {

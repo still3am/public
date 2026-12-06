@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, ListPlus, Mic, MicOff, Pause, Play, X } from "lucide-react";
+import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, ListPlus, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
-import { melodyMoment } from "@/lib/melodyMoments";
+import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { getPlaylist } from "@/lib/collaborativePlaylists";
@@ -78,9 +78,8 @@ export default function MelodyAssistant({ onClose }) {
   const [showMatches, setShowMatches] = useState(false);
   const [trackFeedback, setTrackFeedback] = useState("");
   const [profileDraft, setProfileDraft] = useState(null);
-  const [momentsOpen, setMomentsOpen] = useState(false);
-  const [moment, setMoment] = useState(null);
-  const [momentError, setMomentError] = useState(false);
+  const [sendDraft, setSendDraft] = useState(null);
+  const [recipientHint, setRecipientHint] = useState("");
 
   function showTracks(tracks) {
     setMatches(tracks);
@@ -117,8 +116,8 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!identify) closeButton.current?.focus({ preventScroll: true });
-  }, [identify]);
+    if (!identify && !sendDraft) closeButton.current?.focus({ preventScroll: true });
+  }, [identify, sendDraft]);
 
   useEffect(() => {
     if (transcript.current && pendingQuestion) transcript.current.scrollTop = transcript.current.scrollHeight;
@@ -187,6 +186,7 @@ export default function MelodyAssistant({ onClose }) {
     setRequest("");
     setRetry(null);
     setTrackFeedback("");
+    setRecipientHint("");
     setProfileDraft(null);
     setWriting(null);
     setShowMatches(false);
@@ -223,6 +223,35 @@ export default function MelodyAssistant({ onClose }) {
       setWriting({ status, reply: "" });
     }
     try {
+      const sendRequest = /^(?:send|share) +(.+?)(?: +(?:to|with) +(.+))?$/i.exec(
+        text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "").replace(/[.!?]+$/, "")
+      );
+      if (sendRequest) {
+        if (!user?.id) return answer("Sign in so I can help you send music on Public.");
+        const [, songQuery, recipient = ""] = sendRequest;
+        const reference = songQuery.toLowerCase();
+        const ordinal = /^(?:the )?(first|second|third)(?: one| song)?$/.exec(reference)?.[1];
+        let selected;
+        if (ordinal) selected = matches[["first", "second", "third"].indexOf(ordinal)];
+        else if (/^(?:this|this song|the current song|the song)$/.test(reference)) selected = anchor || player.currentTrack || matches[0];
+        else if (/^(?:it|that|that song)$/.test(reference)) selected = matches[0] || player.currentTrack;
+        else {
+          const catalog = await withMelodyTimeout(getPublishedTracks(), 15000);
+          if (!active.current) return;
+          const allowed = playableTracks(catalog, { allowExplicit: user.show_explicit === true, allowPrivateAudio: true });
+          const songs = exactMelodyTracks(allowed, songQuery);
+          if (songs.length > 1) {
+            showTracks(songs.slice(0, 3));
+            setRecipientHint(recipient);
+            return answer("I found several versions. Choose the song you want to send.");
+          }
+          selected = songs[0];
+        }
+        if (!selected?.id) return answer("Which song should I send? Tell me its title or pick a song from my results.");
+        if (aloud) stopVoice();
+        setSendDraft({ track: selected, recipient });
+        return answer("I’ve got “" + selected.title + ".” Pick the listener and review it before sending.");
+      }
       const remember = /^remember (?:that )?(.+)$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, ""));
       const forget = /^(?:forget|clear|reset) (?:my |your )?(?:saved )?(?:preferences|memory|what you remember about me)$/.test(command);
       const recall = /^(?:what do you remember about me|show (?:me )?my (?:saved )?preferences)$/.test(command);
@@ -432,7 +461,7 @@ export default function MelodyAssistant({ onClose }) {
       if (searchOnly) return answer("I found " + Math.min(results.length, 3) + " tracks in Public. Pick one to play.");
       player.playTrackAt(results, 0);
       if (aloud) return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
-      return answer("I picked this for you.");
+      return answer("I’ve got a pick for you. Give it a few bars.");
     } catch (error) {
       if (!active.current) return;
       const status = error?.response?.status ?? error?.status;
@@ -581,22 +610,6 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
-  async function openMoment() {
-    setMomentsOpen(true);
-    if (moment) return;
-    setMomentError(false);
-    try {
-      const rows = await withMelodyTimeout(getPublishedTracks(), 12000);
-      if (!active.current) return;
-      const catalog = playableTracks(rows, { allowExplicit: user?.show_explicit === true, allowPrivateAudio: true });
-      const { avoided } = readMelodyMemory(user?.id);
-      const excluded = new Set(avoided.map((song) => song.id));
-      setMoment(melodyMoment(catalog.filter((song) => !excluded.has(song.id))));
-    } catch {
-      if (active.current) setMomentError(true);
-    }
-  }
-
   async function saveResult(track) {
     if (!user?.id) {
       setTrackFeedback("Sign in to save songs to your library.");
@@ -610,6 +623,12 @@ export default function MelodyAssistant({ onClose }) {
       if (active.current) setTrackFeedback("Couldn’t save this song. Try again.");
     }
   }
+
+  if (sendDraft) return <SendTrackModal track={sendDraft.track} initialQuery={sendDraft.recipient}
+    onClose={() => setSendDraft(null)} onSent={(person) => {
+      const name = person.display_name || person.full_name || "your friend";
+      respond("Sent “" + sendDraft.track.title + "” to " + name + ".", false);
+    }} />;
 
   if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} onUseResult={(track) => {
     showTracks([track]);
@@ -642,30 +661,11 @@ export default function MelodyAssistant({ onClose }) {
         <div className="melody-top">
           <h2 id="melody-title" className="melody-brand">MELODY</h2>
           <div className="melody-header-tools">
-            <button type="button" className="melody-moments-toggle" disabled={actionsBusy}
-              aria-pressed={momentsOpen} onClick={() => momentsOpen ? setMomentsOpen(false) : void openMoment()}>
-              {momentsOpen ? "Back to chat" : "Her Moments"}
-            </button>
-            {!empty && !momentsOpen && <button type="button" className="melody-close" title="Identify a song" aria-label="Identify a song"
+            {!empty && <button type="button" className="melody-close" title="Identify a song" aria-label="Identify a song"
               disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={18} /></button>}
             <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
           </div>
         </div>
-        {momentsOpen ? <section className="melody-chat-log melody-moment" aria-label="MELODY’s Moments">
-          {moment ? <>
-            <h3>{moment.title}</h3>
-            <p>{moment.note}</p>
-            {moment.track && <MelodyTrack track={moment.track} player={player} featured />}
-            {moment.track && <div className="melody-result-actions">
-              <button type="button" onClick={() => {
-                setMomentsOpen(false);
-                void submit("More like this", false, moment.track);
-              }}>Find more like this</button>
-            </div>}
-          </> : momentError
-            ? <><p role="status">I couldn’t load today’s song.</p><button type="button" className="melody-retry" onClick={() => void openMoment()}>Try again</button></>
-            : <p role="status">Finding today’s song…</p>}
-        </section> : <>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
           {empty && <>
             <p className="melody-greeting">What’s on your mind?</p>
@@ -728,6 +728,10 @@ export default function MelodyAssistant({ onClose }) {
                   setTrackFeedback("Added to Up Next.");
                 }}><ListPlus size={16} aria-hidden="true" /> {featureUpNext ? "Up Next" : "Play next"}</button>}
               <button type="button" disabled={actionsBusy} onClick={() => void submit("More like this", false, feature)}>More like this</button>
+              <button type="button" disabled={actionsBusy} onClick={() => {
+                if (!user?.id) return setTrackFeedback("Sign in to send this song.");
+                setSendDraft({ track: feature, recipient: recipientHint });
+              }}><Send size={14} aria-hidden="true" /> Send</button>
             </div>
             <details className="melody-alternatives melody-taste" key={feature.id}>
               <summary>Tune recommendations <ChevronDown size={14} aria-hidden="true" /></summary>
@@ -741,7 +745,11 @@ export default function MelodyAssistant({ onClose }) {
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
             {matches.length > 1 && <details key={matches.map((track) => track.id).join(",")} className="melody-alternatives">
               <summary>{matches.length - 1} more {matches.length === 2 ? "song" : "songs"} <ChevronDown size={14} aria-hidden="true" /></summary>
-              {matches.slice(1).map((track) => <MelodyTrack key={track.id} track={track} player={player} disabled={busy || voiceOn} />)}
+              {matches.slice(1).map((track) => <div className="melody-alternative-row" key={track.id}>
+                <MelodyTrack track={track} player={player} disabled={actionsBusy} />
+                {user?.id && <button type="button" className="melody-close" aria-label={"Send " + track.title} disabled={actionsBusy}
+                  onClick={() => setSendDraft({ track, recipient: recipientHint })}><Send size={14} aria-hidden="true" /></button>}
+              </div>)}
             </details>}
           </div>}
         </div>
@@ -752,7 +760,6 @@ export default function MelodyAssistant({ onClose }) {
             <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>
         </div>
-        </>}
       </section>
     </div>, document.body
   );
