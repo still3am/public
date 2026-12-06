@@ -35,7 +35,7 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
   const preferredArtists = (taste?.artists || []).map(melodyName).filter(Boolean);
   const referenceGenre = melodyName(reference?.genre);
   const referenceArtist = melodyName(reference?.artist || reference?.uploader_name);
-  const candidateQuery = query.replace(/^(?:please )?(?:(?:can|could|would) you )?(?:play|find|queue|recommend|suggest) +/, "");
+  const candidateQuery = query.replace(/^(?:please )?(?:(?:can|could|would) you )?(?:play|find|queue|recommend|suggest|search for|look up) +/, "");
   const wantsDiscovery = Boolean(mood) || /\b(?:something|more like|mix|songs|tracks|music|playlist)\b/.test(query);
   const ranked = [];
   for (const track of catalog) {
