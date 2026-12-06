@@ -45,13 +45,18 @@ export default async function (req) {
     const result = data.result;
     if (!result || !result.title) return Response.json({ status: 'none' });
 
-    const artwork = result?.apple_music?.artwork?.url || '';
+    const apple = result.apple_music;
+    const artwork = apple?.artwork?.url || '';
+    const isrc = String(apple?.isrc || result.isrc || '').toUpperCase().replace(/[- ]/g, '');
+    const duration = Number(apple?.durationInMillis) / 1000;
     return Response.json({
       status: 'match',
       song: {
         title: String(result.title).slice(0, 200),
         artist: String(result.artist || '').slice(0, 200),
         album: String(result.album || '').slice(0, 200),
+        ...(/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(isrc) ? { isrc } : {}),
+        ...(duration > 0 && Number.isFinite(duration) ? { duration_seconds: duration } : {}),
         artwork: /^https:\/\//i.test(artwork) ? artwork.replace('{w}x{h}', '400x400') : '',
       },
     });

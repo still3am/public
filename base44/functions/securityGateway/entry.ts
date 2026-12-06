@@ -472,7 +472,7 @@ export default async function handleRequest(req) {
           }
         } else if (recordingChanged) {
           data.catalog_metadata = {};
-          if (old?.bpm) data.bpm = null;
+          if (old?.bpm) data.bpm = 0;
         }
         const combined={...old,...data};
         const ready=!!(combined.artist?.trim()&&combined.genre&&combined.cover_art_url&&combined.rights_confirmed);

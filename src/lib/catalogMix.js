@@ -633,7 +633,8 @@ export function buildCatalogMix({
   const pace = /\b(fast|uptempo|up tempo)\b/.test(preference) ? 1
     : /\b(slow|downtempo|down tempo)\b/.test(preference) ? -1 : 0;
   const score = (track) => {
-    const tags = norm([track.genre, track.description].filter(Boolean).join(" "));
+    const genres = Array.isArray(track.catalog_metadata?.genres) ? track.catalog_metadata.genres : [];
+    const tags = norm([track.genre, track.description, ...genres].filter(Boolean).join(" "));
     const bpm = Number(track.bpm);
     const tempoMatch = bpm > 0 && ((pace === 1 && bpm >= 120) || (pace === -1 && bpm <= 95));
     return requestedCues.filter((cue) => mentions(tags, cue)).length * 2 + Number(tempoMatch);

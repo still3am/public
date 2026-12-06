@@ -69,11 +69,9 @@
       }
     },
     "bpm": {
-      "anyOf": [
-        { "type": "number", "minimum": 1 },
-        { "type": "null" }
-      ],
-      "description": "Measured tempo in beats per minute, when available."
+      "type": "number",
+      "minimum": 0,
+      "description": "Tempo in beats per minute when available. Zero means unknown."
     },
     "genre": {
       "type": "string",

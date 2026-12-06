@@ -52,13 +52,28 @@ function artistScore(track, artist) {
 
 // The best catalog track for a recognised song, or null when nothing is close
 // enough to claim it is the same recording.
+const isrcOf = value => {
+  const code = String(value || "").toUpperCase().replace(/[- ]/g, "");
+  return /^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(code) ? code : "";
+};
+
 export function findPublicMatch(catalog, song) {
   const wanted = fold(song?.title);
   if (!wanted) return null;
+  const wantedIsrc = isrcOf(song?.isrc);
+  const duration = Number(song?.duration_seconds);
   let best = null;
   let bestScore = 0;
   (catalog || []).forEach((track) => {
-    const score = titleScore(fold(track?.title), wanted) * 0.74 + artistScore(track, song?.artist) * 0.26;
+    const title = titleScore(fold(track?.title), wanted);
+    const artist = artistScore(track, song?.artist);
+    const trackIsrc = isrcOf(track?.catalog_metadata?.isrc);
+    const sameCode = wantedIsrc && wantedIsrc === trackIsrc;
+    const trackDuration = Number(track?.duration_seconds);
+    if (duration > 0 && trackDuration > 0 && Math.abs(duration - trackDuration) > 6) return;
+    if (wantedIsrc && trackIsrc && !sameCode) return;
+    if (title < 0.65 || (song?.artist && artist < 0.45)) return;
+    const score = title * 0.74 + artist * 0.26 + (sameCode ? 0.3 : 0);
     if (score > bestScore) {
       bestScore = score;
       best = track;

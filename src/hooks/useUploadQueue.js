@@ -29,7 +29,7 @@ const genreAliases = new Map([
  ['rbsoul', 'R&B'], ['contemporaryrb', 'R&B'], ['contemporaryrnb', 'R&B'], ['rhythmandblues', 'R&B'],
  ['electronica', 'Electronic'], ['electronicadance', 'Electronic'], ['edm', 'Electronic'],
  ['electropop', 'Pop'], ['latino', 'Latin'], ['musicalatina', 'Latin'],
- ['urbanlatin', 'Urbano'], ['urbanolatino', 'Urbano'], ['drumandbass', 'Drum & Bass'],
+ ['urbanlatin', 'Latin'], ['urbanolatino', 'Latin'], ['drumandbass', 'Drum & Bass'],
 ]);
 
 function supportedGenres(tags) {

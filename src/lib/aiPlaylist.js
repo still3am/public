@@ -41,7 +41,7 @@ const taggedGenres = (track) => Array.isArray(track.catalog_metadata?.genres)
   : [];
 
 function relevance(track, tokens, phrase) {
-  const hay = `${track.title || ""} ${track.artist || ""} ${track.genre || ""} ${track.album_name || ""} ${track.description || ""}`.toLowerCase();
+  const hay = `${track.title || ""} ${track.artist || ""} ${track.genre || ""} ${track.album_name || ""} ${track.description || ""} ${taggedGenres(track).join(" ")}`.toLowerCase();
   let score = 0;
   for (const token of tokens) if (hay.includes(token)) score += token.length > 4 ? 3 : 2;
   if (track.genre && phrase.includes(String(track.genre).toLowerCase())) score += 6;
@@ -75,7 +75,7 @@ export function shortlist(rows, prompt, limit = 140) {
 const lineOf = (track) =>
   `${track.id} | ${track.title || "Untitled"} | ${track.artist || "Unknown"} | ${track.genre || "Other"} | ${
     track.release_year || ""
-  } | ${Math.round((track.duration_seconds || 0) / 60)}m`;
+  } | ${Math.round((track.duration_seconds || 0) / 60)}m | ${track.bpm > 0 ? track.bpm : ""} | ${taggedGenres(track).join(", ")}`;
 
 function cleanText(value, max) {
   return String(value || "")
@@ -138,7 +138,7 @@ export async function generateMix({
       "- Description: one or two sentences, at most 240 characters, no emoji, no hashtags.",
     ].join("\n")
   );
-  sections.push(`CANDIDATES (id | title | artist | genre | year | length)\n${candidates.map(lineOf).join("\n")}`);
+  sections.push(`CANDIDATES (id | title | artist | genre | year | length | tagged tempo BPM | file genre tags)\n${candidates.map(lineOf).join("\n")}`);
   sections.push("Return only the JSON object.");
 
   const raw = await base44.integrations.Core.InvokeLLM({
