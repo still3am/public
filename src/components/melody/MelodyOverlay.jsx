@@ -52,6 +52,8 @@ export default function MelodyOverlay({ onClose }) {
   const saved = match ? isInLibrary(match.id) : false;
 
   const listen = useCallback(async () => {
+    session.current?.stop();
+    session.current = null;
     setPhase("listening");
     setLevel(0);
     setSong(null);
@@ -183,9 +185,12 @@ export default function MelodyOverlay({ onClose }) {
         aria-modal="false"
         aria-label="MELODY"
         aria-live="polite"
+        data-public-dialog
+        tabIndex={-1}
         className="melody-sheet"
         data-phase={phase}
-        data-dragging={dragging}>
+        data-dragging={dragging}
+        style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}>
         <div className="melody-glow" aria-hidden="true">
           <MotionGradient colors={GLOW} speed={0.55} className="melody-glow-fill" />
         </div>
@@ -224,7 +229,7 @@ export default function MelodyOverlay({ onClose }) {
           </button>
         </div>
 
-        <div className="melody-content" style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}>
+        <div className="melody-content">
           <h2 className="melody-headline">{HEADLINES[phase]}</h2>
 
           {listening &&
