@@ -645,6 +645,23 @@
   .melody-writing-sheet { max-height: calc(100dvh - 22px); }
 }
 
+/* On a phone the conversation takes the whole screen: nothing competes with the
+   chat, and the composer has room above the keyboard. */
+@media (max-width: 767px) {
+  .melody-writing-sheet {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+  }
+  .melody-assistant-handle { margin-top: -4px; }
+}
+
 /* Voice color sits at the edge of Public’s viewport. */
 .melody-voice-overlay {
   --voice-radius: clamp(26px, 6vmin, 54px);

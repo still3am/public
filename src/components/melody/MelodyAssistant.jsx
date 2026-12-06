@@ -25,6 +25,7 @@ import { findListeningTracks } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
+import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
 
 
 const greetedThisSession = new Set();
@@ -142,6 +143,7 @@ export default function MelodyAssistant({ onClose }) {
   const startTurnRef = useRef(null);
   const active = useRef(false);
   const running = useRef(false);
+  const playedThisTurn = useRef(false);
   const recentMix = useRef([]);
   const tasteHistory = useRef(null);
   const basicUntil = useRef(0);
@@ -186,6 +188,16 @@ export default function MelodyAssistant({ onClose }) {
     }
     document.addEventListener("visibilitychange", pauseWhenHidden);
     return () => document.removeEventListener("visibilitychange", pauseWhenHidden);
+  }, []);
+
+  // Some browsers only load their voice list after the first request for it.
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    synth.getVoices();
+    const warm = () => synth.getVoices();
+    synth.addEventListener?.("voiceschanged", warm);
+    return () => synth.removeEventListener?.("voiceschanged", warm);
   }, []);
 
   useEffect(() => {
@@ -251,14 +263,12 @@ export default function MelodyAssistant({ onClose }) {
     }, Math.max(12000, Math.min(120000, text.length * 110)));
     speech.current = playback;
     const locale = navigator.language || "en-US";
-    const voices = window.speechSynthesis.getVoices();
-    const matches = voices.filter((voice) => voice.lang.toLowerCase().split("-")[0] === locale.toLowerCase().split("-")[0]);
-    const preferred = matches.find((voice) => voice.localService && /samantha|ava|susan|kate/i.test(voice.name))
-      || matches.find((voice) => voice.default) || matches.find((voice) => voice.localService);
+    const preferred = pickMelodyVoice(window.speechSynthesis.getVoices(), locale);
     utterance.lang = preferred?.lang || locale;
     if (preferred) utterance.voice = preferred;
-    utterance.rate = 0.94;
-    utterance.volume = 1;
+    utterance.rate = MELODY_TONE.rate;
+    utterance.pitch = MELODY_TONE.pitch;
+    utterance.volume = MELODY_TONE.volume;
     playback.startTimer = setTimeout(() => {
       finish();
       window.speechSynthesis.cancel();
@@ -329,6 +339,7 @@ export default function MelodyAssistant({ onClose }) {
     const pick = reference ? (position >= 0 ? matches[position] : focusedMatch) : null;
     const similarReference = /^more like (?:this|that|it|this song)$/.test(command) ? focusedMatch : null;
     const track = anchor || pick || similarReference || player.currentTrack;
+    playedThisTurn.current = false;
     running.current = true;
     setBusy(true);
     setPendingQuestion(text);
@@ -462,6 +473,7 @@ export default function MelodyAssistant({ onClose }) {
         return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
       }
       if (pick && /^play\b/.test(command) && !/ next$/.test(command)) {
+        playedThisTurn.current = true;
         player.playTrackAt([pick], 0);
         return answer("Playing " + pick.title + ".");
       }
@@ -515,6 +527,7 @@ export default function MelodyAssistant({ onClose }) {
           const byId = new Map(available.map((song) => [song.id, song]));
           const tracks = (playlist.track_ids || []).map((id) => byId.get(id)).filter(Boolean);
           if (!tracks.length) return answer("There are no playable songs in " + playlist.name + ".");
+          playedThisTurn.current = true;
           player.playTrackAt(tracks, 0);
           return answer("Playing your playlist " + playlist.name + ".");
         }
@@ -578,6 +591,7 @@ export default function MelodyAssistant({ onClose }) {
           player.addNextToQueue(exact[0]);
           return answer("Queued " + exact[0].title + " to play next.");
         }
+        playedThisTurn.current = true;
         player.playTrackAt([exact[0]], 0);
         return answer("Playing " + exact[0].title + ".");
       }
@@ -638,6 +652,7 @@ export default function MelodyAssistant({ onClose }) {
         return answer("Queued " + results[0].title + " to play next.");
       }
       if (searchOnly) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
+      playedThisTurn.current = true;
       player.playTrackAt(results, 0);
       if (aloud) return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
       return answer("I’ve got a pick for you. Give it a few bars.");
@@ -717,9 +732,17 @@ export default function MelodyAssistant({ onClose }) {
   useEffect(() => {
     startTurnRef.current = startVoiceTurn;
   });
+  // Hands-free turn taking. She only opens the mic once her previous answer has
+  // fully landed, and a turn that starts music ends the session instead of
+  // listening again, so the song gets the room rather than being heard back.
   useEffect(() => {
     if (!voiceOn || listening || speaking || busy || identify) return;
-    const timer = setTimeout(() => startTurnRef.current?.(), 240);
+    if (playedThisTurn.current) {
+      playedThisTurn.current = false;
+      stopVoice();
+      return;
+    }
+    const timer = setTimeout(() => startTurnRef.current?.(), 700);
     return () => clearTimeout(timer);
   }, [voiceOn, listening, speaking, busy, identify]);
 
