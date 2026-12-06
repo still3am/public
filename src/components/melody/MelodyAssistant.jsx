@@ -27,6 +27,14 @@ import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 
 
+const greetedThisSession = new Set();
+
+function hasSeenGreeting(key) {
+  if (greetedThisSession.has(key)) return true;
+  try { return localStorage.getItem(key) === "seen"; }
+  catch { return false; }
+}
+
 function TypedLine({ text }) {
   const words = text.split(/(\s+)/);
   const interval = Math.min(44, 1450 / Math.max(1, Math.ceil(words.length / 2)));
@@ -70,6 +78,14 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
 
 export default function MelodyAssistant({ onClose }) {
   const { user, checkUserAuth } = useAuth();
+  const greetingKey = "public:melody:greeting:" + (user?.id || "guest");
+  const [firstOpen] = useState(() => !hasSeenGreeting(greetingKey));
+
+  useEffect(() => {
+    greetedThisSession.add(greetingKey);
+    try { localStorage.setItem(greetingKey, "seen"); }
+    catch { /* Keep the greeting once per app session if storage is off. */ }
+  }, [greetingKey]);
   const location = useLocation();
   const navigate = useNavigate();
   const publicPage = melodyPage(location.pathname);
@@ -852,7 +868,11 @@ export default function MelodyAssistant({ onClose }) {
         </div>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
           {empty && <>
-            <p className="melody-greeting">What’s on your mind?</p>
+            {firstOpen ? <div className="melody-first-hello">
+              <h3 className="melody-greeting">Hey, I’m MELODY.</h3>
+              <p>I’m here to help you find your next favorite song, work with your music, or find your way around Public.</p>
+              <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
+            </div> : <p className="melody-greeting">What are we listening to?</p>}
             {player.currentTrack && <div className="melody-current-context">
               <span>{player.isPlaying ? "Now playing" : "Current song"} <strong>{player.currentTrack.title}</strong></span>
               <button type="button" onClick={() => void submit("More like this", false, player.currentTrack)}>More like this</button>
