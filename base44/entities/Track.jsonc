@@ -60,9 +60,19 @@
       "type": "integer",
       "default": 0
     },
+    "catalog_metadata": {
+      "type": "object",
+      "description": "Recording metadata normalized by the backend from upload file tags.",
+      "properties": {
+        "isrc": { "type": "string" },
+        "genres": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "bpm": {
-      "type": "number",
-      "minimum": 1,
+      "anyOf": [
+        { "type": "number", "minimum": 1 },
+        { "type": "null" }
+      ],
       "description": "Measured tempo in beats per minute, when available."
     },
     "genre": {

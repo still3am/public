@@ -36,6 +36,10 @@ export function mixSongKey(track) {
   return `${normalize(title)}|${normalize(track.artist)}`;
 }
 
+const taggedGenres = (track) => Array.isArray(track.catalog_metadata?.genres)
+  ? track.catalog_metadata.genres.slice(0, 8).filter(genre => typeof genre === "string" && /^[\p{L}\p{N} &/'’.-]{1,40}$/u.test(genre))
+  : [];
+
 function relevance(track, tokens, phrase) {
   const hay = `${track.title || ""} ${track.artist || ""} ${track.genre || ""} ${track.album_name || ""} ${track.description || ""}`.toLowerCase();
   let score = 0;

@@ -29,14 +29,23 @@ const genreAliases = new Map([
  ['rbsoul', 'R&B'], ['contemporaryrb', 'R&B'], ['contemporaryrnb', 'R&B'], ['rhythmandblues', 'R&B'],
  ['electronica', 'Electronic'], ['electronicadance', 'Electronic'], ['edm', 'Electronic'],
  ['electropop', 'Pop'], ['latino', 'Latin'], ['musicalatina', 'Latin'],
+ ['urbanlatin', 'Urbano'], ['urbanolatino', 'Urbano'], ['drumandbass', 'Drum & Bass'],
 ]);
 
-function supportedGenre(tags) {
- return tags.map(value => {
+function supportedGenres(tags) {
+ return [...new Set(tags.flatMap(value => {
   const key = normalizeGenre(value);
-  return genresByKey.get(key) || genreAliases.get(key);
- }).find(genre => genre && genre !== 'Other') || '';
+  const exact = genresByKey.get(key) || genreAliases.get(key);
+  if (exact) return [exact];
+  return String(value).split(/[;,|]/).map(part => {
+   const key = normalizeGenre(part);
+   return genresByKey.get(key) || genreAliases.get(key);
+  });
+ }).filter(genre => genre && genre !== 'Other'))];
 }
+
+const supportedGenre = tags => supportedGenres(tags)[0] || '';
+const needsGenre = genre => !genre || genre === 'Other';
 
 async function detectMeta(title, artist, duration, albumTags, includeArtwork = false) {
  try {
@@ -144,16 +153,17 @@ export function useUploadQueue({ user }) {
    return {cover,coverQuality:cover?await getCoverImageDimensions(cover):null};
   };
   const worker=async()=>{while(epoch===generation.current&&cursor<batch.length){const item=batch[cursor++];try{
-   const [duration,tagTitle,tagArtist,embedded,sha,{genre_tags,...albumTags}]=await Promise.all([getAudioDuration(item.file),extractEmbeddedTitle(item.file),extractEmbeddedArtist(item.file),extractEmbeddedCover(item.file),hashAudioFile(item.file),extractAlbumMetadata(item.file)]);
+   const [duration,tagTitle,tagArtist,embedded,sha,{genre_tags,isrc_tags,bpm_tag,...albumTags}]=await Promise.all([getAudioDuration(item.file),extractEmbeddedTitle(item.file),extractEmbeddedArtist(item.file),extractEmbeddedCover(item.file),hashAudioFile(item.file),extractAlbumMetadata(item.file)]);
    if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
-   const taggedGenre=supportedGenre(genre_tags||[]);
+   const taggedGenres=supportedGenres(genre_tags||[]);
+   const taggedGenre=taggedGenres[0]||'';
    const title=tagTitle||item.title,artist=tagArtist||'';
    const {cover,coverQuality}=await (embedded ? readArtwork(embedded) : (fallbackArtwork ||= readArtwork(coverFallback)));
    const needsLookup=!!artist && !(tagTitle&&taggedGenre&&cover&&albumTags.album_name&&!/^(unknown(?: album)?|untitled|n\/a)$/i.test(albumTags.album_name));
    if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
    const coverPreviewUrl=cover?URL.createObjectURL(cover):'';
    const analyzed={...item,title,artist,duration,audio_sha256:sha,coverFile:cover,coverPreviewUrl,coverQuality,status:'ready'};
-   assets.current.set(item.id,{sha});
+   assets.current.set(item.id,{sha,recordingTags:{genres:taggedGenres.slice(0,8),isrcs:(isrc_tags||[]).slice(0,8),bpm:bpm_tag}});
    setItems(prev=>prev.map(it=>{
     if(it.id!==item.id)return it;
     const edited=metadataEdits.current.get(item.id)||{};
@@ -201,7 +211,7 @@ export function useUploadQueue({ user }) {
   const active=genreLookups.current;
   const selected=new Set(ids);
   const tracks=itemsRef.current.filter(item=>selected.has(item.id)&&!active.has(item.id)&&
-   item.status==='ready'&&!item.detecting&&!item.genre&&item.title?.trim()&&item.artist?.trim());
+   item.status==='ready'&&!item.detecting&&needsGenre(item.genre)&&item.title?.trim()&&item.artist?.trim());
   if(!tracks.length)return {checked:0,matched:0};
   const queued=new Set(tracks.map(item=>item.id));
   queued.forEach(id=>active.add(id));
@@ -213,11 +223,11 @@ export function useUploadQueue({ user }) {
    while(epoch===generation.current&&cursor<tracks.length){
     const item=tracks[cursor++];
     const current=itemsRef.current.find(row=>row.id===item.id);
-    const shouldCheck=current?.status==='ready'&&!current.genre&&isSameRecording(current,item);
+    const shouldCheck=current?.status==='ready'&&needsGenre(current.genre)&&isSameRecording(current,item);
     const meta=shouldCheck?await detectMeta(item.title,item.artist,item.duration,{album_name:item.album_name}):null;
     if(epoch!==generation.current)return;
     const latest=itemsRef.current.find(row=>row.id===item.id);
-    if(shouldCheck&&latest?.status==='ready'&&!latest.genre&&isSameRecording(latest,item)){
+    if(shouldCheck&&latest?.status==='ready'&&needsGenre(latest.genre)&&isSameRecording(latest,item)){
      checked++;
      if(meta?.genre)matched++;
     }
@@ -225,7 +235,7 @@ export function useUploadQueue({ user }) {
      if(row.id!==item.id)return row;
      const stillMatches=shouldCheck&&isSameRecording(row,item);
      return {...row,detecting:false,genreChecked:stillMatches,
-      genre:row.status==='ready'&&stillMatches&&!row.genre ? meta?.genre||'' : row.genre};
+      genre:row.status==='ready'&&stillMatches&&needsGenre(row.genre) ? meta?.genre||row.genre : row.genre};
     }));
    }
   };
@@ -299,7 +309,7 @@ export function useUploadQueue({ user }) {
    }
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    const ready=!!(item.artist.trim()&&coverUrl);
-   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre:item.genre?.trim()||'Other',duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
+   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre:item.genre?.trim()||'Other',recording_tags:memo.recordingTags,duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
    memo.track=track;catalog.current.push({...track,audio_sha256:memo.sha});
    let warning='';
    if(epoch!==generation.current)return;

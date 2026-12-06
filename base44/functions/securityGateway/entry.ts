@@ -453,6 +453,27 @@ export default async function handleRequest(req) {
         } else data=content;
         if(kind==='create'){if(input.audio_sha256)data.audio_sha256=input.audio_sha256;if(input.upload_request_id)data.upload_request_id=input.upload_request_id;}
         if(content.music_video_file_uri && content.music_video_file_uri!==old?.music_video_file_uri)data.music_video_rights_confirmed_at=new Date().toISOString();
+        const recordingChanged = kind === 'update' && ['audio_file_uri', 'audio_url'].some(field =>
+          Object.hasOwn(content, field) && content[field] !== old?.[field]);
+        if (kind === 'create') {
+          const tags = input.recording_tags;
+          const isrcs = Array.isArray(tags?.isrcs) ? tags.isrcs.slice(0, 8).map(value =>
+            typeof value === 'string' ? value.trim().toUpperCase().replace(/[- ]/g, '') : ''
+          ).filter(value => /^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(value)) : [];
+          const uniqueCodes = [...new Set(isrcs)];
+          const genres = Array.isArray(tags?.genres) ? [...new Set(tags.genres.slice(0, 8).filter(value =>
+            typeof value === 'string' && value.length <= 40 && /^[\p{L}\p{N} &/'’.-]+$/u.test(value)
+          ).map(value => value.trim()).filter(value => value && value !== 'Other'))] : [];
+          if (uniqueCodes.length === 1 || genres.length) {
+            data.catalog_metadata = { ...(uniqueCodes.length === 1 ? { isrc: uniqueCodes[0] } : {}), genres };
+          }
+          if (typeof tags?.bpm === 'number' && Number.isFinite(tags.bpm) && tags.bpm >= 30 && tags.bpm <= 300) {
+            data.bpm = Math.round(tags.bpm * 10) / 10;
+          }
+        } else if (recordingChanged) {
+          data.catalog_metadata = {};
+          if (old?.bpm) data.bpm = null;
+        }
         const combined={...old,...data};
         const ready=!!(combined.artist?.trim()&&combined.genre&&combined.cover_art_url&&combined.rights_confirmed);
         if(isAdmin && input.approval_status) {
