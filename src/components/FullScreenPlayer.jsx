@@ -29,7 +29,7 @@ import {
 import MotionGradient from "@/components/MotionGradient";
 import PlayPauseButton from "@/components/PlayPauseButton";
 import QueuePanel from "@/components/QueuePanel";
-import MelodyOverlay from "@/components/melody/MelodyOverlay";
+import MelodyAssistant from "@/components/melody/MelodyAssistant";
 import LoungeHostModal from "@/components/LoungeHostModal";
 import { useLoungeHost } from "@/hooks/useLoungeHost";
 import { useLibrary } from "@/context/LibraryContext";
@@ -344,7 +344,7 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { if (!user) { navigate("/login"); return; } setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect with friends" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowMelody(true); }} aria-label="Identify a song with MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
+              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowMelody(true); }} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
                 <AudioLines size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
             </>
@@ -362,7 +362,7 @@ export default function FullScreenPlayer({ onClose }) {
 
       {showConnect && createPortal(<LoungeHostModal lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
 
-      {showMelody && <MelodyOverlay onClose={() => setShowMelody(false)} />}
+      {showMelody && <MelodyAssistant onClose={() => setShowMelody(false)} />}
 
 
 
