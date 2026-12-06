@@ -97,7 +97,8 @@ export default function MelodyAssistant({ onClose }) {
         return respond(track ? track.title + " by " + (track.artist || track.uploader_name || "an unknown artist") + "." : "Nothing is playing right now.", aloud);
       }
 
-      const wantsNext = /^(?:queue|add to (?:my |the )?queue)\s/.test(command);
+      const wantsNext = /^(?:queue|add to (?:my |the )?queue)\s/.test(command)
+        || /^(?:play|give me|find)\s.+\snext$/.test(command);
       const discovery = /^(?:play|find|recommend|give me|make (?:me )?a mix|more like|try something|something)\b/.test(command);
       if (!discovery && !wantsNext) {
         return respond("Try asking me to find music, identify a song, control playback, or save the current track.", aloud);
