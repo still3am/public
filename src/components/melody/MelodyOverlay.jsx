@@ -7,6 +7,7 @@ import { Image } from "@/components/ui/image";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
+import { playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { findPublicMatch } from "@/lib/melodyMatch";
 import { identifyClip, recordClip } from "@/lib/melodyRecorder";
@@ -112,7 +113,8 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
           setNotice(`We heard ${result.song.title}, but Public’s catalog couldn’t load. Try again.`);
           return;
         }
-        const found = findPublicMatch(catalog, result.song);
+        const available = playableTracks(catalog, { allowExplicit: user?.show_explicit === true, allowPrivateAudio: true });
+        const found = findPublicMatch(available, result.song);
         setSong(result.song);
         if (found) {
           setMatch(found);
@@ -142,7 +144,7 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
         : error?.code === "melody_timeout" ? "Song recognition took too long. Try listening again."
         : error?.response?.data?.error || error?.message || NOTICES.error);
     }
-  }, [player.acquireNotePreview]);
+  }, [player.acquireNotePreview, user?.show_explicit]);
 
   useEffect(() => {
     alive.current = true;

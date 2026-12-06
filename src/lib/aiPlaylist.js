@@ -22,9 +22,9 @@ const tokensOf = (text) =>
   [...new Set(String(text || "").toLowerCase().split(/[^a-z0-9']+/).filter((word) => word.length > 2 && !STOP.has(word)))];
 
 // Only published releases the player can actually open.
-export function playableTracks(rows, { allowExplicit = true } = {}) {
+export function playableTracks(rows, { allowExplicit = true, allowPrivateAudio = false } = {}) {
   return (rows || []).filter(
-    (track) => track?.id && track.is_published !== false && !track._private_audio && (allowExplicit || !track.explicit)
+    (track) => track?.id && track.is_published !== false && (allowPrivateAudio || !track._private_audio) && (allowExplicit || !track.explicit)
   );
 }
 
@@ -106,8 +106,9 @@ export async function generateMix({
   constraints = [],
   current = [],
   instruction = "",
+  allowPrivateAudio = false,
 }) {
-  const available = playableTracks(rows, { allowExplicit: user?.show_explicit === true });
+  const available = playableTracks(rows, { allowExplicit: user?.show_explicit === true, allowPrivateAudio });
   if (!available.length) throw Object.assign(new Error("catalog"), { code: "catalog" });
 
   const byId = new Map(available.map((track) => [track.id, track]));

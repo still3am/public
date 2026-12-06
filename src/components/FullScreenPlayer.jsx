@@ -363,7 +363,7 @@ export default function FullScreenPlayer({ onClose }) {
 
       {showConnect && createPortal(<LoungeHostModal lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
 
-      {showMelody && <MelodyAssistant onClose={() => setShowMelody(false)} />}
+      {showMelody && <MelodyAssistant key={user?.id || "guest"} onClose={() => setShowMelody(false)} />}
 
 
 
