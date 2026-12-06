@@ -13,7 +13,7 @@ import { exactMelodyTracks, melodyPlaylist } from "@/lib/melodyCatalog";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
-import { generateMix, playableTracks } from "@/lib/aiPlaylist";
+import { generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { useWordReveal } from "@/hooks/useWordReveal";
@@ -81,6 +81,7 @@ export default function MelodyAssistant({ onClose }) {
   function showTracks(tracks) {
     setMatches(tracks);
     setShowMatches(Boolean(tracks.length));
+    setTrackFeedback("");
   }
   const closeButton = useRef(null);
   const transcript = useRef(null);
@@ -228,6 +229,7 @@ export default function MelodyAssistant({ onClose }) {
           const memory = readMelodyMemory(user.id);
           const notes = [
             ...memory.preferences,
+            ...memory.liked.map((song) => "Recommend more like “" + song.title + "”"),
             ...memory.avoided.map((song) => "Skip recommendations for “" + song.title + "”"),
           ];
           return answer(notes.length ? "Here’s what I’ve saved on this device:\n" + notes.map((item) => "• " + item).join("\n")
@@ -239,7 +241,8 @@ export default function MelodyAssistant({ onClose }) {
           return answer("I cleared the preferences you saved with me on this device.");
         }
         if (avoid) {
-          const selected = matches[0] || player.currentTrack;
+          const selected = /\bthis\b/.test(command)
+            ? player.currentTrack || matches[0] : matches[0] || player.currentTrack;
           if (!selected?.id) return answer("Play or find a song first so I know which one to avoid.");
           updateMelodyMemory(user.id, { avoid: selected });
           return answer("I’ll leave “" + selected.title + "” out of future recommendations.");
@@ -383,7 +386,8 @@ export default function MelodyAssistant({ onClose }) {
 
       const memory = readMelodyMemory(user?.id);
       const avoided = new Set(memory.avoided.map((song) => song.id));
-      const allowed = catalog.filter((song) => !avoided.has(song.id));
+      const avoidedSongs = new Set(memory.avoided.map(mixSongKey).filter(Boolean));
+      const allowed = catalog.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song)));
       if (!allowed.length) return answer("I couldn’t find an available recommendation that fits your preferences.");
       let listens = [];
       if (user?.id) {
@@ -400,7 +404,7 @@ export default function MelodyAssistant({ onClose }) {
         }
       }
       if (!active.current) return;
-      const taste = describeMelodyTaste({ catalog: allowed, listens }, library.ids);
+      const taste = describeMelodyTaste({ catalog: allowed, listens: listens.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song))), liked: memory.liked }, library.ids);
       const context = [
         track && "Reference track: " + track.title + " by " + (track.artist || track.uploader_name || ""),
         taste.genres.length && "Frequently saved or replayed genres: " + taste.genres.join(", "),
@@ -551,6 +555,28 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
+  function tuneRecommendation(track, preference) {
+    if (!user?.id) {
+      setTrackFeedback("Sign in to save your recommendation preferences.");
+      return;
+    }
+    try {
+      const memory = readMelodyMemory(user.id);
+      const selected = memory[preference === "like" ? "liked" : "avoided"].some((song) => song.id === track.id);
+      if (selected) {
+        updateMelodyMemory(user.id, { [preference === "like" ? "unlike" : "unavoid"]: track.id });
+        setTrackFeedback("Preference removed.");
+      } else {
+        updateMelodyMemory(user.id, { [preference]: track });
+        setTrackFeedback(preference === "like"
+          ? "I’ll use this song as a hint for future picks."
+          : "I’ll skip this song in future recommendations.");
+      }
+    } catch {
+      setTrackFeedback("I couldn’t save this preference on this device.");
+    }
+  }
+
   async function saveResult(track) {
     if (!user?.id) {
       setTrackFeedback("Sign in to save songs to your library.");
@@ -575,6 +601,9 @@ export default function MelodyAssistant({ onClose }) {
   const latest = conversation.at(-1);
   const earlier = conversation.slice(0, -1);
   const feature = showMatches ? matches[0] : null;
+  const memory = feature ? readMelodyMemory(user?.id) : null;
+  const featureLiked = memory?.liked.some((song) => song.id === feature.id) ?? false;
+  const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
   const featureIsCurrent = feature?.id === player.currentTrack?.id;
   const featureUpNext = feature && player.queue[player.currentIndex + 1]?.id === feature.id;
@@ -661,6 +690,15 @@ export default function MelodyAssistant({ onClose }) {
                 }}><ListPlus size={16} aria-hidden="true" /> {featureUpNext ? "Up Next" : "Play next"}</button>}
               <button type="button" disabled={actionsBusy} onClick={() => void submit("More like this", false, feature)}>More like this</button>
             </div>
+            <details className="melody-alternatives melody-taste" key={feature.id}>
+              <summary>Tune recommendations <ChevronDown size={14} aria-hidden="true" /></summary>
+              <div className="melody-result-actions">
+                <button type="button" aria-pressed={featureLiked} disabled={actionsBusy}
+                  onClick={() => tuneRecommendation(feature, "like")}>{featureLiked ? "Undo more like this" : "Recommend more like this"}</button>
+                <button type="button" aria-pressed={featureAvoided} disabled={actionsBusy}
+                  onClick={() => tuneRecommendation(feature, "avoid")}>{featureAvoided ? "Allow this song again" : "Skip this song in future picks"}</button>
+              </div>
+            </details>
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
             {matches.length > 1 && <details key={matches.map((track) => track.id).join(",")} className="melody-alternatives">
               <summary>{matches.length - 1} more {matches.length === 2 ? "song" : "songs"} <ChevronDown size={14} aria-hidden="true" /></summary>
