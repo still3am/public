@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { withMelodyTimeout } from "@/lib/melodyConversation";
 
 // MELODY records a short clip from the microphone and hands it to the
 // recognition function. The clip is stored privately; the function receives the
@@ -90,7 +91,15 @@ export async function recordClip({ ms = 8000, onLevel } = {}) {
   };
 
   const timer = setTimeout(stop, ms);
-  recorder.start();
+  recorder.onerror = stop;
+  try {
+    recorder.start();
+  } catch {
+    clearTimeout(timer);
+    meter.stop();
+    releaseMic();
+    throw new Error("The microphone was available, but recording couldn’t start.");
+  }
   return { stop, done };
 }
 
@@ -98,9 +107,9 @@ export async function identifyClip(blob) {
   const type = blob?.type || "audio/webm";
   const extension = /mp4|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
   const file = new File([blob], `melody.${extension}`, { type });
-  const upload = await base44.integrations.Core.UploadPrivateFile({ file });
+  const upload = await withMelodyTimeout(base44.integrations.Core.UploadPrivateFile({ file }), 15000);
   const fileUri = upload?.file_uri;
   if (!fileUri) throw new Error("The recording couldn’t be uploaded.");
-  const response = await base44.functions.invoke("melodyListen", { file_uri: fileUri });
+  const response = await withMelodyTimeout(base44.functions.invoke("melodyListen", { file_uri: fileUri }), 26000);
   return response?.data || {};
 }

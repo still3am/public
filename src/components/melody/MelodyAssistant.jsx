@@ -9,7 +9,7 @@ import { generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { findListeningTracks } from "@/lib/melodyHistory";
-import { askMelody } from "@/lib/melodyConversation";
+import { askMelody, withMelodyTimeout } from "@/lib/melodyConversation";
 
 
 export default function MelodyAssistant({ onClose }) {
@@ -30,6 +30,7 @@ export default function MelodyAssistant({ onClose }) {
   const closeButton = useRef(null);
   const transcript = useRef(null);
   const recognition = useRef(null);
+  const voiceTimer = useRef(null);
   const speech = useRef(null);
   const voiceSession = useRef(false);
   const startTurnRef = useRef(null);
@@ -42,6 +43,7 @@ export default function MelodyAssistant({ onClose }) {
     active.current = true;
     return () => {
       active.current = false;
+      clearTimeout(voiceTimer.current);
       const listener = recognition.current;
       recognition.current = null;
       listener?.abort();
@@ -79,6 +81,7 @@ export default function MelodyAssistant({ onClose }) {
 
   function stopVoice() {
     voiceSession.current = false;
+    clearTimeout(voiceTimer.current);
     setVoiceOn(false);
     const listener = recognition.current;
     recognition.current = null;
@@ -183,9 +186,9 @@ export default function MelodyAssistant({ onClose }) {
       const historyRequest = /(?:what|find|show|tell me).*(?:i (?:played|heard|listened|replayed|kept playing)|(?:my |listening )history)|^what have i been (?:playing|listening to)/.test(command);
       if (historyRequest) {
         if (!user?.id) return answer("Sign in to look up your listening history.");
-        const catalog = playableTracks(await getPublishedTracks(), { allowExplicit: user.show_explicit === true });
+        const catalog = playableTracks(await withMelodyTimeout(getPublishedTracks(), 15000), { allowExplicit: user.show_explicit === true });
         if (!active.current) return;
-        const results = await findListeningTracks(user.id, command, catalog);
+        const results = await withMelodyTimeout(findListeningTracks(user.id, command, catalog), 15000);
         if (!active.current) return;
         setMatches(results);
         return answer(results.length
@@ -202,7 +205,7 @@ export default function MelodyAssistant({ onClose }) {
         return answer(reply);
       }
 
-      const catalog = playableTracks(await getPublishedTracks(), { allowExplicit: user?.show_explicit === true });
+      const catalog = playableTracks(await withMelodyTimeout(getPublishedTracks(), 15000), { allowExplicit: user?.show_explicit === true });
       if (!active.current) return;
       const favorites = catalog.filter((song) => library.ids.has(song.id)).slice(0, 12);
       const context = [
@@ -211,7 +214,7 @@ export default function MelodyAssistant({ onClose }) {
       ].filter(Boolean);
       const eligible = catalog.filter((song) => song.id !== track?.id && !recentMix.current.includes(song.id));
       const candidates = eligible.length ? eligible : catalog;
-      const result = await generateMix({ prompt: text, rows: candidates, user, size: 4, instruction: context.join("\n") });
+      const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, instruction: context.join("\n") }), 18000);
       if (!active.current) return;
       const byId = new Map(candidates.map((song) => [song.id, song]));
       const results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
@@ -231,6 +234,7 @@ export default function MelodyAssistant({ onClose }) {
       setRetry({ text, aloud: false });
       setReply(status === 401 ? "Sign in to continue this conversation."
         : status === 429 ? "MELODY is busy. Try your question again in a moment."
+        : error?.code === "melody_timeout" ? "That took too long. Your request is ready to retry."
         : "I couldn’t get a reply. Your question is ready to retry.");
     } finally {
       running.current = false;
@@ -248,22 +252,31 @@ export default function MelodyAssistant({ onClose }) {
       recognition.current = listener;
       listener.lang = navigator.language || "en-US";
       setListening(true);
+      const noSpeech = () => {
+        stopVoice();
+        setReply("I didn’t hear a request. Tap the mic to try again, or type below.");
+      };
+      voiceTimer.current = setTimeout(noSpeech, 18000);
       listener.onend = () => {
         if (recognition.current !== listener) return;
-        stopVoice();
+        noSpeech();
       };
       listener.onerror = ({ error }) => {
         if (recognition.current !== listener) return;
+        if (error === "no-speech") return noSpeech();
         stopVoice();
-        if (error === "no-speech" || error === "aborted") return;
-        setReply(error === "not-allowed" || error === "service-not-allowed"
-          ? "Allow microphone access or type your request."
-          : "I couldn’t keep listening. Tap the mic to try again.");
+        if (error === "aborted") return;
+        setReply(error === "not-allowed"
+          ? "Microphone permission is off. Allow access for Public in your browser, or type below."
+          : error === "service-not-allowed" || error === "network"
+            ? "Voice recognition is unavailable in this browser session. You can still type to MELODY."
+            : "I couldn’t keep listening. Tap the mic to try again, or type below.");
       };
       listener.onresult = (event) => {
         if (recognition.current !== listener) return;
         const text = event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
         if (!text) return;
+        clearTimeout(voiceTimer.current);
         recognition.current = null;
         listener.abort();
         setListening(false);
@@ -286,6 +299,10 @@ export default function MelodyAssistant({ onClose }) {
   }, [voiceOn, listening, speaking, busy, identify]);
 
   function toggleVoice() {
+    if (!SpeechRecognition) {
+      setReply("This browser doesn’t support speech commands. Type below, or use Identify a song to scan nearby music.");
+      return;
+    }
     if (voiceSession.current) {
       stopVoice();
       return;
@@ -350,7 +367,7 @@ export default function MelodyAssistant({ onClose }) {
           </div>
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
             <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
-            {SpeechRecognition && <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>}
+            <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
             <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>
         </div>

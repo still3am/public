@@ -25,11 +25,11 @@ export function readMelodyReply(response, depth = 0) {
   return readMelodyReply(candidate, depth + 1);
 }
 
-async function within(promise, milliseconds) {
+export async function withMelodyTimeout(promise, milliseconds) {
   let timer;
   try {
     return await Promise.race([promise, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error("MELODY timed out.")), milliseconds);
+      timer = setTimeout(() => reject(Object.assign(new Error("MELODY timed out."), { code: "melody_timeout" })), milliseconds);
     })]);
   } finally {
     clearTimeout(timer);
@@ -53,13 +53,13 @@ export async function askMelody({ message, conversation, currentTrack, results }
       JSON.stringify(context),
   ].join("\n");
   try {
-    const reply = readMelodyReply(await within(base44.integrations.Core.InvokeLLM({ prompt }), 12000));
+    const reply = readMelodyReply(await withMelodyTimeout(base44.integrations.Core.InvokeLLM({ prompt }), 12000));
     if (reply) return reply;
   } catch {
     // An authenticated server route covers preview or browser integration failures.
   }
 
-  const response = await within(base44.functions.invoke("melodyReply", { context }), 15000);
+  const response = await withMelodyTimeout(base44.functions.invoke("melodyReply", { context }), 15000);
   const reply = readMelodyReply(response?.data);
   if (!reply) throw new Error("MELODY returned an empty reply.");
   return reply;

@@ -137,7 +137,10 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
     } catch (error) {
       if (!isCurrent()) return;
       setPhase("error");
-      setNotice(error?.message || NOTICES.error);
+      const status = error?.response?.status ?? error?.status;
+      setNotice(status === 401 ? "Sign in to identify songs in Public."
+        : error?.code === "melody_timeout" ? "Song recognition took too long. Try listening again."
+        : error?.message || NOTICES.error);
     }
   }, [player.acquireNotePreview]);
 
