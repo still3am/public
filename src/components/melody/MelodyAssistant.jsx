@@ -78,6 +78,7 @@ export default function MelodyAssistant({ onClose }) {
   const [conversation, setConversation] = useState([]);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [hearing, setHearing] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [identify, setIdentify] = useState(false);
@@ -187,6 +188,7 @@ export default function MelodyAssistant({ onClose }) {
     recognition.current = null;
     listener?.abort();
     setListening(false);
+    setHearing(false);
     releaseVoiceAudio.current?.();
     releaseVoiceAudio.current = null;
     cancelSpeech();
@@ -629,6 +631,13 @@ export default function MelodyAssistant({ onClose }) {
       const listener = new SpeechRecognition();
       recognition.current = listener;
       listener.lang = navigator.language || "en-US";
+      setHearing(false);
+      listener.onspeechstart = () => {
+        if (recognition.current === listener) setHearing(true);
+      };
+      listener.onspeechend = () => {
+        if (recognition.current === listener) setHearing(false);
+      };
       setListening(true);
       const noSpeech = () => {
         stopVoice();
@@ -660,6 +669,7 @@ export default function MelodyAssistant({ onClose }) {
         releaseVoiceAudio.current?.();
         releaseVoiceAudio.current = null;
         setListening(false);
+        setHearing(false);
         void submit(text, true);
       };
       listener.start();
@@ -772,7 +782,7 @@ export default function MelodyAssistant({ onClose }) {
   }
 
   if (voiceOn) return createPortal(
-    <MelodyVoice listening={listening} speaking={speaking} busy={busy}
+    <MelodyVoice listening={listening} hearing={hearing} speaking={speaking} busy={busy}
       question={pendingQuestion || conversation.at(-1)?.user}
       reply={reply} onClose={stopVoice}
       onReplay={() => {
@@ -781,6 +791,7 @@ export default function MelodyAssistant({ onClose }) {
         clearTimeout(voiceTimer.current);
         listener?.abort();
         setListening(false);
+        setHearing(false);
         if (reply) speakReply(reply);
       }} />,
     document.body

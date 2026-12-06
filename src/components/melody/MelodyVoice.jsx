@@ -2,14 +2,14 @@ import { useEffect, useRef } from "react";
 import { Volume2, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 
-const FLOW_SPEED = { ready: 0.48, listening: 0.72, thinking: 0.55, speaking: 1.25 };
+const FLOW_SPEED = { ready: 0.48, listening: 0.80, hearing: 1.28, thinking: 0.49, speaking: 1.42 };
 
-export default function MelodyVoice({ listening, speaking, busy, question, reply, onClose, onReplay }) {
+export default function MelodyVoice({ listening, hearing, speaking, busy, question, reply, onClose, onReplay }) {
   const close = useRef(null);
   const replay = useRef(null);
   useEffect(() => close.current?.focus({ preventScroll: true }), []);
-  const phase = speaking ? "speaking" : busy ? "thinking" : listening ? "listening" : "ready";
-  const label = { listening: "Listening", speaking: "Speaking", thinking: "Thinking", ready: "Ready" }[phase];
+  const phase = speaking ? "speaking" : busy ? "thinking" : listening ? (hearing ? "hearing" : "listening") : "ready";
+  const label = { listening: "Listening", hearing: "Listening", speaking: "Speaking", thinking: "Thinking", ready: "Ready" }[phase];
 
   return (
     <section className="melody-voice-overlay" role="dialog" aria-modal="true" aria-label="MELODY voice" data-public-dialog
