@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Disc3, Heart, ListPlus, Loader2, Mic, Play, Search, X } from "lucide-react";
-import MotionGradient from "@/components/MotionGradient";
+import MelodyFlow from "./MelodyFlow";
 import { Image } from "@/components/ui/image";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
@@ -12,7 +12,6 @@ import { findPublicMatch } from "@/lib/melodyMatch";
 import { identifyClip, recordClip } from "@/lib/melodyRecorder";
 import "./melody.css";
 
-const GLOW = ["#ff74b8", "#ffb066", "#5ec8ff", "#7ef0b6"];
 const LISTEN_MS = 8000;
 
 const HEADLINES = {
@@ -213,7 +212,7 @@ export default function MelodyOverlay({ onClose }) {
         data-dragging={dragging}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}>
         <div className="melody-glow" aria-hidden="true">
-          <MotionGradient colors={GLOW} speed={0.55} className="melody-glow-fill" />
+          <MelodyFlow speed={0.55} className="melody-glow-fill" />
         </div>
 
         <div

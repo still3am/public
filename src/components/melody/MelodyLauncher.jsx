@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AudioLines } from "lucide-react";
-import MotionGradient from "@/components/MotionGradient";
+import MelodyFlow from "./MelodyFlow";
 import { useAuth } from "@/lib/AuthContext";
-import MelodyAssistant, { MELODY_COLORS } from "./MelodyAssistant";
+import MelodyAssistant from "./MelodyAssistant";
 
 export default function MelodyLauncher() {
   const { user } = useAuth();
@@ -20,7 +20,7 @@ export default function MelodyLauncher() {
   return <>
     <button ref={trigger} type="button" className="melody-launch" aria-label="Open MELODY" title="MELODY"
       aria-haspopup="dialog" aria-expanded={expanded} onClick={() => setSession(expanded ? null : scope)}>
-      <MotionGradient colors={MELODY_COLORS} className="melody-launch-flow" />
+      <MelodyFlow className="melody-launch-flow" />
       <AudioLines size={19} aria-hidden="true" />
     </button>
     {expanded && <MelodyAssistant onClose={() => {

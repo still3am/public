@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AudioLines, Mic, ScanLine, Send, X } from "lucide-react";
-import MotionGradient from "@/components/MotionGradient";
+import MelodyFlow from "./MelodyFlow";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -9,7 +9,6 @@ import { generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 
-export const MELODY_COLORS = ["#486cff", "#996dff", "#ff74b8", "#ffb066", "#7ef0b6"];
 
 export default function MelodyAssistant({ onClose }) {
   const { user } = useAuth();
@@ -177,7 +176,7 @@ export default function MelodyAssistant({ onClose }) {
             onClose();
           }
         }}>
-        <div className="melody-glow" aria-hidden="true"><MotionGradient colors={MELODY_COLORS} className="melody-glow-fill" /></div>
+        <div className="melody-glow" aria-hidden="true"><MelodyFlow className="melody-glow-fill" /></div>
         <div className="melody-top">
           <span className="melody-brand">MELODY</span>
           <button type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={17} /></button>
