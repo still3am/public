@@ -24,6 +24,7 @@ import { useWordReveal } from "@/hooks/useWordReveal";
 import { melodyActivityTracks, melodyDestination, melodyPage, publicHelp, readMelodyActivity, setMelodyActivity } from "@/lib/melodyActivity";
 import { findListeningTracks } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
+import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 
 
@@ -374,6 +375,9 @@ export default function MelodyAssistant({ onClose }) {
       }
       const help = publicHelp(command, publicPage);
       if (help) return answer(help);
+      if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
+      const guideAnswer = localPublicGuide(command);
+      if (guideAnswer) return answer(guideAnswer);
 
       const remember = /^remember (?:that )?(.+)$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, ""));
       const forget = /^(?:forget|clear|reset) (?:my |your )?(?:saved )?(?:preferences|memory|what you remember about me)$/.test(command);
