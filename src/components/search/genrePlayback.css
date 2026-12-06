@@ -1,15 +1,18 @@
 .genre-play-reveal {
   opacity: 0;
+  pointer-events: none;
   transition: opacity 150ms ease;
 }
 
 .genre-song-card:has(:focus-visible) .genre-play-reveal {
   opacity: 1;
+  pointer-events: auto;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .genre-song-card:hover .genre-play-reveal {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 
