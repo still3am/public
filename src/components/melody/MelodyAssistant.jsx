@@ -7,6 +7,8 @@ import { base44 } from "@/api/base44Client";
 import { getPlaylist } from "@/lib/collaborativePlaylists";
 import { loadMyPlaylistList } from "@/lib/myPlaylistList";
 import { addPlaylistTracks } from "@/lib/playlistActions";
+import { entityRows } from "@/lib/entityRows";
+import { melodyProfileCommand, prepareMelodyProfileChange, sameMelodyProfileValue } from "@/lib/melodyProfile";
 import { exactMelodyTracks, melodyPlaylist } from "@/lib/melodyCatalog";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
@@ -56,7 +58,7 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
 }
 
 export default function MelodyAssistant({ onClose }) {
-  const { user } = useAuth();
+  const { user, checkUserAuth } = useAuth();
   const library = useLibrary();
   const player = usePlayer();
   const [request, setRequest] = useState("");
@@ -73,6 +75,7 @@ export default function MelodyAssistant({ onClose }) {
   const [matches, setMatches] = useState([]);
   const [showMatches, setShowMatches] = useState(false);
   const [trackFeedback, setTrackFeedback] = useState("");
+  const [profileDraft, setProfileDraft] = useState(null);
 
   function showTracks(tracks) {
     setMatches(tracks);
@@ -177,6 +180,7 @@ export default function MelodyAssistant({ onClose }) {
     setRequest("");
     setRetry(null);
     setTrackFeedback("");
+    setProfileDraft(null);
     setWriting(null);
     setShowMatches(false);
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
@@ -212,6 +216,23 @@ export default function MelodyAssistant({ onClose }) {
       setWriting({ status, reply: "" });
     }
     try {
+      const profileCommand = melodyProfileCommand(command);
+      if (profileCommand) {
+        if (!user?.id) return answer("Sign in to change your Public profile.");
+        const source = profileCommand.reference;
+        const ordinal = ["first", "second", "third"].findIndex((word) => source.startsWith("the " + word));
+        const selected = ordinal >= 0 ? matches[ordinal]
+          : /^(it|that)$/.test(source) ? matches[0] || player.currentTrack : player.currentTrack;
+        if (!selected?.id) return answer("Pick a song first so I know which one belongs on your profile.");
+        const account = await base44.auth.me();
+        if (!active.current || account?.id !== user.id) return;
+        const change = prepareMelodyProfileChange(account, profileCommand, selected);
+        if (!change) return answer("My Rotation already has eight songs. Remove one on your profile before adding another.");
+        if (sameMelodyProfileValue(change.before, change.after)) return answer(selected.title + " is already there.");
+        setProfileDraft({ ...change, field: profileCommand.field, track: selected, owner: account.id });
+        if (aloud) stopVoice();
+        return answer("Review this change before it appears on your profile.");
+      }
       if (reference && !pick && (position >= 0 || !/^save\b/.test(command))) {
         return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
       }
@@ -437,6 +458,46 @@ export default function MelodyAssistant({ onClose }) {
     startVoiceTurn();
   }
 
+  async function confirmProfileDraft() {
+    const draft = profileDraft;
+    if (!draft || running.current || user?.id !== draft.owner) return;
+    running.current = true;
+    setBusy(true);
+    setTrackFeedback("");
+    try {
+      const current = await base44.auth.me();
+      if (!active.current || current?.id !== draft.owner) return;
+      const alreadyApplied = sameMelodyProfileValue(current[draft.field], draft.after);
+      if (!alreadyApplied && !sameMelodyProfileValue(current[draft.field], draft.before)) {
+        setProfileDraft(null);
+        respond("Your profile changed since this preview. Ask me again to review the latest version.", false);
+        return;
+      }
+      await base44.auth.updateMe({ [draft.field]: draft.after });
+      const [confirmed, publicRows] = await Promise.all([
+        base44.auth.me(),
+        base44.entities.PublicProfile.filter({ user_id: draft.owner, visible: true }, "-updated_date", 1),
+      ]);
+      if (!active.current || confirmed?.id !== draft.owner) return;
+      const profile = entityRows(publicRows)[0];
+      if (!profile || !sameMelodyProfileValue(confirmed[draft.field], draft.after)
+          || !sameMelodyProfileValue(profile[draft.field], draft.after)) {
+        throw new Error("Profile change was not confirmed.");
+      }
+      setProfileDraft(null);
+      window.dispatchEvent(new Event("profiles:changed"));
+      await checkUserAuth({ silent: true }).catch(() => {});
+      respond(draft.field === "featured_track_id"
+        ? draft.track.title + " is now your profile song."
+        : draft.track.title + " is now in My Rotation.", false);
+    } catch {
+      if (active.current) setTrackFeedback("I couldn’t confirm the public change. You can retry this preview.");
+    } finally {
+      running.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
   async function saveResult(track) {
     if (!user?.id) {
       setTrackFeedback("Sign in to save songs to your library.");
@@ -519,6 +580,19 @@ export default function MelodyAssistant({ onClose }) {
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
+          {profileDraft && <div className="melody-results">
+            <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
+            <p className="melody-status">{profileDraft.label}</p>
+            <div className="melody-result-actions">
+              <button type="button" disabled={busy} onClick={() => void confirmProfileDraft()}>{busy ? "Applying…" : "Apply to profile"}</button>
+              <button type="button" disabled={busy} onClick={() => {
+                setProfileDraft(null);
+                setTrackFeedback("");
+                respond("Profile change canceled.", false);
+              }}>Cancel</button>
+            </div>
+            {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
+          </div>}
           {feature && <div className="melody-results">
             <MelodyTrack track={feature} player={player} disabled={actionsBusy} featured />
             <div className="melody-result-actions">
