@@ -49,11 +49,22 @@ export default function MelodyOverlay({ onClose }) {
   const alive = useRef(true);
   const session = useRef(null);
   const drag = useRef(null);
+  const generation = useRef(0);
+  const playback = useRef(null);
   const saved = match ? isInLibrary(match.id) : false;
 
   const listen = useCallback(async () => {
+    const attempt = ++generation.current;
+    const isCurrent = () => alive.current && generation.current === attempt;
     session.current?.stop();
     session.current = null;
+    playback.current?.release();
+    const lease = player.acquireNotePreview(() => session.current?.stop());
+    playback.current = lease;
+    const releasePlayback = () => {
+      if (playback.current === lease) playback.current = null;
+      lease.release();
+    };
     setPhase("listening");
     setLevel(0);
     setSong(null);
@@ -61,18 +72,25 @@ export default function MelodyOverlay({ onClose }) {
     setNotice("");
     let active;
     try {
-      active = await recordClip({ ms: LISTEN_MS, onLevel: setLevel });
+      active = await recordClip({ ms: LISTEN_MS, onLevel: (value) => { if (isCurrent()) setLevel(value); } });
     } catch (error) {
-      if (!alive.current) return;
+      releasePlayback();
+      if (!isCurrent()) return;
       const blocked = error?.name === "NotAllowedError" || error?.name === "SecurityError";
       setPhase(blocked ? "blocked" : "error");
       setNotice(blocked ? NOTICES.blocked : error?.message || NOTICES.error);
       return;
     }
+    if (!isCurrent()) {
+      active.stop();
+      releasePlayback();
+      return;
+    }
     session.current = active;
     const blob = await active.done;
+    releasePlayback();
+    if (!isCurrent()) return;
     session.current = null;
-    if (!alive.current) return;
     if (!blob?.size) {
       setPhase("none");
       setNotice(NOTICES.none);
@@ -81,7 +99,7 @@ export default function MelodyOverlay({ onClose }) {
     setPhase("analyzing");
     try {
       const result = await identifyClip(blob);
-      if (!alive.current) return;
+      if (!isCurrent()) return;
       if (result.status === "match" && result.song?.title) {
         let catalog;
         try {
@@ -89,7 +107,7 @@ export default function MelodyOverlay({ onClose }) {
         } catch {
           catalog = null;
         }
-        if (!alive.current) return;
+        if (!isCurrent()) return;
         if (!catalog) {
           setPhase("error");
           setNotice(`We heard ${result.song.title}, but Public’s catalog couldn’t load. Try again.`);
@@ -118,17 +136,20 @@ export default function MelodyOverlay({ onClose }) {
       setPhase("error");
       setNotice(result.message || result.error || NOTICES.error);
     } catch (error) {
-      if (!alive.current) return;
+      if (!isCurrent()) return;
       setPhase("error");
       setNotice(error?.message || NOTICES.error);
     }
-  }, []);
+  }, [player.acquireNotePreview]);
 
   useEffect(() => {
     alive.current = true;
     listen();
     return () => {
       alive.current = false;
+      generation.current++;
+      playback.current?.release();
+      playback.current = null;
       session.current?.stop();
       session.current = null;
     };
@@ -240,7 +261,7 @@ export default function MelodyOverlay({ onClose }) {
                   <Mic size={24} aria-hidden="true" />
                 </button>
               </div>
-              <p className="melody-hint">Hold your phone up to the music.</p>
+              <p className="melody-hint">Move your device closer to the music.</p>
             </>
           }
 
