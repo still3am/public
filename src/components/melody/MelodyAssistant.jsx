@@ -852,7 +852,7 @@ export default function MelodyAssistant({ onClose }) {
 
   return createPortal(
     <div className="melody-root">
-      <section className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-labelledby="melody-title" data-public-dialog
+      <section className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {
             event.stopPropagation();
@@ -860,16 +860,13 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <MelodyFlow className="melody-inline-flow" speed={busy ? 0.95 : 0.65} />
-        <div className="melody-top">
-          <h2 id="melody-title" className="melody-brand">MELODY</h2>
-          <div className="melody-header-tools">
-            <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
-          </div>
+        <div className="melody-top justify-end">
+          <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
           {empty && <>
             {firstOpen ? <div className="melody-first-hello">
-              <h3 className="melody-greeting">Hey, I’m MELODY.</h3>
+              <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
               <p>I’m here to help you find your next favorite song, work with your music, or find your way around Public.</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
             </div> : <p className="melody-greeting">What are we listening to?</p>}
