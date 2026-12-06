@@ -243,7 +243,6 @@
  .public-app .downloads-page{max-width:1040px}
  .queue-panel .queue-body>.collection-tools{position:sticky;top:0;z-index:2;background:hsl(var(--card));padding-block:10px;margin-top:0}
  .queue-panel .queue-upcoming-row:focus-within{background:hsl(var(--accent))}
- .queue-panel .queue-upcoming-row:focus-within .song-menu-reveal{opacity:1}
  .queue-library-picker>div:first-child{padding-top:24px}
  .queue-library-picker .incremental-list-more{display:grid;justify-items:center;gap:12px;padding:20px 0}
  .queue-library-picker .incremental-list-more>span{font-size:12px;color:hsl(var(--muted-foreground))}

@@ -51,7 +51,7 @@ export default function TrackRow({
           aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
           className="relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
           {coverUrl&&<img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/>}
-          <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"}>
+          <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "song-row-art-play absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1"}>
             {isCurrent&&p.isPlaying?<Pause size={12}/>:<Play size={12} fill="currentColor"/>}
           </span>
         </button>

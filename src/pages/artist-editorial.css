@@ -155,7 +155,7 @@
 .public-app .artwork-content .artist-page.artist-editorial.artist-redesigned .artist-hero .artist-hero-bottom{position:relative;inset:auto;width:min(1120px,calc(100% - 80px));max-width:1120px;margin:clamp(320px,34vw,460px) auto 0;padding:0 0 20px;box-sizing:border-box;flex-shrink:0}
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-feature-grid .artist-latest-cover{position:relative}
 .artist-redesigned .artist-feature-play{position:absolute;right:12px;bottom:12px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#17171a;box-shadow:0 3px 14px #0003}
-.public-app .artist-page.artist-editorial.artist-redesigned .artist-top-list .song-menu-reveal{opacity:1;visibility:visible;min-width:40px;min-height:44px}
+.public-app .artist-page.artist-editorial.artist-redesigned .artist-top-list .song-menu-reveal{min-width:40px;min-height:44px}
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-discography{scroll-margin-top:28px}
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-song-search>svg{flex-shrink:0;color:hsl(var(--muted-foreground))}
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-latest .artist-latest-title:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:4px;border-radius:3px}
@@ -184,7 +184,7 @@
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-catalog-list .song-row{min-height:76px;padding:12px 8px;gap:14px;border-bottom:1px solid hsl(var(--border)/.5);border-radius:0;background:transparent}
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-catalog-list .song-row:last-child{border-bottom:0}
 .public-app .artist-page.artist-editorial.artist-redesigned .artist-catalog-list .song-row>span[title],.public-app .artist-page.artist-editorial.artist-redesigned .artist-catalog-list .song-row>div.w-16{display:none}
-.public-app .artist-page.artist-editorial.artist-redesigned .artist-catalog-list .song-menu-reveal{opacity:1;visibility:visible;min-width:40px;min-height:44px}
+.public-app .artist-page.artist-editorial.artist-redesigned .artist-catalog-list .song-menu-reveal{min-width:40px;min-height:44px}
 .artist-redesigned .artist-search-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 16px;text-align:center}
 .artist-redesigned .artist-search-empty>svg,.artist-redesigned .artist-search-empty>p{color:hsl(var(--muted-foreground))}
 .artist-redesigned .artist-search-empty h3{font-size:17px;font-weight:650}

@@ -988,11 +988,12 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
  .home-feature{padding:18px;}
 }
 
-/* Reveal song actions on hover or keyboard focus and keep them reachable on touchscreens. */
-.song-menu-reveal{opacity:0;pointer-events:none;transition:opacity .15s ease;}
-.song-menu-reveal:focus-within{opacity:1;pointer-events:auto;}
-@media(hover:hover) and (pointer:fine){.song-menu-surface:hover .song-menu-reveal{opacity:1;pointer-events:auto;}}
-@media(hover:none),(pointer:coarse){.song-menu-reveal{opacity:1;pointer-events:auto;}}
+/* Song actions reveal on hover or keyboard focus. Touch uses long-press. */
+.song-menu-reveal,.song-row-art-play{opacity:0;pointer-events:none;transition:opacity .15s ease;}
+.song-menu-surface:has(:focus-visible) :is(.song-menu-reveal,.song-row-art-play){opacity:1;pointer-events:auto;}
+@media(hover:hover) and (pointer:fine){
+ .song-menu-surface:hover :is(.song-menu-reveal,.song-row-art-play){opacity:1;pointer-events:auto;}
+}
 
 /* Keep the mobile profile song centered without stretching to the identity card. */
 @media(max-width:767px){

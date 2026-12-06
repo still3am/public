@@ -3,9 +3,14 @@
   transition: opacity 150ms ease;
 }
 
-.genre-song-card:hover .genre-play-reveal,
-.genre-song-card:focus-within .genre-play-reveal {
+.genre-song-card:has(:focus-visible) .genre-play-reveal {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .genre-song-card:hover .genre-play-reveal {
+    opacity: 1;
+  }
 }
 
 .genre-top-song .genre-play-reveal {
