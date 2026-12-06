@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, ListPlus, Mic, MicOff, Pause, Play, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
+import { melodyMoment } from "@/lib/melodyMoments";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { getPlaylist } from "@/lib/collaborativePlaylists";
@@ -77,6 +78,9 @@ export default function MelodyAssistant({ onClose }) {
   const [showMatches, setShowMatches] = useState(false);
   const [trackFeedback, setTrackFeedback] = useState("");
   const [profileDraft, setProfileDraft] = useState(null);
+  const [momentsOpen, setMomentsOpen] = useState(false);
+  const [moment, setMoment] = useState(null);
+  const [momentError, setMomentError] = useState(false);
 
   function showTracks(tracks) {
     setMatches(tracks);
@@ -577,6 +581,22 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
+  async function openMoment() {
+    setMomentsOpen(true);
+    if (moment) return;
+    setMomentError(false);
+    try {
+      const rows = await withMelodyTimeout(getPublishedTracks(), 12000);
+      if (!active.current) return;
+      const catalog = playableTracks(rows, { allowExplicit: user?.show_explicit === true, allowPrivateAudio: true });
+      const { avoided } = readMelodyMemory(user?.id);
+      const excluded = new Set(avoided.map((song) => song.id));
+      setMoment(melodyMoment(catalog.filter((song) => !excluded.has(song.id))));
+    } catch {
+      if (active.current) setMomentError(true);
+    }
+  }
+
   async function saveResult(track) {
     if (!user?.id) {
       setTrackFeedback("Sign in to save songs to your library.");
@@ -622,11 +642,30 @@ export default function MelodyAssistant({ onClose }) {
         <div className="melody-top">
           <h2 id="melody-title" className="melody-brand">MELODY</h2>
           <div className="melody-header-tools">
-            {!empty && <button type="button" className="melody-close" title="Identify a song" aria-label="Identify a song"
+            <button type="button" className="melody-moments-toggle" disabled={actionsBusy}
+              aria-pressed={momentsOpen} onClick={() => momentsOpen ? setMomentsOpen(false) : void openMoment()}>
+              {momentsOpen ? "Back to chat" : "Her Moments"}
+            </button>
+            {!empty && !momentsOpen && <button type="button" className="melody-close" title="Identify a song" aria-label="Identify a song"
               disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={18} /></button>}
             <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
           </div>
         </div>
+        {momentsOpen ? <section className="melody-chat-log melody-moment" aria-label="MELODY’s Moments">
+          {moment ? <>
+            <h3>{moment.title}</h3>
+            <p>{moment.note}</p>
+            {moment.track && <MelodyTrack track={moment.track} player={player} featured />}
+            {moment.track && <div className="melody-result-actions">
+              <button type="button" onClick={() => {
+                setMomentsOpen(false);
+                void submit("More like this", false, moment.track);
+              }}>Find more like this</button>
+            </div>}
+          </> : momentError
+            ? <><p role="status">I couldn’t load today’s song.</p><button type="button" className="melody-retry" onClick={() => void openMoment()}>Try again</button></>
+            : <p role="status">Finding today’s song…</p>}
+        </section> : <>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
           {empty && <>
             <p className="melody-greeting">What’s on your mind?</p>
@@ -713,6 +752,7 @@ export default function MelodyAssistant({ onClose }) {
             <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>
         </div>
+        </>}
       </section>
     </div>, document.body
   );

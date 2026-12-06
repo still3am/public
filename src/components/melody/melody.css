@@ -599,3 +599,20 @@
 .melody-result-actions button:disabled { opacity: .64; }
 .melody-current-context > span { flex: 1 1 100px; min-width: 0; font-size: 11px; color: var(--melody-secondary); }
 .melody-current-context strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 13px; }
+
+.melody-moments-toggle {
+  align-self: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--melody-edge);
+  border-radius: 999px;
+  font-size: 12px;
+  color: #fff;
+  background: rgb(0 0 0 / .28);
+}
+.melody-moments-toggle:hover:not(:disabled), .melody-moments-toggle[aria-pressed="true"] {
+  background: rgb(255 255 255 / .15);
+}
+.melody-moments-toggle:disabled { opacity: .5; }
+.melody-moment h3 { font-size: clamp(1.4rem, 4vw, 1.85rem); font-weight: 720; letter-spacing: -.03em; margin: 0 0 7px; }
+.melody-moment > p { font-size: 14px; line-height: 1.5; margin: 0 0 13px; color: var(--melody-secondary); }
