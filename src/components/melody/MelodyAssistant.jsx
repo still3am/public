@@ -9,6 +9,7 @@ import { generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { findListeningTracks } from "@/lib/melodyHistory";
+import { askMelody } from "@/lib/melodyConversation";
 
 
 export default function MelodyAssistant({ onClose }) {
@@ -17,6 +18,7 @@ export default function MelodyAssistant({ onClose }) {
   const player = usePlayer();
   const [request, setRequest] = useState("");
   const [reply, setReply] = useState("");
+  const [conversation, setConversation] = useState([]);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [identify, setIdentify] = useState(false);
@@ -44,9 +46,10 @@ export default function MelodyAssistant({ onClose }) {
     if (!identify) input.current?.focus({ preventScroll: true });
   }, [identify]);
 
-  function respond(text, aloud) {
+  function respond(text, aloud, question) {
     if (!active.current) return;
     setReply(text);
+    if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
     if (!aloud || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     if (speech.current) window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
@@ -65,7 +68,10 @@ export default function MelodyAssistant({ onClose }) {
       return;
     }
     setRequest("");
-    const command = text.toLowerCase().replace(/[.!?]+$/, "");
+    const command = text.toLowerCase().replace(/[.!?]+$/, "")
+      .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
+      .replace(/,? please$/, "");
+    const answer = (value) => respond(value, aloud, text);
     if (/^(?:that.s all|close|goodbye)$/.test(command)) return onClose();
     if (/^(?:identify(?: this song| a song)?|what.s (?:that|this) song|what song is playing(?: over there)?|listen to this)$/.test(command)) {
       setIdentify(true);
@@ -79,60 +85,62 @@ export default function MelodyAssistant({ onClose }) {
     setBusy(true);
     try {
       if (reference && !pick && (position >= 0 || !/^save\b/.test(command))) {
-        return respond(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.", aloud);
+        return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
       }
       if (pick && /^play\b/.test(command) && !/ next$/.test(command)) {
         player.playTrackAt([pick], 0);
-        return respond("Playing " + pick.title + ".", aloud);
+        return answer("Playing " + pick.title + ".");
       }
       if (pick && (/^queue\b/.test(command) || /^play\b.* next$/.test(command))) {
         player.addNextToQueue(pick);
-        return respond("Queued " + pick.title + " to play next.", aloud);
+        return answer("Queued " + pick.title + " to play next.");
       }
       if (/^(?:pause|stop)(?: (?:the )?(?:music|playback))?$/.test(command)) {
         if (player.isPlaying) player.pausePlayback();
-        return respond("Playback is paused.", aloud);
+        return answer("Playback is paused.");
       }
       if (/^(?:resume|continue playing|play music)$/.test(command)) {
-        if (!track) return respond("Ask me to find something to play.", aloud);
+        if (!track) return answer("Ask me to find something to play.");
         if (!player.isPlaying) player.togglePlay();
-        return respond("Playing " + track.title + ".", aloud);
+        return answer("Playing " + track.title + ".");
       }
       if (/^(?:next(?: song| track)?|skip(?: this(?: song)?| track)?)$/.test(command)) {
-        if (!track) return respond("There’s nothing playing yet.", aloud);
+        if (!track) return answer("There’s nothing playing yet.");
         await player.next();
-        return respond("Skipped.", aloud);
+        return answer("Skipped.");
       }
       if ((pick && /^save\b/.test(command)) || /^save (?:this|it|this song)(?: to (?:my |the )?library)?$/.test(command)) {
-        if (!user?.id) return respond("Sign in to save songs to your library.", aloud);
-        if (!track) return respond("Play a song first, then ask me to save it.", aloud);
-        if (library.isInLibrary(track.id)) return respond(track.title + " is already saved.", aloud);
-        if (library.isPending(track.id)) return respond("That song is already being updated.", aloud);
+        if (!user?.id) return answer("Sign in to save songs to your library.");
+        if (!track) return answer("Play a song first, then ask me to save it.");
+        if (library.isInLibrary(track.id)) return answer(track.title + " is already saved.");
+        if (library.isPending(track.id)) return answer("That song is already being updated.");
         const saved = await library.toggle(track);
-        return respond(saved ? "Saved " + track.title + " to your library." : "I couldn’t save that song.", aloud);
+        return answer(saved ? "Saved " + track.title + " to your library." : "I couldn’t save that song.");
       }
       if (/^(?:what.s playing|what am i listening to)$/.test(command)) {
-        return respond(track ? track.title + " by " + (track.artist || track.uploader_name || "an unknown artist") + "." : "Nothing is playing right now.", aloud);
+        return answer(track ? track.title + " by " + (track.artist || track.uploader_name || "an unknown artist") + "." : "Nothing is playing right now.");
       }
 
       const historyRequest = /(?:what|find|show|tell me).*(?:i (?:played|heard|listened|replayed|kept playing)|(?:my |listening )history)|^what have i been (?:playing|listening to)/.test(command);
       if (historyRequest) {
-        if (!user?.id) return respond("Sign in to look up your listening history.", aloud);
+        if (!user?.id) return answer("Sign in to look up your listening history.");
         const catalog = playableTracks(await getPublishedTracks(), { allowExplicit: user.show_explicit === true });
         if (!active.current) return;
         const results = await findListeningTracks(user.id, command, catalog);
         if (!active.current) return;
         setMatches(results);
-        return respond(results.length
+        return answer(results.length
           ? "I found " + results[0].title + " in your listening history."
-          : "I didn’t find any playable tracks in that part of your history.", aloud);
+          : "I didn’t find any playable tracks in that part of your history.");
       }
 
       const wantsNext = /^(?:queue|add to (?:my |the )?queue)\s/.test(command)
         || /^(?:play|give me|find)\s.+\snext$/.test(command);
-      const discovery = /^(?:play|find|recommend|give me|make (?:me )?a mix|more like|try something|something)\b/.test(command);
+      const discovery = /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
+        || /^(?:find|recommend|give me|suggest)\b.*\b(?:music|songs?|tracks?|playlist|something (?:like|faster|slower|mellow|upbeat))\b/.test(command);
       if (!discovery && !wantsNext) {
-        return respond("Try asking me to find music, identify a song, control playback, or save the current track.", aloud);
+        const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches });
+        return answer(reply);
       }
 
       const catalog = playableTracks(await getPublishedTracks(), { allowExplicit: user?.show_explicit === true });
@@ -148,17 +156,17 @@ export default function MelodyAssistant({ onClose }) {
       if (!active.current) return;
       const byId = new Map(candidates.map((song) => [song.id, song]));
       const results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
-      if (!results.length) return respond("I couldn’t find a match in Public. Try another artist or sound.", aloud);
+      if (!results.length) return answer("I couldn’t find a match in Public. Try another artist or sound.");
       recentMix.current = results.map((song) => song.id);
       setMatches(results.slice(0, 3));
       if (wantsNext) {
         player.addNextToQueue(results[0]);
-        return respond("Queued " + results[0].title + " to play next.", aloud);
+        return answer("Queued " + results[0].title + " to play next.");
       }
       player.playTrackAt(results, 0);
-      return respond("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".", aloud);
+      return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
     } catch {
-      respond("I couldn’t finish that. Try again in a moment.", aloud);
+      answer("I couldn’t finish that. Try again in a moment.");
     } finally {
       running.current = false;
       if (active.current) setBusy(false);
@@ -220,6 +228,14 @@ export default function MelodyAssistant({ onClose }) {
         </div>
         <div className="melody-content">
           <h2 className="melody-headline" aria-live="polite">{listening ? "Listening…" : busy ? "Working on it…" : reply || "What would you like to hear?"}</h2>
+          {conversation.length > 1 && (
+            <details className="melody-transcript">
+              <summary>Conversation</summary>
+              {conversation.slice(0, -1).map((turn, index) => (
+                <div key={index}><p><strong>You</strong> {turn.user}</p><p><strong>MELODY</strong> {turn.melody}</p></div>
+              ))}
+            </details>
+          )}
           {matches.map((track, index) => (
             <button key={track.id} className="melody-card" type="button" disabled={busy || listening} onClick={() => {
               player.playTrackAt([track], 0);
