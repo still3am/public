@@ -22,6 +22,7 @@ import Profile from "@/pages/Profile";
 import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
 import { preloadProfileSummary } from "@/lib/profileSummary";
 import NewMemberOnboarding from "@/components/NewMemberOnboarding";
+import { melodyPage, recordMelodyActivity } from "@/lib/melodyActivity";
 
 /**
  * The mobile tab destinations. Each is mounted the first time it is opened and
@@ -43,6 +44,20 @@ export default function Layout() {
   useEffect(() => {
     if (user?.id) preloadProfileSummary(user.id, user);
   }, [user]);
+
+  useEffect(() => {
+    const page = melodyPage(location.pathname);
+    if (user?.id && page) recordMelodyActivity(user.id, { kind: "view", page: page.name, trackId: page.trackId });
+  }, [location.pathname, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const onSave = ({ detail }) => {
+      if (detail?.uid === user.id) recordMelodyActivity(user.id, { kind: "save", trackId: detail.id });
+    };
+    window.addEventListener("library:added", onSave);
+    return () => window.removeEventListener("library:added", onSave);
+  }, [user?.id]);
 
   function preloadLinkedProfile(event) {
     if (!user?.id || user.disabled || user.is_blocked) return;

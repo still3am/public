@@ -62,6 +62,7 @@ export function describeMelodyTaste(tracks, savedIds) {
     ...saved.map((song) => [song, 1]),
     ...listens.map((song, index) => [song, 4 - Math.min(index, 2)]),
     ...(tracks.liked || []).slice(-12).map((song) => [song, 6]),
+    ...(tracks.activity || []).map((song) => [song, 2]),
   ];
   for (const [track, weight] of samples) {
     bump(genres, track.genre, weight);

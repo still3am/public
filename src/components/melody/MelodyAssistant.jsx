@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowUp, AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import SendTrackModal from "@/components/track/SendTrackModal";
@@ -19,6 +20,7 @@ import { generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { useWordReveal } from "@/hooks/useWordReveal";
+import { melodyActivityTracks, melodyDestination, melodyPage, publicHelp, readMelodyActivity, setMelodyActivity } from "@/lib/melodyActivity";
 import { findListeningTracks } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
@@ -62,6 +64,9 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
 
 export default function MelodyAssistant({ onClose }) {
   const { user, checkUserAuth } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const publicPage = melodyPage(location.pathname);
   const library = useLibrary();
   const player = usePlayer();
   const [request, setRequest] = useState("");
@@ -307,6 +312,31 @@ export default function MelodyAssistant({ onClose }) {
         setSendDraft({ track: selected, recipient });
         return answer("I’ve got “" + selected.title + ".” Pick the listener and review it before sending.");
       }
+      const activityOn = /^(?:turn on|enable|use) (?:my )?(?:public )?activity(?: learning)?$/.test(command);
+      const activityOff = /^(?:turn off|disable|clear|forget) (?:my )?(?:public )?activity(?: learning)?$/.test(command);
+      if (activityOn || activityOff) {
+        if (!user?.id) return answer("Sign in to manage activity learning.");
+        setMelodyActivity(user.id, activityOn);
+        return answer(activityOn
+          ? "I’ll use the Public pages you visit and songs you save on this device to improve picks. Say “Turn off activity learning” anytime."
+          : "Activity learning is off, and I cleared the activity I stored for it on this device.");
+      }
+      if (/^(?:what activity do you (?:see|use)|is activity learning (?:on|off))$/.test(command)) {
+        const activity = readMelodyActivity(user?.id);
+        return answer(activity.enabled
+          ? "Activity learning is on. I keep up to 30 days of Public page visits and song saves on this device."
+          : "Activity learning is off. Say “Turn on activity learning” to use Public page visits and song saves as extra music signals.");
+      }
+      const destination = melodyDestination(command);
+      if (destination) {
+        if (destination.requiresAuth && !user?.id) return answer("Sign in to open that part of Public.");
+        onClose();
+        navigate(destination.path);
+        return;
+      }
+      const help = publicHelp(command, publicPage);
+      if (help) return answer(help);
+
       const remember = /^remember (?:that )?(.+)$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, ""));
       const forget = /^(?:forget|clear|reset) (?:my |your )?(?:saved )?(?:preferences|memory|what you remember about me)$/.test(command);
       const recall = /^(?:what do you remember about me|show (?:me )?my (?:saved )?preferences)$/.test(command);
@@ -451,7 +481,7 @@ export default function MelodyAssistant({ onClose }) {
         if (/^(?:thanks|thank you|thanks melody)$/.test(command)) return answer("Anytime.");
         if (Date.now() >= basicUntil.current) {
           try {
-            const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches });
+            const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches, page: publicPage });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -503,7 +533,7 @@ export default function MelodyAssistant({ onClose }) {
         }
       }
       if (!active.current) return;
-      const taste = describeMelodyTaste({ catalog: allowed, listens: listens.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song))), liked: memory.liked }, library.ids);
+      const taste = describeMelodyTaste({ catalog: allowed, listens: listens.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song))), liked: memory.liked, activity: melodyActivityTracks(readMelodyActivity(user?.id), allowed) }, library.ids);
       const context = [
         track && "Reference track: " + track.title + " by " + (track.artist || track.uploader_name || ""),
         taste.genres.length && "Frequently saved or replayed genres: " + taste.genres.join(", "),
