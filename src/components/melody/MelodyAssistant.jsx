@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, AudioLines, ChevronDown, Disc3, Mic, MicOff, Pause, Play, X } from "lucide-react";
+import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, ListPlus, Mic, MicOff, Pause, Play, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
@@ -31,10 +31,16 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
   const current = player.currentTrack?.id === track.id;
   const playing = current && player.isPlaying;
   const Icon = playing ? Pause : Play;
+  function play() {
+    if (current) return player.togglePlay();
+    const index = player.queue.findIndex((entry) => entry.id === track.id);
+    if (index >= 0) return player.playQueueItem(index);
+    player.playTrackAt([track], 0);
+  }
   return (
     <button type="button" className="melody-track" data-featured={featured} data-current={current}
       disabled={disabled} aria-label={(playing ? "Pause " : "Play ") + track.title}
-      onClick={() => current ? player.togglePlay() : player.playTrackAt([track], 0)}>
+      onClick={play}>
       <span className="melody-track-art">
         {track.cover_art_url
           ? <Image src={track.cover_art_url} alt="" className="w-full h-full" fittingType="fill" />
@@ -66,6 +72,7 @@ export default function MelodyAssistant({ onClose }) {
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const [showMatches, setShowMatches] = useState(false);
+  const [trackFeedback, setTrackFeedback] = useState("");
 
   function showTracks(tracks) {
     setMatches(tracks);
@@ -160,7 +167,7 @@ export default function MelodyAssistant({ onClose }) {
     catch { finish(); }
   }
 
-  async function submit(raw, aloud = false) {
+  async function submit(raw, aloud = false, anchor = null) {
     const text = raw.trim().slice(0, 400).replace(/^(?:hey[ ,]+)?melody\b[ ,:!?.-]*/i, "");
     if (running.current) return;
     if (!text) {
@@ -169,6 +176,7 @@ export default function MelodyAssistant({ onClose }) {
     }
     setRequest("");
     setRetry(null);
+    setTrackFeedback("");
     setWriting(null);
     setShowMatches(false);
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
@@ -190,7 +198,8 @@ export default function MelodyAssistant({ onClose }) {
     const reference = /^(?:play|save|queue) (?:(?:the )?(first|second|third)(?: one| song)?|(it|that))(?: next)?$/.exec(command);
     const position = ["first", "second", "third"].indexOf(reference?.[1]);
     const pick = reference ? matches[Math.max(0, position)] : null;
-    const track = pick || player.currentTrack;
+    const similarReference = /^more like (?:this|that|it|this song)$/.test(command) ? matches[0] : null;
+    const track = anchor || pick || similarReference || player.currentTrack;
     running.current = true;
     setBusy(true);
     setPendingQuestion(text);
@@ -322,7 +331,7 @@ export default function MelodyAssistant({ onClose }) {
 
       const favorites = catalog.filter((song) => library.ids.has(song.id)).slice(0, 12);
       const context = [
-        track && "Current track: " + track.title + " by " + (track.artist || track.uploader_name || ""),
+        track && "Reference track: " + track.title + " by " + (track.artist || track.uploader_name || ""),
         favorites.length && "Examples from the listener’s saved music: " + favorites.map((song) => song.title + " by " + (song.artist || song.uploader_name || "")).join(", "),
       ].filter(Boolean);
       const eligible = catalog.filter((song) => song.id !== track?.id && !recentMix.current.includes(song.id));
@@ -347,7 +356,7 @@ export default function MelodyAssistant({ onClose }) {
       const status = error?.response?.status ?? error?.status;
       if (aloud) stopVoice();
       setWriting(null);
-      setRetry({ text, aloud: false });
+      setRetry({ text, anchor });
       setReply(status === 401 ? "Sign in to continue this conversation."
         : status === 429 ? "MELODY is busy. Try your question again in a moment."
         : error?.code === "melody_timeout" ? "That took too long. Your request is ready to retry."
@@ -428,6 +437,20 @@ export default function MelodyAssistant({ onClose }) {
     startVoiceTurn();
   }
 
+  async function saveResult(track) {
+    if (!user?.id) {
+      setTrackFeedback("Sign in to save songs to your library.");
+      return;
+    }
+    if (library.isInLibrary(track.id) || library.isPending(track.id)) return;
+    try {
+      const saved = await library.toggle(track);
+      if (active.current) setTrackFeedback(saved ? "Saved to your library." : "Couldn’t save this song. Try again.");
+    } catch {
+      if (active.current) setTrackFeedback("Couldn’t save this song. Try again.");
+    }
+  }
+
   if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} onUseResult={(track) => {
     showTracks([track]);
     setReply("Found " + track.title + " on Public.");
@@ -437,6 +460,11 @@ export default function MelodyAssistant({ onClose }) {
   const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
   const latest = conversation.at(-1);
   const earlier = conversation.slice(0, -1);
+  const feature = showMatches ? matches[0] : null;
+  const featureSaved = feature && library.isInLibrary(feature.id);
+  const featureIsCurrent = feature?.id === player.currentTrack?.id;
+  const featureUpNext = feature && player.queue[player.currentIndex + 1]?.id === feature.id;
+  const actionsBusy = busy || voiceOn;
 
   return createPortal(
     <div className="melody-root">
@@ -463,6 +491,10 @@ export default function MelodyAssistant({ onClose }) {
               <button type="button" onClick={() => void submit("Play something I’d like")}><Play size={15} aria-hidden="true" /> Play something</button>
               <button type="button" onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
             </div>
+            {player.currentTrack && <div className="melody-current-context">
+              <span>{player.isPlaying ? "Now playing" : "Current song"} <strong>{player.currentTrack.title}</strong></span>
+              <button type="button" onClick={() => void submit("More like this", false, player.currentTrack)}>More like this</button>
+            </div>}
           </>}
           {!!earlier.length && <details className="melody-history">
             <summary>Earlier in this chat</summary>
@@ -486,9 +518,23 @@ export default function MelodyAssistant({ onClose }) {
             <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
-          {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, retry.aloud)}>Try again</button>}
-          {showMatches && matches[0] && <div className="melody-results">
-            <MelodyTrack track={matches[0]} player={player} disabled={busy || voiceOn} featured />
+          {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
+          {feature && <div className="melody-results">
+            <MelodyTrack track={feature} player={player} disabled={actionsBusy} featured />
+            <div className="melody-result-actions">
+              <button type="button" disabled={actionsBusy || featureSaved || library.isPending(feature.id)}
+                onClick={() => void saveResult(feature)}>
+                {featureSaved ? <Check size={15} aria-hidden="true" /> : <Heart size={15} aria-hidden="true" />}
+                {featureSaved ? "Saved" : "Save"}
+              </button>
+              {!featureIsCurrent && <button type="button" disabled={actionsBusy || featureUpNext}
+                onClick={() => {
+                  player.addNextToQueue(feature);
+                  setTrackFeedback("Added to Up Next.");
+                }}><ListPlus size={16} aria-hidden="true" /> {featureUpNext ? "Up Next" : "Play next"}</button>}
+              <button type="button" disabled={actionsBusy} onClick={() => void submit("More like this", false, feature)}>More like this</button>
+            </div>
+            {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
             {matches.length > 1 && <details key={matches.map((track) => track.id).join(",")} className="melody-alternatives">
               <summary>{matches.length - 1} more {matches.length === 2 ? "song" : "songs"} <ChevronDown size={14} aria-hidden="true" /></summary>
               {matches.slice(1).map((track) => <MelodyTrack key={track.id} track={track} player={player} disabled={busy || voiceOn} />)}

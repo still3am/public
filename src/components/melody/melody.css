@@ -575,3 +575,27 @@
 @media (min-width: 768px) {
   .melody-writing-sheet { left: auto; right: 24px; bottom: 84px; }
 }
+
+.melody-result-actions, .melody-current-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.melody-result-actions button, .melody-current-context button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 10px;
+  color: #fff;
+  border: 1px solid var(--melody-edge);
+  border-radius: 999px;
+  background: rgb(0 0 0 / .22);
+  font-size: 12px;
+}
+.melody-result-actions button:hover:not(:disabled), .melody-current-context button:hover { background: rgb(255 255 255 / .16); }
+.melody-result-actions button:disabled { opacity: .64; }
+.melody-current-context > span { flex: 1 1 100px; min-width: 0; font-size: 11px; color: var(--melody-secondary); }
+.melody-current-context strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 13px; }
