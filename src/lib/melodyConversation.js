@@ -36,6 +36,13 @@ export async function withMelodyTimeout(promise, milliseconds) {
   }
 }
 
+export function isMelodyCreditError(error) {
+  const status = error?.response?.status ?? error?.status;
+  const data = error?.response?.data;
+  const detail = [error?.code, error?.message, data?.error, data?.message, data?.code].filter(Boolean).join(" ");
+  return status === 402 || /integration[_ -]?credits|credits.{0,16}(?:exhausted|limit|depleted)/i.test(detail);
+}
+
 export async function askMelody({ message, conversation, currentTrack, results }) {
   const context = {
     currentSong: describeTrack(currentTrack),
@@ -57,7 +64,8 @@ export async function askMelody({ message, conversation, currentTrack, results }
   try {
     const reply = readMelodyReply(await withMelodyTimeout(base44.integrations.Core.InvokeLLM({ prompt }), 12000));
     if (reply) return reply;
-  } catch {
+  } catch (error) {
+    if (isMelodyCreditError(error)) throw error;
     // An authenticated server route covers preview or browser integration failures.
   }
 

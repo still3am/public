@@ -22,3 +22,42 @@ export function melodyPlaylist(rows, name) {
   const normalized = melodyName(name);
   return normalized ? rows.filter((row) => melodyName(row.name) === normalized) : [];
 }
+
+const MOODS = [
+  { words: /\b(?:mellow|chill|relax|calm|slow|slower|quiet)\b/, genres: /soul|jazz|ambient|acoustic|lo fi|r b/, tempo: [50, 105] },
+  { words: /\b(?:upbeat|faster|fast|workout|dance|energy)\b/, genres: /dance|house|electronic|funk|disco/, tempo: [108, 190] },
+];
+
+export function basicMelodyPicks(catalog, { request, reference, taste, savedIds, limit = 4 }) {
+  const query = melodyName(request);
+  const mood = MOODS.find((entry) => entry.words.test(query));
+  const preferredGenres = (taste?.genres || []).map(melodyName).filter(Boolean);
+  const preferredArtists = (taste?.artists || []).map(melodyName).filter(Boolean);
+  const referenceGenre = melodyName(reference?.genre);
+  const referenceArtist = melodyName(reference?.artist || reference?.uploader_name);
+  const candidateQuery = query.replace(/^(?:please )?(?:(?:can|could|would) you )?(?:play|find|queue|recommend|suggest) +/, "");
+  const wantsDiscovery = Boolean(mood) || /\b(?:something|more like|mix|songs|tracks|music|playlist)\b/.test(query);
+  const ranked = [];
+  for (const track of catalog) {
+    const title = melodyName(track.title);
+    const artist = melodyName(track.artist || track.uploader_name);
+    const genre = melodyName(track.genre);
+    const tempo = Number(track.bpm);
+    const named = candidateQuery.length >= 2 && (title.includes(candidateQuery) || artist.includes(candidateQuery));
+    const namedArtist = /\b(?:by|from) +(.+)$/.exec(candidateQuery)?.[1];
+    if (namedArtist && !artist.includes(namedArtist)) continue;
+    if (!wantsDiscovery && !named) continue;
+    const explicitGenre = genre.length >= 3 && (" " + query + " ").includes(" " + genre + " ");
+    const score = (named ? 26 : 0) + (explicitGenre ? 18 : 0)
+      + (mood?.genres.test(genre) ? 10 : 0)
+      + (mood && tempo >= mood.tempo[0] && tempo <= mood.tempo[1] ? 12 : 0)
+      + (referenceGenre && genre === referenceGenre ? 9 : 0)
+      + (referenceArtist && artist === referenceArtist ? 5 : 0)
+      + (preferredGenres.includes(genre) ? 5 : 0)
+      + (preferredArtists.includes(artist) ? 5 : 0)
+      + (savedIds?.has(track.id) ? 2 : 0)
+      + Math.min(3, Math.max(0, Number(track.play_count) || 0) / 250);
+    ranked.push({ track, score });
+  }
+  return ranked.sort((a, b) => b.score - a.score).slice(0, limit).map(({ track }) => track);
+}

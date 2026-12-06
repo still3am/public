@@ -10,17 +10,17 @@ import { loadMyPlaylistList } from "@/lib/myPlaylistList";
 import { addPlaylistTracks } from "@/lib/playlistActions";
 import { entityRows } from "@/lib/entityRows";
 import { melodyProfileCommand, prepareMelodyProfileChange, sameMelodyProfileValue } from "@/lib/melodyProfile";
-import { exactMelodyTracks, melodyPlaylist } from "@/lib/melodyCatalog";
+import { basicMelodyPicks, exactMelodyTracks, melodyPlaylist } from "@/lib/melodyCatalog";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
 import { generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
-import { getPublishedTracks } from "@/lib/catalogCache";
+import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { useWordReveal } from "@/hooks/useWordReveal";
 import { findListeningTracks } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
-import { askMelody, withMelodyTimeout } from "@/lib/melodyConversation";
+import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 
 
 function TypedLine({ text }) {
@@ -97,6 +97,7 @@ export default function MelodyAssistant({ onClose }) {
   const running = useRef(false);
   const recentMix = useRef([]);
   const tasteHistory = useRef(null);
+  const basicUntil = useRef(0);
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   useEffect(() => {
@@ -174,6 +175,17 @@ export default function MelodyAssistant({ onClose }) {
     setSpeaking(true);
     try { window.speechSynthesis.speak(utterance); }
     catch { finish(); }
+  }
+
+  async function melodyCatalog() {
+    let tracks;
+    try {
+      tracks = await withMelodyTimeout(getPublishedTracks(), 15000);
+    } catch (error) {
+      tracks = peekPublishedTracks();
+      if (!tracks.length) throw error;
+    }
+    return playableTracks(tracks, { allowExplicit: user?.show_explicit === true, allowPrivateAudio: true });
   }
 
   async function submit(raw, aloud = false, anchor = null) {
@@ -374,7 +386,7 @@ export default function MelodyAssistant({ onClose }) {
       const historyRequest = /(?:what|find|show|tell me).*(?:i (?:played|heard|listened|replayed|kept playing)|(?:my |listening )history)|^what have i been (?:playing|listening to)/.test(command);
       if (historyRequest) {
         if (!user?.id) return answer("Sign in to look up your listening history.");
-        const catalog = playableTracks(await withMelodyTimeout(getPublishedTracks(), 15000), { allowExplicit: user.show_explicit === true, allowPrivateAudio: true });
+        const catalog = await melodyCatalog();
         if (!active.current) return;
         const results = await withMelodyTimeout(findListeningTracks(user.id, command, catalog), 15000);
         if (!active.current) return;
@@ -388,17 +400,28 @@ export default function MelodyAssistant({ onClose }) {
         || /^(?:play|give me|find)\s.+\snext$/.test(command);
       const discovery = /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
         || /^(?:find|recommend|give me|suggest)\b.*\b(?:music|songs?|tracks?|playlist|something (?:like|faster|slower|mellow|upbeat))\b/.test(command);
-      const findTitle = /^find (?!out\b|me\b|my\b|the best\b|a way\b)(?:.+ by .+|["“].+["”])$/.test(command);
+      const findTitle = /^(?:find|search for|look up) (?!out\b|me\b|my\b|the best\b|a way\b).+$/.test(command);
       if (!discovery && !wantsNext && !findTitle) {
-        const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches });
-        return answer(reply);
+        if (/^(?:hi|hey|hello|good morning|good evening)$/.test(command)) {
+          return answer("Hey. Want me to find a song or put something on?");
+        }
+        if (/^(?:thanks|thank you|thanks melody)$/.test(command)) return answer("Anytime.");
+        if (Date.now() >= basicUntil.current) {
+          try {
+            const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches });
+            return answer(reply);
+          } catch (error) {
+            if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
+          }
+        }
+        return answer("I can still help with music right now. Try “Find a song,” “Play something I’d like,” or “Save this song.”");
       }
 
-      const catalog = playableTracks(await withMelodyTimeout(getPublishedTracks(), 15000), { allowExplicit: user?.show_explicit === true, allowPrivateAudio: true });
+      const catalog = await melodyCatalog();
       if (!active.current) return;
-      const searchOnly = !wantsNext && /^(?:find|recommend|suggest|give me|make (?:me )?a mix|more like)\b/.test(command);
+      const searchOnly = !wantsNext && /^(?:find|search for|look up|recommend|suggest|give me|make (?:me )?a mix|more like)\b/.test(command);
       const namedRequest = text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "")
-        .replace(/^(?:play|find|queue)\s+/i, "").replace(/\s+next[.!?]*$/i, "").replace(/[.!?]+$/, "");
+        .replace(/^(?:play|find|queue|search for|look up)\s+/i, "").replace(/\s+next[.!?]*$/i, "").replace(/[.!?]+$/, "");
       const exact = exactMelodyTracks(catalog, namedRequest);
       if (exact.length) {
         showTracks(exact.slice(0, 3));
@@ -447,10 +470,20 @@ export default function MelodyAssistant({ onClose }) {
       ].filter(Boolean);
       const eligible = allowed.filter((song) => song.id !== track?.id && !recentMix.current.includes(song.id));
       const candidates = eligible.length ? eligible : allowed;
-      const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, instruction: context.join("\n") }), 18000);
-      if (!active.current) return;
       const byId = new Map(candidates.map((song) => [song.id, song]));
-      const results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
+      const basic = (rows) => basicMelodyPicks(rows, { request: text, reference: track, taste, savedIds: library.ids });
+      const basicFirst = findTitle || /^play something(?: i.{0,4} like| for me)?$/.test(command) || Date.now() < basicUntil.current;
+      let results = basicFirst ? basic(candidates) : [];
+      if (!basicFirst) {
+        try {
+          const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, instruction: context.join("\n") }), 18000);
+          results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
+        } catch (error) {
+          if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
+        }
+      }
+      if (!active.current) return;
+      if (!results.length) results = basic(allowed);
       if (!results.length) return answer("I couldn’t find a match in Public. Try another artist or sound.");
       recentMix.current = results.map((song) => song.id);
       showTracks(results.slice(0, 3));
