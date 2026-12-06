@@ -7,7 +7,7 @@ import {findDuplicateTracks,hashAudioFile} from '../src/lib/duplicateCheck.js';
 globalThis.crypto ??= webcrypto;
 let slots=[],index=0,state={},uploads=0,covers=0,creates=0,failCreate=false,failCheck=false,analysisGate,aiResult=null;
 const sdk={auth:{me:async()=>({id:'owner',creator_role:'uploader'})},entities:{Track:{filter:async()=>[],create:async data=>{creates++;if(failCreate){failCreate=false;throw Error('Connection lost before save');}return {id:'saved-'+creates,...data,approval_status:'pending'};},update:async()=>({})}},integrations:{Core:{InvokeLLM:async()=>await aiResult,UploadPrivateFile:async()=>{uploads++;return {file_uri:'private/test/audio'};},UploadFile:async()=>{covers++;return {file_url:'https://test/cover'};}}},functions:{invoke:async()=>{if(failCheck)throw Error('Verification unavailable');return {data:{result:{duplicate:false}}};}}};
-globalThis.__deps={extractAlbumMetadata:async()=>({album_name:'Tagged Album',album_artist:'Artist A',track_number:2,disc_number:1,release_year:2026}),base44:sdk,findDuplicateTracks,hashAudioFile,readAllPages:fn=>fn({}),ensureHighResCover:async f=>f,getAudioDuration:async f=>f.name==='Slow.mp3'?await analysisGate:180,deriveDefaultTitle:f=>f.name.replace(/\.mp3$/,''),extractEmbeddedCover:async()=>null,extractEmbeddedTitle:async()=>'',extractEmbeddedArtist:async f=>f.artist||'Artist A',isAudioFile:f=>f.type==='audio/mpeg',GENRES:['Pop']};
+globalThis.__deps={extractAlbumMetadata:async()=>({album_name:'Tagged Album',album_artist:'Artist A',track_number:2,disc_number:1,release_year:2026}),base44:sdk,findDuplicateTracks,hashAudioFile,readAllPages:fn=>fn({}),ensureHighResCover:async f=>f,getAudioDuration:async f=>f.name==='Slow.mp3'?await analysisGate:180,deriveDefaultTitle:f=>f.name.replace(/\.mp3$/,''),extractEmbeddedCover:async()=>null,extractEmbeddedTitle:async()=>'',extractEmbeddedArtist:async f=>f.artist??'Artist A',isAudioFile:f=>f.type==='audio/mpeg',GENRES:['Pop']};
 globalThis.__hooks={useRef:v=>{const i=index++;return slots[i]??=({current:v});},useState:v=>{const i=index++;if(!(i in state))state[i]=v;return [state[i],next=>{state[i]=typeof next==='function'?next(state[i]):next;queueMicrotask(()=>render());}];},useEffect:()=>{}};
 let code=fs.readFileSync('src/hooks/useUploadQueue.js','utf8').replace(/import[\s\S]*?from\s*["'][^"']+["'];?/g,'');
 code='const canUploadMusic=globalThis.__canUploadMusic;const {useEffect,useRef,useState}=globalThis.__hooks;const {base44,findDuplicateTracks,hashAudioFile,readAllPages,ensureHighResCover,getAudioDuration,deriveDefaultTitle,extractEmbeddedCover,extractEmbeddedTitle,extractEmbeddedArtist,extractAlbumMetadata,isAudioFile,GENRES}=globalThis.__deps;\n'+code;
@@ -46,3 +46,30 @@ const beforeUpload=uploads,beforeCreate=creates;
 sdk.auth.me=async()=>({id:'another-account',creator_role:'uploader'});
 await q.uploadOne(it);q=render();assert.equal(uploads,beforeUpload);assert.equal(creates,beforeCreate);assert.match(q.items.find(t=>t.id===it.id).error,/account changed/i);
 console.log('PASS changed authenticated account stops a queued upload before any file transfer');
+
+sdk.auth.me=async()=>({id:'owner',creator_role:'uploader'});
+let genreCalls=0;
+sdk.functions.invoke=async(name,body)=>{
+ if(name==='detectGenre'){
+  genreCalls++;
+  assert.equal(body.action,'preview');
+  assert.equal(body.artist,'Artist A');
+  return {data:{matched:true,genre:'Pop'}};
+ }
+ return {data:{result:{duplicate:false}}};
+};
+q=render();
+await q.addFiles([file('Untuned.mp3',[58,59,60])]);
+q=render();
+assert.equal(q.items.find(row=>row.title==='Untuned').genre,'Pop');
+await q.addFiles([file('Untagged.mp3',[61,62,63],'')]);
+q=render();
+it=q.items.find(row=>row.title==='Untagged');
+q.patch(it.id,{artist:'Artist A',rightsConfirmed:true,duplicateAcknowledged:true});
+await Promise.resolve();
+q=render();
+await q.uploadOne(q.items.find(row=>row.id===it.id));
+q=render();
+assert.equal(q.items.find(row=>row.id===it.id).genre,'Pop');
+assert.equal(genreCalls,2);
+console.log('PASS automatic genre suggestions on file selection and before saving a track with a manually supplied artist');

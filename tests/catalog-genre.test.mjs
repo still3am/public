@@ -31,3 +31,16 @@ assert.equal((await bulk.default(request({force:true}))).status,403,'bulk matchi
 user={id:'owner',role:'admin'};track={...track,title:'A Song'};mode='match';writes=[];result=await bulk.default(request({force:true}));const data=await result.json();assert.equal(data.processed,1);assert.equal(data.skip,1);assert.equal(data.has_more,false);
 mode='none';track={...track,title:'Unknown recording'};writes=[];result=await bulk.default(request({force:true}));assert.equal((await result.json()).unmatched,1);assert.equal(writes.length,0,'bulk leaves unmatched songs intact');
 console.log('PASS catalog genre identity, artist/version/duration checks, no-AI matching, authorization, failure preservation and bulk cursor behavior');
+
+const preview = {action:'preview',title:' A Song ',artist:' Artist ',duration_seconds:180};
+user = {id:'listener',role:'user'};
+const beforePreview = calls;
+assert.equal((await single.default(request(preview))).status,403);
+assert.equal(calls,beforePreview);
+user = {id:'owner',role:'user',creator_role:'uploader'};
+mode = 'match';
+assert.equal((await single.default(request({...preview,artist:''}))).status,400);
+const suggestion = await single.default(request(preview));
+assert.equal(suggestion.status,200);
+assert.deepEqual(await suggestion.json(),{genre:'Hip-Hop',matched:true,source:'catalog'});
+assert.equal(writes.length,0,'upload preview does not change catalog records');
