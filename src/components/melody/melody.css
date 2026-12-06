@@ -603,3 +603,10 @@
 .melody-alternative-row { display: flex; align-items: center; gap: 6px; }
 .melody-alternative-row + .melody-alternative-row { margin-top: 4px; }
 .melody-alternative-row .melody-track { flex: 1; min-width: 0; }
+
+
+.melody-feature-row { display: flex; align-items: center; gap: 7px; }
+.melody-feature-row .melody-track { flex: 1; min-width: 0; }
+.melody-assistant .melody-song-menu { width: 44px; height: 44px; }
+.melody-song-options { min-width: 150px; }
+.melody-song-options [role="menuitem"] { gap: 8px; min-height: 36px; }

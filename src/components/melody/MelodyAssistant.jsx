@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, ListPlus, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
+import { ArrowUp, AudioLines, Check, ChevronDown, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
 import { getPlaylist } from "@/lib/collaborativePlaylists";
 import { loadMyPlaylistList } from "@/lib/myPlaylistList";
@@ -75,7 +76,11 @@ export default function MelodyAssistant({ onClose }) {
   const [speaking, setSpeaking] = useState(false);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
+  const [matchIndex, setMatchIndex] = useState(0);
+  const focusedMatch = matches[matchIndex];
   const [showMatches, setShowMatches] = useState(false);
+  const [tuneVisible, setTuneVisible] = useState(false);
+  const [tuneFeedback, setTuneFeedback] = useState("");
   const [trackFeedback, setTrackFeedback] = useState("");
   const [profileDraft, setProfileDraft] = useState(null);
   const [sendDraft, setSendDraft] = useState(null);
@@ -83,10 +88,15 @@ export default function MelodyAssistant({ onClose }) {
 
   function showTracks(tracks) {
     setMatches(tracks);
+    setMatchIndex(0);
     setShowMatches(Boolean(tracks.length));
+    setTuneVisible(Boolean(tracks.length));
+    setTuneFeedback("");
     setTrackFeedback("");
   }
   const closeButton = useRef(null);
+  const songMenu = useRef(null);
+  const tunePanel = useRef(null);
   const transcript = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
@@ -131,6 +141,21 @@ export default function MelodyAssistant({ onClose }) {
     document.addEventListener("visibilitychange", pauseWhenHidden);
     return () => document.removeEventListener("visibilitychange", pauseWhenHidden);
   }, []);
+
+  useEffect(() => {
+    if (!tuneVisible || !showMatches) return;
+    const timer = setTimeout(() => {
+      if (tunePanel.current?.contains(document.activeElement)) songMenu.current?.focus({ preventScroll: true });
+      setTuneVisible(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [matches, matchIndex, showMatches, tuneVisible]);
+
+  useEffect(() => {
+    if (!tuneFeedback) return;
+    const timer = setTimeout(() => setTuneFeedback(""), 2500);
+    return () => clearTimeout(timer);
+  }, [tuneFeedback]);
 
   function cancelSpeech() {
     if (!speech.current) return;
@@ -202,6 +227,8 @@ export default function MelodyAssistant({ onClose }) {
     setProfileDraft(null);
     setWriting(null);
     setShowMatches(false);
+    setTuneVisible(false);
+    setTuneFeedback("");
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
@@ -220,8 +247,8 @@ export default function MelodyAssistant({ onClose }) {
     }
     const reference = /^(?:play|save|queue) (?:(?:the )?(first|second|third)(?: one| song)?|(it|that))(?: next)?$/.exec(command);
     const position = ["first", "second", "third"].indexOf(reference?.[1]);
-    const pick = reference ? matches[Math.max(0, position)] : null;
-    const similarReference = /^more like (?:this|that|it|this song)$/.test(command) ? matches[0] : null;
+    const pick = reference ? (position >= 0 ? matches[position] : focusedMatch) : null;
+    const similarReference = /^more like (?:this|that|it|this song)$/.test(command) ? focusedMatch : null;
     const track = anchor || pick || similarReference || player.currentTrack;
     running.current = true;
     setBusy(true);
@@ -235,6 +262,18 @@ export default function MelodyAssistant({ onClose }) {
       setWriting({ status, reply: "" });
     }
     try {
+      if (/^(?:show (?:me )?(?:the )?)?(?:next match|next suggestion|another match|another suggestion)$/.test(command)) {
+        const next = matches[matchIndex + 1];
+        if (!next) {
+          setShowMatches(Boolean(focusedMatch));
+          return answer("I’ve shown the available matches. Try another title, artist, or sound.");
+        }
+        setMatchIndex(matchIndex + 1);
+        setShowMatches(true);
+        setTuneVisible(true);
+        return answer("Here’s another match from Public.");
+      }
+
       const sendRequest = /^(?:send|share) +(.+?)(?: +(?:to|with) +(.+))?$/i.exec(
         text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "").replace(/[.!?]+$/, "")
       );
@@ -245,8 +284,8 @@ export default function MelodyAssistant({ onClose }) {
         const ordinal = /^(?:the )?(first|second|third)(?: one| song)?$/.exec(reference)?.[1];
         let selected;
         if (ordinal) selected = matches[["first", "second", "third"].indexOf(ordinal)];
-        else if (/^(?:this|this song|the current song|the song)$/.test(reference)) selected = anchor || player.currentTrack || matches[0];
-        else if (/^(?:it|that|that song)$/.test(reference)) selected = matches[0] || player.currentTrack;
+        else if (/^(?:this|this song|the current song|the song)$/.test(reference)) selected = anchor || player.currentTrack || focusedMatch;
+        else if (/^(?:it|that|that song)$/.test(reference)) selected = focusedMatch || player.currentTrack;
         else {
           const catalog = await withMelodyTimeout(getPublishedTracks(), 15000);
           if (!active.current) return;
@@ -255,7 +294,7 @@ export default function MelodyAssistant({ onClose }) {
           if (songs.length > 1) {
             showTracks(songs.slice(0, 3));
             setRecipientHint(recipient);
-            return answer("I found several versions. Choose the song you want to send.");
+            return answer("I found several versions. Say “send the second one,” or give me the artist to narrow it down.");
           }
           selected = songs[0];
         }
@@ -287,7 +326,7 @@ export default function MelodyAssistant({ onClose }) {
         }
         if (avoid) {
           const selected = /\bthis\b/.test(command)
-            ? player.currentTrack || matches[0] : matches[0] || player.currentTrack;
+            ? player.currentTrack || focusedMatch : focusedMatch || player.currentTrack;
           if (!selected?.id) return answer("Play or find a song first so I know which one to avoid.");
           updateMelodyMemory(user.id, { avoid: selected });
           return answer("I’ll leave “" + selected.title + "” out of future recommendations.");
@@ -301,7 +340,7 @@ export default function MelodyAssistant({ onClose }) {
         const source = profileCommand.reference;
         const ordinal = ["first", "second", "third"].findIndex((word) => source.startsWith("the " + word));
         const selected = ordinal >= 0 ? matches[ordinal]
-          : /^(it|that)$/.test(source) ? matches[0] || player.currentTrack : player.currentTrack;
+          : /^(it|that)$/.test(source) ? focusedMatch || player.currentTrack : player.currentTrack;
         if (!selected?.id) return answer("Pick a song first so I know which one belongs on your profile.");
         const account = await base44.auth.me();
         if (!active.current || account?.id !== user.id) return;
@@ -374,7 +413,7 @@ export default function MelodyAssistant({ onClose }) {
         }
         const source = playlistCommand[1].toLowerCase();
         const ordinal = ["first", "second", "third"].findIndex((word) => source.startsWith("the " + word));
-        const target = ordinal >= 0 ? matches[ordinal] : /^(it|that)$/.test(source) ? matches[0] || player.currentTrack : player.currentTrack;
+        const target = ordinal >= 0 ? matches[ordinal] : /^(it|that)$/.test(source) ? focusedMatch || player.currentTrack : player.currentTrack;
         if (!target?.id) return answer("Pick a song first, then ask me to add it to " + playlist.name + ".");
         if (playlist.track_ids?.includes(target.id)) return answer(target.title + " is already in " + playlist.name + ".");
         if ((await base44.auth.me())?.id !== user.id || !active.current) return;
@@ -427,7 +466,7 @@ export default function MelodyAssistant({ onClose }) {
         showTracks(exact.slice(0, 3));
         if (searchOnly || exact.length > 1) return answer(exact.length === 1
           ? "I found " + exact[0].title + " on Public."
-          : "I found several matches. Pick the version you want.");
+          : "I found several versions. You can play this one or ask for the next match.");
         if (wantsNext) {
           player.addNextToQueue(exact[0]);
           return answer("Queued " + exact[0].title + " to play next.");
@@ -491,7 +530,7 @@ export default function MelodyAssistant({ onClose }) {
         player.addNextToQueue(results[0]);
         return answer("Queued " + results[0].title + " to play next.");
       }
-      if (searchOnly) return answer("I found " + Math.min(results.length, 3) + " tracks in Public. Pick one to play.");
+      if (searchOnly) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
       player.playTrackAt(results, 0);
       if (aloud) return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
       return answer("I’ve got a pick for you. Give it a few bars.");
@@ -622,8 +661,10 @@ export default function MelodyAssistant({ onClose }) {
   }
 
   function tuneRecommendation(track, preference) {
+    if (tunePanel.current?.contains(document.activeElement)) songMenu.current?.focus({ preventScroll: true });
+    setTuneVisible(false);
     if (!user?.id) {
-      setTrackFeedback("Sign in to save your recommendation preferences.");
+      setTuneFeedback("Sign in to save your recommendation preferences.");
       return;
     }
     try {
@@ -631,15 +672,15 @@ export default function MelodyAssistant({ onClose }) {
       const selected = memory[preference === "like" ? "liked" : "avoided"].some((song) => song.id === track.id);
       if (selected) {
         updateMelodyMemory(user.id, { [preference === "like" ? "unlike" : "unavoid"]: track.id });
-        setTrackFeedback("Preference removed.");
+        setTuneFeedback("Preference removed.");
       } else {
         updateMelodyMemory(user.id, { [preference]: track });
-        setTrackFeedback(preference === "like"
+        setTuneFeedback(preference === "like"
           ? "I’ll use this song as a hint for future picks."
           : "I’ll skip this song in future recommendations.");
       }
     } catch {
-      setTrackFeedback("I couldn’t save this preference on this device.");
+      setTuneFeedback("I couldn’t save this preference on this device.");
     }
   }
 
@@ -672,13 +713,11 @@ export default function MelodyAssistant({ onClose }) {
   const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
   const latest = conversation.at(-1);
   const earlier = conversation.slice(0, -1);
-  const feature = showMatches ? matches[0] : null;
+  const feature = showMatches ? focusedMatch : null;
   const memory = feature ? readMelodyMemory(user?.id) : null;
   const featureLiked = memory?.liked.some((song) => song.id === feature.id) ?? false;
   const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
-  const featureIsCurrent = feature?.id === player.currentTrack?.id;
-  const featureUpNext = feature && player.queue[player.currentIndex + 1]?.id === feature.id;
   const actionsBusy = busy || voiceOn;
 
   return createPortal(
@@ -748,25 +787,30 @@ export default function MelodyAssistant({ onClose }) {
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
           {feature && <div className="melody-results">
-            <MelodyTrack track={feature} player={player} disabled={actionsBusy} featured />
-            <div className="melody-result-actions">
-              <button type="button" disabled={actionsBusy || featureSaved || library.isPending(feature.id)}
-                onClick={() => void saveResult(feature)}>
-                {featureSaved ? <Check size={15} aria-hidden="true" /> : <Heart size={15} aria-hidden="true" />}
-                {featureSaved ? "Saved" : "Save"}
-              </button>
-              {!featureIsCurrent && <button type="button" disabled={actionsBusy || featureUpNext}
-                onClick={() => {
-                  player.addNextToQueue(feature);
-                  setTrackFeedback("Added to Up Next.");
-                }}><ListPlus size={16} aria-hidden="true" /> {featureUpNext ? "Up Next" : "Play next"}</button>}
-              <button type="button" disabled={actionsBusy} onClick={() => void submit("More like this", false, feature)}>More like this</button>
-              <button type="button" disabled={actionsBusy} onClick={() => {
-                if (!user?.id) return setTrackFeedback("Sign in to send this song.");
-                setSendDraft({ track: feature, recipient: recipientHint });
-              }}><Send size={14} aria-hidden="true" /> Send</button>
+            <div className="melody-feature-row">
+              <MelodyTrack track={feature} player={player} disabled={actionsBusy} featured />
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <button ref={songMenu} type="button" className="melody-close melody-song-menu"
+                    disabled={actionsBusy} aria-label={"Song options for " + feature.title}>
+                    <Ellipsis size={19} aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={7} className="melody-song-options z-[120]">
+                  <DropdownMenuItem disabled={featureSaved || library.isPending(feature.id)}
+                    onSelect={() => void saveResult(feature)}>
+                    {featureSaved ? <Check size={16} aria-hidden="true" /> : <Heart size={16} aria-hidden="true" />}
+                    {featureSaved ? "Saved" : "Save"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void submit("More like this", false, feature)}>More like this</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => {
+                    if (!user?.id) return setTrackFeedback("Sign in to send this song.");
+                    setSendDraft({ track: feature, recipient: recipientHint });
+                  }}><Send size={15} aria-hidden="true" /> Send</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-            <details className="melody-alternatives melody-taste" key={feature.id}>
+            {tuneVisible && <details className="melody-alternatives melody-taste" ref={tunePanel} key={feature.id}>
               <summary>Tune recommendations <ChevronDown size={14} aria-hidden="true" /></summary>
               <div className="melody-result-actions">
                 <button type="button" aria-pressed={featureLiked} disabled={actionsBusy}
@@ -774,16 +818,9 @@ export default function MelodyAssistant({ onClose }) {
                 <button type="button" aria-pressed={featureAvoided} disabled={actionsBusy}
                   onClick={() => tuneRecommendation(feature, "avoid")}>{featureAvoided ? "Allow this song again" : "Skip this song in future picks"}</button>
               </div>
-            </details>
-            {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
-            {matches.length > 1 && <details key={matches.map((track) => track.id).join(",")} className="melody-alternatives">
-              <summary>{matches.length - 1} more {matches.length === 2 ? "song" : "songs"} <ChevronDown size={14} aria-hidden="true" /></summary>
-              {matches.slice(1).map((track) => <div className="melody-alternative-row" key={track.id}>
-                <MelodyTrack track={track} player={player} disabled={actionsBusy} />
-                {user?.id && <button type="button" className="melody-close" aria-label={"Send " + track.title} disabled={actionsBusy}
-                  onClick={() => setSendDraft({ track, recipient: recipientHint })}><Send size={14} aria-hidden="true" /></button>}
-              </div>)}
             </details>}
+            {tuneFeedback && <p className="melody-status" role="status">{tuneFeedback}</p>}
+            {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
         </div>
         <div className="melody-composer">
