@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import MelodyFlow from "./MelodyFlow";
+import MelodyMark from "./MelodyMark";
 import { useAuth } from "@/lib/AuthContext";
 import MelodyAssistant from "./MelodyAssistant";
 
@@ -19,7 +19,7 @@ export default function MelodyLauncher() {
   return <>
     <button ref={trigger} type="button" className="melody-launch" aria-label="Open MELODY" title="MELODY"
       aria-haspopup="dialog" aria-expanded={expanded} onClick={() => setSession(expanded ? null : scope)}>
-      <MelodyFlow className="melody-launch-flow" />
+      <MelodyMark />
     </button>
     {expanded && <MelodyAssistant onClose={() => {
       setSession(null);

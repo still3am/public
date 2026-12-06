@@ -1,8 +1,16 @@
 import { useEffect, useRef } from "react";
 import { Volume2, X } from "lucide-react";
-import MelodyFlow, { usePublicMelodyColors } from "./MelodyFlow";
+import MotionGradient from "@/components/MotionGradient";
+import { usePublicMelodyColors } from "./MelodyFlow";
 
 const FLOW_SPEED = { ready: 0.48, listening: 0.80, hearing: 1.28, thinking: 0.49, speaking: 1.42 };
+const FLOW_ORDER = {
+  ready: [3, 4, 2],
+  listening: [4, 3, 2],
+  hearing: [4, 0, 3],
+  thinking: [3, 2, 1],
+  speaking: [0, 1, 3],
+};
 
 export default function MelodyVoice({ listening, hearing, speaking, busy, question, reply, onClose, onReplay }) {
   const colors = usePublicMelodyColors();
@@ -10,14 +18,15 @@ export default function MelodyVoice({ listening, hearing, speaking, busy, questi
   const replay = useRef(null);
   useEffect(() => close.current?.focus({ preventScroll: true }), []);
   const phase = speaking ? "speaking" : busy ? "thinking" : listening ? (hearing ? "hearing" : "listening") : "ready";
+  const flowColors = FLOW_ORDER[phase].map((index) => colors[index % colors.length]);
   const label = { listening: "Listening", hearing: "Listening", speaking: "Speaking", thinking: "Thinking", ready: "Ready" }[phase];
 
   return (
     <section className="melody-voice-overlay" role="dialog" aria-modal="true" aria-label="MELODY voice" data-public-dialog
       data-phase={phase} style={{
-        "--voice-accent": speaking ? colors[0] : colors.at(-1),
-        "--voice-split-light": colors.at(-1),
-        "--voice-split-dark": colors[1] || colors[0],
+        "--voice-accent": flowColors[0],
+        "--voice-split-light": flowColors[0],
+        "--voice-split-dark": flowColors[1],
       }} onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
@@ -30,7 +39,7 @@ export default function MelodyVoice({ listening, hearing, speaking, busy, questi
         }
       }}>
       <div className="melody-voice-edge" aria-hidden="true">
-        <MelodyFlow className="melody-voice-flow" speed={FLOW_SPEED[phase]} />
+        <MotionGradient className="melody-voice-flow" colors={flowColors} speed={FLOW_SPEED[phase]} />
         <span className="melody-voice-split" />
       </div>
       <button type="button" className="melody-voice-icon" ref={close} onClick={onClose}

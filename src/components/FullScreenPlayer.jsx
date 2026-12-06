@@ -30,7 +30,7 @@ import MotionGradient from "@/components/MotionGradient";
 import PlayPauseButton from "@/components/PlayPauseButton";
 import QueuePanel from "@/components/QueuePanel";
 import MelodyAssistant from "@/components/melody/MelodyAssistant";
-import MelodyFlow from "@/components/melody/MelodyFlow";
+import MelodyMark from "@/components/melody/MelodyMark";
 import LoungeHostModal from "@/components/LoungeHostModal";
 import { useLoungeHost } from "@/hooks/useLoungeHost";
 import { useLibrary } from "@/context/LibraryContext";
@@ -346,7 +346,7 @@ export default function FullScreenPlayer({ onClose }) {
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowMelody(true); }} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
-                <MelodyFlow className="melody-player-flow" />
+                <MelodyMark />
               </button>
             </>
           </div>

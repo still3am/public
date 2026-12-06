@@ -390,11 +390,8 @@
   border: 1px solid hsl(var(--border));
   overflow: hidden;
 }
-.melody-launch-flow { position: absolute; inset: 7px; border-radius: 9px; }
-.melody-launch:hover .melody-launch-flow, .melody-launch[aria-expanded="true"] .melody-launch-flow { inset: 4px; border-radius: 11px; }
 .melody-launch:focus-visible, .melody-header-profile:focus-visible, .melody-command input:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
 
-.melody-player-flow { width: 23px; height: 23px; border-radius: 7px; border: 1px solid rgb(255 255 255 / .28); }
 
 .melody-assistant, .melody-recognition {
   --melody-surface: hsl(var(--card) / .94);
@@ -777,3 +774,28 @@
   .melody-voice-overlay[data-phase] .melody-voice-split { transition: none; animation: none; }
 }
 .melody-hear-reply { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--melody-secondary); font-size: 12px; }
+
+.melody-mark {
+  --mark-shape:
+    radial-gradient(ellipse closest-side, #000 88%, transparent) 0 68% / 19% 34% no-repeat,
+    radial-gradient(ellipse closest-side, #000 88%, transparent) 27% 32% / 19% 72% no-repeat,
+    radial-gradient(ellipse closest-side, #000 88%, transparent) 55% center / 19% 100% no-repeat,
+    radial-gradient(ellipse closest-side, #000 88%, transparent) 82% 63% / 19% 61% no-repeat,
+    radial-gradient(ellipse closest-side, #000 88%, transparent) 100% 39% / 12% 24% no-repeat;
+  display: block;
+  position: relative;
+  width: 27px;
+  height: 24px;
+  flex: none;
+  overflow: hidden;
+  -webkit-mask: var(--mark-shape);
+  mask: var(--mark-shape);
+  background: #00c4ff;
+}
+.melody-mark-flow {
+  position: absolute;
+  inset: 0;
+  opacity: .88;
+  filter: brightness(1.26);
+}
+.melody-launch:hover .melody-mark, .melody-launch[aria-expanded="true"] .melody-mark { filter: brightness(1.25); }
