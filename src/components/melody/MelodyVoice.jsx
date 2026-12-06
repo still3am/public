@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Volume2, X } from "lucide-react";
-import MelodyFlow from "./MelodyFlow";
+import MelodyFlow, { usePublicMelodyColors } from "./MelodyFlow";
 
 const FLOW_SPEED = { ready: 0.48, listening: 0.80, hearing: 1.28, thinking: 0.49, speaking: 1.42 };
 
 export default function MelodyVoice({ listening, hearing, speaking, busy, question, reply, onClose, onReplay }) {
+  const colors = usePublicMelodyColors();
   const close = useRef(null);
   const replay = useRef(null);
   useEffect(() => close.current?.focus({ preventScroll: true }), []);
@@ -13,7 +14,11 @@ export default function MelodyVoice({ listening, hearing, speaking, busy, questi
 
   return (
     <section className="melody-voice-overlay" role="dialog" aria-modal="true" aria-label="MELODY voice" data-public-dialog
-      data-phase={phase} onKeyDown={(event) => {
+      data-phase={phase} style={{
+        "--voice-accent": speaking ? colors[0] : colors.at(-1),
+        "--voice-split-light": colors.at(-1),
+        "--voice-split-dark": colors[1] || colors[0],
+      }} onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
           onClose();
