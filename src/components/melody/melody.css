@@ -483,52 +483,43 @@
   .melody-assistant, .melody-recognition { left: auto; right: 24px; bottom: 96px; width: min(432px, calc(100vw - 48px)); }
 }
 
-.melody-writing {
-  position: fixed;
-  inset: 0;
-  z-index: 96;
+.melody-writing-sheet {
+  --melody-ink: #fff;
+  --melody-secondary: rgb(255 255 255 / .75);
+  --melody-edge: rgb(255 255 255 / .19);
   isolation: isolate;
+  min-height: min(55dvh, 350px);
+  background: #202020;
+}
+.melody-inline-flow, .melody-writing-sheet::after { position: absolute; inset: 0; z-index: -2; }
+.melody-writing-sheet::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(155deg, rgb(0 0 0 / .79), rgb(0 0 0 / .43) 54%, rgb(0 0 0 / .77));
+  pointer-events: none;
+}
+.melody-writing-sheet .melody-chat-log { flex: 1; }
+.melody-writing-sheet .melody-welcome { min-height: 105px; align-items: start; border-radius: 0; }
+.melody-writing-sheet .melody-welcome::after, .melody-writing-sheet .melody-welcome-flow { display: none; }
+.melody-writing-sheet .melody-greeting { padding: 10px 0; }
+.melody-writing-sheet .melody-question,
+.melody-writing-sheet .melody-command,
+.melody-writing-sheet .melody-quick-actions button,
+.melody-writing-sheet .melody-close,
+.melody-writing-sheet .melody-card,
+.melody-writing-sheet .melody-retry { color: #fff; background: rgb(0 0 0 / .32); }
+.melody-writing-sheet .melody-close:focus-visible,
+.melody-writing-sheet button:focus-visible { outline-color: #fff; }
+.melody-writing-sheet .melody-command:focus-within { border-color: rgb(255 255 255 / .72); }
+.melody-writing-sheet .melody-command .melody-send:not(:disabled),
+.melody-writing-sheet .melody-command [aria-pressed="true"] { color: #171717; background: #fff; }
+.melody-writing-sheet .melody-card:hover:not(:disabled),
+.melody-writing-sheet .melody-quick-actions button:hover:not(:disabled) { background: rgb(0 0 0 / .51); }
+.melody-reply .melody-typed-line {
+  max-width: 28ch;
   color: #fff;
-  background: #171717;
-  overflow: hidden;
-}
-.melody-writing-flow, .melody-writing::after { position: absolute; inset: 0; z-index: -2; }
-.melody-writing::after { content: ""; z-index: -1; background: linear-gradient(155deg, rgb(0 0 0 / .76), rgb(0 0 0 / .36) 55%, rgb(0 0 0 / .67)); pointer-events: none; }
-.melody-writing-content {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(18px, 4vh, 44px);
-  max-width: 960px;
-  height: 100%;
-  margin: auto;
-  padding: max(20px, env(safe-area-inset-top)) clamp(20px, 5vw, 64px) max(22px, env(safe-area-inset-bottom));
-}
-.melody-writing-header { display: flex; justify-content: space-between; align-items: center; flex: none; }
-.melody-writing-header .melody-close { width: 46px; height: 46px; background: rgb(255 255 255 / .09); }
-.melody-writing-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
-.melody-writing-body p {
-  max-width: 22ch;
-  margin: 0;
-  font-size: clamp(1.55rem, 4.4vw, 3.2rem);
+  font-size: clamp(1.35rem, 3.5vw, 1.85rem);
   font-weight: 720;
-  line-height: 1.12;
-  letter-spacing: -.035em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  line-height: 1.17;
+  letter-spacing: -.032em;
 }
-.melody-writing-back {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  align-self: flex-start;
-  margin-top: auto;
-  flex: none;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid rgb(255 255 255 / .30);
-  border-radius: 999px;
-  background: rgb(0 0 0 / .28);
-  color: #fff;
-}
-.melody-writing-back:hover { background: rgb(0 0 0 / .46); }
-.melody-writing-back:focus-visible { outline: 2px solid white; outline-offset: 3px; }

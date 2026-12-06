@@ -8,10 +8,18 @@ import { usePlayer } from "@/context/PlayerContext";
 import { generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
-import MelodyWriting from "./MelodyWriting";
+import { useWordReveal } from "@/hooks/useWordReveal";
 import { findListeningTracks } from "@/lib/melodyHistory";
 import { askMelody, withMelodyTimeout } from "@/lib/melodyConversation";
 
+
+function TypedLine({ text }) {
+  const { visibleText } = useWordReveal(text);
+  return <p className="melody-typed-line">
+    <span className="sr-only">{text}</span>
+    <span aria-hidden="true">{visibleText}</span>
+  </p>;
+}
 
 export default function MelodyAssistant({ onClose }) {
   const { user } = useAuth();
@@ -30,8 +38,6 @@ export default function MelodyAssistant({ onClose }) {
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const closeButton = useRef(null);
-  const composerInput = useRef(null);
-  const focusComposer = useRef(false);
   const transcript = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
@@ -60,14 +66,8 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (identify || writing) return;
-    if (focusComposer.current) {
-      focusComposer.current = false;
-      composerInput.current?.focus({ preventScroll: true });
-    } else {
-      closeButton.current?.focus({ preventScroll: true });
-    }
-  }, [identify, writing]);
+    if (!identify) closeButton.current?.focus({ preventScroll: true });
+  }, [identify]);
 
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
@@ -135,6 +135,7 @@ export default function MelodyAssistant({ onClose }) {
     }
     setRequest("");
     setRetry(null);
+    setWriting(null);
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
@@ -341,24 +342,18 @@ export default function MelodyAssistant({ onClose }) {
     setIdentify(false);
   }} />;
 
-  if (writing) {
-    return createPortal(<MelodyWriting stage={writing} onBack={() => {
-      focusComposer.current = true;
-      setWriting(null);
-    }} />, document.body);
-  }
-
   const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
 
   return createPortal(
     <div className="melody-root">
-      <section className="melody-sheet melody-assistant" role="dialog" aria-labelledby="melody-title" data-public-dialog
+      <section className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-labelledby="melody-title" data-public-dialog
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();
             onClose();
           }
         }}>
+        <MelodyFlow className="melody-inline-flow" speed={0.75} />
         <div className="melody-top">
           <h2 id="melody-title" className="melody-brand">MELODY</h2>
           <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
@@ -371,11 +366,16 @@ export default function MelodyAssistant({ onClose }) {
           {conversation.map((turn, index) => (
             <div className="melody-turn" key={index}>
               <p className="melody-question">{turn.user}</p>
-              <div className="melody-reply"><span className="melody-speaker">MELODY</span><p>{turn.melody}</p></div>
+              <div className="melody-reply"><span className="melody-speaker">MELODY</span>
+                {index === conversation.length - 1 && turn.melody === writing?.reply
+                  ? <TypedLine key={turn.melody} text={turn.melody} />
+                  : <p>{turn.melody}</p>}
+              </div>
             </div>
           ))}
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
-          {(busy || listening || speaking) && <div className="melody-status">
+          {busy && writing?.status && <div className="melody-reply"><TypedLine text={writing.status} /></div>}
+          {((busy && !writing) || listening || speaking) && <div className="melody-status">
             <MelodyFlow className="melody-status-flow" />
             <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
@@ -396,7 +396,7 @@ export default function MelodyAssistant({ onClose }) {
             <button type="button" disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
           </div>
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
-            <input ref={composerInput} value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
+            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
             <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
             <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>
