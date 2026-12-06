@@ -647,7 +647,8 @@
 /* Voice color sits at the edge of Public’s viewport. */
 .melody-voice-overlay {
   --voice-radius: clamp(26px, 6vmin, 54px);
-  --voice-glow: clamp(28px, 9vmin, 85px);
+  --voice-glow: clamp(30px, 10vmin, 86px);
+  --voice-highlight: var(--palette-hue, 0) var(--palette-saturation, 0%) 78%;
   position: fixed;
   inset: 0;
   z-index: 112;
@@ -663,32 +664,31 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  opacity: .92;
-  background:
-    linear-gradient(to bottom, #3723e6aa, #3026e133 32%, transparent) top / 100% var(--voice-glow) no-repeat,
-    linear-gradient(to top, #a72cfa99, #641aca38 35%, transparent) bottom / 100% var(--voice-glow) no-repeat,
-    linear-gradient(to right, #4438ffaa, #622aef30 42%, transparent) left / var(--voice-glow) 100% no-repeat,
-    linear-gradient(to left, #f0359aa0, #c92a692f 42%, transparent) right / var(--voice-glow) 100% no-repeat,
-    radial-gradient(ellipse at 100% 79%, #ff783c94, transparent 43%) right / calc(var(--voice-glow) * 1.45) 100% no-repeat,
-    radial-gradient(ellipse at 0 47%, #536bffa8, transparent 50%) left / calc(var(--voice-glow) * 1.65) 100% no-repeat;
+  overflow: hidden;
+  --voice-perimeter-mask:
+    linear-gradient(#000, #0007 28%, transparent) top / 100% var(--voice-glow) no-repeat,
+    linear-gradient(0deg, #000, #0007 28%, transparent) bottom / 100% var(--voice-glow) no-repeat,
+    linear-gradient(90deg, #000, #0007 28%, transparent) left / var(--voice-glow) 100% no-repeat,
+    linear-gradient(270deg, #000, #0007 28%, transparent) right / var(--voice-glow) 100% no-repeat;
+  -webkit-mask: var(--voice-perimeter-mask);
+  mask: var(--voice-perimeter-mask);
 }
-.melody-voice-edge::before, .melody-voice-edge::after {
+.melody-voice-flow {
+  position: absolute;
+  inset: 0;
+  opacity: .80;
+  filter: brightness(1.5) saturate(1.18);
+  transition: opacity .55s ease;
+}
+.melody-voice-overlay[data-phase="thinking"] .melody-voice-flow { opacity: .6; }
+.melody-voice-overlay[data-phase="speaking"] .melody-voice-flow { opacity: 1; }
+.melody-voice-edge::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  box-shadow: inset 0 0 5px hsl(var(--voice-highlight) / .86), inset 0 0 22px hsl(var(--voice-highlight) / .31);
 }
-.melody-voice-edge::before {
-  padding: 2px;
-  background: conic-gradient(from -33deg, #a59cff, #ae4bfc, #f05bc8, #ff9d59, #d999ff, #7964ff, #a59cff);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-}
-.melody-voice-edge::after { box-shadow: inset 0 0 8px rgb(229 214 255 / .56), inset 0 0 23px rgb(143 107 255 / .25); }
-.melody-voice-overlay[data-phase="listening"] .melody-voice-edge { animation: melody-edge-breathe 3.8s ease-in-out infinite alternate; }
-.melody-voice-overlay[data-phase="speaking"] .melody-voice-edge { animation: melody-edge-breathe 1.7s ease-in-out infinite alternate; }
 .melody-voice-icon {
   position: absolute;
   top: max(11px, env(safe-area-inset-top));
@@ -715,12 +715,11 @@
 .melody-voice-reply { color: rgb(255 255 255 / .91); font-size: clamp(15px, 2.4vw, 19px); line-height: 1.42; white-space: pre-wrap; }
 .melody-voice-controls, .melody-voice-state { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .melody-voice-state { color: rgb(255 255 255 / .70); min-height: 44px; font-size: 12px; letter-spacing: .02em; }
-.melody-voice-state > span { width: 5px; aspect-ratio: 1; border-radius: 50%; background: #bea7ff; box-shadow: 0 0 8px #ab8fff; }
+.melody-voice-state > span { width: 5px; aspect-ratio: 1; border-radius: 50%; background: hsl(var(--voice-highlight)); box-shadow: 0 0 8px hsl(var(--voice-highlight) / .68); }
 .melody-voice-replay { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: rgb(255 255 255 / .83); }
 .melody-voice-icon:hover, .melody-voice-replay:hover { background: rgb(255 255 255 / .13); color: #fff; }
-.melody-voice-icon:focus-visible, .melody-voice-replay:focus-visible { outline: 2px solid #d9c8ff; outline-offset: -3px; }
-@keyframes melody-edge-breathe { from { opacity: .77; filter: saturate(1); } to { opacity: 1; filter: saturate(1.29) brightness(1.14); } }
+.melody-voice-icon:focus-visible, .melody-voice-replay:focus-visible { outline: 2px solid hsl(var(--voice-highlight)); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) {
-  .melody-voice-overlay .melody-voice-edge { animation: none; }
+  .melody-voice-flow { transition: none; }
 }
 .melody-hear-reply { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--melody-secondary); font-size: 12px; }

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Volume2, X } from "lucide-react";
+import MelodyFlow from "./MelodyFlow";
+
+const FLOW_SPEED = { ready: 0.48, listening: 0.72, thinking: 0.55, speaking: 1.25 };
 
 export default function MelodyVoice({ listening, speaking, busy, question, reply, onClose, onReplay }) {
   const close = useRef(null);
@@ -21,7 +24,9 @@ export default function MelodyVoice({ listening, speaking, busy, question, reply
           (other || close.current)?.focus();
         }
       }}>
-      <div className="melody-voice-edge" aria-hidden="true" />
+      <div className="melody-voice-edge" aria-hidden="true">
+        <MelodyFlow className="melody-voice-flow" speed={FLOW_SPEED[phase]} />
+      </div>
       <button type="button" className="melody-voice-icon" ref={close} onClick={onClose}
         aria-label="End voice session and return to chat" title="Back to chat">
         <X size={18} aria-hidden="true" />
