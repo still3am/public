@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, AudioLines, Mic, Play, X } from "lucide-react";
+import { ArrowUp, AudioLines, Mic, MicOff, Play, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
@@ -23,12 +23,16 @@ export default function MelodyAssistant({ onClose }) {
   const [conversation, setConversation] = useState([]);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const closeButton = useRef(null);
   const transcript = useRef(null);
   const recognition = useRef(null);
   const speech = useRef(null);
+  const voiceSession = useRef(false);
+  const startTurnRef = useRef(null);
   const active = useRef(false);
   const running = useRef(false);
   const recentMix = useRef([]);
@@ -41,7 +45,11 @@ export default function MelodyAssistant({ onClose }) {
       const listener = recognition.current;
       recognition.current = null;
       listener?.abort();
-      if (speech.current) window.speechSynthesis?.cancel();
+      if (speech.current) {
+        clearTimeout(speech.current.timer);
+        speech.current = null;
+        window.speechSynthesis?.cancel();
+      }
     };
   }, []);
 
@@ -53,18 +61,56 @@ export default function MelodyAssistant({ onClose }) {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
   }, [conversation, pendingQuestion, reply, matches, retry]);
 
+  useEffect(() => {
+    function pauseWhenHidden() {
+      if (document.hidden) stopVoice();
+    }
+    document.addEventListener("visibilitychange", pauseWhenHidden);
+    return () => document.removeEventListener("visibilitychange", pauseWhenHidden);
+  }, []);
+
+  function cancelSpeech() {
+    if (!speech.current) return;
+    clearTimeout(speech.current.timer);
+    speech.current = null;
+    setSpeaking(false);
+    window.speechSynthesis?.cancel();
+  }
+
+  function stopVoice() {
+    voiceSession.current = false;
+    setVoiceOn(false);
+    const listener = recognition.current;
+    recognition.current = null;
+    listener?.abort();
+    setListening(false);
+    cancelSpeech();
+  }
+
   function respond(text, aloud, question) {
     if (!active.current) return;
     setReply(text);
     if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
-    if (!aloud || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    if (speech.current) window.speechSynthesis.cancel();
+    if (!aloud || !voiceSession.current || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    cancelSpeech();
     const utterance = new SpeechSynthesisUtterance(text);
-    speech.current = utterance;
-    utterance.onend = utterance.onerror = () => {
-      if (speech.current === utterance) speech.current = null;
+    const playback = { timer: null };
+    const finish = () => {
+      if (speech.current !== playback) return;
+      clearTimeout(playback.timer);
+      speech.current = null;
+      setSpeaking(false);
     };
-    window.speechSynthesis.speak(utterance);
+    playback.timer = setTimeout(() => {
+      finish();
+      window.speechSynthesis.cancel();
+    }, Math.max(12000, Math.min(120000, text.length * 110)));
+    speech.current = playback;
+    utterance.lang = navigator.language || "en-US";
+    utterance.onend = utterance.onerror = finish;
+    setSpeaking(true);
+    try { window.speechSynthesis.speak(utterance); }
+    catch { finish(); }
   }
 
   async function submit(raw, aloud = false) {
@@ -80,8 +126,12 @@ export default function MelodyAssistant({ onClose }) {
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
     const answer = (value) => respond(value, aloud, text);
-    if (/^(?:that.s all|close|goodbye)$/.test(command)) return onClose();
+    if (/^(?:that.s all|close|goodbye)$/.test(command)) {
+      stopVoice();
+      return onClose();
+    }
     if (/^(?:identify(?: this song| a song)?|what.s (?:that|this) song|what song is playing(?: over there)?|listen to this)$/.test(command)) {
+      stopVoice();
       setIdentify(true);
       return;
     }
@@ -177,7 +227,8 @@ export default function MelodyAssistant({ onClose }) {
     } catch (error) {
       if (!active.current) return;
       const status = error?.response?.status ?? error?.status;
-      setRetry({ text, aloud });
+      if (aloud) stopVoice();
+      setRetry({ text, aloud: false });
       setReply(status === 401 ? "Sign in to continue this conversation."
         : status === 429 ? "MELODY is busy. Try your question again in a moment."
         : "I couldn’t get a reply. Your question is ready to retry.");
@@ -190,37 +241,58 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
-  function startVoice() {
-    if (!SpeechRecognition) return;
-    if (recognition.current) {
-      recognition.current.stop();
-      return;
-    }
-    if (speech.current) window.speechSynthesis?.cancel();
-    const listener = new SpeechRecognition();
-    recognition.current = listener;
-    listener.lang = navigator.language || "en-US";
-    listener.onstart = () => setListening(true);
-    listener.onend = () => {
-      if (recognition.current !== listener) return;
-      recognition.current = null;
-      setListening(false);
-    };
-    listener.onerror = ({ error }) => {
-      if (recognition.current !== listener || error === "aborted") return;
-      setReply(error === "not-allowed" ? "Allow microphone access or type your request." : "I couldn’t hear you. Try again or type your request.");
-    };
-    listener.onresult = (event) => {
-      if (recognition.current !== listener) return;
-      const transcript = event.results[0]?.[0]?.transcript;
-      if (transcript) void submit(transcript, true);
-    };
+  function startVoiceTurn() {
+    if (!SpeechRecognition || !voiceSession.current || recognition.current || speech.current || running.current || document.hidden) return;
     try {
+      const listener = new SpeechRecognition();
+      recognition.current = listener;
+      listener.lang = navigator.language || "en-US";
+      setListening(true);
+      listener.onend = () => {
+        if (recognition.current !== listener) return;
+        stopVoice();
+      };
+      listener.onerror = ({ error }) => {
+        if (recognition.current !== listener) return;
+        stopVoice();
+        if (error === "no-speech" || error === "aborted") return;
+        setReply(error === "not-allowed" || error === "service-not-allowed"
+          ? "Allow microphone access or type your request."
+          : "I couldn’t keep listening. Tap the mic to try again.");
+      };
+      listener.onresult = (event) => {
+        if (recognition.current !== listener) return;
+        const text = event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
+        if (!text) return;
+        recognition.current = null;
+        listener.abort();
+        setListening(false);
+        void submit(text, true);
+      };
       listener.start();
     } catch {
-      recognition.current = null;
+      stopVoice();
       setReply("The microphone couldn’t start. You can type your request.");
     }
+  }
+
+  useEffect(() => {
+    startTurnRef.current = startVoiceTurn;
+  });
+  useEffect(() => {
+    if (!voiceOn || listening || speaking || busy || identify) return;
+    const timer = setTimeout(() => startTurnRef.current?.(), 240);
+    return () => clearTimeout(timer);
+  }, [voiceOn, listening, speaking, busy, identify]);
+
+  function toggleVoice() {
+    if (voiceSession.current) {
+      stopVoice();
+      return;
+    }
+    voiceSession.current = true;
+    setVoiceOn(true);
+    startVoiceTurn();
   }
 
   if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} onUseResult={(track) => {
@@ -229,7 +301,7 @@ export default function MelodyAssistant({ onClose }) {
     setIdentify(false);
   }} />;
 
-  const empty = !conversation.length && !pendingQuestion && !reply && !listening;
+  const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
 
   return createPortal(
     <div className="melody-root">
@@ -256,14 +328,14 @@ export default function MelodyAssistant({ onClose }) {
             </div>
           ))}
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
-          {(busy || listening) && <div className="melody-status">
+          {(busy || listening || speaking) && <div className="melody-status">
             <MelodyFlow className="melody-status-flow" />
-            <span>{listening ? "Listening…" : "Thinking…"}</span>
+            <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
           {!busy && reply && reply !== conversation.at(-1)?.melody && <p className="melody-reply">{reply}</p>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, retry.aloud)}>Try again</button>}
           {matches.map((track, index) => (
-            <button key={track.id} className="melody-card" type="button" disabled={busy || listening} onClick={() => {
+            <button key={track.id} className="melody-card" type="button" disabled={busy || voiceOn} onClick={() => {
               player.playTrackAt([track], 0);
               respond("Playing " + track.title + ".", false);
             }} aria-label={"Play result " + (index + 1) + ", " + track.title}>
@@ -273,13 +345,13 @@ export default function MelodyAssistant({ onClose }) {
         </div>
         <div className="melody-composer">
           <div className="melody-quick-actions">
-            <button type="button" disabled={busy || listening} onClick={() => void submit("Play something I’d like")}><Play size={15} aria-hidden="true" /> Play something</button>
-            <button type="button" disabled={busy || listening} onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
+            <button type="button" disabled={busy || voiceOn} onClick={() => void submit("Play something I’d like")}><Play size={15} aria-hidden="true" /> Play something</button>
+            <button type="button" disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
           </div>
-          <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!listening) void submit(request); }}>
-            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder="Ask me anything" />
-            {SpeechRecognition && <button className="melody-close" type="button" aria-label={listening ? "Stop listening" : "Talk to MELODY"} aria-pressed={listening} disabled={busy} onClick={startVoice}><Mic size={17} /></button>}
-            <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || listening || !request.trim()}><ArrowUp size={19} /></button>
+          <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
+            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
+            {SpeechRecognition && <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>}
+            <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>
         </div>
       </section>
