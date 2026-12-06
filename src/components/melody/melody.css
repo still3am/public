@@ -454,7 +454,7 @@
 .melody-command input:focus-visible { outline: none; }
 .melody-command input::placeholder { color: var(--melody-secondary); }
 .melody-assistant .melody-command .melody-close { width: 40px; height: 40px; min-height: 40px; border: 0; }
-.melody-assistant .melody-command .melody-send, .melody-assistant .melody-command [aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.melody-assistant .melody-command [aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .melody-command button:disabled, .melody-quick-actions button:disabled { opacity: .46; }
 .melody-quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .melody-quick-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 6px; border: 1px solid var(--melody-edge); border-radius: 13px; background: hsl(var(--card)); color: var(--melody-ink); font-size: 12px; font-weight: 650; }
@@ -508,17 +508,17 @@
 .melody-writing-sheet .melody-close:focus-visible,
 .melody-writing-sheet button:focus-visible { outline-color: #fff; }
 .melody-writing-sheet .melody-command:focus-within { border-color: rgb(255 255 255 / .72); }
-.melody-writing-sheet .melody-command .melody-send:not(:disabled),
 .melody-writing-sheet .melody-command [aria-pressed="true"] { color: #171717; background: #fff; }
 .melody-writing-sheet .melody-card:hover:not(:disabled),
 .melody-writing-sheet .melody-quick-actions button:hover:not(:disabled) { background: rgb(0 0 0 / .51); }
 .melody-reply .melody-typed-line {
-  max-width: 28ch;
+  max-width: 36ch;
   color: #fff;
-  font-size: clamp(1.35rem, 3.5vw, 1.85rem);
-  font-weight: 720;
-  line-height: 1.17;
-  letter-spacing: -.032em;
+  font-weight: 620;
+  line-height: 1.32;
+  letter-spacing: -.022em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .melody-writing-sheet {
@@ -541,7 +541,7 @@
 .melody-writing-sheet .melody-greeting { padding: 4px 0 14px; }
 .melody-writing-sheet .melody-turn { margin-bottom: 7px; gap: 5px; }
 .melody-writing-sheet .melody-question { padding: 3px 0; background: transparent; font-size: 12px; color: var(--melody-secondary); }
-.melody-writing-sheet .melody-typed-line { font-size: clamp(1.25rem, 3vw, 1.65rem); }
+.melody-writing-sheet .melody-typed-line { font-size: clamp(1.15rem, 2.7vw, 1.55rem); }
 .melody-history { margin-bottom: 10px; font-size: 12px; color: var(--melody-secondary); }
 .melody-history[open] > summary { margin-bottom: 10px; }
 .melody-history summary, .melody-alternatives summary { cursor: pointer; width: fit-content; }
@@ -799,3 +799,12 @@
   filter: brightness(1.26);
 }
 .melody-launch:hover .melody-mark, .melody-launch[aria-expanded="true"] .melody-mark { filter: brightness(1.25); }
+
+.melody-typed-word { animation: melody-word-arrive 240ms ease-out var(--word-delay, 0ms) both; }
+@keyframes melody-word-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .melody-typed-word { animation: none; }
+}

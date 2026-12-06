@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowUp, AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, Volume2, X } from "lucide-react";
+import { AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Send, Volume2, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import MelodyVoice from "./MelodyVoice";
 import SendTrackModal from "@/components/track/SendTrackModal";
@@ -20,7 +20,6 @@ import { usePlayer } from "@/context/PlayerContext";
 import { generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
-import { useWordReveal } from "@/hooks/useWordReveal";
 import { melodyActivityTracks, melodyDestination, melodyPage, publicHelp, readMelodyActivity, setMelodyActivity } from "@/lib/melodyActivity";
 import { findListeningTracks } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
@@ -29,10 +28,15 @@ import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyC
 
 
 function TypedLine({ text }) {
-  const { visibleText } = useWordReveal(text);
+  const words = text.split(/(\s+)/);
+  const interval = Math.min(44, 1450 / Math.max(1, Math.ceil(words.length / 2)));
   return <p className="melody-typed-line">
     <span className="sr-only">{text}</span>
-    <span aria-hidden="true">{visibleText}</span>
+    <span aria-hidden="true">
+      {words.map((word, index) => /\S/.test(word)
+        ? <span key={index} className="melody-typed-word" style={{ "--word-delay": Math.floor(index / 2) * interval + "ms" }}>{word}</span>
+        : word)}
+    </span>
   </p>;
 }
 
@@ -109,6 +113,7 @@ export default function MelodyAssistant({ onClose }) {
   const tunePanel = useRef(null);
   const menuOpen = useRef(false);
   const transcript = useRef(null);
+  const latestTurn = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
   const speech = useRef(null);
@@ -146,7 +151,13 @@ export default function MelodyAssistant({ onClose }) {
   }, [identify, sendDraft, voiceOn]);
 
   useEffect(() => {
-    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+    const log = transcript.current;
+    if (!log) return;
+    if (pendingQuestion || retry || !latestTurn.current) {
+      log.scrollTop = log.scrollHeight;
+    } else {
+      log.scrollTop += latestTurn.current.getBoundingClientRect().top - log.getBoundingClientRect().top;
+    }
   }, [conversation, pendingQuestion, reply, matches, retry]);
 
   useEffect(() => {
@@ -860,7 +871,7 @@ export default function MelodyAssistant({ onClose }) {
               <p className="melody-reply">{turn.melody}</p>
             </div>)}
           </details>}
-          {latest && <div className="melody-turn">
+          {latest && <div className="melody-turn" ref={latestTurn}>
             <p className="melody-question">{latest.user}</p>
             <div className="melody-reply">
               {latest.melody === writing?.reply
@@ -937,9 +948,8 @@ export default function MelodyAssistant({ onClose }) {
           </div>}
         <div className="melody-composer">
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
-            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
+            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} enterKeyHint="send" aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask about Public"} readOnly={voiceOn} />
             <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
-            <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>
         </div>
       </section>
