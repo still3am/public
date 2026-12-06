@@ -18,6 +18,7 @@ import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { useWordReveal } from "@/hooks/useWordReveal";
 import { findListeningTracks } from "@/lib/melodyHistory";
+import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
 import { askMelody, withMelodyTimeout } from "@/lib/melodyConversation";
 
 
@@ -91,6 +92,7 @@ export default function MelodyAssistant({ onClose }) {
   const active = useRef(false);
   const running = useRef(false);
   const recentMix = useRef([]);
+  const tasteHistory = useRef(null);
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   useEffect(() => {
@@ -216,6 +218,35 @@ export default function MelodyAssistant({ onClose }) {
       setWriting({ status, reply: "" });
     }
     try {
+      const remember = /^remember (?:that )?(.+)$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, ""));
+      const forget = /^(?:forget|clear|reset) (?:my |your )?(?:saved )?(?:preferences|memory|what you remember about me)$/.test(command);
+      const recall = /^(?:what do you remember about me|show (?:me )?my (?:saved )?preferences)$/.test(command);
+      const avoid = /^(?:never (?:play|recommend) (?:this|that|it|this song)(?: again)?|don.t (?:play|recommend) (?:this|that|it|this song) again)$/.test(command);
+      if (remember || forget || recall || avoid) {
+        if (!user?.id) return answer("Sign in so I can keep preferences for your Public account.");
+        if (recall) {
+          const memory = readMelodyMemory(user.id);
+          const notes = [
+            ...memory.preferences,
+            ...memory.avoided.map((song) => "Skip recommendations for “" + song.title + "”"),
+          ];
+          return answer(notes.length ? "Here’s what I’ve saved on this device:\n" + notes.map((item) => "• " + item).join("\n")
+            : "I don’t have any saved preferences for you on this device. Try “Remember I like live versions.”");
+        }
+        if (forget) {
+          updateMelodyMemory(user.id, { clear: true });
+          tasteHistory.current = null;
+          return answer("I cleared the preferences you saved with me on this device.");
+        }
+        if (avoid) {
+          const selected = matches[0] || player.currentTrack;
+          if (!selected?.id) return answer("Play or find a song first so I know which one to avoid.");
+          updateMelodyMemory(user.id, { avoid: selected });
+          return answer("I’ll leave “" + selected.title + "” out of future recommendations.");
+        }
+        updateMelodyMemory(user.id, { preference: remember[1] });
+        return answer("I’ll keep that in mind for recommendations on this device.");
+      }
       const profileCommand = melodyProfileCommand(command);
       if (profileCommand) {
         if (!user?.id) return answer("Sign in to change your Public profile.");
@@ -350,13 +381,35 @@ export default function MelodyAssistant({ onClose }) {
         return answer("I couldn’t find that title and artist together in Public. Try the title as it appears on the track page.");
       }
 
-      const favorites = catalog.filter((song) => library.ids.has(song.id)).slice(0, 12);
+      const memory = readMelodyMemory(user?.id);
+      const avoided = new Set(memory.avoided.map((song) => song.id));
+      const allowed = catalog.filter((song) => !avoided.has(song.id));
+      if (!allowed.length) return answer("I couldn’t find an available recommendation that fits your preferences.");
+      let listens = [];
+      if (user?.id) {
+        if (tasteHistory.current?.owner === user.id && Date.now() < tasteHistory.current.until) {
+          listens = tasteHistory.current.tracks;
+        } else {
+          try {
+            listens = await withMelodyTimeout(findListeningTracks(user.id, "my most replayed songs", allowed), 2500);
+            if (!active.current) return;
+            tasteHistory.current = { owner: user.id, until: Date.now() + 60000, tracks: listens };
+          } catch {
+            // Saved music and stated preferences still work during history outages.
+          }
+        }
+      }
+      if (!active.current) return;
+      const taste = describeMelodyTaste({ catalog: allowed, listens }, library.ids);
       const context = [
         track && "Reference track: " + track.title + " by " + (track.artist || track.uploader_name || ""),
-        favorites.length && "Examples from the listener’s saved music: " + favorites.map((song) => song.title + " by " + (song.artist || song.uploader_name || "")).join(", "),
+        taste.genres.length && "Frequently saved or replayed genres: " + taste.genres.join(", "),
+        taste.artists.length && "Frequently saved or replayed artists: " + taste.artists.join(", "),
+        memory.preferences.length && "Listener's standing music preferences: " + JSON.stringify(memory.preferences),
+        "Use these as taste hints. The latest request takes priority over earlier habits. For discovery, favor related songs the listener may not know.",
       ].filter(Boolean);
-      const eligible = catalog.filter((song) => song.id !== track?.id && !recentMix.current.includes(song.id));
-      const candidates = eligible.length ? eligible : catalog;
+      const eligible = allowed.filter((song) => song.id !== track?.id && !recentMix.current.includes(song.id));
+      const candidates = eligible.length ? eligible : allowed;
       const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, instruction: context.join("\n") }), 18000);
       if (!active.current) return;
       const byId = new Map(candidates.map((song) => [song.id, song]));
