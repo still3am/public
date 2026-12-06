@@ -808,3 +808,8 @@
 @media (prefers-reduced-motion: reduce) {
   .melody-typed-word { animation: none; }
 }
+
+.melody-writing-sheet .melody-command-menu { border: 1px solid var(--melody-edge); }
+.melody-writing-sheet .melody-command-menu:hover:not(:disabled) { background: rgb(255 255 255 / .13); }
+.melody-writing-sheet .melody-command-menu[aria-expanded="true"] { background: rgb(255 255 255 / .17); }
+.melody-writing-sheet .melody-command input { flex: 1; width: auto; padding-inline: 5px; }
