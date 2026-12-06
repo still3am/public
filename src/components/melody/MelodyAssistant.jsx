@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Plus, Send, Volume2, X } from "lucide-react";
+import { AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Plus, Send, Volume2 } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import MelodyVoice from "./MelodyVoice";
 import SendTrackModal from "@/components/track/SendTrackModal";
@@ -124,7 +124,11 @@ export default function MelodyAssistant({ onClose }) {
     setTuneFeedback("");
     setTrackFeedback("");
   }
-  const closeButton = useRef(null);
+  const sheetRef = useRef(null);
+  const drag = useRef(null);
+  const dragDelta = useRef(0);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const songMenu = useRef(null);
   const tunePanel = useRef(null);
   const menuOpen = useRef(false);
@@ -163,7 +167,7 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!identify && !sendDraft && !voiceOn) closeButton.current?.focus({ preventScroll: true });
+    if (!identify && !sendDraft && !voiceOn) sheetRef.current?.focus({ preventScroll: true });
   }, [identify, sendDraft, voiceOn]);
 
   useEffect(() => {
@@ -852,7 +856,9 @@ export default function MelodyAssistant({ onClose }) {
 
   return createPortal(
     <div className="melody-root">
-      <section className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
+      <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
+        data-dragging={dragging}
+        style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {
             event.stopPropagation();
@@ -860,8 +866,33 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <MelodyFlow className="melody-inline-flow" speed={busy ? 0.95 : 0.65} />
-        <div className="melody-top">
-          <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
+        <div
+          className="melody-handle melody-assistant-handle"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            drag.current = { y: event.clientY, id: event.pointerId };
+            dragDelta.current = 0;
+            setDragging(true);
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (!drag.current || drag.current.id !== event.pointerId) return;
+            dragDelta.current = Math.max(0, event.clientY - drag.current.y);
+            setDragY(dragDelta.current);
+          }}
+          onPointerUp={() => {
+            if (!drag.current) return;
+            drag.current = null;
+            setDragging(false);
+            setDragY(0);
+            if (dragDelta.current > 72) onClose();
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setDragging(false);
+            setDragY(0);
+          }}>
+          <span />
         </div>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
           {empty && <>

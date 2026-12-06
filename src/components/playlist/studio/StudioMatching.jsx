@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
+import { useWordReveal } from "@/hooks/useWordReveal";
 
 const MESSAGE_READING_TIME = 2500;
 const MATCHING_COLORS = ["#23132f", "#65489a", "#486db0", "#ac526f", "#c47161"];
