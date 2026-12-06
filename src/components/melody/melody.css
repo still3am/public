@@ -648,7 +648,7 @@
 .melody-voice-overlay {
   --voice-radius: clamp(26px, 6vmin, 54px);
   --voice-glow: clamp(30px, 10vmin, 86px);
-  --voice-accent: #a875ef;
+  --voice-accent: #7450ff;
   position: fixed;
   inset: 0;
   z-index: 112;
@@ -704,6 +704,30 @@
 .melody-voice-overlay[data-phase="speaking"] .melody-voice-edge::after {
   animation: melody-speaking-bloom 1.55s ease-in-out infinite alternate;
 }
+/* A brief chromatic offset keeps the glitch in the light around the edges. */
+.melody-voice-split {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(90deg, var(--voice-split-cyan), transparent 72%) left 24% / 30px 2px no-repeat,
+    linear-gradient(270deg, var(--voice-split-magenta), transparent 80%) right 68% / 37px 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--voice-split-magenta), transparent) 25% top / 62px 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--voice-split-cyan), transparent) 73% bottom / 54px 2px no-repeat;
+  mix-blend-mode: screen;
+}
+.melody-voice-overlay[data-phase="hearing"] .melody-voice-split,
+.melody-voice-overlay[data-phase="speaking"] .melody-voice-split {
+  animation: melody-color-split 3.6s linear infinite;
+}
+@keyframes melody-color-split {
+  0%, 62%, 100% { opacity: 0; transform: translate(0); }
+  67% { opacity: .65; transform: translate(-3px, 2px); }
+  73% { opacity: .45; transform: translate(2px, -1px); }
+  82% { opacity: 0; transform: translate(0); }
+}
 @keyframes melody-listening-breath {
   0%, 100% { opacity: .53; }
   50% { opacity: .98; }
@@ -745,6 +769,7 @@
 @media (prefers-reduced-motion: reduce) {
   .melody-voice-overlay .melody-voice-flow,
   .melody-voice-overlay .melody-voice-edge::after,
-  .melody-voice-overlay .melody-voice-state > span { transition: none; animation: none; }
+  .melody-voice-overlay .melody-voice-state > span,
+  .melody-voice-overlay[data-phase] .melody-voice-split { transition: none; animation: none; }
 }
 .melody-hear-reply { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--melody-secondary); font-size: 12px; }

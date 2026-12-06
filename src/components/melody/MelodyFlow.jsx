@@ -1,11 +1,11 @@
 import MotionGradient from "@/components/MotionGradient";
 
 export const melodyColors = Object.freeze({
-  indigo: "#171844",
-  blue: "#5369F7",
-  lilac: "#A875EF",
-  rose: "#E95291",
-  apricot: "#FFAF83",
+  indigo: "#10123B",
+  cyan: "#24DBFC",
+  violet: "#7450FF",
+  magenta: "#F328C1",
+  lime: "#B8F784",
 });
 
 const COLORS = Object.values(melodyColors);
