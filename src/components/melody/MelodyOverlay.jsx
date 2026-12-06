@@ -33,7 +33,7 @@ const NOTICES = {
 };
 
 // MELODY listens to whatever is playing nearby and finds it on Public.
-export default function MelodyOverlay({ onClose }) {
+export default function MelodyOverlay({ onClose, onUseResult }) {
   const { user } = useAuth();
   const { isInLibrary, isPending, toggle } = useLibrary();
   const player = usePlayer();
@@ -300,6 +300,7 @@ export default function MelodyOverlay({ onClose }) {
                   <ListPlus size={15} aria-hidden="true" /> Queue
                 </button>
               </div>
+              {onUseResult && <button type="button" className="melody-retry" onClick={() => onUseResult(match)}>Ask MELODY about this song</button>}
               {notice ? <p className="melody-notice">{notice}</p> : null}
             </>
           }

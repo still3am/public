@@ -8,6 +8,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
+import { findListeningTracks } from "@/lib/melodyHistory";
 
 
 export default function MelodyAssistant({ onClose }) {
@@ -19,6 +20,7 @@ export default function MelodyAssistant({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [identify, setIdentify] = useState(false);
+  const [matches, setMatches] = useState([]);
   const input = useRef(null);
   const recognition = useRef(null);
   const speech = useRef(null);
@@ -29,7 +31,6 @@ export default function MelodyAssistant({ onClose }) {
 
   useEffect(() => {
     active.current = true;
-    input.current?.focus();
     return () => {
       active.current = false;
       const listener = recognition.current;
@@ -38,6 +39,10 @@ export default function MelodyAssistant({ onClose }) {
       if (speech.current) window.speechSynthesis?.cancel();
     };
   }, []);
+
+  useEffect(() => {
+    if (!identify) input.current?.focus({ preventScroll: true });
+  }, [identify]);
 
   function respond(text, aloud) {
     if (!active.current) return;
@@ -66,10 +71,22 @@ export default function MelodyAssistant({ onClose }) {
       setIdentify(true);
       return;
     }
-    const track = player.currentTrack;
+    const reference = /^(?:play|save|queue) (?:(?:the )?(first|second|third)(?: one| song)?|(it|that))(?: next)?$/.exec(command);
+    const position = ["first", "second", "third"].indexOf(reference?.[1]);
+    const pick = reference ? matches[Math.max(0, position)] : null;
+    const track = pick || player.currentTrack;
     running.current = true;
     setBusy(true);
     try {
+      if (reference && matches.length && !pick) return respond("That result isn’t in this list.", aloud);
+      if (pick && /^play\b/.test(command) && !/ next$/.test(command)) {
+        player.playTrackAt([pick], 0);
+        return respond("Playing " + pick.title + ".", aloud);
+      }
+      if (pick && (/^queue\b/.test(command) || / next$/.test(command))) {
+        player.addNextToQueue(pick);
+        return respond("Queued " + pick.title + " to play next.", aloud);
+      }
       if (/^(?:pause|stop)(?: (?:the )?(?:music|playback))?$/.test(command)) {
         if (player.isPlaying) player.pausePlayback();
         return respond("Playback is paused.", aloud);
@@ -84,7 +101,7 @@ export default function MelodyAssistant({ onClose }) {
         await player.next();
         return respond("Skipped.", aloud);
       }
-      if (/^save (?:this|it|this song)(?: to (?:my |the )?library)?$/.test(command)) {
+      if ((pick && /^save\b/.test(command)) || /^save (?:this|it|this song)(?: to (?:my |the )?library)?$/.test(command)) {
         if (!user?.id) return respond("Sign in to save songs to your library.", aloud);
         if (!track) return respond("Play a song first, then ask me to save it.", aloud);
         if (library.isInLibrary(track.id)) return respond(track.title + " is already saved.", aloud);
@@ -94,6 +111,19 @@ export default function MelodyAssistant({ onClose }) {
       }
       if (/^(?:what.s playing|what am i listening to)$/.test(command)) {
         return respond(track ? track.title + " by " + (track.artist || track.uploader_name || "an unknown artist") + "." : "Nothing is playing right now.", aloud);
+      }
+
+      const historyRequest = /(?:what|find|show|tell me).*(?:i (?:played|heard|listened|replayed|kept playing)|(?:my |listening )history)|^what have i been (?:playing|listening to)/.test(command);
+      if (historyRequest) {
+        if (!user?.id) return respond("Sign in to look up your listening history.", aloud);
+        const catalog = playableTracks(await getPublishedTracks(), { allowExplicit: user.show_explicit === true });
+        if (!active.current) return;
+        const results = await findListeningTracks(user.id, command, catalog);
+        if (!active.current) return;
+        setMatches(results);
+        return respond(results.length
+          ? "I found " + results[0].title + " in your listening history."
+          : "I didn’t find any playable tracks in that part of your history.", aloud);
       }
 
       const wantsNext = /^(?:queue|add to (?:my |the )?queue)\s/.test(command)
@@ -118,6 +148,7 @@ export default function MelodyAssistant({ onClose }) {
       const results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
       if (!results.length) return respond("I couldn’t find a match in Public. Try another artist or sound.", aloud);
       recentMix.current = results.map((song) => song.id);
+      setMatches(results.slice(0, 3));
       if (wantsNext) {
         player.addNextToQueue(results[0]);
         return respond("Queued " + results[0].title + " to play next.", aloud);
@@ -165,7 +196,11 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
-  if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} />;
+  if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} onUseResult={(track) => {
+    setMatches([track]);
+    setReply("Found " + track.title + " on Public.");
+    setIdentify(false);
+  }} />;
 
   return createPortal(
     <div className="melody-root">
@@ -183,6 +218,14 @@ export default function MelodyAssistant({ onClose }) {
         </div>
         <div className="melody-content">
           <h2 className="melody-headline" aria-live="polite">{listening ? "Listening…" : busy ? "Working on it…" : reply || "What would you like to hear?"}</h2>
+          {matches.map((track, index) => (
+            <button key={track.id} className="melody-card" type="button" disabled={busy || listening} onClick={() => {
+              player.playTrackAt([track], 0);
+              respond("Playing " + track.title + ".", false);
+            }} aria-label={"Play result " + (index + 1) + ", " + track.title}>
+              <span className="melody-card-copy"><strong>{track.title}</strong><span>{track.artist || track.uploader_name}</span></span>
+            </button>
+          ))}
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); void submit(request); }}>
             <input ref={input} value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder="Ask MELODY" disabled={busy} />
             {SpeechRecognition && <button className="melody-close" type="button" aria-label={listening ? "Stop listening" : "Talk to MELODY"} aria-pressed={listening} disabled={busy} onClick={startVoice}><Mic size={17} /></button>}
