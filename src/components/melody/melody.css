@@ -373,3 +373,18 @@
     transition: none;
   }
 }
+.melody-desktop-tools { display: none; }
+@media (min-width: 768px) {
+  .melody-desktop-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 20px; }
+}
+.melody-launch, .melody-header-profile { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; }
+.melody-launch { isolation: isolate; overflow: hidden; color: white; background: #252036; border: 1px solid rgb(139 120 201 / .65); }
+.melody-launch-flow { position: absolute; inset: 0; z-index: -1; opacity: .75; }
+.melody-launch svg { filter: drop-shadow(0 1px 3px #191327); }
+.melody-launch:hover .melody-launch-flow { opacity: 1; }
+.melody-launch:focus-visible, .melody-header-profile:focus-visible, .melody-command input:focus-visible { outline: 2px solid #a293ff; outline-offset: 3px; }
+.melody-assistant { padding-top: 16px; }
+.melody-command { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.melody-command input { width: 100%; min-width: 0; min-height: 44px; padding: 0 13px; border-radius: 14px; color: white; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); }
+.melody-command input::placeholder { color: rgb(255 255 255 / .62); }
+.melody-command button:disabled { opacity: .48; }
