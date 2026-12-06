@@ -648,7 +648,11 @@
 .melody-voice-overlay {
   --voice-radius: clamp(26px, 6vmin, 54px);
   --voice-glow: clamp(30px, 10vmin, 86px);
-  --voice-accent: #7450ff;
+  --voice-hue: var(--palette-hue, 0);
+  --voice-saturation: var(--palette-saturation, 0%);
+  --voice-accent: hsl(var(--voice-hue) var(--voice-saturation) 75%);
+  --voice-split-light: hsl(var(--voice-hue) var(--voice-saturation) 89%);
+  --voice-split-dark: hsl(var(--voice-hue) var(--voice-saturation) 52%);
   position: fixed;
   inset: 0;
   z-index: 112;
@@ -704,7 +708,7 @@
 .melody-voice-overlay[data-phase="speaking"] .melody-voice-edge::after {
   animation: melody-speaking-bloom 1.55s ease-in-out infinite alternate;
 }
-/* A brief chromatic offset keeps the glitch in the light around the edges. */
+/* A brief tonal offset keeps the glitch in the light around the edges. */
 .melody-voice-split {
   position: absolute;
   inset: 0;
@@ -712,10 +716,10 @@
   pointer-events: none;
   opacity: 0;
   background:
-    linear-gradient(90deg, var(--voice-split-cyan), transparent 72%) left 24% / 30px 2px no-repeat,
-    linear-gradient(270deg, var(--voice-split-magenta), transparent 80%) right 68% / 37px 2px no-repeat,
-    linear-gradient(90deg, transparent, var(--voice-split-magenta), transparent) 25% top / 62px 2px no-repeat,
-    linear-gradient(90deg, transparent, var(--voice-split-cyan), transparent) 73% bottom / 54px 2px no-repeat;
+    linear-gradient(90deg, var(--voice-split-light), transparent 72%) left 24% / 30px 2px no-repeat,
+    linear-gradient(270deg, var(--voice-split-dark), transparent 80%) right 68% / 37px 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--voice-split-dark), transparent) 25% top / 62px 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--voice-split-light), transparent) 73% bottom / 54px 2px no-repeat;
   mix-blend-mode: screen;
 }
 .melody-voice-overlay[data-phase="hearing"] .melody-voice-split,
