@@ -8,6 +8,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { generateMix, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
+import MelodyWriting from "./MelodyWriting";
 import { findListeningTracks } from "@/lib/melodyHistory";
 import { askMelody, withMelodyTimeout } from "@/lib/melodyConversation";
 
@@ -19,6 +20,7 @@ export default function MelodyAssistant({ onClose }) {
   const [request, setRequest] = useState("");
   const [reply, setReply] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState("");
+  const [writing, setWriting] = useState(null);
   const [retry, setRetry] = useState(null);
   const [conversation, setConversation] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -28,6 +30,8 @@ export default function MelodyAssistant({ onClose }) {
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const closeButton = useRef(null);
+  const composerInput = useRef(null);
+  const focusComposer = useRef(false);
   const transcript = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
@@ -56,8 +60,14 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!identify) closeButton.current?.focus({ preventScroll: true });
-  }, [identify]);
+    if (identify || writing) return;
+    if (focusComposer.current) {
+      focusComposer.current = false;
+      composerInput.current?.focus({ preventScroll: true });
+    } else {
+      closeButton.current?.focus({ preventScroll: true });
+    }
+  }, [identify, writing]);
 
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
@@ -128,7 +138,10 @@ export default function MelodyAssistant({ onClose }) {
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
-    const answer = (value) => respond(value, aloud, text);
+    const answer = (value) => {
+      respond(value, aloud, text);
+      if (!aloud && active.current) setWriting((stage) => stage ? { ...stage, reply: value } : null);
+    };
     if (/^(?:that.s all|close|goodbye)$/.test(command)) {
       stopVoice();
       return onClose();
@@ -145,6 +158,15 @@ export default function MelodyAssistant({ onClose }) {
     running.current = true;
     setBusy(true);
     setPendingQuestion(text);
+    if (!aloud) {
+      const short = text.length > 100 ? text.slice(0, 97).trimEnd() + "…" : text;
+      const lookup = /\b(?:played|replayed|listened|listening history)\b/.test(command);
+      const music = /^(?:play|queue|recommend|make .*mix|more like|try something)\b/.test(command);
+      const status = lookup ? "I’ll look through your listening history."
+        : music ? "I’m looking through Public for songs that fit."
+        : "Give me a moment to work through that.";
+      setWriting({ status: `You asked “${short}”. ${status}`, reply: "" });
+    }
     try {
       if (reference && !pick && (position >= 0 || !/^save\b/.test(command))) {
         return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
@@ -231,6 +253,7 @@ export default function MelodyAssistant({ onClose }) {
       if (!active.current) return;
       const status = error?.response?.status ?? error?.status;
       if (aloud) stopVoice();
+      setWriting(null);
       setRetry({ text, aloud: false });
       setReply(status === 401 ? "Sign in to continue this conversation."
         : status === 429 ? "MELODY is busy. Try your question again in a moment."
@@ -318,6 +341,13 @@ export default function MelodyAssistant({ onClose }) {
     setIdentify(false);
   }} />;
 
+  if (writing) {
+    return createPortal(<MelodyWriting stage={writing} onBack={() => {
+      focusComposer.current = true;
+      setWriting(null);
+    }} />, document.body);
+  }
+
   const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
 
   return createPortal(
@@ -366,7 +396,7 @@ export default function MelodyAssistant({ onClose }) {
             <button type="button" disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
           </div>
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
-            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
+            <input ref={composerInput} value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
             <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
             <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || voiceOn || !request.trim()}><ArrowUp size={19} /></button>
           </form>

@@ -482,3 +482,53 @@
 @media (min-width: 768px) {
   .melody-assistant, .melody-recognition { left: auto; right: 24px; bottom: 96px; width: min(432px, calc(100vw - 48px)); }
 }
+
+.melody-writing {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  isolation: isolate;
+  color: #fff;
+  background: #171717;
+  overflow: hidden;
+}
+.melody-writing-flow, .melody-writing::after { position: absolute; inset: 0; z-index: -2; }
+.melody-writing::after { content: ""; z-index: -1; background: linear-gradient(155deg, rgb(0 0 0 / .76), rgb(0 0 0 / .36) 55%, rgb(0 0 0 / .67)); pointer-events: none; }
+.melody-writing-content {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 4vh, 44px);
+  max-width: 960px;
+  height: 100%;
+  margin: auto;
+  padding: max(20px, env(safe-area-inset-top)) clamp(20px, 5vw, 64px) max(22px, env(safe-area-inset-bottom));
+}
+.melody-writing-header { display: flex; justify-content: space-between; align-items: center; flex: none; }
+.melody-writing-header .melody-close { width: 46px; height: 46px; background: rgb(255 255 255 / .09); }
+.melody-writing-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.melody-writing-body p {
+  max-width: 22ch;
+  margin: 0;
+  font-size: clamp(1.55rem, 4.4vw, 3.2rem);
+  font-weight: 720;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.melody-writing-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  margin-top: auto;
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / .30);
+  border-radius: 999px;
+  background: rgb(0 0 0 / .28);
+  color: #fff;
+}
+.melody-writing-back:hover { background: rgb(0 0 0 / .46); }
+.melody-writing-back:focus-visible { outline: 2px solid white; outline-offset: 3px; }

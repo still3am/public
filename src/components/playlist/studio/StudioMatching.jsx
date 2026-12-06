@@ -11,25 +11,7 @@ export default function StudioMatching({ prompt, colors = [], onRead, onCancel }
   const story = request
     ? `You asked for “${request}”. I’m looking through Public for songs that fit.`
     : "I’m looking through Public for songs to build your mix.";
-  const words = story.split(/(\s+)/);
-  const finishedTyping = visible >= words.length;
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVisible(words.length);
-      return;
-    }
-    setVisible(0);
-    if (!words.length) return;
-    const step = Math.max(1, Math.ceil(words.length / 30));
-    let count = 0;
-    const timer = window.setInterval(() => {
-      count += step;
-      setVisible(count);
-      if (count >= words.length) window.clearInterval(timer);
-    }, 65);
-    return () => window.clearInterval(timer);
-  }, [words.length]);
+  const { visibleText, finishedTyping } = useWordReveal(story);
 
   useEffect(() => {
     if (!finishedTyping || !onRead) return;
@@ -54,7 +36,7 @@ export default function StudioMatching({ prompt, colors = [], onRead, onCancel }
         </div>
         <p role="status" className="max-h-[40dvh] max-w-md overflow-y-auto break-words text-[clamp(1.35rem,4vw,2.35rem)] font-bold leading-tight tracking-tight text-white">
           <span className="sr-only">{story}</span>
-          <span aria-hidden="true">{words.slice(0, visible).join("")}</span>
+          <span aria-hidden="true">{visibleText}</span>
         </p>
       </div>
     </div>
