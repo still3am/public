@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, AudioLines, Mic, MicOff, Play, X } from "lucide-react";
+import { ArrowUp, AudioLines, ChevronDown, Disc3, Mic, MicOff, Pause, Play, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
+import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { getPlaylist } from "@/lib/collaborativePlaylists";
 import { loadMyPlaylistList } from "@/lib/myPlaylistList";
@@ -26,6 +27,28 @@ function TypedLine({ text }) {
   </p>;
 }
 
+function MelodyTrack({ track, player, disabled, featured = false }) {
+  const current = player.currentTrack?.id === track.id;
+  const playing = current && player.isPlaying;
+  const Icon = playing ? Pause : Play;
+  return (
+    <button type="button" className="melody-track" data-featured={featured} data-current={current}
+      disabled={disabled} aria-label={(playing ? "Pause " : "Play ") + track.title}
+      onClick={() => current ? player.togglePlay() : player.playTrackAt([track], 0)}>
+      <span className="melody-track-art">
+        {track.cover_art_url
+          ? <Image src={track.cover_art_url} alt="" className="w-full h-full" fittingType="fill" />
+          : <Disc3 size={21} aria-hidden="true" />}
+      </span>
+      <span className="melody-track-copy">
+        <strong>{track.title}</strong>
+        <span>{track.artist || track.uploader_name || "Unknown artist"}</span>
+      </span>
+      <span className="melody-track-control"><Icon size={17} fill="currentColor" aria-hidden="true" /></span>
+    </button>
+  );
+}
+
 export default function MelodyAssistant({ onClose }) {
   const { user } = useAuth();
   const library = useLibrary();
@@ -42,6 +65,12 @@ export default function MelodyAssistant({ onClose }) {
   const [speaking, setSpeaking] = useState(false);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
+  const [showMatches, setShowMatches] = useState(false);
+
+  function showTracks(tracks) {
+    setMatches(tracks);
+    setShowMatches(Boolean(tracks.length));
+  }
   const closeButton = useRef(null);
   const transcript = useRef(null);
   const recognition = useRef(null);
@@ -75,7 +104,7 @@ export default function MelodyAssistant({ onClose }) {
   }, [identify]);
 
   useEffect(() => {
-    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+    if (transcript.current && pendingQuestion) transcript.current.scrollTop = transcript.current.scrollHeight;
   }, [conversation, pendingQuestion, reply, matches, retry]);
 
   useEffect(() => {
@@ -141,6 +170,7 @@ export default function MelodyAssistant({ onClose }) {
     setRequest("");
     setRetry(null);
     setWriting(null);
+    setShowMatches(false);
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
@@ -165,13 +195,12 @@ export default function MelodyAssistant({ onClose }) {
     setBusy(true);
     setPendingQuestion(text);
     if (!aloud) {
-      const short = text.length > 100 ? text.slice(0, 97).trimEnd() + "…" : text;
       const lookup = /\b(?:played|replayed|listened|listening history)\b/.test(command);
       const music = /^(?:play|queue|recommend|make .*mix|more like|try something)\b/.test(command);
       const status = lookup ? "I’ll look through your listening history."
         : music ? "I’m looking through Public for songs that fit."
         : "Give me a moment to work through that.";
-      setWriting({ status: `You asked “${short}”. ${status}`, reply: "" });
+      setWriting({ status, reply: "" });
     }
     try {
       if (reference && !pick && (position >= 0 || !/^save\b/.test(command))) {
@@ -252,7 +281,7 @@ export default function MelodyAssistant({ onClose }) {
         if (!active.current) return;
         const results = await withMelodyTimeout(findListeningTracks(user.id, command, catalog), 15000);
         if (!active.current) return;
-        setMatches(results);
+        showTracks(results);
         return answer(results.length
           ? "I found " + results[0].title + " in your listening history."
           : "I didn’t find any playable tracks in that part of your history.");
@@ -275,7 +304,7 @@ export default function MelodyAssistant({ onClose }) {
         .replace(/^(?:play|find|queue)\s+/i, "").replace(/\s+next[.!?]*$/i, "").replace(/[.!?]+$/, "");
       const exact = exactMelodyTracks(catalog, namedRequest);
       if (exact.length) {
-        setMatches(exact.slice(0, 3));
+        showTracks(exact.slice(0, 3));
         if (searchOnly || exact.length > 1) return answer(exact.length === 1
           ? "I found " + exact[0].title + " on Public."
           : "I found several matches. Pick the version you want.");
@@ -304,14 +333,15 @@ export default function MelodyAssistant({ onClose }) {
       const results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
       if (!results.length) return answer("I couldn’t find a match in Public. Try another artist or sound.");
       recentMix.current = results.map((song) => song.id);
-      setMatches(results.slice(0, 3));
+      showTracks(results.slice(0, 3));
       if (wantsNext) {
         player.addNextToQueue(results[0]);
         return answer("Queued " + results[0].title + " to play next.");
       }
       if (searchOnly) return answer("I found " + Math.min(results.length, 3) + " tracks in Public. Pick one to play.");
       player.playTrackAt(results, 0);
-      return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
+      if (aloud) return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
+      return answer("I picked this for you.");
     } catch (error) {
       if (!active.current) return;
       const status = error?.response?.status ?? error?.status;
@@ -399,12 +429,14 @@ export default function MelodyAssistant({ onClose }) {
   }
 
   if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} onUseResult={(track) => {
-    setMatches([track]);
+    showTracks([track]);
     setReply("Found " + track.title + " on Public.");
     setIdentify(false);
   }} />;
 
   const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
+  const latest = conversation.at(-1);
+  const earlier = conversation.slice(0, -1);
 
   return createPortal(
     <div className="melody-root">
@@ -418,45 +450,52 @@ export default function MelodyAssistant({ onClose }) {
         <MelodyFlow className="melody-inline-flow" speed={0.75} />
         <div className="melody-top">
           <h2 id="melody-title" className="melody-brand">MELODY</h2>
-          <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
+          <div className="melody-header-tools">
+            {!empty && <button type="button" className="melody-close" title="Identify a song" aria-label="Identify a song"
+              disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={18} /></button>}
+            <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
+          </div>
         </div>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
-          {empty && <div className="melody-welcome">
-            <MelodyFlow className="melody-welcome-flow" />
+          {empty && <>
             <p className="melody-greeting">What’s on your mind?</p>
-          </div>}
-          {conversation.map((turn, index) => (
-            <div className="melody-turn" key={index}>
-              <p className="melody-question">{turn.user}</p>
-              <div className="melody-reply"><span className="melody-speaker">MELODY</span>
-                {index === conversation.length - 1 && turn.melody === writing?.reply
-                  ? <TypedLine key={turn.melody} text={turn.melody} />
-                  : <p>{turn.melody}</p>}
-              </div>
+            <div className="melody-quick-actions">
+              <button type="button" onClick={() => void submit("Play something I’d like")}><Play size={15} aria-hidden="true" /> Play something</button>
+              <button type="button" onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
             </div>
-          ))}
+          </>}
+          {!!earlier.length && <details className="melody-history">
+            <summary>Earlier in this chat</summary>
+            {earlier.map((turn, index) => <div className="melody-turn" key={index}>
+              <p className="melody-question">{turn.user}</p>
+              <p className="melody-reply">{turn.melody}</p>
+            </div>)}
+          </details>}
+          {latest && <div className="melody-turn">
+            <p className="melody-question">{latest.user}</p>
+            <div className="melody-reply">
+              {latest.melody === writing?.reply
+                ? <TypedLine key={latest.melody} text={latest.melody} />
+                : <p>{latest.melody}</p>}
+            </div>
+          </div>}
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
           {busy && writing?.status && <div className="melody-reply"><TypedLine text={writing.status} /></div>}
           {((busy && !writing) || listening || speaking) && <div className="melody-status">
             <MelodyFlow className="melody-status-flow" />
             <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
-          {!busy && reply && reply !== conversation.at(-1)?.melody && <p className="melody-reply">{reply}</p>}
+          {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, retry.aloud)}>Try again</button>}
-          {matches.map((track, index) => (
-            <button key={track.id} className="melody-card" type="button" disabled={busy || voiceOn} onClick={() => {
-              player.playTrackAt([track], 0);
-              respond("Playing " + track.title + ".", false);
-            }} aria-label={"Play result " + (index + 1) + ", " + track.title}>
-              <span className="melody-card-copy"><strong>{track.title}</strong><span>{track.artist || track.uploader_name}</span></span>
-            </button>
-          ))}
+          {showMatches && matches[0] && <div className="melody-results">
+            <MelodyTrack track={matches[0]} player={player} disabled={busy || voiceOn} featured />
+            {matches.length > 1 && <details key={matches.map((track) => track.id).join(",")} className="melody-alternatives">
+              <summary>{matches.length - 1} more {matches.length === 2 ? "song" : "songs"} <ChevronDown size={14} aria-hidden="true" /></summary>
+              {matches.slice(1).map((track) => <MelodyTrack key={track.id} track={track} player={player} disabled={busy || voiceOn} />)}
+            </details>}
+          </div>}
         </div>
         <div className="melody-composer">
-          <div className="melody-quick-actions">
-            <button type="button" disabled={busy || voiceOn} onClick={() => void submit("Play something I’d like")}><Play size={15} aria-hidden="true" /> Play something</button>
-            <button type="button" disabled={busy || voiceOn} onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
-          </div>
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
             <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask me anything"} readOnly={voiceOn} />
             <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
