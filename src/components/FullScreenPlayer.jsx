@@ -24,12 +24,13 @@ import {
   VolumeX,
   Volume1,
   Disc3,
-  Music2 } from
+  } from
 "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
 import PlayPauseButton from "@/components/PlayPauseButton";
 import QueuePanel from "@/components/QueuePanel";
 import MelodyAssistant from "@/components/melody/MelodyAssistant";
+import MelodyFlow from "@/components/melody/MelodyFlow";
 import LoungeHostModal from "@/components/LoungeHostModal";
 import { useLoungeHost } from "@/hooks/useLoungeHost";
 import { useLibrary } from "@/context/LibraryContext";
@@ -345,7 +346,7 @@ export default function FullScreenPlayer({ onClose }) {
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowMelody(true); }} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
-                <Music2 size={22} strokeWidth={1.8} aria-hidden="true" />
+                <MelodyFlow className="melody-player-flow" />
               </button>
             </>
           </div>

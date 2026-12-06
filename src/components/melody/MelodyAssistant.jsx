@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AudioLines, Mic, ScanLine, Send, X } from "lucide-react";
+import { Mic, Send, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
@@ -18,12 +18,15 @@ export default function MelodyAssistant({ onClose }) {
   const player = usePlayer();
   const [request, setRequest] = useState("");
   const [reply, setReply] = useState("");
+  const [pendingQuestion, setPendingQuestion] = useState("");
+  const [retry, setRetry] = useState(null);
   const [conversation, setConversation] = useState([]);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const input = useRef(null);
+  const transcript = useRef(null);
   const recognition = useRef(null);
   const speech = useRef(null);
   const active = useRef(false);
@@ -45,6 +48,10 @@ export default function MelodyAssistant({ onClose }) {
   useEffect(() => {
     if (!identify) input.current?.focus({ preventScroll: true });
   }, [identify]);
+
+  useEffect(() => {
+    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+  }, [conversation, pendingQuestion, reply, matches, retry]);
 
   function respond(text, aloud, question) {
     if (!active.current) return;
@@ -68,6 +75,7 @@ export default function MelodyAssistant({ onClose }) {
       return;
     }
     setRequest("");
+    setRetry(null);
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
@@ -83,6 +91,7 @@ export default function MelodyAssistant({ onClose }) {
     const track = pick || player.currentTrack;
     running.current = true;
     setBusy(true);
+    setPendingQuestion(text);
     try {
       if (reference && !pick && (position >= 0 || !/^save\b/.test(command))) {
         return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
@@ -165,11 +174,19 @@ export default function MelodyAssistant({ onClose }) {
       }
       player.playTrackAt(results, 0);
       return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
-    } catch {
-      answer("I couldn’t finish that. Try again in a moment.");
+    } catch (error) {
+      if (!active.current) return;
+      const status = error?.response?.status ?? error?.status;
+      setRetry({ text, aloud });
+      setReply(status === 401 ? "Sign in to continue this conversation."
+        : status === 429 ? "MELODY is busy. Try your question again in a moment."
+        : "I couldn’t get a reply. Your question is ready to retry.");
     } finally {
       running.current = false;
-      if (active.current) setBusy(false);
+      if (active.current) {
+        setBusy(false);
+        setPendingQuestion("");
+      }
     }
   }
 
@@ -221,21 +238,26 @@ export default function MelodyAssistant({ onClose }) {
             onClose();
           }
         }}>
-        <div className="melody-glow" aria-hidden="true"><MelodyFlow className="melody-glow-fill" /></div>
         <div className="melody-top">
-          <span className="melody-brand">MELODY</span>
+          <div className="melody-heading">
+            <MelodyFlow className="melody-heading-flow" />
+            <h2 className="melody-headline">MELODY</h2>
+          </div>
           <button type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={17} /></button>
         </div>
-        <div className="melody-content">
-          <h2 className="melody-headline" aria-live="polite">{listening ? "Listening…" : busy ? "Working on it…" : reply || "What would you like to hear?"}</h2>
-          {conversation.length > 1 && (
-            <details className="melody-transcript">
-              <summary>Conversation</summary>
-              {conversation.slice(0, -1).map((turn, index) => (
-                <div key={index}><p><strong>You</strong> {turn.user}</p><p><strong>MELODY</strong> {turn.melody}</p></div>
-              ))}
-            </details>
-          )}
+        <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
+          {!conversation.length && !pendingQuestion && !reply && <p className="melody-greeting">What’s on your mind?</p>}
+          {conversation.map((turn, index) => (
+            <div className="melody-turn" key={index}>
+              <p className="melody-question">{turn.user}</p>
+              <p className="melody-reply">{turn.melody}</p>
+            </div>
+          ))}
+          {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
+          {busy && <p className="melody-status">Thinking…</p>}
+          {listening && <p className="melody-status">Listening…</p>}
+          {!busy && reply && reply !== conversation.at(-1)?.melody && <p className="melody-reply">{reply}</p>}
+          {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, retry.aloud)}>Try again</button>}
           {matches.map((track, index) => (
             <button key={track.id} className="melody-card" type="button" disabled={busy || listening} onClick={() => {
               player.playTrackAt([track], 0);
@@ -244,15 +266,17 @@ export default function MelodyAssistant({ onClose }) {
               <span className="melody-card-copy"><strong>{track.title}</strong><span>{track.artist || track.uploader_name}</span></span>
             </button>
           ))}
-          <form className="melody-command" onSubmit={(event) => { event.preventDefault(); void submit(request); }}>
-            <input ref={input} value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder="Ask MELODY" disabled={busy} />
-            {SpeechRecognition && <button className="melody-close" type="button" aria-label={listening ? "Stop listening" : "Talk to MELODY"} aria-pressed={listening} disabled={busy} onClick={startVoice}><Mic size={17} /></button>}
-            <button className="melody-close" type="submit" aria-label="Send request" disabled={busy || listening || !request.trim()}><Send size={16} /></button>
-          </form>
-          <div className="melody-actions">
-            <button className="melody-action" type="button" disabled={busy || listening} onClick={() => void submit("Play something I’d like")}><AudioLines size={16} /> Play something</button>
-            <button className="melody-action" type="button" disabled={busy || listening} onClick={() => setIdentify(true)}><ScanLine size={16} /> Identify song</button>
+        </div>
+        <div className="melody-composer">
+          <div className="melody-quick-actions">
+            <button type="button" disabled={busy || listening} onClick={() => void submit("Play something I’d like")}>Play something</button>
+            <button type="button" disabled={busy || listening} onClick={() => setIdentify(true)}>Identify a song</button>
           </div>
+          <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!listening) void submit(request); }}>
+            <input ref={input} value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder="Ask me anything" />
+            {SpeechRecognition && <button className="melody-close" type="button" aria-label={listening ? "Stop listening" : "Talk to MELODY"} aria-pressed={listening} disabled={busy} onClick={startVoice}><Mic size={17} /></button>}
+            <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || listening || !request.trim()}><Send size={16} /></button>
+          </form>
         </div>
       </section>
     </div>, document.body

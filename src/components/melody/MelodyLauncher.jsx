@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Music2 } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import { useAuth } from "@/lib/AuthContext";
 import MelodyAssistant from "./MelodyAssistant";
@@ -21,7 +20,6 @@ export default function MelodyLauncher() {
     <button ref={trigger} type="button" className="melody-launch" aria-label="Open MELODY" title="MELODY"
       aria-haspopup="dialog" aria-expanded={expanded} onClick={() => setSession(expanded ? null : scope)}>
       <MelodyFlow className="melody-launch-flow" />
-      <Music2 size={19} aria-hidden="true" />
     </button>
     {expanded && <MelodyAssistant onClose={() => {
       setSession(null);

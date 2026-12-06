@@ -47,13 +47,25 @@ function supportedGenres(tags) {
 const supportedGenre = tags => supportedGenres(tags)[0] || '';
 const needsGenre = genre => !genre || genre === 'Other';
 
-async function detectMeta(title, artist, duration, albumTags, includeArtwork = false) {
+async function findUploadGenre(title, artist, duration) {
  try {
-  const info = await findSongInfo({ title, artist, duration_seconds: duration, ...albumTags }, {
-   includeArtwork, includeAlbumGenres: true, includeCatalogGenre: true,
+  const {data} = await base44.functions.invoke('detectGenre', {
+   action: 'preview', title: title.trim(), artist: artist.trim(), duration_seconds: duration,
   });
-  if (!info) return null;
-  return { title: info.title, genre: supportedGenre(info.genres || []), artist: info.artists,
+  return data?.matched ? supportedGenre([data.genre]) : '';
+ } catch {
+  return '';
+ }
+}
+
+async function detectMeta(title, artist, duration, albumTags, includeArtwork = false, lookupGenre = true) {
+ try {
+  const [info, genre] = await Promise.all([
+   Promise.resolve().then(() => findSongInfo({ title, artist, duration_seconds: duration, ...albumTags }, { includeArtwork })).catch(() => null),
+   lookupGenre ? findUploadGenre(title, artist, duration) : '',
+  ]);
+  if (!info) return genre ? { genre } : null;
+  return { title: info.title, genre, artist: info.artists,
    album_name: info.album, album_artist: info.albumArtist, release_year: Number(info.releaseDate?.slice(0, 4)) || 0,
    catalogCoverUrl: info.coverUrl || '' };
  } catch { return null; }
@@ -81,13 +93,17 @@ export function useUploadQueue({ user }) {
   for(const key of ['title','artist','genre','explicit','album_name','album_artist','track_number','disc_number','release_year','coverFile'])if(Object.hasOwn(data,key))edited[key]=true;
   metadataEdits.current.set(id,edited);
  };
- const patch=(id,data)=>{markEdited(id,data);updateItem(id,data);};
+ const patch=(id,data)=>{
+  markEdited(id,data);
+  const changedIdentity = ['title','artist'].some(key => Object.hasOwn(data,key));
+  updateItem(id, changedIdentity ? {...data,genreChecked:false} : data);
+ };
  function fillBatchDetails({artist,album,artwork}){
   const updates=new Map();
   for(const item of itemsRef.current){
    if(item.status!=='ready'||item.detecting||busy.current.has(item.id))continue;
    const changes={};
-   if(artist&&!item.artist?.trim())changes.artist=artist;
+   if(artist&&!item.artist?.trim()){changes.artist=artist;changes.genreChecked=false;}
    if(album&&!item.album_name?.trim())changes.album_name=album;
    if(artwork&&!item.coverFile&&!item.catalogCoverUrl){
     changes.coverFile=artwork.file;
@@ -181,7 +197,7 @@ export function useUploadQueue({ user }) {
    const lane=lookupIndex++%lookupLanes.length;
    lookupLanes[lane]=lookupLanes[lane].then(async()=>{
     if(epoch!==generation.current||!assets.current.has(item.id))return;
-    const meta=await detectMeta(title,artist,duration,albumTags,!cover);
+    const meta=await detectMeta(title,artist,duration,albumTags,!cover,!taggedGenre);
     if(epoch!==generation.current)return;
     setItems(prev=>prev.map(it=>{
      if(it.id!==item.id)return it;
@@ -189,7 +205,7 @@ export function useUploadQueue({ user }) {
      const edited=metadataEdits.current.get(item.id)||{};
      const text=key=>typeof meta?.[key]==='string'?meta[key].trim():'';
      const missingAlbum=!it.album_name||/^(unknown(?: album)?|untitled|n\/a)$/i.test(it.album_name.trim());
-     return {...it,detecting:false,genreChecked:!!(title.trim()&&artist.trim()),
+     return {...it,detecting:false,genreChecked:it.title===title&&it.artist===artist,
       catalogCoverUrl:!edited.coverFile?(meta?.catalogCoverUrl||''):'',
       coverPreviewUrl:!edited.coverFile&&meta?.catalogCoverUrl?meta.catalogCoverUrl:it.coverPreviewUrl,
       coverQuality:!edited.coverFile&&meta?.catalogCoverUrl?{source:'catalog'}:it.coverQuality,
@@ -199,7 +215,7 @@ export function useUploadQueue({ user }) {
       explicit:edited.explicit?it.explicit:it.explicit||meta?.explicit===true,
       title:!edited.title&&it.title===title?(text('title')||it.title):it.title,
       artist:edited.artist?it.artist:it.artist||text('artist'),
-      genre:edited.genre || edited.title || edited.artist || edited.album_name ? it.genre : it.genre || text('genre')};
+      genre:edited.genre || it.title!==title || it.artist!==artist ? it.genre : it.genre || text('genre')};
     }));
    });
   }catch(e){if(epoch===generation.current)updateItem(item.id,{status:'error',detecting:false,error:e.message||'File analysis failed. Remove this file and try again.'});}}};
@@ -224,18 +240,18 @@ export function useUploadQueue({ user }) {
     const item=tracks[cursor++];
     const current=itemsRef.current.find(row=>row.id===item.id);
     const shouldCheck=current?.status==='ready'&&needsGenre(current.genre)&&isSameRecording(current,item);
-    const meta=shouldCheck?await detectMeta(item.title,item.artist,item.duration,{album_name:item.album_name}):null;
+    const genre=shouldCheck?await findUploadGenre(item.title,item.artist,item.duration):'';
     if(epoch!==generation.current)return;
     const latest=itemsRef.current.find(row=>row.id===item.id);
     if(shouldCheck&&latest?.status==='ready'&&needsGenre(latest.genre)&&isSameRecording(latest,item)){
      checked++;
-     if(meta?.genre)matched++;
+     if(genre)matched++;
     }
     setItems(prev=>prev.map(row=>{
      if(row.id!==item.id)return row;
      const stillMatches=shouldCheck&&isSameRecording(row,item);
      return {...row,detecting:false,genreChecked:stillMatches,
-      genre:row.status==='ready'&&stillMatches&&needsGenre(row.genre) ? meta?.genre||row.genre : row.genre};
+      genre:row.status==='ready'&&stillMatches&&row.genre===item.genre ? genre||row.genre : row.genre};
     }));
    }
   };
@@ -243,6 +259,15 @@ export function useUploadQueue({ user }) {
   finally{queued.forEach(id=>active.delete(id));}
   return {checked,matched};
  }
+ useEffect(()=>{
+  const pending = items.filter(item => item.status==='ready' && !item.detecting && !item.genreChecked &&
+   !item.genre && !metadataEdits.current.get(item.id)?.genre && item.title?.trim() && item.artist?.trim());
+  if (!pending.length) return;
+  const timer = setTimeout(() => { void findGenres(pending.map(item => item.id)); }, 650);
+  return () => clearTimeout(timer);
+ // The lookup reads the latest rows from itemsRef.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[items]);
  const findGenre=id=>findGenres([id]);
  function remove(id){
   const item=itemsRef.current.find(it=>it.id===id);if(item?.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);
@@ -267,7 +292,7 @@ export function useUploadQueue({ user }) {
  async function uploadOne(given,expectedEpoch=generation.current){
   const item=itemsRef.current.find(it=>it.id===given.id);
   if(!item||expectedEpoch!==generation.current)return;
-  if(!canUploadMusic(user)||busy.current.has(item.id)||['done','analyzing','error'].includes(item.status))return;
+  if(!canUploadMusic(user)||busy.current.has(item.id)||item.detecting||['done','analyzing','error'].includes(item.status))return;
   busy.current.add(item.id);const epoch=generation.current;updateItem(item.id,{status:'uploading',error:''});
   try{
    if(!item.rightsConfirmed)throw Error('Confirm your rights to this audio, artwork, lyrics and any attached video.');
@@ -309,11 +334,17 @@ export function useUploadQueue({ user }) {
    }
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    const ready=!!(item.artist.trim()&&coverUrl);
-   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre:item.genre?.trim()||'Other',recording_tags:memo.recordingTags,duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
+   const genre = item.genre?.trim() || (
+    !item.genreChecked && !metadataEdits.current.get(item.id)?.genre && item.artist.trim()
+      ? await findUploadGenre(item.title,item.artist,item.duration)
+      : ''
+   );
+   if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
+   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre:genre||'Other',recording_tags:memo.recordingTags,duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
    memo.track=track;catalog.current.push({...track,audio_sha256:memo.sha});
    let warning='';
    if(epoch!==generation.current)return;
-   updateItem(item.id,{status:'done',detecting:false,error:warning,releaseStatus:track.approval_status});setUploadedCount(n=>n+1);
+   updateItem(item.id,{status:'done',detecting:false,genre:track.genre||genre||'Other',error:warning,releaseStatus:track.approval_status});setUploadedCount(n=>n+1);
   }catch(e){
    if(!assets.current.get(item.id)?.track&&claimedHashes.current.get(assets.current.get(item.id)?.sha)===item.id)claimedHashes.current.delete(assets.current.get(item.id)?.sha);
    const message=e?.response?.data?.error||e.message;

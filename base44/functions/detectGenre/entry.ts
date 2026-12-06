@@ -234,6 +234,21 @@ export default async function handleRequest(req){
   if(!user)return Response.json({error:'Unauthorized'},{status:401});
   if(user.is_blocked||user.disabled)return Response.json({error:'Account suspended'},{status:403});
   const body=await req.json().catch(()=>({}));
+  if (body.action === 'preview') {
+   if (user.role !== 'admin' && !['artist', 'uploader'].includes(user.creator_role)) {
+    return Response.json({error:'Upload access is required'},{status:403});
+   }
+   const title = typeof body.title === 'string' ? body.title.trim() : '';
+   const artist = typeof body.artist === 'string' ? body.artist.trim() : '';
+   if (!title || !artist || title.length > 300 || artist.length > 300) {
+    return Response.json({error:'Enter a song title and artist'},{status:400});
+   }
+   const duration = Number(body.duration_seconds);
+   const genre = await lookupCatalogGenre({
+    title, artist, duration_seconds: Number.isFinite(duration) && duration > 0 ? duration : 0,
+   }, Date.now() + 12000);
+   return Response.json({genre,matched:!!genre,source:'catalog'});
+  }
   if(typeof body.track_id!=='string'||!body.track_id)return Response.json({error:'track_id is required'},{status:400});
   const track=await client.entities.Track.get(body.track_id).catch(()=>null);
   if(!track)return Response.json({error:'Track not found'},{status:404});

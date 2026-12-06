@@ -389,27 +389,28 @@
 .melody-command input::placeholder { color: rgb(255 255 255 / .62); }
 .melody-command button:disabled { opacity: .48; }
 
+.melody-player-flow { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .24); }
 .melody-assistant {
-  max-height: min(75dvh, 690px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(78dvh, 640px);
 }
-.melody-assistant .melody-headline {
-  white-space: pre-wrap;
-}
-.melody-transcript {
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.45;
-}
-.melody-transcript summary {
-  cursor: pointer;
-  width: fit-content;
-}
-.melody-transcript > div {
-  margin-top: 10px;
-}
-.melody-transcript p {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+.melody-heading { display: flex; align-items: center; gap: 10px; }
+.melody-heading-flow { width: 26px; height: 26px; border-radius: 50%; flex: none; }
+.melody-heading .melody-headline { font-size: 16px; letter-spacing: .09em; }
+.melody-chat-log { overflow: auto; overscroll-behavior: contain; min-height: 96px; }
+.melody-greeting { font-size: clamp(23px, 5vw, 30px); font-weight: 700; letter-spacing: -.035em; margin: 10px 0 18px; }
+.melody-turn { display: flex; flex-direction: column; gap: 9px; margin-bottom: 15px; }
+.melody-question, .melody-reply { font-size: 14px; line-height: 1.5; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.melody-question { margin-left: auto; width: fit-content; max-width: 87%; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: rgb(255 255 255 / .13); }
+.melody-status { font-size: 13px; color: rgb(255 255 255 / .66); margin: 10px 0 0; }
+.melody-composer { flex: none; border-top: 1px solid rgb(255 255 255 / .13); padding-top: 12px; }
+.melody-composer .melody-command { margin-top: 9px; }
+.melody-quick-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.melody-quick-actions button { min-height: 36px; padding: 0 11px; border: 1px solid rgb(255 255 255 / .16); border-radius: 99px; background: rgb(255 255 255 / .06); font-size: 12px; }
+.melody-quick-actions button:disabled { opacity: .55; }
+.melody-send:not(:disabled) { background: #fff; color: #171717; }
+@media (min-width: 768px) {
+  .melody-assistant { left: auto; right: 24px; bottom: 96px; width: min(420px, calc(100vw - 48px)); }
 }
