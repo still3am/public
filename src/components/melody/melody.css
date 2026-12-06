@@ -531,7 +531,7 @@
   padding: 14px 15px 15px;
   border-bottom: 1px solid var(--melody-edge);
   border-radius: 25px;
-  max-height: min(72dvh, 550px);
+  max-height: min(86dvh, 720px);
   box-shadow: 0 18px 68px rgb(0 0 0 / .38);
 }
 .melody-writing-sheet .melody-composer { border-top: 0; padding-top: 0; }
