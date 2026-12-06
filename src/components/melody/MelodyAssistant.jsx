@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Plus, Send, Volume2, X } from "lucide-react";
-import MotionGradient from "@/components/MotionGradient";
+import MelodyFlow from "./MelodyFlow";
 import MelodyVoice from "./MelodyVoice";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
@@ -26,20 +26,6 @@ import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 
-
-const POPUP_FLOWS = [
-  ["#11182f", "#374297", "#6d51ab", "#b961aa", "#6a92c7"],
-  ["#21162b", "#80315f", "#be575e", "#dda166", "#733d68"],
-  ["#102629", "#1b5f6a", "#3c9992", "#90b995", "#28628b"],
-  ["#201437", "#5840ad", "#4168c5", "#d25891", "#de9164"],
-];
-
-function pickPopupFlow(genre, request) {
-  if (/hip.hop|trap|dance|electronic|house|fast|upbeat/i.test(genre + " " + request)) return POPUP_FLOWS[3];
-  if (/soul|jazz|r&b|romantic|warm/i.test(genre + " " + request)) return POPUP_FLOWS[1];
-  if (/indie|ambient|acoustic|calm|quiet/i.test(genre + " " + request)) return POPUP_FLOWS[2];
-  return POPUP_FLOWS[0];
-}
 
 function TypedLine({ text }) {
   const words = text.split(/(\s+)/);
@@ -90,7 +76,6 @@ export default function MelodyAssistant({ onClose }) {
   const library = useLibrary();
   const player = usePlayer();
   const [request, setRequest] = useState("");
-  const [popupFlowChoice, setPopupFlowChoice] = useState(null);
   const [reply, setReply] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [writing, setWriting] = useState(null);
@@ -376,10 +361,6 @@ export default function MelodyAssistant({ onClose }) {
         if (aloud) stopVoice();
         setSendDraft({ track: selected, recipient });
         return answer("I’ve got “" + selected.title + ".” Pick the listener and review it before sending.");
-      }
-      if (/^(?:change|switch|pick) (?:your |a new |the )?(?:flow(?: colors?)?|popup colors?)$/.test(command)) {
-        setPopupFlowChoice((previous) => previous === null ? 1 : (previous + 1) % POPUP_FLOWS.length);
-        return answer("I’ll give this chat a different FLOW.");
       }
       const activityOn = /^(?:turn on|enable|use) (?:my )?(?:public )?activity(?: learning)?$/.test(command);
       const activityOff = /^(?:turn off|disable|clear|forget) (?:my )?(?:public )?activity(?: learning)?$/.test(command);
@@ -852,9 +833,6 @@ export default function MelodyAssistant({ onClose }) {
   const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
   const actionsBusy = busy || voiceOn;
-  const popupColors = popupFlowChoice === null
-    ? pickPopupFlow(feature?.genre || "", pendingQuestion || latest?.user || "")
-    : POPUP_FLOWS[popupFlowChoice];
 
   return createPortal(
     <div className="melody-root">
@@ -865,7 +843,7 @@ export default function MelodyAssistant({ onClose }) {
             onClose();
           }
         }}>
-        <MotionGradient className="melody-inline-flow" colors={popupColors} speed={busy ? 0.95 : 0.65} />
+        <MelodyFlow className="melody-inline-flow" speed={busy ? 0.95 : 0.65} />
         <div className="melody-top">
           <h2 id="melody-title" className="melody-brand">MELODY</h2>
           <div className="melody-header-tools">
@@ -898,7 +876,7 @@ export default function MelodyAssistant({ onClose }) {
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
           {busy && writing?.status && <div className="melody-reply"><TypedLine text={writing.status} /></div>}
           {((busy && !writing) || listening || speaking) && <div className="melody-status">
-            <MotionGradient className="melody-status-flow" colors={popupColors} />
+            <MelodyFlow className="melody-status-flow" />
             <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
