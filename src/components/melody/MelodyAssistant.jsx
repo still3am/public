@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Mic, Send, X } from "lucide-react";
+import { ArrowUp, AudioLines, Mic, Play, X } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
@@ -25,7 +25,7 @@ export default function MelodyAssistant({ onClose }) {
   const [listening, setListening] = useState(false);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
-  const input = useRef(null);
+  const closeButton = useRef(null);
   const transcript = useRef(null);
   const recognition = useRef(null);
   const speech = useRef(null);
@@ -46,7 +46,7 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!identify) input.current?.focus({ preventScroll: true });
+    if (!identify) closeButton.current?.focus({ preventScroll: true });
   }, [identify]);
 
   useEffect(() => {
@@ -229,9 +229,11 @@ export default function MelodyAssistant({ onClose }) {
     setIdentify(false);
   }} />;
 
+  const empty = !conversation.length && !pendingQuestion && !reply && !listening;
+
   return createPortal(
     <div className="melody-root">
-      <section className="melody-sheet melody-assistant" role="dialog" aria-label="MELODY" data-public-dialog
+      <section className="melody-sheet melody-assistant" role="dialog" aria-labelledby="melody-title" data-public-dialog
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();
@@ -239,23 +241,25 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <div className="melody-top">
-          <div className="melody-heading">
-            <MelodyFlow className="melody-heading-flow" />
-            <h2 className="melody-headline">MELODY</h2>
-          </div>
-          <button type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={17} /></button>
+          <h2 id="melody-title" className="melody-brand">MELODY</h2>
+          <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
-          {!conversation.length && !pendingQuestion && !reply && <p className="melody-greeting">What’s on your mind?</p>}
+          {empty && <div className="melody-welcome">
+            <MelodyFlow className="melody-welcome-flow" />
+            <p className="melody-greeting">What’s on your mind?</p>
+          </div>}
           {conversation.map((turn, index) => (
             <div className="melody-turn" key={index}>
               <p className="melody-question">{turn.user}</p>
-              <p className="melody-reply">{turn.melody}</p>
+              <div className="melody-reply"><span className="melody-speaker">MELODY</span><p>{turn.melody}</p></div>
             </div>
           ))}
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
-          {busy && <p className="melody-status">Thinking…</p>}
-          {listening && <p className="melody-status">Listening…</p>}
+          {(busy || listening) && <div className="melody-status">
+            <MelodyFlow className="melody-status-flow" />
+            <span>{listening ? "Listening…" : "Thinking…"}</span>
+          </div>}
           {!busy && reply && reply !== conversation.at(-1)?.melody && <p className="melody-reply">{reply}</p>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, retry.aloud)}>Try again</button>}
           {matches.map((track, index) => (
@@ -269,13 +273,13 @@ export default function MelodyAssistant({ onClose }) {
         </div>
         <div className="melody-composer">
           <div className="melody-quick-actions">
-            <button type="button" disabled={busy || listening} onClick={() => void submit("Play something I’d like")}>Play something</button>
-            <button type="button" disabled={busy || listening} onClick={() => setIdentify(true)}>Identify a song</button>
+            <button type="button" disabled={busy || listening} onClick={() => void submit("Play something I’d like")}><Play size={15} aria-hidden="true" /> Play something</button>
+            <button type="button" disabled={busy || listening} onClick={() => setIdentify(true)}><AudioLines size={16} aria-hidden="true" /> Identify a song</button>
           </div>
           <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!listening) void submit(request); }}>
-            <input ref={input} value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder="Ask me anything" />
+            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} aria-label="Ask MELODY" placeholder="Ask me anything" />
             {SpeechRecognition && <button className="melody-close" type="button" aria-label={listening ? "Stop listening" : "Talk to MELODY"} aria-pressed={listening} disabled={busy} onClick={startVoice}><Mic size={17} /></button>}
-            <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || listening || !request.trim()}><Send size={16} /></button>
+            <button className="melody-close melody-send" type="submit" aria-label="Send request" disabled={busy || listening || !request.trim()}><ArrowUp size={19} /></button>
           </form>
         </div>
       </section>

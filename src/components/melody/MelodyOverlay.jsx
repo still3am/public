@@ -207,7 +207,7 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
         aria-live="polite"
         data-public-dialog
         tabIndex={-1}
-        className="melody-sheet"
+        className="melody-sheet melody-recognition"
         data-phase={phase}
         data-dragging={dragging}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}>
@@ -243,7 +243,7 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
         </div>
 
         <div className="melody-top">
-          <span className="melody-brand">MELODY</span>
+          <span className="melody-brand">Identify a song</span>
           <button type="button" className="melody-close" onClick={onClose} aria-label="Close MELODY">
             <X size={17} aria-hidden="true" />
           </button>
@@ -255,7 +255,9 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
           {listening &&
           <>
               <div className="melody-listen" data-active="true">
-                <span className="melody-wave" style={{ "--level": level }} aria-hidden="true" />
+                <div className="melody-live-meter" style={{ "--level": level }} aria-hidden="true">
+                  <MelodyFlow speed={0.75} className="melody-live-flow" />
+                </div>
                 <button type="button" className="melody-mic" onClick={() => session.current?.stop()} aria-label="Stop listening">
                   <Mic size={24} aria-hidden="true" />
                 </button>

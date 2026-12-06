@@ -377,40 +377,108 @@
 @media (min-width: 768px) {
   .melody-desktop-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 20px; }
 }
-.melody-launch, .melody-header-profile { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; }
-.melody-launch { isolation: isolate; overflow: hidden; color: white; background: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
-.melody-launch-flow { position: absolute; inset: 0; z-index: -1; opacity: .75; }
-.melody-launch svg { filter: drop-shadow(0 1px 3px #141414); }
-.melody-launch:hover .melody-launch-flow { opacity: 1; }
+.melody-header-profile { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; }
+ .melody-launch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  overflow: hidden;
+}
+.melody-launch-flow { position: absolute; inset: 7px; border-radius: 9px; }
+.melody-launch:hover .melody-launch-flow, .melody-launch[aria-expanded="true"] .melody-launch-flow { inset: 4px; border-radius: 11px; }
 .melody-launch:focus-visible, .melody-header-profile:focus-visible, .melody-command input:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
-.melody-assistant { padding-top: 16px; }
-.melody-command { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-.melody-command input { width: 100%; min-width: 0; min-height: 44px; padding: 0 13px; border-radius: 14px; color: white; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); }
-.melody-command input::placeholder { color: rgb(255 255 255 / .62); }
-.melody-command button:disabled { opacity: .48; }
 
-.melody-player-flow { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .24); }
+.melody-player-flow { width: 23px; height: 23px; border-radius: 7px; border: 1px solid rgb(255 255 255 / .28); }
+
+.melody-assistant, .melody-recognition {
+  --melody-surface: hsl(var(--card) / .94);
+  --melody-ink: hsl(var(--foreground));
+  --melody-secondary: hsl(var(--muted-foreground));
+  --melody-edge: hsl(var(--border));
+  background: var(--melody-surface);
+  color: var(--melody-ink);
+  border-color: var(--melody-edge);
+}
 .melody-assistant {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: min(78dvh, 640px);
+  gap: 13px;
+  padding-top: 14px;
+  max-height: min(80dvh, 650px);
 }
-.melody-heading { display: flex; align-items: center; gap: 10px; }
-.melody-heading-flow { width: 26px; height: 26px; border-radius: 50%; flex: none; }
-.melody-heading .melody-headline { font-size: 16px; letter-spacing: .09em; }
-.melody-chat-log { overflow: auto; overscroll-behavior: contain; min-height: 96px; }
-.melody-greeting { font-size: clamp(23px, 5vw, 30px); font-weight: 700; letter-spacing: -.035em; margin: 10px 0 18px; }
-.melody-turn { display: flex; flex-direction: column; gap: 9px; margin-bottom: 15px; }
-.melody-question, .melody-reply { font-size: 14px; line-height: 1.5; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.melody-question { margin-left: auto; width: fit-content; max-width: 87%; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: rgb(255 255 255 / .13); }
-.melody-status { font-size: 13px; color: rgb(255 255 255 / .66); margin: 10px 0 0; }
-.melody-composer { flex: none; border-top: 1px solid rgb(255 255 255 / .13); padding-top: 12px; }
-.melody-composer .melody-command { margin-top: 9px; }
-.melody-quick-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.melody-quick-actions button { min-height: 36px; padding: 0 11px; border: 1px solid rgb(255 255 255 / .16); border-radius: 99px; background: rgb(255 255 255 / .06); font-size: 12px; }
-.melody-quick-actions button:disabled { opacity: .55; }
-.melody-send:not(:disabled) { background: #fff; color: #171717; }
+.melody-assistant .melody-top, .melody-recognition .melody-top { flex: none; }
+.melody-assistant .melody-brand, .melody-recognition .melody-brand {
+  color: var(--melody-ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  margin: 0;
+}
+.melody-recognition .melody-brand { letter-spacing: 0; }
+.melody-assistant .melody-close, .melody-recognition .melody-close {
+  background: hsl(var(--muted));
+  color: var(--melody-ink);
+  border-color: var(--melody-edge);
+}
+.melody-assistant :focus-visible, .melody-recognition :focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.melody-chat-log { overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 3px; scrollbar-width: thin; }
+
+.melody-welcome { position: relative; isolation: isolate; display: grid; min-height: 168px; align-items: end; overflow: hidden; border-radius: 20px; }
+.melody-welcome-flow { position: absolute; inset: 0; z-index: -2; }
+.melody-welcome::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 16%, rgb(0 0 0 / .83));
+}
+.melody-greeting { margin: 0; padding: 24px 17px 17px; color: #fff; font-size: clamp(25px, 5vw, 34px); font-weight: 730; line-height: 1.06; letter-spacing: -.045em; }
+.melody-turn { display: flex; flex-direction: column; gap: 13px; margin-bottom: 17px; }
+.melody-question, .melody-reply { font-size: 14px; line-height: 1.55; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.melody-question { margin-left: auto; width: fit-content; max-width: 87%; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: hsl(var(--accent)); }
+.melody-reply { margin-top: 7px; }
+.melody-reply p { margin: 3px 0 0; }
+.melody-speaker { display: block; color: var(--melody-secondary); font-size: 10px; font-weight: 750; letter-spacing: .10em; }
+.melody-status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--melody-secondary); margin: 12px 0 2px; }
+.melody-status-flow { width: 25px; height: 10px; border-radius: 99px; }
+.melody-composer { flex: none; }
+.melody-command { display: flex; align-items: center; padding: 4px; gap: 5px; margin-top: 10px; background: hsl(var(--muted)); border: 1px solid var(--melody-edge); border-radius: 19px; }
+.melody-command:focus-within { border-color: hsl(var(--ring)); }
+.melody-command input { width: 100%; min-width: 0; min-height: 42px; padding: 0 9px; font-size: 16px; color: var(--melody-ink); background: transparent; }
+.melody-command input:focus-visible { outline: none; }
+.melody-command input::placeholder { color: var(--melody-secondary); }
+.melody-assistant .melody-command .melody-close { width: 40px; height: 40px; min-height: 40px; border: 0; }
+.melody-assistant .melody-command .melody-send, .melody-assistant .melody-command [aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.melody-command button:disabled, .melody-quick-actions button:disabled { opacity: .46; }
+.melody-quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.melody-quick-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 6px; border: 1px solid var(--melody-edge); border-radius: 13px; background: hsl(var(--card)); color: var(--melody-ink); font-size: 12px; font-weight: 650; }
+.melody-quick-actions button:hover:not(:disabled), .melody-assistant .melody-card:hover:not(:disabled), .melody-recognition .melody-card:hover { background: hsl(var(--accent)); }
+
+.melody-assistant .melody-card, .melody-assistant .melody-retry,
+.melody-recognition .melody-card, .melody-recognition .melody-retry, .melody-recognition .melody-action {
+  background: hsl(var(--muted));
+  color: var(--melody-ink);
+  border-color: var(--melody-edge);
+}
+.melody-recognition .melody-card-play, .melody-recognition .melody-mic { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.melody-assistant .melody-card-copy span, .melody-recognition .melody-card-copy span, .melody-recognition .melody-notice, .melody-recognition .melody-hint { color: var(--melody-secondary); }
+.melody-recognition .melody-headline { color: var(--melody-ink); }
+.melody-recognition .melody-handle span { background: var(--melody-secondary); }
+.melody-recognition .melody-glow { opacity: .13; }
+.melody-recognition .melody-listen { width: 100%; height: 104px; }
+.melody-recognition .melody-mic { width: 52px; height: 52px; }
+.melody-live-meter { position: absolute; inset: 4px 0; border-radius: 19px; overflow: hidden; opacity: calc(.46 + var(--level, 0) * .54); }
+.melody-live-flow { position: absolute; inset: 0; }
+
 @media (min-width: 768px) {
-  .melody-assistant { left: auto; right: 24px; bottom: 96px; width: min(420px, calc(100vw - 48px)); }
+  .melody-assistant, .melody-recognition { left: auto; right: 24px; bottom: 96px; width: min(432px, calc(100vw - 48px)); }
 }
