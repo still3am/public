@@ -410,6 +410,7 @@
   max-height: min(80dvh, 650px);
 }
 .melody-assistant .melody-top, .melody-recognition .melody-top { flex: none; }
+.melody-assistant .melody-top { justify-content: flex-end; }
 .melody-assistant .melody-brand, .melody-recognition .melody-brand {
   color: var(--melody-ink);
   font-size: 14px;

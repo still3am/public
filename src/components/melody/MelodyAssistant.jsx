@@ -860,7 +860,7 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <MelodyFlow className="melody-inline-flow" speed={busy ? 0.95 : 0.65} />
-        <div className="melody-top justify-end">
+        <div className="melody-top">
           <button ref={closeButton} type="button" className="melody-close" aria-label="Close MELODY" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
