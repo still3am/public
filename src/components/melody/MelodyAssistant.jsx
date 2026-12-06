@@ -222,7 +222,8 @@ export default function MelodyAssistant({ onClose }) {
           ? "You have more than one playlist with that name. Open the playlist you want in Public."
           : partial ? "I couldn’t check all of your playlists. Please try again."
             : "I couldn’t find a playlist named “" + name + "” in your account.");
-        const playlist = playlists[0];
+        const playlist = await withMelodyTimeout(getPlaylist(playlists[0].id), 15000);
+        if (!active.current) return;
         if (playlistCommand[3]) {
           const catalog = await withMelodyTimeout(getPublishedTracks(), 15000);
           if (!active.current) return;
@@ -261,7 +262,7 @@ export default function MelodyAssistant({ onClose }) {
         || /^(?:play|give me|find)\s.+\snext$/.test(command);
       const discovery = /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
         || /^(?:find|recommend|give me|suggest)\b.*\b(?:music|songs?|tracks?|playlist|something (?:like|faster|slower|mellow|upbeat))\b/.test(command);
-      const findTitle = /^find (?!out\b|me\b|my\b|the best\b|a way\b)(?:.+ by .+)$/.test(command);
+      const findTitle = /^find (?!out\b|me\b|my\b|the best\b|a way\b)(?:.+ by .+|["“].+["”])$/.test(command);
       if (!discovery && !wantsNext && !findTitle) {
         const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches });
         return answer(reply);
@@ -284,6 +285,10 @@ export default function MelodyAssistant({ onClose }) {
         }
         player.playTrackAt([exact[0]], 0);
         return answer("Playing " + exact[0].title + ".");
+      }
+
+      if (/^(?:play|find|queue) (?!something\b|songs?\b|tracks?\b|music\b).+ by .+$/.test(command)) {
+        return answer("I couldn’t find that title and artist together in Public. Try the title as it appears on the track page.");
       }
 
       const favorites = catalog.filter((song) => library.ids.has(song.id)).slice(0, 12);
