@@ -50,4 +50,13 @@ const weak = findPublicMatch([track('t7', 'Ocean Eyes', 'Different Person')], { 
 assert.equal(weak, null);
 assert.ok(MATCH_THRESHOLD > 0 && MATCH_THRESHOLD < 1);
 
+const tagged = track('tagged', 'Golden Hour', 'Lennox Rae', {
+  catalog_metadata: { isrc: 'USABC2400001' }, duration_seconds: 180,
+});
+assert.equal(findPublicMatch([catalog[1], tagged], {
+  title: 'Golden Hour', artist: 'Lennox Rae', isrc: 'US-ABC-24-00001', duration_seconds: 180,
+})?.id, 'tagged');
+assert.equal(findPublicMatch([tagged], { title: 'Golden Hour', artist: 'Someone Else' }), null);
+assert.equal(findPublicMatch([tagged], { title: 'Golden Hour', artist: 'Lennox Rae', duration_seconds: 210 }), null);
+assert.equal(findPublicMatch([tagged], { title: 'Golden Hour', artist: 'Lennox Rae', isrc: 'USABC2400002' }), null);
 console.log('melody-match: ok');

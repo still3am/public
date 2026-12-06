@@ -27,7 +27,7 @@ export default function Upload() {
   const admin = user?.role === 'admin',busy = sending || q.items.some((t) => ['uploading', 'enhancing'].includes(t.status));
   const pending = q.items.filter((t) => t.status !== 'done'),completed = q.items.filter((t) => t.status === 'done');
   const reviewable = pending.filter(item => item.status === 'ready' && !item.detecting);
-  const needsGenre = reviewable.filter(item => !item.genre);
+  const needsGenre = reviewable.filter(item => !item.genre || item.genre === "Other");
   const searchableGenres = needsGenre.filter(item => item.title?.trim() && item.artist?.trim());
   const missingArtist = reviewable.filter(item => !item.artist?.trim()).length;
   const missingAlbum = reviewable.filter(item => !item.album_name?.trim()).length;

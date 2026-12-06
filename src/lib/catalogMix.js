@@ -50,13 +50,21 @@ const playable = (rows, allowExplicit) =>
 
 const mentions = (haystack, needle) => !!needle && ` ${haystack} `.includes(` ${needle} `);
 
-// Every genre the catalog actually carries, so a match can never be invented.
+function trackGenres(track) {
+  const tags = Array.isArray(track?.catalog_metadata?.genres) ? track.catalog_metadata.genres.slice(0, 8) : [];
+  return [...new Set([track?.genre, ...tags]
+    .filter(value => typeof value === "string")
+    .map(value => value.trim())
+    .filter(value => value && value !== "Other"))];
+}
+
+// A track can carry one display genre and several genres from its file tags.
 export function catalogGenres(rows) {
   const names = new Map();
   for (const track of rows || []) {
-    const genre = String(track?.genre || "").trim();
-    if (!genre || genre === "Other") continue;
-    names.set(genre, (names.get(genre) || 0) + 1);
+    for (const genre of trackGenres(track)) {
+      names.set(genre, (names.get(genre) || 0) + 1);
+    }
   }
   return [...names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
 }
@@ -481,11 +489,12 @@ export function buildCatalogMix({
       };
     }
   }
-  const bannedPin = pinnedTracks.find(
-    (track) => excludedGenreKeys.has(norm(track.genre)) || excludedArtistKeys.has(norm(track.artist))
-  );
+  const excludedGenre = (track) => trackGenres(track).find(genre => excludedGenreKeys.has(norm(genre)));
+  const requestedGenreKeys = new Set(criteria.genres.map(norm));
+  const hasRequestedGenre = (track) => trackGenres(track).some(genre => requestedGenreKeys.has(norm(genre)));
+  const bannedPin = pinnedTracks.find(track => excludedGenre(track) || excludedArtistKeys.has(norm(track.artist)));
   if (bannedPin) {
-    const reason = excludedArtistKeys.has(norm(bannedPin.artist)) ? `by ${bannedPin.artist}` : `${bannedPin.genre}`;
+    const reason = excludedArtistKeys.has(norm(bannedPin.artist)) ? `by ${bannedPin.artist}` : excludedGenre(bannedPin);
     return {
       status: "conflict",
       message: `“${bannedPin.title}” is ${reason}, which this mix leaves out. Unpin it, or drop the exclusion.`,
@@ -494,9 +503,9 @@ export function buildCatalogMix({
   }
 
   const matches = (track) => {
-    if (criteria.genres.length && !criteria.genres.map(norm).includes(norm(track.genre))) return false;
+    if (criteria.genres.length && !hasRequestedGenre(track)) return false;
     if (artistNames.length && !artistNames.includes(norm(track.artist))) return false;
-    if (excludedGenreKeys.has(norm(track.genre))) return false;
+    if (excludedGenre(track)) return false;
     if (excludedArtistKeys.has(norm(track.artist))) return false;
     if (criteria.clean && track.explicit) return false;
     if (criteria.era && !inEra(track, criteria.era)) return false;
@@ -508,7 +517,7 @@ export function buildCatalogMix({
   // quietly widened away to fill the mix.
   let pool = available;
   if (criteria.genres.length) {
-    pool = pool.filter((track) => criteria.genres.map(norm).includes(norm(track.genre)));
+    pool = pool.filter((track) => hasRequestedGenre(track));
     if (!pool.length) {
       return { status: "picks", message: `The catalog has no ${criteria.genres.join(" or ")} tracks yet.`, suggestions };
     }
@@ -555,7 +564,7 @@ export function buildCatalogMix({
   }
   // Exclusions are strict for every candidate the engine picks itself.
   if (excludedGenreKeys.size) {
-    pool = pool.filter((track) => !excludedGenreKeys.has(norm(track.genre)));
+    pool = pool.filter((track) => !excludedGenre(track));
     if (!pool.length) {
       return {
         status: "picks",
@@ -633,8 +642,7 @@ export function buildCatalogMix({
   const pace = /\b(fast|uptempo|up tempo)\b/.test(preference) ? 1
     : /\b(slow|downtempo|down tempo)\b/.test(preference) ? -1 : 0;
   const score = (track) => {
-    const genres = Array.isArray(track.catalog_metadata?.genres) ? track.catalog_metadata.genres : [];
-    const tags = norm([track.genre, track.description, ...genres].filter(Boolean).join(" "));
+    const tags = norm([track.description, ...trackGenres(track)].filter(Boolean).join(" "));
     const bpm = Number(track.bpm);
     const tempoMatch = bpm > 0 && ((pace === 1 && bpm >= 120) || (pace === -1 && bpm <= 95));
     return requestedCues.filter((cue) => mentions(tags, cue)).length * 2 + Number(tempoMatch);

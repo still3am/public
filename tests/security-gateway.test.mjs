@@ -102,6 +102,18 @@ await check('anonymous mutation rejected',async()=>{user=null;assert.equal((awai
 await check('incomplete owner publication rejected',async()=>{const r=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',rights_confirmed:true,is_published:true,approval_status:'approved'}]});assert.equal(r.status,422);assert.equal(writes.length,0);});
 await check('missing rights rejected before write',async()=>{assert.equal((await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song'}]})).status,422);assert.equal(writes.length,0);});
 await check('complete owner upload is live for everyone',async()=>{const r=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',audio_url:'https://example.test/audio',rights_confirmed:true,artist:'A',genre:'Pop',cover_art_url:'https://example.test/cover'}]});assert.equal(r.status,200);assert.equal(r.data.result.approval_status,'approved');assert.equal(r.data.result.is_published,true);assert.equal(r.data.result.uploader_id,'owner');});
+await check('track uploads normalize file tags on the backend', async () => {
+ const response = await invoke(gateway, { entity: 'Track', action: 'create', args: [{
+  title: 'Recording', artist: 'Artist', genre: 'Pop', audio_url: 'https://example.test/audio',
+  rights_confirmed: true, cover_art_url: 'https://example.test/cover',
+  recording_tags: { bpm: 122.23, genres: ['Dance', 'Dance', '<script>'], isrcs: ['us-abc-24-00001'] },
+  catalog_metadata: { isrc: 'forged' }, bpm: 999,
+ }] });
+ assert.equal(response.status, 200);
+ assert.deepEqual(response.data.result.catalog_metadata, { isrc: 'USABC2400001', genres: ['Dance'] });
+ assert.equal(response.data.result.bpm, 122.2);
+ assert.equal(response.data.result.genre, 'Pop');
+});
 await check('published edit stays live',async()=>{const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{title:'New'}]});assert.equal(r.status,200);assert.equal(r.data.result.is_published,true);assert.equal(r.data.result.approval_status,'approved');});
 await check('manual owner lyrics stay live without AI',async()=>{globalThis.__client.asServiceRole.integrations.Core.InvokeLLM=async()=>{throw Error('AI unavailable');};const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{lyrics_text:'First line\\nSecond line'}]});assert.equal(r.status,200);assert.equal(r.data.result.lyrics_text,'First line\\nSecond line');assert.equal(r.data.result.approval_status,'approved');assert.equal(r.data.result.is_published,true);});
 await check('manual lyrics cannot modify another owners song',async()=>{const r=await invoke(gateway,{entity:'Track',action:'update',args:['foreign',{lyrics_text:'New'}]});assert.equal(r.status,403);assert.equal(writes.length,0);});
