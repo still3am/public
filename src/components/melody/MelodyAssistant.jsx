@@ -21,7 +21,7 @@ import { generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
 import { melodyActivityTracks, melodyDestination, melodyPage, publicHelp, readMelodyActivity, setMelodyActivity } from "@/lib/melodyActivity";
-import { findListeningTracks } from "@/lib/melodyHistory";
+import { findListeningTracks, melodyListeningStats } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
@@ -453,6 +453,22 @@ export default function MelodyAssistant({ onClose }) {
       const help = publicHelp(command, publicPage);
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
+      if (/\b(?:my (?:listening (?:stats|analytics|minutes|time)|top (?:artists|songs|tracks))|how (?:much|long) (?:did i listen|have i (?:been )?listen))\b/.test(command)) {
+        if (!user?.id) return answer("Sign in to see your Public listening stats.");
+        const catalog = await melodyCatalog();
+        const stats = await withMelodyTimeout(melodyListeningStats(user.id, command, catalog), 15000);
+        if (!active.current) return;
+        const period = /last night/.test(command) ? "last night" : /yesterday/.test(command) ? "yesterday"
+          : /month|30 days/.test(command) ? "over the last 30 days" : "over the last 7 days";
+        if (!stats.seconds) return answer("I don’t see any recorded listening " + period + ".");
+        if (stats.tracks.length && !/top artists/.test(command)) showTracks(stats.tracks);
+        const duration = stats.seconds < 60 ? "less than a minute" : Math.round(stats.seconds / 60) + " minutes";
+        const artistNote = stats.artists.length ? " Your most-played artists were " + stats.artists.map(([artist]) => artist).join(", ") + "." : "";
+        const songs = /top (?:songs|tracks)/.test(command) && stats.tracks.length
+          ? " Your most-played songs were " + stats.tracks.map((song) => song.title).join(", ") + "." : "";
+        return answer("Public recorded " + duration + " of listening " + period + "." + songs + artistNote);
+      }
+
       const tasteQuestion = /^(?:what (?:is my|s my) (?:music |listening )?taste|what (?:music|genres|artists) do i (?:like|listen to)|tell me about my (?:music )?taste)$/.test(command.replace(/[’']/g, " "));
       const savedRequest = /^(?:show(?: me)?|list|play|find|what are) (?:some of )?my saved (?:songs|tracks|music)(?: (?:by|from) (.+))?$/.exec(command);
       if (tasteQuestion || savedRequest) {
