@@ -452,7 +452,7 @@
 .melody-reply p { margin: 3px 0 0; }
 .melody-speaker { display: block; color: var(--melody-secondary); font-size: 10px; font-weight: 750; letter-spacing: .10em; }
 .melody-status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--melody-secondary); margin: 12px 0 2px; }
-.melody-status-flow { width: 25px; height: 10px; border-radius: 99px; }
+.melody-status-flow { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .melody-composer { flex: none; }
 .melody-command { display: flex; align-items: center; padding: 4px; gap: 5px; margin-top: 10px; background: hsl(var(--muted)); border: 1px solid var(--melody-edge); border-radius: 19px; }
 .melody-command:focus-within { border-color: hsl(var(--ring)); }
@@ -968,3 +968,6 @@
   z-index: 1;
 }
 .melody-current-context button { touch-action: manipulation; }
+
+.melody-reply-actions .melody-reply-playback { border: 1px solid var(--melody-edge); border-radius: 50%; }
+.melody-reply-actions .melody-reply-playback[aria-pressed="true"] { background: #fff; color: #141414; }

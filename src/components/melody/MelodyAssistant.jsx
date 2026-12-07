@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, Check, Copy, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2 } from "lucide-react";
+import { AudioLines, Check, Copy, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
@@ -113,6 +113,7 @@ export default function MelodyAssistant({ onClose }) {
   const [hearing, setHearing] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [speechError, setSpeechError] = useState("");
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const [matchIndex, setMatchIndex] = useState(0);
@@ -286,6 +287,7 @@ export default function MelodyAssistant({ onClose }) {
   function respond(text, aloud, question) {
     if (!active.current) return;
     setReply(text);
+    setSpeechError("");
     setCopyFeedback("");
     if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
     if (aloud && voiceSession.current) speakReply(text);
@@ -294,6 +296,7 @@ export default function MelodyAssistant({ onClose }) {
   function speakReply(text) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     cancelSpeech();
+    setSpeechError("");
     const utterance = new SpeechSynthesisUtterance(text);
     const playback = { timer: null, startTimer: null };
     const finish = () => {
@@ -315,15 +318,23 @@ export default function MelodyAssistant({ onClose }) {
     utterance.rate = MELODY_TONE.rate;
     utterance.pitch = MELODY_TONE.pitch;
     utterance.volume = MELODY_TONE.volume;
-    playback.startTimer = setTimeout(() => {
+    const fail = () => {
+      if (speech.current !== playback) return;
       finish();
+      setSpeechError("Audio couldn’t start. Tap the speaker to try again.");
+    };
+    playback.startTimer = setTimeout(() => {
+      fail();
       window.speechSynthesis.cancel();
     }, 3500);
     utterance.onstart = () => clearTimeout(playback.startTimer);
-    utterance.onend = utterance.onerror = finish;
+    utterance.onend = finish;
+    utterance.onerror = fail;
     setSpeaking(true);
-    try { window.speechSynthesis.speak(utterance); }
-    catch { finish(); }
+    try {
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
+    } catch { fail(); }
   }
 
   useEffect(() => {
@@ -1093,16 +1104,18 @@ export default function MelodyAssistant({ onClose }) {
           </div>}
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
           {busy && writing?.status && <div className="melody-reply"><TypedLine text={writing.status} /></div>}
-          {((busy && !writing) || listening || speaking) && <div className="melody-status">
-            <MelodyFlow className="melody-status-flow" />
-            <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
+          {busy && !writing && <div className="melody-status">
+            <span className="melody-status-flow" aria-hidden="true" />
+            <span>Thinking…</span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {!busy && reply && <>
             <div className="melody-reply-actions" role="group" aria-label="Reply actions">
               {window.speechSynthesis && window.SpeechSynthesisUtterance &&
-                <button type="button" title="Hear reply" aria-label="Hear reply" disabled={speaking} onClick={() => speakReply(reply)}>
-                  <Volume2 size={17} aria-hidden="true" />
+                <button type="button" className="melody-reply-playback" aria-pressed={speaking}
+                  title={speaking ? "Stop reply" : "Hear reply"} aria-label={speaking ? "Stop reply" : "Hear reply"}
+                  onClick={() => speaking ? cancelSpeech() : speakReply(reply)}>
+                  {speaking ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
                 </button>}
               <button type="button" title="Copy reply" aria-label="Copy reply" onClick={async () => {
                 try {
@@ -1118,6 +1131,7 @@ export default function MelodyAssistant({ onClose }) {
                 onClick={() => rateReply("bad")}><ThumbsDown size={17} /></button>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
+            {speechError && <p className="melody-status" role="status">{speechError}</p>}
             {replyRating === "bad" && <div className="melody-result-actions" role="group" aria-label="What could I do better?">
               {["Wrong answer", "Missed what I asked", "Too much detail"].map((reason) => (
                 <button key={reason} type="button" aria-pressed={latest.feedbackReason === reason}
