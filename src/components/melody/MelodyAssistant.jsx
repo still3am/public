@@ -241,7 +241,7 @@ export default function MelodyAssistant({ onClose }) {
     const timer = setTimeout(() => {
       if (tunePanel.current?.contains(document.activeElement)) songMenu.current?.focus({ preventScroll: true });
       setTuneVisible(false);
-    }, 5000);
+    }, 15000);
     return () => clearTimeout(timer);
   }, [matches, matchIndex, showMatches, tuneVisible, tuneEngaged, busy]);
 
@@ -350,13 +350,14 @@ export default function MelodyAssistant({ onClose }) {
     setRecipientHint("");
     setProfileDraft(null);
     setWriting(null);
-    setShowMatches(false);
     setTuneVisible(false);
     setTuneEngaged(false);
     setTuneFeedback("");
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
+    const similarRequest = /^more like (?:this|that|it|this song)$/.test(command);
+    if (!similarRequest) setShowMatches(false);
     const answer = (value) => {
       respond(value, aloud, text);
       if (!aloud && active.current) setWriting((stage) => stage ? { ...stage, reply: value } : null);
@@ -373,8 +374,9 @@ export default function MelodyAssistant({ onClose }) {
     const reference = /^(?:play|save|queue) (?:(?:the )?(first|second|third)(?: one| song)?|(it|that))(?: next)?$/.exec(command);
     const position = ["first", "second", "third"].indexOf(reference?.[1]);
     const pick = reference ? (position >= 0 ? matches[position] : focusedMatch) : null;
-    const similarReference = /^more like (?:this|that|it|this song)$/.test(command) ? focusedMatch : null;
+    const similarReference = similarRequest ? focusedMatch : null;
     const track = anchor || pick || similarReference || player.currentTrack;
+    if (similarRequest && !track) return answer("Pick a song first, then ask me for something similar.");
     playedThisTurn.current = false;
     running.current = true;
     setBusy(true);
@@ -744,13 +746,16 @@ export default function MelodyAssistant({ onClose }) {
         memory.preferences.length && "Listener's standing music preferences: " + JSON.stringify(memory.preferences),
         "Use these as taste hints. The latest request takes priority over earlier habits. For discovery, favor related songs the listener may not know.",
       ].filter(Boolean);
-      const eligible = allowed.filter((song) => song.id !== track?.id && !recentMix.current.includes(song.id));
-      const candidates = eligible.length ? eligible : allowed;
+      const referenceKey = similarRequest && mixSongKey(track);
+      const alternatives = allowed.filter((song) => song.id !== track?.id && (!referenceKey || mixSongKey(song) !== referenceKey));
+      const eligible = alternatives.filter((song) => !recentMix.current.includes(song.id));
+      const candidates = eligible.length ? eligible : alternatives;
       const byId = new Map(candidates.map((song) => [song.id, song]));
       const basic = (rows) => basicMelodyPicks(rows, { request: text, reference: track, taste, savedIds: library.ids });
       const basicFirst = findTitle || /^play something(?: i.{0,4} like| for me)?$/.test(command) || Date.now() < basicUntil.current;
       let results = basicFirst ? basic(candidates) : [];
-      if (!basicFirst) {
+      if (similarRequest) results = basic(candidates);
+      if (!basicFirst && !results.length && candidates.length) {
         try {
           const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, instruction: context.join("\n") }), 18000);
           results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
@@ -759,7 +764,7 @@ export default function MelodyAssistant({ onClose }) {
         }
       }
       if (!active.current) return;
-      if (!results.length) results = basic(allowed);
+      if (!results.length) results = basic(similarRequest ? alternatives : allowed);
       if (!results.length) return answer("I couldn’t find a match in Public. Try another artist or sound.");
       recentMix.current = results.map((song) => song.id);
       showTracks(results.slice(0, 3));
@@ -768,7 +773,7 @@ export default function MelodyAssistant({ onClose }) {
         return answer("Queued " + results[0].title + " to play next.");
       }
       // A spoken recommendation is a song she puts on, not a list to read out.
-      if (searchOnly && !aloud) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
+      if (similarRequest || (searchOnly && !aloud)) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
       playedThisTurn.current = true;
       player.playTrackAt(results, 0);
       if (aloud) return answer("Here’s " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ". I’ll go quiet so you can listen. Tap the mic when you want me back.");
@@ -1107,6 +1112,10 @@ export default function MelodyAssistant({ onClose }) {
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void submit("More like this", false, feature)}>More like this</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => {
+                    setTuneEngaged(false);
+                    setTuneVisible(true);
+                  }}>Tune recommendations</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => {
                     if (!user?.id) return setTrackFeedback("Sign in to send this song.");
                     setSendDraft({ track: feature, recipient: recipientHint });
                   }}><Send size={15} aria-hidden="true" /> Send</DropdownMenuItem>
@@ -1121,7 +1130,7 @@ export default function MelodyAssistant({ onClose }) {
                 if (!event.currentTarget.contains(event.relatedTarget)) setTuneEngaged(false);
               }}>
               <button type="button" aria-pressed={featureLiked} disabled={actionsBusy}
-                onClick={() => tuneRecommendation(feature, "like")}>{featureLiked ? "Undo more like this" : "More like this"}</button>
+                onClick={() => tuneRecommendation(feature, "like")}>{featureLiked ? "Undo preference" : "Use this for future picks"}</button>
               <button type="button" aria-pressed={featureAvoided} disabled={actionsBusy}
                 onClick={() => tuneRecommendation(feature, "avoid")}>{featureAvoided ? "Allow again" : "Skip in future picks"}</button>
             </div>}

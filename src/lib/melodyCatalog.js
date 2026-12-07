@@ -31,6 +31,7 @@ const MOODS = [
 export function basicMelodyPicks(catalog, { request, reference, taste, savedIds, limit = 4 }) {
   const query = melodyName(request);
   const mood = MOODS.find((entry) => entry.words.test(query));
+  const similar = /^more like /.test(query) && Boolean(reference?.id);
   const preferredGenres = (taste?.genres || []).map(melodyName).filter(Boolean);
   const preferredArtists = (taste?.artists || []).map(melodyName).filter(Boolean);
   const referenceGenre = melodyName(reference?.genre);
@@ -47,12 +48,15 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
     const namedArtist = /\b(?:by|from) +(.+)$/.exec(candidateQuery)?.[1];
     if (namedArtist && !artist.includes(namedArtist)) continue;
     if (!wantsDiscovery && !named) continue;
+    const similarGenre = referenceGenre && referenceGenre !== "other" && genre === referenceGenre;
+    const similarArtist = referenceArtist && artist === referenceArtist;
+    if (similar && !similarGenre && !similarArtist) continue;
     const explicitGenre = genre.length >= 3 && (" " + query + " ").includes(" " + genre + " ");
     const score = (named ? 26 : 0) + (explicitGenre ? 18 : 0)
       + (mood?.genres.test(genre) ? 10 : 0)
       + (mood && tempo >= mood.tempo[0] && tempo <= mood.tempo[1] ? 12 : 0)
-      + (referenceGenre && genre === referenceGenre ? 9 : 0)
-      + (referenceArtist && artist === referenceArtist ? 5 : 0)
+      + (similarGenre ? (similar ? 22 : 9) : 0)
+      + (similarArtist ? (similar ? 28 : 5) : 0)
       + (preferredGenres.includes(genre) ? 5 : 0)
       + (preferredArtists.includes(artist) ? 5 : 0)
       + (savedIds?.has(track.id) ? 2 : 0)
