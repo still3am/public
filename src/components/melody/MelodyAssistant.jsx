@@ -1060,8 +1060,11 @@ export default function MelodyAssistant({ onClose }) {
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
             </div> : <p className="melody-greeting">What are we listening to?</p>}
             {player.currentTrack && <div className="melody-current-context">
-              <span>{player.isPlaying ? "Now playing" : "Current song"} <strong>{player.currentTrack.title}</strong></span>
-              <button type="button" onClick={() => void submit("More like this", false, player.currentTrack)}>More like this</button>
+              <div className="melody-current-heading">
+                <span>{player.isPlaying ? "Now playing" : "Current song"}</span>
+                <button type="button" onClick={() => void submit("More like this", false, player.currentTrack)}>More like this</button>
+              </div>
+              <MelodyTrack track={player.currentTrack} player={player} featured />
             </div>}
           </>}
           {!!earlier.length && <details className="melody-history">
