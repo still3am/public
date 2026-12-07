@@ -1129,7 +1129,10 @@ export default function MelodyAssistant({ onClose }) {
                 <DropdownMenuTrigger asChild>
                   <button type="button" title="Rate reply" aria-label="Rate reply"
                     data-rated={Boolean(replyRating)}>
-                    {replyRating === "bad" ? <ThumbsDown size={17} aria-hidden="true" /> : <ThumbsUp size={17} aria-hidden="true" />}
+                    <span className="melody-rating-icon" aria-hidden="true">
+                      <ThumbsUp size={13} strokeWidth={1.8} data-selected={replyRating === "good"} />
+                      <ThumbsDown size={13} strokeWidth={1.8} data-selected={replyRating === "bad"} />
+                    </span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" side="top" sideOffset={8}

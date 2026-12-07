@@ -972,3 +972,9 @@
 
 .melody-reply-actions .melody-reply-playback { border: 1px solid var(--melody-edge); border-radius: 50%; }
 .melody-reply-actions .melody-reply-playback[aria-pressed="true"] { background: #fff; color: #141414; }
+
+.melody-rating-icon { position: relative; display: block; width: 23px; height: 19px; }
+.melody-rating-icon svg { position: absolute; }
+.melody-rating-icon svg:first-child { left: 0; top: 0; }
+.melody-rating-icon svg:last-child { right: 0; bottom: 0; }
+.melody-rating-icon svg[data-selected="true"] { fill: rgb(255 255 255 / .35); }
