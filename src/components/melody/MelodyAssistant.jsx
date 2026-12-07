@@ -134,7 +134,6 @@ export default function MelodyAssistant({ onClose }) {
   const tunePanel = useRef(null);
   const menuOpen = useRef(false);
   const transcript = useRef(null);
-  const sheet = useRef(null);
   const latestTurn = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
@@ -174,7 +173,7 @@ export default function MelodyAssistant({ onClose }) {
   }, [identify, sendDraft, voiceOn]);
 
   useEffect(() => {
-    const panel = sheet.current;
+    const panel = sheetRef.current;
     const viewport = window.visualViewport;
     if (!panel || !viewport) return;
     let frame = 0;

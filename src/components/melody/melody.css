@@ -851,7 +851,9 @@
 .melody-input-wrap[data-busy="false"] > input:placeholder-shown:not(:focus)::placeholder { color: transparent; }
 .melody-input-wrap[data-busy="false"] > input:placeholder-shown:not(:focus) + .melody-input-hint {
   position: absolute;
-  inset-inline: 5px 3px;
+  inset-inline: 5px auto;
+  width: max-content;
+  max-width: calc(100% - 8px);
   top: 50%;
   display: block;
   overflow: hidden;
