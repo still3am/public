@@ -147,6 +147,7 @@ export default function MelodyAssistant({ onClose }) {
   const playedThisTurn = useRef(false);
   const recentMix = useRef([]);
   const tasteHistory = useRef(null);
+  const lastStatsTopic = useRef("");
   const basicUntil = useRef(0);
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -453,20 +454,31 @@ export default function MelodyAssistant({ onClose }) {
       const help = publicHelp(command, publicPage);
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
-      if (/\b(?:my (?:listening (?:stats|analytics|minutes|time)|top (?:artists|songs|tracks))|how (?:much|long) (?:did i listen|have i (?:been )?listen))\b/.test(command)) {
+      const statsFollowUp = /^(?:what about |and |how about )?(?:last month|this month|this week|last 30 days|yesterday|last night)$/.test(command);
+      const statsRequest = /\b(?:my (?:listening (?:stats|analytics|minutes|time)|top (?:artists|songs|tracks))|how (?:much|long) (?:did i listen|have i (?:been )?listen(?:ing)?))\b/.test(command);
+      if (statsRequest || (statsFollowUp && lastStatsTopic.current)) {
         if (!user?.id) return answer("Sign in to see your Public listening stats.");
+        const topic = statsFollowUp ? lastStatsTopic.current
+          : /top artists/.test(command) ? "artists" : /top (?:songs|tracks)/.test(command) ? "songs" : "overview";
         const catalog = await melodyCatalog();
         const stats = await withMelodyTimeout(melodyListeningStats(user.id, command, catalog), 15000);
         if (!active.current) return;
+        lastStatsTopic.current = topic;
         const period = /last night/.test(command) ? "last night" : /yesterday/.test(command) ? "yesterday"
+          : /last month/.test(command) ? "last month" : /this month/.test(command) ? "this month"
           : /month|30 days/.test(command) ? "over the last 30 days" : "over the last 7 days";
         if (!stats.seconds) return answer("I don’t see any recorded listening " + period + ".");
-        if (stats.tracks.length && !/top artists/.test(command)) showTracks(stats.tracks);
-        const duration = stats.seconds < 60 ? "less than a minute" : Math.round(stats.seconds / 60) + " minutes";
-        const artistNote = stats.artists.length ? " Your most-played artists were " + stats.artists.map(([artist]) => artist).join(", ") + "." : "";
-        const songs = /top (?:songs|tracks)/.test(command) && stats.tracks.length
-          ? " Your most-played songs were " + stats.tracks.map((song) => song.title).join(", ") + "." : "";
-        return answer("Public recorded " + duration + " of listening " + period + "." + songs + artistNote);
+        if (stats.tracks.length && topic !== "artists") showTracks(stats.tracks);
+        if (topic === "artists" && stats.artists.length) {
+          return answer("Your top artists " + period + " were " + stats.artists.map(([artist]) => artist).join(", ") + ".");
+        }
+        if (topic === "songs" && stats.tracks.length) {
+          return answer("Your top songs " + period + " were " + stats.tracks.map((song) => song.title).join(", ") + ".");
+        }
+        const minutes = Math.round(stats.seconds / 60);
+        const duration = stats.seconds < 60 ? "less than a minute"
+          : minutes >= 60 ? Math.floor(minutes / 60) + " hr " + (minutes % 60) + " min" : minutes + " minutes";
+        return answer("You listened for " + duration + " across " + stats.sessions + " recorded " + (stats.sessions === 1 ? "session " : "sessions ") + period + ".");
       }
 
       const tasteQuestion = /^(?:what (?:is my|s my) (?:music |listening )?taste|what (?:music|genres|artists) do i (?:like|listen to)|tell me about my (?:music )?taste)$/.test(command.replace(/[’']/g, " "));

@@ -6,7 +6,14 @@ import { pendingListening } from "@/lib/listeningHistory";
 async function readSessions(userId, command, now, analytics = false) {
   const end = new Date(now);
   const start = new Date(now);
-  if (/yesterday|last night/.test(command)) {
+  if (analytics && /(?:this|last) month/.test(command)) {
+    start.setHours(0, 0, 0, 0);
+    start.setDate(1);
+    if (/last month/.test(command)) {
+      end.setTime(+start);
+      start.setMonth(start.getMonth() - 1);
+    }
+  } else if (/yesterday|last night/.test(command)) {
     end.setHours(0, 0, 0, 0);
     start.setHours(/last night/.test(command) ? 18 : 0, 0, 0, 0);
     start.setDate(start.getDate() - 1);
@@ -67,5 +74,5 @@ export async function melodyListeningStats(userId, command, catalog, now = new D
     if (artist) artists.set(artist, (artists.get(artist) || 0) + 1);
   }
   const top = (table) => [...table].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return { seconds, artists: top(artists), tracks: top(counts).map(([id]) => byId.get(id)) };
+  return { seconds, sessions: sessions.length, artists: top(artists), tracks: top(counts).map(([id]) => byId.get(id)) };
 }
