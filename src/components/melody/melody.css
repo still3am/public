@@ -845,3 +845,41 @@
 .melody-first-hello > p { color: var(--melody-secondary); margin: 7px 0 11px; max-width: 35ch; font-size: 14px; line-height: 1.5; }
 .melody-first-hello > button { min-height: 40px; padding: 0 11px; border: 1px solid var(--melody-edge); border-radius: 999px; color: #fff; font-size: 12px; background: rgb(0 0 0 / .22); }
 .melody-first-hello > button:hover { background: rgb(255 255 255 / .13); }
+.melody-input-wrap { position: relative; flex: 1; min-width: 0; }
+.melody-writing-sheet .melody-input-wrap input { display: block; width: 100%; }
+.melody-input-hint { display: none; }
+.melody-input-wrap[data-busy="false"] > input:placeholder-shown:not(:focus)::placeholder { color: transparent; }
+.melody-input-wrap[data-busy="false"] > input:placeholder-shown:not(:focus) + .melody-input-hint {
+  position: absolute;
+  inset-inline: 5px 3px;
+  top: 50%;
+  display: block;
+  overflow: hidden;
+  transform: translateY(-50%);
+  color: var(--melody-secondary);
+  font-size: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: melody-input-type .85s steps(19, end) both;
+}
+@keyframes melody-input-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .melody-input-wrap[data-busy="false"] > input:placeholder-shown:not(:focus) + .melody-input-hint { animation: none; }
+}
+.melody-writing-sheet .melody-chat-log { grid-row: 2; }
+.melody-writing-sheet .melody-result-dock { grid-row: 3; }
+.melody-writing-sheet .melody-composer { grid-row: 4; }
+.melody-writing-sheet[data-keyboard-open] {
+  bottom: calc(var(--melody-keyboard-inset) + 8px);
+  height: auto;
+  max-height: min(550px, calc(var(--melody-visible-height) - 16px));
+  row-gap: 7px;
+}
+@media (max-width: 767px) {
+  .melody-writing-sheet[data-keyboard-open] {
+    bottom: var(--melody-keyboard-inset);
+    height: var(--melody-visible-height);
+    max-height: var(--melody-visible-height);
+    padding-bottom: 8px;
+  }
+}

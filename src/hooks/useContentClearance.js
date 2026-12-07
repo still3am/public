@@ -11,7 +11,7 @@ export function useContentClearance(trackId,path){
    const elements=[...document.querySelectorAll('.public-app .mobile-tab-bar,.public-app .player-surface')];
    const rects=elements.filter(element=>getComputedStyle(element).display!=="none"&&getComputedStyle(element).visibility!=="hidden").map(element=>element.getBoundingClientRect());
    root.style.setProperty("--public-measured-clearance",contentClearance(window.innerHeight,rects)+"px");
-   if(keyboard&&focused&&!focused.closest('.mobile-tab-bar')){
+   if(keyboard&&focused&&!focused.closest('.mobile-tab-bar, .melody-command')){
     const rect=focused.getBoundingClientRect(),bottom=viewport.height+viewport.offsetTop;
     if(rect.bottom>bottom-16||rect.top<viewport.offsetTop+16)focused.scrollIntoView({block:"center",behavior:"auto"});
    }

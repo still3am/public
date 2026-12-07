@@ -134,6 +134,7 @@ export default function MelodyAssistant({ onClose }) {
   const tunePanel = useRef(null);
   const menuOpen = useRef(false);
   const transcript = useRef(null);
+  const sheet = useRef(null);
   const latestTurn = useRef(null);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
@@ -170,6 +171,40 @@ export default function MelodyAssistant({ onClose }) {
 
   useEffect(() => {
     if (!identify && !sendDraft && !voiceOn) sheetRef.current?.focus({ preventScroll: true });
+  }, [identify, sendDraft, voiceOn]);
+
+  useEffect(() => {
+    const panel = sheet.current;
+    const viewport = window.visualViewport;
+    if (!panel || !viewport) return;
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      const typing = panel.contains(document.activeElement) && document.activeElement?.matches("input");
+      const offset = typing && viewport.scale < 1.05
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+        : 0;
+      panel.style.setProperty("--melody-keyboard-inset", offset + "px");
+      panel.style.setProperty("--melody-visible-height", (offset > 0 ? viewport.height : window.innerHeight) + "px");
+      panel.toggleAttribute("data-keyboard-open", offset > 80);
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    viewport.addEventListener("resize", schedule);
+    viewport.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule);
+    panel.addEventListener("focusin", schedule);
+    panel.addEventListener("focusout", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", schedule);
+      viewport.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      panel.removeEventListener("focusin", schedule);
+      panel.removeEventListener("focusout", schedule);
+    };
   }, [identify, sendDraft, voiceOn]);
 
   useEffect(() => {
@@ -943,7 +978,7 @@ export default function MelodyAssistant({ onClose }) {
           {empty && <>
             {firstOpen ? <div className="melody-first-hello">
               <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
-              <p>I’m here to help you find your next favorite song, work with your music, or find your way around Public.</p>
+              <p>Tell me what you’re in the mood for. We can find a song, come back to an old favorite, or figure out something in Public together.</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
             </div> : <p className="melody-greeting">What are we listening to?</p>}
             {player.currentTrack && <div className="melody-current-context">
@@ -1051,7 +1086,11 @@ export default function MelodyAssistant({ onClose }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} enterKeyHint="send" aria-label="Ask MELODY" placeholder={voiceOn ? "Voice session active" : "Ask about Public"} readOnly={voiceOn} />
+            <div className="melody-input-wrap" data-busy={busy}>
+              <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} enterKeyHint="send"
+                aria-label="Ask MELODY" placeholder="Ask me about Public" />
+              <span className="melody-input-hint" aria-hidden="true">Ask me about Public</span>
+            </div>
             <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
           </form>
         </div>
