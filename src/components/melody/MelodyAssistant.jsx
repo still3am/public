@@ -453,6 +453,31 @@ export default function MelodyAssistant({ onClose }) {
       const help = publicHelp(command, publicPage);
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
+      const tasteQuestion = /^(?:what (?:is my|s my) (?:music |listening )?taste|what (?:music|genres|artists) do i (?:like|listen to)|tell me about my (?:music )?taste)$/.test(command.replace(/[’']/g, " "));
+      const savedRequest = /^(?:show(?: me)?|list|play|find|what are) (?:some of )?my saved (?:songs|tracks|music)(?: (?:by|from) (.+))?$/.exec(command);
+      if (tasteQuestion || savedRequest) {
+        if (!user?.id) return answer("Sign in and I can use your Public library and listening history.");
+        const catalog = await melodyCatalog();
+        if (!active.current) return;
+        const saved = catalog.filter((song) => library.ids.has(song.id));
+        if (savedRequest) {
+          const artist = savedRequest[1];
+          const songs = artist ? saved.filter((song) => [song.artist, song.uploader_name].some((name) => name?.toLowerCase().includes(artist))) : saved;
+          if (!songs.length) return answer("I couldn’t find any playable saved songs that match.");
+          showTracks(songs.slice(0, 3));
+          if (command.startsWith("play ")) player.playTrackAt(songs, 0);
+          return answer(command.startsWith("play ") ? "Playing from your saved songs." : "Here’s a song from your library. Ask for the next match to see another.");
+        }
+        const listens = await withMelodyTimeout(findListeningTracks(user.id, "my most replayed songs", catalog), 2500).catch(() => []);
+        if (!active.current) return;
+        const taste = describeMelodyTaste({ catalog, listens, liked: readMelodyMemory(user.id).liked }, library.ids);
+        const notes = [
+          taste.genres.length && "You lean toward " + taste.genres.join(", ") + ".",
+          taste.artists.length && "Artists that stand out are " + taste.artists.join(", ") + ".",
+        ].filter(Boolean);
+        return answer(notes.length ? notes.join(" ") : "I’m still getting to know your taste. Save or replay a few songs and I’ll have more to go on.");
+      }
+
       const guideAnswer = localPublicGuide(command);
       if (guideAnswer) return answer(guideAnswer);
 
@@ -614,7 +639,14 @@ export default function MelodyAssistant({ onClose }) {
         if (/^(?:thanks|thank you|thanks melody)$/.test(command)) return answer("Anytime.");
         if (Date.now() >= basicUntil.current) {
           try {
-            const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches, page: publicPage });
+            let listenerTaste;
+            if (user?.id && /\b(?:my (?:taste|library|saved songs|music)|for me|i (?:like|listen to))\b/.test(command)) {
+              const catalog = await withMelodyTimeout(melodyCatalog(), 2500).catch(() => []);
+              if (!active.current) return;
+              const memory = readMelodyMemory(user.id);
+              listenerTaste = describeMelodyTaste({ catalog, liked: memory.liked }, library.ids);
+            }
+            const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches, page: publicPage, listenerTaste });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
