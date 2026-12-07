@@ -557,12 +557,24 @@ export default function MelodyAssistant({ onClose }) {
 
       const wantsNext = /^(?:queue|add to (?:my |the )?queue)\s/.test(command)
         || /^(?:play|give me|find)\s.+\snext$/.test(command);
-      const discovery = /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
+      // Speaking makes the intent obvious, so a loose ask like "recommend
+      // something" still counts as a music request when it's said out loud.
+      const spokenMusicAsk = aloud
+        && /\b(?:play|put on|queue|recommend|suggest|find|give me|shuffle|make|more)\b/.test(command)
+        && /\b(?:songs?|music|tracks?|tunes?|mix|playlist|beats?|something|anything)\b/.test(command);
+      const discovery = spokenMusicAsk
+        || /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
         || /^(?:find|recommend|give me|suggest)\b.*\b(?:music|songs?|tracks?|playlist|something (?:like|faster|slower|mellow|upbeat))\b/.test(command);
       const findTitle = /^(?:find|search for|look up) (?!out\b|me\b|my\b|the best\b|a way\b).+$/.test(command);
       if (!discovery && !wantsNext && !findTitle) {
         if (/^(?:hi|hey|hello|good morning|good evening)$/.test(command)) {
-          return answer("Hey. Want me to find a song or put something on?");
+          // She notices what's already on instead of pretending the room is silent.
+          const now = player.currentTrack;
+          return answer(now
+            ? player.isPlaying
+              ? "Hey. “" + now.title + "” is still on. Want me to change it up?"
+              : "Hey. I’ve got “" + now.title + "” paused. Want me to keep it going?"
+            : "Hey. Want me to find a song or put something on?");
         }
         if (/^(?:thanks|thank you|thanks melody)$/.test(command)) return answer("Anytime.");
         if (Date.now() >= basicUntil.current) {
@@ -584,9 +596,18 @@ export default function MelodyAssistant({ onClose }) {
       const exact = exactMelodyTracks(catalog, namedRequest);
       if (exact.length) {
         showTracks(exact.slice(0, 3));
+        // Said out loud, "find" and "recommend" mean put it on: she starts the
+        // song and steps back rather than leaving a card to tap.
+        if (aloud && exact.length === 1 && !wantsNext) {
+          playedThisTurn.current = true;
+          player.playTrackAt([exact[0]], 0);
+          return answer("Here’s “" + exact[0].title + ".” I’ll go quiet so you can listen. Tap the mic when you want me back.");
+        }
         if (searchOnly || exact.length > 1) return answer(exact.length === 1
           ? "I found " + exact[0].title + " on Public."
-          : "I found several versions. You can play this one or ask for the next match.");
+          : aloud
+            ? "I’ve got a few versions. Say “play the first one,” or give me the artist."
+            : "I found several versions. You can play this one or ask for the next match.");
         if (wantsNext) {
           player.addNextToQueue(exact[0]);
           return answer("Queued " + exact[0].title + " to play next.");
@@ -651,10 +672,11 @@ export default function MelodyAssistant({ onClose }) {
         player.addNextToQueue(results[0]);
         return answer("Queued " + results[0].title + " to play next.");
       }
-      if (searchOnly) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
+      // A spoken recommendation is a song she puts on, not a list to read out.
+      if (searchOnly && !aloud) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
       playedThisTurn.current = true;
       player.playTrackAt(results, 0);
-      if (aloud) return answer("Try " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
+      if (aloud) return answer("Here’s " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ". I’ll go quiet so you can listen. Tap the mic when you want me back.");
       return answer("I’ve got a pick for you. Give it a few bars.");
     } catch (error) {
       if (!active.current) return;
