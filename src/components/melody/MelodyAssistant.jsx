@@ -1125,10 +1125,25 @@ export default function MelodyAssistant({ onClose }) {
                   if (active.current) setCopyFeedback("Couldn’t copy");
                 }
               }}>{copyFeedback === "Copied" ? <Check size={17} /> : <Copy size={17} />}</button>
-              {canRateReply && <button type="button" title="Good response" aria-label="Good response" aria-pressed={replyRating === "good"}
-                onClick={() => rateReply("good")}><ThumbsUp size={17} /></button>}
-              {canRateReply && <button type="button" title="Bad response" aria-label="Bad response" aria-pressed={replyRating === "bad"}
-                onClick={() => rateReply("bad")}><ThumbsDown size={17} /></button>}
+              {canRateReply && <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" title="Rate reply" aria-label="Rate reply"
+                    data-rated={Boolean(replyRating)}>
+                    {replyRating === "bad" ? <ThumbsDown size={17} aria-hidden="true" /> : <ThumbsUp size={17} aria-hidden="true" />}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" sideOffset={8}
+                  onEscapeKeyDown={(event) => event.stopPropagation()} className="melody-song-options z-[120]">
+                  <DropdownMenuItem onSelect={() => rateReply("good")}>
+                    <ThumbsUp size={16} aria-hidden="true" /> Good response
+                    {replyRating === "good" && <Check size={15} aria-label="Selected" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => rateReply("bad")}>
+                    <ThumbsDown size={16} aria-hidden="true" /> Bad response
+                    {replyRating === "bad" && <Check size={15} aria-label="Selected" />}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
             {speechError && <p className="melody-status" role="status">{speechError}</p>}

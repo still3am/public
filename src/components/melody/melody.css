@@ -955,6 +955,7 @@
   color: var(--melody-secondary);
 }
 .melody-reply-actions button:hover,
+.melody-reply-actions button[data-rated="true"],
 .melody-reply-actions button[aria-pressed="true"] { color: #fff; background: rgb(255 255 255 / .16); }
 .melody-reply-actions button:disabled { opacity: .5; }
 
