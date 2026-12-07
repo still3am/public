@@ -618,6 +618,7 @@
 /* Playback and the composer stay reachable while the conversation scrolls. */
 .melody-writing-sheet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   row-gap: 10px;
   padding: 13px 14px 14px;
@@ -885,3 +886,39 @@
     padding-bottom: 8px;
   }
 }
+
+/* Grid items must shrink with the sheet, including expanded conversation history. */
+.melody-writing-sheet,
+.melody-writing-sheet > *,
+.melody-writing-sheet .melody-turn,
+.melody-writing-sheet .melody-history,
+.melody-writing-sheet .melody-results,
+.melody-writing-sheet .melody-feature-row,
+.melody-writing-sheet .melody-command {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.melody-writing-sheet .melody-chat-log {
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.melody-writing-sheet .melody-question,
+.melody-writing-sheet .melody-reply,
+.melody-writing-sheet .melody-reply p,
+.melody-writing-sheet .melody-history p {
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.melody-writing-sheet .melody-feature-row .melody-track {
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+}
+.melody-writing-sheet .melody-track-copy { min-width: 0; overflow: hidden; }
+.melody-writing-sheet .melody-composer { width: 100%; }
+.melody-writing-sheet .melody-input-wrap { flex-basis: 0; }
