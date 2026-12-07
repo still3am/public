@@ -922,3 +922,16 @@
 .melody-writing-sheet .melody-track-copy { min-width: 0; overflow: hidden; }
 .melody-writing-sheet .melody-composer { width: 100%; }
 .melody-writing-sheet .melody-input-wrap { flex-basis: 0; }
+
+.melody-reply-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.melody-reply-actions button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--melody-secondary);
+}
+.melody-reply-actions button:hover,
+.melody-reply-actions button[aria-pressed="true"] { color: #fff; background: rgb(255 255 255 / .16); }
+.melody-reply-actions button:disabled { opacity: .5; }

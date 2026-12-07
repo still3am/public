@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, Check, Disc3, Heart, Ellipsis, Mic, MicOff, Pause, Play, Plus, Send, Volume2 } from "lucide-react";
+import { AudioLines, Check, Copy, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2 } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
+import MelodyMark from "./MelodyMark";
+import { copyText } from "@/lib/shareLink";
 import MelodyVoice from "./MelodyVoice";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
@@ -94,6 +96,8 @@ export default function MelodyAssistant({ onClose }) {
   const library = useLibrary();
   const player = usePlayer();
   const [request, setRequest] = useState("");
+  const [replyRating, setReplyRating] = useState(null);
+  const [copyFeedback, setCopyFeedback] = useState("");
   const [reply, setReply] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [writing, setWriting] = useState(null);
@@ -277,6 +281,8 @@ export default function MelodyAssistant({ onClose }) {
   function respond(text, aloud, question) {
     if (!active.current) return;
     setReply(text);
+    setReplyRating(null);
+    setCopyFeedback("");
     if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
     if (aloud && voiceSession.current) speakReply(text);
   }
@@ -1073,10 +1079,27 @@ export default function MelodyAssistant({ onClose }) {
             <span>{listening ? "Listening…" : speaking ? "Speaking…" : "Thinking…"}</span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
-          {!busy && reply && window.speechSynthesis && window.SpeechSynthesisUtterance &&
-            <button type="button" className="melody-hear-reply" disabled={speaking} onClick={() => speakReply(reply)}>
-              <Volume2 size={15} aria-hidden="true" /> {speaking ? "Speaking…" : "Hear reply"}
-            </button>}
+          {!busy && reply && <>
+            <div className="melody-reply-actions" role="group" aria-label="Reply actions">
+              {window.speechSynthesis && window.SpeechSynthesisUtterance &&
+                <button type="button" title="Hear reply" aria-label="Hear reply" disabled={speaking} onClick={() => speakReply(reply)}>
+                  <Volume2 size={17} aria-hidden="true" />
+                </button>}
+              <button type="button" title="Copy reply" aria-label="Copy reply" onClick={async () => {
+                try {
+                  await copyText(reply);
+                  if (active.current) setCopyFeedback("Copied");
+                } catch {
+                  if (active.current) setCopyFeedback("Couldn’t copy");
+                }
+              }}>{copyFeedback === "Copied" ? <Check size={17} /> : <Copy size={17} />}</button>
+              <button type="button" title="Good response" aria-label="Good response" aria-pressed={replyRating === "good"}
+                onClick={() => setReplyRating((rating) => rating === "good" ? null : "good")}><ThumbsUp size={17} /></button>
+              <button type="button" title="Bad response" aria-label="Bad response" aria-pressed={replyRating === "bad"}
+                onClick={() => setReplyRating((rating) => rating === "bad" ? null : "bad")}><ThumbsDown size={17} /></button>
+              <span className="sr-only" role="status">{copyFeedback}</span>
+            </div>
+          </>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
             <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
@@ -1160,7 +1183,7 @@ export default function MelodyAssistant({ onClose }) {
                 aria-label="Ask MELODY" placeholder={COMPOSER_HINT} />
               <span className="melody-input-hint" aria-hidden="true">{COMPOSER_HINT}</span>
             </div>
-            <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
+            <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}><MelodyMark /></button>
           </form>
         </div>
       </section>
