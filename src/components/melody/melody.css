@@ -4,7 +4,7 @@
 .melody-root {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: 105;
   pointer-events: none;
 }
 
@@ -957,3 +957,14 @@
 .melody-reply-actions button:hover,
 .melody-reply-actions button[aria-pressed="true"] { color: #fff; background: rgb(255 255 255 / .16); }
 .melody-reply-actions button:disabled { opacity: .5; }
+
+
+.melody-writing-sheet .melody-inline-flow,
+.melody-writing-sheet .melody-inline-flow * { pointer-events: none; }
+.melody-writing-sheet .melody-chat-log,
+.melody-writing-sheet .melody-composer,
+.melody-writing-sheet .melody-result-dock {
+  position: relative;
+  z-index: 1;
+}
+.melody-current-context button { touch-action: manipulation; }

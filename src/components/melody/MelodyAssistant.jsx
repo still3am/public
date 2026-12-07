@@ -57,7 +57,10 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
   const playing = current && player.isPlaying;
   const Icon = playing ? Pause : Play;
   function play() {
-    if (current) return player.togglePlay();
+    if (current) {
+      if (playing) return player.pausePlayback();
+      return player.togglePlay();
+    }
     const index = player.queue.findIndex((entry) => entry.id === track.id);
     if (index >= 0) return player.playQueueItem(index);
     player.playTrackAt([track], 0);
@@ -65,7 +68,10 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
   return (
     <button type="button" className="melody-track" data-featured={featured} data-current={current}
       disabled={disabled} aria-label={(playing ? "Pause " : "Play ") + track.title}
-      onClick={play}>
+      onClick={(event) => {
+        event.stopPropagation();
+        play();
+      }}>
       <span className="melody-track-art">
         {track.cover_art_url
           ? <Image src={track.cover_art_url} alt="" className="w-full h-full" fittingType="fill" />
@@ -728,7 +734,7 @@ export default function MelodyAssistant({ onClose }) {
       const allowed = catalog.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song)));
       if (!allowed.length) return answer("I couldn’t find an available recommendation that fits your preferences.");
       let listens = [];
-      if (user?.id) {
+      if (user?.id && !similarRequest) {
         if (tasteHistory.current?.owner === user.id && Date.now() < tasteHistory.current.until) {
           listens = tasteHistory.current.tracks;
         } else {
@@ -1062,7 +1068,10 @@ export default function MelodyAssistant({ onClose }) {
             {player.currentTrack && <div className="melody-current-context">
               <div className="melody-current-heading">
                 <span>{player.isPlaying ? "Now playing" : "Current song"}</span>
-                <button type="button" onClick={() => void submit("More like this", false, player.currentTrack)}>More like this</button>
+                <button type="button" disabled={actionsBusy} onClick={(event) => {
+                  event.stopPropagation();
+                  void submit("More like this", false, player.currentTrack);
+                }}>More like this</button>
               </div>
               <MelodyTrack track={player.currentTrack} player={player} featured />
             </div>}
