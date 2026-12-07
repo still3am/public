@@ -96,7 +96,6 @@ export default function MelodyAssistant({ onClose }) {
   const library = useLibrary();
   const player = usePlayer();
   const [request, setRequest] = useState("");
-  const [replyRating, setReplyRating] = useState(null);
   const [copyFeedback, setCopyFeedback] = useState("");
   const [reply, setReply] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState("");
@@ -281,7 +280,6 @@ export default function MelodyAssistant({ onClose }) {
   function respond(text, aloud, question) {
     if (!active.current) return;
     setReply(text);
-    setReplyRating(null);
     setCopyFeedback("");
     if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
     if (aloud && voiceSession.current) speakReply(text);
@@ -997,6 +995,15 @@ export default function MelodyAssistant({ onClose }) {
 
   const empty = !conversation.length && !pendingQuestion && !reply && !voiceOn;
   const latest = conversation.at(-1);
+  const canRateReply = latest?.melody === reply;
+  const replyRating = canRateReply ? latest.rating : null;
+  function rateReply(rating, reason) {
+    setConversation((turns) => turns.map((turn, index) => {
+      if (index !== turns.length - 1 || turn.melody !== reply) return turn;
+      if (reason) return { ...turn, feedbackReason: turn.feedbackReason === reason ? null : reason };
+      return { ...turn, rating: turn.rating === rating ? null : rating, feedbackReason: null };
+    }));
+  }
   const earlier = conversation.slice(0, -1);
   const feature = showMatches ? focusedMatch : null;
   const memory = feature ? readMelodyMemory(user?.id) : null;
@@ -1093,12 +1100,18 @@ export default function MelodyAssistant({ onClose }) {
                   if (active.current) setCopyFeedback("Couldn’t copy");
                 }
               }}>{copyFeedback === "Copied" ? <Check size={17} /> : <Copy size={17} />}</button>
-              <button type="button" title="Good response" aria-label="Good response" aria-pressed={replyRating === "good"}
-                onClick={() => setReplyRating((rating) => rating === "good" ? null : "good")}><ThumbsUp size={17} /></button>
-              <button type="button" title="Bad response" aria-label="Bad response" aria-pressed={replyRating === "bad"}
-                onClick={() => setReplyRating((rating) => rating === "bad" ? null : "bad")}><ThumbsDown size={17} /></button>
+              {canRateReply && <button type="button" title="Good response" aria-label="Good response" aria-pressed={replyRating === "good"}
+                onClick={() => rateReply("good")}><ThumbsUp size={17} /></button>}
+              {canRateReply && <button type="button" title="Bad response" aria-label="Bad response" aria-pressed={replyRating === "bad"}
+                onClick={() => rateReply("bad")}><ThumbsDown size={17} /></button>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
+            {replyRating === "bad" && <div className="melody-result-actions" role="group" aria-label="What could I do better?">
+              {["Wrong answer", "Missed what I asked", "Too much detail"].map((reason) => (
+                <button key={reason} type="button" aria-pressed={latest.feedbackReason === reason}
+                  onClick={() => rateReply("bad", reason)}>{reason}</button>
+              ))}
+            </div>}
           </>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
