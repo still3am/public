@@ -29,6 +29,7 @@ import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
 
 
 const greetedThisSession = new Set();
+const COMPOSER_HINT = "Tell me what’s on your mind";
 
 function hasSeenGreeting(key) {
   if (greetedThisSession.has(key)) return true;
@@ -1087,8 +1088,8 @@ export default function MelodyAssistant({ onClose }) {
             </DropdownMenu>
             <div className="melody-input-wrap" data-busy={busy}>
               <input value={request} onChange={(event) => setRequest(event.target.value)} maxLength={400} enterKeyHint="send"
-                aria-label="Ask MELODY" placeholder="Ask me about Public" />
-              <span className="melody-input-hint" aria-hidden="true">Ask me about Public</span>
+                aria-label="Ask MELODY" placeholder={COMPOSER_HINT} />
+              <span className="melody-input-hint" aria-hidden="true">{COMPOSER_HINT}</span>
             </div>
             <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}>{voiceOn ? <MicOff size={17} /> : <Mic size={17} />}</button>
           </form>
