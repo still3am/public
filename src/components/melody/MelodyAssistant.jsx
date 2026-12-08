@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AudioLines, Check, Copy, MessageSquareHeart, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
+import MelodyLightShow from "./MelodyLightShow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
 import SendTrackModal from "@/components/track/SendTrackModal";
@@ -120,6 +121,7 @@ export default function MelodyAssistant({ onClose }) {
   const [hearing, setHearing] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [expression, setExpression] = useState(null);
+  const [lightShow, setLightShow] = useState(null);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
   const [matchIndex, setMatchIndex] = useState(0);
@@ -160,6 +162,8 @@ export default function MelodyAssistant({ onClose }) {
   const voiceTimer = useRef(null);
   const expressionTimer = useRef(null);
   const voiceSession = useRef(false);
+  const startTurnRef = useRef(null);
+  const playedThisTurn = useRef(false);
   const releaseVoiceAudio = useRef(null);
   const active = useRef(false);
   const running = useRef(false);
@@ -251,11 +255,17 @@ export default function MelodyAssistant({ onClose }) {
     return () => clearTimeout(timer);
   }, [tuneFeedback]);
 
+  useEffect(() => {
+    if (!lightShow) return;
+    const timer = setTimeout(() => setLightShow(null), 4400);
+    return () => clearTimeout(timer);
+  }, [lightShow]);
+
   function expressReply(text, question) {
     const tone = melodyExpression(text, question);
     clearTimeout(expressionTimer.current);
     setExpression(tone);
-    expressionTimer.current = setTimeout(() => setExpression(null), 1700);
+    expressionTimer.current = setTimeout(() => setExpression(null), 2400);
   }
 
   function stopVoice() {
@@ -340,6 +350,12 @@ export default function MelodyAssistant({ onClose }) {
       respond(value, aloud, text);
       if (!aloud && active.current) setWriting((stage) => stage ? { ...stage, reply: value } : null);
     };
+    const showRequest = /^(?:(?:show me|put on|start|give me|do|let me see) (?:a |the |some )?)?(fireworks(?: show)?|light show)$/.exec(command);
+    if (showRequest) {
+      followTranscript.current = true;
+      setLightShow({ mode: showRequest[1].startsWith("fireworks") ? "fireworks" : "lights", key: crypto.randomUUID() });
+      return answer("You found a little Public light show.");
+    }
     if (/^(?:that.s all|close|goodbye)$/.test(command)) {
       stopVoice();
       return onClose();
@@ -355,6 +371,7 @@ export default function MelodyAssistant({ onClose }) {
     const similarReference = similarRequest ? focusedMatch : null;
     const track = anchor || pick || similarReference || player.currentTrack;
     if (similarRequest && !track) return answer("Pick a song first, then ask me for something similar.");
+    playedThisTurn.current = false;
     running.current = true;
     setBusy(true);
     followTranscript.current = true;
@@ -592,6 +609,7 @@ export default function MelodyAssistant({ onClose }) {
         return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
       }
       if (pick && /^play\b/.test(command) && !/ next$/.test(command)) {
+        playedThisTurn.current = true;
         player.playTrackAt([pick], 0);
         return answer("Playing " + pick.title + ".");
       }
@@ -645,6 +663,7 @@ export default function MelodyAssistant({ onClose }) {
           const byId = new Map(available.map((song) => [song.id, song]));
           const tracks = (playlist.track_ids || []).map((id) => byId.get(id)).filter(Boolean);
           if (!tracks.length) return answer("There are no playable songs in " + playlist.name + ".");
+          playedThisTurn.current = true;
           player.playTrackAt(tracks, 0);
           return answer("Playing your playlist " + playlist.name + ".");
         }
@@ -732,6 +751,7 @@ export default function MelodyAssistant({ onClose }) {
         // Said out loud, "find" and "recommend" mean put it on: she starts the
         // song and steps back rather than leaving a card to tap.
         if (aloud && exact.length === 1 && !wantsNext) {
+          playedThisTurn.current = true;
           player.playTrackAt([exact[0]], 0);
           return answer("Here’s “" + exact[0].title + ".” I’ll go quiet so you can listen. Tap the mic when you want me back.");
         }
@@ -744,6 +764,7 @@ export default function MelodyAssistant({ onClose }) {
           player.addNextToQueue(exact[0]);
           return answer("Queued " + exact[0].title + " to play next.");
         }
+        playedThisTurn.current = true;
         player.playTrackAt([exact[0]], 0);
         return answer("Playing " + exact[0].title + ".");
       }
@@ -812,6 +833,7 @@ export default function MelodyAssistant({ onClose }) {
       }
       // A spoken recommendation is a song she puts on, not a list to read out.
       if (similarRequest || (searchOnly && !aloud)) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
+      playedThisTurn.current = true;
       player.playTrackAt(results, 0);
       if (aloud) return answer("Here’s " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ". I’ll go quiet so you can listen. Tap the mic when you want me back.");
       return answer("I’ve got a pick for you. Give it a few bars.");
@@ -853,9 +875,13 @@ export default function MelodyAssistant({ onClose }) {
       setTranscribing(true);
       const text = await transcribeMelodyClip(clip, job.controller.signal);
       if (!current()) return;
-      stopVoice();
+      fallbackVoice.current = null;
+      setTranscribing(false);
       if (text) void submit(text, true);
-      else setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
+      else {
+        stopVoice();
+        setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
+      }
     } catch (error) {
       if (!current()) return;
       stopVoice();
@@ -910,7 +936,13 @@ export default function MelodyAssistant({ onClose }) {
         if (recognition.current !== listener) return;
         const text = event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
         if (!text) return;
-        stopVoice();
+        clearTimeout(voiceTimer.current);
+        recognition.current = null;
+        listener.abort();
+        releaseVoiceAudio.current?.();
+        releaseVoiceAudio.current = null;
+        setListening(false);
+        setHearing(false);
         void submit(text, true);
       };
       listener.start();
@@ -922,6 +954,21 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
+  useEffect(() => {
+    startTurnRef.current = startVoiceTurn;
+  });
+
+  useEffect(() => {
+    if (!voiceOn || listening || transcribing || expression || busy || identify || sendDraft || lightShow) return;
+    if (playedThisTurn.current) {
+      playedThisTurn.current = false;
+      stopVoice();
+      return;
+    }
+    const timer = setTimeout(() => startTurnRef.current?.(), 450);
+    return () => clearTimeout(timer);
+  }, [voiceOn, listening, transcribing, expression, busy, identify, sendDraft, lightShow]);
+
   function toggleVoice() {
     if (voiceSession.current) {
       if (listening && fallbackVoice.current?.capture) fallbackVoice.current.capture.stop();
@@ -929,6 +976,7 @@ export default function MelodyAssistant({ onClose }) {
       return;
     }
     setVoiceNotice("");
+    playedThisTurn.current = false;
     voiceSession.current = true;
     setVoiceOn(true);
     startVoiceTurn();
@@ -1079,6 +1127,7 @@ export default function MelodyAssistant({ onClose }) {
         }}>
         <MelodyFlow className="melody-inline-flow" phase={flowPhase} />
         <span className="melody-chat-voice-glow" aria-hidden="true" />
+        {lightShow && <MelodyLightShow key={lightShow.key} mode={lightShow.mode} />}
         <div
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"

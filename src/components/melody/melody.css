@@ -1000,3 +1000,63 @@
 @media (prefers-reduced-motion: reduce) {
   .melody-chat-voice-glow { transition: none; }
 }
+
+.melody-writing-sheet:is([data-voice-phase="bright"], [data-voice-phase="warm"], [data-voice-phase="gentle"]) .melody-chat-voice-glow {
+  animation: melody-reply-edge 2.4s ease-out both;
+}
+@keyframes melody-reply-edge {
+  0% { opacity: .34; }
+  28% { opacity: 1; box-shadow: inset 0 0 2px var(--melody-listening-light), inset 0 0 38px color-mix(in srgb, var(--melody-listening-light) 48%, transparent); }
+  100% { opacity: .64; }
+}
+
+.melody-light-show {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.melody-show-burst {
+  position: absolute;
+  left: var(--show-x);
+  top: var(--show-y);
+  width: 1px;
+  height: 1px;
+}
+.melody-show-burst span {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  opacity: 0;
+  background: var(--show-color);
+  box-shadow: 0 0 10px var(--show-color);
+  animation: melody-firework 1.9s ease-out var(--show-delay) both;
+}
+.melody-light-show[data-show="lights"] .melody-show-burst {
+  width: 52%;
+  height: 46%;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse, var(--show-color), transparent 70%);
+  animation: melody-light-wash 2.3s ease-in-out var(--show-delay) both;
+}
+@keyframes melody-firework {
+  0% { opacity: 0; transform: rotate(var(--show-angle)) translateX(0); }
+  24% { opacity: .95; }
+  100% { opacity: 0; transform: rotate(var(--show-angle)) translateX(var(--show-distance)) scale(.35); }
+}
+@keyframes melody-light-wash {
+  0%, 100% { opacity: 0; transform: scale(.65); }
+  45% { opacity: .65; transform: scale(1.38); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .melody-writing-sheet[data-voice-phase] .melody-chat-voice-glow { animation: none; }
+  .melody-light-show .melody-show-burst span {
+    animation: none;
+    opacity: .65;
+    transform: rotate(var(--show-angle)) translateX(var(--show-distance));
+  }
+  .melody-light-show[data-show="lights"] .melody-show-burst { animation: none; opacity: .44; }
+}
