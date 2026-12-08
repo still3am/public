@@ -40,14 +40,14 @@ const FLOW_PHASES = {
   listening: { order: [4, 3, 2], speed: 0.8 },
   hearing: { order: [4, 0, 3], speed: 1.15 },
   thinking: { order: [3, 2, 4], speed: 0.49 },
-  warm: { order: [0, 4, 3], speed: 0.9 },
-  bright: { order: [0, 1, 4], speed: 1.3 },
-  gentle: { order: [3, 4, 2], speed: 0.38 },
+  warm: { colors: ["#fbfaf8", "#bdbcb9", "#474746"], speed: 0.9 },
+  bright: { colors: ["#ffffff", "#dedfe1", "#57595d"], speed: 1.3 },
+  gentle: { colors: ["#f1f2f3", "#b3b5b8", "#393b40"], speed: 0.38 },
 };
 
 export function melodyFlowStyle(colors, phase) {
   const flow = FLOW_PHASES[phase] || FLOW_PHASES.ready;
-  return { colors: flow.order.map(index => colors[index % colors.length]), speed: flow.speed };
+  return { colors: flow.colors ?? flow.order.map(index => colors[index % colors.length]), speed: flow.speed };
 }
 
 const SHOW_PALETTES = {

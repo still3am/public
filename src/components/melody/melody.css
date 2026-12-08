@@ -1000,9 +1000,9 @@
 .melody-writing-sheet[data-voice-phase="hearing"] { --melody-listening-light: #baf5ff; }
 .melody-writing-sheet[data-voice-phase="hearing"] .melody-chat-voice-glow { opacity: 1; }
 .melody-writing-sheet[data-voice-phase="thinking"] .melody-chat-voice-glow { opacity: .45; }
-.melody-writing-sheet[data-voice-phase="bright"] { --melody-listening-light: #ffe58f; }
-.melody-writing-sheet[data-voice-phase="warm"] { --melody-listening-light: #ffd4a1; }
-.melody-writing-sheet[data-voice-phase="gentle"] { --melody-listening-light: #a6baff; }
+.melody-writing-sheet[data-voice-phase="bright"] { --melody-listening-light: #ffffff; }
+.melody-writing-sheet[data-voice-phase="warm"] { --melody-listening-light: #f8f7f5; }
+.melody-writing-sheet[data-voice-phase="gentle"] { --melody-listening-light: #e5e7ea; }
 @media (prefers-reduced-motion: reduce) {
   .melody-chat-voice-glow { transition: none; }
 }
