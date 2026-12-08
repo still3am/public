@@ -549,10 +549,13 @@ export default function MelodyAssistant({ onClose }) {
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
       const statsFollowUp = /^(?:what about |and |how about )?(?:last month|this month|this week|last 30 days|yesterday|last night)$/.test(command);
+      const mostPlayed = /\b(?:most[ -](?:played|listened[ -]to|replayed) (?:song|track)s?|(?:song|track) (?:do|did|have) i (?:play|listen to|replay) (?:the )?most)\b/.test(command)
+        && !/^(?:play|queue|save)\b/.test(command);
       const statsRequest = /\b(?:my (?:listening (?:stats|analytics|minutes|time)|top (?:artists|songs|tracks))|how (?:much|long) (?:did i listen|have i (?:been )?listen(?:ing)?))\b/.test(command);
-      if (statsRequest || (statsFollowUp && lastStatsTopic.current)) {
+      if (mostPlayed || statsRequest || (statsFollowUp && lastStatsTopic.current)) {
         if (!user?.id) return answer("Sign in to see your Public listening stats.");
         const topic = statsFollowUp ? lastStatsTopic.current
+          : mostPlayed ? (/\b(?:songs|tracks)\b/.test(command) ? "songs" : "song")
           : /top artists/.test(command) ? "artists" : /top (?:songs|tracks)/.test(command) ? "songs" : "overview";
         const catalog = await melodyCatalog();
         const stats = await withMelodyTimeout(melodyListeningStats(user.id, command, catalog), 15000);
@@ -562,12 +565,18 @@ export default function MelodyAssistant({ onClose }) {
           : /last month/.test(command) ? "last month" : /this month/.test(command) ? "this month"
           : /month|30 days/.test(command) ? "over the last 30 days" : "over the last 7 days";
         if (!stats.seconds) return answer("I don’t see any recorded listening " + period + ".");
+        if (topic === "song" || topic === "songs") {
+          const tracks = topic === "song" ? stats.tracks.slice(0, 1) : stats.tracks;
+          if (!tracks.length) return answer("I found listening activity " + period + ", but couldn’t match it to songs in Public.");
+          showTracks(tracks);
+          const top = tracks[0];
+          if (topic === "song") return answer("Your most played song " + period + " was “" + top.title + "”" +
+            (top.artist ? " by " + top.artist : "") + ".");
+          return answer("Your top songs " + period + " were " + tracks.map(song => song.title).join(", ") + ".");
+        }
         if (stats.tracks.length && topic !== "artists") showTracks(stats.tracks);
         if (topic === "artists" && stats.artists.length) {
           return answer("Your top artists " + period + " were " + stats.artists.map(([artist]) => artist).join(", ") + ".");
-        }
-        if (topic === "songs" && stats.tracks.length) {
-          return answer("Your top songs " + period + " were " + stats.tracks.map((song) => song.title).join(", ") + ".");
         }
         const minutes = Math.round(stats.seconds / 60);
         const duration = stats.seconds < 60 ? "less than a minute"
