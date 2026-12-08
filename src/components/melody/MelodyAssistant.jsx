@@ -8,7 +8,6 @@ import { AudioLines, Check, Copy, MessageSquareHeart, Disc3, Heart, Ellipsis, Pa
 import MelodyFlow from "./MelodyFlow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
-import MelodyVoice from "./MelodyVoice";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import { Image } from "@/components/ui/image";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -185,8 +184,8 @@ export default function MelodyAssistant({ onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!identify && !sendDraft && !voiceOn) sheetRef.current?.focus({ preventScroll: true });
-  }, [identify, sendDraft, voiceOn]);
+    if (!identify && !sendDraft) sheetRef.current?.focus({ preventScroll: true });
+  }, [identify, sendDraft]);
 
   useEffect(() => {
     const panel = sheetRef.current;
@@ -220,7 +219,7 @@ export default function MelodyAssistant({ onClose }) {
       panel.removeEventListener("focusin", schedule);
       panel.removeEventListener("focusout", schedule);
     };
-  }, [identify, sendDraft, voiceOn]);
+  }, [identify, sendDraft]);
 
   useEffect(() => {
     const log = transcript.current;
@@ -1008,13 +1007,6 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
-  if (voiceOn) return createPortal(
-    <MelodyVoice listening={listening} hearing={hearing} expression={expression} busy={busy}
-      question={pendingQuestion || conversation.at(-1)?.user}
-      reply={reply} onClose={stopVoice} />,
-    document.body
-  );
-
   if (sendDraft) return <SendTrackModal track={sendDraft.track} initialQuery={sendDraft.recipient}
     onClose={() => setSendDraft(null)} onSent={(person) => {
       const name = person.display_name || person.full_name || "your friend";
@@ -1055,19 +1047,24 @@ export default function MelodyAssistant({ onClose }) {
   const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
   const actionsBusy = busy || voiceOn;
+  const flowPhase = busy ? "thinking" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
+  const listeningStatus = voiceOn && !busy && !expression;
 
   return createPortal(
     <div className="melody-root">
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         data-dragging={dragging}
+        data-voice-phase={voiceOn ? flowPhase : undefined}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {
             event.stopPropagation();
-            onClose();
+            if (voiceOn) stopVoice();
+            else onClose();
           }
         }}>
-        <MelodyFlow className="melody-inline-flow" phase={busy ? "thinking" : expression} />
+        <MelodyFlow className="melody-inline-flow" phase={flowPhase} />
+        {voiceOn && <span className="melody-chat-voice-glow" aria-hidden="true" /> }
         <div
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"
@@ -1250,7 +1247,13 @@ export default function MelodyAssistant({ onClose }) {
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
         <div className="melody-composer">
-          <form className="melody-command" onSubmit={(event) => { event.preventDefault(); if (!voiceOn) void submit(request); }}>
+          {listeningStatus && <span className="melody-chat-listening" role="status">Listening…</span>}
+          <form className="melody-command" onSubmit={(event) => {
+            event.preventDefault();
+            if (!request.trim() || busy) return;
+            if (voiceOn) stopVoice();
+            void submit(request);
+          }}>
             <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
               <DropdownMenuTrigger asChild>
                 <button type="button" className="melody-close melody-command-menu" disabled={actionsBusy} aria-label="MELODY actions" title="MELODY actions">
@@ -1272,7 +1275,7 @@ export default function MelodyAssistant({ onClose }) {
                 aria-label="Ask MELODY" placeholder={COMPOSER_HINT} />
               <span className="melody-input-hint" aria-hidden="true">{COMPOSER_HINT}</span>
             </div>
-            <button className="melody-close" type="button" aria-label={voiceOn ? "End voice session" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}><MelodyMark /></button>
+            <button className="melody-close" type="button" aria-label={voiceOn ? "Stop listening" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}><MelodyMark /></button>
           </form>
         </div>
       </section>
