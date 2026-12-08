@@ -3,7 +3,7 @@ export function hasMelodyWakePhrase(text) {
 }
 
 // Reject isolated audio spikes before sending a fallback clip to transcription.
-export function hasSustainedVoiceInput(samples, sampleRate = 16000) {
+export function hasSustainedVoiceInput(samples, sampleRate = 16000, minActiveFrames = 8) {
   const frameLength = Math.round(sampleRate * 0.02);
   let activeFrames = 0;
   for (let offset = 0; offset + frameLength <= samples.length; offset += frameLength) {
@@ -11,7 +11,7 @@ export function hasSustainedVoiceInput(samples, sampleRate = 16000) {
     for (let index = offset; index < offset + frameLength; index++) {
       energy += samples[index] * samples[index];
     }
-    if (energy / frameLength >= 0.0035 ** 2 && ++activeFrames >= 8) return true;
+    if (energy / frameLength >= 0.0035 ** 2 && ++activeFrames >= minActiveFrames) return true;
   }
   return false;
 }

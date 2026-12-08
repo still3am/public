@@ -1,3 +1,5 @@
+import MelodyVoiceSetup from "@/components/melody/MelodyVoiceSetup";
+import { readMelodySpeaker } from "@/lib/melodySpeaker";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -30,12 +32,13 @@ function SettingGroup({ title, children }) {
   return <section className="space-y-2"><h3 className="px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{title}</h3><div className="rounded-2xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{children}</div></section>;
 }
 /** @param {any} props */
-export default function SettingsSheet({ onClose, onDeleteAccount }) {
+export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody = false }) {
   const player = usePlayer();
   const safety = useSafety(),{ user } = useAuth();
   const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
+  const [melodyOpen, setMelodyOpen] = useState(initialMelody);
   const accountRow = useRef(null);
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
@@ -115,6 +118,12 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     {user?.role !== "admin" && <SettingGroup title="Creator">
      <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?"Verified by PUBLIC":user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
+    </SettingGroup>}
+    {user?.id && <SettingGroup title="MELODY">
+      <SettingRow icon={AudioLines} title="Voice recognition"
+        description={readMelodySpeaker(user.id) ? "Manage your voice profile" : "Required to use MELODY on this device"}
+        onClick={() => setMelodyOpen(open => !open)} />
+      {melodyOpen && <MelodyVoiceSetup key={user.id} owner={user.id} />}
     </SettingGroup>}
     <SettingGroup title="Help & privacy">
      <SettingRow icon={Shield} title="Private profile" description="Only you can see your full profile.">
