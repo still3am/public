@@ -42,6 +42,7 @@ export default function UploadBatchProgress({ items, matches, onRetry, onRemove,
             <strong>{item.title || item.file?.name}</strong>
             <span>{[item.artist, item.genre, label].filter(Boolean).join(" · ")}</span>
             {item.error && <p>{item.error}</p>}
+            {item.status === "done" && item.releaseStatus === "approved" && item.trackId && <Link to={"/track/" + item.trackId}>Open song</Link>}
             {item.status === "done" && item.releaseStatus === "private" && <Link to="/unfinished-uploads">Add missing details</Link>}
             {match && /^[a-f0-9]{24}$/.test(match.existingId || "") && <Link to={"/track/" + match.existingId}>View similar song</Link>}
           </div>
