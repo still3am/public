@@ -547,7 +547,7 @@
 .melody-writing-sheet .melody-greeting { padding: 4px 0 14px; }
 .melody-writing-sheet .melody-turn { margin-bottom: 7px; gap: 5px; }
 .melody-writing-sheet .melody-question { padding: 7px 11px; background: rgb(0 0 0 / .35); font-size: 13px; color: #fff; }
-.melody-writing-sheet .melody-typed-line { font-size: clamp(1.04rem, 2.35vw, 1.3rem); }
+.melody-writing-sheet .melody-typed-line { font-size: clamp(1.25rem, 2.4vw, 1.45rem); }
 .melody-writing-sheet :is(.melody-greeting, .melody-reply, .melody-status) {
   text-shadow: 0 1px 3px rgb(0 0 0 / .85), 0 2px 10px rgb(0 0 0 / .62);
 }
@@ -1061,7 +1061,7 @@
   max-width: 88%;
   line-height: 1.45;
 }
-.melody-writing-sheet .melody-reply { line-height: 1.55; }
+.melody-writing-sheet .melody-reply { font-size: 1.0625rem; line-height: 1.55; }
 .melody-writing-sheet .melody-reply .melody-typed-line { line-height: 1.45; }
 /* Keep earlier exchanges readable and bring them back into focus on interaction. */
 .melody-turn-earlier {
@@ -1120,4 +1120,15 @@
 @media (prefers-reduced-motion: reduce) {
   .melody-thought-cloud { animation: none; }
   .melody-turn-earlier { transition: none; }
+}
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .melody-writing-sheet .melody-chat-log:is([data-fade-top], [data-fade-bottom]) {
+    --melody-fade-start: #000;
+    --melody-fade-end: #000;
+    mask-image: linear-gradient(to bottom, var(--melody-fade-start), #000 22px,
+      #000 calc(100% - 22px), var(--melody-fade-end));
+  }
+  .melody-writing-sheet .melody-chat-log[data-fade-top] { --melody-fade-start: transparent; }
+  .melody-writing-sheet .melody-chat-log[data-fade-bottom] { --melody-fade-end: transparent; }
+  .melody-writing-sheet .melody-chat-log { scroll-padding-block: 24px; }
 }

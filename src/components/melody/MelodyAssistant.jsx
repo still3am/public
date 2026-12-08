@@ -48,6 +48,12 @@ function hasSeenGreeting(key) {
   catch { return false; }
 }
 
+function updateTranscriptFade(log) {
+  const remaining = log.scrollHeight - log.clientHeight - log.scrollTop;
+  log.toggleAttribute("data-fade-top", log.scrollTop > 3);
+  log.toggleAttribute("data-fade-bottom", remaining > 3);
+}
+
 function TypedLine({ text }) {
   const words = text.split(/(\s+)/);
   const interval = Math.min(44, 1450 / Math.max(1, Math.ceil(words.length / 2)));
@@ -241,8 +247,18 @@ export default function MelodyAssistant({ onClose }) {
 
   useEffect(() => {
     const log = transcript.current;
-    if (log && followTranscript.current) log.scrollTop = log.scrollHeight;
-  }, [conversation, pendingQuestion, reply, matches, retry]);
+    if (!log) return;
+    if (followTranscript.current) log.scrollTop = log.scrollHeight;
+    updateTranscriptFade(log);
+  }, [conversation, pendingQuestion, reply, matches, retry, identify, sendDraft]);
+
+  useEffect(() => {
+    const log = transcript.current;
+    if (!log || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => updateTranscriptFade(log));
+    observer.observe(log);
+    return () => observer.disconnect();
+  }, [identify, sendDraft]);
 
   useEffect(() => {
     function pauseWhenHidden() {
@@ -1363,6 +1379,7 @@ export default function MelodyAssistant({ onClose }) {
         <div className="melody-chat-log" ref={transcript} onScroll={(event) => {
           const log = event.currentTarget;
           followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+          updateTranscriptFade(log);
         }} role="log" aria-label="Conversation">
           {empty && <>
             {firstOpen ? <div className="melody-first-hello">
