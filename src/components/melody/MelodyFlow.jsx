@@ -75,7 +75,7 @@ export default function MelodyFlow({ phase, show, ...props }) {
   }, [show]);
   const palettes = SHOW_PALETTES[show?.mode];
   const flow = palettes
-    ? { colors: palettes[(beat?.show === show ? beat.index : 0) % palettes.length], speed: show.mode === "fireworks" ? 1.6 : 0.92 }
+    ? { colors: palettes[(beat?.show === show ? beat.index : 0) % palettes.length], speed: show.mode === "fireworks" ? 1.4 : 1.05 }
     : phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.65 };
   return <MotionGradient {...flow} {...props} />;
 }

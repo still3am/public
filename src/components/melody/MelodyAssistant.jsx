@@ -350,10 +350,11 @@ export default function MelodyAssistant({ onClose }) {
       if (!aloud && active.current) setWriting((stage) => stage ? { ...stage, reply: value } : null);
     };
     const showRequest = /^(?:(?:show me|put on|start|give me|do|let me see) (?:a |the |some )?)?(fireworks(?: show)?|light show)$/.exec(command);
-    if (showRequest) {
-      followTranscript.current = true;
-      setLightShow({ mode: showRequest[1].startsWith("fireworks") ? "fireworks" : "lights", key: crypto.randomUUID() });
-      return answer("You found a little Public light show.");
+    const fireworksEmoji = /^(?:[🎆🎇]\uFE0F?\s*)+$/u.test(text);
+    if (showRequest || fireworksEmoji) {
+      const mode = fireworksEmoji || showRequest[1].startsWith("fireworks") ? "fireworks" : "lights";
+      setLightShow({ mode, key: crypto.randomUUID() });
+      return;
     }
     if (/^(?:that.s all|close|goodbye)$/.test(command)) {
       stopVoice();
