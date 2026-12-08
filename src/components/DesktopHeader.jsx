@@ -31,12 +31,12 @@ export default function DesktopHeader() {
   }, [search]);
   if (location.pathname === "/") return null;
 
-  return (
-    <div className="melody-desktop-tools hidden">
-      <MelodyLauncher />
-      <Link className="melody-header-profile" to={user ? "/profile" : "/login"} aria-label={user ? "Your profile" : "Sign in"}>
-        <Avatar user={user} size={34} />
-      </Link>
-    </div>);
+  return null;
+
+
+
+
+
+
 
 }
