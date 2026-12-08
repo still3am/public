@@ -3,8 +3,8 @@ import { findLyricsCatalog } from './lyricsCatalog.js';
 export function wantsMelodyLyrics(message, conversation = []) {
   const text = message.toLowerCase();
   // Navigation questions still use the local Public guide.
-  if (/^(?:how|where).*\b(?:open|view|enable|turn on|button|control|show)\b.*\blyrics?\b/.test(text)) return false;
-  if (/\b(?:lyrics?|verse|chorus|bridge)\b|\b(?:this|that) line\b|\b(?:meaning of|explain|interpret|what.{0,15}about|what.{0,15}mean).*\b(?:song|track)\b/.test(text)) return true;
+  if (/^(?:how|where).*\b(?:open|view|find|enable|turn on|button|control|show)\b.*\blyrics?\b/.test(text)) return false;
+  if (/\b(?:lyrics?|verse|chorus|bridge)\b|\b(?:this|that) line\b|\b(?:meaning of|explain|interpret|what.{0,15}about|what.{0,15}mean).*\b(?:song|track)\b|\b(?:song|track)\b.*\b(?:about|mean|meaning)\b/.test(text)) return true;
   return /^(?:why|what does|what about|tell me more|explain|and |is it|does it)/.test(text)
     && /\b(?:lyrics?|verse|chorus|bridge|line|meaning)\b/i.test(conversation.at(-1)?.user || '');
 }
