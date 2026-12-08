@@ -1,26 +1,11 @@
+import { listeningWindow } from "./melodyListeningQuestions.js";
 import { base44 } from "@/api/base44Client";
 import { readAllPages } from "@/lib/readPages";
 import { entityRows } from "@/lib/entityRows";
 import { pendingListening } from "@/lib/listeningHistory";
 
 async function readSessions(userId, command, now, analytics = false) {
-  const end = new Date(now);
-  const start = new Date(now);
-  if (analytics && /(?:this|last) month/.test(command)) {
-    start.setHours(0, 0, 0, 0);
-    start.setDate(1);
-    if (/last month/.test(command)) {
-      end.setTime(+start);
-      start.setMonth(start.getMonth() - 1);
-    }
-  } else if (/yesterday|last night/.test(command)) {
-    end.setHours(0, 0, 0, 0);
-    start.setHours(/last night/.test(command) ? 18 : 0, 0, 0, 0);
-    start.setDate(start.getDate() - 1);
-    if (/last night/.test(command)) end.setHours(6);
-  } else {
-    start.setDate(start.getDate() - (analytics && /month|30 days/.test(command) ? 30 : 7));
-  }
+  const { start, end } = listeningWindow(command, now);
 
   const pending = pendingListening(userId);
   const filter = { created_by_id: userId, started_at: { $gte: start.toISOString(), $lt: end.toISOString() } };
@@ -74,5 +59,5 @@ export async function melodyListeningStats(userId, command, catalog, now = new D
     if (artist) artists.set(artist, (artists.get(artist) || 0) + 1);
   }
   const top = (table) => [...table].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return { seconds, sessions: sessions.length, artists: top(artists), tracks: top(counts).map(([id]) => byId.get(id)) };
+  return { seconds, sessions: sessions.length, playCounts: counts, artists: top(artists), tracks: top(counts).map(([id]) => byId.get(id)) };
 }

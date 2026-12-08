@@ -1,3 +1,4 @@
+import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
 import { readAllPages } from "@/lib/readPages";
 import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
 import { recordClip } from "@/lib/melodyRecorder";
@@ -172,7 +173,7 @@ export default function MelodyAssistant({ onClose }) {
   const running = useRef(false);
   const recentMix = useRef([]);
   const tasteHistory = useRef(null);
-  const lastStatsTopic = useRef("");
+  const lastStatsTopic = useRef(null);
   const basicUntil = useRef(0);
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -548,22 +549,35 @@ export default function MelodyAssistant({ onClose }) {
       const help = lyricsRequest ? null : publicHelp(command, publicPage);
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
-      const statsFollowUp = /^(?:what about |and |how about )?(?:last month|this month|this week|last 30 days|yesterday|last night)$/.test(command);
-      const mostPlayed = /\b(?:most[ -](?:played|listened[ -]to|replayed) (?:song|track)s?|(?:song|track) (?:do|did|have) i (?:play|listen to|replay) (?:the )?most)\b/.test(command)
-        && !/^(?:play|queue|save)\b/.test(command);
-      const statsRequest = /\b(?:my (?:listening (?:stats|analytics|minutes|time)|top (?:artists|songs|tracks))|how (?:much|long) (?:did i listen|have i (?:been )?listen(?:ing)?))\b/.test(command);
-      if (mostPlayed || statsRequest || (statsFollowUp && lastStatsTopic.current)) {
+      const listeningIntent = listeningQuestion(command);
+      const statsIntent = listeningIntent?.followUp ? lastStatsTopic.current : listeningIntent;
+      if (statsIntent?.topic) {
         if (!user?.id) return answer("Sign in to see your Public listening stats.");
-        const topic = statsFollowUp ? lastStatsTopic.current
-          : mostPlayed ? (/\b(?:songs|tracks)\b/.test(command) ? "songs" : "song")
-          : /top artists/.test(command) ? "artists" : /top (?:songs|tracks)/.test(command) ? "songs" : "overview";
+        const { topic, target } = statsIntent;
         const catalog = await melodyCatalog();
-        const stats = await withMelodyTimeout(melodyListeningStats(user.id, command, catalog), 15000);
         if (!active.current) return;
-        lastStatsTopic.current = topic;
-        const period = /last night/.test(command) ? "last night" : /yesterday/.test(command) ? "yesterday"
-          : /last month/.test(command) ? "last month" : /this month/.test(command) ? "this month"
-          : /month|30 days/.test(command) ? "over the last 30 days" : "over the last 7 days";
+        let countedTrack;
+        if (topic === "count") {
+          const query = target.replace(/^[“"']|[”"']$/g, "");
+          const matches = /^(?:this|this song|that song|it|the current song)$/.test(query)
+            ? [requestTrack].filter(Boolean) : exactMelodyTracks(catalog, query);
+          if (!matches.length) return answer("Which song do you mean? Try its title and artist, or ask about the current song.");
+          if (matches.length > 1) return answer("I found more than one version. Give me the song title and artist.");
+          countedTrack = matches[0];
+        }
+        const now = new Date();
+        const stats = await withMelodyTimeout(melodyListeningStats(user.id, command,
+          countedTrack ? [...catalog, countedTrack] : catalog, now), 15000);
+        if (!active.current) return;
+        lastStatsTopic.current = statsIntent;
+        const { label: period } = listeningWindow(command, now);
+        if (countedTrack) {
+          const count = stats.playCounts.get(countedTrack.id) || 0;
+          if (count) showTracks([countedTrack]);
+          return answer(count
+            ? "I counted " + count + (count === 1 ? " recorded play" : " recorded plays") + " of “" + countedTrack.title + "” " + period + "."
+            : "I don’t see a recorded play of “" + countedTrack.title + "” " + period + ".");
+        }
         if (!stats.seconds) return answer("I don’t see any recorded listening " + period + ".");
         if (topic === "song" || topic === "songs") {
           const tracks = topic === "song" ? stats.tracks.slice(0, 1) : stats.tracks;
@@ -796,7 +810,7 @@ export default function MelodyAssistant({ onClose }) {
           : "I couldn’t confirm the change to " + playlist.name + ".");
       }
 
-      const historyRequest = /(?:what|find|show|tell me).*(?:i (?:played|heard|listened|replayed|kept playing)|(?:my |listening )history)|^what have i been (?:playing|listening to)/.test(command);
+      const historyRequest = /^(?:what was the last (?:song|track) i (?:played|heard|listened to)|what did i listen to recently)$/.test(command) || /(?:what|find|show|tell me).*(?:i (?:played|heard|listened|replayed|kept playing)|(?:my |listening )history)|^what have i been (?:playing|listening to)/.test(command);
       if (historyRequest) {
         if (!user?.id) return answer("Sign in to look up your listening history.");
         const catalog = await melodyCatalog();
@@ -805,7 +819,7 @@ export default function MelodyAssistant({ onClose }) {
         if (!active.current) return;
         showTracks(results);
         return answer(results.length
-          ? "I found " + results[0].title + " in your listening history."
+          ? "From your listening history " + listeningWindow(command).label + ": " + results.map(song => "“" + song.title + "”").join(", ") + "."
           : "I didn’t find any playable tracks in that part of your history.");
       }
 
