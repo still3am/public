@@ -1255,7 +1255,10 @@ export default function MelodyAssistant({ onClose }) {
   const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
   const actionsBusy = busy || voiceOn;
-  const flowPhase = busy || transcribing ? "thinking" : speaking ? expression || "warm" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
+  const flowPhase = listening ? (hearing ? "hearing" : "listening")
+    : busy || transcribing ? "thinking"
+    : speaking ? expression || "warm"
+    : expression || (voiceOn ? "listening" : null);
 
   return createPortal(
     <div className="melody-root">
