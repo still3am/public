@@ -103,7 +103,7 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
   );
 }
 
-export default function MelodyAssistant({ onClose }) {
+export default function MelodyAssistant({ onClose, onOpenSettings }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [version, setVersion] = useState(0);
@@ -138,7 +138,10 @@ export default function MelodyAssistant({ onClose }) {
         : "Sign in to Public to set up your MELODY voice profile."}</p>
       <button type="button" className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => {
         onClose();
-        if (user?.id) navigate("/profile", { state: { openMelodySettings: true } });
+        if (user?.id) {
+          onOpenSettings?.();
+          navigate("/profile", { state: { openMelodySettings: true } });
+        }
         else navigate("/login");
       }}>{user?.id ? "Open voice setup" : "Sign in"}</button>
     </section>
