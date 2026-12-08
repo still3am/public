@@ -91,6 +91,10 @@ export default function PlaylistDetail() {
   }, [tracks, query, sort]);
   const total = tracks.reduce((n, t) => n + (t.duration_seconds || 0), 0),missing = Math.max(0, new Set(playlist?.track_ids || []).size - tracks.length);
   const meta = [tracks.length + (tracks.length === 1 ? ' song' : ' songs'), durationLabel(total), missing > 0 ? missing + ' unavailable' : ''].filter(Boolean).join(' · ');
+  const showFlow = !!playlist?.flow_colors?.length && !preview;
+  const hasArtwork = showFlow || useCollage || !!cover;
+  const hasRestrictedSongs = playlist?.is_public && tracks.some((track) => !track.is_published);
+  const showAbout = playlist?.description || hasRestrictedSongs || !playlist?.is_public;
   const creatorName = creator?.display_name || creator?.full_name || '';
   async function write(fn) {
     if (writeLock.current) return;writeLock.current = true;setBusy(true);
@@ -180,43 +184,68 @@ export default function PlaylistDetail() {
   if (error && !playlist) return <LoadError onRetry={load} />;
   if (loading && !playlist) return <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
   if (!playlist) return <EmptyState title="Playlist unavailable" />;
-  return <div className="pl-page" data-managing={managing && canEditSongs}>
-  <nav className="pl-nav" aria-label="Playlist navigation"><button data-navigation-circle="" type="button" disabled={busy} onClick={() => nav('/library')} className="pl-round" aria-label="Back to Library"><ChevronLeft size={22} /></button></nav>
-  {error && <button type="button" disabled={loading || busy || editing} onClick={load} className="pl-pill">Refresh playlist</button>}
-  <section className="pl-hero">
-   <div className="pl-hero-art">
-    {playlist.flow_colors?.length && !preview ? (
-      <MotionGradient colors={playlist.flow_colors} speed={0.5} className="aspect-square w-full rounded-[inherit]" style={{ position: "relative" }} />
+  return <div className="track-page track-editorial track-redesigned track-artist-layout release-page playlist-release-page pl-page" data-managing={managing && canEditSongs}>
+  <div className="track-detail-content">
+  <section className={'release-header release-header-full' + (hasArtwork ? ' has-release-art' : '')}>
+   <div className="release-toolbar">
+    <button data-navigation-circle="" type="button" disabled={busy} onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(user ? '/library' : '/search')} className="release-round" aria-label="Back"><ChevronLeft size={26} /></button>
+    <div className="release-toolbar-actions">
+     {!editing && <>
+      {canEditSongs && <button type="button" disabled={busy} onClick={() => setShowAdd(true)} className="release-round" aria-label="Add songs to playlist"><Plus size={21} /></button>}
+      {!isOwn && <button type="button" disabled={busy} onClick={toggleSaved} className="release-round" aria-label={saved ? 'Remove playlist from library' : 'Save playlist to library'} aria-pressed={saved}>{saved ? <Check size={20} /> : <Plus size={20} />}</button>}
+      <button type="button" disabled={busy} onClick={share} className="release-round" aria-label="Share playlist"><Share2 size={21} /></button>
+      <button type="button" disabled={busy} onClick={() => setShowMore(true)} className="release-round" aria-label="More playlist options" aria-haspopup="dialog" aria-expanded={showMore}><MoreHorizontal size={22} /></button>
+     </>}
+    </div>
+   </div>
+   <div className="release-art pl-hero-art">
+    {showFlow ? (
+      <MotionGradient colors={playlist.flow_colors} speed={0.5} pauseWhenCovered className="absolute inset-0" />
     ) : (
       <PlaylistArtwork name={playlist.name} cover={useCollage ? '' : cover} collage={useCollage ? collage : []} />
     )}
-    {isOwn && editing && <label className="pl-cover-change"><ImagePlus size={15} />Change cover<input aria-label="Playlist cover" disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => {const f = e.target.files?.[0];e.target.value = '';if (!f || writeLock.current) return;if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) {toast({ title: 'Choose a JPEG, PNG or WebP image under 10 MB', variant: 'destructive' });return;}setCoverFile(f);setPreview(URL.createObjectURL(f));}} /></label>}
    </div>
-   <div className="pl-info">
-    <p className="pl-kicker">{playlist.is_public ? 'Public playlist' : 'Private playlist'}</p>
-    {editing ? <input aria-label="Playlist name" disabled={busy} maxLength={160} className="pl-name-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /> : <h1 className="pl-title">{playlist.name}</h1>}
-    {creatorName && !editing ? <p className="pl-by">By <Link to={'/profile/' + creator.id}>{creatorName}</Link></p> : null}
-    <p className="pl-meta">{meta}</p>
-    {editing ? <><textarea aria-label="Playlist description" disabled={busy} maxLength={2000} rows={3} className="pl-textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /><label className="pl-check"><input type="checkbox" disabled={busy} checked={form.is_public} onChange={(e) => setForm({ ...form, is_public: e.target.checked })} /><span>Public — anyone can find this playlist</span></label></> : playlist.description ? <p className="pl-desc">{playlist.description}</p> : null}
-    <div className="pl-controls">
-     {!editing && <><button type="button" disabled={!tracks.length} onClick={() => playlistActive ? p.togglePlay() : playAll(false)} className="pl-play" aria-label={(playlistPlaying ? "Pause " : playlistActive ? "Resume " : "Play ") + playlist.name}>{playlistPlaying ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}{playlistPlaying ? "Pause" : playlistActive ? "Resume" : "Play"}</button><button type="button" disabled={!tracks.length} onClick={() => playAll(true)} className="pl-glass" aria-label="Shuffle playlist"><Shuffle size={20} /></button>{isOwn ? <button type="button" disabled={busy || editing} onClick={() => setShowAdd(true)} className="pl-glass" aria-label="Add songs to playlist"><Plus size={21} /></button> : <button type="button" disabled={busy} onClick={toggleSaved} className="pl-glass" aria-label={saved ? "Remove playlist from library" : "Save playlist to library"} aria-pressed={saved}>{saved ? <Check size={20} /> : <Plus size={20} />}</button>}<button type="button" disabled={busy} onClick={() => setShowMore(true)} className="pl-glass" aria-label="More playlist options" aria-haspopup="dialog" aria-expanded={showMore}><MoreHorizontal size={21} /></button></>}
-     {editing && <><button type="button" disabled={busy || !form.name.trim()} onClick={saveEdit} className="pl-pill primary">{busy ? 'Saving…' : 'Save changes'}</button><button type="button" disabled={busy} onClick={() => {setEditing(false);setCoverFile(null);setPreview('');setForm({ name: playlist.name, description: playlist.description || '', is_public: !!playlist.is_public });}} className="pl-pill">Cancel</button><button type="button" disabled={busy} className="pl-pill danger" onClick={() => {if (confirm('Delete this playlist? Your songs will remain on PUBLIC.')) write(async () => {await base44.entities.Playlist.delete(id);nav('/library');});}}><Trash2 size={16} />Delete playlist</button></>}
+   <div className="track-hero-shade" aria-hidden="true" />
+   <div className="track-release-info">
+    {editing ? <input aria-label="Playlist name" disabled={busy} maxLength={160} className="pl-name-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /> : <h1>{playlist.name}</h1>}
+    {creatorName && !editing && <div className="release-artist"><Link to={'/profile/' + creator.id}>{creatorName}</Link></div>}
+    <p className="release-subtitle">{playlist.is_public ? 'Public playlist' : 'Private playlist'} · {meta}</p>
+    <div className="release-play-controls">
+     {!editing && <>
+      <button type="button" disabled={!tracks.length} onClick={() => playlistActive ? p.togglePlay() : playAll(false)} className="release-play-button" aria-label={(playlistPlaying ? 'Pause ' : playlistActive ? 'Resume ' : 'Play ') + playlist.name}>
+       {playlistPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{playlistPlaying ? 'Pause' : playlistActive ? 'Resume' : 'Play'}
+      </button>
+      <button type="button" disabled={tracks.length < 2} onClick={() => playAll(true)} className="release-add-button release-shuffle-button" aria-label="Shuffle playlist"><Shuffle size={20} /><span>Shuffle</span></button>
+     </>}
     </div>
-    {playlist.is_public && tracks.some((t) => !t.is_published) && <p className="pl-note">Private or pending songs are only playable by their owner until published.</p>}
-    {!playlist.is_public && <p className="pl-note">Sharing the link does not give other accounts access to a private playlist.</p>}
+    {editing && <div className="pl-edit">
+     <label className="pl-pill pl-cover-change"><ImagePlus size={17} />Change cover
+      <input aria-label="Playlist cover" disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {const f = e.target.files?.[0];e.target.value = '';if (!f || writeLock.current) return;if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) {toast({ title: 'Choose a JPEG, PNG or WebP image under 10 MB', variant: 'destructive' });return;}setCoverFile(f);setPreview(URL.createObjectURL(f));}} />
+     </label>
+     <textarea aria-label="Playlist description" disabled={busy} maxLength={2000} rows={3} className="pl-textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+     <label className="pl-check"><input type="checkbox" disabled={busy} checked={form.is_public} onChange={(e) => setForm({ ...form, is_public: e.target.checked })} /><span>Public — anyone can find this playlist</span></label>
+     <div className="pl-edit-actions">
+      <button type="button" disabled={busy || !form.name.trim()} onClick={saveEdit} className="pl-pill primary">{busy ? 'Saving…' : 'Save changes'}</button>
+      <button type="button" disabled={busy} onClick={() => {setEditing(false);setCoverFile(null);setPreview('');setForm({ name: playlist.name, description: playlist.description || '', is_public: !!playlist.is_public });}} className="pl-pill">Cancel</button>
+      <button type="button" disabled={busy} className="pl-pill" onClick={() => {if (confirm('Delete this playlist? Your songs will remain on PUBLIC.')) write(async () => {await base44.entities.Playlist.delete(id);nav('/library');});}}><Trash2 size={16} />Delete playlist</button>
+     </div>
+    </div>}
    </div>
   </section>
 
+  <div className="pl-body">
+  {error && <div className="pl-refresh"><button type="button" disabled={loading || busy || editing} onClick={load} className="pl-pill">Refresh playlist</button></div>}
+
   <section className="pl-section" aria-label="Playlist songs">
-   <div className="pl-section-head"><div className="pl-section-title"><h2>{managing && canEditSongs ? 'Edit songs' : 'Songs'}</h2>{busy && <span className="pl-saving" role="status">Saving…</span>}</div>{managing && canEditSongs && <button type="button" className="pl-pill" disabled={busy} onClick={() => {setManaging(false);setSelected(new Set());}}><Check size={16} />Done</button>}</div>
+   <div className="pl-section-head"><div className="pl-section-title"><h2 className="track-details-title">{managing && canEditSongs ? 'Edit songs' : 'Songs'}</h2>{busy && <span className="pl-saving" role="status">Saving…</span>}</div>{managing && canEditSongs && <button type="button" className="pl-pill" disabled={busy} onClick={() => {setManaging(false);setSelected(new Set());}}><Check size={16} />Done</button>}</div>
    {canEditSongs && managing && <p className="pl-hint" role="status">{filtered || sort !== 'custom' ? 'Clear search and choose Playlist order to rearrange songs.' : 'Hold the handle and drag a song to change its order. Changes save automatically.'}</p>}
-   {tracks.length > 0 && <div className="pl-tools hidden">
+   {tracks.length > 0 && <div className="pl-tools" hidden={!managing || !canEditSongs}>
     <label className="pl-search"><Search size={17} aria-hidden="true" /><input aria-label="Find songs in playlist" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a song" /></label>
     <select aria-label="Sort playlist songs" value={sort} onChange={(e) => setSort(e.target.value)} className="pl-sort"><option value="custom">Playlist order</option><option value="title">Song title</option><option value="artist">Artist</option><option value="duration">Longest first</option><option value="shortest">Shortest first</option></select>
     {canEditSongs && managing && view.length > 0 && <button type="button" disabled={busy} className="pl-pill" onClick={() => setSelected((prev) => new Set([...prev, ...view.map((t) => t.id)]))}>Select visible</button>}
    </div>}
    {selected.size > 0 && canEditSongs && managing && <div className="pl-selection"><span>{selected.size} selected</span><button type="button" disabled={busy} onClick={() => setSelected(new Set())} className="pl-clear">Clear selection</button><button type="button" disabled={busy} onClick={() => remove([...selected])} className="pl-remove-selected"><Trash2 size={15} />Remove selected</button></div>}
-   {!view.length ? <div className="pl-empty"><EmptyState icon={ListMusic} title={filtered ? 'No matching songs' : 'No songs yet'} description={filtered ? 'Try a different title or artist.' : canEditSongs ? 'Add songs to make this playlist your own.' : 'Check back when new music is added.'} />{filtered ? <button type="button" className="pl-pill" onClick={() => setQuery('')}>Clear search</button> : canEditSongs && <button type="button" className="pl-play pl-empty-action" disabled={busy} onClick={() => setShowAdd(true)}><Plus size={17} />Add your first songs</button>}</div> :
+   {!view.length ? <div className="pl-empty"><EmptyState icon={ListMusic} title={filtered ? 'No matching songs' : 'No songs yet'} description={filtered ? 'Try a different title or artist.' : canEditSongs ? 'Add songs to make this playlist your own.' : 'Check back when new music is added.'} />{filtered ? <button type="button" className="pl-pill" onClick={() => setQuery('')}>Clear search</button> : canEditSongs && <button type="button" className="pl-pill primary" disabled={busy} onClick={() => setShowAdd(true)}><Plus size={17} />Add your first songs</button>}</div> :
     <DragDropContext onDragStart={()=>{dragSnapshot.current={rows:view,version:version.current};}} onDragEnd={finishDrag}>
     <Droppable droppableId={"playlist:"+id}>{drop=><div ref={drop.innerRef} {...drop.droppableProps} className="pl-list">
     {view.map((t,i)=><Draggable key={t.id} draggableId={"playlist-song:"+t.id} index={i} isDragDisabled={!managing||!canEditSongs||busy||editing||sort!=='custom'||filtered}>{(provided,snapshot)=><div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style} data-reordering={snapshot.isDragging} className={"pl-row" + (managing && canEditSongs ? " has-controls" : "")} data-current={p.currentTrack?.id === t.id} aria-current={p.currentTrack?.id === t.id ? "true" : undefined}>
@@ -229,9 +258,17 @@ export default function PlaylistDetail() {
    </div>}</Draggable>)}{drop.placeholder}</div>}</Droppable></DragDropContext>}
   </section>
 
+  {showAbout && <section className="pl-about" aria-label="About this playlist">
+   <h2 className="track-details-title">About this playlist</h2>
+   {playlist.description && <p className="pl-desc">{playlist.description}</p>}
+   {hasRestrictedSongs && <p className="pl-note">Private or pending songs are only playable by their owner until published.</p>}
+   {!playlist.is_public && <p className="pl-note">Only accounts with access can open this private playlist link.</p>}
+  </section>}
+  </div>
+  </div>
+
   {showMore && <PlaylistActionsSheet name={playlist.name} cover={cover} subtitle={meta + ' · ' + (playlist.is_public ? 'Public playlist' : 'Private playlist')} onClose={() => setShowMore(false)} actions={[
     { label: 'Add to queue', description: 'Play after your current queue', icon: ListMusic, disabled: !tracks.length, onClick: () => {p.addManyToQueue(tracks);toast({ title: 'Playlist added to queue' });} },
-    { label: 'Share playlist', description: playlist.is_public ? 'Send a link to this playlist' : 'Copy your private playlist link', icon: Share2, onClick: share },
     ...(!isOwn && canEditSongs ? [{ label: 'Add songs', icon: Plus, disabled: busy, onClick: () => setShowAdd(true) }, { label: 'Edit songs', icon: ListMusic, disabled: busy, onClick: editSongs }] : []),
     ...(isOwn ? [
     { label: 'Add songs', icon: Plus, disabled: busy, onClick: () => setShowAdd(true) },
