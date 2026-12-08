@@ -28,6 +28,15 @@ const durationLabel = (seconds) => {
   const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60);
   return hours ? hours + ' hr ' + minutes + ' min' : minutes + ' min';
 };
+function EditSongLabel({track, checked, disabled, onChange}) {
+  const artwork = useCoverUrl(track.cover_art_url);
+  const artist = track.artist || track.uploader_name;
+  return <label className="pl-edit-song">
+    <input type="checkbox" disabled={disabled} aria-label={'Select ' + track.title} checked={checked} onChange={onChange} />
+    <span className="pl-edit-song-art" aria-hidden="true">{artwork ? <img src={artwork} alt="" loading="lazy" /> : <ListMusic size={17} />}</span>
+    <span><strong>{track.title}</strong>{artist && <small>{artist}</small>}</span>
+  </label>;
+}
 export default function PlaylistDetail() {
   const { id } = useParams(),nav = useNavigate(),{ user } = useAuth(),p = usePlayer(),{ toast } = useToast();
   const [playlist, setPlaylist] = useState(null),[tracks, setTracks] = useState([]),[loading, setLoading] = useState(true),[error, setError] = useState(false);
@@ -337,8 +346,8 @@ export default function PlaylistDetail() {
         <select aria-label="Sort playlist songs" value={sort} disabled={dragging} onChange={(e) => setSort(e.target.value)} className="pl-sort"><option value="custom">Playlist order</option><option value="title">Song title</option><option value="artist">Artist</option><option value="duration">Longest first</option><option value="shortest">Shortest first</option></select>
       </div>
       <p className="pl-hint">{filtered || sort !== 'custom' ? 'Clear search and return to Playlist order to reorder.' : 'Drag songs into place. Changes save automatically.'}</p>
-      {view.length > 0 && <div className="pl-manage-selection">
-        <button type="button" disabled={busy || dragging} aria-pressed={allVisibleSelected} className="pl-pill" onClick={toggleVisible}>{allVisibleSelected ? 'Deselect visible' : 'Select visible'}</button>
+      {(view.length > 0 || selected.size > 0) && <div className="pl-manage-selection">
+        {view.length > 0 && <button type="button" disabled={busy || dragging} aria-pressed={allVisibleSelected} className="pl-pill" onClick={toggleVisible}>{allVisibleSelected ? 'Deselect visible' : 'Select visible'}</button>}
         {selected.size > 0 && <>
           <span className="pl-saving" role="status">{selected.size} selected</span>
           <button type="button" className="pl-clear" disabled={busy || dragging} onClick={() => setSelected(new Set())}>Clear selection</button>
@@ -355,10 +364,7 @@ export default function PlaylistDetail() {
         <Droppable droppableId={'playlist:' + id}>{(drop) => <div ref={drop.innerRef} {...drop.droppableProps} className="pl-list">
           {view.map((track, index) => <Draggable key={track.id} draggableId={'playlist-song:' + track.id} index={index} isDragDisabled={busy || sort !== 'custom' || filtered || view.length < 2}>
             {(provided, snapshot) => <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style} data-reordering={snapshot.isDragging} className="pl-row has-controls">
-              <label className="pl-edit-song">
-                <input type="checkbox" disabled={busy || dragging} aria-label={'Select ' + track.title} checked={selected.has(track.id)} onChange={() => toggleSong(track.id)} />
-                <span><strong>{track.title}</strong>{(track.artist || track.uploader_name) && <small>{track.artist || track.uploader_name}</small>}</span>
-              </label>
+              <EditSongLabel track={track} disabled={busy || dragging} checked={selected.has(track.id)} onChange={() => toggleSong(track.id)} />
               <div className="pl-row-actions">
                 <div {...provided.dragHandleProps} className="pl-drag" aria-label={provided.dragHandleProps ? 'Reorder ' + track.title : undefined} title={provided.dragHandleProps ? 'Drag to reorder' : undefined}><GripVertical size={19} /></div>
                 <button type="button" className="pl-icon-button" disabled={busy || dragging} onClick={() => confirmRemoval([track.id])} aria-label={'Remove ' + track.title + ' from playlist'}><X size={17} /></button>
@@ -443,6 +449,6 @@ export default function PlaylistDetail() {
     { label: 'Make a copy', description: 'Create your own private version', icon: Copy, disabled: busy, onClick: duplicate }]
     } />}
   {showCollaborators&&isOwn&&<PlaylistCollaborators playlist={playlist} onSaved={setPlaylist} onClose={()=>setShowCollaborators(false)}/>}
-  {showAdd && <AddToPlaylistPicker playlist={playlist} onClose={() => {setShowAdd(false);load();}} />}
+  {showAdd && <AddToPlaylistPicker playlist={playlist} onClose={() => setShowAdd(false)} onAdded={load} />}
  </div>;
 }
