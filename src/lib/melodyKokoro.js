@@ -41,7 +41,7 @@ export function createMelodyKokoro() {
     const wav = await new Promise(resolve => {
       const id = ++nextId;
       const timer = setTimeout(releaseWorker, 6000);
-      const abort = () => pending?.id === id && pending.finish(null);
+      const abort = () => { if (pending?.id === id) releaseWorker(); };
       pending = { id, finish(value) {
         pending = null;
         clearTimeout(timer);
@@ -53,7 +53,7 @@ export function createMelodyKokoro() {
       catch { pending.finish(null); }
     });
     if (!wav || signal.aborted || audioContext.state !== "running") return false;
-    const buffer = await audioContext.decodeAudioData(wav.buffer);
+    const buffer = await audioContext.decodeAudioData(wav);
     if (signal.aborted || audioContext.state !== "running") return false;
     return new Promise((resolve, reject) => {
       const source = audioContext.createBufferSource();
@@ -79,6 +79,7 @@ export function createMelodyKokoro() {
 
   return {
     prepare,
+    get ready() { return ready && context?.state === "running"; },
     play,
     dispose() {
       releaseWorker();

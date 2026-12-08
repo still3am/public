@@ -18,7 +18,7 @@ self.onmessage = async ({ data: { id, text } }) => {
   try {
     const audio = await (await model).generate(text, options);
     const wav = audio.toWav();
-    self.postMessage({ id, wav }, [wav.buffer]);
+    self.postMessage({ id, wav }, [wav]);
   } catch {
     self.postMessage({ id, error: true });
   }

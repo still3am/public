@@ -1,3 +1,4 @@
+import { createMelodyKokoro } from "@/lib/melodyKokoro";
 import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
 import { readAllPages } from "@/lib/readPages";
@@ -133,6 +134,7 @@ export default function MelodyAssistant({ onClose }) {
   const [expression, setExpression] = useState(null);
   const [speaking, setSpeaking] = useState(false);
   const speech = useRef(null);
+  const kokoro = useRef(null);
   const [lightShow, setLightShow] = useState(null);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
@@ -201,9 +203,13 @@ export default function MelodyAssistant({ onClose }) {
       if (speech.current) {
         clearTimeout(speech.current.timeout);
         clearTimeout(speech.current.startTimeout);
+        const playback = speech.current;
         speech.current = null;
+        playback.controller.abort();
         window.speechSynthesis?.cancel();
       }
+      kokoro.current?.dispose();
+      kokoro.current = null;
     };
   }, []);
 
@@ -300,20 +306,22 @@ export default function MelodyAssistant({ onClose }) {
     if (!speech.current) return;
     clearTimeout(speech.current.timeout);
     clearTimeout(speech.current.startTimeout);
+    const playback = speech.current;
     speech.current = null;
+    playback.controller.abort();
     setSpeaking(false);
     window.speechSynthesis?.cancel();
   }
 
   function speakReply(text, manual = false) {
     const synth = window.speechSynthesis;
-    if (!synth || !window.SpeechSynthesisUtterance || !text) return;
+    if (!text) return;
     cancelReplyAudio();
     setVoiceNotice("");
     const locale = navigator.language || "en-US";
-    const preferred = pickMelodyVoice(synth.getVoices(), locale);
+    const preferred = pickMelodyVoice(synth?.getVoices(), locale);
     const spoken = text.replace(/^\s*[•*]\s+/gm, "").replace(/\s*\n+\s*/g, " ");
-    const playback = { timeout: null, startTimeout: null };
+    const playback = { timeout: null, startTimeout: null, controller: new AbortController() };
     speech.current = playback;
     setSpeaking(true);
 
@@ -362,7 +370,31 @@ export default function MelodyAssistant({ onClose }) {
       } catch { finish(true); }
     }
 
-    attempt(preferred);
+    function useBrowserVoice() {
+      if (speech.current !== playback) return;
+      clearTimeout(playback.timeout);
+      if (synth && window.SpeechSynthesisUtterance) attempt(preferred);
+      else {
+        speech.current = null;
+        setSpeaking(false);
+        setVoiceNotice("This device couldn’t play the reply.");
+      }
+    }
+
+    if (kokoro.current?.ready) {
+      playback.timeout = setTimeout(() => {
+        if (speech.current !== playback) return;
+        playback.controller.abort();
+        useBrowserVoice();
+      }, 95000);
+      void kokoro.current.play(spoken, playback.controller.signal).catch(() => false).then(played => {
+        if (speech.current !== playback || playback.controller.signal.aborted) return;
+        if (!played) return useBrowserVoice();
+        clearTimeout(playback.timeout);
+        speech.current = null;
+        setSpeaking(false);
+      });
+    } else useBrowserVoice();
   }
 
   function stopVoice() {
@@ -1181,6 +1213,8 @@ export default function MelodyAssistant({ onClose }) {
     playedThisTurn.current = false;
     voiceSession.current = true;
     setVoiceOn(true);
+    kokoro.current ??= createMelodyKokoro();
+    kokoro.current.prepare(navigator.language || "en-US");
     window.speechSynthesis?.getVoices();
     window.speechSynthesis?.resume();
     startVoiceTurn();
@@ -1429,11 +1463,13 @@ export default function MelodyAssistant({ onClose }) {
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {!busy && reply && <>
             <div className="melody-reply-actions" role="group" aria-label="Reply actions">
-              {window.speechSynthesis && window.SpeechSynthesisUtterance && <button type="button"
+              {((window.speechSynthesis && window.SpeechSynthesisUtterance) || window.AudioContext || window.webkitAudioContext) && <button type="button"
                 aria-label={speaking ? "Stop reply audio" : "Hear reply"} title={speaking ? "Stop reply audio" : "Hear reply"}
                 onClick={() => {
                   if (speaking) return cancelReplyAudio();
                   if (voiceSession.current) stopVoice();
+                  kokoro.current ??= createMelodyKokoro();
+                  kokoro.current.prepare(navigator.language || "en-US");
                   speakReply(reply, true);
                 }}>
                 {speaking ? <Square size={15} fill="currentColor" /> : <Volume2 size={17} />}
