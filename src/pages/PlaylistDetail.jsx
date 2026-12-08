@@ -35,14 +35,20 @@ function PlaylistEditRow({track, provided, isDragging, selecting, checked, disab
   const menuButton = useRef(null);
   const artist = track.artist || track.uploader_name || 'Unknown artist';
   const duration = Number.isFinite(track.duration_seconds) && track.duration_seconds > 0 ? formatTime(track.duration_seconds) : '';
-  return <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}
-    className="pl-edit-row queue-upcoming-row song-menu-surface" data-reordering={isDragging} data-selected={checked}>
-    {selecting ? <label className="pl-row-select">
-      <input type="checkbox" aria-label={'Select ' + track.title} checked={checked} disabled={disabled} onChange={onChange} />
-    </label> : <div {...provided.dragHandleProps} className="queue-drag-handle" aria-label={provided.dragHandleProps ? 'Reorder ' + track.title : undefined} title={provided.dragHandleProps ? 'Drag to reorder' : undefined}><GripVertical size={17} /></div>}
+  const song = <>
     <div className="queue-track-art" aria-hidden="true">{artwork ? <img src={artwork} alt="" loading="lazy" /> : <ListMusic size={17} />}</div>
     <div className="queue-track-copy"><strong title={track.title}>{track.title}</strong><span title={artist}>{artist}</span></div>
     {duration && <span className="queue-track-duration">{duration}</span>}
+  </>;
+  return <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}
+    className="pl-edit-row queue-upcoming-row song-menu-surface" data-reordering={isDragging} data-selected={checked}>
+    {selecting ? <label className="pl-select-content">
+      <span className="pl-row-select"><input type="checkbox" aria-label={'Select ' + track.title} checked={checked} disabled={disabled} onChange={onChange} /></span>
+      {song}
+    </label> : <>
+      <div {...provided.dragHandleProps} className="queue-drag-handle" aria-label={provided.dragHandleProps ? 'Reorder ' + track.title : undefined} title={provided.dragHandleProps ? 'Drag to reorder' : undefined}><GripVertical size={17} /></div>
+      {song}
+    </>}
     {!selecting && <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button ref={menuButton} type="button" className="queue-track-menu song-menu-reveal" disabled={disabled} aria-label={'Options for ' + track.title}><MoreHorizontal size={18} /></button>
@@ -433,7 +439,7 @@ export default function PlaylistDetail() {
           <div><DialogTitle>Edit playlist details</DialogTitle><DialogDescription className="sr-only">Change the cover, name, description, or visibility.</DialogDescription></div>
           <button type="button" className="pl-icon-button" aria-label="Close playlist details" disabled={busy} onClick={requestCloseDetails}><X size={20} /></button>
         </header>
-        <div className="pl-details-fields" inert={discarding ? true : undefined}>
+        <div className="pl-details-fields" inert={discarding ? '' : undefined}>
           <div className="pl-cover-field">
             <div className="pl-cover-preview">
               {showFlow && !preview ? <MotionGradient colors={playlist.flow_colors} motion="still" className="absolute inset-0" /> :
