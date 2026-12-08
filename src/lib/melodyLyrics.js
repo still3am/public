@@ -1,0 +1,33 @@
+import { findLyricsCatalog } from './lyricsCatalog.js';
+
+export function wantsMelodyLyrics(message, conversation = []) {
+  const text = message.toLowerCase();
+  // Navigation questions still use the local Public guide.
+  if (/^(?:how|where).*\b(?:open|view|enable|turn on|button|control|show)\b.*\blyrics?\b/.test(text)) return false;
+  if (/\b(?:lyrics?|verse|chorus|bridge)\b|\b(?:this|that) line\b|\b(?:meaning of|explain|interpret|what.{0,15}about|what.{0,15}mean).*\b(?:song|track)\b/.test(text)) return true;
+  return /^(?:why|what does|what about|tell me more|explain|and |is it|does it)/.test(text)
+    && /\b(?:lyrics?|verse|chorus|bridge|line|meaning)\b/i.test(conversation.at(-1)?.user || '');
+}
+
+export function melodyLyricsContext(track, result, positionSeconds) {
+  const base = { trackId: track.id, title: track.title, artist: track.artist, source: result?.source || 'LRCLIB' };
+  if (result?.instrumental) return { ...base, status: 'instrumental' };
+  if (!result?.available || !result.text) return { ...base, status: 'unavailable' };
+  const position = Number.isFinite(positionSeconds) ? Math.max(0, positionSeconds) : null;
+  const line = position === null ? null : result.record?.lines?.find(row =>
+    row.start_time_ms <= position * 1000 && row.end_time_ms > position * 1000);
+  return { ...base, status: 'available', text: result.text.slice(0, 8000),
+    truncated: result.text.length > 8000, positionSeconds: position,
+    currentLine: line?.text && line.text !== '♪' ? line.text.slice(0, 500) : null };
+}
+
+export async function loadMelodyLyrics(track, position, duration) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const result = await findLyricsCatalog({ ...track, duration_seconds: duration || track.duration_seconds }, { signal: controller.signal });
+    return melodyLyricsContext(track, result, position);
+  } catch {
+    return { trackId: track.id, title: track.title, artist: track.artist, status: 'unavailable' };
+  } finally { clearTimeout(timer); }
+}

@@ -27,6 +27,7 @@ import { findListeningTracks, melodyListeningStats } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
+import { loadMelodyLyrics, wantsMelodyLyrics } from "@/lib/melodyLyrics";
 import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
 
 
@@ -377,6 +378,10 @@ export default function MelodyAssistant({ onClose }) {
     const command = text.toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "");
+    const lyricsRequest = wantsMelodyLyrics(command, conversation);
+    // Capture the recording and its clock together before any asynchronous lookup.
+    const requestTrack = player.currentTrack;
+    const requestPosition = requestTrack ? player.getPlaybackPosition?.(requestTrack.id) : null;
     const similarRequest = /^more like (?:this|that|it|this song)$/.test(command);
     if (!similarRequest) setShowMatches(false);
     const answer = (value) => {
@@ -474,7 +479,7 @@ export default function MelodyAssistant({ onClose }) {
         navigate(destination.path);
         return;
       }
-      const help = publicHelp(command, publicPage);
+      const help = lyricsRequest ? null : publicHelp(command, publicPage);
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
       const statsFollowUp = /^(?:what about |and |how about )?(?:last month|this month|this week|last 30 days|yesterday|last night)$/.test(command);
@@ -529,7 +534,7 @@ export default function MelodyAssistant({ onClose }) {
         return answer(notes.length ? notes.join(" ") : "I’m still getting to know your taste. Save or replay a few songs and I’ll have more to go on.");
       }
 
-      const guideAnswer = localPublicGuide(command);
+      const guideAnswer = lyricsRequest ? null : localPublicGuide(command);
       if (guideAnswer) return answer(guideAnswer);
 
       const remember = /^remember (?:that )?(.+)$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, ""));
@@ -677,7 +682,8 @@ export default function MelodyAssistant({ onClose }) {
         || /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
         || /^(?:find|recommend|give me|suggest)\b.*\b(?:music|songs?|tracks?|playlist|something (?:like|faster|slower|mellow|upbeat))\b/.test(command);
       const findTitle = /^(?:find|search for|look up) (?!out\b|me\b|my\b|the best\b|a way\b).+$/.test(command);
-      if (!discovery && !wantsNext && !findTitle) {
+      if (lyricsRequest || (!discovery && !wantsNext && !findTitle)) {
+        if (lyricsRequest && !requestTrack) return answer("Put a song on in Public, then ask me about its lyrics or meaning.");
         if (/^(?:hi|hey|hello|good morning|good evening)$/.test(command)) {
           // She notices what's already on instead of pretending the room is silent.
           const now = player.currentTrack;
@@ -697,12 +703,18 @@ export default function MelodyAssistant({ onClose }) {
               const memory = readMelodyMemory(user.id);
               listenerTaste = describeMelodyTaste({ catalog, liked: memory.liked }, library.ids);
             }
-            const reply = await askMelody({ message: text, conversation, currentTrack: player.currentTrack, results: matches, page: publicPage, listenerTaste });
+            const songLyrics = lyricsRequest ? await loadMelodyLyrics(requestTrack, requestPosition, player.duration) : null;
+            if (!active.current) return;
+            if (lyricsRequest && songLyrics.status !== "available") return answer(songLyrics.status === "instrumental"
+              ? "Public’s lyrics source marks this recording as instrumental."
+              : "I couldn’t load matching lyrics for “" + requestTrack.title + "” right now. Try again in a moment, or share the line you mean.");
+            const reply = await askMelody({ message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
           }
         }
+        if (lyricsRequest) return answer("I can’t interpret the lyrics right now. You can still open the song’s lyrics in Now Playing when they’re available, and my music controls still work.");
         return answer("I can still help with music right now. Try “Find a song,” “Play something I’d like,” or “Save this song.”");
       }
 
