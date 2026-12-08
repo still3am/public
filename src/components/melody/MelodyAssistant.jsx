@@ -1,3 +1,4 @@
+import { clearMelodyFeedback, readMelodyFeedback, saveMelodyFeedback } from "@/lib/melodyFeedback";
 import { findSongInfo } from "@/lib/songInfo";
 import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo";
 import { useEffect, useRef, useState } from "react";
@@ -111,6 +112,7 @@ export default function MelodyAssistant({ onClose }) {
   const [writing, setWriting] = useState(null);
   const [retry, setRetry] = useState(null);
   const [conversation, setConversation] = useState([]);
+  const [feedbackStatus, setFeedbackStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [hearing, setHearing] = useState(false);
@@ -287,7 +289,11 @@ export default function MelodyAssistant({ onClose }) {
     setReply(text);
     setSpeechError("");
     setCopyFeedback("");
-    if (question) setConversation((turns) => [...turns, { user: question, melody: text }]);
+    if (question) {
+      const turn = { key: crypto.randomUUID(), user: question, melody: text };
+      setFeedbackStatus("");
+      setConversation((turns) => [...turns, turn]);
+    }
     if (aloud && voiceSession.current) speakReply(text);
   }
 
@@ -577,9 +583,10 @@ export default function MelodyAssistant({ onClose }) {
             : "I don’t have any saved preferences for you on this device. Try “Remember I like live versions.”");
         }
         if (forget) {
+          await clearMelodyFeedback(user.id);
           updateMelodyMemory(user.id, { clear: true });
           tasteHistory.current = null;
-          return answer("I cleared the preferences you saved with me on this device.");
+          return answer("I cleared your saved reply feedback and the preferences stored on this device.");
         }
         if (avoid) {
           const selected = /\bthis\b/.test(command)
@@ -731,7 +738,9 @@ export default function MelodyAssistant({ onClose }) {
             if (lyricsRequest && songLyrics.status !== "available") return answer(songLyrics.status === "instrumental"
               ? "Public’s lyrics source marks this recording as instrumental."
               : "I couldn’t load matching lyrics for “" + requestTrack.title + "” right now. Try again in a moment, or share the line you mean.");
-            const reply = await askMelody({ message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, songLyrics });
+            const learnedFeedback = await withMelodyTimeout(readMelodyFeedback(user?.id), 1500).catch(() => null);
+            if (!active.current) return;
+            const reply = await askMelody({ learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -1054,11 +1063,15 @@ export default function MelodyAssistant({ onClose }) {
   const canRateReply = latest?.melody === reply;
   const replyRating = canRateReply ? latest.rating : null;
   function rateReply(rating, reason) {
-    setConversation((turns) => turns.map((turn, index) => {
-      if (index !== turns.length - 1 || turn.melody !== reply) return turn;
-      if (reason) return { ...turn, feedbackReason: turn.feedbackReason === reason ? null : reason };
-      return { ...turn, rating: turn.rating === rating ? null : rating, feedbackReason: null };
-    }));
+    if (!canRateReply || !latest?.key) return;
+    const next = reason
+      ? { ...latest, feedbackReason: latest.feedbackReason === reason ? null : reason }
+      : { ...latest, rating: latest.rating === rating ? null : rating, feedbackReason: null };
+    setConversation((turns) => turns.map(turn => turn.key === next.key ? next : turn));
+    setFeedbackStatus("");
+    if (user?.id) void saveMelodyFeedback(user.id, next).catch(() => {
+      if (active.current) setFeedbackStatus("Feedback is available in this chat. I couldn’t save it to your account.");
+    });
   }
   const earlier = conversation.slice(0, -1);
   const feature = showMatches ? focusedMatch : null;
@@ -1199,6 +1212,7 @@ export default function MelodyAssistant({ onClose }) {
               </DropdownMenu>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
+            {feedbackStatus && <p className="melody-status" role="status">{feedbackStatus}</p>}
             {speechError && <p className="melody-status" role="status">{speechError}</p>}
             {replyRating === "bad" && <div className="melody-result-actions" role="group" aria-label="What could I do better?">
               {["Wrong answer", "Missed what I asked", "Too much detail"].map((reason) => (

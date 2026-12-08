@@ -1,0 +1,17 @@
+{
+  "name": "MelodyFeedback",
+  "type": "object",
+  "properties": {
+    "turn_key": { "type": "string" },
+    "rating": { "type": "string", "enum": ["good", "bad"] },
+    "reason": { "type": "string", "enum": ["", "Wrong answer", "Missed what I asked", "Too much detail"] },
+    "reply_length": { "type": "string", "enum": ["short", "detailed"] }
+  },
+  "required": ["turn_key", "rating", "reply_length"],
+  "rls": {
+    "create": { "created_by_id": "{{user.id}}" },
+    "read": { "created_by_id": "{{user.id}}" },
+    "update": { "created_by_id": "{{user.id}}" },
+    "delete": { "created_by_id": "{{user.id}}" }
+  }
+}
