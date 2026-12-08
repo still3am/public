@@ -735,7 +735,7 @@
 .melody-voice-overlay[data-phase="listening"] .melody-voice-flow { animation: melody-listening-breath 3.2s ease-in-out infinite; }
 .melody-voice-overlay[data-phase="hearing"] .melody-voice-flow { opacity: 1; filter: brightness(1.42) saturate(1.30); }
 .melody-voice-overlay[data-phase="thinking"] .melody-voice-flow { opacity: .54; transform: scale(1.045); }
-.melody-voice-overlay[data-phase="speaking"] .melody-voice-flow { opacity: 1; filter: brightness(1.32) saturate(1.26); }
+.melody-voice-overlay:is([data-phase="warm"], [data-phase="bright"]) .melody-voice-flow { opacity: 1; filter: brightness(1.32) saturate(1.26); }
 .melody-voice-edge::after {
   content: "";
   position: absolute;
@@ -753,8 +753,8 @@
 }
 .melody-voice-overlay[data-phase="hearing"] .melody-voice-edge::after { opacity: 1; }
 .melody-voice-overlay[data-phase="thinking"] .melody-voice-edge::after { opacity: .38; }
-.melody-voice-overlay[data-phase="speaking"] .melody-voice-edge::after {
-  animation: melody-speaking-bloom 1.55s ease-in-out infinite alternate;
+.melody-voice-overlay:is([data-phase="warm"], [data-phase="bright"]) .melody-voice-edge::after {
+  animation: melody-reply-bloom 1.55s ease-in-out infinite alternate;
 }
 /* A brief tonal offset keeps the glitch in the light around the edges. */
 .melody-voice-split {
@@ -771,7 +771,7 @@
   mix-blend-mode: screen;
 }
 .melody-voice-overlay[data-phase="hearing"] .melody-voice-split,
-.melody-voice-overlay[data-phase="speaking"] .melody-voice-split {
+.melody-voice-overlay:is([data-phase="warm"], [data-phase="bright"]) .melody-voice-split {
   animation: melody-color-split 3.6s linear infinite;
 }
 @keyframes melody-color-split {
@@ -784,7 +784,7 @@
   0%, 100% { opacity: .53; }
   50% { opacity: .98; }
 }
-@keyframes melody-speaking-bloom {
+@keyframes melody-reply-bloom {
   from { opacity: .64; }
   to { opacity: 1; }
 }

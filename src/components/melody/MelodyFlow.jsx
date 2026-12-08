@@ -35,7 +35,23 @@ export function usePublicMelodyColors() {
   return colors;
 }
 
-export default function MelodyFlow(props) {
+const FLOW_PHASES = {
+  ready: { order: [3, 4, 2], speed: 0.48 },
+  listening: { order: [4, 3, 2], speed: 0.8 },
+  hearing: { order: [4, 0, 3], speed: 1.15 },
+  thinking: { order: [3, 2, 4], speed: 0.49 },
+  warm: { order: [0, 4, 3], speed: 0.9 },
+  bright: { order: [0, 1, 4], speed: 1.3 },
+  gentle: { order: [3, 4, 2], speed: 0.38 },
+};
+
+export function melodyFlowStyle(colors, phase) {
+  const flow = FLOW_PHASES[phase] || FLOW_PHASES.ready;
+  return { colors: flow.order.map(index => colors[index % colors.length]), speed: flow.speed };
+}
+
+export default function MelodyFlow({ phase, ...props }) {
   const colors = usePublicMelodyColors();
-  return <MotionGradient {...props} colors={colors} />;
+  const flow = phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.65 };
+  return <MotionGradient {...flow} {...props} />;
 }
