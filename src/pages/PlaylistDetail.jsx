@@ -36,8 +36,8 @@ function PlaylistEditRow({track, provided, isDragging, selecting, checked, disab
   const artist = track.artist || track.uploader_name || 'Unknown artist';
   const duration = Number.isFinite(track.duration_seconds) && track.duration_seconds > 0 ? formatTime(track.duration_seconds) : '';
   const song = <>
-    <div className="queue-track-art" aria-hidden="true">{artwork ? <img src={artwork} alt="" loading="lazy" /> : <ListMusic size={17} />}</div>
-    <div className="queue-track-copy"><strong title={track.title}>{track.title}</strong><span title={artist}>{artist}</span></div>
+    <span className="queue-track-art" aria-hidden="true">{artwork ? <img src={artwork} alt="" loading="lazy" /> : <ListMusic size={17} />}</span>
+    <span className="queue-track-copy"><strong title={track.title}>{track.title}</strong><span title={artist}>{artist}</span></span>
     {duration && <span className="queue-track-duration">{duration}</span>}
   </>;
   return <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}
