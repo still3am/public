@@ -143,7 +143,7 @@ export default function MobileTabBar() {
                 key={to}
                 to={to}
                 end={end}
-                aria-label={label}
+                aria-label={canSwitchAccounts ? "Your profile" : label}
                 ref={canSwitchAccounts ? profilePress.ref : undefined}
                 title={canSwitchAccounts ? "Open profile · Hold to switch accounts" : undefined}
                 aria-haspopup={canSwitchAccounts ? "dialog" : undefined}
@@ -158,7 +158,7 @@ export default function MobileTabBar() {
                   (canSwitchAccounts ? " select-none [-webkit-touch-callout:none]" : "")}
               >
                 {canSwitchAccounts ?
-                  <Avatar key={user.id} user={user} size={30} active={false} showBadge={false} className="mobile-nav-avatar" /> :
+                  <span className="mobile-nav-avatar"><Avatar key={user.id} user={user} size={32} /></span> :
                   <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
               </NavLink>
             );
