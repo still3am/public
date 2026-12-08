@@ -1104,7 +1104,6 @@
 }
 .melody-thought-cloud::before { left: 12px; bottom: -5px; width: 8px; height: 8px; }
 .melody-thought-cloud::after { left: 8px; bottom: -10px; width: 4px; height: 4px; }
-.melody-thought-symbol { padding-inline: 3px; font-size: 15px; }
 .melody-thought-cloud button {
   min-height: 36px;
   padding-inline: 10px;

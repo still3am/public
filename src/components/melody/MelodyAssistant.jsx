@@ -1484,7 +1484,6 @@ export default function MelodyAssistant({ onClose }) {
           </div>}
         <div className="melody-composer">
           {!busy && statsSuggestions.length > 0 && <div className="melody-thought-cloud" role="group" aria-label="Suggested follow-ups">
-            <span className="melody-thought-symbol" aria-hidden="true">💭</span>
             {statsSuggestions.map(period => <button key={period} type="button" disabled={actionsBusy}
               onClick={() => void submit("What about " + period + "?")}>
               {period[0].toUpperCase() + period.slice(1)}
