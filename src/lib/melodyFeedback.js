@@ -43,6 +43,7 @@ export async function readMelodyFeedback(owner) {
   const rows = await records(owner);
   if (!rows.length) return null;
   return {
+    total: rows.length,
     helpfulShort: rows.filter(row => row.rating === "good" && row.reply_length === "short").length,
     helpfulDetailed: rows.filter(row => row.rating === "good" && row.reply_length === "detailed").length,
     tooMuchDetail: rows.filter(row => row.rating === "bad" && row.reason === "Too much detail").length,

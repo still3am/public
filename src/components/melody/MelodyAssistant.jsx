@@ -112,7 +112,8 @@ export default function MelodyAssistant({ onClose }) {
   const [writing, setWriting] = useState(null);
   const [retry, setRetry] = useState(null);
   const [conversation, setConversation] = useState([]);
-  const [feedbackStatus, setFeedbackStatus] = useState("");
+  const [feedbackStatus, setFeedbackStatus] = useState(null);
+  const feedbackRevision = useRef(0);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [hearing, setHearing] = useState(false);
@@ -291,7 +292,8 @@ export default function MelodyAssistant({ onClose }) {
     setCopyFeedback("");
     if (question) {
       const turn = { key: crypto.randomUUID(), user: question, melody: text };
-      setFeedbackStatus("");
+      feedbackRevision.current++;
+      setFeedbackStatus(null);
       setConversation((turns) => [...turns, turn]);
     }
     if (aloud && voiceSession.current) speakReply(text);
@@ -566,6 +568,31 @@ export default function MelodyAssistant({ onClose }) {
       const guideAnswer = lyricsRequest ? null : localPublicGuide(command);
       if (guideAnswer) return answer(guideAnswer);
 
+      if (/^(?:clear|forget|reset) (?:my |saved |reply )*(?:reply )?feedback$/.test(command)) {
+        if (!user?.id) return answer("Sign in to manage saved reply feedback.");
+        await clearMelodyFeedback(user.id);
+        feedbackRevision.current++;
+        setFeedbackStatus(null);
+        setConversation(turns => turns.map(turn => ({ ...turn, rating: null, feedbackReason: null })));
+        return answer("I cleared your saved reply feedback. Your music preferences are still here.");
+      }
+      if (/^(?:what (?:have you|did you) learn(?:ed)? from (?:my )?feedback|show (?:me )?my (?:saved |reply )?feedback)$/.test(command)) {
+        if (!user?.id) return answer("Sign in so I can remember feedback across chats.");
+        try {
+          const feedback = await withMelodyTimeout(readMelodyFeedback(user.id), 5000);
+          if (!feedback) return answer("I don’t have any saved reply ratings yet. Tap the feedback icon under a reply to show me what worked.");
+          const notes = [
+            (feedback.tooMuchDetail > 0 || feedback.helpfulShort > feedback.helpfulDetailed) && "I’ll keep answers shorter when I can.",
+            feedback.helpfulDetailed > feedback.helpfulShort && !feedback.tooMuchDetail && "I’ll give more detail when it helps.",
+            feedback.missedIntent > 0 && "I’ll ask a quick question when I’m unsure what you want.",
+            feedback.wrongAnswer > 0 && "I’ll be clearer about what I can verify.",
+          ].filter(Boolean);
+          const count = feedback.total === 1 ? "one recent rating" : feedback.total + " recent ratings";
+          return answer(["I’m using " + count + " from your account.", ...notes, "Say “Clear my feedback” to reset what I’ve learned from ratings."].join(" "));
+        } catch {
+          return answer("I couldn’t load your saved feedback. Try again in a moment.");
+        }
+      }
       const remember = /^remember (?:that )?(.+)$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, ""));
       const forget = /^(?:forget|clear|reset) (?:my |your )?(?:saved )?(?:preferences|memory|what you remember about me)$/.test(command);
       const recall = /^(?:what do you remember about me|show (?:me )?my (?:saved )?preferences)$/.test(command);
@@ -1068,10 +1095,16 @@ export default function MelodyAssistant({ onClose }) {
       ? { ...latest, feedbackReason: latest.feedbackReason === reason ? null : reason }
       : { ...latest, rating: latest.rating === rating ? null : rating, feedbackReason: null };
     setConversation((turns) => turns.map(turn => turn.key === next.key ? next : turn));
-    setFeedbackStatus("");
-    if (user?.id) void saveMelodyFeedback(user.id, next).catch(() => {
-      if (active.current) setFeedbackStatus("Feedback is available in this chat. I couldn’t save it to your account.");
-    });
+    const revision = ++feedbackRevision.current;
+    setFeedbackStatus(null);
+    if (!user?.id) return;
+    const report = (text) => {
+      if (active.current && revision === feedbackRevision.current) setFeedbackStatus({ turnKey: next.key, text });
+    };
+    void saveMelodyFeedback(user.id, next).then(
+      () => report(next.rating ? "Saved to your account" : "Rating removed"),
+      () => report("I couldn’t save that change to your account."),
+    );
   }
   const earlier = conversation.slice(0, -1);
   const feature = showMatches ? focusedMatch : null;
@@ -1212,7 +1245,7 @@ export default function MelodyAssistant({ onClose }) {
               </DropdownMenu>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
-            {feedbackStatus && <p className="melody-status" role="status">{feedbackStatus}</p>}
+            {feedbackStatus?.turnKey === latest?.key && feedbackStatus && <p className="melody-status" role="status">{feedbackStatus.text}</p>}
             {speechError && <p className="melody-status" role="status">{speechError}</p>}
             {replyRating === "bad" && <div className="melody-result-actions" role="group" aria-label="What could I do better?">
               {["Wrong answer", "Missed what I asked", "Too much detail"].map((reason) => (

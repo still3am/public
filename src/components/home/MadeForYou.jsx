@@ -39,7 +39,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
   const isRecap = mix.kind === 'recap';
   const saveButton = uid && <button type="button" className={isRecap ? 'release-add-button' : 'release-round'} disabled={saving || !!saved || !tracks.length} aria-label={saved ? 'Playlist saved' : 'Save playlist'} title={saved ? 'Playlist saved' : 'Save playlist'} onClick={save}>{saving ? <Loader2 size={22} className="animate-spin" /> : saved ? <Check size={22} /> : <Plus size={22} />}</button>;
   if (!isRecap) return (
-    <div className="track-page track-editorial track-redesigned track-artist-layout release-page playlist-release-page generated-playlist-page">
+    <div className="track-page track-editorial track-redesigned track-artist-layout release-page playlist-release-page">
       <div className="track-detail-content">
         <section className="release-header release-header-full has-release-art">
           <div className="release-toolbar">

@@ -198,7 +198,7 @@ export default function PlaylistDetail() {
      </>}
     </div>
    </div>
-   <div className="release-art pl-hero-art">
+   <div className="release-art">
     {showFlow ? (
       <MotionGradient colors={playlist.flow_colors} speed={0.5} pauseWhenCovered className="absolute inset-0" />
     ) : (
@@ -210,14 +210,12 @@ export default function PlaylistDetail() {
     {editing ? <input aria-label="Playlist name" disabled={busy} maxLength={160} className="pl-name-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /> : <h1>{playlist.name}</h1>}
     {creatorName && !editing && <div className="release-artist"><Link to={'/profile/' + creator.id}>{creatorName}</Link></div>}
     <p className="release-subtitle">{playlist.is_public ? 'Public playlist' : 'Private playlist'} · {meta}</p>
-    <div className="release-play-controls">
-     {!editing && <>
+    {!editing && <div className="release-play-controls">
       <button type="button" disabled={!tracks.length} onClick={() => playlistActive ? p.togglePlay() : playAll(false)} className="release-play-button" aria-label={(playlistPlaying ? 'Pause ' : playlistActive ? 'Resume ' : 'Play ') + playlist.name}>
        {playlistPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{playlistPlaying ? 'Pause' : playlistActive ? 'Resume' : 'Play'}
       </button>
       <button type="button" disabled={tracks.length < 2} onClick={() => playAll(true)} className="release-add-button release-shuffle-button" aria-label="Shuffle playlist"><Shuffle size={20} /><span>Shuffle</span></button>
-     </>}
-    </div>
+    </div>}
     {editing && <div className="pl-edit">
      <label className="pl-pill pl-cover-change"><ImagePlus size={17} />Change cover
       <input aria-label="Playlist cover" disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {const f = e.target.files?.[0];e.target.value = '';if (!f || writeLock.current) return;if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) {toast({ title: 'Choose a JPEG, PNG or WebP image under 10 MB', variant: 'destructive' });return;}setCoverFile(f);setPreview(URL.createObjectURL(f));}} />
