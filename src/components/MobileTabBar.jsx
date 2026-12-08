@@ -158,7 +158,7 @@ export default function MobileTabBar() {
                   (canSwitchAccounts ? " select-none [-webkit-touch-callout:none]" : "")}
               >
                 {canSwitchAccounts ?
-                  <span className="mobile-nav-avatar"><Avatar key={user.id} user={user} size={32} /></span> :
+                  <span className="mobile-nav-avatar"><Avatar key={user.id} user={user} size={36} /></span> :
                   <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
               </NavLink>
             );
