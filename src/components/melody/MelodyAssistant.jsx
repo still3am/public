@@ -161,10 +161,8 @@ export default function MelodyAssistant({ onClose }) {
   const expressionTimer = useRef(null);
   const voiceSession = useRef(false);
   const releaseVoiceAudio = useRef(null);
-  const startTurnRef = useRef(null);
   const active = useRef(false);
   const running = useRef(false);
-  const playedThisTurn = useRef(false);
   const recentMix = useRef([]);
   const tasteHistory = useRef(null);
   const lastStatsTopic = useRef("");
@@ -320,6 +318,7 @@ export default function MelodyAssistant({ onClose }) {
       return;
     }
     setRequest("");
+    setVoiceNotice("");
     setRetry(null);
     setTrackFeedback("");
     setRecipientHint("");
@@ -356,7 +355,6 @@ export default function MelodyAssistant({ onClose }) {
     const similarReference = similarRequest ? focusedMatch : null;
     const track = anchor || pick || similarReference || player.currentTrack;
     if (similarRequest && !track) return answer("Pick a song first, then ask me for something similar.");
-    playedThisTurn.current = false;
     running.current = true;
     setBusy(true);
     followTranscript.current = true;
@@ -594,7 +592,6 @@ export default function MelodyAssistant({ onClose }) {
         return answer(matches.length ? "That result isn’t in this list." : "Find a song first, then tell me which one you want.");
       }
       if (pick && /^play\b/.test(command) && !/ next$/.test(command)) {
-        playedThisTurn.current = true;
         player.playTrackAt([pick], 0);
         return answer("Playing " + pick.title + ".");
       }
@@ -648,7 +645,6 @@ export default function MelodyAssistant({ onClose }) {
           const byId = new Map(available.map((song) => [song.id, song]));
           const tracks = (playlist.track_ids || []).map((id) => byId.get(id)).filter(Boolean);
           if (!tracks.length) return answer("There are no playable songs in " + playlist.name + ".");
-          playedThisTurn.current = true;
           player.playTrackAt(tracks, 0);
           return answer("Playing your playlist " + playlist.name + ".");
         }
@@ -736,7 +732,6 @@ export default function MelodyAssistant({ onClose }) {
         // Said out loud, "find" and "recommend" mean put it on: she starts the
         // song and steps back rather than leaving a card to tap.
         if (aloud && exact.length === 1 && !wantsNext) {
-          playedThisTurn.current = true;
           player.playTrackAt([exact[0]], 0);
           return answer("Here’s “" + exact[0].title + ".” I’ll go quiet so you can listen. Tap the mic when you want me back.");
         }
@@ -749,7 +744,6 @@ export default function MelodyAssistant({ onClose }) {
           player.addNextToQueue(exact[0]);
           return answer("Queued " + exact[0].title + " to play next.");
         }
-        playedThisTurn.current = true;
         player.playTrackAt([exact[0]], 0);
         return answer("Playing " + exact[0].title + ".");
       }
@@ -818,7 +812,6 @@ export default function MelodyAssistant({ onClose }) {
       }
       // A spoken recommendation is a song she puts on, not a list to read out.
       if (similarRequest || (searchOnly && !aloud)) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
-      playedThisTurn.current = true;
       player.playTrackAt(results, 0);
       if (aloud) return answer("Here’s " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ". I’ll go quiet so you can listen. Tap the mic when you want me back.");
       return answer("I’ve got a pick for you. Give it a few bars.");
@@ -889,7 +882,7 @@ export default function MelodyAssistant({ onClose }) {
       setListening(true);
       const noSpeech = () => {
         stopVoice();
-        setReply("I didn’t hear a request. Tap the mic to try again, or type below.");
+        setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
       };
       voiceTimer.current = setTimeout(noSpeech, 18000);
       listener.onend = () => {
@@ -909,7 +902,7 @@ export default function MelodyAssistant({ onClose }) {
         }
         stopVoice();
         if (error === "aborted") return;
-        setReply(error === "not-allowed"
+        setVoiceNotice(error === "not-allowed"
           ? "Microphone permission is off. Allow access for Public in your browser, or type below."
           : "I couldn’t keep listening. Tap MELODY to try again, or type below.");
       };
@@ -917,13 +910,7 @@ export default function MelodyAssistant({ onClose }) {
         if (recognition.current !== listener) return;
         const text = event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
         if (!text) return;
-        clearTimeout(voiceTimer.current);
-        recognition.current = null;
-        listener.abort();
-        releaseVoiceAudio.current?.();
-        releaseVoiceAudio.current = null;
-        setListening(false);
-        setHearing(false);
+        stopVoice();
         void submit(text, true);
       };
       listener.start();
@@ -934,23 +921,6 @@ export default function MelodyAssistant({ onClose }) {
       void recordVoiceTurn();
     }
   }
-
-  useEffect(() => {
-    startTurnRef.current = startVoiceTurn;
-  });
-  // Hands-free turn taking. She only opens the mic once her previous answer has
-  // fully landed, and a turn that starts music ends the session instead of
-  // listening again, so the song gets the room rather than being heard back.
-  useEffect(() => {
-    if (!voiceOn || listening || expression || busy || identify) return;
-    if (playedThisTurn.current) {
-      playedThisTurn.current = false;
-      stopVoice();
-      return;
-    }
-    const timer = setTimeout(() => startTurnRef.current?.(), 700);
-    return () => clearTimeout(timer);
-  }, [voiceOn, listening, expression, busy, identify]);
 
   function toggleVoice() {
     if (voiceSession.current) {
@@ -1098,7 +1068,7 @@ export default function MelodyAssistant({ onClose }) {
     <div className="melody-root">
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         data-dragging={dragging}
-        data-voice-phase={voiceOn ? flowPhase : undefined}
+        data-voice-phase={voiceOn || expression ? flowPhase : undefined}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {
@@ -1108,7 +1078,7 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <MelodyFlow className="melody-inline-flow" phase={flowPhase} />
-        {voiceOn && <span className="melody-chat-voice-glow" aria-hidden="true" />}
+        <span className="melody-chat-voice-glow" aria-hidden="true" />
         <div
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"
