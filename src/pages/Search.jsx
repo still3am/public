@@ -165,7 +165,7 @@ export default function Search() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
-      <div className={genreMix && !hasQuery ? "search-page search-genre-mix" : "search-page"}>
+      <div className={genreMix && !hasQuery ? "search-page search-genre-mix artwork-content" : "search-page"}>
         {(hasQuery || !genre) && <div className="page-intro"><h1>Search</h1><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
         
         
