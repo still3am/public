@@ -18,6 +18,7 @@ import EmptyState from "@/components/EmptyState";
 import PullToRefresh from "@/components/PullToRefresh";
 import PlaylistCard from "@/components/playlist/PlaylistCard";
 import PlaylistStudio from "@/components/playlist/PlaylistStudio";
+import MelodyLauncher from "@/components/melody/MelodyLauncher";
 import LibraryBulkBar from "@/components/library/LibraryBulkBar";
 import BulkAddToPlaylistSheet from "@/components/library/BulkAddToPlaylistSheet";
 import { useToast } from "@/components/ui/use-toast";
@@ -208,7 +209,13 @@ export default function Library() {
     <div className="library-page library-redesigned library-apple max-w-6xl mx-auto pb-10">
       <header className="library-heading">
         <div>{libraryView!=="overview"&&<button className="library-back" onClick={()=>chooseView("overview")}><ChevronLeft size={17}/>Library</button>}<h1>{({overview:"Library",songs:"Songs",playlists:"Playlists",recent:"Recently played"})[libraryView]}</h1></div>
-        <div className="library-header-actions"><button onClick={() => setShowCreate(true)} className="library-create chrome-button" aria-label="Create playlist"><ListPlus size={22}/><span>New playlist</span></button>{user&&<Link className="hidden md:block" to="/profile" aria-label="Your profile"><Avatar user={user} size={42}/></Link>}</div>
+        <div className="library-header-actions">
+          <button type="button" onClick={() => setShowCreate(true)} className="library-create chrome-button" aria-label="Create playlist">
+            <ListPlus size={22} /><span>New playlist</span>
+          </button>
+          <MelodyLauncher />
+          {user && <Link className="hidden md:block" to="/profile" aria-label="Your profile"><Avatar user={user} size={42} /></Link>}
+        </div>
       </header>
       {libraryView==="overview"&&<nav className="library-collection-rows" aria-label="Your collections">
         <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span>Playlists</span><ChevronRight size={21}/></button>

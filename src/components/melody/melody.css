@@ -390,7 +390,7 @@
   border: 1px solid hsl(var(--border));
   overflow: hidden;
 }
-.home-header-actions .melody-launch {
+:is(.home-header-actions, .library-header-actions) .melody-launch {
   border: 0;
   border-radius: 50%;
   background: transparent;
