@@ -1,4 +1,5 @@
-import { createMelodySpeaker, matchesMelodySpeaker, readMelodySpeaker, VOICE_SETUP_EVENT } from "@/lib/melodySpeaker";
+import { loadMelodyVoiceProfile, useMelodyVoiceProfile } from "@/lib/melodyVoiceProfile";
+import { createMelodySpeaker, matchesMelodySpeaker } from "@/lib/melodySpeaker";
 import { createMelodyVoiceEndpoint, hasMelodyWakePhrase } from "@/lib/melodyVoiceInput";
 import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
@@ -106,23 +107,11 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
 export default function MelodyAssistant({ onClose, onOpenSettings }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const refresh = () => setVersion(value => value + 1);
-    window.addEventListener(VOICE_SETUP_EVENT, refresh);
-    window.addEventListener("storage", refresh);
-    window.addEventListener("account:cleared", refresh);
-    return () => {
-      window.removeEventListener(VOICE_SETUP_EVENT, refresh);
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("account:cleared", refresh);
-    };
-  }, []);
-  const voiceProfile = readMelodySpeaker(user?.id);
+  const { profile: voiceProfile, loading, error, retry } = useMelodyVoiceProfile(user?.id);
   const close = useRef(null);
   useEffect(() => {
     if (!voiceProfile) close.current?.focus({ preventScroll: true });
-  }, [user?.id, version, !!voiceProfile]);
+  }, [user?.id, loading, !!voiceProfile]);
   if (voiceProfile) return <MelodyConversation key={user.id} onClose={onClose} />;
   return createPortal(<div className="melody-root">
     <section className="melody-sheet melody-assistant" style={{ background: "#15171d" }} role="dialog"
@@ -130,20 +119,22 @@ export default function MelodyAssistant({ onClose, onOpenSettings }) {
         if (event.key === "Escape") { event.stopPropagation(); onClose(); }
       }}>
       <div className="flex items-center justify-between gap-3 pt-3">
-        <h2 className="text-lg font-semibold">Set up MELODY</h2>
+        <h2 className="text-lg font-semibold">{loading || error ? "MELODY" : "Set up MELODY"}</h2>
         <button ref={close} type="button" className="min-h-11 px-2 text-sm" onClick={onClose}>Close</button>
       </div>
-      <p className="mb-4 text-sm text-white/75">{user?.id
-        ? "Set up voice recognition in Profile Settings before opening MELODY on this device."
+      <p className="mb-4 text-sm text-white/75" role="status">{loading ? "Checking your voice profile…"
+        : error ? "Couldn’t load your saved voice profile." : user?.id
+        ? "Set up voice recognition in Profile Settings before opening MELODY."
         : "Sign in to Public to set up your MELODY voice profile."}</p>
-      <button type="button" className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => {
+      {!loading && <button type="button" className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => {
+        if (error) return retry();
         onClose();
         if (user?.id) {
           onOpenSettings?.();
           navigate("/profile", { state: { openMelodySettings: true } });
         }
         else navigate("/login");
-      }}>{user?.id ? "Open voice setup" : "Sign in"}</button>
+      }}>{error ? "Try again" : user?.id ? "Open voice setup" : "Sign in"}</button>}
     </section>
   </div>, document.body);
 }
@@ -1137,8 +1128,13 @@ function MelodyConversation({ onClose }) {
         setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
         return;
       }
-      const profile = readMelodySpeaker(user?.id);
-      if (!profile) { stopVoice(); return; }
+      const profile = await loadMelodyVoiceProfile(user?.id);
+      if (!current()) return;
+      if (!profile) {
+        stopVoice();
+        setVoiceNotice("Your voice profile was removed. Set it up again in Profile Settings.");
+        return;
+      }
       speaker.current ??= createMelodySpeaker();
       const vector = await speaker.current.embed(samples, job.controller.signal);
       if (!current()) return;

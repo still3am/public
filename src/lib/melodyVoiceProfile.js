@@ -18,7 +18,8 @@ async function requestProfile(owner, action, extra) {
 export const loadMelodyVoiceProfile = owner => requestProfile(owner, "get");
 
 async function updateProfile(owner, action, extra) {
-  await requestProfile(owner, action, extra);
+  const profile = await requestProfile(owner, action, extra);
+  if ((action === "save") !== Boolean(profile)) throw new Error("Voice profile change wasn’t confirmed.");
   try { localStorage.removeItem("public:melody:voice:v1:" + owner); } catch { /* Local storage may be disabled. */ }
   window.dispatchEvent(new Event(changed));
 }

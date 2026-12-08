@@ -1,6 +1,6 @@
 import MelodyMark from "@/components/melody/MelodyMark";
 import MelodyVoiceSetup from "@/components/melody/MelodyVoiceSetup";
-import { readMelodySpeaker, VOICE_SETUP_EVENT } from "@/lib/melodySpeaker";
+import { useMelodyVoiceProfile } from "@/lib/melodyVoiceProfile";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -40,17 +40,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody 
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [melodyOpen, setMelodyOpen] = useState(initialMelody);
-  const [voiceReady, setVoiceReady] = useState(() => !!readMelodySpeaker(user?.id));
-  useEffect(() => {
-    const update = () => setVoiceReady(!!readMelodySpeaker(user?.id));
-    update();
-    window.addEventListener(VOICE_SETUP_EVENT, update);
-    window.addEventListener("storage", update);
-    return () => {
-      window.removeEventListener(VOICE_SETUP_EVENT, update);
-      window.removeEventListener("storage", update);
-    };
-  }, [user?.id]);
+  const melodyProfile = useMelodyVoiceProfile(user?.id);
   const accountRow = useRef(null);
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
@@ -133,9 +123,9 @@ export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody 
     </SettingGroup>}
     {user?.id && <SettingGroup title="MELODY">
       <SettingRow icon={MelodyMark} title="Voice recognition" expanded={melodyOpen}
-        description={voiceReady ? "Voice profile ready on this device" : "Required to use MELODY on this device"}
+        description={melodyProfile.profile ? "Voice profile saved to your account" : "Required to use MELODY"}
         onClick={() => setMelodyOpen(open => !open)} />
-      {melodyOpen && <MelodyVoiceSetup key={user.id} owner={user.id} />}
+      {melodyOpen && <MelodyVoiceSetup key={user.id} owner={user.id} accountVoice={melodyProfile} />}
     </SettingGroup>}
     <SettingGroup title="Help & privacy">
      <SettingRow icon={Shield} title="Private profile" description="Only you can see your full profile.">
