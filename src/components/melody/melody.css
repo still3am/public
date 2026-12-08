@@ -650,7 +650,7 @@
 .melody-writing-sheet .melody-chat-log { min-height: 0; }
 /* The sheet opens straight onto the conversation: a slim grab handle takes the
    place of the old close row, and dragging it down dismisses the sheet. */
-.melody-assistant-handle { padding: 6px 0 2px; margin-top: -6px; }
+.melody-assistant-handle { align-items: center; min-height: 34px; padding: 0; margin: -6px -14px -10px; user-select: none; }
 .melody-writing-sheet .melody-command { background: rgb(0 0 0 / .43); border-radius: 16px; }
 .melody-result-dock {
   margin: 0;

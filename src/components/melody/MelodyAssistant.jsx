@@ -1,3 +1,4 @@
+import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
 import { recordClip } from "@/lib/melodyRecorder";
 import { transcribeMelodyClip } from "@/lib/melodyTranscribe";
 import { clearMelodyFeedback, readMelodyFeedback, saveMelodyFeedback } from "@/lib/melodyFeedback";
@@ -6,7 +7,7 @@ import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo"
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, Check, Copy, MessageSquareHeart, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp } from "lucide-react";
+import { AudioLines, Check, Copy, MessageSquareHeart, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
@@ -120,6 +121,8 @@ export default function MelodyAssistant({ onClose }) {
   const [hearing, setHearing] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [expression, setExpression] = useState(null);
+  const [speaking, setSpeaking] = useState(false);
+  const speech = useRef(null);
   const [lightShow, setLightShow] = useState(null);
   const [identify, setIdentify] = useState(false);
   const [matches, setMatches] = useState([]);
@@ -145,7 +148,6 @@ export default function MelodyAssistant({ onClose }) {
   }
   const sheetRef = useRef(null);
   const drag = useRef(null);
-  const dragDelta = useRef(0);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const songMenu = useRef(null);
@@ -185,6 +187,11 @@ export default function MelodyAssistant({ onClose }) {
       recognition.current = null;
       listener?.abort();
       clearTimeout(expressionTimer.current);
+      if (speech.current) {
+        clearTimeout(speech.current.timeout);
+        speech.current = null;
+        window.speechSynthesis?.cancel();
+      }
     };
   }, []);
 
@@ -267,7 +274,48 @@ export default function MelodyAssistant({ onClose }) {
     expressionTimer.current = setTimeout(() => setExpression(null), 2400);
   }
 
+  function cancelReplyAudio() {
+    if (!speech.current) return;
+    clearTimeout(speech.current.timeout);
+    speech.current = null;
+    setSpeaking(false);
+    window.speechSynthesis?.cancel();
+  }
+
+  function speakReply(text) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || !text) return;
+    cancelReplyAudio();
+    const synth = window.speechSynthesis;
+    const utterance = new window.SpeechSynthesisUtterance(text);
+    const locale = navigator.language || "en-US";
+    const voice = pickMelodyVoice(synth.getVoices(), locale);
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang || locale;
+    Object.assign(utterance, MELODY_TONE);
+    const playback = { timeout: null };
+    const finish = () => {
+      if (speech.current !== playback) return;
+      clearTimeout(playback.timeout);
+      speech.current = null;
+      if (active.current) setSpeaking(false);
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    playback.timeout = setTimeout(() => {
+      if (speech.current !== playback) return;
+      finish();
+      synth.cancel();
+    }, Math.max(12000, text.length * 110));
+    speech.current = playback;
+    setSpeaking(true);
+    try {
+      synth.resume();
+      synth.speak(utterance);
+    } catch { finish(); }
+  }
+
   function stopVoice() {
+    cancelReplyAudio();
     const capture = fallbackVoice.current;
     fallbackVoice.current = null;
     capture?.controller.abort();
@@ -296,17 +344,18 @@ export default function MelodyAssistant({ onClose }) {
       setConversation((turns) => [...turns, turn]);
     }
     expressReply(text, question);
+    if (aloud && voiceSession.current) speakReply(text);
   }
 
   useEffect(() => {
-    if (!listening) return;
+    if (!listening && !speaking) return;
     const release = player.duckForVoice();
     releaseVoiceAudio.current = release;
     return () => {
       release();
       if (releaseVoiceAudio.current === release) releaseVoiceAudio.current = null;
     };
-  }, [listening, player.duckForVoice]);
+  }, [listening, speaking, player.duckForVoice]);
 
   async function melodyCatalog() {
     let tracks;
@@ -639,8 +688,10 @@ export default function MelodyAssistant({ onClose }) {
         const saved = await library.toggle(track);
         return answer(saved ? "Saved " + track.title + " to your library." : "I couldn’t save that song.");
       }
-      if (/^(?:what.s playing|what am i listening to)$/.test(command)) {
-        return answer(track ? track.title + " by " + (track.artist || track.uploader_name || "an unknown artist") + "." : "Nothing is playing right now.");
+      if (/^(?:what.s (?:playing|on now)|what is (?:playing|on now)|what am i listening to|what song am i listening to)$/.test(command)) {
+        const current = player.currentTrack;
+        if (!current) return answer("Nothing is playing right now.");
+        return answer((player.isPlaying ? "You’re listening to " : "You have paused ") + current.title + " by " + (current.artist || current.uploader_name || "an unknown artist") + ".");
       }
 
       const playlistCommand = /^(?:(?:add|save|put) (this song|this|it|that|the (?:first|second|third)(?: one| song)?) (?:to|in|into) (.+)|play (?:my |the )?playlist (.+))$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "").replace(/[.!?]+$/, ""));
@@ -717,11 +768,21 @@ export default function MelodyAssistant({ onClose }) {
         if (Date.now() >= basicUntil.current) {
           try {
             let listenerTaste;
-            if (user?.id && /\b(?:my (?:taste|library|saved songs|music)|for me|i (?:like|listen to))\b/.test(command)) {
+            let libraryContext;
+            if (user?.id && /\b(?:my (?:taste|library|saved songs|music|listening)|for me|i (?:like|listen to|keep playing)|(?:i.ve|have i) (?:saved|listened to|played))\b/.test(command)) {
               const catalog = await withMelodyTimeout(melodyCatalog(), 2500).catch(() => []);
               if (!active.current) return;
               const memory = readMelodyMemory(user.id);
-              listenerTaste = describeMelodyTaste({ catalog, liked: memory.liked }, library.ids);
+              const recent = await withMelodyTimeout(findListeningTracks(user.id, "recent listening", catalog), 1800).catch(() => null);
+              if (!active.current) return;
+              listenerTaste = describeMelodyTaste({ catalog, listens: recent || [], liked: memory.liked }, library.ids);
+              const saved = catalog.filter(song => library.ids.has(song.id));
+              const describe = song => ({ title: song.title, artist: song.artist || song.uploader_name });
+              libraryContext = {
+                savedExamples: saved.slice(0, 6).map(describe),
+                recentListens: recent?.map(describe),
+                currentSongSaved: requestTrack ? library.isInLibrary(requestTrack.id) : null,
+              };
             }
             const songLyrics = lyricsRequest ? await loadMelodyLyrics(requestTrack, requestPosition, requestPosition == null ? undefined : player.duration) : null;
             if (!active.current) return;
@@ -730,7 +791,7 @@ export default function MelodyAssistant({ onClose }) {
               : "I couldn’t load matching lyrics for “" + requestTrack.title + "” right now. Try again in a moment, or share the line you mean.");
             const learnedFeedback = await withMelodyTimeout(readMelodyFeedback(user?.id), 1500).catch(() => null);
             if (!active.current) return;
-            const reply = await askMelody({ learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, songLyrics });
+            const reply = await askMelody({ learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -959,7 +1020,7 @@ export default function MelodyAssistant({ onClose }) {
   });
 
   useEffect(() => {
-    if (!voiceOn || listening || transcribing || expression || busy || identify || sendDraft || lightShow) return;
+    if (!voiceOn || listening || transcribing || speaking || expression || busy || identify || sendDraft || lightShow) return;
     if (playedThisTurn.current) {
       playedThisTurn.current = false;
       stopVoice();
@@ -967,7 +1028,7 @@ export default function MelodyAssistant({ onClose }) {
     }
     const timer = setTimeout(() => startTurnRef.current?.(), 450);
     return () => clearTimeout(timer);
-  }, [voiceOn, listening, transcribing, expression, busy, identify, sendDraft, lightShow]);
+  }, [voiceOn, listening, transcribing, speaking, expression, busy, identify, sendDraft, lightShow]);
 
   function toggleVoice() {
     if (voiceSession.current) {
@@ -979,6 +1040,8 @@ export default function MelodyAssistant({ onClose }) {
     playedThisTurn.current = false;
     voiceSession.current = true;
     setVoiceOn(true);
+    window.speechSynthesis?.getVoices();
+    window.speechSynthesis?.resume();
     startVoiceTurn();
   }
 
@@ -1102,13 +1165,13 @@ export default function MelodyAssistant({ onClose }) {
   const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
   const actionsBusy = busy || voiceOn;
-  const flowPhase = busy || transcribing ? "thinking" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
+  const flowPhase = busy || transcribing ? "thinking" : speaking ? expression || "warm" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
 
   return createPortal(
     <div className="melody-root">
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         data-dragging={dragging}
-        data-voice-phase={voiceOn || expression ? flowPhase : undefined}
+        data-voice-phase={voiceOn || speaking || expression ? flowPhase : undefined}
         data-light-show={lightShow?.mode}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
@@ -1124,24 +1187,35 @@ export default function MelodyAssistant({ onClose }) {
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"
           onPointerDown={(event) => {
-            drag.current = { y: event.clientY, id: event.pointerId };
-            dragDelta.current = 0;
+            if (!event.isPrimary || event.button !== 0) return;
+            drag.current = { y: event.clientY, id: event.pointerId, time: event.timeStamp };
             setDragging(true);
             event.currentTarget.setPointerCapture?.(event.pointerId);
           }}
           onPointerMove={(event) => {
-            if (!drag.current || drag.current.id !== event.pointerId) return;
-            dragDelta.current = Math.max(0, event.clientY - drag.current.y);
-            setDragY(dragDelta.current);
+            if (drag.current?.id !== event.pointerId) return;
+            setDragY(Math.max(0, event.clientY - drag.current.y));
           }}
-          onPointerUp={() => {
-            if (!drag.current) return;
+          onPointerUp={(event) => {
+            const gesture = drag.current;
+            if (gesture?.id !== event.pointerId) return;
+            const distance = event.clientY - gesture.y;
+            const elapsed = event.timeStamp - gesture.time;
+            drag.current = null;
+            setDragging(false);
+            if (distance >= 58 || (distance >= 26 && distance / Math.max(1, elapsed) >= 0.45)) {
+              stopVoice();
+              onClose();
+            } else setDragY(0);
+          }}
+          onLostPointerCapture={(event) => {
+            if (drag.current?.id !== event.pointerId) return;
             drag.current = null;
             setDragging(false);
             setDragY(0);
-            if (dragDelta.current > 72) onClose();
           }}
-          onPointerCancel={() => {
+          onPointerCancel={(event) => {
+            if (drag.current?.id !== event.pointerId) return;
             drag.current = null;
             setDragging(false);
             setDragY(0);
@@ -1201,6 +1275,15 @@ export default function MelodyAssistant({ onClose }) {
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {!busy && reply && <>
             <div className="melody-reply-actions" role="group" aria-label="Reply actions">
+              {window.speechSynthesis && window.SpeechSynthesisUtterance && <button type="button"
+                aria-label={speaking ? "Stop reply audio" : "Hear reply"} title={speaking ? "Stop reply audio" : "Hear reply"}
+                onClick={() => {
+                  if (speaking) return cancelReplyAudio();
+                  if (voiceSession.current) stopVoice();
+                  speakReply(reply);
+                }}>
+                {speaking ? <Square size={15} fill="currentColor" /> : <Volume2 size={17} />}
+              </button>}
               <button type="button" title="Copy reply" aria-label="Copy reply" onClick={async () => {
                 try {
                   await copyText(reply);
