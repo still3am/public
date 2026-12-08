@@ -40,6 +40,7 @@ export default function PlaylistDetail() {
   const [detailError, setDetailError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState(null);
+  const [removalError, setRemovalError] = useState('');
   const [dragging, setDragging] = useState(false);
   const manageTitle = useRef(null), optionsButton = useRef(null);
   const restoreOptionsFocus = useRef(false);
@@ -151,15 +152,15 @@ export default function PlaylistDetail() {
     if (!isOwn || !form.name.trim() || confirmDelete) return;
     setDetailError('');
     await write(async () => {
-      let url = playlist.cover_art_url || '';
-      if (coverFile) {
-        if (imageMemo.current?.file !== coverFile) {const r = await base44.integrations.Core.UploadFile({ file: coverFile });if (!r.file_url) throw Error('Artwork did not upload.');imageMemo.current = { file: coverFile, url: r.file_url };}
-        url = imageMemo.current.url;
-      }
       const original = baseline.current || playlist,values = { name: form.name.trim(), description: form.description.trim(), is_public: form.is_public };
       const payload = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== (key === 'is_public' ? !!original[key] : original[key] || '')));
       if (coverFile) {
-        payload.cover_art_url = url;
+        if (imageMemo.current?.file !== coverFile) {
+          const upload = await base44.integrations.Core.UploadFile({file: coverFile});
+          if (!upload.file_url) throw Error('Artwork did not upload.');
+          imageMemo.current = {file: coverFile, url: upload.file_url};
+        }
+        payload.cover_art_url = imageMemo.current.url;
         payload.flow_colors = [];
       }
       const result = Object.keys(payload).length ? await base44.entities.Playlist.update(id, payload) : playlist;
@@ -222,8 +223,13 @@ export default function PlaylistDetail() {
       setTracks(previous=>[...previous].sort((a,b)=>order.get(a.id)-order.get(b.id)));
     });
   }
+  function confirmRemoval(ids) {
+    setRemovalError('');
+    setPendingRemoval(ids);
+  }
   async function remove() {
     if (!canEditSongs || !pendingRemoval?.length) return;
+    setRemovalError('');
     const ids = new Set(pendingRemoval);
     await write(async () => {
       const updated = await removePlaylistTracks(id, pendingRemoval);
@@ -232,7 +238,7 @@ export default function PlaylistDetail() {
       setSelected((previous) => new Set([...previous].filter((trackId) => !ids.has(trackId))));
       setPendingRemoval(null);
       toast({ title: 'Removed from playlist' });
-    });
+    }, setRemovalError);
   }
   async function share() {
     try {const result = await shareLink({ title: playlist.name, url: window.location.origin + '/playlist/' + encodeURIComponent(id) });if (result === 'copied') toast({ title: 'Playlist link copied' });}
@@ -336,7 +342,7 @@ export default function PlaylistDetail() {
         {selected.size > 0 && <>
           <span className="pl-saving" role="status">{selected.size} selected</span>
           <button type="button" className="pl-clear" disabled={busy || dragging} onClick={() => setSelected(new Set())}>Clear selection</button>
-          <button type="button" className="pl-danger-button" disabled={busy || dragging} onClick={() => setPendingRemoval([...selected])}><Trash2 size={16} />Remove selected</button>
+          <button type="button" className="pl-danger-button" disabled={busy || dragging} onClick={() => confirmRemoval([...selected])}><Trash2 size={16} />Remove selected</button>
         </>}
       </div>}
     </>}
@@ -355,7 +361,7 @@ export default function PlaylistDetail() {
               </label>
               <div className="pl-row-actions">
                 <div {...provided.dragHandleProps} className="pl-drag" aria-label={provided.dragHandleProps ? 'Reorder ' + track.title : undefined} title={provided.dragHandleProps ? 'Drag to reorder' : undefined}><GripVertical size={19} /></div>
-                <button type="button" className="pl-icon-button" disabled={busy || dragging} onClick={() => setPendingRemoval([track.id])} aria-label={'Remove ' + track.title + ' from playlist'}><X size={17} /></button>
+                <button type="button" className="pl-icon-button" disabled={busy || dragging} onClick={() => confirmRemoval([track.id])} aria-label={'Remove ' + track.title + ' from playlist'}><X size={17} /></button>
               </div>
             </div>}
           </Draggable>)}{drop.placeholder}
@@ -418,6 +424,7 @@ export default function PlaylistDetail() {
     <DialogContent showClose={false}>
       <DialogTitle>Remove {pendingRemoval.length === 1 ? 'song' : pendingRemoval.length + ' songs'}?</DialogTitle>
       <DialogDescription>The songs will stay on Public. This removes them from this playlist.</DialogDescription>
+      {removalError && <p className="pl-edit-error" role="alert">{removalError}</p>}
       <div className="pl-delete-actions">
         <button className="pl-pill" type="button" onClick={() => setPendingRemoval(null)} disabled={busy}>Cancel</button>
         <button className="pl-danger-button" type="button" onClick={remove} disabled={busy}>{busy ? 'Removing…' : 'Remove'}</button>

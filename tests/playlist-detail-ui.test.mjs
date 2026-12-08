@@ -8,6 +8,8 @@ globalThis.__playlist={id:'p1',creator_id:'owner',name:'Night drive',is_public:t
 globalThis.__tracks=[{id:'a',title:'First song',artist:'One',duration_seconds:120},{id:'b',title:'Second song',artist:'Two',duration_seconds:180}];
 const source=fs.readFileSync('src/pages/PlaylistDetail.jsx','utf8').replace(/^import[^;]+;/gm,'')
  .replace('[playlist, setPlaylist] = useState(null)','[playlist, setPlaylist] = useState(globalThis.__playlist)')
+ .replace('[editing, setEditing] = useState(false)','[editing, setEditing] = useState(globalThis.__editing || false)')
+ .replace('[pendingRemoval, setPendingRemoval] = useState(null)','[pendingRemoval, setPendingRemoval] = useState(globalThis.__pendingRemoval || null)')
  .replace('[loading, setLoading] = useState(true)','[loading, setLoading] = useState(false)')
  .replace('[tracks, setTracks] = useState([])','[tracks, setTracks] = useState(globalThis.__tracks)')
  .replace('[managing, setManaging] = useState(false)','[managing, setManaging] = useState(globalThis.__managing||false)')
@@ -26,6 +28,7 @@ const base44={},readAllPages=()=>{},shareLink=()=>{},removePlaylistTracks=()=>{}
 const getUsersByIds=()=>Promise.resolve([]),Link=({to,children,...rest})=>React.createElement('a',{href:to,...rest},children);
 const PlaylistArtwork=({name,cover,collage})=>React.createElement('div',{className:'pl-art'+(cover?'':' is-flow'),'data-collage':(collage||[]).length,'aria-label':name+' playlist artwork'});
 const GripVertical=()=>null,Users=GripVertical;
+const Dialog=({children})=>children,DialogContent=({children})=>React.createElement('div',{role:'dialog'},children),DialogTitle=({children})=>React.createElement('h2',null,children),DialogDescription=({children})=>React.createElement('p',null,children);
 const DragDropContext=({children})=>children,Droppable=({children})=>children({innerRef(){},droppableProps:{},placeholder:null}),Draggable=({children})=>children({innerRef(){},draggableProps:{style:{}},dragHandleProps:{role:'button',tabIndex:0}},{isDragging:false});
 const Play=()=>null,Pause=Play,Shuffle=Play,Plus=Play,Pencil=Play,Trash2=Play,Share2=Play,ListMusic=Play,Search=Play,ArrowUp=Play,ArrowDown=Play,X=Play,Check=Play,Loader2=Play,ImagePlus=Play,ChevronLeft=Play,MoreHorizontal=Play,Copy=Play;
 const MotionGradient=()=>React.createElement('div',{'data-flow':true}),PlaylistCollaborators=()=>null,PlaylistActionsSheet=()=>null,AddToPlaylistPicker=()=>null,EmptyState=({title})=>React.createElement('p',null,title),LoadError=()=>React.createElement('p',null,'Retry loading');
@@ -46,6 +49,26 @@ assert.match(html,/class="release-play-controls".*>Shuffle<\//);
 assert.match(html,/aria-label="Shuffle playlist"/);
 globalThis.__managing=true;html=render();
 assert.match(html,/aria-label="Select First song"/);assert.match(html,/Reorder First song/);assert.doesNotMatch(html,/Move First song up|Move First song down/);assert.match(html,/Remove First song from playlist/);assert.match(html,/Select visible/);
+assert.match(html,/aria-label="Find songs in playlist"/);
+assert.match(html,/>Add songs</);
+assert.match(html,/>Done</);
+assert.doesNotMatch(html,/release-header-full|Shuffle playlist|About this playlist/);
+globalThis.__pendingRemoval=['a','b'];
+assert.match(render(),/Remove 2 songs\?/);
+delete globalThis.__pendingRemoval;
+globalThis.__managing=false;
+globalThis.__editing=true;
+html=render();
+assert.match(html,/role="dialog"><form class="pl-details-form"/);
+assert.match(html,/Edit playlist details/);
+assert.match(html,/Playlist name/);
+assert.match(html,/type="radio" name="playlist-visibility"/);
+assert.match(html,/>Save changes</);
+assert.match(html,/class="release-header release-header-full"/,'the details dialog leaves the hero in viewing mode');
+globalThis.__viewer='visitor';
+assert.doesNotMatch(render(),/class="pl-details-form"/);
+delete globalThis.__editing;
+globalThis.__managing=true;
 globalThis.__viewer='visitor';html=render();
 assert.doesNotMatch(html,/aria-label="Select First song"|Move First song|Remove First song|Edit songs/);
 assert.match(html,/Save playlist to library/);

@@ -95,9 +95,10 @@
 .pl-delete-area{border-top:1px solid hsl(var(--border));padding-top:8px;font-size:13px}
 .pl-delete-area p{margin:8px 0}
 .pl-delete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.pl-danger-button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:650;color:hsl(var(--destructive))}
+.pl-danger-button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:650;color:#a51e24}
 .pl-danger-button:hover:not(:disabled){background:hsl(var(--destructive)/.1)}
-.pl-edit-error{margin:0;color:hsl(var(--destructive));font-size:13px;overflow-wrap:anywhere}
+.dark :is(.pl-edit-error,.pl-danger-button){color:#ff999c}
+.pl-edit-error{margin:0;color:#a51e24;font-size:13px;overflow-wrap:anywhere}
 .pl-icon-button{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:50%;background:hsl(var(--muted));color:hsl(var(--foreground))}
 .pl-icon-button:hover:not(:disabled){background:hsl(var(--accent))}
 :is(.pl-details-form,.pl-delete-actions,.pl-manage-head,.pl-manage-selection) button:disabled{opacity:.5}
