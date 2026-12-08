@@ -43,8 +43,9 @@ export function buildHomeRecommendations(catalog, {
     addTaste(artistWeights, normalize(track.artist), points);
   };
   const continueListening = new Map();
-  const pushRecent = (id) => {
-    if (byId.has(id) && !continueListening.has(id)) continueListening.set(id, byId.get(id));
+  const pushRecent = (id, localTrack) => {
+    const track = byId.get(id) || (localTrack?.is_published === false && localTrack.uploader_id === uid ? localTrack : null);
+    if (track && !blockedIds.has(track.uploader_id) && !continueListening.has(id)) continueListening.set(id, track);
   };
   const favoriteIds = new Set(taste?.favorite_track_ids || []);
   if (uid) {
@@ -53,9 +54,9 @@ export function buildHomeRecommendations(catalog, {
     for (const id of favoriteIds) addTrackTaste(byId.get(id), 12);
     for (const id of savedIds) addTrackTaste(byId.get(id), 4);
 
-    recent.forEach(({ id }, index) => {
-      pushRecent(id);
-      addTrackTaste(byId.get(id), Math.max(2, 7 - Math.floor(index / 3)));
+    recent.forEach((track, index) => {
+      pushRecent(track.id, track);
+      addTrackTaste(continueListening.get(track.id), Math.max(2, 7 - Math.floor(index / 3)));
     });
     const perTrackSessions = new Map();
     const counted = new Set();
@@ -79,14 +80,14 @@ export function buildHomeRecommendations(catalog, {
     const genre = normalize(track.genre);
     const score = (genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5
       + (followedIds.has(track.uploader_id) ? 11 : 0) + (favoriteIds.has(track.id) ? 16 : 0);
-    return { track, artist: artist || track.id, genre, score, newestIndex,
+    return { track, artist: artist || track.id, genre, score,
       popularity: Math.max(0, Number(track.play_count) || 0),
       variation: uid ? stableRank(uid + ':' + day + ':' + track.id) : newestIndex };
   });
   const matches = uid ? ranked.filter((row) => row.score > 0) : [];
   const personalized = matches.length > 0;
   const nearby = personalized ? matches : ranked;
-  const relevance = (a, b) => b.score - a.score || a.variation - b.variation;
+  const relevance = (a, b) => (uid ? b.score - a.score : b.popularity - a.popularity) || a.variation - b.variation;
   const rankedPersonal = [...nearby].sort(relevance);
   const isUnheard = ({ track }) => !continueListening.has(track.id) && !savedIds.has(track.id) && !favoriteIds.has(track.id);
   const discovery = rankedPersonal.filter(isUnheard);
@@ -99,20 +100,25 @@ export function buildHomeRecommendations(catalog, {
   }
   const genreList = [...genres.entries()].sort(([a, first], [b, second]) =>
     (genreWeights.get(b) || 0) - (genreWeights.get(a) || 0)
-    || (uid ? relevance(first.rows[0], second.rows[0]) : 0)
+    || relevance(first.rows[0], second.rows[0])
     || first.name.localeCompare(second.name)
   ).slice(0, 8).map(([, value]) => value);
 
   const releasePool = nearby.slice(0, 36);
-  const releases = uid ? [...releasePool].sort(relevance) : releasePool;
-  const popular = [...nearby].sort((a, b) => uid && personalized
-    ? Math.log1p(b.popularity) - Math.log1p(a.popularity) + (b.score - a.score) / 6 || a.variation - b.variation
-    : b.popularity - a.popularity || a.variation - b.variation);
-  // A new account starts with its own discovery selection; global charts stay on the charts page.
-  const trending = uid && !personalized ? rankedPersonal : popular;
+  const releases = uid ? [...releasePool].sort(relevance).slice(0, 18) : releasePool;
+  const popularityScore = (row) => {
+    if (!uid) return row.popularity;
+    const rotation = 3 * row.variation / 4294967296;
+    return Math.log1p(row.popularity) + row.score / 6 + rotation;
+  };
+  const trending = [...nearby].sort((a, b) => popularityScore(b) - popularityScore(a) || a.variation - b.variation);
+  const spotlight = diverseTracks(discovery.length ? discovery : rankedPersonal, 12);
+  const spotlightIds = new Set(spotlight.map(({ id }) => id));
+  const moreDiscovery = discovery.filter(({ track }) => !spotlightIds.has(track.id));
 
   return {
     catalog: [...byId.values()],
+    recommendationCatalog: ranked.map(({ track }) => track),
     recent: [...continueListening.values()].slice(0, 8),
     genreList: genreList.map(({ name }) => name),
     byGenre: genreList.slice(0, 6).map(({ name, rows }) => ({
@@ -120,8 +126,8 @@ export function buildHomeRecommendations(catalog, {
     })),
     releases: releases.map(({ track }) => track),
     trending: diverseTracks(trending, 10),
-    discover: diverseTracks(discovery, 12),
-    spotlight: diverseTracks(discovery.length ? discovery : rankedPersonal, 12),
+    discover: diverseTracks(moreDiscovery.length >= 4 ? moreDiscovery : discovery, 12),
+    spotlight,
     fromFollowing: ranked.filter(({ track }) => followedIds.has(track.uploader_id)).slice(0, 12).map(({ track }) => track),
   };
 }

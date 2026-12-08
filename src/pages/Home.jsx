@@ -110,7 +110,6 @@ function HomeFeed({ user }) {
   const { blocked } = useSafety();
   const dismissed = useDismissedRecommendations(uid);
   const loadVersion = useRef(0);
-  const followRevision = useRef(0);
   const [catalog, setCatalog] = useState(peekPublishedTracks);
   const [recent, setRecent] = useState(() => uid ? getRecentPlays() : []);
   const [followedIds, setFollowedIds] = useState(() => new Set());
@@ -123,7 +122,6 @@ function HomeFeed({ user }) {
 
   const load = useCallback(async (fresh = false) => {
     const request = ++loadVersion.current;
-    const followVersion = followRevision.current;
     const active = () => request === loadVersion.current;
     setLoading(true);
     setLoadError("");
@@ -150,7 +148,7 @@ function HomeFeed({ user }) {
         if (active() && pending.length) setSessions((previous) => [...pending, ...previous].slice(0, 240));
       }),
       readAllPages((options) => base44.entities.Follow.filter({ follower_id: uid }, { sort: "-created_date", ...options })).then((rows) => {
-        if (active() && followRevision.current === followVersion) setFollowedIds(new Set(rows.map((row) => row.following_id)));
+        if (active()) setFollowedIds(new Set(rows.map((row) => row.following_id)));
       }),
     ] : [];
     await Promise.allSettled([music, ...accountReads]);
@@ -184,7 +182,6 @@ function HomeFeed({ user }) {
     const updateFollows = (event) => {
       const change = event.detail;
       if (change?.uid !== uid) return;
-      followRevision.current++;
       setFollowedIds((previous) => {
         const next = new Set(previous);
         if (change.following) next.add(change.followingId);
@@ -248,7 +245,7 @@ function HomeFeed({ user }) {
         {feed.genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
         {feed.releases.length > 0 && <Section title={uid ? "New for You" : "New on PUBLIC"} icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={feed.releases} /></Section>}
         {user && <ListeningRecap user={user} />}
-        <MadeForYou catalog={feed.catalog} recent={feed.recent} genres={taste?.genres || []} taste={taste} />
+        <MadeForYou catalog={feed.recommendationCatalog} genres={taste?.genres || []} taste={taste} />
         {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={feed.recent} /></Section>}
         <FollowingReleases />
         {feed.trending.length > 0 && <Section title={uid ? "Popular for You" : "Trending"} icon={TrendingUp} seeAllTo="/top">
