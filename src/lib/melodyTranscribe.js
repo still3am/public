@@ -1,3 +1,5 @@
+import { hasSustainedVoiceInput } from "./melodyVoiceInput.js";
+
 export async function transcribeMelodyClip(clip, signal) {
   if (!clip.size || signal.aborted) return "";
   const context = new OfflineAudioContext(1, 1, 16000);
@@ -7,7 +9,7 @@ export async function transcribeMelodyClip(clip, signal) {
     const channelData = buffer.getChannelData(channel);
     for (let i = 0; i < samples.length; i++) samples[i] += channelData[i] / buffer.numberOfChannels;
   }
-  if (signal.aborted || !samples.some(sample => Math.abs(sample) > 0.008)) return "";
+  if (signal.aborted || !hasSustainedVoiceInput(samples, buffer.sampleRate)) return "";
   const worker = new Worker(new URL("./melodyTranscribe.worker.js", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {

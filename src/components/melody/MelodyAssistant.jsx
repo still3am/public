@@ -1,3 +1,4 @@
+import { hasMelodyWakePhrase } from "@/lib/melodyVoiceInput";
 import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
 import { readAllPages } from "@/lib/readPages";
@@ -130,6 +131,8 @@ export default function MelodyAssistant({ onClose }) {
   const [listening, setListening] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
+  const [wakePhraseOnly, setWakePhraseOnly] = useState(false);
+  const ignoredVoiceTurns = useRef(0);
   const [expression, setExpression] = useState(null);
   const [speaking, setSpeaking] = useState(false);
   const speech = useRef(null);
@@ -436,7 +439,7 @@ export default function MelodyAssistant({ onClose }) {
   }
 
   async function submit(raw, aloud = false, anchor = null) {
-    const text = raw.trim().slice(0, 400).replace(/^(?:hey[ ,]+)?melody\b[ ,:!?.-]*/i, "");
+    const text = raw.trim().slice(0, 400).replace(/^(?:(?:hey|hi|okay|ok)[ ,]+)?melody\b[ ,:!?.;–—-]*/i, "");
     if (running.current) return;
     if (!text) {
       if (aloud) respond("I’m listening. What would you like to hear?", true);
@@ -1058,6 +1061,18 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
+  function submitVoiceInput(text) {
+    if (wakePhraseOnly && !hasMelodyWakePhrase(text)) {
+      if (++ignoredVoiceTurns.current >= 3) {
+        stopVoice();
+        setVoiceNotice("Tap MELODY and start with “Hey Melody” to speak to me.");
+      }
+      return;
+    }
+    ignoredVoiceTurns.current = 0;
+    void submit(text, true);
+  }
+
   async function recordVoiceTurn() {
     if (fallbackVoice.current || !voiceSession.current) return;
     preferRecorder.current = true;
@@ -1079,7 +1094,7 @@ export default function MelodyAssistant({ onClose }) {
       if (!current()) return;
       fallbackVoice.current = null;
       setTranscribing(false);
-      if (text) void submit(text, true);
+      if (text) submitVoiceInput(text);
       else {
         stopVoice();
         setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
@@ -1145,7 +1160,7 @@ export default function MelodyAssistant({ onClose }) {
         releaseVoiceAudio.current = null;
         setListening(false);
         setHearing(false);
-        void submit(text, true);
+        submitVoiceInput(text);
       };
       listener.start();
     } catch {
@@ -1178,6 +1193,7 @@ export default function MelodyAssistant({ onClose }) {
       return;
     }
     setVoiceNotice("");
+    ignoredVoiceTurns.current = 0;
     playedThisTurn.current = false;
     voiceSession.current = true;
     setVoiceOn(true);
@@ -1563,6 +1579,14 @@ export default function MelodyAssistant({ onClose }) {
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIdentify(true)}>
                   <AudioLines size={16} aria-hidden="true" /> Identify a song
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => {
+                  const enabled = !wakePhraseOnly;
+                  setWakePhraseOnly(enabled);
+                  setVoiceNotice(enabled ? "Start each voice request with “Hey Melody.”" : "");
+                }}>
+                  {wakePhraseOnly ? <Check size={16} aria-hidden="true" /> : <AudioLines size={16} aria-hidden="true" />}
+                  {wakePhraseOnly ? "Wake phrase on" : "Require “Hey Melody”"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
