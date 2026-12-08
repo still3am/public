@@ -18,7 +18,9 @@ export default function MelodyVoiceSetup({ owner }) {
   const [step, setStep] = useState(0);
   const player = usePlayer();
   const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState("ready");
+  const busy = phase !== "ready";
+  const meter = useRef(null);
   const speaker = useRef(null);
   const job = useRef(null);
   const samplesSoFar = useRef([]);
@@ -27,6 +29,7 @@ export default function MelodyVoiceSetup({ owner }) {
     job.current?.controller.abort();
     job.current?.capture?.stop();
     job.current?.releaseAudio?.();
+    if (job.current) job.current.releaseAudio = null;
     speaker.current?.dispose();
   }, []);
 
@@ -35,18 +38,24 @@ export default function MelodyVoiceSetup({ owner }) {
     const attempt = { controller: new AbortController(), capture: null, releaseAudio: player.duckForVoice() };
     const { signal } = attempt.controller;
     job.current = attempt;
-    setBusy(true);
+    setPhase("opening");
     setStatus("Opening microphone…");
     try {
       const finishPhrase = createMelodyVoiceEndpoint(() => attempt.capture?.stop(), { minSpeechMs: 850 });
-      attempt.capture = await recordClip({ ms: 8000, speech: true, onLevel: finishPhrase });
+      attempt.capture = await recordClip({ ms: 8000, speech: true, onLevel: level => {
+        if (signal.aborted) return;
+        finishPhrase(level);
+        meter.current?.style.setProperty("--voice-level", String(Math.min(1, level * 3)));
+      } });
       if (signal.aborted) { attempt.capture.stop(); return; }
+      setPhase("listening");
       setStatus("Listening. Say the phrase now.");
       const clip = await attempt.capture.done;
       attempt.releaseAudio?.();
       attempt.releaseAudio = null;
       if (signal.aborted) return;
-      setStatus("Checking your voice. First setup may take a minute.");
+      setPhase("checking");
+      setStatus(step === 0 ? "Checking your voice. First setup may take a minute." : "Checking the voice match…");
       const samples = await decodeMelodyClip(clip, signal);
       if (signal.aborted) return;
       if (!samples || !hasSustainedVoiceInput(samples, 16000, 40)) throw new Error("I didn’t hear enough speech. Try that phrase again.");
@@ -80,7 +89,7 @@ export default function MelodyVoiceSetup({ owner }) {
     } finally {
       attempt.releaseAudio?.();
       if (job.current === attempt) job.current = null;
-      if (!signal.aborted) setBusy(false);
+      if (!signal.aborted) setPhase("ready");
     }
   }
 
@@ -102,7 +111,7 @@ export default function MelodyVoiceSetup({ owner }) {
     attempt?.releaseAudio?.();
     if (attempt) attempt.releaseAudio = null;
     job.current = null;
-    setBusy(false);
+    setPhase("ready");
     setStep(0);
     setStatus("");
     samplesSoFar.current = [];
@@ -127,10 +136,14 @@ export default function MelodyVoiceSetup({ owner }) {
       <div className="rounded-2xl bg-foreground/[.06] p-4">
         <p className="text-xs text-muted-foreground">{step === 2 ? "Check your voice" : "Learn your voice"} · {step + 1} of {phrases.length}</p>
         <p className="mt-2 text-base font-semibold">“{phrases[step]}”</p>
+        {phase === "listening" && <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/10">
+          <div ref={meter} className="h-full w-full origin-left rounded-full bg-foreground/75 motion-safe:transition-transform"
+            style={{ transform: "scaleX(var(--voice-level, 0))" }} />
+        </div>}
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-60"
-          disabled={busy} onClick={captureVoice}><AudioLines size={16} aria-hidden="true" />{busy ? "Working…" : "Say the phrase"}</button>
+          disabled={busy} onClick={captureVoice}><AudioLines size={16} aria-hidden="true" />{phase === "opening" ? "Opening mic…" : phase === "listening" ? "Listening…" : phase === "checking" ? "Checking voice…" : "Say the phrase"}</button>
         {(busy || step > 0 || retraining) && <button type="button" className="min-h-11 px-3 text-sm" onClick={() => {
           resetSetup();
           if (retraining) setRetraining(false);

@@ -1,5 +1,6 @@
+import MelodyMark from "@/components/melody/MelodyMark";
 import MelodyVoiceSetup from "@/components/melody/MelodyVoiceSetup";
-import { readMelodySpeaker } from "@/lib/melodySpeaker";
+import { readMelodySpeaker, VOICE_SETUP_EVENT } from "@/lib/melodySpeaker";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -16,10 +17,10 @@ import AccountPicker from "@/components/profile/AccountPicker";
 import { forgetAccounts, listAccounts } from "@/lib/accountSessions";
 
 /** @param {any} props */
-function SettingRow({ icon: Icon, title, description, children, to, onClick, danger = false, disabled = false }) {
+function SettingRow({ icon: Icon, title, description, children, to, onClick, danger = false, disabled = false, expanded }) {
   const content = <><span className={"w-9 h-9 rounded-xl grid place-items-center shrink-0 " + (danger ? "bg-red-500/10 text-red-500" : "bg-foreground/[0.06] text-foreground/75")}><Icon size={18} /></span><span className="min-w-0 flex-1"><span className={"block text-sm font-semibold leading-snug " + (danger ? "text-red-500" : "")}>{title}</span>{description && <span className="block text-xs text-muted-foreground leading-relaxed mt-0.5">{description}</span>}</span>{children || <ChevronRight size={16} className="shrink-0 text-muted-foreground/60" />}</>;
   const cls = "w-full min-h-[64px] flex items-center gap-3 px-4 py-3 text-left";
-  return to ? <Link to={to} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors"}>{content}</Link> : onClick ? <button type="button" disabled={disabled} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors disabled:opacity-50"}>{content}</button> : <div className={cls}>{content}</div>;
+  return to ? <Link to={to} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors"}>{content}</Link> : onClick ? <button type="button" disabled={disabled} aria-expanded={expanded} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors disabled:opacity-50"}>{content}</button> : <div className={cls}>{content}</div>;
 }
 /** @param {any} props */
 function SettingSwitch({ checked, onChange, busy, label, showSpinner = true }) {
@@ -39,6 +40,17 @@ export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody 
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [melodyOpen, setMelodyOpen] = useState(initialMelody);
+  const [voiceReady, setVoiceReady] = useState(() => !!readMelodySpeaker(user?.id));
+  useEffect(() => {
+    const update = () => setVoiceReady(!!readMelodySpeaker(user?.id));
+    update();
+    window.addEventListener(VOICE_SETUP_EVENT, update);
+    window.addEventListener("storage", update);
+    return () => {
+      window.removeEventListener(VOICE_SETUP_EVENT, update);
+      window.removeEventListener("storage", update);
+    };
+  }, [user?.id]);
   const accountRow = useRef(null);
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
@@ -120,8 +132,8 @@ export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody 
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
     </SettingGroup>}
     {user?.id && <SettingGroup title="MELODY">
-      <SettingRow icon={AudioLines} title="Voice recognition"
-        description={readMelodySpeaker(user.id) ? "Manage your voice profile" : "Required to use MELODY on this device"}
+      <SettingRow icon={MelodyMark} title="Voice recognition" expanded={melodyOpen}
+        description={voiceReady ? "Voice profile ready on this device" : "Required to use MELODY on this device"}
         onClick={() => setMelodyOpen(open => !open)} />
       {melodyOpen && <MelodyVoiceSetup key={user.id} owner={user.id} />}
     </SettingGroup>}

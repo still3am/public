@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, Library as LibraryIcon } from "lucide-react";
+import Avatar from "@/components/Avatar";
 import MobileMoreSheet from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
 import { useLongPressMenu } from "@/hooks/useLongPressMenu";
@@ -156,7 +157,9 @@ export default function MobileTabBar() {
                 className={({ isActive }) => "mobile-nav-tab" + (isActive ? " is-active" : "") +
                   (canSwitchAccounts ? " select-none [-webkit-touch-callout:none]" : "")}
               >
-                <Icon size={23} strokeWidth={1.9} aria-hidden="true" />
+                {canSwitchAccounts ?
+                  <Avatar key={user.id} user={user} size={30} active={false} showBadge={false} className="mobile-nav-avatar" /> :
+                  <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
               </NavLink>
             );
           })}
