@@ -7,7 +7,6 @@ import { useLibrary } from '@/context/LibraryContext';
 import { usePlayer } from '@/context/PlayerContext';
 import { useSafety } from '@/context/SafetyContext';
 import { base44 } from '@/api/base44Client';
-import { getRecentPlays } from '@/lib/recentPlays';
 import { buildPersonalMixes } from '@/lib/personalMixes';
 import { reportActionError } from '@/lib/actionError';
 import MotionGradient from '@/components/MotionGradient';
@@ -96,9 +95,8 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
   </div>
  </div>;
 }
-export default function MadeForYou({ catalog, genres, taste }) {
-  const { user } = useAuth(),{ ids } = useLibrary(),{ blocked } = useSafety(),[recent, setRecent] = useState(() => getRecentPlays());
-  useEffect(() => {const update = () => setRecent(getRecentPlays());window.addEventListener('recentplays:change', update);return () => window.removeEventListener('recentplays:change', update);}, []);
+export default function MadeForYou({ catalog, genres, taste, recent }) {
+  const { user } = useAuth(),{ ids } = useLibrary(),{ blocked } = useSafety();
   const mixes = useMemo(() => buildPersonalMixes(catalog.filter((t) => !blocked.has(t.uploader_id)), { recent, savedIds: ids, genres, favoriteTrackIds: taste?.favorite_track_ids || [], favoriteArtists: taste?.favorite_artists || [], uid: user?.id || '' }), [catalog, recent, ids, genres, taste, user?.id, blocked]);
   if (!user?.id) return null;
   return <section className="home-section home-personal-section"><div className="personal-section-heading"><h2>Made for You</h2><span>Your music, remixed</span></div>{mixes.length ? <ScrollShelf label="Made for you" className="personal-mix-shelf">{mixes.map((mix) => <Link key={mix.id} className="personal-mix-card" to={'/mix/' + mix.id} state={{ owner: user.id, mixId: mix.id, trackIds: mix.tracks.map((t) => t.id) }} aria-label={'Open ' + mix.title + ' mix'}><MixArt mix={mix} /></Link>)}</ScrollShelf> : <p className="personal-mix-note">Save a few songs or choose genres to start shaping your mixes.</p>}</section>;

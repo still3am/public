@@ -6,10 +6,10 @@ import MadeForYou from '@/components/home/MadeForYou';
 import SharedWithYou from '@/components/home/SharedWithYou';
 import HomeSpotlight from "@/components/HomeSpotlight";
 import { readAllPages } from "@/lib/readPages";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { getPublishedTracks, getTopTracks, peekPublishedTracks } from "@/lib/catalogCache";
+import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -26,7 +26,13 @@ import { usePlayer } from "@/context/PlayerContext";
 import LoadError from "@/components/LoadError";
 import EmptyState from "@/components/EmptyState";
 import { getRecentPlays } from "@/lib/recentPlays";
-import { getUserMusicPreferences, clearUserGenresCache } from "@/lib/userGenres";
+import { getUserMusicPreferences } from "@/lib/userGenres";
+import { useLibrary } from "@/context/LibraryContext";
+import { useSafety } from "@/context/SafetyContext";
+import { withReadTimeout } from "@/lib/readTimeout";
+import { entityRows } from "@/lib/entityRows";
+import { pendingListening } from "@/lib/listeningHistory";
+import { buildHomeRecommendations } from "@/lib/homeRecommendations";
 import PullToRefresh from "@/components/PullToRefresh";
 
 const greetingByHour = () => {
@@ -94,145 +100,120 @@ function Skeleton() {
 
 export default function Home() {
   const { user } = useAuth();
+  return <HomeFeed key={user?.id ?? "guest"} user={user} />;
+}
+
+function HomeFeed({ user }) {
+  const uid = user?.id;
   const p = usePlayer();
-  const dismissed = useDismissedRecommendations(user?.id);
+  const { ids } = useLibrary();
+  const { blocked } = useSafety();
+  const dismissed = useDismissedRecommendations(uid);
   const loadVersion = useRef(0);
-  const followedIds = useRef({ uid: user?.id, ids: new Set() });
-  const [recent, setRecent] = useState(() => getRecentPlays().slice(0, 8));
-  const [genreList, setGenreList] = useState([]);
+  const followRevision = useRef(0);
+  const [catalog, setCatalog] = useState(peekPublishedTracks);
+  const [recent, setRecent] = useState(() => uid ? getRecentPlays() : []);
+  const [followedIds, setFollowedIds] = useState(() => new Set());
+  const [taste, setTaste] = useState(null);
+  const [sessions, setSessions] = useState([]);
   const [loadError, setLoadError] = useState("");
-  const [preferencesError, setPreferencesError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [trending, setTrending] = useState(() => [...peekPublishedTracks()].sort((a, b) => (b.play_count || 0) - (a.play_count || 0)).slice(0, 10));
-  const [newReleases, setNewReleases] = useState(() => peekPublishedTracks().slice(0, 36));
-  const [byGenre, setByGenre] = useState([]);
-  const [fromFollowing, setFromFollowing] = useState([]);
-  const [discover, setDiscover] = useState([]);
+  const [ready, setReady] = useState(false);
+  const [day, setDay] = useState(() => Math.floor(Date.now() / 86400000));
 
-  const [personal, setPersonal] = useState({ uid: null, catalog: [], genres: [], taste: null });
-  const personalCatalog = personal.uid === user?.id ? personal.catalog : [];
-  const personalGenres = personal.uid === user?.id ? personal.genres : [];
-  const greeting = greetingByHour();
-  const homeName = String(user?.display_name || user?.full_name?.trim().split(/\s+/)[0] || '').trim().slice(0, 40);
+  const load = useCallback(async (fresh = false) => {
+    const request = ++loadVersion.current;
+    const followVersion = followRevision.current;
+    const active = () => request === loadVersion.current;
+    setLoading(true);
+    setLoadError("");
+    setDay(Math.floor(Date.now() / 86400000));
 
-  useEffect(() => {const update = (event) => {if (event.detail?.uid === user?.id) load().catch(() => {});};window.addEventListener("preferences:changed", update);return () => window.removeEventListener("preferences:changed", update);}, [user?.id]);
+    const music = getPublishedTracks(fresh).then((rows) => {
+      if (active()) setCatalog(rows);
+    }).catch(() => {
+      if (!active()) return;
+      const cached = peekPublishedTracks();
+      if (cached.length) setCatalog(cached);
+      setLoadError("Music could not refresh. Please try again shortly.");
+    });
+    const accountReads = uid ? [
+      getUserMusicPreferences(uid).then((preferences) => {
+        if (active()) setTaste(preferences);
+      }),
+      withReadTimeout(base44.entities.ListeningSession.filter(
+        { created_by_id: uid }, { sort: "-started_at", limit: 120 }
+      ), 8000).then((page) => {
+        if (active()) setSessions([...entityRows(page), ...pendingListening(uid)]);
+      }).catch(() => {
+        const pending = pendingListening(uid);
+        if (active() && pending.length) setSessions((previous) => [...pending, ...previous].slice(0, 240));
+      }),
+      readAllPages((options) => base44.entities.Follow.filter({ follower_id: uid }, { sort: "-created_date", ...options })).then((rows) => {
+        if (active() && followRevision.current === followVersion) setFollowedIds(new Set(rows.map((row) => row.following_id)));
+      }),
+    ] : [];
+    await Promise.allSettled([music, ...accountReads]);
+    if (active()) {
+      setReady(true);
+      setLoading(false);
+    }
+  }, [uid]);
+
+  useEffect(() => {
+    load();
+    const preferencesChanged = (event) => { if (event.detail?.uid === uid) load(); };
+    const catalogChanged = () => load(true);
+    window.addEventListener("preferences:changed", preferencesChanged);
+    window.addEventListener("catalog:invalidate", catalogChanged);
+    return () => {
+      loadVersion.current++;
+      window.removeEventListener("preferences:changed", preferencesChanged);
+      window.removeEventListener("catalog:invalidate", catalogChanged);
+    };
+  }, [load, uid]);
 
   const onUnpublished = useCallback((id) => {
     setRecent((previous) => previous.filter((track) => track.id !== id));
-    setPersonal((previous) => ({ ...previous, catalog: previous.catalog.filter((t) => t.id !== id) }));
-    setTrending((p) => p.filter((t) => t.id !== id));
-    setNewReleases((p) => p.filter((t) => t.id !== id));
-    setFromFollowing((p) => p.filter((t) => t.id !== id));
-    setDiscover((p) => p.filter((t) => t.id !== id));
-    setByGenre((p) => p.map((s) => ({ ...s, tracks: s.tracks.filter((t) => t.id !== id) })));
-
+    setCatalog((previous) => previous.filter((track) => track.id !== id));
   }, []);
   useUnpublishedSync(onUnpublished);
 
-  useEffect(() => {const handler = () => load(true).catch(() => {});window.addEventListener('catalog:invalidate', handler);return () => window.removeEventListener('catalog:invalidate', handler);}, [user?.id]);
-
-  async function load(fresh = false) {
-    const request = ++loadVersion.current;
-    setLoading(true);
-    setLoadError("");setPreferencesError(false);
-    try {
-      // The complete catalogue, newest first and ranked by plays, read once and
-      // shared with the other discovery screens.
-      const [topTracks, published, fols] = await Promise.all([
-      getTopTracks(fresh),
-      getPublishedTracks(fresh),
-      user?.id ?
-      readAllPages((opts) => base44.entities.Follow.filter({ follower_id: user.id }, { sort: "-created_date", ...opts })).catch(() => null) :
-      Promise.resolve([])]
-      );
-      if (request !== loadVersion.current) return;
-      const followed = new Set((Array.isArray(fols) ? fols : []).map((f) => f.following_id));
-      setTrending(topTracks.slice(0, 10));
-      setNewReleases(published.slice(0, 36));
-      // Every published track by the people you follow, not just the newest page.
-      if (fols !== null) {followedIds.current = { uid: user?.id, ids: followed };setFromFollowing(published.filter((tk) => followed.has(tk.uploader_id)).slice(0, 12));}
-      // Top genres = the ones users actually listen to most, measured by
-      // aggregated play_count across the most-played tracks on the platform.
-      const genrePlays = {};
-      for (const tr of topTracks) {
-        if (!tr?.genre) continue;
-        genrePlays[tr.genre] = (genrePlays[tr.genre] || 0) + (tr.play_count || 0);
-      }
-      setGenreList(Object.entries(genrePlays).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name));
-      const genres = Object.entries(genrePlays).
-      sort((a, b) => b[1] - a[1]).
-      slice(0, 6).
-      map(([g]) => g).
-      filter(Boolean);
-      const fallback = ["Electronic", "Hip-Hop", "Ambient"];
-      const finalGenres = genres.length ? genres : fallback;
-      // Top tracks per genre, taken from the ranked catalogue itself.
-      setByGenre(
-        finalGenres.map((g) => ({
-          genre: g,
-          tracks: topTracks.filter((tr) => tr.genre === g).slice(0, 8)
-        }))
-      );
-
-      // Discover: tracks in the genres this user actually plays, excluding what
-      // they've already heard. Falls back to the newest uploads when there's no
-      // listening history yet.
-      const played = getRecentPlays();
-      const playedIds = new Set(played.map((p) => p.id));
-      const genreFreq = {};
-      for (const p of played) {
-        if (!p?.genre) continue;
-        genreFreq[p.genre] = (genreFreq[p.genre] || 0) + 1;
-      }
-      // Merge saved genre picks with listening history — saved genres seed
-      // personalization, recent plays refine it over time.
-      const taste = await getUserMusicPreferences(user?.id).catch(() => {if (request === loadVersion.current) setPreferencesError(true);return { genres: [], favorite_track_ids: [], favorite_artists: [] };});
-      const savedGenres = taste.genres;
-      if (request !== loadVersion.current) return;
-      setPersonal({ uid: user?.id, catalog: published, genres: savedGenres, taste });
-      const genreSet = new Set(savedGenres);
-      const userGenres = Object.entries(genreFreq).
-      sort((a, b) => b[1] - a[1]).
-      map(([g]) => g).
-      filter((g) => !genreSet.has(g));
-      const allUserGenres = [...savedGenres, ...userGenres].slice(0, 5);
-      // Drawn from the whole catalogue — the genres this user plays, minus what
-      // they've already heard — shuffled so the row isn't grouped by genre.
-      const pool = published.filter(
-        (tr) => tr && !playedIds.has(tr.id) && (!allUserGenres.length || allUserGenres.includes(tr.genre))
-      );
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      setDiscover(pool.slice(0, 12));
-    } catch {if (request === loadVersion.current) {
-        const available = peekPublishedTracks();
-        if (available.length) {setNewReleases(available.slice(0, 36));setTrending([...available].sort((a, b) => (b.play_count || 0) - (a.play_count || 0)).slice(0, 10));}
-        setLoadError("Music could not refresh. Please try again shortly.");
-      }} finally {
-      if (request === loadVersion.current) setLoading(false);
-    }
-  }
-
-  useEffect(() => {setFromFollowing([]);setDiscover([]);setRecent(getRecentPlays().slice(0, 8));clearUserGenresCache();load();return () => {loadVersion.current++;};}, [user?.id]);
   useEffect(() => {
-    const update = (event) => {
-      const change = event.detail;if (!change || change.uid !== user?.id) return;
-      if (followedIds.current.uid !== user.id) followedIds.current = { uid: user.id, ids: new Set() };
-      const followed = followedIds.current.ids;
-      if (change.following) followed.add(change.followingId);else followed.delete(change.followingId);
-      setFromFollowing(peekPublishedTracks().filter((track) => followed.has(track.uploader_id)).slice(0, 12));
+    if (!uid) return;
+    const updateFollows = (event) => {
+      const change = event.detail;
+      if (change?.uid !== uid) return;
+      followRevision.current++;
+      setFollowedIds((previous) => {
+        const next = new Set(previous);
+        if (change.following) next.add(change.followingId);
+        else next.delete(change.followingId);
+        return next;
+      });
+      load();
     };
-    window.addEventListener('follows:changed', update);return () => window.removeEventListener('follows:changed', update);
-  }, [user?.id]);
-  useEffect(() => {const update = () => setRecent(getRecentPlays().slice(0, 8));window.addEventListener("recentplays:change", update);return () => window.removeEventListener("recentplays:change", update);}, []);
+    const updateRecent = () => {
+      setRecent(getRecentPlays());
+      setDay(Math.floor(Date.now() / 86400000));
+    };
+    window.addEventListener("follows:changed", updateFollows);
+    window.addEventListener("recentplays:change", updateRecent);
+    return () => {
+      window.removeEventListener("follows:changed", updateFollows);
+      window.removeEventListener("recentplays:change", updateRecent);
+    };
+  }, [load, uid]);
 
-  if (loadError && !trending.length && !newReleases.length) return <LoadError message={loadError} onRetry={() => load(true)} />;
-  if (loading && !trending.length) return <Skeleton />;
+  const feed = useMemo(() => buildHomeRecommendations(catalog, {
+    uid, taste, recent, sessions, followedIds, day,
+    savedIds: ids, blockedIds: blocked, dismissedIds: dismissed.ids,
+  }), [catalog, uid, taste, recent, sessions, followedIds, ids, blocked, dismissed.ids, day]);
 
-  const allEmpty =
-  !trending.length && !newReleases.length && !byGenre.some((s) => s.tracks.length);
+  if (uid && !ready && loading) return <Skeleton />;
+  if (loadError && !feed.catalog.length) return <LoadError message={loadError} onRetry={() => load(true)} />;
+  if (loading && !feed.catalog.length) return <Skeleton />;
+  const allEmpty = !feed.catalog.length;
 
   if (allEmpty) {
     return (
@@ -252,9 +233,8 @@ export default function Home() {
 
   }
 
-  const featured = newReleases[0] || trending[0] || byGenre.find((section) => section.tracks.length)?.tracks[0];
-  const visibleDiscover = discover.filter((track) => !dismissed.ids.has(track.id));
-  const discoveryQueue = visibleDiscover.length ? visibleDiscover : trending.filter((track) => !dismissed.ids.has(track.id));
+  const greeting = greetingByHour();
+  const homeName = String(user?.display_name || user?.full_name?.trim().split(/\s+/)[0] || "").trim().slice(0, 40);
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
@@ -262,39 +242,39 @@ export default function Home() {
         <header className="home-welcome"><div className="home-welcome-copy"><h1>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</h1></div><div className="home-header-actions"><MelodyLauncher /></div></header>
         
         
-        <HomeSpotlight autoRotate track={featured} tracks={discoveryQueue.length ? discoveryQueue : newReleases} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />
+        <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />
         
         
-        {genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
-        <Section title="New on PUBLIC" icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={newReleases} /></Section>
+        {feed.genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
+        {feed.releases.length > 0 && <Section title={uid ? "New for You" : "New on PUBLIC"} icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={feed.releases} /></Section>}
         {user && <ListeningRecap user={user} />}
-        <MadeForYou key={"mixes:" + user?.id} catalog={personalCatalog} genres={personalGenres} taste={personal.uid === user?.id ? personal.taste : null} />
-        {recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={recent} /></Section>}
+        <MadeForYou catalog={feed.catalog} recent={feed.recent} genres={taste?.genres || []} taste={taste} />
+        {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={feed.recent} /></Section>}
         <FollowingReleases />
-        <Section title="Trending" icon={TrendingUp} seeAllTo="/top">
-          <CardRow tracks={trending} />
-        </Section>
+        {feed.trending.length > 0 && <Section title={uid ? "Popular for You" : "Trending"} icon={TrendingUp} seeAllTo="/top">
+          <CardRow tracks={feed.trending} />
+        </Section>}
 
-        {(visibleDiscover.length > 0 || dismissed.last || dismissed.error) &&
+        {(feed.discover.length > 0 || dismissed.last || dismissed.error) &&
         <Section title="Discover" icon={Sparkles}>
-            <CardRow tracks={visibleDiscover} onHide={user?.id ? dismissed.hide : null} hideBusy={dismissed.busy} />
+            <CardRow tracks={feed.discover} onHide={user?.id ? dismissed.hide : null} hideBusy={dismissed.busy} />
             {dismissed.last && <p className="text-sm mt-3" role="status">Recommendation hidden. <button className="underline" disabled={dismissed.busy} onClick={dismissed.undo}>Undo</button></p>}
             {dismissed.error && <p role="alert" className="text-sm mt-3">{dismissed.error} <button className="underline" onClick={dismissed.retry}>Retry</button></p>}
           </Section>
         }
-        {fromFollowing.length > 0 &&
+        {feed.fromFollowing.length > 0 &&
         <Section title="From People You Follow">
-            <CardRow tracks={fromFollowing} />
+            <CardRow tracks={feed.fromFollowing} />
           </Section>
         }
-        {byGenre.
+        {feed.byGenre.
         filter((sg) => sg.tracks.length > 0).
         map((sg) =>
         <Section key={sg.genre} title={sg.genre} seeAllTo={`/search?genre=${encodeURIComponent(sg.genre)}`}>
               <CardRow tracks={sg.tracks} />
             </Section>
         )}
-        <SharedWithYou key={"shared:" + user?.id} catalog={personalCatalog} catalogReady={personal.uid === user?.id} />
+        <SharedWithYou catalog={feed.catalog} catalogReady={ready} />
       </div>
     </PullToRefresh>);
 

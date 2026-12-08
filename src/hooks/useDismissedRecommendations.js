@@ -1,5 +1,5 @@
 import {setRecommendationHidden} from "@/lib/recommendationActions";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {base44} from "@/api/base44Client";
 import {readAllPages} from "@/lib/readPages";
 export function useDismissedRecommendations(uid){
@@ -16,5 +16,6 @@ export function useDismissedRecommendations(uid){
  await setRecommendationHidden(base44,uid,id,false);
  if(account.current===uid)setState(old=>({...old,rows:old.rows.filter(row=>row.track_id!==id),last:null}));
  }catch{if(account.current===uid)setError("Could not restore this recommendation. Try again.");}finally{if(lock.current===token){lock.current=null;if(account.current===uid)setBusy(false);}}}
- return {retry:()=>setRevision(n=>n+1),ids:new Set(state.uid===uid?state.rows.map(row=>row.track_id):[]),last:state.uid===uid?state.last:null,hide,undo,error,busy};
+ const ids=useMemo(()=>new Set(state.uid===uid?state.rows.map(row=>row.track_id):[]),[state.uid,state.rows,uid]);
+ return {retry:()=>setRevision(n=>n+1),ids,last:state.uid===uid?state.last:null,hide,undo,error,busy};
 }
