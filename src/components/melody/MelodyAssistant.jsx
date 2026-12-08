@@ -3,7 +3,7 @@ import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo"
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, Check, Copy, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
+import { AudioLines, Check, ChevronDown, Copy, History, MessageCircle, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
@@ -382,7 +382,7 @@ export default function MelodyAssistant({ onClose }) {
       .replace(/,? please$/, "");
     const lyricsRequest = wantsMelodyLyrics(command, conversation);
     // Capture the recording and its clock together before any asynchronous lookup.
-    const requestTrack = player.currentTrack;
+    const requestTrack = anchor || player.currentTrack;
     const requestPosition = requestTrack ? player.getPlaybackPosition?.(requestTrack.id) : null;
     const similarRequest = /^more like (?:this|that|it|this song)(?:[, ]+(?:but )?(?:slower|faster))?$/.test(command);
     if (!similarRequest) setShowMatches(false);
@@ -730,7 +730,7 @@ export default function MelodyAssistant({ onClose }) {
               const memory = readMelodyMemory(user.id);
               listenerTaste = describeMelodyTaste({ catalog, liked: memory.liked }, library.ids);
             }
-            const songLyrics = lyricsRequest ? await loadMelodyLyrics(requestTrack, requestPosition, player.duration) : null;
+            const songLyrics = lyricsRequest ? await loadMelodyLyrics(requestTrack, requestPosition, requestPosition == null ? undefined : player.duration) : null;
             if (!active.current) return;
             if (lyricsRequest && songLyrics.status !== "available") return answer(songLyrics.status === "instrumental"
               ? "Public’s lyrics source marks this recording as instrumental."
@@ -1119,23 +1119,40 @@ export default function MelodyAssistant({ onClose }) {
               <p>Tell me what you’re in the mood for. We can find a song, come back to an old favorite, or figure out something in Public together.</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
             </div> : <p className="melody-greeting">What are we listening to?</p>}
-            {player.currentTrack && <div className="melody-current-context">
-              <div className="melody-current-heading">
-                <span>{player.isPlaying ? "Now playing" : "Current song"}</span>
-                <button type="button" disabled={actionsBusy} onClick={(event) => {
-                  event.stopPropagation();
-                  void submit("More like this", false, player.currentTrack);
-                }}>More like this</button>
-              </div>
-              <MelodyTrack track={player.currentTrack} player={player} featured />
+            {player.currentTrack && <div className="melody-current-context" aria-label={player.isPlaying ? "Now playing" : "Current song"}>
+              <MelodyTrack track={player.currentTrack} player={player} disabled={actionsBusy} />
+              <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="melody-current-menu" disabled={actionsBusy} aria-label="Current song options" title="Song options">
+                    <Ellipsis size={20} aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={6} className="melody-song-options z-[120]"
+                  onEscapeKeyDown={(event) => event.stopPropagation()}>
+                  {[
+                    ["More like this", "More like this"],
+                    ["What’s this song about?", "What is this song about?"],
+                    ["Recording credits", "Recording credits"],
+                    ["Tempo and key", "Analyze this song"],
+                  ].map(([label, prompt]) => <DropdownMenuItem key={prompt}
+                    onSelect={() => void submit(prompt, false, player.currentTrack)}>{label}</DropdownMenuItem>)}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>}
           </>}
           {!!earlier.length && <details className="melody-history">
-            <summary>Earlier in this chat</summary>
-            {earlier.map((turn, index) => <div className="melody-turn" key={index}>
-              <p className="melody-question">{turn.user}</p>
-              <p className="melody-reply">{turn.melody}</p>
-            </div>)}
+            <summary>
+              <History size={16} aria-hidden="true" />
+              <span>Earlier in this chat</span>
+              <span className="melody-history-count" aria-label={earlier.length + " earlier exchanges"}>{earlier.length}</span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <ol className="melody-history-list">
+              {earlier.map((turn, index) => <li className="melody-history-turn" key={index}>
+                <p className="melody-history-question">{turn.user}</p>
+                <p className="melody-history-reply">{turn.melody}</p>
+              </li>)}
+            </ol>
           </details>}
           {latest && <div className="melody-turn" ref={latestTurn}>
             <p className="melody-question">{latest.user}</p>
@@ -1170,23 +1187,24 @@ export default function MelodyAssistant({ onClose }) {
               }}>{copyFeedback === "Copied" ? <Check size={17} /> : <Copy size={17} />}</button>
               {canRateReply && <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" title="Rate reply" aria-label="Rate reply"
+                  <button type="button" className="melody-feedback-button"
+                    title={replyRating === "good" ? "Helpful reply" : replyRating === "bad" ? "Unhelpful reply" : "Rate reply"}
+                    aria-label={replyRating === "good" ? "Rate reply, marked helpful" : replyRating === "bad" ? "Rate reply, marked unhelpful" : "Rate reply"}
                     data-rated={Boolean(replyRating)}>
-                    <span className="melody-rating-icon" aria-hidden="true">
-                      <ThumbsUp size={13} strokeWidth={1.8} data-selected={replyRating === "good"} />
-                      <ThumbsDown size={13} strokeWidth={1.8} data-selected={replyRating === "bad"} />
-                    </span>
+                    {replyRating === "good" ? <ThumbsUp size={17} aria-hidden="true" />
+                      : replyRating === "bad" ? <ThumbsDown size={17} aria-hidden="true" />
+                      : <MessageCircle size={17} aria-hidden="true" />}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" side="top" sideOffset={8}
-                  onEscapeKeyDown={(event) => event.stopPropagation()} className="melody-song-options z-[120]">
+                  onEscapeKeyDown={(event) => event.stopPropagation()} className="melody-song-options melody-feedback-menu z-[120]">
                   <DropdownMenuItem onSelect={() => rateReply("good")}>
-                    <ThumbsUp size={16} aria-hidden="true" /> Good response
-                    {replyRating === "good" && <Check size={15} aria-label="Selected" />}
+                    <ThumbsUp size={16} aria-hidden="true" /> Helpful
+                    {replyRating === "good" && <Check className="ml-auto" size={15} aria-label="Selected" />}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => rateReply("bad")}>
-                    <ThumbsDown size={16} aria-hidden="true" /> Bad response
-                    {replyRating === "bad" && <Check size={15} aria-label="Selected" />}
+                    <ThumbsDown size={16} aria-hidden="true" /> Needs improvement
+                    {replyRating === "bad" && <Check className="ml-auto" size={15} aria-label="Selected" />}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>}
