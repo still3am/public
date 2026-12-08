@@ -1,3 +1,5 @@
+import { recordClip } from "@/lib/melodyRecorder";
+import { transcribeMelodyClip } from "@/lib/melodyTranscribe";
 import { clearMelodyFeedback, readMelodyFeedback, saveMelodyFeedback } from "@/lib/melodyFeedback";
 import { findSongInfo } from "@/lib/songInfo";
 import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo";
@@ -151,6 +153,10 @@ export default function MelodyAssistant({ onClose }) {
   const transcript = useRef(null);
   const followTranscript = useRef(true);
   const recognition = useRef(null);
+  const fallbackVoice = useRef(null);
+  const preferRecorder = useRef(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState("");
   const voiceTimer = useRef(null);
   const cueContext = useRef(null);
   const cueTimer = useRef(null);
@@ -171,6 +177,8 @@ export default function MelodyAssistant({ onClose }) {
     return () => {
       active.current = false;
       clearTimeout(voiceTimer.current);
+      fallbackVoice.current?.controller.abort();
+      fallbackVoice.current?.capture?.stop();
       releaseVoiceAudio.current?.();
       releaseVoiceAudio.current = null;
       const listener = recognition.current;
@@ -267,6 +275,11 @@ export default function MelodyAssistant({ onClose }) {
   }
 
   function stopVoice() {
+    const capture = fallbackVoice.current;
+    fallbackVoice.current = null;
+    capture?.controller.abort();
+    capture?.capture?.stop();
+    setTranscribing(false);
     voiceSession.current = false;
     clearTimeout(voiceTimer.current);
     setVoiceOn(false);
@@ -843,8 +856,40 @@ export default function MelodyAssistant({ onClose }) {
     }
   }
 
+  async function recordVoiceTurn() {
+    if (fallbackVoice.current || !voiceSession.current) return;
+    preferRecorder.current = true;
+    const job = { controller: new AbortController(), capture: null };
+    fallbackVoice.current = job;
+    const current = () => active.current && fallbackVoice.current === job && !job.controller.signal.aborted;
+    try {
+      job.capture = await recordClip({ ms: 6500, speech: true, onLevel: level => {
+        if (current()) setHearing(level > 0.14);
+      } });
+      if (!current()) { job.capture.stop(); return; }
+      setListening(true);
+      const clip = await job.capture.done;
+      if (!current()) return;
+      setListening(false);
+      setHearing(false);
+      setTranscribing(true);
+      const text = await transcribeMelodyClip(clip, job.controller.signal);
+      if (!current()) return;
+      stopVoice();
+      if (text) void submit(text, true);
+      else setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
+    } catch (error) {
+      if (!current()) return;
+      stopVoice();
+      setVoiceNotice(error.name === "NotAllowedError"
+        ? "Allow microphone access for Public, then tap MELODY again."
+        : "I couldn’t turn that recording into text. Tap MELODY to retry, or type your request.");
+    }
+  }
+
   function startVoiceTurn() {
-    if (!SpeechRecognition || !voiceSession.current || recognition.current || running.current || document.hidden) return;
+    if (!voiceSession.current || recognition.current || running.current || document.hidden) return;
+    if (!SpeechRecognition || preferRecorder.current) { void recordVoiceTurn(); return; }
     try {
       const listener = new SpeechRecognition();
       recognition.current = listener;
@@ -869,13 +914,19 @@ export default function MelodyAssistant({ onClose }) {
       listener.onerror = ({ error }) => {
         if (recognition.current !== listener) return;
         if (error === "no-speech") return noSpeech();
+        if (error === "network" || error === "service-not-allowed" || error === "language-not-supported") {
+          clearTimeout(voiceTimer.current);
+          recognition.current = null;
+          listener.abort();
+          setListening(false);
+          void recordVoiceTurn();
+          return;
+        }
         stopVoice();
         if (error === "aborted") return;
         setReply(error === "not-allowed"
           ? "Microphone permission is off. Allow access for Public in your browser, or type below."
-          : error === "service-not-allowed" || error === "network"
-            ? "Voice recognition is unavailable in this browser session. You can still type to MELODY."
-            : "I couldn’t keep listening. Tap the mic to try again, or type below.");
+          : "I couldn’t keep listening. Tap MELODY to try again, or type below.");
       };
       listener.onresult = (event) => {
         if (recognition.current !== listener) return;
@@ -892,8 +943,10 @@ export default function MelodyAssistant({ onClose }) {
       };
       listener.start();
     } catch {
-      stopVoice();
-      setReply("The microphone couldn’t start. You can type your request.");
+      clearTimeout(voiceTimer.current);
+      recognition.current = null;
+      setListening(false);
+      void recordVoiceTurn();
     }
   }
 
@@ -915,14 +968,12 @@ export default function MelodyAssistant({ onClose }) {
   }, [voiceOn, listening, expression, busy, identify]);
 
   function toggleVoice() {
-    if (!SpeechRecognition) {
-      setReply("This browser doesn’t support speech commands. Type below, or use Identify a song to scan nearby music.");
-      return;
-    }
     if (voiceSession.current) {
-      stopVoice();
+      if (listening && fallbackVoice.current?.capture) fallbackVoice.current.capture.stop();
+      else stopVoice();
       return;
     }
+    setVoiceNotice("");
     voiceSession.current = true;
     setVoiceOn(true);
     prepareCue();
@@ -1023,12 +1074,12 @@ export default function MelodyAssistant({ onClose }) {
   const latest = conversation.at(-1);
   const canRateReply = latest?.melody === reply;
   const replyRating = canRateReply ? latest.rating : null;
-  function rateReply(rating, reason) {
-    if (!canRateReply || !latest?.key) return;
+  function rateReply(rating, reason, turn = latest) {
+    if (!turn?.key || (!reason && !canRateReply)) return;
     const next = reason
-      ? { ...latest, feedbackReason: latest.feedbackReason === reason ? null : reason }
-      : { ...latest, rating: latest.rating === rating ? null : rating, feedbackReason: null };
-    setConversation((turns) => turns.map(turn => turn.key === next.key ? next : turn));
+      ? { ...turn, feedbackReason: turn.feedbackReason === reason ? null : reason }
+      : { ...turn, rating: turn.rating === rating ? null : rating, feedbackReason: null };
+    setConversation((turns) => turns.map(entry => entry.key === next.key ? next : entry));
     const revision = ++feedbackRevision.current;
     setFeedbackStatus(null);
     if (!user?.id) return;
@@ -1040,6 +1091,16 @@ export default function MelodyAssistant({ onClose }) {
       () => report("I couldn’t save that change to your account."),
     );
   }
+  function feedbackReasons(turn) {
+    if (turn?.rating !== "bad") return null;
+    return <div className="melody-result-actions melody-feedback-reasons" role="group" aria-label="What could I do better?">
+      {["Wrong answer", "Missed what I asked", "Too much detail"].map(reason => (
+        <button key={reason} type="button" aria-pressed={turn.feedbackReason === reason}
+          onClick={() => rateReply("bad", reason, turn)}>{reason}</button>
+      ))}
+      {feedbackStatus?.turnKey === turn.key && <span className="melody-status" role="status">{feedbackStatus.text}</span>}
+    </div>;
+  }
   const earlier = conversation.slice(0, -1);
   const feature = showMatches ? focusedMatch : null;
   const memory = feature ? readMelodyMemory(user?.id) : null;
@@ -1047,7 +1108,7 @@ export default function MelodyAssistant({ onClose }) {
   const featureAvoided = memory?.avoided.some((song) => song.id === feature.id) ?? false;
   const featureSaved = feature && library.isInLibrary(feature.id);
   const actionsBusy = busy || voiceOn;
-  const flowPhase = busy ? "thinking" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
+  const flowPhase = busy || transcribing ? "thinking" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
   const listeningStatus = voiceOn && !busy && !expression;
 
   return createPortal(
@@ -1127,6 +1188,7 @@ export default function MelodyAssistant({ onClose }) {
           {earlier.map((turn, index) => <div className="melody-turn" key={index}>
             <p className="melody-question">{turn.user}</p>
             <div className="melody-reply"><p>{turn.melody}</p></div>
+            {feedbackReasons(turn)}
           </div>)}
           {latest && <div className="melody-turn" key={earlier.length}>
             <p className="melody-question">{latest.user}</p>
@@ -1178,14 +1240,9 @@ export default function MelodyAssistant({ onClose }) {
               </DropdownMenu>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
-            {feedbackStatus?.turnKey === latest?.key && feedbackStatus && <p className="melody-status" role="status">{feedbackStatus.text}</p>}
-            {replyRating === "bad" && <div className="melody-result-actions" role="group" aria-label="What could I do better?">
-              {["Wrong answer", "Missed what I asked", "Too much detail"].map((reason) => (
-                <button key={reason} type="button" aria-pressed={latest.feedbackReason === reason}
-                  onClick={() => rateReply("bad", reason)}>{reason}</button>
-              ))}
-            </div>}
+            {replyRating !== "bad" && feedbackStatus?.turnKey === latest?.key && feedbackStatus && <p className="melody-status" role="status">{feedbackStatus.text}</p>}
           </>}
+          {feedbackReasons(latest)}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
             <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
@@ -1247,7 +1304,9 @@ export default function MelodyAssistant({ onClose }) {
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
         <div className="melody-composer">
-          {listeningStatus && <span className="melody-chat-listening" role="status">Listening…</span>}
+          {(listeningStatus || voiceNotice) && <span className="melody-chat-listening" role="status">
+            {voiceNotice || (transcribing ? "Transcribing… First use may take a moment" : listening ? "Listening…" : "Starting microphone…")}
+          </span>}
           <form className="melody-command" onSubmit={(event) => {
             event.preventDefault();
             if (!request.trim() || busy) return;
@@ -1275,7 +1334,7 @@ export default function MelodyAssistant({ onClose }) {
                 aria-label="Ask MELODY" placeholder={COMPOSER_HINT} />
               <span className="melody-input-hint" aria-hidden="true">{COMPOSER_HINT}</span>
             </div>
-            <button className="melody-close" type="button" aria-label={voiceOn ? "Stop listening" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}><MelodyMark /></button>
+            <button className="melody-close" type="button" aria-label={listening && fallbackVoice.current?.capture ? "Finish voice request" : voiceOn ? "Stop listening" : "Talk to MELODY"} aria-pressed={voiceOn} disabled={busy && !voiceOn} onClick={toggleVoice}><MelodyMark /></button>
           </form>
         </div>
       </section>

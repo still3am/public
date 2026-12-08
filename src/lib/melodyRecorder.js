@@ -45,10 +45,10 @@ function createMeter(stream, onLevel) {
 
 // Resolves once the microphone is live. `done` settles with the recorded clip
 // when the window closes or `stop()` is called.
-export async function recordClip({ ms = 8000, onLevel } = {}) {
+export async function recordClip({ ms = 8000, onLevel, speech = false } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can’t listen for music.");
   const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    audio: { echoCancellation: speech, noiseSuppression: speech, autoGainControl: speech },
   });
 
   const mimeType = preferredType();
