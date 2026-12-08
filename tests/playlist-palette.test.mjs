@@ -83,10 +83,11 @@ assert.match(block('.studio-error'), /color: #fff/, 'errors are read as text, no
 assert.match(block('.studio-error'), /background: rgb\(255 255 255 \/ 0\.12\)/, 'the error surface stays neutral');
 assert.match(block('.studio-matching-bar span'), /background: linear-gradient\(90deg, rgb\(255 255 255 \/ 0\.25\), #fff/, 'matching progress is white');
 
-// 3. Saved playlist page: charcoal backdrop, no artwork-derived colours.
+// 3. Saved playlist page: neutral fallback artwork and the shared track page background.
 const detailCss = read('src/components/playlist/playlist-detail.css');
 assert.deepEqual(saturated(detailCss), [], 'the saved playlist stylesheet uses only black, white and gray');
-assert.match(detailCss, /\.pl-page::before\{[^}]*background:#0b0b0d\}/, 'a solid charcoal sits behind the page');
+const trackCss = read('src/pages/track-editorial.css');
+assert.match(trackCss, /\.track-hero-shade\{[^}]*hsl\(var\(--background\)\)/, 'the track and playlist hero art blend into the active page theme');
 assert.match(detailCss, /\.pl-art-flow\{[^}]*radial-gradient\([^)]*#2c2c31/, 'the generated cover fallback is neutral');
 assert.doesNotMatch(detailCss, /--release-color/, 'no artwork colour is fed into the page');
 

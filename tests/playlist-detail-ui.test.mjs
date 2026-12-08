@@ -28,7 +28,7 @@ const PlaylistArtwork=({name,cover,collage})=>React.createElement('div',{classNa
 const GripVertical=()=>null,Users=GripVertical;
 const DragDropContext=({children})=>children,Droppable=({children})=>children({innerRef(){},droppableProps:{},placeholder:null}),Draggable=({children})=>children({innerRef(){},draggableProps:{style:{}},dragHandleProps:{role:'button',tabIndex:0}},{isDragging:false});
 const Play=()=>null,Pause=Play,Shuffle=Play,Plus=Play,Pencil=Play,Trash2=Play,Share2=Play,ListMusic=Play,Search=Play,ArrowUp=Play,ArrowDown=Play,X=Play,Check=Play,Loader2=Play,ImagePlus=Play,ChevronLeft=Play,MoreHorizontal=Play,Copy=Play;
-const useReleaseTheme=()=>({}),ReleaseAtmosphere=()=>null,PlaylistCollaborators=()=>null,PlaylistActionsSheet=()=>null,AddToPlaylistPicker=()=>null,EmptyState=({title})=>React.createElement('p',null,title),LoadError=()=>React.createElement('p',null,'Retry loading');
+const MotionGradient=()=>React.createElement('div',{'data-flow':true}),PlaylistCollaborators=()=>null,PlaylistActionsSheet=()=>null,AddToPlaylistPicker=()=>null,EmptyState=({title})=>React.createElement('p',null,title),LoadError=()=>React.createElement('p',null,'Retry loading');
 const TrackRow=({track,queue,queueIndex})=>{globalThis.__rows.push({id:track.id,queue:queue.map(t=>t.id),queueIndex});return React.createElement('p',null,track.title);};
 `;
 const code=ts.transpileModule(stubs+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -37,7 +37,12 @@ function render(){globalThis.__rows=[];return renderToStaticMarkup(React.createE
 let html=render();
 assert.match(html,/Night drive/);assert.match(html,/>Songs</);assert.doesNotMatch(html,/Invite collaborators|playlist-collaboration/,'collaboration controls stay in the options menu');
 assert.doesNotMatch(html,/aria-label="Select First song"|Move First song|Remove First song|Select visible/);
-assert.match(html,/aria-label="More playlist options"/,'the overflow sits beside play and shuffle');
+assert.match(html,/class="release-header release-header-full"/);
+const toolbar = html.slice(html.indexOf('class="release-toolbar"'), html.indexOf('class="release-art'));
+assert.match(toolbar,/aria-label="More playlist options"/);
+assert.match(toolbar,/aria-label="Share playlist"/);
+assert.match(toolbar,/aria-label="Add songs to playlist"/);
+assert.match(html,/class="release-play-controls".*>Shuffle<\//);
 assert.match(html,/aria-label="Shuffle playlist"/);
 globalThis.__managing=true;html=render();
 assert.match(html,/aria-label="Select First song"/);assert.match(html,/Reorder First song/);assert.doesNotMatch(html,/Move First song up|Move First song down/);assert.match(html,/Remove First song from playlist/);assert.match(html,/Select visible/);
@@ -60,13 +65,19 @@ globalThis.__player.queue=[globalThis.__tracks[0]];assert.match(render(),/aria-l
 globalThis.__tracks=[1,2,3,4].map(n=>({id:'t'+n,title:'Song '+n,cover_art_url:'https://example.test/'+n+'.jpg'}));
 html=render();assert.match(html,/data-collage="4"/,'four song covers make a collage');assert.match(html,/aria-label="Night drive playlist artwork"/,'the artwork keeps its place without a cover');
 globalThis.__playlist.cover_art_url='https://example.test/custom.jpg';assert.match(render(),/data-collage="0"/,'custom artwork takes priority');
+globalThis.__playlist.flow_colors=['#000','#888','#fff'];
+assert.match(render(),/data-flow="true"/,'saved Flow fills the hero');
+delete globalThis.__playlist.flow_colors;
+globalThis.__playlist.description='A late-night playlist';
+html=render();assert.match(html,/About this playlist/);assert.match(html,/A late-night playlist/);
 globalThis.__playlist.cover_art_url='';globalThis.__tracks=[];html=render();assert.match(html,/Add your first songs/);
 globalThis.__viewer='visitor';assert.doesNotMatch(render(),/Add your first songs/);
-// The saved playlist detail page owns its redesign: charcoal page, glass controls,
-// one songs section, and no leftover stylesheet for the old layout.
+// Saved and generated playlists use the track hero and a shared song list.
 const css=fs.readFileSync('src/components/playlist/playlist-detail.css','utf8');
-assert.match(css,/\.pl-page\{/);assert.match(css,/\.pl-glass\{/);assert.match(css,/\.pl-play\{/);
-assert.match(css,/@media\(max-width:767px\)/,'mobile stacks the hero');
-assert.ok(!fs.existsSync('src/components/playlist/playlist-release.css'),'the replaced stylesheet is gone');
-assert.ok(!source.includes('playlist-release.css'));
-console.log('PASS compact listening, ownership, search mapping, route recovery, player state, collage/FLOW artwork, empty actions and page styling');
+const trackCss=fs.readFileSync('src/pages/track-editorial.css','utf8');
+const generated=fs.readFileSync('src/components/home/MadeForYou.jsx','utf8');
+assert.match(css,/\.pl-body\{[^}]*max-width:1120px/);
+assert.match(trackCss,/\.release-header-full\{[^}]*width:calc\(100% \+ 2 \* var\(--app-gutter\)\)/);
+assert.match(generated,/if \(!isRecap\)[\s\S]*?playlist-release-page[\s\S]*?<MotionGradient colors=\{mix.palette\}[\s\S]*?release-play-controls/);
+assert.match(generated,/return <div className="release-page personal-mix-page personal-mix-immersive/);
+console.log('PASS shared release layout, ownership, search mapping, route recovery, player state, collage and Flow artwork, empty actions and page styling');
