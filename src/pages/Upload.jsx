@@ -1,198 +1,81 @@
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, ArrowUp, Plus, Music2, Loader2 } from 'lucide-react';
+import { ArrowUpRight, ArrowUp, Plus, Music2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useUpload } from '@/context/UploadContext';
 import { useUploadsEnabled } from '@/hooks/useUploadsEnabled';
-import { AUDIO_ACCEPT, GENRES, IMAGE_ACCEPT, isAudioFile } from '@/lib/audio-utils';
-import UploadTrackEditor from '@/components/upload/UploadTrackEditor';
-import DuplicateModal from '@/components/upload/DuplicateModal';
-import { ensureHighResCover, getCoverImageDimensions } from '@/lib/coverImage';
+import { AUDIO_ACCEPT, IMAGE_ACCEPT, isAudioFile } from '@/lib/audio-utils';
+import UploadBatchProgress from '@/components/upload/UploadBatchProgress';
 import './upload-studio.css';
-function hasReleaseMetadata(item) {
-  return !!(item.artist?.trim() && (item.coverFile || item.catalogCoverUrl));
-}
 
 export default function Upload() {
-  const { user } = useAuth(),q = useUpload(),{ loading, enabled, error: availabilityError, reload } = useUploadsEnabled(),location = useLocation();
+  const { user } = useAuth();
+  const q = useUpload();
+  const { loading, enabled, error: availabilityError, reload } = useUploadsEnabled();
+  const location = useLocation();
   const requestParams = new URLSearchParams(location.search),requestTitle = (requestParams.get('request_title') || '').slice(0, 200),requestArtist = (requestParams.get('request_artist') || '').slice(0, 200),requestKey = requestParams.get('request') || '';
   let requestSource = '';try {const url = new URL(requestParams.get('request_source') || '');if (url.protocol === 'https:' && url.hostname === 'open.spotify.com' && /^\/track\/[a-zA-Z0-9]{22}$/.test(url.pathname) && !url.username && !url.password && !url.port) requestSource = url.origin + url.pathname;} catch {}
-  const batchLock = useRef(false),input = useRef(null);
-  const [drag, setDrag] = useState(false),[notice, setNotice] = useState(''),[sending, setSending] = useState(false),[batchGenre, setBatchGenre] = useState(''),[attentionOnly, setAttentionOnly] = useState(false);
-  const [batchDetails, setBatchDetails] = useState({ artist: '', album: '', artwork: null });
-  const [coverLoading, setCoverLoading] = useState(false),[batchFeedback, setBatchFeedback] = useState('');
-  const coverInput = useRef(null);
-  const [genreBatch, setGenreBatch] = useState({ running: false, message: '' });
-  const admin = user?.role === 'admin',busy = sending || q.items.some((t) => ['uploading', 'enhancing'].includes(t.status));
-  const pending = q.items.filter((t) => t.status !== 'done'),completed = q.items.filter((t) => t.status === 'done');
-  const reviewable = pending.filter(item => item.status === 'ready' && !item.detecting);
-  const needsGenre = reviewable.filter(item => !item.genre || item.genre === "Other");
-  const searchableGenres = needsGenre.filter(item => item.title?.trim() && item.artist?.trim());
-  const missingArtist = reviewable.filter(item => !item.artist?.trim()).length;
-  const missingAlbum = reviewable.filter(item => !item.album_name?.trim()).length;
-  const missingCover = reviewable.filter(item => !item.coverFile && !item.catalogCoverUrl).length;
-  const hasBatchDetails = !!(
-    (missingArtist && batchDetails.artist.trim()) ||
-    (missingAlbum && batchDetails.album.trim()) ||
-    (missingCover && batchDetails.artwork)
-  );
-  const processing = pending.filter(item => item.detecting || item.status === 'analyzing');
-  const needsAttention = pending.filter(item => item.error || (
-    item.status === 'ready' && !item.detecting && (!item.genre || !item.title?.trim() || !hasReleaseMetadata(item))
-  ));
-  const visibleTracks = attentionOnly && needsAttention.length ? needsAttention : q.items;
-  const ready = reviewable.filter(item => item.title?.trim());
-  const publicCount = ready.filter(hasReleaseMetadata).length;
-  const privateCount = ready.length - publicCount;
-  const rightsConfirmed = pending.length > 0 && pending.every(item => item.rightsConfirmed);
+  const input = useRef(null);
+  const [consentAccount, setConsentAccount] = useState(null);
+  const [drag, setDrag] = useState(false);
+  const [notice, setNotice] = useState('');
+  const admin = user?.role === 'admin';
+  const rightsConfirmed = !!user?.id && consentAccount === user.id;
+  const uploadsAllowed = !loading && (enabled || admin);
+
   async function add(files) {
-    if (loading || (!enabled && !admin) || busy) return;
+    if (!uploadsAllowed) return;
+    if (!rightsConfirmed) {
+      setNotice('Confirm you have permission to share these files before uploading.');
+      return;
+    }
     const list = Array.from(files || []);
     if (!list.some(isAudioFile)) {
-      setNotice('Choose an audio file. You can include artwork with it.');
+      setNotice('Choose an audio file. You can include cover artwork with it.');
       return;
     }
     setNotice('');
-    setAttentionOnly(false);
-    try { await q.addFiles(list); } catch { setNotice('Files could not be added. Please try again.'); }
-  }
-  async function pickBatchCover(file) {
-    if (!file || coverLoading) return;
-    setCoverLoading(true);
-    setBatchFeedback('');
     try {
-      const cover = await ensureHighResCover(file);
-      const quality = await getCoverImageDimensions(cover);
-      setBatchDetails(previous => ({ ...previous, artwork: { file: cover, quality, name: file.name } }));
+      await q.addFiles(list, {autoUpload:true,rightsConfirmed:true});
     } catch {
-      setBatchFeedback('Artwork could not load. Choose another image.');
-    } finally {
-      setCoverLoading(false);
+      setNotice('Files could not be prepared. Please try again.');
     }
   }
-  function applyBatchDetails() {
-    const count = q.fillBatchDetails({
-      artist: batchDetails.artist.trim(), album: batchDetails.album.trim(), artwork: batchDetails.artwork,
-    });
-    setBatchFeedback(count ? `Updated ${count} ${count === 1 ? 'track' : 'tracks'}.` : 'No tracks needed those details.');
-    setBatchDetails({ artist: '', album: '', artwork: null });
-  }
-  async function findBatchGenres() {
-    if (genreBatch.running || !searchableGenres.length) return;
-    setGenreBatch({ running: true, message: `Looking up genres for ${searchableGenres.length} tracks…` });
-    try {
-      const { checked, matched } = await q.findGenres(searchableGenres.map(item => item.id));
-      setGenreBatch({ running: false, message: checked ? `Found genres for ${matched} of ${checked} ${checked === 1 ? 'track' : 'tracks'}.` : 'No tracks needed a lookup.' });
-    } catch {
-      setGenreBatch({ running: false, message: 'Genre lookup could not finish. Try again or choose genres manually.' });
-    }
-  }
-  async function upload(items) {if (batchLock.current || busy || loading || !items.length) return;batchLock.current = true;setSending(true);try {await q.uploadAll(items);} finally {batchLock.current = false;setSending(false);}}
   if(!canUploadMusic(user))return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36}/><h1>For approved creators.</h1><p>Music uploads are available to admins, approved uploaders, and artists. Listeners can explore, save, and share music.</p><Link className="upload-primary" to="/artist-registration">Apply as an artist</Link><Link to="/">Explore music</Link></div></div>;
   if (!loading && availabilityError && !admin) return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36} /><h1>Couldn’t check upload availability</h1><p>Try again to check whether uploads are open.</p><button type="button" className="upload-primary" onClick={reload}>Retry</button></div></div>;
   if (!loading && !enabled && !admin) return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36} /><h1>Uploads are paused</h1><p>Come back soon to share your music.</p><Link to="/library">Go to library</Link></div></div>;
-  return <div className="upload-redesign upload-flow upload-single-page">
- <header className="upload-new-header">
-   <h1>Upload music</h1>
-   <div className="flex flex-wrap gap-3">
-     <Link to="/music-requests" className="upload-saved">Music Requests <ArrowUpRight size={16}/></Link>
-     <Link to="/unfinished-uploads" className="upload-saved">Saved uploads <ArrowUpRight size={16} /></Link>
-   </div>
- </header>
+  return <div className="upload-redesign upload-flow upload-single-page upload-automatic">
+    <header className="upload-new-header">
+      <h1>Upload music</h1>
+      <div className="flex flex-wrap gap-3">
+        <Link to="/music-requests" className="upload-saved">Music Requests <ArrowUpRight size={16} /></Link>
+        <Link to="/unfinished-uploads" className="upload-saved">Saved uploads <ArrowUpRight size={16} /></Link>
+      </div>
+    </header>
  {requestTitle && requestArtist && requestSource && <section className="upload-warning" aria-label="Requested song"><div><strong>Requested on PUBLIC</strong><p>{requestTitle} — {requestArtist}</p><p>Choose the matching audio file below.</p></div><div className="flex flex-wrap gap-3 mt-3"><a className="upload-saved" href={requestSource} target="_blank" rel="noopener noreferrer">Open Spotify <ArrowUpRight size={15} /></a><button type="button" className="upload-saved" onClick={async () => {try {await navigator.clipboard.writeText(requestTitle + ' — ' + requestArtist);setNotice('Song details copied.');} catch {setNotice('Could not copy. You can select the title and artist above.');}}}>Copy song details</button><Link className="upload-saved" to={/^[0-9a-f]{64}$/.test(requestKey) ? '/music-requests?request=' + requestKey : '/music-requests'}>Back to request</Link></div></section>}
- <input ref={input} type="file" multiple hidden accept={AUDIO_ACCEPT + ',' + IMAGE_ACCEPT} disabled={loading || busy} onChange={(e) => {add(e.target.files);e.target.value = '';}} />
- <section className={'upload-drop-new' + (q.items.length ? ' is-compact' : '') + (drag ? ' is-dragging' : '')}
-   onDragOver={event => { event.preventDefault(); setDrag(true); }}
-   onDragLeave={() => setDrag(false)}
-   onDrop={event => { event.preventDefault(); setDrag(false); void add(event.dataTransfer.files); }}
-   aria-label="Add audio files">
-   {!q.items.length && <div className="upload-drop-symbol"><ArrowUp size={29} /></div>}
-   <div>
-     <h2>{q.items.length ? 'Add more tracks' : 'Add one or more audio files'}</h2>
-     <p>Drop audio files here or choose them from your device.</p>
-   </div>
-   <button type="button" className="upload-primary" disabled={loading || busy} onClick={() => input.current?.click()}><Plus size={17} />{q.items.length ? 'Add files' : 'Choose files'}</button>
- </section>
- {!!q.items.length && <section className="upload-new-list" aria-label="Review tracks">
-  <div className="upload-session-header">
-    <div>
-      <h2>{q.items.length} {q.items.length === 1 ? 'track' : 'tracks'} in this batch</h2>
-      <p role="status">{[
-        completed.length ? completed.length + ' uploaded' : '',
-        processing.length ? processing.length + ' checking details' : '',
-        needsAttention.length ? needsAttention.length + ' to review' : '',
-      ].filter(Boolean).join(' · ') || 'Ready to review'}</p>
-    </div>
-    <div className="upload-session-actions">
-      {q.items.length > 1 && needsAttention.length > 0 && <button type="button" className="upload-back" aria-pressed={attentionOnly} onClick={() => setAttentionOnly(value => !value)}>{attentionOnly ? 'Show all tracks' : 'Needs attention'}</button>}
-    </div>
-  </div>
-  {q.items.length > 1 && needsGenre.length > 0 && <div className="upload-warning flex flex-wrap items-end gap-3">
-    <label className="flex flex-col gap-1">Genre for {needsGenre.length} unassigned {needsGenre.length === 1 ? 'track' : 'tracks'}
-      <select className="rounded-md border bg-background px-3 py-2" value={batchGenre} disabled={loading || busy} onChange={event => setBatchGenre(event.target.value)}>
-        <option value="">Choose a genre</option>
-        {GENRES.map(genre => <option key={genre} value={genre}>{genre}</option>)}
-      </select>
-    </label>
-    <button type="button" className="upload-back" disabled={!batchGenre || loading || busy} onClick={() => {
-      needsGenre.forEach(item => q.patch(item.id, { genre: batchGenre }));
-      setBatchGenre('');
-    }}>Fill missing genres</button>
-    {!!searchableGenres.length && <button type="button" className="upload-back" disabled={loading || busy || genreBatch.running} onClick={findBatchGenres}>Find missing genres</button>}
-  </div>}
-  {genreBatch.message && <p className="upload-note" role="status">{genreBatch.message}</p>}
-  {q.items.length > 1 && (missingArtist > 0 || missingAlbum > 0 || missingCover > 0) && <details className="upload-warning">
-    <summary className="cursor-pointer font-medium">Fill missing artist, album, or artwork</summary>
-    <div className="mt-3 flex flex-wrap items-end gap-3">
-      {missingArtist > 0 && <label className="flex flex-col gap-1">Artist for {missingArtist} {missingArtist === 1 ? 'track' : 'tracks'}
-        <input className="rounded-md border bg-background px-3 py-2" maxLength={200} value={batchDetails.artist} disabled={busy || loading} onChange={event => setBatchDetails(previous => ({ ...previous, artist: event.target.value }))} />
-      </label>}
-      {missingAlbum > 0 && <label className="flex flex-col gap-1">Album for {missingAlbum} {missingAlbum === 1 ? 'track' : 'tracks'}
-        <input className="rounded-md border bg-background px-3 py-2" maxLength={300} value={batchDetails.album} disabled={busy || loading} onChange={event => setBatchDetails(previous => ({ ...previous, album: event.target.value }))} />
-      </label>}
-      {missingCover > 0 && <div className="flex max-w-full flex-col gap-1">
-        <span>Artwork for {missingCover} {missingCover === 1 ? 'track' : 'tracks'}</span>
-        <input ref={coverInput} type="file" accept={IMAGE_ACCEPT} hidden onChange={event => {
-          void pickBatchCover(event.target.files?.[0]);event.target.value = '';
-        }} />
-        <button type="button" className="upload-saved" disabled={busy || loading || coverLoading} onClick={() => coverInput.current?.click()}>
-          {coverLoading ? 'Preparing artwork…' : batchDetails.artwork ? 'Change batch artwork' : 'Choose batch artwork'}
-        </button>
-        {batchDetails.artwork && <small className="break-all">{batchDetails.artwork.name}</small>}
-      </div>}
-      <button type="button" className="upload-back" disabled={busy || loading || coverLoading || !hasBatchDetails} onClick={applyBatchDetails}>Apply missing details</button>
-    </div>
-  </details>}
-  {batchFeedback && <p className="upload-note" role="status">{batchFeedback}</p>}
-  {visibleTracks.map((item) => <UploadTrackEditor key={item.id} item={item} initiallyExpanded={q.items.length <= 2 || !!item.error} reviewOnly isAdmin={admin} disabled={loading || busy} onChange={(data) => q.patch(item.id, data)} onFindGenre={() => q.findGenre(item.id)} onRemove={() => q.remove(item.id)} onUpload={() => {}} />)}</section>}
-
- {loading && <p role="status" className="upload-note">Checking upload availability…</p>}
- {notice && <p role="status" className="upload-note">{notice}</p>}
- {q.catalogError && <div className="upload-warning" role="alert"><p>{q.catalogError}</p><button type="button" onClick={q.refreshDuplicates}>Retry check</button></div>}
- {!!pending.length && <>
-   <label className="upload-rights">
-     <input type="checkbox" checked={rightsConfirmed} disabled={busy} onChange={event => pending.forEach(item => q.patch(item.id, { rightsConfirmed: event.target.checked }))} />
-     I own or have permission to share the audio, artwork, and videos in this batch.
-   </label>
-   <footer className="upload-flow-footer">
-     <div role="status">
-       <strong>{ready.length} {ready.length === 1 ? 'track' : 'tracks'} ready</strong>
-       {!!ready.length && <p className="upload-note">{[
-         publicCount ? publicCount + (admin ? ' to publish' : ' to submit for review') : '',
-         privateCount ? privateCount + ' to save privately' : '',
-       ].filter(Boolean).join(' · ')}</p>}
-     </div>
-     <button type="button" className="upload-primary" disabled={busy || loading || !rightsConfirmed || !ready.length} onClick={() => upload(ready)}>
-       {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowUp size={16} />}
-       {busy ? 'Uploading…' : 'Upload ' + ready.length + (ready.length === 1 ? ' track' : ' tracks')}
-     </button>
-   </footer>
-   <p className="upload-bottom-note">Keep this tab open until uploads finish.</p>
- </>}
- {!pending.length && !!completed.length && <footer className="upload-flow-footer">
-   <Link to="/my-uploads" className="upload-saved">View your uploads <ArrowUpRight size={16} /></Link>
- </footer>}
- {!!q.dupes?.length && <DuplicateModal tracks={q.dupes} onClose={() => q.setDupes(null)} onRemove={id => q.remove(id)} />}
- </div>;
+    <section className={'upload-drop-new' + (q.items.length ? ' is-compact' : '') + (drag ? ' is-dragging' : '')}
+      onDragOver={(event) => {event.preventDefault();event.dataTransfer.dropEffect=uploadsAllowed && rightsConfirmed ? 'copy' : 'none';setDrag(uploadsAllowed && rightsConfirmed);}}
+      onDragLeave={() => setDrag(false)}
+      onDrop={(event) => {event.preventDefault();setDrag(false);void add(event.dataTransfer.files);}}
+      aria-label="Add audio files">
+      {!q.items.length && <div className="upload-drop-symbol"><ArrowUp size={29} /></div>}
+      <div className="upload-automatic-copy">
+        <h2>{q.items.length ? 'Add more songs' : 'Upload one song or a batch'}</h2>
+        <p>Choose or drop audio files. PUBLIC finds the song details and uploads each track automatically.</p>
+        <label className="upload-rights">
+          <input type="checkbox" checked={rightsConfirmed} disabled={!uploadsAllowed} onChange={(event) => {setConsentAccount(event.target.checked ? user.id : null);setNotice('');}} />
+          <span>I own or have permission to share the audio and artwork I upload.</span>
+        </label>
+        <p className="upload-publish-note">Complete tracks go live. Songs missing an artist or cover are saved privately.</p>
+      </div>
+      <input ref={input} type="file" multiple hidden accept={AUDIO_ACCEPT + ',' + IMAGE_ACCEPT} disabled={!uploadsAllowed || !rightsConfirmed} onChange={(event) => {void add(event.target.files);event.target.value = '';}} />
+      <button type="button" className="upload-primary" disabled={!uploadsAllowed || !rightsConfirmed} onClick={() => input.current?.click()}><Plus size={17} />Choose files</button>
+    </section>
+    {loading && <p role="status" className="upload-note">Checking upload availability…</p>}
+    {notice && <p role="status" className="upload-note">{notice}</p>}
+    {q.catalogError && <div className="upload-warning" role="alert"><p>{q.catalogError}</p><button type="button" onClick={q.refreshDuplicates}>Retry check</button></div>}
+    {q.items.length > 0 && <UploadBatchProgress items={q.items} matches={q.dupes} uploadsAllowed={uploadsAllowed}
+      onRetry={q.retry} onRemove={q.remove} onClear={q.clearFinished} />}
+  </div>;
 }
