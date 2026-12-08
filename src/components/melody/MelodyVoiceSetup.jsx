@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Check } from "lucide-react";
 import { usePlayer } from "@/context/PlayerContext";
-import { recordClip } from "@/lib/melodyRecorder";
-import { decodeMelodyClip } from "@/lib/melodyTranscribe";
+import { createMelodyVoiceCapture } from "@/lib/melodyVoiceCapture";
 import { createMelodyVoiceEndpoint, hasSustainedVoiceInput } from "@/lib/melodyVoiceInput";
 import { clearMelodySpeaker, createMelodySpeaker, matchesMelodySpeaker, readMelodySpeaker, saveMelodySpeaker } from "@/lib/melodySpeaker";
 
@@ -22,6 +21,7 @@ export default function MelodyVoiceSetup({ owner }) {
   const busy = phase !== "ready";
   const meter = useRef(null);
   const speaker = useRef(null);
+  const voiceCapture = useRef(null);
   const job = useRef(null);
   const samplesSoFar = useRef([]);
 
@@ -31,6 +31,7 @@ export default function MelodyVoiceSetup({ owner }) {
     job.current?.releaseAudio?.();
     if (job.current) job.current.releaseAudio = null;
     speaker.current?.dispose();
+    voiceCapture.current?.dispose();
   }, []);
 
   async function captureVoice() {
@@ -42,7 +43,8 @@ export default function MelodyVoiceSetup({ owner }) {
     setStatus("Opening microphone…");
     try {
       const finishPhrase = createMelodyVoiceEndpoint(() => attempt.capture?.stop(), { minSpeechMs: 850 });
-      attempt.capture = await recordClip({ ms: 8000, speech: true, onLevel: (level) => {
+      voiceCapture.current ??= createMelodyVoiceCapture();
+      attempt.capture = await voiceCapture.current.record({ ms: 10000, signal, onLevel: (level) => {
           if (signal.aborted) return;
           finishPhrase(level);
           meter.current?.style.setProperty("--voice-level", String(Math.min(1, level * 3)));
@@ -50,14 +52,12 @@ export default function MelodyVoiceSetup({ owner }) {
       if (signal.aborted) {attempt.capture.stop();return;}
       setPhase("listening");
       setStatus("Listening. Say the phrase now.");
-      const clip = await attempt.capture.done;
+      const samples = await attempt.capture.done;
       attempt.releaseAudio?.();
       attempt.releaseAudio = null;
       if (signal.aborted) return;
       setPhase("checking");
       setStatus(step === 0 ? "Checking your voice. First setup may take a minute." : "Checking the voice match…");
-      const samples = await decodeMelodyClip(clip, signal);
-      if (signal.aborted) return;
       if (!samples || !hasSustainedVoiceInput(samples, 16000, 40)) throw new Error("I didn’t hear enough speech. Try that phrase again.");
       speaker.current ??= createMelodySpeaker();
       const vector = await speaker.current.embed(samples, signal);
@@ -83,7 +83,7 @@ export default function MelodyVoiceSetup({ owner }) {
     } catch (error) {
       if (signal.aborted) return;
       setStatus(error.name === "NotAllowedError" ?
-      "Allow microphone access to set up MELODY." :
+      (window.self !== window.top ? "This preview may block microphone access. Open Public directly and allow microphone access." : "Allow microphone access to set up MELODY.") :
       error.name === "QuotaExceededError" ? "Your browser couldn’t save the voice profile." :
       error.message || "Voice setup couldn’t finish. Try again.");
     } finally {

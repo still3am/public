@@ -4,8 +4,8 @@ import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
 import { readAllPages } from "@/lib/readPages";
 import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
-import { recordClip } from "@/lib/melodyRecorder";
-import { decodeMelodyClip, transcribeMelodySamples } from "@/lib/melodyTranscribe";
+import { createMelodyVoiceCapture } from "@/lib/melodyVoiceCapture";
+import { transcribeMelodySamples } from "@/lib/melodyTranscribe";
 import { clearMelodyFeedback, readMelodyFeedback, saveMelodyFeedback } from "@/lib/melodyFeedback";
 import { findSongInfo } from "@/lib/songInfo";
 import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo";
@@ -216,6 +216,7 @@ function MelodyConversation({ onClose }) {
   const transcript = useRef(null);
   const followTranscript = useRef(true);
   const speaker = useRef(null);
+  const voiceCapture = useRef(null);
   const fallbackVoice = useRef(null);
   const [transcribing, setTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState("");
@@ -236,6 +237,7 @@ function MelodyConversation({ onClose }) {
     return () => {
       active.current = false;
       speaker.current?.dispose();
+      voiceCapture.current?.dispose();
       speaker.current = null;
       fallbackVoice.current?.controller.abort();
       fallbackVoice.current?.capture?.stop();
@@ -1117,20 +1119,19 @@ function MelodyConversation({ onClose }) {
     const current = () => active.current && fallbackVoice.current === job && !job.controller.signal.aborted;
     try {
       const finishAfterPause = createMelodyVoiceEndpoint(() => job.capture?.stop());
-      job.capture = await recordClip({ ms: 12000, speech: true, onLevel: level => {
+      voiceCapture.current ??= createMelodyVoiceCapture();
+      job.capture = await voiceCapture.current.record({ ms: 12000, signal: job.controller.signal, onLevel: level => {
         if (!current()) return;
         setHearing(level >= 0.06);
         finishAfterPause(level);
       } });
       if (!current()) { job.capture.stop(); return; }
       setListening(true);
-      const clip = await job.capture.done;
+      const samples = await job.capture.done;
       if (!current()) return;
       setListening(false);
       setHearing(false);
       setTranscribing(true);
-      const samples = await decodeMelodyClip(clip, job.controller.signal);
-      if (!current()) return;
       if (!samples) {
         stopVoice();
         setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
@@ -1162,7 +1163,7 @@ function MelodyConversation({ onClose }) {
       stopVoice();
       setVoiceNotice(error.name === "NotAllowedError"
         ? "Allow microphone access for Public, then tap MELODY again."
-        : "I couldn’t check your voice or transcribe the request. Tap MELODY to retry, or type your request.");
+        : error?.message || "I couldn’t check your voice or transcribe the request. Tap MELODY to retry.");
     }
   }
 
