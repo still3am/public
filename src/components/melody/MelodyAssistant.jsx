@@ -1,3 +1,5 @@
+import { findSongInfo } from "@/lib/songInfo";
+import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -382,7 +384,7 @@ export default function MelodyAssistant({ onClose }) {
     // Capture the recording and its clock together before any asynchronous lookup.
     const requestTrack = player.currentTrack;
     const requestPosition = requestTrack ? player.getPlaybackPosition?.(requestTrack.id) : null;
-    const similarRequest = /^more like (?:this|that|it|this song)$/.test(command);
+    const similarRequest = /^more like (?:this|that|it|this song)(?:[, ]+(?:but )?(?:slower|faster))?$/.test(command);
     if (!similarRequest) setShowMatches(false);
     const answer = (value) => {
       respond(value, aloud, text);
@@ -534,6 +536,31 @@ export default function MelodyAssistant({ onClose }) {
         return answer(notes.length ? notes.join(" ") : "I’m still getting to know your taste. Save or replay a few songs and I’ll have more to go on.");
       }
 
+      const creditsRequest = /\b(?:who (?:wrote|produced|composed|mixed|engineered|arranged)|(?:song|track|recording) credits|credits (?:for|on) (?:this|that))\b/.test(command);
+      const audioRequest = /^(?:(?:what(?:'s| is)|tell me) (?:the |this song.s )?(?:bpm|tempo|musical key|key)(?: |$)|what key is|how fast is (?:this|that|the current) (?:song|track)|analyze (?:this|the current) (?:song|track))/.test(command);
+      if (creditsRequest || audioRequest) {
+        if (!requestTrack) return answer("Put a song on first, then ask me about it.");
+        if (audioRequest) {
+          const knownBpm = Number(requestTrack.bpm);
+          const analysis = await analyzeMelodyAudio(requestTrack).catch(() => null);
+          const bpm = knownBpm > 0 ? Math.round(knownBpm) : analysis?.bpm;
+          const details = [bpm && "about " + bpm + " BPM", analysis?.key && "likely in " + analysis.key].filter(Boolean);
+          return answer(details.length ? requestTrack.title + " is " + details.join(", ") + "." : "I couldn’t get a reliable tempo or key estimate for " + requestTrack.title + ".");
+        }
+        const info = await withMelodyTimeout(findSongInfo(requestTrack), 8000).catch(() => null);
+        const requested = /\bproduced\b/.test(command) ? ["Producer", info?.producer]
+          : /\bwrote\b/.test(command) ? ["Songwriting", [info?.writer, info?.composer, info?.lyricist].filter(Boolean).join(", ")]
+          : /\bcomposed\b/.test(command) ? ["Composer", info?.composer]
+          : /\bmixed\b/.test(command) ? ["Mixer", info?.mixer]
+          : /\bengineered\b/.test(command) ? ["Engineer", info?.engineer]
+          : /\barranged\b/.test(command) ? ["Arranger", info?.arranger] : null;
+        const credits = (requested ? [requested] : [["Producer", info?.producer], ["Writer", info?.writer],
+          ["Composer", info?.composer], ["Lyricist", info?.lyricist], ["Mixer", info?.mixer],
+          ["Engineer", info?.engineer], ["Arranger", info?.arranger]]).filter(([, names]) => names);
+        return answer(credits.length ? "MusicBrainz credits for “" + requestTrack.title + ".” " +
+          credits.map(([role, names]) => role + " — " + names).join(". ") + "."
+          : "I couldn’t verify " + (requested ? requested[0].toLowerCase() + " credits" : "credits") + " for “" + requestTrack.title + "” in MusicBrainz.");
+      }
       const guideAnswer = lyricsRequest ? null : localPublicGuide(command);
       if (guideAnswer) return answer(guideAnswer);
 
@@ -784,7 +811,11 @@ export default function MelodyAssistant({ onClose }) {
       const eligible = alternatives.filter((song) => !recentMix.current.includes(song.id));
       const candidates = eligible.length ? eligible : alternatives;
       const byId = new Map(candidates.map((song) => [song.id, song]));
-      const basic = (rows) => basicMelodyPicks(rows, { request: text, reference: track, taste, savedIds: library.ids });
+      const localPicks = basicMelodyPicks(candidates, { request: text, reference: track, taste, savedIds: library.ids });
+      const relatedArtists = similarRequest && localPicks.length < 4
+        ? await withMelodyTimeout(melodyRelatedArtists(track), 5500).catch(() => []) : [];
+      if (!active.current) return;
+      const basic = (rows) => basicMelodyPicks(rows, { request: text, reference: track, taste, savedIds: library.ids, relatedArtists });
       const basicFirst = findTitle || /^play something(?: i.{0,4} like| for me)?$/.test(command) || Date.now() < basicUntil.current;
       let results = basicFirst ? basic(candidates) : [];
       if (similarRequest) results = basic(candidates);

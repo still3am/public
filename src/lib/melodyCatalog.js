@@ -28,7 +28,7 @@ const MOODS = [
   { words: /\b(?:upbeat|faster|fast|workout|dance|energy)\b/, genres: /dance|house|electronic|funk|disco/, tempo: [108, 190] },
 ];
 
-export function basicMelodyPicks(catalog, { request, reference, taste, savedIds, limit = 4 }) {
+export function basicMelodyPicks(catalog, { request, reference, taste, savedIds, relatedArtists = [], limit = 4 }) {
   const query = melodyName(request);
   const mood = MOODS.find((entry) => entry.words.test(query));
   const similar = /^more like /.test(query) && Boolean(reference?.id);
@@ -38,6 +38,7 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
   const referenceArtist = melodyName(reference?.artist || reference?.uploader_name);
   const candidateQuery = query.replace(/^(?:please )?(?:(?:can|could|would) you )?(?:play|find|queue|recommend|suggest|search for|look up) +/, "");
   const wantsDiscovery = Boolean(mood) || /\b(?:something|more like|mix|songs|tracks|music|playlist)\b/.test(query);
+  const related = new Set(relatedArtists.map(melodyName).filter(Boolean));
   const ranked = [];
   for (const track of catalog) {
     const title = melodyName(track.title);
@@ -50,12 +51,19 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
     if (!wantsDiscovery && !named) continue;
     const similarGenre = referenceGenre && referenceGenre !== "other" && genre === referenceGenre;
     const similarArtist = referenceArtist && artist === referenceArtist;
-    if (similar && !similarGenre && !similarArtist) continue;
+    const communityMatch = related.has(artist);
+    if (similar && !similarGenre && !similarArtist && !communityMatch) continue;
+    const referenceTempo = Number(reference?.bpm);
+    const slower = /\bslower\b/.test(query) && referenceTempo > 0;
+    const faster = /\bfaster\b/.test(query) && referenceTempo > 0;
+    if (tempo > 0 && ((slower && tempo >= referenceTempo) || (faster && tempo <= referenceTempo))) continue;
     const explicitGenre = genre.length >= 3 && (" " + query + " ").includes(" " + genre + " ");
     const score = (named ? 26 : 0) + (explicitGenre ? 18 : 0)
       + (mood?.genres.test(genre) ? 10 : 0)
       + (mood && tempo >= mood.tempo[0] && tempo <= mood.tempo[1] ? 12 : 0)
       + (similarGenre ? (similar ? 22 : 9) : 0)
+      + (communityMatch ? 18 : 0)
+      + ((slower || faster) && tempo > 0 ? 18 : 0)
       + (similarArtist ? (similar ? 28 : 5) : 0)
       + (preferredGenres.includes(genre) ? 5 : 0)
       + (preferredArtists.includes(artist) ? 5 : 0)

@@ -3,13 +3,14 @@ import { findSongInfo } from './songInfo.js';
 export async function melodyRelatedArtists(track) {
   const info = await findSongInfo(track);
   if (!/^[a-f0-9-]{36}$/i.test(info?.artistId || '')) return [];
-  const response = await fetch('https://api.listenbrainz.org/1/lb-radio/artist/' + info.artistId, {
+  const response = await fetch('https://api.listenbrainz.org/1/lb-radio/artist/' + info.artistId + "?mode=easy&max_similar_artists=8&max_recordings_per_artist=1&pop_begin=0&pop_end=100", {
     credentials: 'omit', signal: AbortSignal.timeout(3500),
   });
   if (!response.ok) return [];
   const data = await response.json();
-  return [...new Set(Object.values(data).flat().map(row => row?.similar_artist_mbid)
-    .filter(id => typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id) && id !== info.artistId))].slice(0, 40);
+  return [...new Set(Object.values(data).flat()
+    .filter(row => row?.similar_artist_mbid && row.similar_artist_mbid !== info.artistId)
+    .map(row => row.similar_artist_name).filter(name => typeof name === 'string'))].slice(0, 8);
 }
 
 export async function analyzeMelodyAudio(track) {
