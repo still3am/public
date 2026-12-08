@@ -1373,7 +1373,7 @@ export default function MelodyAssistant({ onClose }) {
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
           {busy && <div className="melody-thinking-dots" role="status">
             <span className="sr-only">{writing?.status || "Thinking…"}</span>
-            <span aria-hidden="true"><LyricInterlude active /></span>
+            <span aria-hidden="true"><LyricInterlude active animateWithoutPlayback /></span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {!busy && reply && <>

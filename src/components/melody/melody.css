@@ -1072,10 +1072,12 @@
 .melody-thinking-dots {
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 24px;
   padding-inline: 5px;
   color: var(--melody-ink);
 }
+.melody-thinking-dots .lyric-interlude { width: 32px; height: 20px; gap: 4px; }
+.melody-thinking-dots .lyric-interlude-dot { width: 5px; height: 5px; }
 .melody-thought-cloud {
   position: relative;
   display: flex;

@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {usePlayer} from '@/context/PlayerContext';
 import './lyric-interlude.css';
-export default function LyricInterlude({active=false,progress=null}) {
+export default function LyricInterlude({active=false,progress=null,animateWithoutPlayback=false}) {
  const player=usePlayer(),root=useRef(null),[visible,setVisible]=useState(true),[foreground,setForeground]=useState(true);
  useEffect(()=>{
   const update=()=>setForeground(!document.hidden);update();
@@ -12,7 +12,7 @@ export default function LyricInterlude({active=false,progress=null}) {
  },[]);
  const timed=typeof progress==="number"&&Number.isFinite(progress);
  const fill=timed?Math.max(0,Math.min(1,progress)):0;
- const moving=active&&player?.isPlaying&&visible&&foreground;
+ const moving=active&&(animateWithoutPlayback||player?.isPlaying)&&visible&&foreground;
  return <span ref={root} className="lyric-interlude" data-timed={timed?"true":"false"} data-active={active?'true':'false'} data-moving={moving?'true':'false'} role="img" aria-label="Instrumental passage">
   {[0,1,2].map(i=>{
    const amount=Math.max(0,Math.min(1,fill*3-i));
