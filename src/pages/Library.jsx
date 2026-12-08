@@ -1,5 +1,4 @@
 import IncrementalList from "@/components/IncrementalList";
-import Avatar from "@/components/Avatar";
 import LoadError from '@/components/LoadError';
 import { useRef } from 'react';
 import BulkOrganizeSheet from '@/components/library/BulkOrganizeSheet';
@@ -214,7 +213,6 @@ export default function Library() {
             <ListPlus size={22} /><span>New playlist</span>
           </button>
           <MelodyLauncher />
-          {user && <Link className="hidden md:block" to="/profile" aria-label="Your profile"><Avatar user={user} size={42} /></Link>}
         </div>
       </header>
       {libraryView==="overview"&&<nav className="library-collection-rows" aria-label="Your collections">

@@ -20,7 +20,6 @@ import {
   ChevronRight } from
 "lucide-react";
 import TrackCard from "@/components/TrackCard";
-import Avatar from "@/components/Avatar";
 import MelodyLauncher from "@/components/melody/MelodyLauncher";
 import ReleaseList from "@/components/ReleaseList";
 import { usePlayer } from "@/context/PlayerContext";
@@ -260,7 +259,7 @@ export default function Home() {
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
         {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
-        <header className="home-welcome"><div className="home-welcome-copy"><h1>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</h1></div><div className="home-header-actions"><MelodyLauncher /><Link className="hidden md:block" to={user ? "/profile" : "/login"} aria-label={user ? "Your profile" : "Sign in"}><Avatar user={user} size={44} /></Link></div></header>
+        <header className="home-welcome"><div className="home-welcome-copy"><h1>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</h1></div><div className="home-header-actions"><MelodyLauncher /></div></header>
         
         
         <HomeSpotlight autoRotate track={featured} tracks={discoveryQueue.length ? discoveryQueue : newReleases} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />
