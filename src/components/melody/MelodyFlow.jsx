@@ -52,28 +52,30 @@ export function melodyFlowStyle(colors, phase) {
 
 const SHOW_PALETTES = {
   fireworks: [
-    ["#26122f", "#ff497d", "#ffab35", "#7946ff", "#ffe28a"],
-    ["#191739", "#7e5dff", "#40d9ff", "#ff537e", "#f6b94a"],
-    ["#082f3f", "#1ce2c3", "#b3f768", "#5367ff", "#ff89bc"],
+    ["#ff275d", "#ff7900", "#fff09a", "#ff00b7", "#ae42ff"],
+    ["#084dff", "#00e7ff", "#d9ffff", "#7b31ff", "#fd26ea"],
+    ["#05f198", "#e0ff39", "#fff5ba", "#15d6ff", "#ab4dff"],
+    ["#ff3b2c", "#ffb600", "#fff7c9", "#ff39a0", "#7550ff"],
   ],
   lights: [
-    ["#112947", "#2275ff", "#52e9ef", "#7545ef", "#9ca4ff"],
-    ["#22203e", "#993eff", "#f467d7", "#3d92ff", "#ffb477"],
-    ["#15363b", "#54f1b4", "#299dfb", "#b663fb", "#ffd267"],
+    ["#023fff", "#26eaff", "#d0fffb", "#873dff", "#f72dff"],
+    ["#632bff", "#ff31cf", "#ffe3f3", "#ff921e", "#ffe436"],
+    ["#00a853", "#51ffca", "#defff6", "#016bff", "#d359ff"],
   ],
 };
 
 export default function MelodyFlow({ phase, show, ...props }) {
   const colors = usePublicMelodyColors();
-  const [beat, setBeat] = useState(0);
+  const [beat, setBeat] = useState(null);
   useEffect(() => {
     if (!show || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => setBeat(value => value + 1), 1350);
+    let index = 0;
+    const timer = setInterval(() => setBeat({ show, index: ++index }), show.mode === "fireworks" ? 1450 : 1950);
     return () => clearInterval(timer);
   }, [show]);
   const palettes = SHOW_PALETTES[show?.mode];
   const flow = palettes
-    ? { colors: palettes[beat % palettes.length], speed: show.mode === "fireworks" ? 1.45 : 0.85 }
+    ? { colors: palettes[(beat?.show === show ? beat.index : 0) % palettes.length], speed: show.mode === "fireworks" ? 1.6 : 0.92 }
     : phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.65 };
   return <MotionGradient {...flow} {...props} />;
 }

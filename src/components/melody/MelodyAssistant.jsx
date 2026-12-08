@@ -256,7 +256,7 @@ export default function MelodyAssistant({ onClose }) {
 
   useEffect(() => {
     if (!lightShow) return;
-    const timer = setTimeout(() => setLightShow(null), 4400);
+    const timer = setTimeout(() => setLightShow(null), 6500);
     return () => clearTimeout(timer);
   }, [lightShow]);
 
@@ -1116,6 +1116,7 @@ export default function MelodyAssistant({ onClose }) {
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         data-dragging={dragging}
         data-voice-phase={voiceOn || expression ? flowPhase : undefined}
+        data-light-show={lightShow?.mode}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {

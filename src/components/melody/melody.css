@@ -1012,3 +1012,21 @@
 @media (prefers-reduced-motion: reduce) {
   .melody-writing-sheet[data-voice-phase] .melody-chat-voice-glow { animation: none; }
 }
+
+.melody-writing-sheet[data-light-show] .melody-inline-flow {
+  filter: saturate(1.32) brightness(1.2);
+}
+.melody-writing-sheet[data-light-show]::after {
+  inset: 4px;
+  border-radius: inherit;
+  background: rgb(5 6 14 / .88);
+  box-shadow: inset 0 0 22px rgb(255 255 255 / .13), 0 0 9px rgb(255 255 255 / .22);
+}
+.melody-writing-sheet[data-light-show="fireworks"]::after {
+  inset: 6px;
+  background: linear-gradient(145deg, rgb(8 5 20 / .79), rgb(8 5 20 / .91) 55%, rgb(8 5 20 / .77));
+}
+.melody-writing-sheet[data-light-show] .melody-chat-voice-glow {
+  opacity: 0;
+  animation: none;
+}
