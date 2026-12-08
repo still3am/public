@@ -1002,4 +1002,3 @@
 .melody-history-turn + .melody-history-turn { border-top: 1px solid var(--melody-edge); }
 .melody-history-question { margin: 0 0 5px; font-size: 12px; color: var(--melody-secondary); }
 .melody-history-reply { margin: 0; color: #fff; font-size: 14px; line-height: 1.5; }
-
