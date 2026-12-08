@@ -1,3 +1,4 @@
+import { readAllPages } from "@/lib/readPages";
 import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
 import { recordClip } from "@/lib/melodyRecorder";
 import { transcribeMelodyClip } from "@/lib/melodyTranscribe";
@@ -148,6 +149,7 @@ export default function MelodyAssistant({ onClose }) {
   }
   const sheetRef = useRef(null);
   const drag = useRef(null);
+  const ignoreHandleClick = useRef(false);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const songMenu = useRef(null);
@@ -189,6 +191,7 @@ export default function MelodyAssistant({ onClose }) {
       clearTimeout(expressionTimer.current);
       if (speech.current) {
         clearTimeout(speech.current.timeout);
+        clearTimeout(speech.current.startTimeout);
         speech.current = null;
         window.speechSynthesis?.cancel();
       }
@@ -277,41 +280,52 @@ export default function MelodyAssistant({ onClose }) {
   function cancelReplyAudio() {
     if (!speech.current) return;
     clearTimeout(speech.current.timeout);
+    clearTimeout(speech.current.startTimeout);
     speech.current = null;
     setSpeaking(false);
     window.speechSynthesis?.cancel();
   }
 
-  function speakReply(text) {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || !text) return;
-    cancelReplyAudio();
+  function speakReply(text, manual = false) {
     const synth = window.speechSynthesis;
+    if (!synth || !window.SpeechSynthesisUtterance || !text) return;
+    cancelReplyAudio();
+    setVoiceNotice("");
     const utterance = new window.SpeechSynthesisUtterance(text);
     const locale = navigator.language || "en-US";
-    const voice = pickMelodyVoice(synth.getVoices(), locale);
+    // A manual replay uses the device default if its preferred voice failed.
+    const voice = !manual && pickMelodyVoice(synth.getVoices(), locale);
     if (voice) utterance.voice = voice;
     utterance.lang = voice?.lang || locale;
     Object.assign(utterance, MELODY_TONE);
-    const playback = { timeout: null };
-    const finish = () => {
+    const playback = { timeout: null, startTimeout: null };
+    const finish = (failed = false) => {
       if (speech.current !== playback) return;
       clearTimeout(playback.timeout);
+      clearTimeout(playback.startTimeout);
       speech.current = null;
-      if (active.current) setSpeaking(false);
+      if (!active.current) return;
+      setSpeaking(false);
+      if (failed) setVoiceNotice(manual
+        ? "This device couldn’t play the reply."
+        : "Reply audio didn’t start. Tap the speaker under the reply to hear it.");
     };
-    utterance.onend = finish;
-    utterance.onerror = finish;
-    playback.timeout = setTimeout(() => {
+    const stalled = () => {
       if (speech.current !== playback) return;
-      finish();
+      finish(true);
       synth.cancel();
-    }, Math.max(12000, text.length * 110));
+    };
+    utterance.onstart = () => clearTimeout(playback.startTimeout);
+    utterance.onend = () => finish();
+    utterance.onerror = () => finish(true);
+    playback.startTimeout = setTimeout(stalled, 3000);
+    playback.timeout = setTimeout(stalled, Math.max(12000, text.length * 110));
     speech.current = playback;
     setSpeaking(true);
     try {
       synth.resume();
       synth.speak(utterance);
-    } catch { finish(); }
+    } catch { finish(true); }
   }
 
   function stopVoice() {
@@ -356,6 +370,22 @@ export default function MelodyAssistant({ onClose }) {
       if (releaseVoiceAudio.current === release) releaseVoiceAudio.current = null;
     };
   }, [listening, speaking, player.duckForVoice]);
+
+  async function songsFromLibrary(owner) {
+    const entries = await readAllPages(options =>
+      base44.entities.LibraryItem.filter({ user_id: owner }, { sort: "-created_date", ...options }));
+    const ids = [...new Set(entries.map(row => row.track_id).filter(Boolean))];
+    const byId = new Map();
+    for (let index = 0; index < ids.length; index += 200) {
+      if (!active.current) return [];
+      const batch = ids.slice(index, index + 200);
+      const rows = await readAllPages(options => base44.entities.Track.filter({ id: { $in: batch } }, options));
+      for (const track of rows) byId.set(track.id, track);
+    }
+    return playableTracks(ids.map(id => byId.get(id)), {
+      allowExplicit: user?.show_explicit === true, allowPrivateAudio: true,
+    });
+  }
 
   async function melodyCatalog() {
     let tracks;
@@ -528,20 +558,30 @@ export default function MelodyAssistant({ onClose }) {
       }
 
       const tasteQuestion = /^(?:what (?:is my|s my) (?:music |listening )?taste|what (?:music|genres|artists) do i (?:like|listen to)|tell me about my (?:music )?taste)$/.test(command.replace(/[’']/g, " "));
-      const savedRequest = /^(?:show(?: me)?|list|play|find|what are) (?:some of )?my saved (?:songs|tracks|music)(?: (?:by|from) (.+))?$/.exec(command);
+      const savedRequest = /^(?:(?:show(?: me)?|list|play|find|what are) (?:some of )?my (?:saved (?:songs|tracks|music)|(?:library|liked|favorite|favourite) (?:songs|tracks))(?: (?:by|from) (.+))?|what(?: is|'s) in my library|play (?:something|music) from my library)$/.exec(command);
       if (tasteQuestion || savedRequest) {
         if (!user?.id) return answer("Sign in and I can use your Public library and listening history.");
-        const catalog = await melodyCatalog();
-        if (!active.current) return;
-        const saved = catalog.filter((song) => library.ids.has(song.id));
         if (savedRequest) {
+          let songs;
+          try {
+            songs = await withMelodyTimeout(songsFromLibrary(user.id), 12000);
+          } catch {
+            return answer("I couldn’t load your library right now. Try asking again in a moment.");
+          }
+          if (!active.current) return;
           const artist = savedRequest[1];
-          const songs = artist ? saved.filter((song) => [song.artist, song.uploader_name].some((name) => name?.toLowerCase().includes(artist))) : saved;
+          if (artist) songs = songs.filter(song => [song.artist, song.uploader_name].some(name => name?.toLowerCase().includes(artist)));
           if (!songs.length) return answer("I couldn’t find any playable saved songs that match.");
           showTracks(songs.slice(0, 3));
-          if (command.startsWith("play ")) player.playTrackAt(songs, 0);
-          return answer(command.startsWith("play ") ? "Playing from your saved songs." : "Here’s a song from your library. Ask for the next match to see another.");
+          if (command.startsWith("play ")) {
+            playedThisTurn.current = true;
+            player.playTrackAt(songs, 0);
+            return answer("Playing “" + songs[0].title + "” from your library.");
+          }
+          return answer("From your library: " + songs.slice(0, 3).map(song => "“" + song.title + "”").join(", ") + ".");
         }
+        const catalog = await melodyCatalog();
+        if (!active.current) return;
         const listens = await withMelodyTimeout(findListeningTracks(user.id, "my most replayed songs", catalog), 2500).catch(() => []);
         if (!active.current) return;
         const taste = describeMelodyTaste({ catalog, listens, liked: readMelodyMemory(user.id).liked }, library.ids);
@@ -1183,24 +1223,34 @@ export default function MelodyAssistant({ onClose }) {
         }}>
         <MelodyFlow className="melody-inline-flow" phase={flowPhase} show={lightShow} />
         <span className="melody-chat-voice-glow" aria-hidden="true" />
-        <div
+        <button
+          type="button"
           className="melody-handle melody-assistant-handle"
-          aria-hidden="true"
+          aria-label="Close MELODY"
+          onClick={(event) => {
+            if (event.detail && ignoreHandleClick.current) return;
+            stopVoice();
+            onClose();
+          }}
           onPointerDown={(event) => {
             if (!event.isPrimary || event.button !== 0) return;
+            ignoreHandleClick.current = false;
             drag.current = { y: event.clientY, id: event.pointerId, time: event.timeStamp };
             setDragging(true);
             event.currentTarget.setPointerCapture?.(event.pointerId);
           }}
           onPointerMove={(event) => {
             if (drag.current?.id !== event.pointerId) return;
-            setDragY(Math.max(0, event.clientY - drag.current.y));
+            const distance = event.clientY - drag.current.y;
+            if (Math.abs(distance) >= 8) ignoreHandleClick.current = true;
+            setDragY(Math.max(0, distance));
           }}
           onPointerUp={(event) => {
             const gesture = drag.current;
             if (gesture?.id !== event.pointerId) return;
             const distance = event.clientY - gesture.y;
             const elapsed = event.timeStamp - gesture.time;
+            ignoreHandleClick.current ||= Math.abs(distance) >= 8;
             drag.current = null;
             setDragging(false);
             if (distance >= 58 || (distance >= 26 && distance / Math.max(1, elapsed) >= 0.45)) {
@@ -1220,8 +1270,8 @@ export default function MelodyAssistant({ onClose }) {
             setDragging(false);
             setDragY(0);
           }}>
-          <span />
-        </div>
+          <span aria-hidden="true" />
+        </button>
         <div className="melody-chat-log" ref={transcript} onScroll={(event) => {
           const log = event.currentTarget;
           followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
@@ -1280,7 +1330,7 @@ export default function MelodyAssistant({ onClose }) {
                 onClick={() => {
                   if (speaking) return cancelReplyAudio();
                   if (voiceSession.current) stopVoice();
-                  speakReply(reply);
+                  speakReply(reply, true);
                 }}>
                 {speaking ? <Square size={15} fill="currentColor" /> : <Volume2 size={17} />}
               </button>}
