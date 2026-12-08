@@ -1045,3 +1045,34 @@
 @media (prefers-reduced-motion: reduce) {
   .melody-writing-sheet .melody-inline-flow { transition: none; }
 }
+
+.melody-writing-sheet .melody-chat-log {
+  padding-inline: 5px;
+  scroll-padding-block: 12px;
+}
+.melody-writing-sheet .melody-turn {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.melody-writing-sheet .melody-question {
+  max-width: 88%;
+  line-height: 1.45;
+}
+.melody-writing-sheet .melody-reply { line-height: 1.55; }
+.melody-writing-sheet .melody-reply .melody-typed-line { line-height: 1.45; }
+.melody-listening-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 4px 8px;
+}
+.melody-listening-followups button {
+  min-height: 36px;
+  padding-inline: 11px;
+  border: 1px solid var(--melody-edge);
+  border-radius: 999px;
+  background: rgb(0 0 0 / .33);
+  color: var(--melody-ink);
+  font-size: 12px;
+}
+.melody-listening-followups button:hover:not(:disabled) { background: rgb(0 0 0 / .52); }

@@ -41,6 +41,7 @@ export function listeningQuestion(command) {
   const period = query.match(PERIOD)?.[0];
   const words = query.replace(PERIOD, "").replace(/\s+(?:on|in|during|over)\s*$/, "").trim();
   if (period && /^(?:(?:what|how) about |and )?$/.test(words ? words + " " : "")) return { followUp: true };
+  if (/^how many (?:different |unique )?(?:songs|tracks) (?:did|have) i (?:play(?:ed)?|listen(?:ed)? to)\b/.test(words)) return { topic: "unique" };
   const count = /^how (?:many times|often) (?:did|have) i (?:play(?:ed)?|listen(?:ed)? to|replay(?:ed)?) (.+)$/.exec(words);
   if (count) return { topic: "count", target: count[1] };
   if (/^(?:play|queue|save)\b/.test(words)) return null;

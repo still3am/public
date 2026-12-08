@@ -59,5 +59,5 @@ export async function melodyListeningStats(userId, command, catalog, now = new D
     if (artist) artists.set(artist, (artists.get(artist) || 0) + 1);
   }
   const top = (table) => [...table].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return { seconds, sessions: sessions.length, playCounts: counts, artists: top(artists), tracks: top(counts).map(([id]) => byId.get(id)) };
+  return { seconds, sessions: sessions.length, playCounts: counts, uniqueTracks: new Set(sessions.map(session => session.track_id).filter(Boolean)).size, artists: top(artists), tracks: top(counts).map(([id]) => byId.get(id)) };
 }

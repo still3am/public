@@ -116,6 +116,7 @@ export default function MelodyAssistant({ onClose }) {
   const [writing, setWriting] = useState(null);
   const [retry, setRetry] = useState(null);
   const [conversation, setConversation] = useState([]);
+  const [statsSuggestions, setStatsSuggestions] = useState([]);
   const [feedbackStatus, setFeedbackStatus] = useState(null);
   const feedbackRevision = useRef(0);
   const [busy, setBusy] = useState(false);
@@ -425,6 +426,7 @@ export default function MelodyAssistant({ onClose }) {
       return;
     }
     setRequest("");
+    setStatsSuggestions([]);
     setVoiceNotice("");
     setRetry(null);
     setTrackFeedback("");
@@ -556,8 +558,8 @@ export default function MelodyAssistant({ onClose }) {
         const { topic, target } = statsIntent;
         const catalog = await melodyCatalog();
         if (!active.current) return;
-        let countedTrack;
-        if (topic === "count") {
+        let countedTrack = listeningIntent?.followUp ? statsIntent.track : null;
+        if (topic === "count" && !countedTrack) {
           const query = target.replace(/^[“"']|[”"']$/g, "");
           const matches = /^(?:this|this song|that song|it|the current song)$/.test(query)
             ? [requestTrack].filter(Boolean) : exactMelodyTracks(catalog, query);
@@ -569,8 +571,15 @@ export default function MelodyAssistant({ onClose }) {
         const stats = await withMelodyTimeout(melodyListeningStats(user.id, command,
           countedTrack ? [...catalog, countedTrack] : catalog, now), 15000);
         if (!active.current) return;
-        lastStatsTopic.current = statsIntent;
+        lastStatsTopic.current = { ...statsIntent, track: countedTrack };
         const { label: period } = listeningWindow(command, now);
+        setStatsSuggestions(
+          ["today", "this week", "last week", "this month"].filter(option => option !== period).slice(0, 2)
+        );
+        if (topic === "unique") {
+          const count = stats.uniqueTracks;
+          return answer("You listened to " + count + (count === 1 ? " different song " : " different songs ") + period + ".");
+        }
         if (countedTrack) {
           const count = stats.playCounts.get(countedTrack.id) || 0;
           if (count) showTracks([countedTrack]);
@@ -1410,6 +1419,12 @@ export default function MelodyAssistant({ onClose }) {
             </div>
           </>}
           {turnFeedback(latest)}
+          {!busy && statsSuggestions.length > 0 && <div className="melody-listening-followups" role="group" aria-label="Change listening period">
+            {statsSuggestions.map(period => <button key={period} type="button" disabled={actionsBusy}
+              onClick={() => void submit("What about " + period + "?")}>
+              {period[0].toUpperCase() + period.slice(1)}
+            </button>)}
+          </div>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
             <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
