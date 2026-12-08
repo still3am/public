@@ -23,7 +23,7 @@ import Profile from "@/pages/Profile";
 import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
 import { preloadProfileSummary } from "@/lib/profileSummary";
 import NewMemberOnboarding from "@/components/NewMemberOnboarding";
-import { melodyPage, recordMelodyActivity } from "@/lib/melodyActivity";
+import { melodyPage, recordMelodyActivity, recordMelodySession } from "@/lib/melodyActivity";
 
 /**
  * The mobile tab destinations. Each is mounted the first time it is opened and
@@ -46,18 +46,42 @@ export default function Layout() {
     if (user?.id) preloadProfileSummary(user.id, user);
   }, [user]);
 
+  const { currentTrack, isPlaying } = usePlayer();
+  const previousPlayback = useRef(null);
   useEffect(() => {
     const page = melodyPage(location.pathname);
-    if (user?.id && page) recordMelodyActivity(user.id, { kind: "view", page: page.name, trackId: page.trackId });
+    if (!page) return;
+    recordMelodySession(user?.id, { kind: "view", page: page.name });
+    if (user?.id) recordMelodyActivity(user.id, { kind: "view", page: page.name, trackId: page.trackId });
   }, [location.pathname, user?.id]);
 
   useEffect(() => {
+    const before = previousPlayback.current;
+    const id = currentTrack?.id;
+    previousPlayback.current = { owner: user?.id, id, isPlaying };
+    if (!id) return;
+    const sameTrack = before?.owner === user?.id && before?.id === id;
+    if (isPlaying && (!sameTrack || !before.isPlaying)) {
+      recordMelodySession(user?.id, { kind: "play", subject: currentTrack.title });
+    } else if (!isPlaying && sameTrack && before.isPlaying) {
+      recordMelodySession(user?.id, { kind: "pause", subject: currentTrack.title });
+    }
+  }, [currentTrack?.id, currentTrack?.title, isPlaying, user?.id]);
+
+  useEffect(() => {
     if (!user?.id) return;
-    const onSave = ({ detail }) => {
-      if (detail?.uid === user.id) recordMelodyActivity(user.id, { kind: "save", trackId: detail.id });
+    const onLibraryAction = ({ detail, type }) => {
+      if (detail?.uid !== user.id) return;
+      const kind = type === "library:added" ? "save" : "remove";
+      recordMelodySession(user.id, { kind, subject: detail.title });
+      if (kind === "save") recordMelodyActivity(user.id, { kind: "save", trackId: detail.id });
     };
-    window.addEventListener("library:added", onSave);
-    return () => window.removeEventListener("library:added", onSave);
+    window.addEventListener("library:added", onLibraryAction);
+    window.addEventListener("library:removed", onLibraryAction);
+    return () => {
+      window.removeEventListener("library:added", onLibraryAction);
+      window.removeEventListener("library:removed", onLibraryAction);
+    };
   }, [user?.id]);
 
   function preloadLinkedProfile(event) {
@@ -79,7 +103,6 @@ export default function Layout() {
   }
 
   const momentsRoute = !user?.disabled && !user?.is_blocked && /^\/moments(?:\/[^/]+)?\/?$/.test(location.pathname);
-  const {currentTrack}=usePlayer();
   useScrollRestore();
   useContentClearance(currentTrack?.id,location.pathname);
 
