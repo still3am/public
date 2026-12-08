@@ -32,7 +32,7 @@ import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 import { loadMelodyLyrics, wantsMelodyLyrics } from "@/lib/melodyLyrics";
-import { melodyExpression, playMelodyCue } from "@/lib/melodyExpression";
+import { melodyExpression } from "@/lib/melodyExpression";
 
 
 const greetedThisSession = new Set();
@@ -158,8 +158,7 @@ export default function MelodyAssistant({ onClose }) {
   const [transcribing, setTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState("");
   const voiceTimer = useRef(null);
-  const cueContext = useRef(null);
-  const cueTimer = useRef(null);
+  const expressionTimer = useRef(null);
   const voiceSession = useRef(false);
   const releaseVoiceAudio = useRef(null);
   const startTurnRef = useRef(null);
@@ -184,10 +183,7 @@ export default function MelodyAssistant({ onClose }) {
       const listener = recognition.current;
       recognition.current = null;
       listener?.abort();
-      clearTimeout(cueTimer.current);
-      const context = cueContext.current;
-      cueContext.current = null;
-      void context?.close().catch(() => {});
+      clearTimeout(expressionTimer.current);
     };
   }, []);
 
@@ -257,21 +253,11 @@ export default function MelodyAssistant({ onClose }) {
     return () => clearTimeout(timer);
   }, [tuneFeedback]);
 
-  function prepareCue() {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    try {
-      cueContext.current ??= new Audio();
-      if (cueContext.current.state === "suspended") void cueContext.current.resume().catch(() => {});
-    } catch { /* The reply and Flow are available without audio. */ }
-  }
-
   function expressReply(text, question) {
     const tone = melodyExpression(text, question);
-    clearTimeout(cueTimer.current);
+    clearTimeout(expressionTimer.current);
     setExpression(tone);
-    try { playMelodyCue(cueContext.current, tone); } catch { /* Keep the visual cue. */ }
-    cueTimer.current = setTimeout(() => setExpression(null), 1700);
+    expressionTimer.current = setTimeout(() => setExpression(null), 1700);
   }
 
   function stopVoice() {
@@ -329,7 +315,6 @@ export default function MelodyAssistant({ onClose }) {
   async function submit(raw, aloud = false, anchor = null) {
     const text = raw.trim().slice(0, 400).replace(/^(?:hey[ ,]+)?melody\b[ ,:!?.-]*/i, "");
     if (running.current) return;
-    if (!aloud) prepareCue();
     if (!text) {
       if (aloud) respond("I’m listening. What would you like to hear?", true);
       return;
@@ -976,7 +961,6 @@ export default function MelodyAssistant({ onClose }) {
     setVoiceNotice("");
     voiceSession.current = true;
     setVoiceOn(true);
-    prepareCue();
     startVoiceTurn();
   }
 
@@ -1114,6 +1098,7 @@ export default function MelodyAssistant({ onClose }) {
     <div className="melody-root">
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         data-dragging={dragging}
+        data-voice-phase={voiceOn ? flowPhase : undefined}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {
@@ -1123,6 +1108,7 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <MelodyFlow className="melody-inline-flow" phase={flowPhase} />
+        {voiceOn && <span className="melody-chat-voice-glow" aria-hidden="true" />}
         <div
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"
