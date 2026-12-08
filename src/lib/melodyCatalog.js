@@ -3,6 +3,14 @@ export function melodyName(value) {
     .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
+export function melodyTrackFactsRequest(command) {
+  if (/^(?:when (?:did|was) .+ (?:come out|released)|what year (?:did|was) .+ (?:come out|released)|release date (?:of|for) .+)$/.test(command)) return "release";
+  if (/^(?:what|which) album (?:is|was) .+ (?:on|from)$/.test(command)) return "album";
+  if (/^what genre is (?:this|that|the current)(?: (?:song|track))?$/.test(command)) return "genre";
+  if (/^how long is (?:this|that|the current)(?: (?:song|track))?$/.test(command)) return "duration";
+  return null;
+}
+
 export function exactMelodyTracks(catalog, request) {
   const query = melodyName(request);
   if (!query) return [];

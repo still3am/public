@@ -39,3 +39,6 @@ assert.equal(plain.currentLine,null);
 assert.equal(wantsMelodyLyrics('Tell me more', [{user:'Tell me about this song'}]),true);
 clearLyricsCatalogMatch(track);
 console.log('MELODY lyrics routing, playback context, and shared lookup passed');
+assert.equal(wantsMelodyLyrics('play the song', [{user:'Explain the chorus'}]),false);
+assert.equal(wantsMelodyLyrics('find more like this after that song', [{user:'What does the chorus mean?'}]),false);
+assert.equal(wantsMelodyLyrics('tell me more', [{user:'What song did I play most?'}]),false);

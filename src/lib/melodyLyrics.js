@@ -2,13 +2,14 @@ import { findLyricsCatalog } from './lyricsCatalog.js';
 
 export function wantsMelodyLyrics(message, conversation = []) {
   const text = message.toLowerCase();
+  if (/^(?:play|pause|skip|queue|save|send|add|put on|recommend|suggest)\b/.test(text)) return false;
   // Navigation questions still use the local Public guide.
   if (/^(?:how|where).*\b(?:open|view|find|enable|turn on|button|control|show)\b.*\blyrics?\b/.test(text)) return false;
   if (/\b(?:lyrics?|verse|chorus|bridge)\b|\b(?:this|that) line\b|\b(?:meaning of|explain|interpret|what.{0,15}about|what.{0,15}mean).*\b(?:song|track)\b|\b(?:song|track)\b.*\b(?:about|mean|meaning)\b/.test(text)) return true;
   const songReference = /\b(?:this|that|current|playing) (?:song|track|music)\b|\b(?:song|track) (?:i.m|we.re|that.s) (?:hearing|playing|listening)\b|\bwhat (?:i.m|we.re) listening to\b/.test(text);
   if (songReference && /\b(?:tell|think|feel|mood|vibe|theme|story|message|emotion|sad|happy|love|heartbreak|understand|describe|discuss|about)\b/.test(text)) return true;
   return /^(?:why|what does|what about|tell me more|explain|and |is it|does it)/.test(text)
-    && /\b(?:lyrics?|verse|chorus|bridge|line|meaning|song|track|mood|theme)\b/i.test(conversation.at(-1)?.user || '');
+    && wantsMelodyLyrics(conversation.at(-1)?.user || '');
 }
 
 export function melodyLyricsContext(track, result, positionSeconds) {

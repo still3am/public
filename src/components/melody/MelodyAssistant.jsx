@@ -23,7 +23,7 @@ import { loadMyPlaylistList } from "@/lib/myPlaylistList";
 import { addPlaylistTracks } from "@/lib/playlistActions";
 import { entityRows } from "@/lib/entityRows";
 import { melodyProfileCommand, prepareMelodyProfileChange, sameMelodyProfileValue } from "@/lib/melodyProfile";
-import { basicMelodyPicks, exactMelodyTracks, melodyPlaylist } from "@/lib/melodyCatalog";
+import { basicMelodyPicks, exactMelodyTracks, melodyPlaylist, melodyTrackFactsRequest } from "@/lib/melodyCatalog";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -437,9 +437,10 @@ export default function MelodyAssistant({ onClose }) {
     setTuneVisible(false);
     setTuneEngaged(false);
     setTuneFeedback("");
-    const command = text.toLowerCase().replace(/[.!?]+$/, "")
+    const command = text.replace(/[’‘]/g, "'").toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
-      .replace(/,? please$/, "");
+      .replace(/,? please$/, "")
+      .replace(/^put on /, "play ");
     const lyricsRequest = wantsMelodyLyrics(command, conversation);
     // Capture the recording and its clock together before any asynchronous lookup.
     const requestTrack = anchor || player.currentTrack;
@@ -641,6 +642,39 @@ export default function MelodyAssistant({ onClose }) {
           taste.artists.length && "Artists that stand out are " + taste.artists.join(", ") + ".",
         ].filter(Boolean);
         return answer(notes.length ? notes.join(" ") : "I’m still getting to know your taste. Save or replay a few songs and I’ll have more to go on.");
+      }
+
+      const trackFacts = melodyTrackFactsRequest(command);
+      if (trackFacts) {
+        const named = command.match(/^(?:when (?:did|was)|what year (?:did|was)|(?:what|which) album (?:is|was)) (.+?) (?:come out|released|on|from)$/)?.[1]
+          || command.match(/^release date (?:of|for) (.+)$/)?.[1];
+        let song = requestTrack;
+        if (named && !/^(?:this|that|it|(?:this|that|the current) (?:song|track))$/.test(named)) {
+          const rows = exactMelodyTracks(await melodyCatalog(), named);
+          if (!active.current) return;
+          if (!rows.length) return answer("I couldn’t find that song in Public. Try its title and artist.");
+          if (rows.length > 1) return answer("I found a few versions. Give me the title and artist so I can check the right one.");
+          song = rows[0];
+        }
+        if (!song) return answer("Play a song or give me its title and artist.");
+        const title = "“" + song.title + "”";
+        if (trackFacts === "duration") {
+          const duration = Math.round(Number(song.duration_seconds || (player.currentTrack?.id === song.id ? player.duration : 0)));
+          if (!(duration > 0 && Number.isFinite(duration))) return answer("Public doesn’t have a duration for " + title + " yet.");
+          const minutes = Math.floor(duration / 60);
+          const seconds = duration % 60;
+          return answer(title + " runs " + minutes + (minutes === 1 ? " minute" : " minutes") +
+            (seconds ? " and " + seconds + (seconds === 1 ? " second" : " seconds") : "") + ".");
+        }
+        if (trackFacts === "genre" && song.genre && song.genre.toLowerCase() !== "other") return answer("Public lists " + title + " as " + song.genre + ".");
+        if (trackFacts === "album" && song.album_name) return answer(title + " is listed on " + song.album_name + " in Public.");
+        if (trackFacts === "release" && Number(song.release_year) >= 1900) return answer("Public lists " + title + " as a " + song.release_year + " release.");
+        const info = await withMelodyTimeout(findSongInfo(song), 7000).catch(() => null);
+        if (!active.current) return;
+        if (trackFacts === "album" && info?.album) return answer("MusicBrainz lists " + title + " on " + info.album + ".");
+        if (trackFacts === "genre" && info?.genres?.length) return answer("MusicBrainz tags " + title + " as " + info.genres.slice(0, 3).join(", ") + ".");
+        if (trackFacts === "release" && info?.releaseDate) return answer("MusicBrainz dates the matched release of " + title + " to " + info.releaseDate + ".");
+        return answer("I couldn’t verify the " + (trackFacts === "release" ? "release date" : trackFacts) + " for " + title + ".");
       }
 
       const creditsRequest = /\b(?:who (?:wrote|produced|composed|mixed|engineered|arranged)|(?:song|track|recording) credits|credits (?:for|on) (?:this|that))\b/.test(command);
@@ -896,7 +930,7 @@ export default function MelodyAssistant({ onClose }) {
       if (!active.current) return;
       const searchOnly = !wantsNext && /^(?:find|search for|look up|recommend|suggest|give me|make (?:me )?a mix|more like)\b/.test(command);
       const namedRequest = text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "")
-        .replace(/^(?:play|find|queue|search for|look up)\s+/i, "").replace(/\s+next[.!?]*$/i, "").replace(/[.!?]+$/, "");
+        .replace(/^(?:play|put on|find|queue|search for|look up)\s+/i, "").replace(/\s+next[.!?]*$/i, "").replace(/[.!?]+$/, "");
       const exact = exactMelodyTracks(catalog, namedRequest);
       if (exact.length) {
         showTracks(exact.slice(0, 3));
@@ -966,7 +1000,7 @@ export default function MelodyAssistant({ onClose }) {
       const basicFirst = findTitle || /^play something(?: i.{0,4} like| for me)?$/.test(command) || Date.now() < basicUntil.current;
       let results = basicFirst ? basic(candidates) : [];
       if (similarRequest) results = basic(candidates);
-      if (!basicFirst && !results.length && candidates.length) {
+      if (!similarRequest && !basicFirst && !results.length && candidates.length) {
         try {
           const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, instruction: context.join("\n") }), 18000);
           results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
@@ -975,7 +1009,7 @@ export default function MelodyAssistant({ onClose }) {
         }
       }
       if (!active.current) return;
-      if (!results.length) results = basic(similarRequest ? alternatives : allowed);
+      if (!results.length) results = basic(alternatives);
       if (!results.length) return answer("I couldn’t find a match in Public. Try another artist or sound.");
       recentMix.current = results.map((song) => song.id);
       showTracks(results.slice(0, 3));
