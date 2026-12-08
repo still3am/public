@@ -22,20 +22,36 @@ import LoadError from '@/components/LoadError';
 import { useToast } from '@/components/ui/use-toast';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { formatTime } from '@/lib/audio-utils';
 import '@/components/playlist/playlist-detail.css';
 const durationLabel = (seconds) => {
   if (!seconds) return '';
   const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60);
   return hours ? hours + ' hr ' + minutes + ' min' : minutes + ' min';
 };
-function EditSongLabel({track, checked, disabled, onChange}) {
+function PlaylistEditRow({track, provided, isDragging, selecting, checked, disabled, onChange, onRemove}) {
   const artwork = useCoverUrl(track.cover_art_url);
-  const artist = track.artist || track.uploader_name;
-  return <label className="pl-edit-song">
-    <input type="checkbox" disabled={disabled} aria-label={'Select ' + track.title} checked={checked} onChange={onChange} />
-    <span className="pl-edit-song-art" aria-hidden="true">{artwork ? <img src={artwork} alt="" loading="lazy" /> : <ListMusic size={17} />}</span>
-    <span><strong>{track.title}</strong>{artist && <small>{artist}</small>}</span>
-  </label>;
+  const menuButton = useRef(null);
+  const artist = track.artist || track.uploader_name || 'Unknown artist';
+  const duration = Number.isFinite(track.duration_seconds) && track.duration_seconds > 0 ? formatTime(track.duration_seconds) : '';
+  return <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}
+    className="pl-edit-row queue-upcoming-row song-menu-surface" data-reordering={isDragging} data-selected={checked}>
+    {selecting ? <label className="pl-row-select">
+      <input type="checkbox" aria-label={'Select ' + track.title} checked={checked} disabled={disabled} onChange={onChange} />
+    </label> : <div {...provided.dragHandleProps} className="queue-drag-handle" aria-label={provided.dragHandleProps ? 'Reorder ' + track.title : undefined} title={provided.dragHandleProps ? 'Drag to reorder' : undefined}><GripVertical size={17} /></div>}
+    <div className="queue-track-art" aria-hidden="true">{artwork ? <img src={artwork} alt="" loading="lazy" /> : <ListMusic size={17} />}</div>
+    <div className="queue-track-copy"><strong title={track.title}>{track.title}</strong><span title={artist}>{artist}</span></div>
+    {duration && <span className="queue-track-duration">{duration}</span>}
+    {!selecting && <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button ref={menuButton} type="button" className="queue-track-menu song-menu-reveal" disabled={disabled} aria-label={'Options for ' + track.title}><MoreHorizontal size={18} /></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="pl-edit-row-menu">
+        <DropdownMenuItem className="min-h-11" onSelect={() => onRemove([track.id], menuButton.current)}><Trash2 size={16} />Remove from playlist</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>}
+  </div>;
 }
 export default function PlaylistDetail() {
   const { id } = useParams(),nav = useNavigate(),{ user } = useAuth(),p = usePlayer(),{ toast } = useToast();
@@ -46,12 +62,15 @@ export default function PlaylistDetail() {
   const [query, setQuery] = useState(''),[sort, setSort] = useState('custom'),[selected, setSelected] = useState(new Set());
   const [form, setForm] = useState({ name: '', description: '', is_public: true }),[coverFile, setCoverFile] = useState(null),[preview, setPreview] = useState('');
   const [creator, setCreator] = useState(null);
+  const [selecting, setSelecting] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [discarding, setDiscarding] = useState(false);
   const [detailError, setDetailError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState(null);
   const [removalError, setRemovalError] = useState('');
   const [dragging, setDragging] = useState(false);
-  const manageTitle = useRef(null), optionsButton = useRef(null);
+  const manageTitle = useRef(null), optionsButton = useRef(null), removalTrigger = useRef(null);
   const restoreOptionsFocus = useRef(false);
   const version = useRef(0),writeLock = useRef(false),imageMemo = useRef(null),baseline = useRef(null),savedRead = useRef(0),dragSnapshot=useRef(null);
   const [loadedScope, setLoadedScope] = useState(null);
@@ -66,7 +85,7 @@ export default function PlaylistDetail() {
       setPlaylist(pl);setLoadedScope(savedScope);setTracks(list);
     } catch {if (v === version.current) setError(true);} finally {if (v === version.current) setLoading(false);}
   }, [id, savedScope]);
-  useEffect(() => {setSelected(new Set());setManaging(false);setEditing(false);setShowAdd(false);setCoverFile(null);setPreview('');setQuery('');setSort('custom');setShowMore(false);setShowCollaborators(false);setDragging(false);setPendingRemoval(null);dragSnapshot.current=null;load();return () => {version.current++;};}, [load]);
+  useEffect(() => {setSelected(new Set());setManaging(false);setEditing(false);setShowAdd(false);setCoverFile(null);setPreview('');setQuery('');setSort('custom');setShowMore(false);setShowCollaborators(false);setDragging(false);setSelecting(false);setOrderError('');setPendingRemoval(null);dragSnapshot.current=null;load();return () => {version.current++;};}, [load]);
   const saved = savedState?.scope === savedScope && savedState.value;
   useEffect(() => {
     if (!user?.id) return;
@@ -118,6 +137,14 @@ export default function PlaylistDetail() {
   const meta = [tracks.length + (tracks.length === 1 ? ' song' : ' songs'), durationLabel(total), missing > 0 ? missing + ' unavailable' : ''].filter(Boolean).join(' · ');
   const showFlow = !!playlist?.flow_colors?.length;
   const allVisibleSelected = view.length > 0 && view.every((track) => selected.has(track.id));
+  const originalDetails = baseline.current || playlist;
+  const detailsPatch = {};
+  if (editing && originalDetails) {
+    if (form.name.trim() !== (originalDetails.name || '').trim()) detailsPatch.name = form.name.trim();
+    if (form.description.trim() !== (originalDetails.description || '').trim()) detailsPatch.description = form.description.trim();
+    if (form.is_public !== !!originalDetails.is_public) detailsPatch.is_public = form.is_public;
+  }
+  const detailsDirty = !!coverFile || Object.keys(detailsPatch).length > 0;
   const hasArtwork = showFlow || useCollage || !!cover;
   const hasRestrictedSongs = playlist?.is_public && tracks.some((track) => !track.is_published);
   const showAbout = playlist?.description || hasRestrictedSongs || !playlist?.is_public;
@@ -136,6 +163,7 @@ export default function PlaylistDetail() {
     baseline.current = playlist;
     setForm({ name: playlist.name || '', description: playlist.description || '', is_public: !!playlist.is_public });
     setConfirmDelete(false);
+    setDiscarding(false);
     setDetailError('');
     setEditing(true);
   }
@@ -144,6 +172,14 @@ export default function PlaylistDetail() {
     setPreview('');
     setCoverFile(null);
     imageMemo.current = null;
+  }
+  function requestCloseDetails() {
+    if (writeLock.current) return;
+    if (discarding) setDiscarding(false);
+    else if (detailsDirty) {
+      setConfirmDelete(false);
+      setDiscarding(true);
+    } else closeDetails();
   }
   function chooseCover(event) {
     const file = event.target.files?.[0];
@@ -158,11 +194,10 @@ export default function PlaylistDetail() {
     setPreview(URL.createObjectURL(file));
   }
   async function saveEdit() {
-    if (!isOwn || !form.name.trim() || confirmDelete) return;
+    if (!isOwn || !form.name.trim() || !detailsDirty || confirmDelete || discarding) return;
     setDetailError('');
     await write(async () => {
-      const original = baseline.current || playlist,values = { name: form.name.trim(), description: form.description.trim(), is_public: form.is_public };
-      const payload = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== (key === 'is_public' ? !!original[key] : original[key] || '')));
+      const payload = {...detailsPatch};
       if (coverFile) {
         if (imageMemo.current?.file !== coverFile) {
           const upload = await base44.integrations.Core.UploadFile({file: coverFile});
@@ -172,7 +207,7 @@ export default function PlaylistDetail() {
         payload.cover_art_url = imageMemo.current.url;
         payload.flow_colors = [];
       }
-      const result = Object.keys(payload).length ? await base44.entities.Playlist.update(id, payload) : playlist;
+      const result = await base44.entities.Playlist.update(id, payload);
       setPlaylist(result);
       closeDetails();
       toast({ title: 'Playlist updated' });
@@ -184,6 +219,8 @@ export default function PlaylistDetail() {
     write(async () => {await base44.entities.Playlist.delete(id);nav('/library');}, setDetailError);
   }
   function editSongs() {
+    setOrderError('');
+    setSelecting(false);
     setSelected(new Set());
     setQuery('');
     setSort('custom');
@@ -194,6 +231,10 @@ export default function PlaylistDetail() {
     setManaging(false);
     setQuery('');
     setSort('custom');
+    setSelected(new Set());
+  }
+  function toggleSelecting() {
+    setSelecting(!selecting);
     setSelected(new Set());
   }
   function toggleSong(id) {
@@ -219,6 +260,7 @@ export default function PlaylistDetail() {
     if(!snapshot||snapshot.version!==version.current||!result.destination||result.source.index===result.destination.index||!canEditSongs||writeLock.current)return;
     const moving=snapshot.rows[result.source.index],target=snapshot.rows[result.destination.index];
     if(!moving||!target)return;
+    setOrderError('');
     const epoch=version.current,previous=tracks,optimistic=[...tracks];
     const from=optimistic.findIndex(t=>t.id===moving.id),to=optimistic.findIndex(t=>t.id===target.id);
     optimistic.splice(to,0,...optimistic.splice(from,1));setTracks(optimistic);
@@ -230,9 +272,10 @@ export default function PlaylistDetail() {
       setPlaylist(updated);
       const order=new Map([...new Set(updated.track_ids||[])].map((value,i)=>[value,i]));
       setTracks(previous=>[...previous].sort((a,b)=>order.get(a.id)-order.get(b.id)));
-    });
+    }, setOrderError);
   }
-  function confirmRemoval(ids) {
+  function confirmRemoval(ids, trigger) {
+    removalTrigger.current = trigger;
     setRemovalError('');
     setPendingRemoval(ids);
   }
@@ -331,27 +374,29 @@ export default function PlaylistDetail() {
    </div>
   </section>}
 
-  <div className="pl-body">
+  <div className={editMode ? "pl-body pl-manage-body" : "pl-body"}>
   {error && <div className="pl-refresh"><button type="button" disabled={loading || busy || editing} onClick={load} className="pl-pill">Refresh playlist</button></div>}
 
   <section className="pl-section" aria-label="Playlist songs">
    {editMode ? <>
     <div className="pl-manage-actions">
       <button type="button" className="pl-pill" disabled={busy || dragging} onClick={() => setShowAdd(true)}><Plus size={18} />Add songs</button>
+      {tracks.length > 0 && <button type="button" className="pl-pill" disabled={busy || dragging} aria-pressed={selecting} onClick={toggleSelecting}>{selecting ? 'Cancel selection' : 'Select songs'}</button>}
       {busy && <span className="pl-saving" role="status">Saving…</span>}
     </div>
+    {orderError && <p className="pl-edit-error" role="alert">{orderError}</p>}
     {tracks.length > 0 && <>
       <div className="pl-tools">
         <label className="pl-search"><Search size={17} aria-hidden="true" /><input aria-label="Find songs in playlist" type="search" value={query} disabled={dragging} onChange={(e) => setQuery(e.target.value)} placeholder="Find a song" /></label>
         <select aria-label="Sort playlist songs" value={sort} disabled={dragging} onChange={(e) => setSort(e.target.value)} className="pl-sort"><option value="custom">Playlist order</option><option value="title">Song title</option><option value="artist">Artist</option><option value="duration">Longest first</option><option value="shortest">Shortest first</option></select>
       </div>
-      <p className="pl-hint">{filtered || sort !== 'custom' ? 'Clear search and return to Playlist order to reorder.' : 'Drag songs into place. Changes save automatically.'}</p>
-      {(view.length > 0 || selected.size > 0) && <div className="pl-manage-selection">
+      {!selecting && tracks.length > 1 && <p className="pl-hint">{filtered || sort !== 'custom' ? 'Clear search and return to Playlist order to reorder.' : 'Drag to reorder. Changes save automatically.'}</p>}
+      {selecting && (view.length > 0 || selected.size > 0) && <div className="pl-manage-selection">
         {view.length > 0 && <button type="button" disabled={busy || dragging} aria-pressed={allVisibleSelected} className="pl-pill" onClick={toggleVisible}>{allVisibleSelected ? 'Deselect visible' : 'Select visible'}</button>}
         {selected.size > 0 && <>
           <span className="pl-saving" role="status">{selected.size} selected</span>
           <button type="button" className="pl-clear" disabled={busy || dragging} onClick={() => setSelected(new Set())}>Clear selection</button>
-          <button type="button" className="pl-danger-button" disabled={busy || dragging} onClick={() => confirmRemoval([...selected])}><Trash2 size={16} />Remove selected</button>
+          <button type="button" className="pl-danger-button" disabled={busy || dragging} onClick={(event) => confirmRemoval([...selected], event.currentTarget)}><Trash2 size={16} />Remove selected</button>
         </>}
       </div>}
     </>}
@@ -361,15 +406,10 @@ export default function PlaylistDetail() {
       {filtered ? <button type="button" className="pl-pill" onClick={() => setQuery('')}>Clear search</button> : canEditSongs && !editMode && <button type="button" className="pl-pill primary" disabled={busy} onClick={() => setShowAdd(true)}><Plus size={17} />Add your first songs</button>}
     </div> : editMode ? (
       <DragDropContext onDragStart={() => {setDragging(true);dragSnapshot.current = {rows:view,version:version.current};}} onDragEnd={finishDrag}>
-        <Droppable droppableId={'playlist:' + id}>{(drop) => <div ref={drop.innerRef} {...drop.droppableProps} className="pl-list">
-          {view.map((track, index) => <Draggable key={track.id} draggableId={'playlist-song:' + track.id} index={index} isDragDisabled={busy || sort !== 'custom' || filtered || view.length < 2}>
-            {(provided, snapshot) => <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style} data-reordering={snapshot.isDragging} className="pl-row has-controls">
-              <EditSongLabel track={track} disabled={busy || dragging} checked={selected.has(track.id)} onChange={() => toggleSong(track.id)} />
-              <div className="pl-row-actions">
-                <div {...provided.dragHandleProps} className="pl-drag" aria-label={provided.dragHandleProps ? 'Reorder ' + track.title : undefined} title={provided.dragHandleProps ? 'Drag to reorder' : undefined}><GripVertical size={19} /></div>
-                <button type="button" className="pl-icon-button" disabled={busy || dragging} onClick={() => confirmRemoval([track.id])} aria-label={'Remove ' + track.title + ' from playlist'}><X size={17} /></button>
-              </div>
-            </div>}
+        <Droppable droppableId={'playlist:' + id}>{(drop) => <div ref={drop.innerRef} {...drop.droppableProps} className="pl-edit-list">
+          {view.map((track, index) => <Draggable key={track.id} draggableId={'playlist-song:' + track.id} index={index} isDragDisabled={selecting || busy || sort !== 'custom' || filtered || view.length < 2}>
+            {(provided, snapshot) => <PlaylistEditRow track={track} provided={provided} isDragging={snapshot.isDragging} selecting={selecting}
+              checked={selected.has(track.id)} disabled={busy || dragging} onChange={() => toggleSong(track.id)} onRemove={confirmRemoval} />}
           </Draggable>)}{drop.placeholder}
         </div>}</Droppable>
       </DragDropContext>
@@ -386,14 +426,14 @@ export default function PlaylistDetail() {
   </div>
   </div>
 
-  {editing && isOwn && <Dialog open onOpenChange={(open) => {if (!open && !writeLock.current) closeDetails();}}>
+  {editing && isOwn && <Dialog open onOpenChange={(open) => {if (!open) requestCloseDetails();}}>
     <DialogContent showClose={false} className="playlist-details-dialog" onCloseAutoFocus={(event) => {event.preventDefault();optionsButton.current?.focus();}}>
       <form className="pl-details-form" onSubmit={(event) => {event.preventDefault();saveEdit();}}>
         <header className="pl-details-head">
           <div><DialogTitle>Edit playlist details</DialogTitle><DialogDescription className="sr-only">Change the cover, name, description, or visibility.</DialogDescription></div>
-          <button type="button" className="pl-icon-button" aria-label="Close playlist details" disabled={busy} onClick={closeDetails}><X size={20} /></button>
+          <button type="button" className="pl-icon-button" aria-label="Close playlist details" disabled={busy} onClick={requestCloseDetails}><X size={20} /></button>
         </header>
-        <div className="pl-details-fields">
+        <div className="pl-details-fields" inert={discarding ? true : undefined}>
           <div className="pl-cover-field">
             <div className="pl-cover-preview">
               {showFlow && !preview ? <MotionGradient colors={playlist.flow_colors} motion="still" className="absolute inset-0" /> :
@@ -406,8 +446,10 @@ export default function PlaylistDetail() {
               {coverFile && <button type="button" className="pl-clear pl-reset-cover" disabled={busy} onClick={() => {setCoverFile(null);setPreview('');}}>Undo cover change</button>}
             </div>
           </div>
+          <div className="pl-details-copy">
           <label className="pl-field"><span>Playlist name</span><input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required maxLength={160} disabled={busy} /></label>
           <label className="pl-field"><span>Description <small>Optional</small></span><textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} maxLength={2000} disabled={busy} /></label>
+          </div>
           <fieldset className="pl-visibility" disabled={busy}>
             <legend>Visibility</legend>
             <label><input type="radio" name="playlist-visibility" checked={form.is_public} onChange={() => setForm({ ...form, is_public: true })} /><span><strong>Public</strong><small>Anyone can find and open this playlist.</small></span></label>
@@ -420,14 +462,25 @@ export default function PlaylistDetail() {
           </div>
         </div>
         <footer className="pl-details-footer">
-          <button type="button" className="pl-pill" disabled={busy} onClick={closeDetails}>Cancel</button>
-          <button type="submit" className="pl-pill primary" disabled={busy || confirmDelete || !form.name.trim()}>{busy && !confirmDelete ? 'Saving…' : 'Save changes'}</button>
+          {discarding ? <>
+            <p role="status">Discard unsaved changes?</p>
+            <button type="button" className="pl-pill" autoFocus onClick={() => setDiscarding(false)}>Keep editing</button>
+            <button type="button" className="pl-pill primary" onClick={closeDetails}>Discard changes</button>
+          </> : <>
+            <button type="button" className="pl-pill" disabled={busy} onClick={requestCloseDetails}>Cancel</button>
+            <button type="submit" className="pl-pill primary" disabled={busy || confirmDelete || !detailsDirty || !form.name.trim()}>{busy && !confirmDelete ? 'Saving…' : 'Save changes'}</button>
+          </>}
         </footer>
       </form>
     </DialogContent>
   </Dialog>}
   {pendingRemoval && editMode && <Dialog open onOpenChange={(open) => {if (!open && !writeLock.current) setPendingRemoval(null);}}>
-    <DialogContent showClose={false}>
+    <DialogContent showClose={false} onCloseAutoFocus={(event) => {
+      event.preventDefault();
+      const trigger = removalTrigger.current;
+      if (trigger?.isConnected) trigger.focus();
+      else manageTitle.current?.focus({preventScroll:true});
+    }}>
       <DialogTitle>Remove {pendingRemoval.length === 1 ? 'song' : pendingRemoval.length + ' songs'}?</DialogTitle>
       <DialogDescription>The songs will stay on Public. This removes them from this playlist.</DialogDescription>
       {removalError && <p className="pl-edit-error" role="alert">{removalError}</p>}
