@@ -1,0 +1,16 @@
+{
+  "name": "MelodyVoiceProfile",
+  "type": "object",
+  "properties": {
+    "user_id": { "type": "string" },
+    "model": { "type": "string", "enum": ["wavlm-base-plus-sv-q8"] },
+    "embedding": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 512,
+      "maxItems": 512
+    }
+  },
+  "required": ["user_id", "model", "embedding"],
+  "rls": { "create": false, "read": false, "update": false, "delete": false }
+}

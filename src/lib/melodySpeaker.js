@@ -1,39 +1,31 @@
 const prefix = "public:melody:voice:v1:";
-export const VOICE_SETUP_EVENT = "melody:voice-setup";
 const MIN_SIMILARITY = 0.86;
 
-function normalize(vector) {
+export function normalizeMelodySpeaker(vector) {
   if (!Array.isArray(vector) || vector.length !== 512 || !vector.every(Number.isFinite)) return null;
   const length = Math.hypot(...vector);
   return length > 0 ? vector.map(value => value / length) : null;
 }
 
 export function matchesMelodySpeaker(reference, sample) {
-  const first = normalize(reference);
-  const second = normalize(sample);
+  const first = normalizeMelodySpeaker(reference);
+  const second = normalizeMelodySpeaker(sample);
   return !!(first && second && first.reduce((sum, value, index) => sum + value * second[index], 0) >= MIN_SIMILARITY);
 }
 
-export function readMelodySpeaker(owner) {
+export function readLegacyMelodySpeaker(owner) {
   if (!owner) return null;
-  try { return normalize(JSON.parse(localStorage.getItem(prefix + owner))); }
+  try { return normalizeMelodySpeaker(JSON.parse(localStorage.getItem(prefix + owner))); }
   catch { return null; }
 }
 
-export function saveMelodySpeaker(owner, first, second, check) {
-  if (!owner || !matchesMelodySpeaker(first, second)) throw new Error("The two samples didn’t match. Try speaking clearly in a quiet room.");
-  const a = normalize(first);
-  const b = normalize(second);
-  const profile = normalize(a.map((value, index) => value + b[index]));
+export function buildMelodySpeakerProfile(first, second, check) {
+  if (!matchesMelodySpeaker(first, second)) throw new Error("The two samples didn’t match. Try speaking clearly in a quiet room.");
+  const a = normalizeMelodySpeaker(first);
+  const b = normalizeMelodySpeaker(second);
+  const profile = normalizeMelodySpeaker(a.map((value, index) => value + b[index]));
   if (!matchesMelodySpeaker(profile, check)) throw new Error("That last sample didn’t match. Try the final phrase again.");
-  localStorage.setItem(prefix + owner, JSON.stringify(profile));
-  window.dispatchEvent(new Event(VOICE_SETUP_EVENT));
-}
-
-export function clearMelodySpeaker(owner) {
-  if (!owner) return;
-  localStorage.removeItem(prefix + owner);
-  window.dispatchEvent(new Event(VOICE_SETUP_EVENT));
+  return profile;
 }
 
 export function createMelodySpeaker() {
@@ -81,7 +73,7 @@ export function createMelodySpeaker() {
             dispose();
             return;
           }
-          const vector = normalize(data.vector);
+          const vector = normalizeMelodySpeaker(data.vector);
           if (vector) finish(vector);
           else { fail(); dispose(); }
         };
