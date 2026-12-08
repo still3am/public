@@ -3,7 +3,7 @@ import { analyzeMelodyAudio, melodyRelatedArtists } from "@/lib/melodyMusicInfo"
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, Check, ChevronDown, Copy, History, MessageCircle, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
+import { AudioLines, Check, Copy, MessageSquareHeart, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
@@ -148,7 +148,7 @@ export default function MelodyAssistant({ onClose }) {
   const tunePanel = useRef(null);
   const menuOpen = useRef(false);
   const transcript = useRef(null);
-  const latestTurn = useRef(null);
+  const followTranscript = useRef(true);
   const recognition = useRef(null);
   const voiceTimer = useRef(null);
   const speech = useRef(null);
@@ -223,12 +223,7 @@ export default function MelodyAssistant({ onClose }) {
 
   useEffect(() => {
     const log = transcript.current;
-    if (!log) return;
-    if (pendingQuestion || retry || !latestTurn.current) {
-      log.scrollTop = log.scrollHeight;
-    } else {
-      log.scrollTop += latestTurn.current.getBoundingClientRect().top - log.getBoundingClientRect().top;
-    }
+    if (log && followTranscript.current) log.scrollTop = log.scrollHeight;
   }, [conversation, pendingQuestion, reply, matches, retry]);
 
   useEffect(() => {
@@ -292,7 +287,7 @@ export default function MelodyAssistant({ onClose }) {
     setReply(text);
     setSpeechError("");
     setCopyFeedback("");
-    if (question) setConversation((turns) => [...turns, { user: question, melody: text }].slice(-6));
+    if (question) setConversation((turns) => [...turns, { user: question, melody: text }]);
     if (aloud && voiceSession.current) speakReply(text);
   }
 
@@ -408,6 +403,7 @@ export default function MelodyAssistant({ onClose }) {
     playedThisTurn.current = false;
     running.current = true;
     setBusy(true);
+    followTranscript.current = true;
     setPendingQuestion(text);
     if (!aloud) {
       const lookup = /\b(?:played|replayed|listened|listening history)\b/.test(command);
@@ -1112,7 +1108,10 @@ export default function MelodyAssistant({ onClose }) {
           }}>
           <span />
         </div>
-        <div className="melody-chat-log" ref={transcript} role="log" aria-label="Conversation">
+        <div className="melody-chat-log" ref={transcript} onScroll={(event) => {
+          const log = event.currentTarget;
+          followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+        }} role="log" aria-label="Conversation">
           {empty && <>
             {firstOpen ? <div className="melody-first-hello">
               <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
@@ -1140,21 +1139,11 @@ export default function MelodyAssistant({ onClose }) {
               </DropdownMenu>
             </div>}
           </>}
-          {!!earlier.length && <details className="melody-history">
-            <summary>
-              <History size={16} aria-hidden="true" />
-              <span>Earlier in this chat</span>
-              <span className="melody-history-count" aria-label={earlier.length + " earlier exchanges"}>{earlier.length}</span>
-              <ChevronDown size={15} aria-hidden="true" />
-            </summary>
-            <ol className="melody-history-list">
-              {earlier.map((turn, index) => <li className="melody-history-turn" key={index}>
-                <p className="melody-history-question">{turn.user}</p>
-                <p className="melody-history-reply">{turn.melody}</p>
-              </li>)}
-            </ol>
-          </details>}
-          {latest && <div className="melody-turn" ref={latestTurn}>
+          {earlier.map((turn, index) => <div className="melody-turn" key={index}>
+            <p className="melody-question">{turn.user}</p>
+            <div className="melody-reply"><p>{turn.melody}</p></div>
+          </div>)}
+          {latest && <div className="melody-turn" key={earlier.length}>
             <p className="melody-question">{latest.user}</p>
             <div className="melody-reply">
               {latest.melody === writing?.reply
@@ -1193,7 +1182,7 @@ export default function MelodyAssistant({ onClose }) {
                     data-rated={Boolean(replyRating)}>
                     {replyRating === "good" ? <ThumbsUp size={17} aria-hidden="true" />
                       : replyRating === "bad" ? <ThumbsDown size={17} aria-hidden="true" />
-                      : <MessageCircle size={17} aria-hidden="true" />}
+                      : <MessageSquareHeart size={17} aria-hidden="true" />}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" side="top" sideOffset={8}
