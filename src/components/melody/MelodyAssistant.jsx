@@ -1109,13 +1109,11 @@ export default function MelodyAssistant({ onClose }) {
   const featureSaved = feature && library.isInLibrary(feature.id);
   const actionsBusy = busy || voiceOn;
   const flowPhase = busy || transcribing ? "thinking" : expression || (voiceOn ? (hearing ? "hearing" : "listening") : null);
-  const listeningStatus = voiceOn && !busy && !expression;
 
   return createPortal(
     <div className="melody-root">
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
         data-dragging={dragging}
-        data-voice-phase={voiceOn ? flowPhase : undefined}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !menuOpen.current) {
@@ -1125,7 +1123,6 @@ export default function MelodyAssistant({ onClose }) {
           }
         }}>
         <MelodyFlow className="melody-inline-flow" phase={flowPhase} />
-        {voiceOn && <span className="melody-chat-voice-glow" aria-hidden="true" /> }
         <div
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"
@@ -1304,9 +1301,10 @@ export default function MelodyAssistant({ onClose }) {
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
         <div className="melody-composer">
-          {(listeningStatus || voiceNotice) && <span className="melody-chat-listening" role="status">
-            {voiceNotice || (transcribing ? "Transcribing… First use may take a moment" : listening ? "Listening…" : "Starting microphone…")}
-          </span>}
+          <span className="sr-only" role="status">
+            {transcribing ? "Transcribing…" : listening ? "Listening…" : ""}
+          </span>
+          {voiceNotice && <p className="melody-status" role="status">{voiceNotice}</p>}
           <form className="melody-command" onSubmit={(event) => {
             event.preventDefault();
             if (!request.trim() || busy) return;

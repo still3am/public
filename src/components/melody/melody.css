@@ -975,39 +975,7 @@
 .melody-feedback-button[data-rated="true"] svg { fill: rgb(255 255 255 / .25); }
 .melody-feedback-menu [role="menuitem"] { min-height: 42px; }
 
-.melody-chat-voice-glow {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 1px var(--melody-listening-light, #80e8ff),
-    inset 0 0 24px color-mix(in srgb, var(--melody-listening-light, #80e8ff) 55%, transparent);
-  opacity: .82;
-  transition: opacity 220ms ease, box-shadow 220ms ease;
-}
-.melody-writing-sheet[data-voice-phase="hearing"] .melody-chat-voice-glow { opacity: 1; }
-.melody-writing-sheet[data-voice-phase="thinking"] .melody-chat-voice-glow { opacity: .45; }
-.melody-writing-sheet[data-voice-phase="bright"] { --melody-listening-light: #ffe58f; }
-.melody-writing-sheet[data-voice-phase="warm"] { --melody-listening-light: #ffd4a1; }
-.melody-writing-sheet[data-voice-phase="gentle"] { --melody-listening-light: #a6baff; }
-.melody-chat-listening {
-  position: absolute;
-  inset-inline-end: 10px;
-  bottom: calc(100% + 5px);
-  color: #fff;
-  background: #15181e;
-  border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 11px;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .melody-chat-voice-glow { transition: none; }
-}
-
 .melody-feedback-reasons button[aria-pressed="true"] {
   background: rgb(255 255 255 / .2);
   border-color: rgb(255 255 255 / .6);
 }
-.melody-chat-listening { max-width: calc(100% - 20px); }
