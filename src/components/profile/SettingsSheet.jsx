@@ -1,6 +1,3 @@
-import MelodyMark from "@/components/melody/MelodyMark";
-import MelodyVoiceSetup from "@/components/melody/MelodyVoiceSetup";
-import { useMelodyVoiceProfile } from "@/lib/melodyVoiceProfile";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -17,10 +14,10 @@ import AccountPicker from "@/components/profile/AccountPicker";
 import { forgetAccounts, listAccounts } from "@/lib/accountSessions";
 
 /** @param {any} props */
-function SettingRow({ icon: Icon, title, description, children, to, onClick, danger = false, disabled = false, expanded }) {
+function SettingRow({ icon: Icon, title, description, children, to, onClick, danger = false, disabled = false }) {
   const content = <><span className={"w-9 h-9 rounded-xl grid place-items-center shrink-0 " + (danger ? "bg-red-500/10 text-red-500" : "bg-foreground/[0.06] text-foreground/75")}><Icon size={18} /></span><span className="min-w-0 flex-1"><span className={"block text-sm font-semibold leading-snug " + (danger ? "text-red-500" : "")}>{title}</span>{description && <span className="block text-xs text-muted-foreground leading-relaxed mt-0.5">{description}</span>}</span>{children || <ChevronRight size={16} className="shrink-0 text-muted-foreground/60" />}</>;
   const cls = "w-full min-h-[64px] flex items-center gap-3 px-4 py-3 text-left";
-  return to ? <Link to={to} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors"}>{content}</Link> : onClick ? <button type="button" disabled={disabled} aria-expanded={expanded} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors disabled:opacity-50"}>{content}</button> : <div className={cls}>{content}</div>;
+  return to ? <Link to={to} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors"}>{content}</Link> : onClick ? <button type="button" disabled={disabled} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors disabled:opacity-50"}>{content}</button> : <div className={cls}>{content}</div>;
 }
 /** @param {any} props */
 function SettingSwitch({ checked, onChange, busy, label, showSpinner = true }) {
@@ -33,14 +30,12 @@ function SettingGroup({ title, children }) {
   return <section className="space-y-2"><h3 className="px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{title}</h3><div className="rounded-2xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{children}</div></section>;
 }
 /** @param {any} props */
-export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody = false }) {
+export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const player = usePlayer();
   const safety = useSafety(),{ user } = useAuth();
   const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
-  const [melodyOpen, setMelodyOpen] = useState(initialMelody);
-  const melodyProfile = useMelodyVoiceProfile(user?.id);
   const accountRow = useRef(null);
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
@@ -120,12 +115,6 @@ export default function SettingsSheet({ onClose, onDeleteAccount, initialMelody 
     {user?.role !== "admin" && <SettingGroup title="Creator">
      <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?"Verified by PUBLIC":user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
-    </SettingGroup>}
-    {user?.id && <SettingGroup title="MELODY">
-      <SettingRow icon={MelodyMark} title="Voice recognition" expanded={melodyOpen}
-        description={melodyProfile.profile ? "Voice profile saved to your account" : "Required to use MELODY"}
-        onClick={() => setMelodyOpen(open => !open)} />
-      {melodyOpen && <MelodyVoiceSetup key={user.id} owner={user.id} accountVoice={melodyProfile} />}
     </SettingGroup>}
     <SettingGroup title="Help & privacy">
      <SettingRow icon={Shield} title="Private profile" description="Only you can see your full profile.">

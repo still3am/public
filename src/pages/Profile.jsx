@@ -107,7 +107,7 @@ export default function Profile({ ownProfileTab = false }) {
 }
 
 function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
-  const { pathname, state, key: locationKey } = useLocation();
+  const { pathname } = useLocation();
 
   // This page can stay mounted in the background as a kept-alive tab.
   const isCurrentPage = pathname === (id ? `/profile/${id}` : "/profile");
@@ -130,9 +130,6 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
   useEffect(() => {setShowMedia(false);}, [targetId, isCurrentPage, editMode]);
   const [showDelete, setShowDelete] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  useEffect(() => {
-    if (isCurrentPage && isOwn && state?.openMelodySettings) setShowSettings(true);
-  }, [isCurrentPage, isOwn, locationKey, state?.openMelodySettings]);
   const [showColors, setShowColors] = useState(false);
   const [backgroundDraft, setBackgroundDraft] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -753,7 +750,6 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
 
       {showSettings && isOwn &&
         <SettingsSheet
-          initialMelody={Boolean(state?.openMelodySettings)}
           onClose={() => setShowSettings(false)}
           onDeleteAccount={() => setShowDelete(true)} />
 

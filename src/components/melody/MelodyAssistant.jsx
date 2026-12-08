@@ -1,5 +1,3 @@
-import { loadMelodyVoiceProfile, useMelodyVoiceProfile } from "@/lib/melodyVoiceProfile";
-import { createMelodySpeaker, matchesMelodySpeaker } from "@/lib/melodySpeaker";
 import { createMelodyVoiceEndpoint, hasMelodyWakePhrase } from "@/lib/melodyVoiceInput";
 import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
@@ -104,42 +102,7 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
   );
 }
 
-export default function MelodyAssistant({ onClose, onOpenSettings }) {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const { profile: voiceProfile, loading, error, retry } = useMelodyVoiceProfile(user?.id);
-  const close = useRef(null);
-  useEffect(() => {
-    if (!voiceProfile) close.current?.focus({ preventScroll: true });
-  }, [user?.id, loading, !!voiceProfile]);
-  if (voiceProfile) return <MelodyConversation key={user.id} onClose={onClose} />;
-  return createPortal(<div className="melody-root">
-    <section className="melody-sheet melody-assistant" style={{ background: "#15171d" }} role="dialog"
-      aria-label="Set up MELODY" data-public-dialog onKeyDown={event => {
-        if (event.key === "Escape") { event.stopPropagation(); onClose(); }
-      }}>
-      <div className="flex items-center justify-between gap-3 pt-3">
-        <h2 className="text-lg font-semibold">{loading || error ? "MELODY" : "Set up MELODY"}</h2>
-        <button ref={close} type="button" className="min-h-11 px-2 text-sm" onClick={onClose}>Close</button>
-      </div>
-      <p className="mb-4 text-sm text-white/75" role="status">{loading ? "Checking your voice profile…"
-        : error ? "Couldn’t load your saved voice profile." : user?.id
-        ? "Set up voice recognition in Profile Settings before opening MELODY."
-        : "Sign in to Public to set up your MELODY voice profile."}</p>
-      {!loading && <button type="button" className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => {
-        if (error) return retry();
-        onClose();
-        if (user?.id) {
-          onOpenSettings?.();
-          navigate("/profile", { state: { openMelodySettings: true } });
-        }
-        else navigate("/login");
-      }}>{error ? "Try again" : user?.id ? "Open voice setup" : "Sign in"}</button>}
-    </section>
-  </div>, document.body);
-}
-
-function MelodyConversation({ onClose }) {
+export default function MelodyAssistant({ onClose }) {
   const { user, checkUserAuth } = useAuth();
   const greetingKey = "public:melody:greeting:" + (user?.id || "guest");
   const [firstOpen] = useState(() => !hasSeenGreeting(greetingKey));
@@ -206,7 +169,9 @@ function MelodyConversation({ onClose }) {
   const menuOpen = useRef(false);
   const transcript = useRef(null);
   const followTranscript = useRef(true);
-  const speaker = useRef(null);
+  const recognition = useRef(null);
+  const voiceTimer = useRef(null);
+  const preferRecorder = useRef(false);
   const voiceCapture = useRef(null);
   const fallbackVoice = useRef(null);
   const [transcribing, setTranscribing] = useState(false);
@@ -222,16 +187,20 @@ function MelodyConversation({ onClose }) {
   const tasteHistory = useRef(null);
   const lastStatsTopic = useRef(null);
   const basicUntil = useRef(0);
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   useEffect(() => {
     active.current = true;
     return () => {
       active.current = false;
-      speaker.current?.dispose();
-      voiceCapture.current?.dispose();
-      speaker.current = null;
+      clearTimeout(voiceTimer.current);
+      const listener = recognition.current;
+      recognition.current = null;
+      listener?.abort();
       fallbackVoice.current?.controller.abort();
       fallbackVoice.current?.capture?.stop();
+      voiceCapture.current?.dispose();
+      voiceCapture.current = null;
       releaseVoiceAudio.current?.();
       releaseVoiceAudio.current = null;
       clearTimeout(expressionTimer.current);
@@ -410,6 +379,10 @@ function MelodyConversation({ onClose }) {
     capture?.capture?.stop();
     setTranscribing(false);
     voiceSession.current = false;
+    clearTimeout(voiceTimer.current);
+    const listener = recognition.current;
+    recognition.current = null;
+    listener?.abort();
     setVoiceOn(false);
     setListening(false);
     setHearing(false);
@@ -1105,6 +1078,7 @@ function MelodyConversation({ onClose }) {
 
   async function recordVoiceTurn() {
     if (fallbackVoice.current || !voiceSession.current) return;
+    preferRecorder.current = true;
     const job = { controller: new AbortController(), capture: null };
     fallbackVoice.current = job;
     const current = () => active.current && fallbackVoice.current === job && !job.controller.signal.aborted;
@@ -1128,23 +1102,6 @@ function MelodyConversation({ onClose }) {
         setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
         return;
       }
-      const profile = await loadMelodyVoiceProfile(user?.id);
-      if (!current()) return;
-      if (!profile) {
-        stopVoice();
-        setVoiceNotice("Your voice profile was removed. Set it up again in Profile Settings.");
-        return;
-      }
-      speaker.current ??= createMelodySpeaker();
-      const vector = await speaker.current.embed(samples, job.controller.signal);
-      if (!current()) return;
-      if (!matchesMelodySpeaker(profile, vector)) {
-        fallbackVoice.current = null;
-        setTranscribing(false);
-        setVoiceNotice("That didn’t match your voice profile.");
-        if (++ignoredVoiceTurns.current >= 3) stopVoice();
-        return;
-      }
       const text = await transcribeMelodySamples(samples, job.controller.signal);
       if (!current()) return;
       fallbackVoice.current = null;
@@ -1159,13 +1116,71 @@ function MelodyConversation({ onClose }) {
       stopVoice();
       setVoiceNotice(error.name === "NotAllowedError"
         ? "Allow microphone access for Public, then tap MELODY again."
-        : error?.message || "I couldn’t check your voice or transcribe the request. Tap MELODY to retry.");
+        : error?.message || "I couldn’t transcribe the request. Tap MELODY to retry.");
     }
   }
 
   function startVoiceTurn() {
-    if (!voiceSession.current || running.current || document.hidden) return;
-    void recordVoiceTurn();
+    if (!voiceSession.current || recognition.current || running.current || document.hidden) return;
+    if (!SpeechRecognition || preferRecorder.current) { void recordVoiceTurn(); return; }
+    try {
+      const listener = new SpeechRecognition();
+      recognition.current = listener;
+      listener.lang = navigator.language || "en-US";
+      setHearing(false);
+      listener.onspeechstart = () => {
+        if (recognition.current === listener) setHearing(true);
+      };
+      listener.onspeechend = () => {
+        if (recognition.current === listener) setHearing(false);
+      };
+      setListening(true);
+      const noSpeech = () => {
+        stopVoice();
+        setVoiceNotice("I didn’t catch that. Tap MELODY to try again.");
+      };
+      voiceTimer.current = setTimeout(noSpeech, 18000);
+      listener.onend = () => {
+        if (recognition.current !== listener) return;
+        noSpeech();
+      };
+      listener.onerror = ({ error }) => {
+        if (recognition.current !== listener) return;
+        if (error === "no-speech") return noSpeech();
+        if (error === "network" || error === "service-not-allowed" || error === "language-not-supported") {
+          clearTimeout(voiceTimer.current);
+          recognition.current = null;
+          listener.abort();
+          setListening(false);
+          void recordVoiceTurn();
+          return;
+        }
+        stopVoice();
+        if (error === "aborted") return;
+        setVoiceNotice(error === "not-allowed"
+          ? "Microphone permission is off. Allow access for Public in your browser, or type below."
+          : "I couldn’t keep listening. Tap MELODY to try again, or type below.");
+      };
+      listener.onresult = (event) => {
+        if (recognition.current !== listener) return;
+        const text = event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
+        if (!text) return;
+        clearTimeout(voiceTimer.current);
+        recognition.current = null;
+        listener.abort();
+        releaseVoiceAudio.current?.();
+        releaseVoiceAudio.current = null;
+        setListening(false);
+        setHearing(false);
+        submitVoiceInput(text);
+      };
+      listener.start();
+    } catch {
+      clearTimeout(voiceTimer.current);
+      recognition.current = null;
+      setListening(false);
+      void recordVoiceTurn();
+    }
   }
 
   useEffect(() => {

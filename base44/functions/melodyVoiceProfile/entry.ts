@@ -1,7 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 
-const MODEL = "wavlm-base-plus-sv-q8";
-
 export default async function handleRequest(req: Request) {
   try {
     const client = createClientFromRequest(req);
@@ -17,32 +15,13 @@ export default async function handleRequest(req: Request) {
 
     const profiles = client.asServiceRole.entities.MelodyVoiceProfile;
     const query = { user_id: user.id };
-    if (body.action === "remove") {
-      for (let page = 0; page < 20; page++) {
-        const result = await profiles.deleteMany(query);
-        if (result?.success === false) throw new Error("Voice profile removal failed");
-        if (!result?.has_more && !(result?.deleted >= 500)) return Response.json({ embedding: null });
-      }
-      throw new Error("Voice profile removal incomplete");
+    if (body.action !== "remove") return Response.json({ error: "Voice profiles have been retired." }, { status: 410 });
+    for (let page = 0; page < 20; page++) {
+      const result = await profiles.deleteMany(query);
+      if (result?.success === false) throw new Error("Voice profile removal failed");
+      if (!result?.has_more && !(result?.deleted >= 500)) return Response.json({ embedding: null });
     }
-    if (body.action !== "get" && body.action !== "save") {
-      return Response.json({ error: "Unknown voice profile action." }, { status: 400 });
-    }
-    const result = await profiles.filter(query, "-updated_date", 1);
-    const record = (Array.isArray(result) ? result : result?.items)?.[0];
-    if (body.action === "get") {
-      return Response.json({ embedding: record?.model === MODEL ? record.embedding : null });
-    }
-    if (!Array.isArray(body.embedding) || body.embedding.length !== 512 ||
-      !body.embedding.every((value: unknown) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 1)) {
-      return Response.json({ error: "The voice sample was invalid." }, { status: 422 });
-    }
-    const norm = Math.hypot(...body.embedding);
-    if (norm < 0.99 || norm > 1.01) return Response.json({ error: "The voice sample was invalid." }, { status: 422 });
-    const data = { user_id: user.id, model: MODEL, embedding: body.embedding };
-    const saved = record ? await profiles.update(record.id, data) : await profiles.create(data);
-    if (!saved?.id) throw new Error("Voice profile save was not confirmed");
-    return Response.json({ embedding: body.embedding });
+    throw new Error("Voice profile removal incomplete");
   } catch {
     return Response.json({ error: "Couldn’t update the voice profile right now." }, { status: 503 });
   }
