@@ -291,41 +291,59 @@ export default function MelodyAssistant({ onClose }) {
     if (!synth || !window.SpeechSynthesisUtterance || !text) return;
     cancelReplyAudio();
     setVoiceNotice("");
-    const utterance = new window.SpeechSynthesisUtterance(text);
     const locale = navigator.language || "en-US";
-    // A manual replay uses the device default if its preferred voice failed.
-    const voice = !manual && pickMelodyVoice(synth.getVoices(), locale);
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice?.lang || locale;
-    Object.assign(utterance, MELODY_TONE);
+    const preferred = pickMelodyVoice(synth.getVoices(), locale);
+    const spoken = text.replace(/^\s*[•*]\s+/gm, "").replace(/\s*\n+\s*/g, " ");
     const playback = { timeout: null, startTimeout: null };
-    const finish = (failed = false) => {
-      if (speech.current !== playback) return;
-      clearTimeout(playback.timeout);
-      clearTimeout(playback.startTimeout);
-      speech.current = null;
-      if (!active.current) return;
-      setSpeaking(false);
-      if (failed) setVoiceNotice(manual
-        ? "This device couldn’t play the reply."
-        : "Reply audio didn’t start. Tap the speaker under the reply to hear it.");
-    };
-    const stalled = () => {
-      if (speech.current !== playback) return;
-      finish(true);
-      synth.cancel();
-    };
-    utterance.onstart = () => clearTimeout(playback.startTimeout);
-    utterance.onend = () => finish();
-    utterance.onerror = () => finish(true);
-    playback.startTimeout = setTimeout(stalled, 3000);
-    playback.timeout = setTimeout(stalled, Math.max(12000, text.length * 110));
     speech.current = playback;
     setSpeaking(true);
-    try {
-      synth.resume();
-      synth.speak(utterance);
-    } catch { finish(true); }
+
+    function attempt(voice) {
+      const utterance = new window.SpeechSynthesisUtterance(spoken);
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice?.lang || locale;
+      Object.assign(utterance, MELODY_TONE);
+      playback.utterance = utterance;
+      const current = () => speech.current === playback && playback.utterance === utterance;
+      let started = false;
+      function finish(failed = false) {
+        if (!current()) return;
+        clearTimeout(playback.timeout);
+        clearTimeout(playback.startTimeout);
+        playback.utterance = null;
+        if (failed && !started && voice) {
+          synth.cancel();
+          attempt(null);
+          return;
+        }
+        speech.current = null;
+        if (!active.current) return;
+        setSpeaking(false);
+        if (failed) setVoiceNotice(manual
+          ? "This device couldn’t play the reply."
+          : "Tap the speaker under the reply to hear it.");
+      }
+      function stalled() {
+        if (!current()) return;
+        if (!voice || started) synth.cancel();
+        finish(true);
+      }
+      utterance.onstart = () => {
+        if (!current()) return;
+        started = true;
+        clearTimeout(playback.startTimeout);
+      };
+      utterance.onend = () => finish();
+      utterance.onerror = () => finish(true);
+      playback.startTimeout = setTimeout(stalled, 3500);
+      playback.timeout = setTimeout(stalled, Math.max(12000, spoken.length * 110));
+      try {
+        synth.resume();
+        synth.speak(utterance);
+      } catch { finish(true); }
+    }
+
+    attempt(preferred);
   }
 
   function stopVoice() {
@@ -831,7 +849,7 @@ export default function MelodyAssistant({ onClose }) {
               : "I couldn’t load matching lyrics for “" + requestTrack.title + "” right now. Try again in a moment, or share the line you mean.");
             const learnedFeedback = await withMelodyTimeout(readMelodyFeedback(user?.id), 1500).catch(() => null);
             if (!active.current) return;
-            const reply = await askMelody({ learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
+            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;

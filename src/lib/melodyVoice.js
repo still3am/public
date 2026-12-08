@@ -20,7 +20,7 @@ export function pickMelodyVoice(voices, locale = "en-US") {
     if (ROBOTIC.test(voice.name)) value -= 8;
     if (voice.localService) value += 2;
     if (voice.default) value += 1;
-    if (/en[-_]us/i.test(voice.lang)) value += 1;
+    if (voice.lang?.toLowerCase() === locale.toLowerCase()) value += 3;
     return value;
   };
   return pool.slice().sort((a, b) => score(b) - score(a))[0];
