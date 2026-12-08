@@ -3,6 +3,8 @@ export function createMelodyKokoro() {
   let context;
   let ready = false;
   let loadingTimer;
+  let modelReady;
+  let settleReady;
   let pending;
   let nextId = 0;
 
@@ -11,6 +13,9 @@ export function createMelodyKokoro() {
     worker?.terminate();
     worker = null;
     ready = false;
+    settleReady?.(false);
+    settleReady = null;
+    modelReady = null;
     pending?.finish(null);
   }
 
@@ -23,6 +28,7 @@ export function createMelodyKokoro() {
       if (context.state !== "running") void context.resume().catch(() => {});
       if (worker) return;
       worker = new Worker(new URL("./melodyKokoro.worker.js", import.meta.url), { type: "module" });
+      modelReady = new Promise(resolve => { settleReady = resolve; });
       loadingTimer = setTimeout(releaseWorker, 90000);
       worker.onerror = releaseWorker;
       worker.onmessage = ({ data }) => {
@@ -30,9 +36,29 @@ export function createMelodyKokoro() {
         else if (data.ready) {
           clearTimeout(loadingTimer);
           ready = true;
+          settleReady?.(true);
+          settleReady = null;
         } else if (pending?.id === data.id) pending.finish(data.wav || null);
       };
     } catch { releaseWorker(); }
+  }
+
+  function waitForModel(signal, milliseconds) {
+    if (signal.aborted) return Promise.resolve(false);
+    if (ready) return Promise.resolve(true);
+    if (!modelReady) return Promise.resolve(false);
+    const loading = modelReady;
+    return new Promise(resolve => {
+      const finish = value => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", abort);
+        resolve(value);
+      };
+      const abort = () => finish(false);
+      const timer = setTimeout(abort, milliseconds);
+      signal.addEventListener("abort", abort, { once: true });
+      void loading.then(finish);
+    });
   }
 
   async function play(text, signal) {
@@ -40,7 +66,7 @@ export function createMelodyKokoro() {
     const audioContext = context;
     const wav = await new Promise(resolve => {
       const id = ++nextId;
-      const timer = setTimeout(releaseWorker, 6000);
+      const timer = setTimeout(releaseWorker, Math.max(12000, Math.min(28000, text.length * 30)));
       const abort = () => { if (pending?.id === id) releaseWorker(); };
       pending = { id, finish(value) {
         pending = null;
@@ -80,6 +106,7 @@ export function createMelodyKokoro() {
   return {
     prepare,
     get ready() { return ready && context?.state === "running"; },
+    waitForModel,
     play,
     dispose() {
       releaseWorker();

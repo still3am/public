@@ -381,20 +381,31 @@ export default function MelodyAssistant({ onClose }) {
       }
     }
 
-    if (kokoro.current?.ready) {
-      playback.timeout = setTimeout(() => {
-        if (speech.current !== playback) return;
-        playback.controller.abort();
-        useBrowserVoice();
-      }, 95000);
-      void kokoro.current.play(spoken, playback.controller.signal).catch(() => false).then(played => {
-        if (speech.current !== playback || playback.controller.signal.aborted) return;
-        if (!played) return useBrowserVoice();
-        clearTimeout(playback.timeout);
-        speech.current = null;
-        setSpeaking(false);
-      });
-    } else useBrowserVoice();
+    const engine = kokoro.current;
+    if (!engine || !/^en(?:-|$)/i.test(locale)) return useBrowserVoice();
+
+    const signal = playback.controller.signal;
+    if (!engine.ready) setVoiceNotice("Loading MELODY’s Heart voice…");
+    playback.timeout = setTimeout(() => {
+      if (speech.current !== playback) return;
+      playback.controller.abort();
+      setVoiceNotice("Heart took too long to load. Using the device voice for this reply.");
+      useBrowserVoice();
+    }, 95000);
+    void (async () => {
+      const loaded = await engine.waitForModel(signal, manual ? 45000 : 25000);
+      if (speech.current !== playback || signal.aborted) return;
+      if (loaded) setVoiceNotice("");
+      const played = loaded && await engine.play(spoken, signal).catch(() => false);
+      if (speech.current !== playback || signal.aborted) return;
+      if (!played) {
+        setVoiceNotice("Heart isn’t ready on this device. Using the device voice for this reply.");
+        return useBrowserVoice();
+      }
+      clearTimeout(playback.timeout);
+      speech.current = null;
+      setSpeaking(false);
+    })();
   }
 
   function stopVoice() {
