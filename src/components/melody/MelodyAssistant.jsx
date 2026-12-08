@@ -1,5 +1,5 @@
 import { createMelodySpeaker, matchesMelodySpeaker, readMelodySpeaker, VOICE_SETUP_EVENT } from "@/lib/melodySpeaker";
-import { hasMelodyWakePhrase } from "@/lib/melodyVoiceInput";
+import { createMelodyVoiceEndpoint, hasMelodyWakePhrase } from "@/lib/melodyVoiceInput";
 import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
 import { readAllPages } from "@/lib/readPages";
@@ -1116,8 +1116,11 @@ function MelodyConversation({ onClose }) {
     fallbackVoice.current = job;
     const current = () => active.current && fallbackVoice.current === job && !job.controller.signal.aborted;
     try {
-      job.capture = await recordClip({ ms: 6500, speech: true, onLevel: level => {
-        if (current()) setHearing(level > 0.14);
+      const finishAfterPause = createMelodyVoiceEndpoint(() => job.capture?.stop());
+      job.capture = await recordClip({ ms: 12000, speech: true, onLevel: level => {
+        if (!current()) return;
+        setHearing(level >= 0.06);
+        finishAfterPause(level);
       } });
       if (!current()) { job.capture.stop(); return; }
       setListening(true);

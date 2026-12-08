@@ -20,11 +20,13 @@ export function readMelodySpeaker(owner) {
   catch { return null; }
 }
 
-export function saveMelodySpeaker(owner, first, second) {
+export function saveMelodySpeaker(owner, first, second, check) {
   if (!owner || !matchesMelodySpeaker(first, second)) throw new Error("The two samples didn’t match. Try speaking clearly in a quiet room.");
   const a = normalize(first);
   const b = normalize(second);
-  localStorage.setItem(prefix + owner, JSON.stringify(normalize(a.map((value, index) => value + b[index]))));
+  const profile = normalize(a.map((value, index) => value + b[index]));
+  if (!matchesMelodySpeaker(profile, check)) throw new Error("That last sample didn’t match. Try the final phrase again.");
+  localStorage.setItem(prefix + owner, JSON.stringify(profile));
   window.dispatchEvent(new Event(VOICE_SETUP_EVENT));
 }
 
