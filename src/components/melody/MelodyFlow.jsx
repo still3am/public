@@ -50,8 +50,30 @@ export function melodyFlowStyle(colors, phase) {
   return { colors: flow.order.map(index => colors[index % colors.length]), speed: flow.speed };
 }
 
-export default function MelodyFlow({ phase, ...props }) {
+const SHOW_PALETTES = {
+  fireworks: [
+    ["#26122f", "#ff497d", "#ffab35", "#7946ff", "#ffe28a"],
+    ["#191739", "#7e5dff", "#40d9ff", "#ff537e", "#f6b94a"],
+    ["#082f3f", "#1ce2c3", "#b3f768", "#5367ff", "#ff89bc"],
+  ],
+  lights: [
+    ["#112947", "#2275ff", "#52e9ef", "#7545ef", "#9ca4ff"],
+    ["#22203e", "#993eff", "#f467d7", "#3d92ff", "#ffb477"],
+    ["#15363b", "#54f1b4", "#299dfb", "#b663fb", "#ffd267"],
+  ],
+};
+
+export default function MelodyFlow({ phase, show, ...props }) {
   const colors = usePublicMelodyColors();
-  const flow = phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.65 };
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    if (!show || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setBeat(value => value + 1), 1350);
+    return () => clearInterval(timer);
+  }, [show]);
+  const palettes = SHOW_PALETTES[show?.mode];
+  const flow = palettes
+    ? { colors: palettes[beat % palettes.length], speed: show.mode === "fireworks" ? 1.45 : 0.85 }
+    : phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.65 };
   return <MotionGradient {...flow} {...props} />;
 }

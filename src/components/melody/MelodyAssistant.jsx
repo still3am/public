@@ -8,7 +8,6 @@ import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AudioLines, Check, Copy, MessageSquareHeart, Disc3, Heart, Ellipsis, Pause, Play, Plus, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import MelodyFlow from "./MelodyFlow";
-import MelodyLightShow from "./MelodyLightShow";
 import MelodyMark from "./MelodyMark";
 import { copyText } from "@/lib/shareLink";
 import SendTrackModal from "@/components/track/SendTrackModal";
@@ -1125,9 +1124,8 @@ export default function MelodyAssistant({ onClose }) {
             else onClose();
           }
         }}>
-        <MelodyFlow className="melody-inline-flow" phase={flowPhase} />
+        <MelodyFlow className="melody-inline-flow" phase={flowPhase} show={lightShow} />
         <span className="melody-chat-voice-glow" aria-hidden="true" />
-        {lightShow && <MelodyLightShow key={lightShow.key} mode={lightShow.mode} />}
         <div
           className="melody-handle melody-assistant-handle"
           aria-hidden="true"
