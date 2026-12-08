@@ -1092,7 +1092,7 @@ export default function MelodyAssistant({ onClose }) {
     );
   }
   function turnFeedback(turn) {
-    if (feedbackStatus?.turnKey !== turn?.key) return null;
+    if (!feedbackStatus || !turn?.key || feedbackStatus.turnKey !== turn.key) return null;
     return <p className="melody-status" role="status">{feedbackStatus.text}</p>;
   }
   const earlier = conversation.slice(0, -1);
