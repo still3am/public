@@ -1,4 +1,5 @@
 import {canUploadMusic} from '@/lib/creatorAccess';
+import {withReadTimeout} from '@/lib/readTimeout';
 import {findSongInfo} from '@/lib/songInfo';
 import { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
@@ -46,12 +47,19 @@ function supportedGenres(tags) {
 
 const supportedGenre = tags => supportedGenres(tags)[0] || '';
 const needsGenre = genre => !genre || genre === 'Other';
+const uploadIssue = (message, code) => Object.assign(new Error(message), {code});
+
+function filenameCredits(name) {
+ const match = String(name || '').replace(/\.[^.]+$/, '').match(/^(.+?)\s+[-–—]\s+(.+)$/);
+ if (!match || /^\d+$/.test(match[1].trim())) return null;
+ return {artist:match[1].trim().slice(0,200),title:match[2].trim().slice(0,200)};
+}
 
 async function findUploadGenre(title, artist, duration) {
  try {
-  const {data} = await base44.functions.invoke('detectGenre', {
+  const {data} = await withReadTimeout(base44.functions.invoke('detectGenre', {
    action: 'preview', title: title.trim(), artist: artist.trim(), duration_seconds: duration,
-  });
+  }), 8000);
   return data?.matched ? supportedGenre([data.genre]) : '';
  } catch {
   return '';
@@ -61,11 +69,11 @@ async function findUploadGenre(title, artist, duration) {
 async function detectMeta(title, artist, duration, albumTags, includeArtwork = false, lookupGenre = true) {
  try {
   const [info, genre] = await Promise.all([
-   Promise.resolve().then(() => findSongInfo({ title, artist, duration_seconds: duration, ...albumTags }, { includeArtwork })).catch(() => null),
+   withReadTimeout(Promise.resolve().then(() => findSongInfo({ title, artist, duration_seconds: duration, ...albumTags }, { includeArtwork, includeCatalogGenre:lookupGenre })), 12000).catch(() => null),
    lookupGenre ? findUploadGenre(title, artist, duration) : '',
   ]);
   if (!info) return genre ? { genre } : null;
-  return { title: info.title, genre, artist: info.artists,
+  return { title: info.title, genre:genre || (lookupGenre ? supportedGenre(info.genres || []) : ''), artist: info.artists,
    album_name: info.album, album_artist: info.albumArtist, release_year: Number(info.releaseDate?.slice(0, 4)) || 0,
    catalogCoverUrl: info.coverUrl || '' };
  } catch { return null; }
@@ -152,11 +160,11 @@ export function useUploadQueue({ user }) {
   const hit=hits[0];
   setDupes(prev=>[...(prev||[]).filter(d=>d.id!==item.id),{...item,existingId:hit.id,existingBy:hit.uploader_name||hit.artist||'',existingIsMine:hit.uploader_id===user?.id,reason:hit._match_reason,kind:hit._match_kind}]);
  };
- async function addFiles(fileList){
-  if(!canUploadMusic(user))return;const epoch=generation.current;
+ async function addFiles(fileList,{autoUpload=false,rightsConfirmed=false}={}){
+  if(!canUploadMusic(user)||autoUpload&&!rightsConfirmed)return;const epoch=generation.current;
   const all=Array.from(fileList),files=all.filter(isAudioFile),coverFallback=all.find(f=>f.type.startsWith('image/')||IMAGE_EXT_RE.test(f.name||''));
   if(!files.length)return;
-  const batch=files.map(file=>({id:nextId(),file,title:deriveDefaultTitle(file),artist:'',album_name:'',album_artist:'',track_number:0,disc_number:0,release_year:0,genre:'',duration:0,explicit:false,rightsConfirmed:false,allowDownloads:false,videoFile:null,coverFile:null,coverPreviewUrl:'',status:'analyzing',detecting:true,error:'',duplicateAcknowledged:false}));
+  const batch=files.map(file=>({id:nextId(),file,title:deriveDefaultTitle(file),artist:'',album_name:'',album_artist:'',track_number:0,disc_number:0,release_year:0,genre:'',duration:0,explicit:false,rightsConfirmed,autoUpload,allowDownloads:false,videoFile:null,coverFile:null,coverPreviewUrl:'',status:'analyzing',detecting:true,error:'',duplicateAcknowledged:false}));
   setItems(prev=>[...prev,...batch]);
   const catalogReady=refreshDuplicates();
   const comparisonJobs=[];
@@ -165,15 +173,17 @@ export function useUploadQueue({ user }) {
   let fallbackArtwork;
   const readArtwork=async file=>{
    if(!file)return {cover:null,coverQuality:null};
-   const cover=await ensureHighResCover(file);
-   return {cover,coverQuality:cover?await getCoverImageDimensions(cover):null};
+   const cover=await ensureHighResCover(file).catch(()=>null);
+   return {cover,coverQuality:cover?await getCoverImageDimensions(cover).catch(()=>null):null};
   };
   const worker=async()=>{while(epoch===generation.current&&cursor<batch.length){const item=batch[cursor++];try{
    const [duration,tagTitle,tagArtist,embedded,sha,{genre_tags,isrc_tags,bpm_tag,...albumTags}]=await Promise.all([getAudioDuration(item.file),extractEmbeddedTitle(item.file),extractEmbeddedArtist(item.file),extractEmbeddedCover(item.file),hashAudioFile(item.file),extractAlbumMetadata(item.file)]);
    if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
    const taggedGenres=supportedGenres(genre_tags||[]);
    const taggedGenre=taggedGenres[0]||'';
-   const title=tagTitle||item.title,artist=tagArtist||'';
+   const filename=item.autoUpload?filenameCredits(item.file.name):null;
+   const title=(tagTitle||filename?.title||item.title).slice(0,200);
+   const artist=(tagArtist||filename?.artist||'').slice(0,200);
    const {cover,coverQuality}=await (embedded ? readArtwork(embedded) : (fallbackArtwork ||= readArtwork(coverFallback)));
    const needsLookup=!!artist && !(tagTitle&&taggedGenre&&cover&&albumTags.album_name&&!/^(unknown(?: album)?|untitled|n\/a)$/i.test(albumTags.album_name));
    if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
@@ -184,11 +194,11 @@ export function useUploadQueue({ user }) {
     if(it.id!==item.id)return it;
     const edited=metadataEdits.current.get(item.id)||{};
     return {...it,...Object.fromEntries(Object.entries(albumTags).filter(([key])=>!edited[key])),duration,audio_sha256:sha,
-     title:edited.title?it.title:title,artist:edited.artist?it.artist:artist,genre:edited.genre?it.genre:taggedGenre,
+     title:edited.title?it.title:title,artist:edited.artist?it.artist:artist,genre:edited.genre?it.genre:taggedGenre||(!needsLookup&&it.autoUpload?'Other':''),
      coverFile:it.coverFile||cover,coverPreviewUrl:it.coverPreviewUrl||coverPreviewUrl,coverQuality:it.coverQuality||coverQuality,
-     status:'ready',detecting:needsLookup};
+     status:'ready',detecting:needsLookup,genreChecked:!needsLookup};
    }));
-   comparisonJobs.push(catalogReady.then(()=>{
+   if(!item.autoUpload)comparisonJobs.push(catalogReady.then(()=>{
     if(epoch!==generation.current||!assets.current.has(item.id))return;
     const local=catalog.current.concat(batch.filter(row=>row.id!==item.id&&assets.current.get(row.id)?.sha).map(row=>({...row,audio_sha256:assets.current.get(row.id).sha})));
     warn(analyzed,findDuplicateTracks(local,analyzed));
@@ -215,7 +225,7 @@ export function useUploadQueue({ user }) {
       explicit:edited.explicit?it.explicit:it.explicit||meta?.explicit===true,
       title:!edited.title&&it.title===title?(text('title')||it.title):it.title,
       artist:edited.artist?it.artist:it.artist||text('artist'),
-      genre:edited.genre || it.title!==title || it.artist!==artist ? it.genre : it.genre || text('genre')};
+      genre:edited.genre || it.title!==title || it.artist!==artist ? it.genre : it.genre || text('genre') || (it.autoUpload ? 'Other' : '')};
     }));
    });
   }catch(e){if(epoch===generation.current)updateItem(item.id,{status:'error',detecting:false,error:e.message||'File analysis failed. Remove this file and try again.'});}}};
@@ -260,7 +270,7 @@ export function useUploadQueue({ user }) {
   return {checked,matched};
  }
  useEffect(()=>{
-  const pending = items.filter(item => item.status==='ready' && !item.detecting && !item.genreChecked &&
+  const pending = items.filter(item => !item.autoUpload && item.status==='ready' && !item.detecting && !item.genreChecked &&
    !item.genre && !metadataEdits.current.get(item.id)?.genre && item.title?.trim() && item.artist?.trim());
   if (!pending.length) return;
   const timer = setTimeout(() => { void findGenres(pending.map(item => item.id)); }, 650);
@@ -293,32 +303,33 @@ export function useUploadQueue({ user }) {
   const item=itemsRef.current.find(it=>it.id===given.id);
   if(!item||expectedEpoch!==generation.current)return;
   if(!canUploadMusic(user)||busy.current.has(item.id)||item.detecting||['done','analyzing','error'].includes(item.status))return;
-  busy.current.add(item.id);const epoch=generation.current;updateItem(item.id,{status:'uploading',error:''});
+  busy.current.add(item.id);const epoch=generation.current;updateItem(item.id,{status:'uploading',phase:'verifying',error:'',issue:null});
   try{
    if(!item.rightsConfirmed)throw Error('Confirm your rights to this audio, artwork, lyrics and any attached video.');
    if(!item.title.trim())throw Error('Enter a song title.');
    const memo=assets.current.get(item.id)||{};
    memo.sha ||= item.audio_sha256||await hashAudioFile(item.file);if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');assets.current.set(item.id,memo);
    const hashOwner=claimedHashes.current.get(memo.sha);
-   if(hashOwner&&hashOwner!==item.id)throw Error('The same file is already uploading or was uploaded in this batch.');
+   if(hashOwner&&hashOwner!==item.id)throw uploadIssue('The same file is already uploading or was uploaded in this batch.','duplicate');
    // Reserve before the first server request: two manual upload clicks must
    // not both pass the same local-file check while awaiting verification.
    claimedHashes.current.set(memo.sha,item.id);
    const current=await base44.auth.me();if(current?.id!==user?.id)throw Error('Your account changed. Start this upload again.');if(!canUploadMusic(current))throw Error('Upload access requires administrator approval.');
-   await duplicateRefresh.current?.task;
-   if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    const candidate={...item,audio_sha256:memo.sha};
    const check=(await retryUploadRequest(()=>base44.functions.invoke('securityGateway',{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:memo.sha,upload_request_id:item.id}]}),epoch)).data;
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
-   if(check?.result?.duplicate)throw Error('This identical file already exists. Use the existing song.');
+   if(check?.result?.duplicate)throw uploadIssue('This identical file already exists. Use the existing song.','duplicate');
    if(!check?.result)throw Error('File verification is unavailable. Retry before uploading.');
+   await duplicateRefresh.current?.task;
+   if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    // A server-confirmed retry resumes the original upload rather than being
    // mistaken for a new recording with matching metadata.
    if(!check.result.resumable){
     const hits=findDuplicateTracks(catalog.current,candidate);
-    if(hits.some(h=>h._match_kind==='exact')){warn(candidate,hits);throw Error('This identical file already exists. Use the existing song.');}
-    if(hits.length&&!item.duplicateAcknowledged){warn(candidate,hits);throw Error('Review the possible match below, then confirm this is a different recording to continue.');}
+    if(hits.some(h=>h._match_kind==='exact')){warn(candidate,hits);throw uploadIssue('This identical file already exists. Use the existing song.','duplicate');}
+    if(hits.length&&!item.duplicateAcknowledged){warn(candidate,hits);throw uploadIssue('A song with similar details is already on PUBLIC. Continue only if this is a different recording.','possible-duplicate');}
    }
+   updateItem(item.id,{phase:'transferring'});
    if(!memo.file_uri){memo.file_uri=(await base44.integrations.Core.UploadPrivateFile({file:item.file})).file_uri;if(!memo.file_uri)throw Error('Audio upload did not return a file.');}
    const userSelectedCover=!!metadataEdits.current.get(item.id)?.coverFile;
    const useCatalogCover=!!item.catalogCoverUrl&&!userSelectedCover;
@@ -334,17 +345,16 @@ export function useUploadQueue({ user }) {
    }
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    const ready=!!(item.artist.trim()&&coverUrl);
-   const genre = item.genre?.trim() || (
-    !item.genreChecked && !metadataEdits.current.get(item.id)?.genre && item.artist.trim()
-      ? await findUploadGenre(item.title,item.artist,item.duration)
-      : ''
-   );
+   const genre = needsGenre(item.genre) && !item.genreChecked && !metadataEdits.current.get(item.id)?.genre && item.artist.trim()
+     ? (await findUploadGenre(item.title,item.artist,item.duration)) || 'Other'
+     : item.genre?.trim() || 'Other';
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
-   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre:genre||'Other',recording_tags:memo.recordingTags,duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
+   updateItem(item.id,{phase:'saving'});
+   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre,recording_tags:{...memo.recordingTags,genres:[...new Set([...(memo.recordingTags?.genres||[]),genre].filter(value=>value!=='Other'))].slice(0,8)},duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
    memo.track=track;catalog.current.push({...track,audio_sha256:memo.sha});
    let warning='';
    if(epoch!==generation.current)return;
-   updateItem(item.id,{status:'done',detecting:false,genre:track.genre||genre||'Other',error:warning,releaseStatus:track.approval_status});setUploadedCount(n=>n+1);
+   updateItem(item.id,{status:'done',detecting:false,genre:track.genre||genre||'Other',error:warning,releaseStatus:track.approval_status,trackId:track.id});setUploadedCount(n=>n+1);
   }catch(e){
    if(!assets.current.get(item.id)?.track&&claimedHashes.current.get(assets.current.get(item.id)?.sha)===item.id)claimedHashes.current.delete(assets.current.get(item.id)?.sha);
    const message=e?.response?.data?.error||e.message;
@@ -354,7 +364,7 @@ export function useUploadQueue({ user }) {
      const memo=assets.current.get(item.id);
      if(memo)delete memo.file_uri;
     }
-    updateItem(item.id,{status:'ready',error:rateLimitDelay(e)!==null?'Uploads are temporarily rate limited. Your song is still queued. Try again shortly.':invalidAudio?'The audio upload couldn’t be verified. Retry to upload the audio again.':Number(e?.response?.status||e?.status)===402?'Upload paused: the app needs available integration credits. Your file is still queued.':message||'Upload did not finish. Retry to resume.'});
+    updateItem(item.id,{status:'ready',issue:e.code||null,error:rateLimitDelay(e)!==null?'Uploads are temporarily rate limited. Your song is still queued. Try again shortly.':invalidAudio?'The audio upload couldn’t be verified. Retry to upload the audio again.':Number(e?.response?.status||e?.status)===402?'Upload paused: the app needs available integration credits. Your file is still queued.':message||'Upload did not finish. Retry to resume.'});
    }
   }finally{busy.current.delete(item.id);}
  }
@@ -368,6 +378,22 @@ export function useUploadQueue({ user }) {
   try{await Promise.all(Array.from({length:Math.min(2,queue.length)},worker));}
   finally{if(epoch===generation.current)batchBusy.current=false;}
  }
+ function retry(id, acknowledge = false){
+  const item=itemsRef.current.find(row=>row.id===id);
+  if(!item||item.status!=='ready'||!item.error||item.issue==='duplicate'||item.issue==='possible-duplicate'&&!acknowledge)return;
+  updateItem(id,{error:'',issue:null,phase:null,autoUpload:true,duplicateAcknowledged:acknowledge||item.duplicateAcknowledged});
+ }
+ useEffect(()=>{
+  let available=2-busy.current.size;
+  if(available<=0)return;
+  for(const item of items){
+   if(!item.autoUpload||!item.rightsConfirmed||item.status!=='ready'||item.detecting||item.error||busy.current.has(item.id))continue;
+   void uploadOne(item);
+   if(--available===0)break;
+  }
+ // Upload by ID using the provider's current queue and account epoch.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[items,user?.id]);
  const clearFinished=()=>{itemsRef.current.filter(it=>it.status==='done').forEach(it=>remove(it.id));};
- return {items,addFiles,fillBatchDetails,findGenre,findGenres,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
+ return {items,addFiles,retry,fillBatchDetails,findGenre,findGenres,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
 }
