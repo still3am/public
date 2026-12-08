@@ -43,57 +43,6 @@ void main(){
  gl_FragColor=vec4(color,1.);
 }
 `;
-// MELODY's ribbons share the same palette and clock as the rest of Public Flow.
-const MELODY_FRAGMENT = `
-precision mediump float;
-varying vec2 v_uv;
-uniform float u_time;
-uniform float u_aspect;
-uniform float u_energy;
-uniform vec3 u_a;
-uniform vec3 u_b;
-uniform vec3 u_c;
-uniform vec3 u_d;
-uniform vec3 u_e;
-
-vec3 spectrum(float path) {
-  float stop = fract(path) * 5.0;
-  float blend = smoothstep(0.0, 1.0, fract(stop));
-  if (stop < 1.0) return mix(u_a, u_b, blend);
-  if (stop < 2.0) return mix(u_b, u_c, blend);
-  if (stop < 3.0) return mix(u_c, u_d, blend);
-  if (stop < 4.0) return mix(u_d, u_e, blend);
-  return mix(u_e, u_a, blend);
-}
-
-void main() {
-  vec2 p = v_uv;
-  float t = u_time;
-  float x = (p.x - 0.5) * clamp(u_aspect, 0.65, 1.65);
-  float drift = sin(x * 4.1 + t * 0.85) * 0.12;
-  float fold = sin(x * 7.0 - t * 0.52 + p.y * 1.6) * 0.06;
-  float mainLine = 0.51 + drift + fold + x * 0.28;
-  float upperLine = mainLine + 0.20 + sin(x * 5.0 + t * 0.35) * 0.08;
-  float lowerLine = mainLine - 0.19 - cos(x * 4.0 - t * 0.48) * 0.10;
-  float mainDistance = abs(p.y - mainLine);
-  float upperDistance = abs(p.y - upperLine);
-  float lowerDistance = abs(p.y - lowerLine);
-  float path = x * 0.64 + p.y * 0.44 + t * 0.09;
-  vec3 front = spectrum(path);
-  vec3 upper = spectrum(path + 0.31);
-  vec3 lower = spectrum(path + 0.62);
-  vec3 color = mix(vec3(0.025, 0.028, 0.055), spectrum(path + 0.16), 0.28);
-  color += upper * exp(-upperDistance * 8.0) * 0.57;
-  color += lower * exp(-lowerDistance * 9.0) * 0.64;
-  color += front * exp(-mainDistance * 10.0) * 0.8;
-  float crest = exp(-mainDistance * 37.0) * (0.60 + sin(x * 8.0 - t * 1.4) * 0.23);
-  color += mix(front, vec3(0.91, 0.98, 1.0), 0.48) * crest * u_energy;
-  float rim = min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y));
-  color += spectrum(path + 0.35) * exp(-rim * 19.0) * u_energy * 0.66;
-  gl_FragColor = vec4(1.0 - exp(-color * (1.15 + u_energy * 0.40)), 1.0);
-}
-`;
-
 export const DEFAULT=["#334c78","#70528c","#246c75"];
 function rgb(value){
  if(/^#[0-9a-f]{6}$/i.test(value||""))return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255);
@@ -108,7 +57,7 @@ export function paletteOf(colors){
 }
 export const flowChannels = palette => Array.from({length:5},(_,i)=>rgb(palette[i]||palette[0]));
 
-export function createFlowRenderer(element, variant) {
+export function createFlowRenderer(element) {
  let gl,program,buffer,vertex,fragment;
   const compile=(type,source)=>{
    const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
@@ -118,21 +67,20 @@ export function createFlowRenderer(element, variant) {
   try{
    gl=element.getContext("webgl",{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:"low-power",preserveDrawingBuffer:false});
    if(!gl)throw Error("FLOW is unavailable on this device.");
-   vertex=compile(gl.VERTEX_SHADER,VERTEX);fragment=compile(gl.FRAGMENT_SHADER,variant === "melody" ? MELODY_FRAGMENT : FRAGMENT);
+   vertex=compile(gl.VERTEX_SHADER,VERTEX);fragment=compile(gl.FRAGMENT_SHADER,FRAGMENT);
    program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error("Gradient unavailable");
    gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
    const position=gl.getAttribLocation(program,"a_position");gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
   }catch(error){if(buffer)gl?.deleteBuffer(buffer);if(program)gl?.deleteProgram(program);if(vertex)gl?.deleteShader(vertex);if(fragment)gl?.deleteShader(fragment);throw error;}
-  const uniforms=Object.fromEntries(["time","aspect","count","energy","a","b","c","d","e"].map(name=>[name,gl.getUniformLocation(program,"u_"+name)]));
+  const uniforms=Object.fromEntries(["time","aspect","count","a","b","c","d","e"].map(name=>[name,gl.getUniformLocation(program,"u_"+name)]));
  return {
-  draw(time, count, colors, energy = 0.5) {
+  draw(time, count, colors) {
    gl.viewport(0,0,element.width,element.height);
    gl.uniform1f(uniforms.time,time);
    gl.uniform1f(uniforms.aspect,element.width/element.height);
    gl.uniform1f(uniforms.count,count);
-   gl.uniform1f(uniforms.energy,energy);
    ["a","b","c","d","e"].forEach((name,i)=>gl.uniform3fv(uniforms[name],colors[i]));
    gl.drawArrays(gl.TRIANGLES,0,6);
   },
