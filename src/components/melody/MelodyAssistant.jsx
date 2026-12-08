@@ -536,7 +536,7 @@ export default function MelodyAssistant({ onClose }) {
         await clearMelodyFeedback(user.id);
         feedbackRevision.current++;
         setFeedbackStatus(null);
-        setConversation(turns => turns.map(turn => ({ ...turn, rating: null, feedbackReason: null })));
+        setConversation(turns => turns.map(turn => ({ ...turn, rating: null })));
         return answer("I cleared your saved reply feedback. Your music preferences are still here.");
       }
       if (/^(?:what (?:have you|did you) learn(?:ed)? from (?:my )?feedback|show (?:me )?my (?:saved |reply )?feedback)$/.test(command)) {
@@ -1076,11 +1076,9 @@ export default function MelodyAssistant({ onClose }) {
   const latest = conversation.at(-1);
   const canRateReply = latest?.melody === reply;
   const replyRating = canRateReply ? latest.rating : null;
-  function rateReply(rating, reason, turn = latest) {
-    if (!turn?.key || (!reason && !canRateReply)) return;
-    const next = reason
-      ? { ...turn, feedbackReason: turn.feedbackReason === reason ? null : reason }
-      : { ...turn, rating: turn.rating === rating ? null : rating, feedbackReason: null };
+  function rateReply(rating, turn = latest) {
+    if (!turn?.key || !canRateReply) return;
+    const next = { ...turn, rating: turn.rating === rating ? null : rating };
     setConversation((turns) => turns.map(entry => entry.key === next.key ? next : entry));
     const revision = ++feedbackRevision.current;
     setFeedbackStatus(null);
@@ -1093,15 +1091,9 @@ export default function MelodyAssistant({ onClose }) {
       () => report("I couldn’t save that change to your account."),
     );
   }
-  function feedbackReasons(turn) {
-    if (turn?.rating !== "bad") return null;
-    return <div className="melody-result-actions melody-feedback-reasons" role="group" aria-label="What could I do better?">
-      {["Wrong answer", "Missed what I asked", "Too much detail"].map(reason => (
-        <button key={reason} type="button" aria-pressed={turn.feedbackReason === reason}
-          onClick={() => rateReply("bad", reason, turn)}>{reason}</button>
-      ))}
-      {feedbackStatus?.turnKey === turn.key && <span className="melody-status" role="status">{feedbackStatus.text}</span>}
-    </div>;
+  function turnFeedback(turn) {
+    if (feedbackStatus?.turnKey !== turn?.key) return null;
+    return <p className="melody-status" role="status">{feedbackStatus.text}</p>;
   }
   const earlier = conversation.slice(0, -1);
   const feature = showMatches ? focusedMatch : null;
@@ -1190,7 +1182,7 @@ export default function MelodyAssistant({ onClose }) {
           {earlier.map((turn, index) => <div className="melody-turn" key={index}>
             <p className="melody-question">{turn.user}</p>
             <div className="melody-reply"><p>{turn.melody}</p></div>
-            {feedbackReasons(turn)}
+            {turnFeedback(turn)}
           </div>)}
           {latest && <div className="melody-turn" key={earlier.length}>
             <p className="melody-question">{latest.user}</p>
@@ -1242,9 +1234,8 @@ export default function MelodyAssistant({ onClose }) {
               </DropdownMenu>}
               <span className="sr-only" role="status">{copyFeedback}</span>
             </div>
-            {replyRating !== "bad" && feedbackStatus?.turnKey === latest?.key && feedbackStatus && <p className="melody-status" role="status">{feedbackStatus.text}</p>}
           </>}
-          {feedbackReasons(latest)}
+          {turnFeedback(latest)}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
             <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
