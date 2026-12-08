@@ -85,7 +85,7 @@ let finishTransfer;
 const holdTransfer=new Promise(resolve=>{finishTransfer=resolve;});
 const originalTransfer=sdk.integrations.Core.UploadPrivateFile;
 sdk.integrations.Core.UploadPrivateFile=async args=>{await holdTransfer;return originalTransfer(args);};
-await render().addFiles([file('New Band - New Recording.mp3',[62,75,86],''),{name:'batch-cover.jpg',type:'image/jpeg'}],{autoUpload:true,rightsConfirmed:true,explicit:true});
+await render().addFiles([file('New Band - New Recording.mp3',[62,75,86],''),Object.assign(new Blob(['fake cover'],{type:'image/jpeg'}),{name:'batch-cover.jpg'})],{autoUpload:true,rightsConfirmed:true,explicit:true});
 render();
 effects.at(-1)();
 await new Promise(resolve=>setImmediate(resolve));
@@ -104,6 +104,16 @@ assert.equal(lastCreate.is_published,true);
 assert.deepEqual(lastCreate.recording_tags.genres,[]);
 sdk.integrations.Core.UploadPrivateFile=originalTransfer;
 console.log('PASS automatic upload after consent, title/artist lookup, phase progress, cover transfer and unmatched genre fallback');
+
+await render().addFiles([file('Unknown Artist Track.mp3',[121,122,123],'')],{autoUpload:true,rightsConfirmed:true});
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(render().items.find(row=>row.title==='Unknown Artist Track').status,'done');
+assert.equal(lastCreate.approval_status,'private');
+assert.equal(lastCreate.is_published,false);
+assert.equal(lastCreate.genre,'Other');
+console.log('PASS unmatched songs missing artist or artwork save privately without interrupting the batch');
 
 let allowDuplicate=false;
 sdk.functions.invoke=async(name)=>name==='detectGenre'?{data:{matched:false}}:{data:{result:{duplicate:!allowDuplicate}}};
