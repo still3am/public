@@ -1063,19 +1063,60 @@
 }
 .melody-writing-sheet .melody-reply { line-height: 1.55; }
 .melody-writing-sheet .melody-reply .melody-typed-line { line-height: 1.45; }
-.melody-listening-followups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-block: 4px 8px;
+/* Keep earlier exchanges readable and bring them back into focus on interaction. */
+.melody-turn-earlier {
+  opacity: .77;
+  transition: opacity 240ms ease;
 }
-.melody-listening-followups button {
-  min-height: 36px;
-  padding-inline: 11px;
+.melody-turn-earlier:is(:hover, :focus-within) { opacity: 1; }
+.melody-thinking-dots {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 5px;
+  color: var(--melody-ink);
+}
+.melody-thought-cloud {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 13px 4px;
+  padding: 4px 7px;
+  gap: 3px;
   border: 1px solid var(--melody-edge);
-  border-radius: 999px;
-  background: rgb(0 0 0 / .33);
+  border-radius: 20px 22px 19px 15px;
+  background: rgb(13 16 25 / .82);
+  box-shadow: 0 5px 16px rgb(0 0 0 / .2);
+  animation: melody-thought-in 200ms ease-out both;
+}
+.melody-thought-cloud::before,
+.melody-thought-cloud::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgb(13 16 25 / .82);
+  pointer-events: none;
+}
+.melody-thought-cloud::before { left: 12px; bottom: -5px; width: 8px; height: 8px; }
+.melody-thought-cloud::after { left: 8px; bottom: -10px; width: 4px; height: 4px; }
+.melody-thought-symbol { padding-inline: 3px; font-size: 15px; }
+.melody-thought-cloud button {
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 14px;
   color: var(--melody-ink);
   font-size: 12px;
 }
-.melody-listening-followups button:hover:not(:disabled) { background: rgb(0 0 0 / .52); }
+.melody-thought-cloud button:hover:not(:disabled) { background: rgb(255 255 255 / .15); }
+.melody-thought-cloud button:disabled { opacity: .6; }
+@keyframes melody-thought-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .melody-thought-cloud { animation: none; }
+  .melody-turn-earlier { transition: none; }
+}

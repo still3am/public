@@ -1,3 +1,4 @@
+import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
 import { readAllPages } from "@/lib/readPages";
 import { MELODY_TONE, pickMelodyVoice } from "@/lib/melodyVoice";
@@ -1356,12 +1357,12 @@ export default function MelodyAssistant({ onClose }) {
               </DropdownMenu>
             </div>}
           </>}
-          {earlier.map((turn, index) => <div className="melody-turn" key={index}>
+          {earlier.map(turn => <div className="melody-turn melody-turn-earlier" key={turn.key}>
             <p className="melody-question">{turn.user}</p>
             <div className="melody-reply"><p>{turn.melody}</p></div>
             {turnFeedback(turn)}
           </div>)}
-          {latest && <div className="melody-turn" key={earlier.length}>
+          {latest && <div className="melody-turn" key={latest.key}>
             <p className="melody-question">{latest.user}</p>
             <div className="melody-reply">
               {latest.melody === writing?.reply
@@ -1370,10 +1371,9 @@ export default function MelodyAssistant({ onClose }) {
             </div>
           </div>}
           {(pendingQuestion || retry) && <p className="melody-question">{pendingQuestion || retry.text}</p>}
-          {busy && writing?.status && <div className="melody-reply"><TypedLine text={writing.status} /></div>}
-          {busy && !writing && <div className="melody-status">
-            <span className="melody-status-flow" aria-hidden="true" />
-            <span>Thinking…</span>
+          {busy && <div className="melody-thinking-dots" role="status">
+            <span className="sr-only">{writing?.status || "Thinking…"}</span>
+            <span aria-hidden="true"><LyricInterlude active /></span>
           </div>}
           {!busy && reply && reply !== latest?.melody && <p className="melody-reply">{reply}</p>}
           {!busy && reply && <>
@@ -1422,12 +1422,6 @@ export default function MelodyAssistant({ onClose }) {
             </div>
           </>}
           {turnFeedback(latest)}
-          {!busy && statsSuggestions.length > 0 && <div className="melody-listening-followups" role="group" aria-label="Change listening period">
-            {statsSuggestions.map(period => <button key={period} type="button" disabled={actionsBusy}
-              onClick={() => void submit("What about " + period + "?")}>
-              {period[0].toUpperCase() + period.slice(1)}
-            </button>)}
-          </div>}
           {retry && <button className="melody-retry" type="button" onClick={() => void submit(retry.text, false, retry.anchor)}>Try again</button>}
           {profileDraft && <div className="melody-results">
             <MelodyTrack track={profileDraft.track} player={player} disabled={actionsBusy} featured />
@@ -1489,6 +1483,13 @@ export default function MelodyAssistant({ onClose }) {
             {trackFeedback && <p className="melody-status" role="status">{trackFeedback}</p>}
           </div>}
         <div className="melody-composer">
+          {!busy && statsSuggestions.length > 0 && <div className="melody-thought-cloud" role="group" aria-label="Suggested follow-ups">
+            <span className="melody-thought-symbol" aria-hidden="true">💭</span>
+            {statsSuggestions.map(period => <button key={period} type="button" disabled={actionsBusy}
+              onClick={() => void submit("What about " + period + "?")}>
+              {period[0].toUpperCase() + period.slice(1)}
+            </button>)}
+          </div>}
           <span className="sr-only" role="status">
             {transcribing ? "Transcribing…" : listening ? "Listening…" : ""}
           </span>
