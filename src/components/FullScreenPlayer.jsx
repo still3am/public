@@ -1,3 +1,4 @@
+import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
 import { findLyricsCatalog } from '@/lib/lyricsCatalog';
 import PureBadge from "@/components/PureBadge";
 import TrackFavoriteButton from "@/components/track/TrackFavoriteButton";
@@ -54,7 +55,9 @@ export default function FullScreenPlayer({ onClose }) {
   const [copied, setCopied] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [showConnect, setShowConnect] = useState(false);
-  const [showMelody, setShowMelody] = useState(false);
+  const melodyPanel = useMelodyPanel();
+  const [mobileMelody, setShowMelody] = useState(false);
+  const showMelody = melodyPanel?.docked ? melodyPanel.expanded : mobileMelody;
   const lounge = useLoungeHost();
   const [showLyricsPanel, setShowLyricsPanel] = useState(false);
   const t = p.currentTrack;
@@ -345,7 +348,13 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { if (!user) { navigate("/login"); return; } setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect with friends" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowMelody(true); }} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
+              <button type="button" onClick={event => {
+                setShowQueue(false);
+                setLyricsMode(false);
+                setShowLyricsPanel(false);
+                if (melodyPanel?.docked) melodyPanel.toggle(event.currentTarget);
+                else setShowMelody(true);
+              }} aria-expanded={showMelody} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
                 <MelodyMark />
               </button>
             </>
@@ -363,7 +372,7 @@ export default function FullScreenPlayer({ onClose }) {
 
       {showConnect && createPortal(<LoungeHostModal lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
 
-      {showMelody && <MelodyAssistant key={user?.id || "guest"} onClose={() => setShowMelody(false)} />}
+      {!melodyPanel?.docked && mobileMelody && <MelodyAssistant key={user?.id || "guest"} onClose={() => setShowMelody(false)} />}
 
 
 

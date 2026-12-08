@@ -1,3 +1,4 @@
+import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
 import { useEffect, useRef } from "react";
@@ -90,6 +91,7 @@ export default function Layout() {
   if (activeTab) mountedTabs.current.add(activeTab.path);
 
   return (
+    <MelodyPanelProvider>
     <div onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
       <div aria-hidden="true" className="public-status-bar-shield" />
       <a href="#main-content" className="public-skip-link">Skip to content</a>
@@ -129,5 +131,6 @@ export default function Layout() {
       <MobileTabBar />
       <NewMemberOnboarding/>
     </div>
+    </MelodyPanelProvider>
   );
 }

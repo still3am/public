@@ -102,7 +102,7 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
   );
 }
 
-export default function MelodyAssistant({ onClose }) {
+export default function MelodyAssistant({ onClose, docked = false }) {
   const { user, checkUserAuth } = useAuth();
   const greetingKey = "public:melody:greeting:" + (user?.id || "guest");
   const [firstOpen] = useState(() => !hasSeenGreeting(greetingKey));
@@ -568,7 +568,7 @@ export default function MelodyAssistant({ onClose }) {
       const destination = melodyDestination(command);
       if (destination) {
         if (destination.requiresAuth && !user?.id) return answer("Sign in to open that part of Public.");
-        onClose();
+        if (!docked) onClose();
         navigate(destination.path);
         return;
       }
@@ -1341,7 +1341,8 @@ export default function MelodyAssistant({ onClose }) {
 
   return createPortal(
     <div className="melody-root">
-      <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY" data-public-dialog
+      <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY"
+        data-public-dialog={docked ? undefined : ""} data-melody-docked={docked ? "" : undefined}
         data-dragging={dragging}
         data-voice-phase={voiceOn || speaking || expression ? flowPhase : undefined}
         data-light-show={lightShow?.mode}
