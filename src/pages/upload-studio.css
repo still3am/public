@@ -38,3 +38,7 @@
  .upload-progress-row{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){.upload-progress-meter::-webkit-progress-value{transition:none}}
+.upload-batch-options{width:fit-content;margin:10px auto 0;text-align:left;font-size:13px}
+.upload-drop-new.is-compact .upload-batch-options{margin-left:0}
+.upload-batch-options summary{cursor:pointer;padding-block:8px}
+.upload-batch-options label{display:flex;align-items:center;gap:8px;min-height:36px}

@@ -18,11 +18,13 @@ export default function Upload() {
   let requestSource = '';try {const url = new URL(requestParams.get('request_source') || '');if (url.protocol === 'https:' && url.hostname === 'open.spotify.com' && /^\/track\/[a-zA-Z0-9]{22}$/.test(url.pathname) && !url.username && !url.password && !url.port) requestSource = url.origin + url.pathname;} catch {}
   const input = useRef(null);
   const [consentAccount, setConsentAccount] = useState(null);
+  const [options, setOptions] = useState({explicit:false,allowDownloads:false});
   const [drag, setDrag] = useState(false);
   const [notice, setNotice] = useState('');
   const admin = user?.role === 'admin';
   const rightsConfirmed = !!user?.id && consentAccount === user.id;
   const uploadsAllowed = !loading && (enabled || admin);
+  const canChoose = uploadsAllowed && rightsConfirmed && !q.items.some((item) => item.status === 'analyzing');
 
   async function add(files) {
     if (!uploadsAllowed) return;
@@ -30,6 +32,7 @@ export default function Upload() {
       setNotice('Confirm you have permission to share these files before uploading.');
       return;
     }
+    if (!canChoose) return;
     const list = Array.from(files || []);
     if (!list.some(isAudioFile)) {
       setNotice('Choose an audio file. You can include cover artwork with it.');
@@ -37,7 +40,7 @@ export default function Upload() {
     }
     setNotice('');
     try {
-      await q.addFiles(list, {autoUpload:true,rightsConfirmed:true});
+      await q.addFiles(list, {...options,autoUpload:true,rightsConfirmed:true});
     } catch {
       setNotice('Files could not be prepared. Please try again.');
     }
@@ -55,7 +58,7 @@ export default function Upload() {
     </header>
  {requestTitle && requestArtist && requestSource && <section className="upload-warning" aria-label="Requested song"><div><strong>Requested on PUBLIC</strong><p>{requestTitle} — {requestArtist}</p><p>Choose the matching audio file below.</p></div><div className="flex flex-wrap gap-3 mt-3"><a className="upload-saved" href={requestSource} target="_blank" rel="noopener noreferrer">Open Spotify <ArrowUpRight size={15} /></a><button type="button" className="upload-saved" onClick={async () => {try {await navigator.clipboard.writeText(requestTitle + ' — ' + requestArtist);setNotice('Song details copied.');} catch {setNotice('Could not copy. You can select the title and artist above.');}}}>Copy song details</button><Link className="upload-saved" to={/^[0-9a-f]{64}$/.test(requestKey) ? '/music-requests?request=' + requestKey : '/music-requests'}>Back to request</Link></div></section>}
     <section className={'upload-drop-new' + (q.items.length ? ' is-compact' : '') + (drag ? ' is-dragging' : '')}
-      onDragOver={(event) => {event.preventDefault();event.dataTransfer.dropEffect=uploadsAllowed && rightsConfirmed ? 'copy' : 'none';setDrag(uploadsAllowed && rightsConfirmed);}}
+      onDragOver={(event) => {event.preventDefault();event.dataTransfer.dropEffect=canChoose ? 'copy' : 'none';setDrag(canChoose);}}
       onDragLeave={() => setDrag(false)}
       onDrop={(event) => {event.preventDefault();setDrag(false);void add(event.dataTransfer.files);}}
       aria-label="Add audio files">
@@ -68,9 +71,14 @@ export default function Upload() {
           <span>I own or have permission to share the audio and artwork I upload.</span>
         </label>
         <p className="upload-publish-note">Complete tracks go live. Songs missing an artist or cover are saved privately.</p>
+        <details className="upload-batch-options">
+          <summary>Upload options</summary>
+          <label><input type="checkbox" checked={options.explicit} onChange={(event) => setOptions({...options,explicit:event.target.checked})} /> Mark these songs explicit</label>
+          <label><input type="checkbox" checked={options.allowDownloads} onChange={(event) => setOptions({...options,allowDownloads:event.target.checked})} /> Allow file downloads</label>
+        </details>
       </div>
-      <input ref={input} type="file" multiple hidden accept={AUDIO_ACCEPT + ',' + IMAGE_ACCEPT} disabled={!uploadsAllowed || !rightsConfirmed} onChange={(event) => {void add(event.target.files);event.target.value = '';}} />
-      <button type="button" className="upload-primary" disabled={!uploadsAllowed || !rightsConfirmed} onClick={() => input.current?.click()}><Plus size={17} />Choose files</button>
+      <input ref={input} type="file" multiple hidden accept={AUDIO_ACCEPT + ',' + IMAGE_ACCEPT} disabled={!canChoose} onChange={(event) => {void add(event.target.files);event.target.value = '';}} />
+      <button type="button" className="upload-primary" disabled={!canChoose} onClick={() => input.current?.click()}><Plus size={17} />Choose files</button>
     </section>
     {loading && <p role="status" className="upload-note">Checking upload availability…</p>}
     {notice && <p role="status" className="upload-note">{notice}</p>}

@@ -92,8 +92,8 @@ export function useUploadQueue({ user }) {
  const [items,setItems]=useState([]),[dupes,setDupes]=useState(null),[uploadedCount,setUploadedCount]=useState(0);
  const [catalogError,setCatalogError]=useState('');
  const itemsRef=useRef(items);itemsRef.current=items;
- const catalog=useRef([]),assets=useRef(new Map()),busy=useRef(new Set()),claimedHashes=useRef(new Map()),generation=useRef(0),batchBusy=useRef(false);
- useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();genreLookups.current=new Set();claimedHashes.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
+ const catalog=useRef([]),assets=useRef(new Map()),busy=useRef(new Set()),claimedHashes=useRef(new Map()),savingCandidates=useRef(new Map()),generation=useRef(0),batchBusy=useRef(false);
+ useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();genreLookups.current=new Set();claimedHashes.current.clear();savingCandidates.current.clear();metadataEdits.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
  const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null),coverUploads=useRef(new WeakMap()),genreLookups=useRef(new Set());
  const updateItem=(id,data)=>setItems(prev=>prev.map(it=>it.id===id?{...it,...data}:it));
  const markEdited=(id,data)=>{
@@ -160,11 +160,12 @@ export function useUploadQueue({ user }) {
   const hit=hits[0];
   setDupes(prev=>[...(prev||[]).filter(d=>d.id!==item.id),{...item,existingId:hit.id,existingBy:hit.uploader_name||hit.artist||'',existingIsMine:hit.uploader_id===user?.id,reason:hit._match_reason,kind:hit._match_kind}]);
  };
- async function addFiles(fileList,{autoUpload=false,rightsConfirmed=false}={}){
+ async function addFiles(fileList,{autoUpload=false,rightsConfirmed=false,explicit=false,allowDownloads=false}={}){
   if(!canUploadMusic(user)||autoUpload&&!rightsConfirmed)return;const epoch=generation.current;
   const all=Array.from(fileList),files=all.filter(isAudioFile),coverFallback=all.find(f=>f.type.startsWith('image/')||IMAGE_EXT_RE.test(f.name||''));
   if(!files.length)return;
-  const batch=files.map(file=>({id:nextId(),file,title:deriveDefaultTitle(file),artist:'',album_name:'',album_artist:'',track_number:0,disc_number:0,release_year:0,genre:'',duration:0,explicit:false,rightsConfirmed,autoUpload,allowDownloads:false,videoFile:null,coverFile:null,coverPreviewUrl:'',status:'analyzing',detecting:true,error:'',duplicateAcknowledged:false}));
+  const batch=files.map(file=>({id:nextId(),file,title:deriveDefaultTitle(file),artist:'',album_name:'',album_artist:'',track_number:0,disc_number:0,release_year:0,genre:'',duration:0,explicit,rightsConfirmed,autoUpload,allowDownloads,batchArtwork:coverFallback,videoFile:null,coverFile:null,coverPreviewUrl:'',status:'analyzing',detecting:true,error:'',duplicateAcknowledged:false}));
+  for(const item of batch)assets.current.set(item.id,{});
   setItems(prev=>[...prev,...batch]);
   const catalogReady=refreshDuplicates();
   const comparisonJobs=[];
@@ -178,7 +179,7 @@ export function useUploadQueue({ user }) {
   };
   const worker=async()=>{while(epoch===generation.current&&cursor<batch.length){const item=batch[cursor++];try{
    const [duration,tagTitle,tagArtist,embedded,sha,{genre_tags,isrc_tags,bpm_tag,...albumTags}]=await Promise.all([getAudioDuration(item.file),extractEmbeddedTitle(item.file),extractEmbeddedArtist(item.file),extractEmbeddedCover(item.file),hashAudioFile(item.file),extractAlbumMetadata(item.file)]);
-   if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
+   if(epoch!==generation.current)return;if(!assets.current.has(item.id))continue;
    const taggedGenres=supportedGenres(genre_tags||[]);
    const taggedGenre=taggedGenres[0]||'';
    const filename=item.autoUpload?filenameCredits(item.file.name):null;
@@ -186,7 +187,7 @@ export function useUploadQueue({ user }) {
    const artist=(tagArtist||filename?.artist||'').slice(0,200);
    const {cover,coverQuality}=await (embedded ? readArtwork(embedded) : (fallbackArtwork ||= readArtwork(coverFallback)));
    const needsLookup=!!artist && !(tagTitle&&taggedGenre&&cover&&albumTags.album_name&&!/^(unknown(?: album)?|untitled|n\/a)$/i.test(albumTags.album_name));
-   if(epoch!==generation.current)return;if(!itemsRef.current.some(row=>row.id===item.id))continue;
+   if(epoch!==generation.current)return;if(!assets.current.has(item.id))continue;
    const coverPreviewUrl=cover?URL.createObjectURL(cover):'';
    const analyzed={...item,title,artist,duration,audio_sha256:sha,coverFile:cover,coverPreviewUrl,coverQuality,status:'ready'};
    assets.current.set(item.id,{sha,recordingTags:{genres:taggedGenres.slice(0,8),isrcs:(isrc_tags||[]).slice(0,8),bpm:bpm_tag}});
@@ -325,18 +326,28 @@ export function useUploadQueue({ user }) {
    // A server-confirmed retry resumes the original upload rather than being
    // mistaken for a new recording with matching metadata.
    if(!check.result.resumable){
-    const hits=findDuplicateTracks(catalog.current,candidate);
+    const hits=findDuplicateTracks([...catalog.current,...savingCandidates.current.values()],candidate);
     if(hits.some(h=>h._match_kind==='exact')){warn(candidate,hits);throw uploadIssue('This identical file already exists. Use the existing song.','duplicate');}
     if(hits.length&&!item.duplicateAcknowledged){warn(candidate,hits);throw uploadIssue('A song with similar details is already on PUBLIC. Continue only if this is a different recording.','possible-duplicate');}
    }
+   savingCandidates.current.set(item.id,candidate);
    updateItem(item.id,{phase:'transferring'});
-   if(!memo.file_uri){memo.file_uri=(await base44.integrations.Core.UploadPrivateFile({file:item.file})).file_uri;if(!memo.file_uri)throw Error('Audio upload did not return a file.');}
    const userSelectedCover=!!metadataEdits.current.get(item.id)?.coverFile;
    const useCatalogCover=!!item.catalogCoverUrl&&!userSelectedCover;
+   const transfers=[];
+   if(!memo.file_uri)transfers.push((async()=>{
+    memo.file_uri=(await base44.integrations.Core.UploadPrivateFile({file:item.file})).file_uri;
+    if(!memo.file_uri)throw Error('Audio upload did not return a file.');
+   })());
    if(item.coverFile&&!useCatalogCover&&(memo.coverFile!==item.coverFile||!memo.cover_art_url)){
-    memo.cover_art_url=await uploadCoverOnce(item.coverFile);
-    memo.coverFile=item.coverFile;
+    transfers.push((async()=>{
+     memo.cover_art_url=await uploadCoverOnce(item.coverFile);
+     memo.coverFile=item.coverFile;
+    })());
    }
+   const results=await Promise.allSettled(transfers);
+   const failure=results.find(result=>result.status==='rejected');
+   if(failure)throw failure.reason;
    const coverUrl=useCatalogCover?item.catalogCoverUrl:item.coverFile?memo.cover_art_url:item.catalogCoverUrl||'';
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    if(item.videoFile){
@@ -366,7 +377,7 @@ export function useUploadQueue({ user }) {
     }
     updateItem(item.id,{status:'ready',issue:e.code||null,error:rateLimitDelay(e)!==null?'Uploads are temporarily rate limited. Your song is still queued. Try again shortly.':invalidAudio?'The audio upload couldn’t be verified. Retry to upload the audio again.':Number(e?.response?.status||e?.status)===402?'Upload paused: the app needs available integration credits. Your file is still queued.':message||'Upload did not finish. Retry to resume.'});
    }
-  }finally{busy.current.delete(item.id);}
+  }finally{if(epoch===generation.current){savingCandidates.current.delete(item.id);busy.current.delete(item.id);}}
  }
  async function uploadAll(selection = itemsRef.current){
   if(batchBusy.current)return;batchBusy.current=true;const epoch=generation.current;
@@ -380,7 +391,15 @@ export function useUploadQueue({ user }) {
  }
  function retry(id, acknowledge = false){
   const item=itemsRef.current.find(row=>row.id===id);
-  if(!item||item.status!=='ready'||!item.error||item.issue==='duplicate'||item.issue==='possible-duplicate'&&!acknowledge)return;
+  if(!item||!item.error||!item.rightsConfirmed||item.issue==='duplicate'||item.issue==='possible-duplicate'&&!acknowledge)return;
+  if(item.status==='error'){
+   remove(id);
+   void addFiles([item.file,item.batchArtwork].filter(Boolean),{
+    autoUpload:true,rightsConfirmed:true,explicit:item.explicit,allowDownloads:item.allowDownloads,
+   });
+   return;
+  }
+  if(item.status!=='ready')return;
   updateItem(id,{error:'',issue:null,phase:null,autoUpload:true,duplicateAcknowledged:acknowledge||item.duplicateAcknowledged});
  }
  useEffect(()=>{
