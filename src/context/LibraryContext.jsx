@@ -53,7 +53,7 @@ export function LibraryProvider({children}){
    if(saved?.success===false)throw Error("Library save was not confirmed");
    if(!wasSaved&&!saved?.id)throw Error("Library save was not confirmed");
    if(account.current!==uid)return false;
-   if(!wasSaved)window.dispatchEvent(new CustomEvent("library:added",{detail:{uid,id:trackId}}));
+   window.dispatchEvent(new CustomEvent(wasSaved ? "library:removed" : "library:added", { detail: { uid, id: trackId, title: track.title } }));
    setRevision(v=>v+1);
    return true;
   }catch(error){

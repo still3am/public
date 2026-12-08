@@ -56,9 +56,11 @@ export function isMelodyCreditError(error) {
   return status === 402 || /integration[_ -]?credits|credits.{0,16}(?:exhausted|limit|depleted)/i.test(detail);
 }
 
-export async function askMelody({ message, conversation, currentTrack, results, page, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
+export async function askMelody({ message, conversation, currentTrack, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
   const context = {
     publicPage: page?.name || null,
+    viewedTrack: describeTrack(viewedTrack),
+    activityContext,
     aloud,
     currentSong: describeTrack(currentTrack),
     playback: currentTrack ? (isPlaying ? "playing" : "paused") : "idle",
@@ -92,6 +94,7 @@ export async function askMelody({ message, conversation, currentTrack, results, 
       "Use learnedFeedback as private response preferences for this listener. Favor concise replies when shorter replies were consistently helpful or detail was marked excessive. If you often missed their intent, ask a focused question when ambiguous. If answers were marked wrong, ground claims in supplied Public context and state uncertainty. The current request overrides learned preferences.",
       "Use libraryContext only for relevant questions. Saved examples and recent listens are distinct and incomplete. Do not infer that a saved track was played or claim an absent track was never saved or played. The playback field describes the in-app player when the question was asked.",
       "When aloud is true, open with the direct answer and use short, conversational sentences that are easy to hear. Avoid headings and lists unless the listener asks for detail. Use contractions where natural. Ask only one follow-up when it helps.",
+      "Public page context can identify the track the listener is viewing. Keep it separate from the song in the player. Use activityContext only for relevant questions, as a short list of observed in-app actions, never as a complete account or device history.",
       JSON.stringify(context),
   ].join("\n");
   try {

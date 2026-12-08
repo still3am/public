@@ -23,7 +23,7 @@ import Profile from "@/pages/Profile";
 import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
 import { preloadProfileSummary } from "@/lib/profileSummary";
 import NewMemberOnboarding from "@/components/NewMemberOnboarding";
-import { melodyPage, recordMelodyActivity, recordMelodySession } from "@/lib/melodyActivity";
+import { clearMelodySession, melodyPage, recordMelodyActivity, recordMelodySession } from "@/lib/melodyActivity";
 
 /**
  * The mobile tab destinations. Each is mounted the first time it is opened and
@@ -48,6 +48,13 @@ export default function Layout() {
 
   const { currentTrack, isPlaying } = usePlayer();
   const previousPlayback = useRef(null);
+  useEffect(() => {
+    window.addEventListener("account:cleared", clearMelodySession);
+    return () => {
+      window.removeEventListener("account:cleared", clearMelodySession);
+      clearMelodySession();
+    };
+  }, []);
   useEffect(() => {
     const page = melodyPage(location.pathname);
     if (!page) return;

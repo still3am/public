@@ -11,6 +11,7 @@ const PAGES = {
 const RETENTION = 30 * 24 * 60 * 60 * 1000;
 const keyOf = (accountId) => "public:melody:activity:" + accountId;
 const DEFAULT = { enabled: false, events: [] };
+const KNOWN_PAGES = new Set([...Object.values(PAGES), "Song transitions", "Review uploads", "Publish uploads"]);
 
 export function melodyPage(pathname) {
   const [, section = "", id, rest] = String(pathname || "/").split("/");
@@ -41,6 +42,11 @@ export function recordMelodySession(accountId, event, now = Date.now()) {
   sessionEvents = [...sessionEvents, { kind, page: cleanPage, subject: cleanSubject, at: now }].slice(-SESSION_LIMIT);
 }
 
+export function clearMelodySession() {
+  sessionEvents = [];
+  sessionOwner = undefined;
+}
+
 export function readMelodySession(accountId, now = Date.now()) {
   return sessionOwner === accountId ? sessionEvents.filter(event => event.at > now - SESSION_WINDOW) : [];
 }
@@ -58,7 +64,7 @@ export function readMelodyActivity(accountId, storage, now = Date.now()) {
     const value = JSON.parse(storage.getItem(keyOf(accountId)) || "{}");
     if (value.enabled !== true) return DEFAULT;
     const events = Array.isArray(value.events) ? value.events.filter((event) => event?.at > now - RETENTION && event.at <= now
-      && (event.kind === "save" || event.kind === "view") && (event.trackId || Object.values(PAGES).includes(event.page))).slice(-120) : [];
+      && (event.kind === "save" || event.kind === "view") && (event.trackId || KNOWN_PAGES.has(event.page))).slice(-120) : [];
     return { enabled: true, events };
   } catch {
     return DEFAULT;
@@ -77,7 +83,7 @@ export function recordMelodyActivity(accountId, event, storage, now = Date.now()
   const state = readMelodyActivity(accountId, storage, now);
   if (!state.enabled) return;
   const trackId = typeof event.trackId === "string" && /^[\w-]{1,100}$/.test(event.trackId) ? event.trackId : null;
-  const page = event.kind === "view" && Object.values(PAGES).includes(event.page) ? event.page : null;
+  const page = event.kind === "view" && KNOWN_PAGES.has(event.page) ? event.page : null;
   if ((!page && event.kind !== "save") || (event.kind === "save" && !trackId)) return;
   const last = state.events.at(-1);
   if (last?.kind === event.kind && last.page === page && last.trackId === trackId && now - last.at < 10000) return;

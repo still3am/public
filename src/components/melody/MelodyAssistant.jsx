@@ -31,7 +31,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { generateMix, mixSongKey, playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
 import MelodyOverlay from "./MelodyOverlay";
-import { melodyActivityTracks, melodyDestination, melodyPage, publicHelp, readMelodyActivity, setMelodyActivity } from "@/lib/melodyActivity";
+import { describeMelodySessionEvent, melodyActivityTracks, melodyDestination, melodyPage, publicHelp, readMelodyActivity, readMelodySession, setMelodyActivity } from "@/lib/melodyActivity";
 import { findListeningTracks, melodyListeningStats } from "@/lib/melodyHistory";
 import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib/melodyMemory";
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
@@ -430,6 +430,14 @@ export default function MelodyAssistant({ onClose, docked = false }) {
     });
   }
 
+  async function viewedPublicTrack() {
+    const id = publicPage?.trackId;
+    if (!id) return null;
+    if (player.currentTrack?.id === id) return player.currentTrack;
+    const cached = peekPublishedTracks().find(song => song.id === id);
+    return cached || withMelodyTimeout(base44.entities.Track.get(id), 1800).catch(() => null);
+  }
+
   async function melodyCatalog() {
     let tracks;
     try {
@@ -562,8 +570,8 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       if (/^(?:what activity do you (?:see|use)|is activity learning (?:on|off))$/.test(command)) {
         const activity = readMelodyActivity(user?.id);
         return answer(activity.enabled
-          ? "Activity learning is on. I keep up to 30 days of Public page visits and song saves on this device."
-          : "Activity learning is off. Say “Turn on activity learning” to use Public page visits and song saves as extra music signals.");
+          ? "I can see the active Public page, player and recent music actions in this session. Activity learning is on, so page visits and saves can also improve picks for up to 30 days on this device."
+          : "I can see the active Public page, player and recent music actions in this session. Say “Turn on activity learning” if you want page visits and saves to improve future picks on this device.");
       }
       const destination = melodyDestination(command);
       if (destination) {
@@ -571,6 +579,25 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         if (!docked) onClose();
         navigate(destination.path);
         return;
+      }
+      const activityRequest = /^what (?:did i just (do|play|pause|save|remove|open)|have i done (?:here|in public)(?: recently)?|was i just doing)$/.exec(command);
+      if (activityRequest) {
+        const action = { play: "play", pause: "pause", save: "save", remove: "remove", open: "view" }[activityRequest[1]];
+        const events = readMelodySession(user?.id);
+        const latest = action ? events.findLast(event => event.kind === action) : events.at(-1);
+        return answer(latest ? describeMelodySessionEvent(latest) + "." : "I don’t see that activity in this Public session yet.");
+      }
+      if (/^(?:what.s next|what is next|what.s (?:in |on )?(?:my |the )?queue|what is (?:in |on )?(?:my |the )?queue|show (?:me )?(?:my |the )?queue)$/.test(command)) {
+        const upcoming = player.queue.slice(Math.max(0, player.currentIndex + 1), Math.max(0, player.currentIndex + 1) + 3);
+        if (!upcoming.length) return answer("There’s nothing queued after the current track.");
+        showTracks(upcoming);
+        return answer("Up next: " + upcoming.map(song => "“" + song.title + "”").join(", ") + ".");
+      }
+      if (publicPage?.trackId && /^(?:what am i looking at|what (?:song|track) page am i on|which song is this page for)$/.test(command)) {
+        const song = await viewedPublicTrack();
+        if (!active.current) return;
+        return answer(song?.title ? "You’re on the song page for “" + song.title + "”" +
+          (song.artist ? " by " + song.artist : "") + "." : "You’re on a song page in Public.");
       }
       const help = lyricsRequest ? null : publicHelp(command, publicPage);
       if (help) return answer(help);
@@ -938,7 +965,13 @@ export default function MelodyAssistant({ onClose, docked = false }) {
               : "I couldn’t load matching lyrics for “" + requestTrack.title + "” right now. Try again in a moment, or share the line you mean.");
             const learnedFeedback = await withMelodyTimeout(readMelodyFeedback(user?.id), 1500).catch(() => null);
             if (!active.current) return;
-            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
+            const usePageContext = /\b(?:this (?:page|screen|song|track)|here|where am i|looking at|upload|album|profile)\b/.test(command);
+            const viewed = usePageContext ? await viewedPublicTrack() : null;
+            const useActivityContext = /\b(?:recent|recently|just|activity|queued?|up next)\b/.test(command);
+            const activityContext = useActivityContext
+              ? readMelodySession(user?.id).slice(-4).map(describeMelodySessionEvent) : undefined;
+            if (!active.current) return;
+            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
