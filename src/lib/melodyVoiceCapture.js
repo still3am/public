@@ -1,3 +1,4 @@
+import pcmWorkletUrl from "./melodyPcm.worklet.js?url&no-inline";
 import { recordClip } from "./melodyRecorder";
 import { decodeMelodyClip } from "./melodyTranscribe";
 import { hasSustainedVoiceInput } from "./melodyVoiceInput";
@@ -16,13 +17,18 @@ export function createMelodyVoiceCapture() {
           const context = audio;
           // Start Web Audio on the same tap that opens the microphone.
           const resume = context.state === "running" ? Promise.resolve() : context.resume();
-          moduleReady ??= context.audioWorklet.addModule(new URL("./melodyPcm.worklet.js", import.meta.url));
-          await Promise.all([resume, moduleReady]);
+          moduleReady ??= context.audioWorklet.addModule(pcmWorkletUrl);
+          let timer;
+          try {
+            await Promise.race([Promise.all([resume, moduleReady]), new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error("Audio startup timed out")), 3000);
+            })]);
+          } finally { clearTimeout(timer); }
           if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-          return capturePcm(context, { ms, signal, onLevel });
+          return await capturePcm(context, { ms, signal, onLevel });
         }
       } catch (error) {
-        if (signal.aborted) throw error;
+        if (signal.aborted || ["NotAllowedError", "NotFoundError", "NotReadableError", "SecurityError"].includes(error?.name)) throw error;
         // The device's recorder remains available if the audio worklet is blocked.
       }
     }

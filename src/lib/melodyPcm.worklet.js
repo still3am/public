@@ -1,5 +1,5 @@
 class MelodyVoiceCapture extends AudioWorkletProcessor {
-  block = new Float32Array(2048);
+  block = new Float32Array(Math.round(sampleRate * 0.035));
   offset = 0;
 
   process(inputs) {
@@ -11,7 +11,7 @@ class MelodyVoiceCapture extends AudioWorkletProcessor {
       this.block[this.offset++] = sample;
       if (this.offset === this.block.length) {
         this.port.postMessage(this.block, [this.block.buffer]);
-        this.block = new Float32Array(2048);
+        this.block = new Float32Array(Math.round(sampleRate * 0.035));
         this.offset = 0;
       }
     }

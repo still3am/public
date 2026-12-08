@@ -46,7 +46,7 @@ export function createMelodySpeaker() {
   }
   return {
     dispose,
-    embed(samples, signal) {
+    embed(samples, signal, onProgress) {
       if (signal.aborted) return Promise.resolve(null);
       if (pending) return Promise.reject(new Error("A voice check is already running."));
       try { worker ??= new Worker(new URL("./melodySpeaker.worker.js", import.meta.url), { type: "module" }); }
@@ -60,16 +60,27 @@ export function createMelodySpeaker() {
           pending = null;
           resolve(value);
         }
-        function fail() {
+        function fail(message = "The voice model couldn’t load or run. Try again on a stable connection.") {
           clearTimeout(timer);
           signal.removeEventListener("abort", abort);
           pending = null;
-          reject(new Error("The voice model couldn’t load or run. Try again on a stable connection."));
+          reject(new Error(message));
         }
         pending = finish;
         signal.addEventListener("abort", abort, { once: true });
         worker.onerror = () => { fail(); dispose(); };
         worker.onmessage = ({ data }) => {
+          if (Number.isFinite(data.progress)) { onProgress?.(data.progress); return; }
+          if (data.error === "load") {
+            fail("I couldn’t download the voice model. Try again on Wi-Fi or open Public directly.");
+            dispose();
+            return;
+          }
+          if (data.error === "match") {
+            fail("This device couldn’t run the voice check.");
+            dispose();
+            return;
+          }
           const vector = normalize(data.vector);
           if (vector) finish(vector);
           else { fail(); dispose(); }

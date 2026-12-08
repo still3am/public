@@ -60,7 +60,9 @@ export default function MelodyVoiceSetup({ owner }) {
       setStatus(step === 0 ? "Checking your voice. First setup may take a minute." : "Checking the voice match…");
       if (!samples || !hasSustainedVoiceInput(samples, 16000, 40)) throw new Error("I didn’t hear enough speech. Try that phrase again.");
       speaker.current ??= createMelodySpeaker();
-      const vector = await speaker.current.embed(samples, signal);
+      const vector = await speaker.current.embed(samples, signal, percent => {
+        if (!signal.aborted) setStatus(percent >= 100 ? "Preparing the voice model…" : "Downloading the voice model… " + percent + "%");
+      });
       if (signal.aborted) return;
       if (!vector) throw new Error("The voice sample couldn’t be read.");
       const prior = samplesSoFar.current;
