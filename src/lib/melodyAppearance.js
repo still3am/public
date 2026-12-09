@@ -8,6 +8,12 @@ const suggestions = {
   light: ["Sea Glass", "Rose Quartz", "Electric Blue"],
   dark: ["Midnight Blue", "Deep Forest", "Neon Orchid"],
 };
+const colorAliases = {
+  blue: ["Electric Blue", "Midnight Blue"], green: ["Soft Sage", "Deep Forest"],
+  pink: ["Rose Quartz", "Bubblegum Pink"], purple: ["Lavender", "Neon Orchid"],
+  red: ["Cherry Red", "Black Cherry"], orange: ["Papaya", "Burnt Amber"],
+  yellow: ["Lemon Sorbet", "Gold Leaf"], teal: ["Sea Glass", "Deep Teal"],
+};
 const normalize = value => value.toLowerCase().replace(/[-_]/g, " ").replace(/\s+/g, " ").trim();
 
 function apply(mode, name, verb = "Switched to") {
@@ -18,6 +24,7 @@ export function melodyAppearance(command, { discovered, mode, palette, random = 
   const phrase = normalize(command);
   const change = /^(?:change|switch|set|apply|use|try|put|make)\b/.test(phrase);
   const lookup = /^(?:which|what|show|list|recommend|suggest|pick|choose|find|where|how|tell me)\b/.test(phrase);
+  if (/^(?:play|queue|save|send|share|identify|find (?:the )?(?:song|track|album|artist))\b/.test(phrase)) return null;
   const themeRequest = /\b(?:theme|appearance)\b/.test(phrase);
   const paletteRequest = appearanceTerms.test(phrase);
   const randomRequest = surprise.test(phrase) || /\b(?:surprise|random)\b/.test(phrase) && paletteRequest;
@@ -27,7 +34,9 @@ export function melodyAppearance(command, { discovered, mode, palette, random = 
     ? phrase.replace(/^(?:change|switch|set|apply|use|try|put|make) (?:my |the )?(?:(?:public|theme|appearance|palette) )?(?:(?:to|on) )?/, "")
     : "";
   const hasDirectName = modes.some(key => THEME_PALETTES[key].slice(1).some(name => normalize(name) === directName));
-  if (!paletteRequest && !randomRequest && !reset && !hasDirectName) return null;
+  const simpleColor = change && /\b(?:public|theme|appearance)\b/.test(phrase)
+    && Object.hasOwn(colorAliases, phrase.split(" ").at(-1));
+  if (!paletteRequest && !randomRequest && !reset && !hasDirectName && !simpleColor) return null;
   if (!discovered) return { reply: publicAppearance };
 
   const targetMode = /\b(?:in|for) (light|dark)(?: mode)?$/.exec(phrase)?.[1] || mode;
@@ -39,10 +48,11 @@ export function melodyAppearance(command, { discovered, mode, palette, random = 
   if (/\b(?:where|how).*(?:open|find|access|see|unlock|discover)\b/.test(phrase)) {
     return { reply: "Open the palette picker by holding Appearance in Settings, or hold the light or dark mode button in the desktop sidebar. You can also ask me for a color by name." };
   }
-  if (change && (paletteRequest || hasDirectName || themeRequest)) {
+  if (change && (paletteRequest || hasDirectName || simpleColor || themeRequest)) {
     const target = (/(?:\bto |\b(?:apply|use|try) (?:(?:the|my) )?)(.+)$/.exec(phrase)?.[1] || directName)
       .replace(/\s+(?:in|for) (?:light|dark)(?: mode)?$/, "")
       .replace(/\s+(?:palette|theme)$/, "");
+    if (Object.hasOwn(colorAliases, target)) return apply(targetMode, colorAliases[target][modes.indexOf(targetMode)]);
     const availableModes = [targetMode, ...modes.filter(key => key !== targetMode)];
     for (const key of availableModes) {
       const name = THEME_PALETTES[key].find(option => normalize(option) === target);
