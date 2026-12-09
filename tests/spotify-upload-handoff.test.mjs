@@ -46,7 +46,7 @@ console.log('PASS uploader request handoff, source link, copy metadata, one-page
 deps.Upload='upload-icon';deps.X='close-icon';
 const component=fs.readFileSync('src/components/upload/UploadBatchProgress.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const componentCode=ts.transpileModule(component,{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.ESNext}}).outputText;
-const {default:BatchProgress}=await import('data:text/javascript;base64,'+Buffer.from('const {'+Object.keys(deps).join(',')+'}=globalThis.__spotifyUpload;\n'+componentCode).toString('base64'));
+const {default:BatchProgress}=await import('data:text/javascript;base64,'+Buffer.from('const {'+Object.keys(deps).filter(name=>name!=='UploadBatchProgress').join(',')+'}=globalThis.__spotifyUpload;\n'+componentCode).toString('base64'));
 const completed={id:'done',title:'Finished song',status:'done',releaseStatus:'private'};
 const failed={id:'failed',title:'Retryable song',status:'ready',error:'Connection lost'};
 for (const [pending, status] of [
