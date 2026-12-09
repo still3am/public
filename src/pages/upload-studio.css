@@ -18,8 +18,7 @@
 .upload-automatic .upload-drop-new .upload-publish-note{margin-top:7px;font-size:12px}
 
 .upload-automatic.is-waiting{display:grid;place-items:center;min-height:calc(100svh - 160px);padding-block:36px 100px}
-.upload-batch{width:min(100%,560px);margin:0 auto 28px;min-width:0;text-align:center}
-.upload-automatic.is-waiting .upload-batch{margin:0}
+.upload-batch{width:min(100%,560px);min-width:0;text-align:center}
 .upload-batch-heading{display:grid;justify-items:center;gap:16px;margin-bottom:24px}
 .upload-batch-heading h1{font-size:clamp(30px,5vw,46px);font-weight:700;letter-spacing:-.045em;line-height:1.1}
 .upload-batch-heading h1:focus{outline:none}
@@ -27,30 +26,22 @@
 .upload-batch-heading .upload-wait-symbol{margin:0}
 .upload-progress-meter{position:relative;height:10px;overflow:hidden;border-radius:999px;background:hsl(var(--muted))}
 .upload-progress-fill{position:absolute;inset:0;border-radius:inherit;background:hsl(var(--foreground));transform-origin:left center;transform:scaleX(var(--upload-progress));transition:transform .65s cubic-bezier(.2,.75,.25,1);animation:upload-progress-enter .65s cubic-bezier(.2,.75,.25,1)}
-.upload-batch[data-active=true] .upload-progress-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,hsl(var(--background)/.35) 50%,transparent 75%);animation:upload-progress-sweep 1.85s linear infinite}
+.upload-progress-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,hsl(var(--background)/.35) 50%,transparent 75%);animation:upload-progress-sweep 1.85s linear infinite}
 @keyframes upload-progress-enter{from{transform:scaleX(0)}}
 @keyframes upload-progress-sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .upload-progress-count{margin-top:11px;font-size:13px;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
-.upload-batch-private{margin-top:14px;font-size:14px}
-.upload-batch-private a,.upload-progress-copy a{width:fit-content;text-decoration:underline;text-underline-offset:3px}
-.upload-progress-list{margin-top:14px;text-align:left}
-.upload-progress-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid hsl(var(--border))}
-.upload-progress-copy{display:grid;gap:2px;flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
-.upload-progress-copy strong{font-size:14px;font-weight:650}
-.upload-progress-copy p{font-size:13px}
-.upload-progress-copy a{font-size:12px}
-.upload-progress-row .upload-back{min-height:44px}
-.upload-batch-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
-.upload-batch-actions .upload-back{min-height:44px}
 @media(max-width:480px){
  .upload-automatic .upload-drop-new.is-compact{align-items:flex-start}
  .upload-automatic.is-waiting{min-height:calc(100svh - 130px)}
- .upload-progress-row{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){
- .upload-progress-fill,.upload-batch[data-active=true] .upload-progress-fill::after{animation:none;transition:none}
+ .upload-progress-fill,.upload-progress-fill::after{animation:none;transition:none}
 }
 .upload-batch-options{width:fit-content;margin:10px auto 0;text-align:left;font-size:13px}
 .upload-drop-new.is-compact .upload-batch-options{margin-left:0}
 .upload-batch-options summary{cursor:pointer;padding-block:8px}
 .upload-batch-options label{display:flex;align-items:center;gap:8px;min-height:36px}
+
+.upload-feedback{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px;color:hsl(var(--muted-foreground))}
+.upload-feedback>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.upload-feedback .upload-back{min-height:44px;color:hsl(var(--foreground))}

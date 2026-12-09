@@ -25,8 +25,8 @@ export default function Upload() {
   const rightsConfirmed = !!user?.id && consentAccount === user.id;
   const uploadsAllowed = !loading && (enabled || admin);
   const hasBatch = q.items.length > 0;
-  const active = q.items.some((item) => item.status !== 'done' && item.status !== 'error' && !item.error);
-  const canChoose = uploadsAllowed && rightsConfirmed && !active;
+  const pending = q.items.filter((item) => item.status !== 'done' && item.status !== 'error' && !item.error);
+  const canChoose = uploadsAllowed && rightsConfirmed && !pending.length;
 
   async function add(files) {
     if (!uploadsAllowed) return;
@@ -50,26 +50,38 @@ export default function Upload() {
   if(!canUploadMusic(user))return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36}/><h1>For approved creators.</h1><p>Music uploads are available to admins, approved uploaders, and artists. Listeners can explore, save, and share music.</p><Link className="upload-primary" to="/artist-registration">Apply as an artist</Link><Link to="/">Explore music</Link></div></div>;
   if (!hasBatch && !loading && availabilityError && !admin) return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36} /><h1>Couldn’t check upload availability</h1><p>Try again to check whether uploads are open.</p><button type="button" className="upload-primary" onClick={reload}>Retry</button></div></div>;
   if (!hasBatch && !loading && !enabled && !admin) return <div className="upload-redesign"><div className="upload-empty"><Music2 size={36} /><h1>Uploads are paused</h1><p>Come back soon to share your music.</p><Link to="/library">Go to library</Link></div></div>;
-  return <div className={'upload-redesign upload-flow upload-single-page upload-automatic' + (active ? ' is-waiting' : '')}>
-    {hasBatch && <UploadBatchProgress active={active} items={q.items} matches={q.dupes} uploadsAllowed={uploadsAllowed}
-      onRetry={q.retry} onRemove={q.remove} onClear={q.clearFinished} />}
-    {!active && <>
-    {!hasBatch && <header className="upload-new-header">
+  if (pending.length) return <div className="upload-redesign upload-flow upload-single-page upload-automatic is-waiting">
+    <UploadBatchProgress items={q.items} pending={pending} />
+  </div>;
+
+  const failed = q.items.filter((item) => item.error && item.issue !== 'duplicate' && item.issue !== 'possible-duplicate');
+  const possibleDuplicates = q.items.filter((item) => item.issue === 'possible-duplicate');
+  const duplicates = q.items.filter((item) => item.issue === 'duplicate').length;
+  const privateCount = q.items.filter((item) => item.status === 'done' && item.releaseStatus === 'private').length;
+  const messages = [
+    failed.length ? `${failed.length} ${failed.length === 1 ? 'song couldn’t upload' : 'songs couldn’t upload'}.` : '',
+    duplicates ? `${duplicates} ${duplicates === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
+    possibleDuplicates.length ? `${possibleDuplicates.length} possible ${possibleDuplicates.length === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
+    privateCount ? `${privateCount} saved privately.` : '',
+  ].filter(Boolean);
+
+  return <div className="upload-redesign upload-flow upload-single-page upload-automatic">
+    <header className="upload-new-header">
       <h1>Upload music</h1>
       <div className="flex flex-wrap gap-3">
         <Link to="/music-requests" className="upload-saved">Music Requests <ArrowUpRight size={16} /></Link>
         <Link to="/unfinished-uploads" className="upload-saved">Saved uploads <ArrowUpRight size={16} /></Link>
       </div>
-    </header>}
+    </header>
  {requestTitle && requestArtist && requestSource && <section className="upload-warning" aria-label="Requested song"><div><strong>Requested on PUBLIC</strong><p>{requestTitle} — {requestArtist}</p><p>Choose the matching audio file below.</p></div><div className="flex flex-wrap gap-3 mt-3"><a className="upload-saved" href={requestSource} target="_blank" rel="noopener noreferrer">Open Spotify <ArrowUpRight size={15} /></a><button type="button" className="upload-saved" onClick={async () => {try {await navigator.clipboard.writeText(requestTitle + ' — ' + requestArtist);setNotice('Song details copied.');} catch {setNotice('Could not copy. You can select the title and artist above.');}}}>Copy song details</button><Link className="upload-saved" to={/^[0-9a-f]{64}$/.test(requestKey) ? '/music-requests?request=' + requestKey : '/music-requests'}>Back to request</Link></div></section>}
-    <section className={'upload-drop-new' + (q.items.length ? ' is-compact' : '') + (drag ? ' is-dragging' : '')}
+    <section className={'upload-drop-new' + (drag ? ' is-dragging' : '')}
       onDragOver={(event) => {event.preventDefault();event.dataTransfer.dropEffect=canChoose ? 'copy' : 'none';setDrag(canChoose);}}
       onDragLeave={() => setDrag(false)}
       onDrop={(event) => {event.preventDefault();setDrag(false);void add(event.dataTransfer.files);}}
       aria-label="Add audio files">
-      {!q.items.length && <div className="upload-drop-symbol"><ArrowUp size={29} /></div>}
+      <div className="upload-drop-symbol"><ArrowUp size={29} /></div>
       <div className="upload-automatic-copy">
-        <h2>{q.items.length ? 'Add more songs' : 'Upload one song or a batch'}</h2>
+        <h2>Upload one song or a batch</h2>
         <p>Choose or drop audio files. PUBLIC finds the song details and uploads each track automatically.</p>
         <label className="upload-rights">
           <input type="checkbox" checked={rightsConfirmed} disabled={!uploadsAllowed} onChange={(event) => {setConsentAccount(event.target.checked ? user.id : null);setNotice('');}} />
@@ -87,8 +99,17 @@ export default function Upload() {
     </section>
     {loading && <p role="status" className="upload-note">Checking upload availability…</p>}
     {notice && <p role="status" className="upload-note">{notice}</p>}
-    {q.catalogError && <div className="upload-warning" role="alert"><p>{q.catalogError}</p><button type="button" onClick={q.refreshDuplicates}>Retry check</button></div>}
+    {messages.length > 0 && <div className="upload-feedback">
+      <p role="status">{messages.join(' ')}</p>
+      <div>
+        {uploadsAllowed && failed.length > 0 && <button type="button" className="upload-back" onClick={() => failed.forEach((item) => q.retry(item.id))}>Retry uploads</button>}
+        {uploadsAllowed && possibleDuplicates.length > 0 && <button type="button" className="upload-back" onClick={() => {
+          if (window.confirm('Upload these songs only if they are different recordings. Continue?')) possibleDuplicates.forEach((item) => q.retry(item.id,true));
+        }}>Upload different recordings</button>}
+        {privateCount > 0 && <Link className="upload-back" to="/unfinished-uploads">Saved uploads</Link>}
+        <button type="button" className="upload-back" onClick={q.clearSettled}>Dismiss</button>
+      </div>
+    </div>}
     {hasBatch && !loading && !uploadsAllowed && <p role="status" className="upload-note">{availabilityError ? "Upload availability could not be checked." : "Uploads are paused."} {availabilityError && <button type="button" onClick={reload}>Retry check</button>}</p>}
-    </>}
   </div>;
 }
