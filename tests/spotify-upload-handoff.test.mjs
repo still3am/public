@@ -45,6 +45,10 @@ assert.doesNotMatch(label(tree),/ensureHighResCover|Problem Song|Upload results/
 assert.match(label(tree),/1 song couldn’t upload/);
 nodes(tree).find(n=>n.type==='button'&&label(n)==='Retry uploads').props.onClick();
 assert.deepEqual(retried,['failed']);
+items=[{id:'preview',title:'Preview Block',status:'ready',issue:'preview-unavailable',error:'Technical details'}];
+tree=render();
+assert.ok(nodes(tree).some(n=>n.props.href==='https://publicmusic.base44.app/upload'&&label(n)==='Open PUBLIC'));
+assert.ok(!nodes(tree).some(n=>n.type==='button'&&label(n)==='Retry uploads'));
 items=[];
 location.search='?'+new URLSearchParams({request_title:'Fake',request_artist:'Name',request_source:'https://evil.test/track/x'}).toString();tree=render();assert.ok(!nodes(tree).some(n=>n.props['aria-label']==='Requested song'));
 user={id:'listener',role:'user'};location.search='?'+new URLSearchParams({request_title:'Song',request_artist:'Artist',request_source:spotify}).toString();tree=render();assert.ok(!nodes(tree).some(n=>n.props['aria-label']==='Requested song'));assert.ok(nodes(tree).some(n=>n.type==='h1'&&label(n)==='For approved creators.'));

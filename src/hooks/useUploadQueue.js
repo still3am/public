@@ -232,7 +232,12 @@ export function useUploadQueue({ user }) {
       genre:edited.genre || it.title!==title || it.artist!==artist ? it.genre : it.genre || text('genre') || (it.autoUpload ? 'Other' : '')};
     }));
    });
-  }catch(e){if(epoch===generation.current)updateItem(item.id,{status:'error',detecting:false,error:'This audio file couldn’t be read. Try again.'});}}};
+  }catch{
+   if(epoch===generation.current){
+    const feedback='This audio file couldn’t be read. Try again.';
+    updateItem(item.id,{status:'error',detecting:false,error:feedback,feedback});
+   }
+  }}};
   await Promise.all(Array.from({length:Math.min(2,batch.length)},worker));
   await Promise.all([...lookupLanes,...comparisonJobs]);
  }
@@ -409,7 +414,7 @@ export function useUploadQueue({ user }) {
    else if(status===402)uploadError='Uploads are temporarily unavailable. Try again later.';
    else if(status===403&&message==='Uploads are paused')uploadError='Music uploads are paused.';
    else if(status===403)uploadError='This account isn’t allowed to upload right now.';
-   updateItem(item.id,{status:'ready',issue,error:uploadError});
+   updateItem(item.id,{status:'ready',issue,error:uploadError,feedback:uploadError});
   }finally{if(epoch===generation.current){savingCandidates.current.delete(item.id);busy.current.delete(item.id);}}
  }
  async function uploadAll(selection = itemsRef.current){
