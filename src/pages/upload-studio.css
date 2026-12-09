@@ -22,6 +22,7 @@
 .upload-automatic.is-waiting .upload-batch{margin:0}
 .upload-batch-heading{display:grid;justify-items:center;gap:16px;margin-bottom:24px}
 .upload-batch-heading h1{font-size:clamp(30px,5vw,46px);font-weight:700;letter-spacing:-.045em;line-height:1.1}
+.upload-batch-heading h1:focus{outline:none}
 .upload-batch-heading p{margin-top:8px;font-size:14px;color:hsl(var(--muted-foreground))}
 .upload-batch-heading .upload-wait-symbol{margin:0}
 .upload-progress-meter{position:relative;height:10px;overflow:hidden;border-radius:999px;background:hsl(var(--muted))}

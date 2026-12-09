@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Upload, X } from "lucide-react";
 
@@ -20,6 +21,8 @@ function batchStatus(pending) {
 }
 
 export default function UploadBatchProgress({ items, matches, onRetry, onRemove, onClear, uploadsAllowed, active }) {
+  const heading = useRef(null);
+  useEffect(() => {if (active) heading.current?.focus();}, [active]);
   const done = items.filter((item) => item.status === "done");
   const problems = items.filter((item) => item.error || item.status === "error");
   const pending = items.filter((item) => item.status !== "done" && item.status !== "error" && !item.error);
@@ -30,7 +33,7 @@ export default function UploadBatchProgress({ items, matches, onRetry, onRemove,
     <div className="upload-batch-heading">
       {active && <span className="upload-drop-symbol upload-wait-symbol" aria-hidden="true"><Upload size={28} /></span>}
       <div>
-        <h1>{active ? "Uploading music" : problems.length ? "Upload results" : "Upload complete"}</h1>
+        <h1 ref={heading} tabIndex={-1}>{active ? "Uploading music" : problems.length ? "Upload results" : "Upload complete"}</h1>
         <p role="status">{active ? batchStatus(pending) : problems.length ? `${problems.length} ${problems.length === 1 ? "song needs" : "songs need"} attention` : "Your batch has finished."}</p>
       </div>
     </div>
