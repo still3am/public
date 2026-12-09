@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { appearsInReleaseFeeds } from '../src/lib/releaseFeedVisibility.js';
 import { buildHomeRecommendations } from '../src/lib/homeRecommendations.js';
 
 const song = (id, genre, artist, extra = {}) => ({ id, genre, artist, is_published: true, ...extra });
@@ -59,3 +60,19 @@ const guest = buildHomeRecommendations(catalog);
 assert.equal(guest.trending[0].id, 'rap-1');
 assert.deepEqual(guest.recent, []);
 console.log('PASS distinct account feeds, changing taste, listening history, favorites, saved music, follows, dismissals and daily discovery');
+
+
+const catalogOnly = song('catalog-only', 'Jazz', 'Quartet', {
+  hide_from_release_feeds: true, uploader_id: 'following', play_count: 99999,
+});
+const unlistedFeed = buildHomeRecommendations([catalogOnly, ...catalog], {
+  uid: 'a', taste: { genres: ['Jazz'] }, recent: [catalogOnly], followedIds: new Set(['following']), day: 10,
+});
+assert.equal(unlistedFeed.catalog[0].id, catalogOnly.id, 'keep the public record for direct catalog lookups');
+for (const shelf of ['spotlight','trending','releases','discover','recommendationCatalog','recent','fromFollowing']) {
+  assert.ok(!ids(unlistedFeed[shelf]).includes(catalogOnly.id), shelf);
+}
+assert.ok(unlistedFeed.byGenre.every(({tracks})=>!ids(tracks).includes(catalogOnly.id)));
+assert.ok([catalogOnly,...catalog].filter(appearsInReleaseFeeds).every(track=>track.id!==catalogOnly.id));
+assert.ok(catalog.every(appearsInReleaseFeeds), 'legacy tracks stay eligible');
+console.log('PASS catalog-only tracks stay public and stay out of Home and release feeds');

@@ -242,3 +242,28 @@ assert.equal(render().items.find(row=>row.id===stalled.id).status,'done');
 assert.equal(creates,beforeCompletion+1);
 assert.equal(uploads,beforeSlowSave+1);
 console.log('PASS a timed-out save retry joins the pending request without uploading or creating twice');
+
+
+let supportsCatalogOnly=false;
+sdk.functions.invoke=async (name,body)=>{
+ if(name==='detectGenre')return {data:{matched:false}};
+ const verify=body.args[0];
+ assert.equal(verify.hide_from_release_feeds,true);
+ return {data:{result:{duplicate:false,...(supportsCatalogOnly?{supports_hidden_release_feeds:true}:{})}}};
+};
+const beforeCatalogUpload=uploads;
+await render().addFiles([file('Catalog Only Song.mp3',[230,231,232])],{autoUpload:true,rightsConfirmed:true,catalogOnly:true});
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+const catalogOnly=render().items.find(row=>row.title==='Catalog Only Song');
+assert.match(catalogOnly.feedback,/Catalog-only uploads are unavailable/);
+assert.equal(uploads,beforeCatalogUpload);
+supportsCatalogOnly=true;
+render().retry(catalogOnly.id);
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(render().items.find(row=>row.id===catalogOnly.id).status,'done');
+assert.equal(lastCreate.hide_from_release_feeds,true);
+console.log('PASS catalog-only choice persists on retry and is never silently published by an older gateway');

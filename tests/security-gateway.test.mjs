@@ -152,6 +152,22 @@ await check('malformed lyric timing is rejected',async()=>{const r=await invoke(
 await check('mutual block prevents sharing',async()=>{db.Block=[{user_id:'other',blocked_user_id:'owner'}];const r=await invoke(gateway,{entity:'Notification',action:'create',args:[{user_id:'other',type:'track_shared',track_id:'public'}]});assert.equal(r.status,403);});
 const safety=await load('base44/functions/safety/entry.ts');
 await check('support receipt cannot be opened with another token',async()=>{const r=await invoke(safety,{action:'contact',subject:'Playback issue',message:'The track stops while I am listening.'});assert.equal(r.status,200);const denied=await invoke(safety,{action:'ticket',id:r.data.id,token:'wrong'});assert.equal(denied.status,403);const allowed=await invoke(safety,{action:'ticket',id:r.data.id,token:r.data.token});assert.equal(allowed.status,200);assert.equal(allowed.data.ticket.access_hash,undefined);});
+await check('approved creators can create catalog-only tracks that remain publicly readable',async()=>{
+ const verification=await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'a'.repeat(64),hide_from_release_feeds:true}]});
+ assert.equal(verification.data.result.supports_hidden_release_feeds,true);
+ const response=await invoke(gateway,{entity:'Track',action:'create',args:[{
+  title:'Catalog track',artist:'Artist',genre:'Pop',cover_art_url:'https://example.test/cover',audio_url:'https://example.test/audio',
+  rights_confirmed:true,hide_from_release_feeds:true,
+ }]});
+ assert.equal(response.status,200);
+ const track=response.data.result;
+ assert.equal(track.hide_from_release_feeds,true);
+ assert.equal(track.is_published,true);
+ user=null;
+ const publicTrack=await invoke(gateway,{entity:'Track',action:'read',args:['get',track.id]});
+ assert.equal(publicTrack.status,200);
+ assert.equal(publicTrack.data.result.hide_from_release_feeds,true);
+});
 await check('anonymous checksum lookup rejected',async()=>{user=null;assert.equal((await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'a'.repeat(64)}]})).status,401);});
 await check('invalid checksum rejected',async()=>{assert.equal((await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'bad'}]})).status,400);});
 await check('private foreign checksum never reported',async()=>{db.Track.push({id:'secret',uploader_id:'other',is_published:false,approval_status:'private',audio_sha256:'a'.repeat(64)});const r=await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'a'.repeat(64)}]});assert.equal(r.status,200);assert.equal(r.data.result.duplicate,false);});
