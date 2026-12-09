@@ -3,13 +3,14 @@ globalThis.__canUploadMusic=canUploadMusic;
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
+import {ensureHighResCover} from '../src/lib/coverImage.js';
 import {withReadTimeout} from '../src/lib/readTimeout.js';
 import {findDuplicateTracks,hashAudioFile} from '../src/lib/duplicateCheck.js';
 globalThis.crypto ??= webcrypto;
 globalThis.__readTimeout=withReadTimeout;
 let slots=[],index=0,effects=[],state={},lastCreate,uploads=0,covers=0,creates=0,failCreate=false,failCheck=false,analysisGate,aiResult=null;
 const sdk={auth:{me:async()=>({id:'owner',creator_role:'uploader'})},entities:{Track:{filter:async()=>[],create:async data=>{lastCreate=data;creates++;if(failCreate){failCreate=false;throw Error('Connection lost before save');}return {id:'saved-'+creates,...data,approval_status:'pending'};},update:async()=>({})}},integrations:{Core:{InvokeLLM:async()=>await aiResult,UploadPrivateFile:async()=>{uploads++;return {file_uri:'private/test/audio'};},UploadFile:async()=>{covers++;return {file_url:'https://test/cover'};}}},functions:{invoke:async()=>{if(failCheck)throw Error('Verification unavailable');return {data:{result:{duplicate:false}}};}}};
-globalThis.__deps={extractAlbumMetadata:async()=>({album_name:'Tagged Album',album_artist:'Artist A',track_number:2,disc_number:1,release_year:2026}),base44:sdk,findDuplicateTracks,hashAudioFile,readAllPages:fn=>fn({}),ensureHighResCover:async f=>f,getCoverImageDimensions:async()=>({width:1500,height:1500}),getAudioDuration:async f=>f.name==='Slow.mp3'?await analysisGate:180,deriveDefaultTitle:f=>f.name.replace(/\.mp3$/,''),extractEmbeddedCover:async()=>null,extractEmbeddedTitle:async()=>'',extractEmbeddedArtist:async f=>f.artist??'Artist A',isAudioFile:f=>f.type==='audio/mpeg',GENRES:['Pop']};
+globalThis.__deps={extractAlbumMetadata:async()=>({album_name:'Tagged Album',album_artist:'Artist A',track_number:2,disc_number:1,release_year:2026}),base44:sdk,findDuplicateTracks,hashAudioFile,readAllPages:fn=>fn({}),ensureHighResCover,getCoverImageDimensions:async f=>{if(f.broken)throw Error('Image decoder failure');return {width:1500,height:1500};},getAudioDuration:async f=>f.name==='Slow.mp3'?await analysisGate:180,deriveDefaultTitle:f=>f.name.replace(/\.mp3$/,''),extractEmbeddedCover:async f=>f.artwork||null,extractEmbeddedTitle:async()=>'',extractEmbeddedArtist:async f=>f.artist??'Artist A',isAudioFile:f=>f.type==='audio/mpeg',GENRES:['Pop']};
 globalThis.__hooks={useRef:v=>{const i=index++;return slots[i]??=({current:v});},useState:v=>{const i=index++;if(!(i in state))state[i]=v;return [state[i],next=>{state[i]=typeof next==='function'?next(state[i]):next;queueMicrotask(()=>render());}];},useEffect:effect=>effects.push(effect)};
 let code=fs.readFileSync('src/hooks/useUploadQueue.js','utf8').replace(/import[\s\S]*?from\s*["'][^"']+["'];?/g,'');
 code='const withReadTimeout=globalThis.__readTimeout;const findSongInfo=async()=>null;const canUploadMusic=globalThis.__canUploadMusic;const {useEffect,useRef,useState}=globalThis.__hooks;const {base44,findDuplicateTracks,hashAudioFile,readAllPages,ensureHighResCover,getCoverImageDimensions,getAudioDuration,deriveDefaultTitle,extractEmbeddedCover,extractEmbeddedTitle,extractEmbeddedArtist,extractAlbumMetadata,isAudioFile,GENRES}=globalThis.__deps;\n'+code;
@@ -127,3 +128,26 @@ allowDuplicate=true;
 render().retry(duplicate.id);
 assert.equal(render().items.find(row=>row.id===duplicate.id).issue,'duplicate','exact duplicates cannot bypass verification by retrying');
 console.log('PASS exact duplicates are held for the affected file');
+
+const rejectedCover=Object.assign(new Blob(['undecodable cover'],{type:'image/jpeg'}),{broken:true});
+const embeddedSong=Object.assign(file('Embedded Artwork.mp3',[161,162,163]),{artwork:rejectedCover});
+const backupCover=Object.assign(new Blob(['backup cover'],{type:'image/jpeg'}),{name:'backup.jpg'});
+await render().addFiles([embeddedSong,backupCover],{autoUpload:true,rightsConfirmed:true});
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+const fallback=render().items.find(row=>row.title==='Embedded Artwork');
+assert.equal(fallback.status,'done');
+assert.equal(fallback.coverFile,backupCover);
+assert.equal(lastCreate.is_published,true);
+console.log('PASS undecodable embedded artwork falls back to the batch cover');
+
+await render().addFiles([Object.assign(file('Broken Audio.mp3',[]),{
+ arrayBuffer:async()=>{throw new TypeError('Unexpected decoder stack at source.js:44');},
+})],{autoUpload:true,rightsConfirmed:true});
+const brokenAudio=render().items.find(row=>row.title==='Broken Audio');
+assert.equal(brokenAudio.status,'error');
+assert.doesNotMatch(brokenAudio.error,/source\.js|stack/);
+render().clearSettled();
+assert.ok(!render().items.some(row=>row.id===brokenAudio.id));
+console.log('PASS failed analysis keeps a recoverable queue entry without exposing raw exceptions');
