@@ -244,6 +244,7 @@ assert.equal(uploads,beforeSlowSave+1);
 console.log('PASS a timed-out save retry joins the pending request without uploading or creating twice');
 
 
+sdk.entities.Track.create=originalCreate;
 let supportsCatalogOnly=false;
 sdk.functions.invoke=async (name,body)=>{
  if(name==='detectGenre')return {data:{matched:false}};
