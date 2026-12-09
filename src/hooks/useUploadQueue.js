@@ -88,6 +88,16 @@ function rateLimitDelay(error) {
  return Number.isFinite(seconds)&&seconds>0?Math.max(1000,seconds*1000):5000;
 }
 
+// A UI timeout leaves the SDK request alone. Retrying joins that request
+// until it settles, so we don't send a second transfer or create concurrently.
+function sharedUploadRequest(memo,key,start){
+ if(memo[key])return memo[key];
+ const task=Promise.resolve().then(start).finally(()=>{if(memo[key]===task)delete memo[key];});
+ memo[key]=task;
+ return task;
+}
+const offline = () => typeof navigator!=='undefined' && navigator.onLine===false;
+
 export function useUploadQueue({ user }) {
  const [items,setItems]=useState([]),[dupes,setDupes]=useState(null),[uploadedCount,setUploadedCount]=useState(0);
  const [catalogError,setCatalogError]=useState('');
@@ -320,6 +330,7 @@ export function useUploadQueue({ user }) {
   try{
    if(!item.rightsConfirmed)throw Error('Confirm your rights to this audio, artwork, lyrics and any attached video.');
    if(!item.title.trim())throw Error('Enter a song title.');
+   if(offline())throw uploadIssue('Waiting for a connection.','offline');
    const memo=assets.current.get(item.id)||{};
    memo.sha ||= item.audio_sha256||await hashAudioFile(item.file);if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');assets.current.set(item.id,memo);
    const hashOwner=claimedHashes.current.get(memo.sha);
@@ -349,12 +360,13 @@ export function useUploadQueue({ user }) {
    moveTo('transferring');
    const userSelectedCover=!!metadataEdits.current.get(item.id)?.coverFile;
    const useCatalogCover=!!item.catalogCoverUrl&&!userSelectedCover;
-   const audioTransfer=memo.file_uri ? Promise.resolve() : (async()=>{
+   const audioTransfer=memo.file_uri ? Promise.resolve() : withReadTimeout(sharedUploadRequest(memo,'audioRequest',async()=>{
+    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
     memo.file_uri=(await base44.integrations.Core.UploadPrivateFile({file:item.file}))?.file_uri;
     if(!memo.file_uri)throw Error('Audio upload did not return a file.');
-   })();
+   }),Math.max(120000,Math.min(900000,(item.file.size||0)/32768*1000)));
    const coverTransfer=item.coverFile&&!useCatalogCover&&(memo.coverFile!==item.coverFile||!memo.cover_art_url)
-    ? uploadCoverOnce(item.coverFile).then(url=>{memo.cover_art_url=url;memo.coverFile=item.coverFile;})
+    ? withReadTimeout(uploadCoverOnce(item.coverFile),20000).then(url=>{memo.cover_art_url=url;memo.coverFile=item.coverFile;})
     : Promise.resolve();
    const [audio,artwork]=await Promise.allSettled([audioTransfer,coverTransfer]);
    if(audio.status==='rejected')throw audio.reason;
@@ -373,10 +385,15 @@ export function useUploadQueue({ user }) {
      : item.genre?.trim() || 'Other';
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    moveTo('saving');
-   const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre,recording_tags:{...memo.recordingTags,genres:[...new Set([...(memo.recordingTags?.genres||[]),genre].filter(value=>value!=='Other'))].slice(0,8)},duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
+   const payload={title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre,recording_tags:{...memo.recordingTags,genres:[...new Set([...(memo.recordingTags?.genres||[]),genre].filter(value=>value!=='Other'))].slice(0,8)},duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready};
+   const track=memo.track || await withReadTimeout(sharedUploadRequest(memo,'saveRequest',async()=>{
+    const saved=await retryUploadRequest(()=>base44.entities.Track.create(payload),epoch);
+    if(!saved?.id)throw Error('Upload confirmation was missing.');
+    memo.track=saved;
+    return saved;
+   }),30000);
    if(epoch!==generation.current)return;
-   if(!track?.id)throw Error('Upload confirmation was missing.');
-   memo.track=track;catalog.current.push({...track,audio_sha256:memo.sha});
+   catalog.current.push({...track,audio_sha256:memo.sha});
    updateItem(item.id,{status:'done',detecting:false,genre:track.genre||genre,error:'',releaseStatus:track.approval_status});
    setUploadedCount(n=>n+1);
   }catch(e){
@@ -396,7 +413,10 @@ export function useUploadQueue({ user }) {
     transferring:'The audio transfer didn’t finish. Try again.',
     saving:'The audio uploaded, but PUBLIC couldn’t save the song. Retry to finish saving.',
    }[phase];
-   if(blockedPreview){
+   if(e?.code==='offline'||offline()){
+    issue='offline';
+    uploadError='Waiting for a connection. Uploads will resume when you’re back online.';
+   }else if(blockedPreview){
     issue='preview-unavailable';
     uploadError='This Base44 preview can’t run upload checks. Open PUBLIC outside the editor to upload.';
    }else if(exactDuplicate){
@@ -408,7 +428,9 @@ export function useUploadQueue({ user }) {
    }else if(invalidAudio){
     if(memo)delete memo.file_uri;
     uploadError='The audio file couldn’t be verified. Try again.';
-   }else if(message==='Your account changed. Start this upload again.')uploadError=message;
+   }else if(e?.code==='READ_TIMEOUT'&&phase==='saving')uploadError='Saving is taking longer than expected. Retry to check the current save.';
+   else if(e?.code==='READ_TIMEOUT'&&phase==='transferring')uploadError='The transfer is taking longer than expected. Retry to check the current upload.';
+   else if(message==='Your account changed. Start this upload again.')uploadError=message;
    else if(rateLimitDelay(e)!==null)uploadError='Uploads are busy. Try again in a moment.';
    else if(status===401)uploadError='Sign in again to retry the upload.';
    else if(status===402)uploadError='Uploads are temporarily unavailable. Try again later.';
@@ -429,7 +451,7 @@ export function useUploadQueue({ user }) {
  }
  function retry(id, acknowledge = false){
   const item=itemsRef.current.find(row=>row.id===id);
-  if(!item||!item.error||!item.rightsConfirmed||['duplicate','preview-unavailable'].includes(item.issue)||item.issue==='possible-duplicate'&&!acknowledge)return;
+  if(!item||!item.error||!item.rightsConfirmed||['duplicate','preview-unavailable','offline'].includes(item.issue)||item.issue==='possible-duplicate'&&!acknowledge)return;
   if(item.status==='error'){
    remove(id);
    void addFiles([item.file,item.batchArtwork].filter(Boolean),{
@@ -440,6 +462,13 @@ export function useUploadQueue({ user }) {
   if(item.status!=='ready')return;
   updateItem(id,{error:'',issue:null,phase:null,autoUpload:true,duplicateAcknowledged:acknowledge||item.duplicateAcknowledged});
  }
+ useEffect(()=>{
+  const resume=()=>setItems(previous=>previous.map(item=>item.issue==='offline'&&item.rightsConfirmed
+   ? {...item,error:'',issue:null,feedback:'',phase:null}
+   : item));
+  window.addEventListener('online',resume);
+  return()=>window.removeEventListener('online',resume);
+ },[user?.id]);
  useEffect(()=>{
   let available=2-busy.current.size;
   if(available<=0)return;

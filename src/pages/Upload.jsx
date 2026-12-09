@@ -54,7 +54,8 @@ export default function Upload() {
     <UploadBatchProgress items={q.items} pending={pending} />
   </div>;
 
-  const failed = q.items.filter((item) => item.error && !['duplicate','possible-duplicate','preview-unavailable'].includes(item.issue));
+  const failed = q.items.filter((item) => item.error && !['duplicate','possible-duplicate','preview-unavailable','offline'].includes(item.issue));
+  const waitingForConnection = q.items.some((item) => item.issue === 'offline');
   const previewUnavailable = q.items.some((item) => item.issue === 'preview-unavailable');
   const failureReasons = [...new Set(failed.map((item) => item.feedback || 'Try again.'))];
   const failureMessage = failureReasons.length === 1 ? failureReasons[0] : 'Try again.';
@@ -64,6 +65,7 @@ export default function Upload() {
   const messages = [
     failed.length ? `${failed.length} ${failed.length === 1 ? 'song couldn’t upload' : 'songs couldn’t upload'}. ${failureMessage}` : '',
     previewUnavailable ? 'This Base44 preview can’t run upload checks.' : '',
+    waitingForConnection ? 'Uploads paused. They’ll resume when your connection returns.' : '',
     duplicates ? `${duplicates} ${duplicates === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
     possibleDuplicates.length ? `${possibleDuplicates.length} possible ${possibleDuplicates.length === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
     privateCount ? `${privateCount} saved privately.` : '',
@@ -112,7 +114,7 @@ export default function Upload() {
           if (window.confirm('Upload these songs only if they are different recordings. Continue?')) possibleDuplicates.forEach((item) => q.retry(item.id,true));
         }}>Upload different recordings</button>}
         {privateCount > 0 && <Link className="upload-back" to="/unfinished-uploads">Saved uploads</Link>}
-        <button type="button" className="upload-back" onClick={q.clearSettled}>Dismiss</button>
+        {!waitingForConnection && <button type="button" className="upload-back" onClick={q.clearSettled}>Dismiss</button>}
       </div>
     </div>}
     {hasBatch && !loading && !uploadsAllowed && <p role="status" className="upload-note">{availabilityError ? "Upload availability could not be checked." : "Uploads are paused."} {availabilityError && <button type="button" onClick={reload}>Retry check</button>}</p>}
