@@ -1,3 +1,6 @@
+import { melodyAppearance } from "@/lib/melodyAppearance";
+import { hasPaletteDiscovery } from "@/lib/themePalettes";
+import { applyDiscoveredPalette, useTheme } from "@/lib/useTheme";
 import { createMelodyVoiceEndpoint, hasMelodyWakePhrase } from "@/lib/melodyVoiceInput";
 import LyricInterlude from "@/components/LyricInterlude";
 import { listeningQuestion, listeningWindow } from "@/lib/melodyListeningQuestions";
@@ -104,6 +107,7 @@ function MelodyTrack({ track, player, disabled, featured = false }) {
 
 export default function MelodyAssistant({ onClose, docked = false }) {
   const { user, checkUserAuth } = useAuth();
+  const { theme, palette } = useTheme();
   const greetingKey = "public:melody:greeting:" + (user?.id || "guest");
   const [firstOpen] = useState(() => !hasSeenGreeting(greetingKey));
 
@@ -481,6 +485,15 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       respond(value, aloud, text);
       if (!aloud && active.current) setWriting((stage) => stage ? { ...stage, reply: value } : null);
     };
+    const appearance = melodyAppearance(command, {
+      discovered: hasPaletteDiscovery(user?.id), mode: theme, palette,
+    });
+    if (appearance) {
+      if (appearance.name && !applyDiscoveredPalette(user?.id, appearance.mode, appearance.name)) {
+        return answer("I couldn’t change your appearance right now. Try again in a moment.");
+      }
+      return answer(appearance.reply);
+    }
     const showRequest = /^(?:(?:show me|put on|start|give me|do|let me see) (?:a |the |some )?)?(fireworks(?: show)?|light show)$/.exec(command);
     const fireworksEmoji = /^(?:[🎆🎇]\uFE0F?\s*)+$/u.test(text);
     if (showRequest || fireworksEmoji) {

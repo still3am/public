@@ -24,12 +24,23 @@ export function readThemePalette(mode, storage, accountId) {
 
 const seenDiscoveries = new Set();
 
+const discoveryKey = accountId => "public-hidden-palettes-found:" + (accountId || "guest");
+
+export function hasPaletteDiscovery(accountId) {
+  const key = discoveryKey(accountId);
+  if (seenDiscoveries.has(key)) return true;
+  try {
+    return window.localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function claimPaletteDiscovery(accountId) {
-  const key = "public-hidden-palettes-found:" + (accountId || "guest");
-  if (seenDiscoveries.has(key)) return false;
+  if (hasPaletteDiscovery(accountId)) return false;
+  const key = discoveryKey(accountId);
   seenDiscoveries.add(key);
   try {
-    if (window.localStorage.getItem(key)) return false;
     window.localStorage.setItem(key, "1");
   } catch {
     // Keep the discovery once per session when browser storage is unavailable.

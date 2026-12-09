@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {readThemePalette,themePaletteKey,THEME_PALETTES} from "./themePalettes.js";
+import {hasPaletteDiscovery,readThemePalette,themePaletteKey,THEME_PALETTES} from "./themePalettes.js";
 
 const KEY="public-theme",EVENT="public-theme-change";
 const systemTheme=()=>{try{return window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{return "light";}};
@@ -41,6 +41,18 @@ export function setThemePaletteAccount(accountId) {
   }
  }
  apply(current);
+}
+
+export function applyDiscoveredPalette(accountId, mode, name) {
+ const owner = accountId || null;
+ if (owner !== paletteAccountId || !hasPaletteDiscovery(owner) || !THEME_PALETTES[mode]?.includes(name)) return false;
+ try {
+  window.localStorage.setItem(themePaletteKey(mode, owner), name);
+ } catch {
+  return false;
+ }
+ apply(mode, mode !== current);
+ return true;
 }
 
 export function useTheme(){
