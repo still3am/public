@@ -7,7 +7,15 @@ import {ensureHighResCover} from '../src/lib/coverImage.js';
 import {withReadTimeout} from '../src/lib/readTimeout.js';
 import {findDuplicateTracks,hashAudioFile} from '../src/lib/duplicateCheck.js';
 globalThis.crypto ??= webcrypto;
-globalThis.__readTimeout=withReadTimeout;
+let simulateSaveTimeout=false;
+globalThis.__readTimeout=(request,milliseconds)=>{
+ if(milliseconds===30000&&simulateSaveTimeout){
+  simulateSaveTimeout=false;
+  Promise.resolve(request).catch(()=>{});
+  return Promise.reject(Object.assign(Error('timeout'),{code:'READ_TIMEOUT'}));
+ }
+ return withReadTimeout(request,milliseconds);
+};
 let slots=[],index=0,effects=[],state={},lastCreate,uploads=0,covers=0,creates=0,failCreate=false,failCheck=false,analysisGate,aiResult=null;
 const sdk={auth:{me:async()=>({id:'owner',creator_role:'uploader'})},entities:{Track:{filter:async()=>[],create:async data=>{lastCreate=data;creates++;if(failCreate){failCreate=false;throw Error('Connection lost before save');}return {id:'saved-'+creates,...data,approval_status:'pending'};},update:async()=>({})}},integrations:{Core:{InvokeLLM:async()=>await aiResult,UploadPrivateFile:async()=>{uploads++;return {file_uri:'private/test/audio'};},UploadFile:async()=>{covers++;return {file_url:'https://test/cover'};}}},functions:{invoke:async()=>{if(failCheck)throw Error('Verification unavailable');return {data:{result:{duplicate:false}}};}}};
 globalThis.__deps={extractAlbumMetadata:async()=>({album_name:'Tagged Album',album_artist:'Artist A',track_number:2,disc_number:1,release_year:2026}),base44:sdk,findDuplicateTracks,hashAudioFile,readAllPages:fn=>fn({}),ensureHighResCover,getCoverImageDimensions:async f=>{if(f.broken)throw Error('Image decoder failure');return {width:1500,height:1500};},getAudioDuration:async f=>f.name==='Slow.mp3'?await analysisGate:180,deriveDefaultTitle:f=>f.name.replace(/\.mp3$/,''),extractEmbeddedCover:async f=>f.artwork||null,extractEmbeddedTitle:async()=>'',extractEmbeddedArtist:async f=>f.artist??'Artist A',isAudioFile:f=>f.type==='audio/mpeg',GENRES:['Pop']};
@@ -179,3 +187,58 @@ assert.equal(uploads,uploadsBeforePreview);
 render().retry(blockedPreview.id);
 assert.equal(render().items.find(row=>row.id===blockedPreview.id).issue,'preview-unavailable');
 console.log('PASS platform preview restrictions are identified before transfer and excluded from blind retries');
+
+
+sdk.functions.invoke=async name=>name==='detectGenre'?{data:{matched:false}}:{data:{result:{duplicate:false}}};
+const windowEvents=new EventTarget();
+globalThis.window=windowEvents;
+const previousOnline=Object.getOwnPropertyDescriptor(navigator,'onLine');
+Object.defineProperty(navigator,'onLine',{value:false,configurable:true});
+const beforeOffline=uploads;
+await render().addFiles([file('Offline Song.mp3',[175,176,177])],{autoUpload:true,rightsConfirmed:true});
+render();
+const removeOnlineListener=effects.at(-2)();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(render().items.find(row=>row.title==='Offline Song').issue,'offline');
+assert.equal(uploads,beforeOffline);
+Object.defineProperty(navigator,'onLine',{value:true,configurable:true});
+windowEvents.dispatchEvent(new Event('online'));
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(render().items.find(row=>row.title==='Offline Song').status,'done');
+assert.equal(uploads,beforeOffline+1);
+removeOnlineListener();
+if(previousOnline)Object.defineProperty(navigator,'onLine',previousOnline);
+else delete navigator.onLine;
+console.log('PASS offline uploads wait and automatically resume once a connection returns');
+
+let unblockSave;
+const originalCreate=sdk.entities.Track.create;
+sdk.entities.Track.create=async data=>{
+ await new Promise(resolve=>{unblockSave=resolve;});
+ return originalCreate(data);
+};
+const beforeSlowSave=uploads;
+simulateSaveTimeout=true;
+await render().addFiles([file('Slow Save.mp3',[221,222,223])],{autoUpload:true,rightsConfirmed:true});
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+let stalled=render().items.find(row=>row.title==='Slow Save');
+assert.match(stalled.feedback,/Saving is taking longer/);
+assert.equal(stalled.status,'ready');
+const originalPendingSave=unblockSave;
+render().retry(stalled.id);
+render();
+effects.at(-1)();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(unblockSave,originalPendingSave,'retry must join the original save instead of creating another track');
+const beforeCompletion=creates;
+unblockSave();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(render().items.find(row=>row.id===stalled.id).status,'done');
+assert.equal(creates,beforeCompletion+1);
+assert.equal(uploads,beforeSlowSave+1);
+console.log('PASS a timed-out save retry joins the pending request without uploading or creating twice');
