@@ -307,7 +307,11 @@ export function useUploadQueue({ user }) {
   const item=itemsRef.current.find(it=>it.id===given.id);
   if(!item||expectedEpoch!==generation.current)return;
   if(!canUploadMusic(user)||busy.current.has(item.id)||item.detecting||['done','analyzing','error'].includes(item.status))return;
-  busy.current.add(item.id);const epoch=generation.current;updateItem(item.id,{status:'uploading',phase:'verifying',error:'',issue:null});
+  busy.current.add(item.id);
+  const epoch=generation.current;
+  let phase='verifying';
+  const moveTo=next=>{phase=next;updateItem(item.id,{status:'uploading',phase:next,error:'',issue:null});};
+  moveTo(phase);
   try{
    if(!item.rightsConfirmed)throw Error('Confirm your rights to this audio, artwork, lyrics and any attached video.');
    if(!item.title.trim())throw Error('Enter a song title.');
@@ -318,13 +322,16 @@ export function useUploadQueue({ user }) {
    // Reserve before the first server request: two manual upload clicks must
    // not both pass the same local-file check while awaiting verification.
    claimedHashes.current.set(memo.sha,item.id);
-   const current=await base44.auth.me();if(current?.id!==user?.id)throw Error('Your account changed. Start this upload again.');if(!canUploadMusic(current))throw Error('Upload access requires administrator approval.');
+   const current=await withReadTimeout(base44.auth.me());if(current?.id!==user?.id)throw Error('Your account changed. Start this upload again.');if(!canUploadMusic(current))throw Error('Upload access requires administrator approval.');
    const candidate={...item,audio_sha256:memo.sha};
-   const check=(await retryUploadRequest(()=>base44.functions.invoke('securityGateway',{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:memo.sha,upload_request_id:item.id}]}),epoch)).data;
+   const check=(await retryUploadRequest(()=>withReadTimeout(base44.functions.invoke('securityGateway',{
+    entity:'Track', action:'checkDuplicate', args:[{audio_sha256:memo.sha,upload_request_id:item.id}],
+   })),epoch)).data;
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    if(check?.result?.duplicate)throw uploadIssue('This identical file already exists. Use the existing song.','duplicate');
    if(!check?.result)throw Error('File verification is unavailable. Retry before uploading.');
-   await duplicateRefresh.current?.task;
+   const comparison=duplicateRefresh.current?.task;
+   if(comparison)await withReadTimeout(comparison,6000).catch(()=>{});
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    // A server-confirmed retry resumes the original upload rather than being
    // mistaken for a new recording with matching metadata.
@@ -334,24 +341,21 @@ export function useUploadQueue({ user }) {
     if(hits.length&&!item.duplicateAcknowledged){warn(candidate,hits);throw uploadIssue('A song with similar details is already on PUBLIC. Continue only if this is a different recording.','possible-duplicate');}
    }
    savingCandidates.current.set(item.id,candidate);
-   updateItem(item.id,{phase:'transferring'});
+   moveTo('transferring');
    const userSelectedCover=!!metadataEdits.current.get(item.id)?.coverFile;
    const useCatalogCover=!!item.catalogCoverUrl&&!userSelectedCover;
-   const transfers=[];
-   if(!memo.file_uri)transfers.push((async()=>{
-    memo.file_uri=(await base44.integrations.Core.UploadPrivateFile({file:item.file})).file_uri;
+   const audioTransfer=memo.file_uri ? Promise.resolve() : (async()=>{
+    memo.file_uri=(await base44.integrations.Core.UploadPrivateFile({file:item.file}))?.file_uri;
     if(!memo.file_uri)throw Error('Audio upload did not return a file.');
-   })());
-   if(item.coverFile&&!useCatalogCover&&(memo.coverFile!==item.coverFile||!memo.cover_art_url)){
-    transfers.push((async()=>{
-     memo.cover_art_url=await uploadCoverOnce(item.coverFile);
-     memo.coverFile=item.coverFile;
-    })());
-   }
-   const results=await Promise.allSettled(transfers);
-   const failure=results.find(result=>result.status==='rejected');
-   if(failure)throw failure.reason;
-   const coverUrl=useCatalogCover?item.catalogCoverUrl:item.coverFile?memo.cover_art_url:item.catalogCoverUrl||'';
+   })();
+   const coverTransfer=item.coverFile&&!useCatalogCover&&(memo.coverFile!==item.coverFile||!memo.cover_art_url)
+    ? uploadCoverOnce(item.coverFile).then(url=>{memo.cover_art_url=url;memo.coverFile=item.coverFile;})
+    : Promise.resolve();
+   const [audio,artwork]=await Promise.allSettled([audioTransfer,coverTransfer]);
+   if(audio.status==='rejected')throw audio.reason;
+   const coverUrl=useCatalogCover ? item.catalogCoverUrl
+    : artwork.status==='fulfilled'&&item.coverFile ? memo.cover_art_url
+    : item.catalogCoverUrl||'';
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    if(item.videoFile){
     if(!/\.(mp4|webm)$/i.test(item.videoFile.name)||item.videoFile.size>100*1024*1024)throw Error('Choose an MP4 or WebM video under 100 MB.');
@@ -363,7 +367,7 @@ export function useUploadQueue({ user }) {
      ? (await findUploadGenre(item.title,item.artist,item.duration)) || 'Other'
      : item.genre?.trim() || 'Other';
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
-   updateItem(item.id,{phase:'saving'});
+   moveTo('saving');
    const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre,recording_tags:{...memo.recordingTags,genres:[...new Set([...(memo.recordingTags?.genres||[]),genre].filter(value=>value!=='Other'))].slice(0,8)},duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
    if(epoch!==generation.current)return;
    if(!track?.id)throw Error('Upload confirmation was missing.');
@@ -374,21 +378,38 @@ export function useUploadQueue({ user }) {
    if(epoch!==generation.current)return;
    const memo=assets.current.get(item.id);
    if(!memo?.track&&claimedHashes.current.get(memo?.sha)===item.id)claimedHashes.current.delete(memo?.sha);
-   const message=e?.response?.data?.error||e?.message;
-   const code=e?.code;
+   const detail=e?.response?.data;
+   const message=String(detail?.error||detail?.message||e?.message||'');
    const status=Number(e?.response?.status||e?.status);
+   const blockedPreview=/backend functions cannot be accessed from the platform domain/i.test(message);
    const invalidAudio=message==='Invalid private audio file';
-   if(invalidAudio&&memo)delete memo.file_uri;
-   const uploadError=code==='duplicate'||code==='possible-duplicate'
-    ? e.message
-    : message==='Your account changed. Start this upload again.' ? message
-    : invalidAudio ? 'The audio file couldn’t be verified. Try again.'
-    : rateLimitDelay(e)!==null ? 'Uploads are busy. Try again in a moment.'
-    : status===401 ? 'Sign in again to retry the upload.'
-    : status===402 ? 'Uploads are temporarily unavailable. Try again later.'
-    : status===403 ? 'This upload isn’t allowed right now.'
-    : 'The upload didn’t finish. Try again.';
-   updateItem(item.id,{status:'ready',issue:code||null,error:uploadError});
+   const exactDuplicate=e?.code==='duplicate'||status===409&&/identical file already exists/i.test(message);
+   const possibleDuplicate=e?.code==='possible-duplicate';
+   let issue=null;
+   let uploadError={
+    verifying:'Couldn’t verify the files. Try again.',
+    transferring:'The audio transfer didn’t finish. Try again.',
+    saving:'The audio uploaded, but PUBLIC couldn’t save the song. Retry to finish saving.',
+   }[phase];
+   if(blockedPreview){
+    issue='preview-unavailable';
+    uploadError='This Base44 preview can’t run upload checks. Open PUBLIC outside the editor to upload.';
+   }else if(exactDuplicate){
+    issue='duplicate';
+    uploadError='This exact file already exists on PUBLIC.';
+   }else if(possibleDuplicate){
+    issue='possible-duplicate';
+    uploadError='A song with similar details is already on PUBLIC.';
+   }else if(invalidAudio){
+    if(memo)delete memo.file_uri;
+    uploadError='The audio file couldn’t be verified. Try again.';
+   }else if(message==='Your account changed. Start this upload again.')uploadError=message;
+   else if(rateLimitDelay(e)!==null)uploadError='Uploads are busy. Try again in a moment.';
+   else if(status===401)uploadError='Sign in again to retry the upload.';
+   else if(status===402)uploadError='Uploads are temporarily unavailable. Try again later.';
+   else if(status===403&&message==='Uploads are paused')uploadError='Music uploads are paused.';
+   else if(status===403)uploadError='This account isn’t allowed to upload right now.';
+   updateItem(item.id,{status:'ready',issue,error:uploadError});
   }finally{if(epoch===generation.current){savingCandidates.current.delete(item.id);busy.current.delete(item.id);}}
  }
  async function uploadAll(selection = itemsRef.current){
@@ -403,7 +424,7 @@ export function useUploadQueue({ user }) {
  }
  function retry(id, acknowledge = false){
   const item=itemsRef.current.find(row=>row.id===id);
-  if(!item||!item.error||!item.rightsConfirmed||item.issue==='duplicate'||item.issue==='possible-duplicate'&&!acknowledge)return;
+  if(!item||!item.error||!item.rightsConfirmed||['duplicate','preview-unavailable'].includes(item.issue)||item.issue==='possible-duplicate'&&!acknowledge)return;
   if(item.status==='error'){
    remove(id);
    void addFiles([item.file,item.batchArtwork].filter(Boolean),{

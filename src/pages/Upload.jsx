@@ -54,12 +54,18 @@ export default function Upload() {
     <UploadBatchProgress items={q.items} pending={pending} />
   </div>;
 
-  const failed = q.items.filter((item) => item.error && item.issue !== 'duplicate' && item.issue !== 'possible-duplicate');
+  const failed = q.items.filter((item) => item.error && !['duplicate','possible-duplicate','preview-unavailable'].includes(item.issue));
+  const previewUnavailable = q.items.some((item) => item.issue === 'preview-unavailable');
+  const failureReasons = [...new Set(failed.map((item) => item.error))];
+  const failureMessage = failureReasons.length === 1 ? failureReasons[0] : 'Some songs couldn’t upload. Try again.';
+  const safeFailure = /^(Couldn’t verify the files|The audio transfer|The audio uploaded|The audio file|This audio file|Your account changed|Uploads are busy|Sign in again|Uploads are temporarily unavailable|Music uploads are paused|This account isn’t allowed)/.test(failureMessage)
+    ? failureMessage : 'Try again.';
   const possibleDuplicates = q.items.filter((item) => item.issue === 'possible-duplicate');
   const duplicates = q.items.filter((item) => item.issue === 'duplicate').length;
   const privateCount = q.items.filter((item) => item.status === 'done' && item.releaseStatus === 'private').length;
   const messages = [
-    failed.length ? `${failed.length} ${failed.length === 1 ? 'song couldn’t upload' : 'songs couldn’t upload'}.` : '',
+    failed.length ? `${failed.length} ${failed.length === 1 ? 'song couldn’t upload' : 'songs couldn’t upload'}. ${safeFailure}` : '',
+    previewUnavailable ? 'This Base44 preview can’t run upload checks.' : '',
     duplicates ? `${duplicates} ${duplicates === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
     possibleDuplicates.length ? `${possibleDuplicates.length} possible ${possibleDuplicates.length === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
     privateCount ? `${privateCount} saved privately.` : '',
@@ -102,6 +108,7 @@ export default function Upload() {
     {messages.length > 0 && <div className="upload-feedback">
       <p role="status">{messages.join(' ')}</p>
       <div>
+        {previewUnavailable && <a className="upload-back" href="https://publicmusic.base44.app/upload" target="_blank" rel="noopener noreferrer">Open PUBLIC</a>}
         {uploadsAllowed && failed.length > 0 && <button type="button" className="upload-back" onClick={() => failed.forEach((item) => q.retry(item.id))}>Retry uploads</button>}
         {uploadsAllowed && possibleDuplicates.length > 0 && <button type="button" className="upload-back" onClick={() => {
           if (window.confirm('Upload these songs only if they are different recordings. Continue?')) possibleDuplicates.forEach((item) => q.retry(item.id,true));
