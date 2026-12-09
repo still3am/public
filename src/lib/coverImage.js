@@ -13,24 +13,27 @@ export async function getCoverImageDimensions(file) {
       bitmap = await createImageBitmap(file);
       return { width: bitmap.width, height: bitmap.height };
     } catch {
-      return null;
+      // Some browsers can decode artwork in an image element only.
     } finally {
       bitmap?.close?.();
     }
   }
   if (typeof Image === "undefined" || typeof URL === "undefined") return null;
   const url = URL.createObjectURL(file);
+  let timeout;
   try {
     const img = new Image();
     await new Promise((resolve, reject) => {
       img.onload = resolve;
       img.onerror = reject;
+      timeout = setTimeout(() => reject(new Error("Artwork could not be decoded.")), 4000);
       img.src = url;
     });
     return { width: img.naturalWidth, height: img.naturalHeight };
   } catch {
     return null;
   } finally {
+    clearTimeout(timeout);
     URL.revokeObjectURL(url);
   }
 }

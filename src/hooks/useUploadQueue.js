@@ -93,7 +93,7 @@ export function useUploadQueue({ user }) {
  const [catalogError,setCatalogError]=useState('');
  const itemsRef=useRef(items);itemsRef.current=items;
  const catalog=useRef([]),assets=useRef(new Map()),busy=useRef(new Set()),claimedHashes=useRef(new Map()),savingCandidates=useRef(new Map()),generation=useRef(0),batchBusy=useRef(false);
- useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();genreLookups.current=new Set();claimedHashes.current.clear();savingCandidates.current.clear();metadataEdits.current.clear();busy.current.clear();batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
+ useEffect(()=>{generation.current++;setItems([]);setDupes(null);setUploadedCount(0);setCatalogError('');catalog.current=[];assets.current.clear();coverUploads.current=new WeakMap();genreLookups.current=new Set();claimedHashes.current.clear();savingCandidates.current.clear();metadataEdits.current.clear();busy.current.clear();uploadCooldown.current=0;batchBusy.current=false;return()=>{generation.current++;itemsRef.current.forEach(item=>{if(item.coverPreviewUrl)URL.revokeObjectURL(item.coverPreviewUrl);});};},[user?.id]);
  const metadataEdits=useRef(new Map()),duplicateRefresh=useRef(null),coverUploads=useRef(new WeakMap()),genreLookups=useRef(new Set());
  const updateItem=(id,data)=>setItems(prev=>prev.map(it=>it.id===id?{...it,...data}:it));
  const markEdited=(id,data)=>{
@@ -173,9 +173,11 @@ export function useUploadQueue({ user }) {
   let cursor=0,lookupIndex=0;
   let fallbackArtwork;
   const readArtwork=async file=>{
-   if(!file)return {cover:null,coverQuality:null};
-   const cover=await ensureHighResCover(file).catch(()=>null);
-   return {cover,coverQuality:cover?await getCoverImageDimensions(cover).catch(()=>null):null};
+   try{
+    const cover=ensureHighResCover(file);
+    const coverQuality=cover?await getCoverImageDimensions(cover):null;
+    return coverQuality?{cover,coverQuality}:null;
+   }catch{return null;}
   };
   const worker=async()=>{while(epoch===generation.current&&cursor<batch.length){const item=batch[cursor++];try{
    const [duration,tagTitle,tagArtist,embedded,sha,{genre_tags,isrc_tags,bpm_tag,...albumTags}]=await Promise.all([getAudioDuration(item.file),extractEmbeddedTitle(item.file),extractEmbeddedArtist(item.file),extractEmbeddedCover(item.file),hashAudioFile(item.file),extractAlbumMetadata(item.file)]);
@@ -185,7 +187,8 @@ export function useUploadQueue({ user }) {
    const filename=item.autoUpload?filenameCredits(item.file.name):null;
    const title=(tagTitle||filename?.title||item.title).slice(0,200);
    const artist=(tagArtist||filename?.artist||'').slice(0,200);
-   const {cover,coverQuality}=await (embedded ? readArtwork(embedded) : (fallbackArtwork ||= readArtwork(coverFallback)));
+   const artwork=await readArtwork(embedded) || await (fallbackArtwork ||= readArtwork(coverFallback));
+   const {cover=null,coverQuality=null}=artwork||{};
    const needsLookup=!!artist && !(tagTitle&&taggedGenre&&cover&&albumTags.album_name&&!/^(unknown(?: album)?|untitled|n\/a)$/i.test(albumTags.album_name));
    if(epoch!==generation.current)return;if(!assets.current.has(item.id))continue;
    const coverPreviewUrl=cover?URL.createObjectURL(cover):'';
@@ -229,7 +232,7 @@ export function useUploadQueue({ user }) {
       genre:edited.genre || it.title!==title || it.artist!==artist ? it.genre : it.genre || text('genre') || (it.autoUpload ? 'Other' : '')};
     }));
    });
-  }catch(e){if(epoch===generation.current)updateItem(item.id,{status:'error',detecting:false,error:e.message||'File analysis failed. Remove this file and try again.'});}}};
+  }catch(e){if(epoch===generation.current)updateItem(item.id,{status:'error',detecting:false,error:'This audio file couldn’t be read. Try again.'});}}};
   await Promise.all(Array.from({length:Math.min(2,batch.length)},worker));
   await Promise.all([...lookupLanes,...comparisonJobs]);
  }
@@ -362,21 +365,30 @@ export function useUploadQueue({ user }) {
    if(epoch!==generation.current)throw Error('Account changed. Start this upload again.');
    updateItem(item.id,{phase:'saving'});
    const track=await retryUploadRequest(()=>base44.entities.Track.create({title:item.title.trim(),audio_url:'',audio_file_uri:memo.file_uri,...(item.videoFile?{music_video_file_uri:memo.video_uri,video_rights_confirmed:true}:{}),...(item.musicVideoYoutubeId?{music_video_youtube_id:item.musicVideoYoutubeId}:{}),audio_sha256:memo.sha,upload_request_id:item.id,cover_art_url:coverUrl,artist:item.artist.trim(),album_name:(item.album_name||'').trim(),album_artist:(item.album_artist||'').trim(),track_number:Number(item.track_number)||0,disc_number:Number(item.disc_number)||0,release_year:Number(item.release_year)||0,genre,recording_tags:{...memo.recordingTags,genres:[...new Set([...(memo.recordingTags?.genres||[]),genre].filter(value=>value!=='Other'))].slice(0,8)},duration_seconds:item.duration,explicit:item.explicit,rights_confirmed:true,is_downloadable:item.allowDownloads===true,approval_status:ready?'approved':'private',is_published:ready}),epoch);
-   memo.track=track;catalog.current.push({...track,audio_sha256:memo.sha});
-   let warning='';
    if(epoch!==generation.current)return;
-   updateItem(item.id,{status:'done',detecting:false,genre:track.genre||genre||'Other',error:warning,releaseStatus:track.approval_status,trackId:track.id});setUploadedCount(n=>n+1);
+   if(!track?.id)throw Error('Upload confirmation was missing.');
+   memo.track=track;catalog.current.push({...track,audio_sha256:memo.sha});
+   updateItem(item.id,{status:'done',detecting:false,genre:track.genre||genre,error:'',releaseStatus:track.approval_status});
+   setUploadedCount(n=>n+1);
   }catch(e){
-   if(!assets.current.get(item.id)?.track&&claimedHashes.current.get(assets.current.get(item.id)?.sha)===item.id)claimedHashes.current.delete(assets.current.get(item.id)?.sha);
-   const message=e?.response?.data?.error||e.message;
+   if(epoch!==generation.current)return;
+   const memo=assets.current.get(item.id);
+   if(!memo?.track&&claimedHashes.current.get(memo?.sha)===item.id)claimedHashes.current.delete(memo?.sha);
+   const message=e?.response?.data?.error||e?.message;
+   const code=e?.code;
+   const status=Number(e?.response?.status||e?.status);
    const invalidAudio=message==='Invalid private audio file';
-   if(epoch===generation.current){
-    if(invalidAudio){
-     const memo=assets.current.get(item.id);
-     if(memo)delete memo.file_uri;
-    }
-    updateItem(item.id,{status:'ready',issue:e.code||null,error:rateLimitDelay(e)!==null?'Uploads are temporarily rate limited. Your song is still queued. Try again shortly.':invalidAudio?'The audio upload couldn’t be verified. Retry to upload the audio again.':Number(e?.response?.status||e?.status)===402?'Upload paused: the app needs available integration credits. Your file is still queued.':message||'Upload did not finish. Retry to resume.'});
-   }
+   if(invalidAudio&&memo)delete memo.file_uri;
+   const uploadError=code==='duplicate'||code==='possible-duplicate'
+    ? e.message
+    : message==='Your account changed. Start this upload again.' ? message
+    : invalidAudio ? 'The audio file couldn’t be verified. Try again.'
+    : rateLimitDelay(e)!==null ? 'Uploads are busy. Try again in a moment.'
+    : status===401 ? 'Sign in again to retry the upload.'
+    : status===402 ? 'Uploads are temporarily unavailable. Try again later.'
+    : status===403 ? 'This upload isn’t allowed right now.'
+    : 'The upload didn’t finish. Try again.';
+   updateItem(item.id,{status:'ready',issue:code||null,error:uploadError});
   }finally{if(epoch===generation.current){savingCandidates.current.delete(item.id);busy.current.delete(item.id);}}
  }
  async function uploadAll(selection = itemsRef.current){
@@ -413,6 +425,10 @@ export function useUploadQueue({ user }) {
  // Upload by ID using the provider's current queue and account epoch.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[items,user?.id]);
- const clearFinished=()=>{itemsRef.current.filter(it=>it.status==='done').forEach(it=>remove(it.id));};
- return {items,addFiles,retry,fillBatchDetails,findGenre,findGenres,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearFinished};
+ function clearSettled(){
+  for(const item of itemsRef.current){
+   if(item.status==='done'||item.status==='error'||item.error)remove(item.id);
+  }
+ }
+ return {items,addFiles,retry,fillBatchDetails,findGenre,findGenres,remove,uploadOne,uploadAll,patch,dupes,setDupes,uploadedCount,catalogError,refreshDuplicates,clearSettled};
 }
