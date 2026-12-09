@@ -45,3 +45,7 @@
 .upload-feedback{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px;color:hsl(var(--muted-foreground))}
 .upload-feedback>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .upload-feedback .upload-back{min-height:44px;color:hsl(var(--foreground))}
+.upload-catalog-choice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px;margin:10px 0}
+.upload-automatic .upload-catalog-choice p{margin:0;font-size:12px}
+.upload-catalog-choice .upload-back{min-height:44px}
+.upload-catalog-choice .upload-back[aria-pressed=true]{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}

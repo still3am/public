@@ -18,7 +18,7 @@ export default function Upload() {
   let requestSource = '';try {const url = new URL(requestParams.get('request_source') || '');if (url.protocol === 'https:' && url.hostname === 'open.spotify.com' && /^\/track\/[a-zA-Z0-9]{22}$/.test(url.pathname) && !url.username && !url.password && !url.port) requestSource = url.origin + url.pathname;} catch {}
   const input = useRef(null);
   const [consentAccount, setConsentAccount] = useState(null);
-  const [options, setOptions] = useState({explicit:false,allowDownloads:false});
+  const [options, setOptions] = useState({explicit:false,allowDownloads:false,catalogOnly:false});
   const [drag, setDrag] = useState(false);
   const [notice, setNotice] = useState('');
   const admin = user?.role === 'admin';
@@ -62,6 +62,7 @@ export default function Upload() {
   const possibleDuplicates = q.items.filter((item) => item.issue === 'possible-duplicate');
   const duplicates = q.items.filter((item) => item.issue === 'duplicate').length;
   const privateCount = q.items.filter((item) => item.status === 'done' && item.releaseStatus === 'private').length;
+  const catalogOnlyCount = q.items.filter((item) => item.status === 'done' && item.releaseStatus === 'approved' && item.catalogOnly).length;
   const messages = [
     failed.length ? `${failed.length} ${failed.length === 1 ? 'song couldn’t upload' : 'songs couldn’t upload'}. ${failureMessage}` : '',
     previewUnavailable ? 'This Base44 preview can’t run upload checks.' : '',
@@ -69,6 +70,7 @@ export default function Upload() {
     duplicates ? `${duplicates} ${duplicates === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
     possibleDuplicates.length ? `${possibleDuplicates.length} possible ${possibleDuplicates.length === 1 ? 'duplicate skipped' : 'duplicates skipped'}.` : '',
     privateCount ? `${privateCount} saved privately.` : '',
+    catalogOnlyCount ? `${catalogOnlyCount} added to the public catalog.` : '',
   ].filter(Boolean);
 
   return <div className="upload-redesign upload-flow upload-single-page upload-automatic">
@@ -94,6 +96,11 @@ export default function Upload() {
           <span>I own or have permission to share the audio and artwork I upload.</span>
         </label>
         <p className="upload-publish-note">Complete tracks go live. Songs missing an artist or cover are saved privately.</p>
+        <div className="upload-catalog-choice">
+          <button type="button" className="upload-back" aria-pressed={options.catalogOnly} aria-describedby="upload-catalog-description"
+            disabled={!uploadsAllowed} onClick={() => setOptions((previous) => ({...previous,catalogOnly:!previous.catalogOnly}))}>Catalog only</button>
+          <p id="upload-catalog-description">Keep songs searchable and shareable. Leave them off Home and Recently Added.</p>
+        </div>
         <details className="upload-batch-options">
           <summary>Upload options</summary>
           <label><input type="checkbox" checked={options.explicit} onChange={(event) => setOptions({...options,explicit:event.target.checked})} /> Mark these songs explicit</label>
@@ -113,6 +120,7 @@ export default function Upload() {
         {uploadsAllowed && possibleDuplicates.length > 0 && <button type="button" className="upload-back" onClick={() => {
           if (window.confirm('Upload these songs only if they are different recordings. Continue?')) possibleDuplicates.forEach((item) => q.retry(item.id,true));
         }}>Upload different recordings</button>}
+        {catalogOnlyCount > 0 && <Link className="upload-back" to="/my-uploads">View uploads</Link>}
         {privateCount > 0 && <Link className="upload-back" to="/unfinished-uploads">Saved uploads</Link>}
         {!waitingForConnection && <button type="button" className="upload-back" onClick={q.clearSettled}>Dismiss</button>}
       </div>

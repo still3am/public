@@ -2,6 +2,15 @@
   "name": "Track",
   "type": "object",
   "properties": {
+    "hide_from_release_feeds": {
+      "type": "boolean",
+      "default": false,
+      "description": "Omit a public track from Home and Recently Added",
+      "rls": {
+        "read": true,
+        "write": false
+      }
+    },
     "published_at": {
       "type": "string",
       "format": "date-time",

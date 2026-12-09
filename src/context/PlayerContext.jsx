@@ -733,6 +733,7 @@ export function PlayerProvider({ children }) {
         genre: track.genre,
         explicit: track.explicit,
         is_published: true,
+        hide_from_release_feeds: track.hide_from_release_feeds === true,
       };
       const next = [s, ...v.filter((t) => t.id !== s.id)].slice(0, 20);
       localStorage.setItem(KEY, JSON.stringify(next));

@@ -2,6 +2,7 @@ import CollectionSpotlight from "@/components/CollectionSpotlight";
 import LoadError from '@/components/LoadError';
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { getPublishedTracks } from "@/lib/catalogCache";
+import { appearsInReleaseFeeds } from "@/lib/releaseFeedVisibility";
 import TrackCard from "@/components/TrackCard";
 import IncrementalList from "@/components/IncrementalList";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
@@ -29,7 +30,7 @@ export default function RecentlyAdded() {
   async function load(fresh = false) {
     const request = ++loadVersion.current;setLoading(true);setLoadError(false);
     try {
-      const rows = await getPublishedTracks(fresh === true);if (request === loadVersion.current) setTracks(rows.slice(0, RECENT_LIMIT));
+      const rows = await getPublishedTracks(fresh === true);if (request === loadVersion.current) setTracks(rows.filter(appearsInReleaseFeeds).slice(0, RECENT_LIMIT));
     } catch {
       if (request === loadVersion.current) setLoadError(true);
     } finally {

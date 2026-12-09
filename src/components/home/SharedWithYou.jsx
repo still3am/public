@@ -8,6 +8,7 @@ import {usePlayer} from '@/context/PlayerContext';
 import {useSharedTracks} from '@/hooks/useSharedTracks';
 import {useCoverUrl} from '@/hooks/useCoverUrl';
 import {reportActionError} from '@/lib/actionError';
+import {appearsInReleaseFeeds} from '@/lib/releaseFeedVisibility';
 import Avatar from '@/components/Avatar';
 import './home-personal.css';
 function SharedSong({note,track,queue}){
@@ -22,6 +23,6 @@ export default function SharedWithYou({catalog,catalogReady=true}){
  const {user}=useAuth(),{blocked}=useSafety(),{rows,loading,error,reload}=useSharedTracks(user?.id);
  if(!user?.id)return null;
  const map=new Map(catalog.filter(t=>!blocked.has(t.uploader_id)).map(t=>[t.id,t]));
- const visible=rows.filter(n=>!blocked.has(n.actor_id)).slice(0,15),queue=[...new Map(visible.map(n=>map.get(n.track_id)).filter(Boolean).map(t=>[t.id,t])).values()];
+ const visible=rows.filter(n=>!blocked.has(n.actor_id)&&appearsInReleaseFeeds(map.get(n.track_id))).slice(0,15),queue=[...new Map(visible.map(n=>map.get(n.track_id)).filter(Boolean).map(t=>[t.id,t])).values()];
  return <section className="home-section home-shared-section"><div className="personal-section-heading"><h2>Shared with You</h2><Link to="/notifications?view=shared" aria-label="See all songs shared with you">See all<ChevronRight size={14}/></Link></div>{(!catalogReady||loading&&!rows.length)?<div className="personal-mix-note" role="status"><Loader2 size={18} className="animate-spin"/>Loading shared music…</div>:visible.length?<ScrollShelf className="shared-song-shelf" label="Songs shared with you">{visible.map(note=><SharedSong key={note.id} note={note} track={map.get(note.track_id)} queue={queue}/>)}</ScrollShelf>:!error&&<div className="shared-song-empty"><Music2 size={20}/><p>Songs people send you will appear here.</p></div>}{error&&<div className="personal-mix-note" role="alert">Shared music could not refresh. <button type="button" onClick={reload} disabled={loading}>Retry</button></div>}</section>;
 }

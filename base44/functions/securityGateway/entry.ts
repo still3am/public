@@ -301,12 +301,13 @@ export default async function handleRequest(req) {
     if(action==='checkDuplicate' && entity==='Track'){
       const input=args[0]||{};
       if(!/^[a-f0-9]{64}$/.test(input.audio_sha256||''))fail('Invalid file checksum',400);
+      const releaseFeedSupport=input.hide_from_release_feeds===true?{supports_hidden_release_feeds:true}:{};
       if(input.upload_request_id){
         const own=await handler.filter({uploader_id:user.id,upload_request_id:input.upload_request_id},'-created_date',1);
-        if(own.length)return Response.json({result:{duplicate:false,resumable:true}});
+        if(own.length)return Response.json({result:{duplicate:false,resumable:true,...releaseFeedSupport}});
       }
       const rows=await handler.filter({audio_sha256:input.audio_sha256,$or:[{uploader_id:user.id},{is_published:true,approval_status:'approved'}]},'-created_date',1);
-      return Response.json({result:{duplicate:rows.length>0}});
+      return Response.json({result:{duplicate:rows.length>0,...releaseFeedSupport}});
     }
     if(entity==='User'&&action==='lookupPublic'){
       const ids=Array.isArray(args[0])?[...new Set(args[0].filter(id=>typeof id==='string'&&id))].slice(0,200):[];
@@ -412,6 +413,7 @@ export default async function handleRequest(req) {
           if(same.length)fail('This identical file already exists. Keep the existing song instead of uploading another copy.',409);
         }
         if(kind==='create' && data.rights_confirmed!==true) fail('Confirm your rights before uploading',422);
+        if(kind==='create' && input.hide_from_release_feeds!==undefined && typeof input.hide_from_release_feeds!=='boolean') fail('Invalid release feed visibility',422);
         if(kind==='create' && !isAdmin) {
           const setting=(await svc.entities.AppSetting.list('-created_date',1))[0];
           if(setting?.uploads_enabled===false) fail('Uploads are paused',403);
@@ -449,7 +451,7 @@ export default async function handleRequest(req) {
         const manualLyricsOnly=kind==='update'&&Object.keys(input).length===1&&typeof input.lyrics_text==='string';
         if(Object.keys(content).length&&!manualLyricsOnly) await moderate(svc,[content.title,content.description,content.lyrics_text,content.album_name,content.album_artist].filter(Boolean).join('\n'));
         if(kind==='create') {
-          data={...content,uploader_id:user.id,uploader_name:user.display_name||user.full_name||'',uploader_avatar_url:user.avatar_url||'',rights_confirmed:true,rights_confirmed_at:new Date().toISOString(),is_published:false,approval_status:'private',play_count:0,like_count:0};
+          data={...content,...(input.hide_from_release_feeds===true?{hide_from_release_feeds:true}:{}),uploader_id:user.id,uploader_name:user.display_name||user.full_name||'',uploader_avatar_url:user.avatar_url||'',rights_confirmed:true,rights_confirmed_at:new Date().toISOString(),is_published:false,approval_status:'private',play_count:0,like_count:0};
         } else data=content;
         if(kind==='create'){if(input.audio_sha256)data.audio_sha256=input.audio_sha256;if(input.upload_request_id)data.upload_request_id=input.upload_request_id;}
         if(content.music_video_file_uri && content.music_video_file_uri!==old?.music_video_file_uri)data.music_video_rights_confirmed_at=new Date().toISOString();

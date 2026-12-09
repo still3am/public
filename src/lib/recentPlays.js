@@ -13,6 +13,7 @@ function slim(track) {
   result._private_audio=track._private_audio===true;
   result.explicit=track.explicit===true;
   result.is_published=track.is_published===true;
+  result.hide_from_release_feeds=track.hide_from_release_feeds===true;
   result.duration_seconds=Number.isFinite(track.duration_seconds)&&track.duration_seconds>=0?track.duration_seconds:0;
   return result;
 }

@@ -1,3 +1,5 @@
+import { appearsInReleaseFeeds } from './releaseFeedVisibility.js';
+
 const normalize = (value) => String(value || '').trim().toLowerCase().replace(/[-‐‑–—]+/g, ' ').replace(/\s+/g, ' ');
 
 function stableRank(value) {
@@ -45,7 +47,7 @@ export function buildHomeRecommendations(catalog, {
   const continueListening = new Map();
   const pushRecent = (id, localTrack) => {
     const track = byId.get(id) || (localTrack?.is_published === false && localTrack.uploader_id === uid ? localTrack : null);
-    if (track && !blockedIds.has(track.uploader_id) && !continueListening.has(id)) continueListening.set(id, track);
+    if (track && appearsInReleaseFeeds(track) && !blockedIds.has(track.uploader_id) && !continueListening.has(id)) continueListening.set(id, track);
   };
   const favoriteIds = new Set(taste?.favorite_track_ids || []);
   if (uid) {
@@ -56,7 +58,7 @@ export function buildHomeRecommendations(catalog, {
 
     recent.forEach((track, index) => {
       pushRecent(track.id, track);
-      addTrackTaste(continueListening.get(track.id), Math.max(2, 7 - Math.floor(index / 3)));
+      addTrackTaste(byId.get(track.id) || continueListening.get(track.id), Math.max(2, 7 - Math.floor(index / 3)));
     });
     const perTrackSessions = new Map();
     const counted = new Set();
@@ -75,7 +77,7 @@ export function buildHomeRecommendations(catalog, {
     }
   }
 
-  const ranked = [...byId.values()].filter((track) => !dismissedIds.has(track.id)).map((track, newestIndex) => {
+  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)).map((track, newestIndex) => {
     const artist = normalize(track.artist);
     const genre = normalize(track.genre);
     const score = (genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5
