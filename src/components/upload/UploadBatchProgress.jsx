@@ -27,7 +27,7 @@ export default function UploadBatchProgress({ items, pending }) {
 
   return <section className="upload-batch" aria-label="Upload progress">
     <div className="upload-batch-heading">
-      <span className="upload-drop-symbol upload-wait-symbol hidden" aria-hidden="true"><Upload size={28} /></span>
+      
       <div>
         <h1 ref={heading} tabIndex={-1}>Uploading music</h1>
         <p role="status">{batchStatus(pending)}</p>
