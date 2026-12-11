@@ -1,3 +1,4 @@
+import LocalRepliesDialog from './LocalRepliesDialog';
 import { melodyAppearance } from "@/lib/melodyAppearance";
 import { hasPaletteDiscovery } from "@/lib/themePalettes";
 import { applyDiscoveredPalette, useTheme } from "@/lib/useTheme";
@@ -128,6 +129,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
   const [writing, setWriting] = useState(null);
   const [retry, setRetry] = useState(null);
   const [conversation, setConversation] = useState([]);
+  const [repliesSetup,setRepliesSetup]=useState(false);
   const [statsSuggestions, setStatsSuggestions] = useState([]);
   const [feedbackStatus, setFeedbackStatus] = useState(null);
   const feedbackRevision = useRef(0);
@@ -984,7 +986,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
             const activityContext = useActivityContext
               ? readMelodySession(user?.id).slice(-4).map(describeMelodySessionEvent) : undefined;
             if (!active.current) return;
-            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
+            const reply = await askMelody({ userId:user?.id, aloud, learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -1070,7 +1072,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       if (similarRequest) results = basic(candidates);
       if (!similarRequest && !basicFirst && !results.length && candidates.length) {
         try {
-          const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, instruction: context.join("\n") }), 18000);
+          const result = await withMelodyTimeout(generateMix({ prompt: text, rows: candidates, user, size: 4, allowPrivateAudio: true, taste:{genres:taste.genres,favoriteArtists:taste.artists,savedIds:[...library.ids]}, context }), 18000);
           results = result.trackIds.map((id) => byId.get(id)).filter(Boolean);
         } catch (error) {
           if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -1451,6 +1453,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
           }}>
           <span aria-hidden="true" />
         </button>
+        {repliesSetup&&<LocalRepliesDialog userId={user?.id} onClose={()=>setRepliesSetup(false)}/>}
         <div className="melody-chat-log" ref={transcript} onScroll={(event) => {
           const log = event.currentTarget;
           followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
@@ -1636,6 +1639,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
                 <DropdownMenuItem onSelect={() => void submit("Play something I’d like")}>
                   <Play size={16} aria-hidden="true" /> Play something
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setRepliesSetup(true)}>MELODY replies</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIdentify(true)}>
                   <AudioLines size={16} aria-hidden="true" /> Identify a song
                 </DropdownMenuItem>
