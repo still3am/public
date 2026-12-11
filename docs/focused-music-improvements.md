@@ -24,3 +24,5 @@ December 11, 2026. Baseline: the earlier audio checkpoint `5412cca1b4be256669572
 New regression suites exercise actual tagged WAV input, parser reuse, metadata edit protection, typo recovery, listener/day rotation, recording deduplication, quiet-upload filtering, lyric cache isolation and provider backoff. Existing player, uploads, Home, search and lyric checks were also run. Build and full-suite results are reported in the delivery message. Device listening and iOS background playback still need real-device evaluation; synthetic tests do not establish subjective sound quality.
 
 No new accounts, external storage, paid resources or database migrations were created. These local processing/ranking/search features do not call an LLM. Existing uploads, backend operations and other app services retain their normal platform usage.
+
+Final verification: production build passed; focused music suites passed; the full runner passed 117/135 suites. The 18 failing suite names match the known baseline failures. Repository-wide lint still reports the eight existing unused-import errors outside these changes.
