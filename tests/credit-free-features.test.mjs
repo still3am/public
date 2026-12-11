@@ -1,3 +1,4 @@
+import {retryAfterMs} from '../src/lib/providerBackoff.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {generateLocalMix} from '../src/lib/localMix.js';
@@ -6,6 +7,7 @@ import {localQrUrl} from '../src/lib/localQr.js';
 import {cachedPublicMetadata,readPublicMetadata,writePublicMetadata} from '../src/lib/publicMetadataCache.js';
 import {cachedModeration,clearModerationCache} from '../base44/shared/moderationCache.js';
 import {prepareImageUpload} from '../src/lib/prepareImageUpload.js';
+assert.equal(retryAfterMs('5',0),5000);assert.equal(retryAfterMs('Thu, 01 Jan 1970 00:01:00 GMT',0),60000);assert.equal(retryAfterMs('invalid',0),60000);
 const rows=Array.from({length:12},(_,i)=>({id:'song'+i,title:i?'Night '+i:'Blinding Lights',artist:i?'Artist '+i:'The Weeknd',genre:i<8?'Pop':'Rock',description:i%2?'dreamy acoustic':'energetic',bpm:i%2?85:135,duration_seconds:180,is_published:true,explicit:i===10}));
 const mix=generateLocalMix({prompt:'3 fast Pop songs without Rock',rows,user:{},seed:'one'});
 assert.equal(mix.trackIds.length,3);assert.ok(mix.trackIds.every(id=>rows.find(t=>t.id===id).bpm>=120));
