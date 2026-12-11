@@ -10,7 +10,7 @@ export const DEFAULT_SOUND = { bands: EQ_BANDS.map(() => 0), louder: false, redu
 
 export function normalizeSound(value) {
   const clamp = gain => Number.isFinite(gain) ? Math.max(-6, Math.min(6, gain)) : 0;
-  let bands = value?.bands;
+  let bands = Array.isArray(value?.bands) ? value.bands : [];
   if (bands?.length === LEGACY_BANDS.length) {
     const old = bands.map(clamp);
     bands = EQ_BANDS.map(frequency => {
@@ -66,7 +66,7 @@ export function createSoundGraph(ctx) {
   function apply(value, instant = false) {
     const settings = normalizeSound(value);
     filters.forEach((filter, i) => set(filter.gain, settings.bands[i], instant));
-    const boost = settings.bands.reduce((sum, gain) => sum + Math.max(0, gain), 0);
+    const boost = Math.max(0, ...settings.bands) * 1.5;
     set(headroom.gain, 10 ** (-boost / 20), instant);
     set(dry.gain, settings.reduceVocals ? 0 : 1, instant);
     set(wet.gain, settings.reduceVocals ? .8 : 0, instant);
