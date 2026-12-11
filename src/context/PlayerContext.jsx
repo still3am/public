@@ -282,6 +282,8 @@ export function PlayerProvider({ children }) {
     return () => { clearInterval(timer); analysis?.stop(); };
   }, [isPlaying, pure.enabled, pureRemote]);
 
+  useEffect(()=>{pureGraphRef.current?.resetSignal?.();},[currentTrack?.id]);
+
   const setSound=useCallback(async value=>{
     const request=++soundRequest.current;
     const next=normalizeSound(value);
@@ -394,6 +396,7 @@ export function PlayerProvider({ children }) {
   const cancelCrossfade = useCallback(() => {
     preloadVersionRef.current++;transitionVersionRef.current++;
     crossfadingRef.current = false;
+    soundGraphRef.current?.setTransitionActive?.(false);
     preloadedTargetRef.current = null;
     if (crossfadeTimerRef.current) {
       clearTimeout(crossfadeTimerRef.current);
@@ -518,6 +521,7 @@ export function PlayerProvider({ children }) {
       fd=transitionDuration(cf,left,el.duration,outgoing?.playbackRate||1);
       if(!fd){outgoing?.pause();setGainImmediate(oldSide,0);setGainImmediate(side,1);}
       else {
+      soundGraphRef.current?.setTransitionActive?.(true);
       rampGainEqualPower(side,true,fd);rampGainEqualPower(oldSide,false,fd);
       }
       activeIdxRef.current=side;sideReadyRef[side].current=false;preloadedTargetRef.current=null;
@@ -526,6 +530,7 @@ export function PlayerProvider({ children }) {
       crossfadeTimerRef.current=setTimeout(()=>{
         if(token!==transitionVersionRef.current)return;
         els()[oldSide]?.pause();setGainImmediate(oldSide,0);setGainImmediate(side,1);
+        soundGraphRef.current?.setTransitionActive?.(false);
         crossfadingRef.current=false;preloadNextTrack();
       },fd*1000);
     });

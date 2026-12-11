@@ -3,7 +3,7 @@ const modules = new WeakMap();
 
 // Failure only disconnects this silent branch; the music path stays untouched.
 export function startSoundAnalysis(ctx, source, onFeatures) {
-  let stopped = false, node, worker, sink, lastMessage = 0;
+  let stopped = false, node, worker, sink, lastMessage = 0, busy = false;
   const handle = { get ready() { return !stopped && lastMessage > 0 && Date.now() - lastMessage < 1500; }, stop };
   function stop() {
     stopped = true;
@@ -26,11 +26,12 @@ export function startSoundAnalysis(ctx, source, onFeatures) {
     worker.onerror = stop;
     worker.onmessage = ({ data }) => {
       if (stopped) return;
+      busy=false;
       if (data.error) { stop(); return; }
-      if (data.features) { lastMessage = Date.now(); onFeatures(data.features); }
+      if (Number.isFinite(data.features?.level) && Number.isFinite(data.features?.peak)) { lastMessage = Date.now(); onFeatures(data.features); }
     };
     node.port.onmessage = ({ data }) => {
-      if (!stopped) worker.postMessage(data, [data.samples.buffer]);
+      if (!stopped && !busy) {busy=true;worker.postMessage(data, [data.samples.buffer]);}
     };
     source.connect(node); node.connect(sink); sink.connect(ctx.destination);
   }).catch(stop);

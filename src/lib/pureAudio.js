@@ -146,6 +146,7 @@ export function createPureGraph(ctx, initialTuning) {
     update();
   }
 
+  function resetSignal(){signal=NOMINAL_SIGNAL;if(enabled)update();}
   apply(DEFAULT_PURE, true);
-  return { input: meter || bass, output: compressor, apply, setTuning, measure, analyze };
+  return { input: meter || bass, output: compressor, apply, setTuning, measure, analyze, resetSignal };
 }

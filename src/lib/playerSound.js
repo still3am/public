@@ -63,8 +63,10 @@ export function createSoundGraph(ctx) {
     if (instant) parameter.value = value;
     else parameter.setTargetAtTime(value, ctx.currentTime, .08);
   }
+  let transitionActive=false,lastSettings=DEFAULT_SOUND;
   function apply(value, instant = false) {
     const settings = normalizeSound(value);
+    lastSettings=settings;
     filters.forEach((filter, i) => set(filter.gain, settings.bands[i], instant));
     const boost = Math.max(0, ...settings.bands) * 1.5;
     set(headroom.gain, 10 ** (-boost / 20), instant);
@@ -75,11 +77,11 @@ export function createSoundGraph(ctx) {
     set(compressor.ratio, settings.louder ? 3 : 1, instant);
     set(compressor.attack, .003, instant); set(compressor.release, .2, instant);
     set(output.gain, settings.louder ? 1.35 : 1, instant);
-    const limitPeaks=soundActive(settings);
+    const limitPeaks=soundActive(settings)||transitionActive;
     set(limiter.threshold, limitPeaks ? -1 : 0, instant);
     set(limiter.knee, 0, instant);set(limiter.ratio, limitPeaks ? 20 : 1, instant);
     set(limiter.attack, .001, instant);set(limiter.release, .12, instant);
   }
   apply(DEFAULT_SOUND, true);
-  return { input, output:limiter, apply };
+  return { input, output:limiter, apply, setTransitionActive(active){transitionActive=active===true;apply(lastSettings);} };
 }
