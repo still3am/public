@@ -1,5 +1,3 @@
-import {readPublicMetadata,writePublicMetadata} from '@/lib/publicMetadataCache';
-import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {findSongInfo} from '@/lib/songInfo';
@@ -58,16 +56,11 @@ function filenameCredits(name) {
 }
 
 async function findUploadGenre(title, artist, duration) {
- const key='upload-genre:'+JSON.stringify([title.trim(),artist.trim(),duration]);
- const stored=readPublicMetadata(key);
- if(stored&&supportedGenre([stored]))return stored;
  try {
   const {data} = await withReadTimeout(base44.functions.invoke('detectGenre', {
    action: 'preview', title: title.trim(), artist: artist.trim(), duration_seconds: duration,
   }), 8000);
-  const genre=data?.matched ? supportedGenre([data.genre]) : '';
-  if(genre)writePublicMetadata(key,genre,86400000);
-  return genre;
+  return data?.matched ? supportedGenre([data.genre]) : '';
  } catch {
   return '';
  }
@@ -75,8 +68,10 @@ async function findUploadGenre(title, artist, duration) {
 
 async function detectMeta(title, artist, duration, albumTags, includeArtwork = false, lookupGenre = true) {
  try {
-  const info=await withReadTimeout(Promise.resolve().then(() => findSongInfo({ title, artist, duration_seconds: duration, ...albumTags }, { includeArtwork, includeCatalogGenre:lookupGenre })), 12000).catch(() => null);
-  const genre=lookupGenre ? supportedGenre(info?.genres||[]) || await findUploadGenre(title,artist,duration) : '';
+  const [info, genre] = await Promise.all([
+   withReadTimeout(Promise.resolve().then(() => findSongInfo({ title, artist, duration_seconds: duration, ...albumTags }, { includeArtwork, includeCatalogGenre:lookupGenre })), 12000).catch(() => null),
+   lookupGenre ? findUploadGenre(title, artist, duration) : '',
+  ]);
   if (!info) return genre ? { genre } : null;
   return { title: info.title, genre:genre || (lookupGenre ? supportedGenre(info.genres || []) : ''), artist: info.artists,
    album_name: info.album, album_artist: info.albumArtist, release_year: Number(info.releaseDate?.slice(0, 4)) || 0,
@@ -146,7 +141,7 @@ export function useUploadQueue({ user }) {
   let request=uploads.get(file);
   if(!request){
    request=(async()=>{
-    const result=await uploadPublicMedia(file);
+    const result=await base44.integrations.Core.UploadFile({file});
     if(!result.file_url)throw Error('Artwork could not upload. Retry without re-uploading your audio.');
     return result.file_url;
    })();

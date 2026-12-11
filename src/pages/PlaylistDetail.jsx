@@ -1,4 +1,3 @@
-import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {DragDropContext,Droppable,Draggable} from '@hello-pangea/dnd';
 import './track-editorial.css';
 import { getPlaylist } from "@/lib/collaborativePlaylists";
@@ -207,7 +206,7 @@ export default function PlaylistDetail() {
       const payload = {...detailsPatch};
       if (coverFile) {
         if (imageMemo.current?.file !== coverFile) {
-          const upload = await uploadPublicMedia(coverFile);
+          const upload = await base44.integrations.Core.UploadFile({file: coverFile});
           if (!upload.file_url) throw Error('Artwork did not upload.');
           imageMemo.current = {file: coverFile, url: upload.file_url};
         }

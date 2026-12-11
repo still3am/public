@@ -1,4 +1,3 @@
-import {generateLocalMix} from './localMix.js';
 import { base44 } from "@/api/base44Client";
 
 // Mix generation is grounded in the real catalogue: the model only ever sees
@@ -98,7 +97,7 @@ function parseResult(result) {
   return {};
 }
 
-export async function generateCloudMix({
+export async function generateMix({
   prompt,
   rows,
   user,
@@ -173,7 +172,6 @@ export async function generateCloudMix({
 export function aiErrorMessage(error) {
   const status = error?.status ?? error?.response?.status;
   const text = String(error?.response?.data?.error || error?.message || "");
-  if (error?.code === "local_mix") return error.message;
   if (error?.code === "catalog") return "The PUBLIC catalog couldn’t be read. Check your connection and try again.";
   if (error?.code === "empty") return "No songs matched that. Try a genre, a mood or an era instead.";
   if (status === 402 || /limit of integrations|integration credits/i.test(text))
@@ -181,8 +179,4 @@ export function aiErrorMessage(error) {
   if (status === 429) return "That’s a lot of mixes at once. Wait a moment and try again.";
   if (status === 401) return "Your session expired. Sign in and try again.";
   return "The mix couldn’t be generated. Your prompt is still here, try again.";
-}
-// Public defaults to its own catalog engine. Cloud generation requires an explicit caller choice.
-export async function generateMix(options) {
-  return options?.engine === 'cloud' ? generateCloudMix(options) : generateLocalMix(options);
 }

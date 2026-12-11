@@ -45,7 +45,6 @@ export function buildHomeRecommendations(catalog, {
     addTaste(artistWeights, normalize(track.artist), points);
   };
   const continueListening = new Map();
-  const completionWeights = new Map();
   const pushRecent = (id, localTrack) => {
     const track = byId.get(id) || (localTrack?.is_published === false && localTrack.uploader_id === uid ? localTrack : null);
     if (track && appearsInReleaseFeeds(track) && !blockedIds.has(track.uploader_id) && !continueListening.has(id)) continueListening.set(id, track);
@@ -74,12 +73,7 @@ export function buildHomeRecommendations(catalog, {
       const count = perTrackSessions.get(id) || 0;
       if (count === 4) continue;
       perTrackSessions.set(id, count + 1);
-      const track=byId.get(id);
-      const duration=Number(session.duration_seconds||track?.duration_seconds);
-      const completed=duration>0&&session.listened_seconds>=duration*.8;
-      addTrackTaste(track, completed ? 5 : session.listened_seconds >= 30 ? 3 : 1);
-      const earlyExit=duration>=90&&session.listened_seconds<Math.min(30,duration*.2);
-      completionWeights.set(id,Math.max(-6,Math.min(6,(completionWeights.get(id)||0)+(completed?2:earlyExit?-2:0))));
+      addTrackTaste(byId.get(id), session.listened_seconds >= 30 ? 3 : 1);
     }
   }
 
@@ -87,7 +81,7 @@ export function buildHomeRecommendations(catalog, {
     const artist = normalize(track.artist);
     const genre = normalize(track.genre);
     const score = (genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5
-      + (followedIds.has(track.uploader_id) ? 11 : 0) + (favoriteIds.has(track.id) ? 16 : 0) + (completionWeights.get(track.id)||0);
+      + (followedIds.has(track.uploader_id) ? 11 : 0) + (favoriteIds.has(track.id) ? 16 : 0);
     return { track, artist: artist || track.id, genre, score,
       popularity: Math.max(0, Number(track.play_count) || 0),
       variation: uid ? stableRank(uid + ':' + day + ':' + track.id) : newestIndex };

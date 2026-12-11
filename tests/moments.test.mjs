@@ -1,8 +1,6 @@
-import {cachedModeration,clearModerationCache} from '../base44/shared/moderationCache.js';
-globalThis.__cachedModeration=cachedModeration;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const code=fs.readFileSync('base44/functions/moments/entry.ts','utf8').replace("import {cachedModeration} from '../../shared/moderationCache.js';",'const cachedModeration=globalThis.__cachedModeration;').replace(/^import[^;]+;/gm,'');
+const code=fs.readFileSync('base44/functions/moments/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
 const {momentsAction}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 let store,seq,allowed=true;
 const clone=x=>structuredClone(x);
@@ -23,7 +21,7 @@ await rejects({...other,role:'user'},{action:'delete',id:created.id},403);
 await call(other,{action:'comment',id:created.id,body:'Love this',request_id:'comment-request-1'});await call(other,{action:'comment',id:created.id,body:'Love this',request_id:'comment-request-1'});assert.equal(store.MomentComment.length,1);
 assert.equal((await call(me,{action:'comments',id:created.id})).items[0].author.user_id,'other');await rejects({id:'third'},{action:'delete_comment',id:created.id,comment_id:store.MomentComment[0].id},403);
 await call(me,{action:'delete_comment',id:created.id,comment_id:store.MomentComment[0].id});assert.equal((await call(me,{action:'comments',id:created.id})).items.length,0);
-clearModerationCache();allowed=false;await rejects(other,{action:'comment',id:created.id,body:'Rejected',request_id:'comment-request-2'},422);await rejects(other,input(),422);allowed=true;
+allowed=false;await rejects(other,{action:'comment',id:created.id,body:'Rejected',request_id:'comment-request-2'},422);await rejects(other,input(),422);allowed=true;
 store.Block.push({user_id:'other',blocked_user_id:'me'});assert.equal((await call(other,{action:'feed'})).items.length,0);await rejects(other,{action:'get',id:created.id},404);store.Block=[];
 store.Follow.push({follower_id:'other',following_id:'me'});assert.equal((await call(other,{action:'feed',scope:'following'})).items.length,1);
 const authorProfile=store.PublicProfile.find(x=>x.user_id==='me');authorProfile.visible=false;assert.equal((await call(other,{action:'feed'})).items.length,0);await rejects(other,{action:'get',id:created.id},404);authorProfile.visible=true;

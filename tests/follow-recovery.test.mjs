@@ -1,5 +1,3 @@
-import {cachedModeration} from '../base44/shared/moderationCache.js';
-globalThis.__cachedModeration=cachedModeration;
 import fs from 'node:fs';
 import {withPresetAvatar} from '../src/lib/nativeAvatar.js';
 globalThis.__withPreset=withPresetAvatar;
@@ -14,7 +12,7 @@ globalThis.__followSDK={auth:{me:async()=>caller},asServiceRole:{entities:{
  User:{filter:async()=>{if(profileFails)throw Error('offline');return {items:profiles};},get:async id=>profiles.find(u=>u.id===id)||null},
  Follow:{count:async q=>{if(countFails)throw Error('count unavailable');return follows.filter(r=>Object.entries(q).every(([k,v])=>r[k]===v)).length;},filter:async(q,options)=>{const rows=follows.filter(r=>Object.entries(q).every(([k,v])=>r[k]===v));return typeof options==='object'?{items:rows,has_more:false}:rows;}}
 }}};
-const prepare=p=>source(p).replace("import {cachedModeration} from '../../shared/moderationCache.js';",'const cachedModeration=globalThis.__cachedModeration;').replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,'const createClientFromRequest=()=>globalThis.__followSDK;');
+const prepare=p=>source(p).replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,'const createClientFromRequest=()=>globalThis.__followSDK;');
 const gateway=(await load(prepare('base44/functions/securityGateway/entry.ts'))).default;
 const users=(await load(prepare('base44/functions/usersByIds/entry.ts'))).default;
 const req=body=>new Request('https://example.test',{method:'POST',body:JSON.stringify(body)});

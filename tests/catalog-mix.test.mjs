@@ -1,5 +1,3 @@
-import {generateLocalMix} from '../src/lib/localMix.js';
-globalThis.__localMix=generateLocalMix;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
@@ -57,7 +55,7 @@ const rows = [
 const byId = new Map(rows.map((row) => [row.id, row]));
 const secondsOf = (ids) => ids.reduce((sum, id) => sum + (byId.get(id)?.duration_seconds || 0), 0);
 
-// --- Explicit cloud generation remains available ----------------------------------
+// --- AI stays the first choice, unchanged ----------------------------------
 const calls = [];
 globalThis.__base44 = {
   integrations: {
@@ -71,10 +69,9 @@ globalThis.__base44 = {
 };
 const aiSource = fs
   .readFileSync(new URL('../src/lib/aiPlaylist.js', import.meta.url), 'utf8')
-  .replace("import {generateLocalMix} from './localMix.js';",'const generateLocalMix=globalThis.__localMix;')
   .replace('import { base44 } from "@/api/base44Client";', 'const base44 = globalThis.__base44;');
 const ai = await import('data:text/javascript;base64,' + Buffer.from(aiSource).toString('base64'));
-const aiMix = await ai.generateCloudMix({ prompt: 'late-night drill', rows, user: {}, size: 4 });
+const aiMix = await ai.generateMix({ prompt: 'late-night drill', rows, user: {}, size: 4 });
 assert.equal(calls.length, 1, 'the model is called once');
 assert.equal(aiMix.title, 'AI Mix');
 assert.deepEqual(aiMix.trackIds, ['d1', 'd2', 'r1'], 'AI ids pass through untouched');

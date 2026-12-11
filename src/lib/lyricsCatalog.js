@@ -1,5 +1,3 @@
-import {retryAfterMs} from './providerBackoff.js';
-import {readPublicMetadata,writePublicMetadata} from './publicMetadataCache.js';
 import { rememberProviderLyrics } from './searchMatching.js';
 import {applyAlignedLyrics} from './alignedLyrics.js';
 const ROOT = 'https://lrclib.net';
@@ -58,9 +56,6 @@ export function rankLyricsCandidates(rows,track) {
 const text = value => typeof value === 'string' ? value.slice(0,100000).trim() : '';
 /** @param {string} path @param {{signal?:AbortSignal}} options */
 async function request(path, {signal} = {}) {
-  if(signal?.aborted)throw cancelled();
-  const stored=readPublicMetadata('lrclib:'+path);
-  if(stored!==undefined)return stored;
   const job = queue.catch(()=>{}).then(async()=>{
     if(signal?.aborted)throw cancelled();
     if(Date.now()<cooldown)throw new Error('Lyrics service is busy. Please retry later.');
@@ -71,11 +66,9 @@ async function request(path, {signal} = {}) {
     const timer=setTimeout(()=>controller.abort(),12000);
     try {
       const response=await fetch(ROOT+path,{headers:{'Lrclib-Client':CLIENT},signal:controller.signal});
-      if(response.status===429){cooldown=Date.now()+retryAfterMs(response.headers.get('Retry-After'));throw new Error('Lyrics service is busy. Please retry later.');}
+      if(response.status===429){const delay=Number(response.headers.get('Retry-After'));cooldown=Date.now()+Math.max(1,Number.isFinite(delay)&&delay>0?delay:60)*1000;throw new Error('Lyrics service is busy. Please retry later.');}
       if(!response.ok)throw Object.assign(new Error(response.status>=500?'Lyrics could not load: the lyrics service is temporarily unavailable. Please retry.':'Lyrics could not load. Please retry.'),{stopLookup:response.status===502||response.status===504});
-      const data=await response.json();
-      writePublicMetadata('lrclib:'+path,data,86400000);
-      return data;
+      return await response.json();
     } catch(error){if(signal?.aborted)throw cancelled();if(error.name==='AbortError')throw Object.assign(new Error('Lyrics lookup timed out. Please retry.'),{stopLookup:true});if(error instanceof TypeError)throw Object.assign(new Error('The lyrics service could not be reached. Retrying shortly.'),{stopLookup:true});throw error;}
     finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);nextRequest=Date.now()+300;}
   });

@@ -1,4 +1,3 @@
-import {localQrUrl} from './localQr';
 import { base44 } from "@/api/base44Client";
 
 // Ambiguous characters removed to keep codes easy to read aloud.
@@ -18,7 +17,9 @@ export function loungeUrl(code) {
 }
 
 export function qrImageUrl(data, size = 360) {
-  return localQrUrl(data, size);
+  return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=2&color=000000&bgcolor=FFFFFF&qzone=2&data=${encodeURIComponent(
+    data
+  )}`;
 }
 
 export async function fetchSessionByCode(code) {

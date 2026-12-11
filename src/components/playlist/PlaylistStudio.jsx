@@ -1,4 +1,3 @@
-import {uploadPublicMedia} from '@/lib/uploadMedia';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, Plus } from "lucide-react";
@@ -235,7 +234,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         setStage(previousStage);
         return;
       }
-      const result = await runner.current.run({ prompt: text, rows, user, taste:{savedIds:[...savedIds],recent:recentPlays}, size: selectedCount || 16, ...mixOptions });
+      const result = await runner.current.run({ prompt: text, rows, user, size: selectedCount || 16, ...mixOptions });
       if (!isCurrent() || result.status === "cancelled") return;
       if (result.status === "failed") {
         if (isQuotaError(result.error)) {
@@ -300,7 +299,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         prompt: base,
         rows: catalog || [],
         user,
-        taste:{savedIds:[...savedIds],recent:recentPlays},
         size: selectedCount || Math.max(8, trackIds.length),
         pinned: pinnedIds,
         constraints,
@@ -380,9 +378,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     try {
       let cover_art_url = "";
       try {
-        if(coverFile)cover_art_url = await resolveCoverArt({
+        cover_art_url = await resolveCoverArt({
           coverFile,
-          upload: (file) => uploadPublicMedia(file),
+          upload: (file) => base44.integrations.Core.UploadFile({ file }),
           makeFlowCover,
           seed: seed || prompt || name
         });

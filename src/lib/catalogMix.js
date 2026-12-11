@@ -1,4 +1,5 @@
-// A local mix builder that respects verified catalog metadata. It reads nothing but the published catalog the studio already
+// A local, no-AI mix builder used only when Base44's AI integration credits are
+// exhausted. It reads nothing but the published catalog the studio already
 // holds: no integration calls, no invented moods or metadata. It only honours
 // what the catalog really records — genre, release year, track length, total
 // runtime and the explicit flag — and says so honestly when a request asks for
@@ -248,8 +249,6 @@ export function parseMixRequest(text, rows) {
     length: parseLength(positivePhrase),
     runtime: parseRuntime(positivePhrase),
     clean: /\bclean\b|\bno explicit\b|\bfamily friendly\b/.test(phrase),
-    moods: ['mellow','dreamy','smooth','chill','upbeat','instrumental','acoustic','energetic','danceable'].filter(cue=>mentions(positivePhrase,cue)),
-    pace: /\b(fast|uptempo|up tempo)\b/.test(positivePhrase) ? 1 : /\b(slow|downtempo|down tempo)\b/.test(positivePhrase) ? -1 : 0,
   };
 }
 
@@ -262,7 +261,7 @@ const EMPTY_CRITERIA = () => ({
   era: null,
   length: null,
   runtime: null,
-  clean: false, moods: [], pace: 0,
+  clean: false,
 });
 
 const hasCriteria = (criteria) =>
@@ -275,7 +274,7 @@ const hasCriteria = (criteria) =>
       criteria.era ||
       criteria.length ||
       criteria.runtime ||
-      criteria.clean || criteria.moods?.length || criteria.pace)
+      criteria.clean)
   );
 
 // A request arrives as a sequence — the original prompt, then every refinement
@@ -312,8 +311,6 @@ export function foldMixRequest(steps, rows) {
     if (parsed.length) criteria.length = parsed.length;
     if (parsed.runtime) criteria.runtime = parsed.runtime;
     if (parsed.clean) criteria.clean = true;
-    if (parsed.moods.length) criteria.moods = parsed.moods;
-    if (parsed.pace) criteria.pace = parsed.pace;
   }
   return criteria;
 }
@@ -368,8 +365,6 @@ function describe(criteria, tracks) {
   if (criteria.era) bits.push(criteria.era.label);
   if (criteria.genres.length) bits.push(criteria.genres.join(" & "));
   if (criteria.clean) bits.push("clean");
-  if (criteria.moods?.length) bits.push(criteria.moods.join(" & "));
-  if (criteria.pace) bits.push(criteria.pace>0?"uptempo":"downtempo");
   if (criteria.length) bits.push(criteria.length.label);
   const artistPart = criteria.artists.length ? `by ${criteria.artists.join(" & ")}` : "";
   const head = titleCase(bits.join(" "));
@@ -434,11 +429,8 @@ export function buildCatalogMix({
   constraints = [],
   current = [],
   instruction = "",
-  allowAny = false,
-  rankScore = () => 0,
-  allowPrivateAudio = false,
 }) {
-  const available = allowPrivateAudio ? (rows||[]).filter(track=>track?.id&&track.is_published!==false&&(user?.show_explicit===true||!track.explicit)) : playable(rows, user?.show_explicit === true);
+  const available = playable(rows, user?.show_explicit === true);
   const suggestions = quickPicks(available);
 
   if (!available.length) {
@@ -468,7 +460,7 @@ export function buildCatalogMix({
     };
   }
 
-  if (!hasCriteria(criteria) && !allowAny) {
+  if (!hasCriteria(criteria)) {
     return {
       status: "picks",
       message: current.length
@@ -510,15 +502,7 @@ export function buildCatalogMix({
     };
   }
 
-  const hasSound = track => {
-    const tags=norm([track.description,...trackGenres(track)].filter(Boolean).join(' '));
-    if(criteria.moods?.length&&!criteria.moods.every(cue=>mentions(tags,cue)))return false;
-    const bpm=Number(track.bpm);
-    if(criteria.pace&&!(bpm>0&&(criteria.pace>0?bpm>=120:bpm<=95)))return false;
-    return true;
-  };
   const matches = (track) => {
-    if(!hasSound(track))return false;
     if (criteria.genres.length && !hasRequestedGenre(track)) return false;
     if (artistNames.length && !artistNames.includes(norm(track.artist))) return false;
     if (excludedGenre(track)) return false;
@@ -531,8 +515,7 @@ export function buildCatalogMix({
 
   // Hard filters, checked one dimension at a time so nothing requested is ever
   // quietly widened away to fill the mix.
-  let pool = available.filter(hasSound);
-  if(!pool.length)return {status:'picks',message:'No songs have verified metadata matching that sound yet. Try a genre or artist.',suggestions};
+  let pool = available;
   if (criteria.genres.length) {
     pool = pool.filter((track) => hasRequestedGenre(track));
     if (!pool.length) {
@@ -670,7 +653,6 @@ export function buildCatalogMix({
     .sort(
       (a, b) =>
         scores.get(b.id) - scores.get(a.id) ||
-        rankScore(b) - rankScore(a) ||
         (Number(b.play_count) || 0) - (Number(a.play_count) || 0) ||
         String(a.title || "").localeCompare(String(b.title || "")) ||
         String(a.id).localeCompare(String(b.id))

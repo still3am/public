@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const {biographyLink,loadArtistBiography}=await import('../src/lib/artistBiography.js');
+const {biographyLink,loadArtistBiography}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/artistBiography.js','utf8')).toString('base64'));
 assert.equal(biographyLink([{url:{resource:'https://evil.example/wiki/Coldplay'}}]),null);
 assert.deepEqual(biographyLink([{url:{resource:'https://en.wikipedia.org/wiki/Coldplay'}}]),{title:'Coldplay'});
 assert.deepEqual(biographyLink([{url:{resource:'https://www.wikidata.org/wiki/Q45188'}}]),{wikidata:'Q45188'});

@@ -29,11 +29,8 @@ export function LibraryProvider({children}){
   if(!user?.id)return;
   const reload=coalesce(refresh,1200),changed=coalesce(()=>{refresh();setRevision(v=>v+1);},1200);
   let unsubscribe;try{unsubscribe=base44.entities.LibraryItem.subscribe(changed);}catch{}
-  window.addEventListener('library:changed',changed);const visibleReload=()=>{if(document.visibilityState!=='hidden'&&navigator.onLine!==false)reload();};
-  document.addEventListener('visibilitychange',visibleReload);
-  window.addEventListener('online',visibleReload);
-  const timer=setInterval(visibleReload,60000);
-  return()=>{reload.cancel();changed.cancel();window.removeEventListener('library:changed',changed);clearInterval(timer);document.removeEventListener('visibilitychange',visibleReload);window.removeEventListener('online',visibleReload);unsubscribe?.();};
+  window.addEventListener('library:changed',changed);const timer=setInterval(reload,30000);
+  return()=>{reload.cancel();changed.cancel();window.removeEventListener('library:changed',changed);clearInterval(timer);unsubscribe?.();};
  },[user?.id,refresh]);
  const toggle=useCallback(async track=>{
   if(!user?.id||!track?.id)return false;

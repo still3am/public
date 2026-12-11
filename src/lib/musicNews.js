@@ -1,4 +1,3 @@
-import {cachedPublicMetadata} from './publicMetadataCache.js';
 import { base44 } from "@/api/base44Client";
 import { normalizeSearch } from "@/lib/searchMatching";
 import { splitArtistNames } from "@/lib/artistTracks";
@@ -8,12 +7,12 @@ let pending;
 
 export function getMusicNews() {
   if (cached?.expires > Date.now()) return Promise.resolve(cached.articles);
-  pending ??= cachedPublicMetadata("music-news",()=>base44.functions.invoke("musicNews", {}).then(response => {
+  pending ??= base44.functions.invoke("musicNews", {}).then(response => {
     if (!Array.isArray(response.data?.articles)) throw Error("Music news is unavailable");
     const articles = response.data.articles;
     cached = { articles, expires: Date.now() + 15 * 60 * 1000 };
     return articles;
-  }),15*60*1000).finally(() => { pending = undefined; });
+  }).finally(() => { pending = undefined; });
   return pending;
 }
 

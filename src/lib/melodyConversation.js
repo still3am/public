@@ -1,4 +1,3 @@
-import {melodyReplyMode,localMelodyReply} from './localMelody.js';
 import { base44 } from "@/api/base44Client";
 import { PUBLIC_ONLY_REPLY, PUBLIC_REPLY_SCHEMA, publicGuideFor } from "@/lib/melodyPublicGuide";
 
@@ -57,7 +56,7 @@ export function isMelodyCreditError(error) {
   return status === 402 || /integration[_ -]?credits|credits.{0,16}(?:exhausted|limit|depleted)/i.test(detail);
 }
 
-export async function askMelody({ userId, message, conversation, currentTrack, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
+export async function askMelody({ message, conversation, currentTrack, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
   const context = {
     publicPage: page?.name || null,
     viewedTrack: describeTrack(viewedTrack),
@@ -79,13 +78,6 @@ export async function askMelody({ userId, message, conversation, currentTrack, r
     learnedFeedback,
     message,
   };
-  const mode=melodyReplyMode(userId);
-  if(mode==='actions')return 'My music controls and app guidance are ready. For longer conversations, open MELODY replies from my + menu.';
-  if(mode==='local') {
-    const reply=readScopedReply(await localMelodyReply(userId,context));
-    if(!reply)throw Error('I couldn’t form that reply. Try a shorter question.');
-    return reply;
-  }
   const prompt = [
       "You are MELODY, the warm, direct voice assistant in the Public music app.",
       "Talk like a familiar music friend who knows their way around Public: warm, curious, candid, and occasionally playful. Match the energy of the message. Offer a small opinion when it fits and remember the thread instead of repeatedly introducing yourself. Keep practical confirmations short. Be clear about what you can hear, see, remember, or do in this session. If you miss something, say so and help the listener recover. Keep all of this grounded in Public. Never invent memories, a human life, personal feelings, or actions you didn’t take.",

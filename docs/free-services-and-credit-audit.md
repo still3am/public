@@ -2,9 +2,7 @@
 
 Reviewed December 11, 2026. This is a source-code and provider-documentation audit, not a measurement of account billing or a browser-by-browser UI audit. Route inventory comes from `src/App.jsx`; dependencies and backend calls were traced through the corresponding pages, shared components, libraries and functions.
 
-Follow-up implementation status: see [credit-reduction-implementation.md](./credit-reduction-implementation.md). The original audit below records findings before that follow-up.
-
-## Implemented in the initial audio update
+## Implemented in this update
 
 - Ten-band Web Audio EQ: 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz. Flat, Bass, Clarity and Warm presets. Existing five-band preferences migrate using logarithmic interpolation.
 - AudioWorklet captures short audio frames and stereo peaks on a silent analysis branch. It cannot interrupt or replace the audible path. Messages are limited to about four per second.
@@ -109,9 +107,3 @@ There is no routed Messages page in `src/App.jsx`. Dormant message files were ex
 - Detoxify: https://github.com/unitaryai/detoxify
 - AcoustID: https://acoustid.org/webservice
 - AudD: https://audd.io/pricing/
-
-## Validation
-
-Production build and focused player/audio tests passed, including actual Meyda extraction, synthetic AudioWorklet frame/peak capture, analysis cancellation/fallback, legacy EQ migration, PURE and remote playback. The built worker was also executed in an isolated worker-like environment to catch browser-global dependency errors. Device listening/background playback still needs hands-on verification.
-
-The full test runner passed 115/133 suites. All 18 failing suite names also fail in the prior checkpoint (114/132 there); this update adds one passing suite and no new failing suites. Focused lint passes. Repository-wide lint and typecheck still report existing failures outside these audio changes.
