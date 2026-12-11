@@ -17,7 +17,7 @@
     "test": "node tests/run-all.mjs",
     "test:notifications": "node tests/notification-recovery.test.mjs",
     "test:playlists": "node tests/playlist-transitions.test.mjs",
-    "test:player": "node tests/player-lifecycle.test.mjs && node tests/audio-output.test.mjs && node tests/pure-audio.test.mjs",
+    "test:player": "node tests/player-lifecycle.test.mjs && node tests/audio-output.test.mjs && node tests/pure-audio.test.mjs && node tests/player-sound.test.mjs && node tests/sound-analysis.test.mjs",
     "test:backend-registration": "node tests/backend-registration.test.mjs",
     "test:search": "node tests/search-recovery.test.mjs",
     "test:follows": "node tests/follow-recovery.test.mjs",

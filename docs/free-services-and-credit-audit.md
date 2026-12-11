@@ -107,3 +107,9 @@ There is no routed Messages page in `src/App.jsx`. Dormant message files were ex
 - Detoxify: https://github.com/unitaryai/detoxify
 - AcoustID: https://acoustid.org/webservice
 - AudD: https://audd.io/pricing/
+
+## Validation
+
+Production build and focused player/audio tests passed, including actual Meyda extraction, synthetic AudioWorklet frame/peak capture, analysis cancellation/fallback, legacy EQ migration, PURE and remote playback. The built worker was also executed in an isolated worker-like environment to catch browser-global dependency errors. Device listening/background playback still needs hands-on verification.
+
+The full test runner passed 115/133 suites. All 18 failing suite names also fail in the prior checkpoint (114/132 there); this update adds one passing suite and no new failing suites. Focused lint passes. Repository-wide lint and typecheck still report existing failures outside these audio changes.
