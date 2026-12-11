@@ -1,3 +1,4 @@
+import {listenerAffinity,variedSongs} from './recommendationTaste.js';
 const formats = [
   ['essentials', 'Essentials', 'The most played songs in this genre.', ['#db1764', '#711fbd', '#251751']],
   ['fresh', 'Fresh Finds', 'Recently added music from this genre.', ['#034C45', '#00F5A0', '#A9FF29']],
@@ -14,12 +15,13 @@ const plays = track => Number(track.play_count) || 0;
 const hash = value => Array.from(value).reduce((total, char) =>
   Math.imul(total ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 
-export function buildGenreMixes(genre, tracks) {
+export function buildGenreMixes(genre, tracks, {uid='',recent:history=[],savedIds=new Set(),day=Math.floor(Date.now()/86400000)}={}) {
   const usable = [...new Map(tracks.filter(track => track.id && track.is_published &&
     (track.audio_url || track._private_audio)).map(track => [track.id, track])).values()];
   const recent = [...usable].sort((a, b) => addedAt(b) - addedAt(a));
   const top = [...recent].sort((a, b) => plays(b) - plays(a));
-  const rotationDay = Math.floor(Date.now() / 86400000);
+  const rotationDay = day;
+  const affinity=listenerAffinity({recent:history,savedIds});
   const sources = {
     essentials: top,
     fresh: recent,
@@ -31,8 +33,8 @@ export function buildGenreMixes(genre, tracks) {
   const size = Math.min(24, Math.max(1, Math.ceil(usable.length / 2)));
   return formats.slice(0, maxMixes).map(([id, name, subtitle, palette]) => {
     const queue = sources[id] || [...usable].sort((a, b) =>
-      hash(id + rotationDay + a.id) - hash(id + rotationDay + b.id));
-    const selection = queue.slice(0, size);
+      affinity(b)-affinity(a)||hash(uid+id + rotationDay + a.id) - hash(uid+id + rotationDay + b.id));
+    const selection = variedSongs(queue,size,3);
     return {
       id, title: genre + ' ' + name, artTitle: name, subtitle, palette,
       kind: 'genre', tracks: selection,

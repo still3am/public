@@ -1,3 +1,5 @@
+import {useLibrary} from '@/context/LibraryContext';
+import {getRecentPlays} from '@/lib/recentPlays';
 import { useAuth } from "@/lib/AuthContext";
 import { readSearchHistory, rememberSearch, clearSearchHistory } from "@/lib/searchHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +24,9 @@ import EmptyState from "@/components/EmptyState";
 
 export default function Search() {
   const { user } = useAuth();
+  const {ids:savedIds}=useLibrary();
+  const [recentMusic,setRecentMusic]=useState(()=>getRecentPlays());
+  useEffect(()=>{const update=()=>setRecentMusic(getRecentPlays());update();window.addEventListener('recentplays:change',update);return()=>window.removeEventListener('recentplays:change',update);},[user?.id]);
   const location = useLocation(),active = location.pathname === "/search";
   const [history, setHistory] = useState(() => readSearchHistory(user?.id));
   useEffect(() => setHistory(readSearchHistory(user?.id)), [user?.id]);
@@ -146,7 +151,7 @@ export default function Search() {
     return allTracks.filter((t) => t.genre === genre);
   }, [genre, allTracks]);
 
-  const genreMixes = useMemo(() => genre ? buildGenreMixes(genre, genreTracks) : [], [genre, genreTracks]);
+  const genreMixes = useMemo(() => genre ? buildGenreMixes(genre, genreTracks,{uid:user?.id,recent:recentMusic,savedIds}) : [], [genre, genreTracks,user?.id,recentMusic,savedIds]);
   const mixId = searchParams.get("mix");
   const genreMix = genreMixes.find(mix => mix.id === mixId);
   useEffect(() => {

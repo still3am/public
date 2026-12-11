@@ -73,7 +73,11 @@ export function buildHomeRecommendations(catalog, {
       const count = perTrackSessions.get(id) || 0;
       if (count === 4) continue;
       perTrackSessions.set(id, count + 1);
-      addTrackTaste(byId.get(id), session.listened_seconds >= 30 ? 3 : 1);
+      const track=byId.get(id),duration=Number(session.duration_seconds||track?.duration_seconds);
+      const completed=duration>0&&session.listened_seconds>=duration*.8;
+      const age=Number.isFinite(Date.parse(session.started_at))?Math.max(0,day-Date.parse(session.started_at)/86400000):30;
+      const recency=2**(-age/30);
+      addTrackTaste(track,(completed?5:session.listened_seconds>=30?3:1)*recency);
     }
   }
 
