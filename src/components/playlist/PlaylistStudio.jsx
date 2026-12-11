@@ -234,7 +234,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         setStage(previousStage);
         return;
       }
-      const result = await runner.current.run({ prompt: text, rows, user, size: selectedCount || 16, ...mixOptions });
+      const result = await runner.current.run({ prompt: text, rows, user, taste:{savedIds:[...savedIds],recent:recentPlays}, size: selectedCount || 16, ...mixOptions });
       if (!isCurrent() || result.status === "cancelled") return;
       if (result.status === "failed") {
         if (isQuotaError(result.error)) {
@@ -299,6 +299,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         prompt: base,
         rows: catalog || [],
         user,
+        taste:{savedIds:[...savedIds],recent:recentPlays},
         size: selectedCount || Math.max(8, trackIds.length),
         pinned: pinnedIds,
         constraints,
