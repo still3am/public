@@ -46,3 +46,5 @@ AudD remains the configured nearby-music recognizer. A Public-only fingerprint i
 ## Verification
 
 Focused suites exercise local Mix rules, typo recovery, public metadata caches, local QR output, moderation cache policy boundaries, upload reuse/account cancellation and optional local-model lifecycle. Production build and full-suite results are recorded in the delivery message. WebGPU model downloading/inference and real-device listening are not claimed as tested by mocked lifecycle tests.
+
+Final validation: production build passed. Full runner: 117/135 suites passed; the same 18 suite names failed before this work. The two new suites and the focused security-gateway, Moments, upload-queue, metadata, lyrics and Home suites pass. Repository-wide lint still reports eight pre-existing unused-import errors. WebGPU conversation model lifecycle is tested with mocked inference; an actual model download/reply on supported hardware has not been verified.
