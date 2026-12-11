@@ -1,3 +1,5 @@
+import RestrictedProfile from "@/components/profile/RestrictedProfile";
+import {useSafety} from "@/context/SafetyContext";
 import "@/components/profile/profile-card.css";
 import "@/components/profile/profile-page-layout.css";
 import "@/components/profile/profile-mobile.css";
@@ -103,6 +105,8 @@ export default function Profile({ ownProfileTab = false }) {
   const { user: me, checkUserAuth } = useAuth();
   const isOwn = !id || id === me?.id;
   const targetId = isOwn ? me?.id : id;
+  const {blocked}=useSafety();
+  if(!isOwn&&blocked.has(targetId))return <RestrictedProfile blocked />;
   return <ProfilePage key={JSON.stringify([me?.id, targetId])} {...{ id, me, checkUserAuth, isOwn, targetId }} />;
 }
 
@@ -461,12 +465,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
   }
 
   if (!profile) return <EmptyState title="User not found" />;
-  if (!isOwn && profile.profile_private === true) return <section className="mx-auto max-w-md rounded-2xl border bg-card p-8 text-center">
-    {profile.avatar_url && <img src={profile.avatar_url} alt="" className="mx-auto mb-3 h-16 w-16 rounded-full object-cover" />}
-    <h1 className="text-xl font-bold">{profile.display_name}</h1>
-    {profile.username && <p className="text-sm text-muted-foreground">@{profile.username}</p>}
-    <p className="mt-5 text-sm">This profile is private.</p>
-  </section>;
+  if (!isOwn && profile.profile_private === true) return <RestrictedProfile profile={profile} />;
 
   const isAdminProfile = isOwn ? me?.role === "admin" : profile.is_public_admin === true;
   const showPlays = isAdminProfile || ["artist", "uploader"].includes(profile.creator_role);

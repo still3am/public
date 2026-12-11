@@ -724,7 +724,7 @@ export function PlayerProvider({ children }) {
       }
       const cf = s.crossfadeSeconds;
       // Preload a little early so the crossfade can start on time.
-      if (remaining <= cf + 3 && remaining > cf && preloadedTargetRef.current !== n) {
+      if (remaining <= cf + 8 && remaining > cf && preloadedTargetRef.current !== n) {
         preloadedTargetRef.current = n;
         preloadSide(n);
       }

@@ -37,7 +37,8 @@ export function createSoundGraph(ctx) {
   let previous = sum;
   for (const filter of filters) { previous.connect(filter); previous = filter; }
   const headroom = ctx.createGain(), compressor = ctx.createDynamicsCompressor(), output = ctx.createGain();
-  previous.connect(headroom); headroom.connect(compressor); compressor.connect(output);
+  const limiter=ctx.createDynamicsCompressor();
+  previous.connect(headroom); headroom.connect(compressor); compressor.connect(output); output.connect(limiter);
   function set(parameter, value, instant) {
     parameter.cancelScheduledValues(ctx.currentTime);
     if (instant) parameter.value = value;
@@ -55,7 +56,10 @@ export function createSoundGraph(ctx) {
     set(compressor.ratio, settings.louder ? 3 : 1, instant);
     set(compressor.attack, .003, instant); set(compressor.release, .2, instant);
     set(output.gain, settings.louder ? 1.35 : 1, instant);
+    set(limiter.threshold, settings.louder ? -1 : 0, instant);
+    set(limiter.knee, 0, instant);set(limiter.ratio, settings.louder ? 20 : 1, instant);
+    set(limiter.attack, .001, instant);set(limiter.release, .12, instant);
   }
   apply(DEFAULT_SOUND, true);
-  return { input, output, apply };
+  return { input, output:limiter, apply };
 }

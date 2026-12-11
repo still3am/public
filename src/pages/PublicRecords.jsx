@@ -1,3 +1,4 @@
+import ArtistMusicVideos from "@/components/ArtistMusicVideos";
 import { useColorPalette } from "@/hooks/useColorPalette";
 import ArtistCatalogInfo from '@/components/ArtistCatalogInfo';
 import ArtistAliases from "@/components/ArtistAliases";
@@ -317,6 +318,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
 
         </div>
         <ArtistAlbums tracks={mainTracks} artistName={artist.name}/>
+        <ArtistMusicVideos tracks={tracks} />
         {/* Discography */}
         <section id="artist-discography" className="artist-discography mb-8">
           <SectionTitle icon={Disc3} right={
