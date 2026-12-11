@@ -56,8 +56,9 @@ export function createSoundGraph(ctx) {
     set(compressor.ratio, settings.louder ? 3 : 1, instant);
     set(compressor.attack, .003, instant); set(compressor.release, .2, instant);
     set(output.gain, settings.louder ? 1.35 : 1, instant);
-    set(limiter.threshold, settings.louder ? -1 : 0, instant);
-    set(limiter.knee, 0, instant);set(limiter.ratio, settings.louder ? 20 : 1, instant);
+    const limitPeaks=soundActive(settings);
+    set(limiter.threshold, limitPeaks ? -1 : 0, instant);
+    set(limiter.knee, 0, instant);set(limiter.ratio, limitPeaks ? 20 : 1, instant);
     set(limiter.attack, .001, instant);set(limiter.release, .12, instant);
   }
   apply(DEFAULT_SOUND, true);

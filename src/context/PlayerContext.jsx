@@ -78,7 +78,7 @@ export function PlayerProvider({ children }) {
   const pureRef = useRef(pure), pureGraphRef = useRef(null), pureRequestRef = useRef(0);
   const pureTuningRef = useRef(null);
   const [sound,setSoundState]=useState(readSound),[soundError,setSoundError]=useState('');
-  const soundRef=useRef(sound),soundGraphRef=useRef(null);
+  const soundRef=useRef(sound),soundGraphRef=useRef(null),soundRequest=useRef(0);
   useEffect(()=>{try{localStorage.setItem('public:player_sound',JSON.stringify(sound));}catch{}},[sound]);
   const pureRemote = audioOutput.state.remoteState === "connected";
   const pureRemoteRef = useRef(pureRemote);
@@ -277,6 +277,7 @@ export function PlayerProvider({ children }) {
   }, [isPlaying, pure.enabled, pureRemote]);
 
   const setSound=useCallback(async value=>{
+    const request=++soundRequest.current;
     const next=normalizeSound(value);
     setSoundError('');
     if(pureRemoteRef.current&&soundActive(next)){setSoundError('Switch playback to this device to adjust sound.');return;}
@@ -286,10 +287,11 @@ export function PlayerProvider({ children }) {
       try{if(ctx.state!=='running')await ctx.resume();}
       catch{setSoundError('Sound controls could not start. Try again.');return;}
     }
+    if(request!==soundRequest.current)return;
     soundRef.current=next;soundGraphRef.current?.apply(next);setSoundState(next);
   },[ensureGraph]);
   useEffect(()=>{
-    const reset=()=>{soundRef.current=normalizeSound(null);soundGraphRef.current?.apply(DEFAULT_SOUND);setSoundState(normalizeSound(null));setSoundError('');};
+    const reset=()=>{soundRequest.current++;soundRef.current=normalizeSound(null);soundGraphRef.current?.apply(DEFAULT_SOUND);setSoundState(normalizeSound(null));setSoundError('');};
     window.addEventListener('account:cleared',reset);
     return()=>window.removeEventListener('account:cleared',reset);
   },[]);
