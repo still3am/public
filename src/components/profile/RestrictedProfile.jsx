@@ -5,6 +5,7 @@ import "./restricted-profile.css";
 
 export default function RestrictedProfile({ profile, blocked = false }) {
   const navigate = useNavigate();
+  if (blocked) profile = undefined;
   const name = profile?.display_name || profile?.full_name;
   return <section className="restricted-profile-page" aria-label={blocked ? "Profile unavailable" : "Private profile"}>
     <div className="restricted-profile-card">

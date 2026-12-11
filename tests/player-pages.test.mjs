@@ -12,7 +12,7 @@ assert.deepEqual(all(tree,n=>n.type==='a').map(n=>n.props.to),['/track/upload#mu
 const restricted=await load('src/components/profile/RestrictedProfile.jsx',`const React=globalThis.__React,LockKeyhole='svg',Avatar='avatar',useNavigate=()=>()=>{};`);
 const privateTree=restricted.default({profile:{display_name:'Private user',username:'private'}});
 assert.equal(all(privateTree,n=>n.type==='h1')[0].props.children,'Private user');
-const blockedTree=restricted.default({blocked:true});
+const blockedTree=restricted.default({blocked:true,profile:{display_name:'Hidden name',username:'hidden'}});
 assert.equal(all(blockedTree,n=>n.type==='avatar').length,0);
 assert.equal(all(blockedTree,n=>n.type==='h1')[0].props.children,'Profile unavailable');
 assert.equal(all(blockedTree,n=>n.type==='button')[0].props.children,'Back');

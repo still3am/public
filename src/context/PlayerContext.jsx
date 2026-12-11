@@ -288,7 +288,7 @@ export function PlayerProvider({ children }) {
       const ctx=ensureGraph();
       if(!ctx||!soundGraphRef.current){setSoundError('Sound controls are unavailable in this browser.');return;}
       try{if(ctx.state!=='running')await ctx.resume();}
-      catch{setSoundError('Sound controls could not start. Try again.');return;}
+      catch{if(request===soundRequest.current)setSoundError('Sound controls could not start. Try again.');return;}
     }
     if(request!==soundRequest.current)return;
     soundRef.current=next;soundGraphRef.current?.apply(next);setSoundState(next);
