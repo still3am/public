@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+const events={};globalThis.window={addEventListener:(name,fn)=>events[name]=fn,dispatchEvent(){}};
+const saved=new Map();globalThis.localStorage={get length(){return saved.size;},key:i=>[...saved.keys()][i],getItem:key=>saved.get(key)||null,setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)};
+const {searchLyricsCatalog,chooseLyricsCatalogMatch,findLyricsCatalog,selectLyricsMatch}=await import('../src/lib/lyricsCatalog.js');
+const song={id:'song',title:'Example',artist:'Artist A',album_name:'Album',duration_seconds:180};
+const row={id:123,trackName:'Example',artistName:'Artist A',duration:180,plainLyrics:'First line\nSecond line',syncedLyrics:''};let calls=0;
+globalThis.fetch=async()=>{calls++;return {ok:true,status:200,json:async()=>[row]};};
+const first=await searchLyricsCatalog(song);first.push({...row,id:999});first[0].plainLyrics='Mutated';const second=await searchLyricsCatalog(song);assert.equal(second.length,1);assert.equal(second[0].plainLyrics,row.plainLyrics);assert.equal(calls,1);
+assert.ok(saved.size>0,'public provider results survive reloads');
+chooseLyricsCatalogMatch(song,{...row,id:999,plainLyrics:'Manual selection'});assert.equal((await findLyricsCatalog(song)).text,'Manual selection');
+assert.equal((await findLyricsCatalog({...song,album_name:'Other release'})).text,row.plainLyrics,'recording identity changes invalidate a manual selection');
+assert.equal(selectLyricsMatch([{...row,artistName:'Artist A, Artist C'}],{...song,artist:'Artist A, Artist B'}),null,'different named collaborators cannot match');
+events['account:cleared']();assert.equal(saved.size,0);assert.equal((await findLyricsCatalog(song)).text,row.plainLyrics,'manual choices do not cross accounts');assert.ok(calls>1);
+console.log('PASS immutable lyric caches, persisted public results, recording-specific choices, collaboration guards and account cleanup');
