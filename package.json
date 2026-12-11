@@ -23,7 +23,8 @@
     "test:follows": "node tests/follow-recovery.test.mjs",
     "test:features": "node tests/public-features.test.mjs && node tests/playlist-collaboration.test.mjs && node tests/albums.test.mjs && node tests/recovered-albums.test.mjs",
     "test:notes": "node tests/note-preview.test.mjs && node tests/public-notes.test.mjs && node tests/public-notes-ui.test.mjs && node tests/note-reactions-ui.test.mjs && node tests/public-note-actions.test.mjs && node tests/native-song-notes.test.mjs",
-    "test:moments": "node tests/moments.test.mjs && node tests/moments-ui.test.mjs && node tests/moments-playback.test.mjs"
+    "test:moments": "node tests/moments.test.mjs && node tests/moments-ui.test.mjs && node tests/moments-playback.test.mjs",
+    "test:music": "node tests/focused-discovery.test.mjs && node tests/lyrics-cache-isolation.test.mjs && node tests/player-sound.test.mjs && node tests/sound-analysis.test.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.65",

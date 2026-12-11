@@ -12,3 +12,6 @@ assert.equal((await findLyricsCatalog({...song,album_name:'Other release'})).tex
 assert.equal(selectLyricsMatch([{...row,artistName:'Artist A, Artist C'}],{...song,artist:'Artist A, Artist B'}),null,'different named collaborators cannot match');
 events['account:cleared']();assert.equal(saved.size,0);assert.equal((await findLyricsCatalog(song)).text,row.plainLyrics,'manual choices do not cross accounts');assert.ok(calls>1);
 console.log('PASS immutable lyric caches, persisted public results, recording-specific choices, collaboration guards and account cleanup');
+const retryAt=new Date(Date.now()+10000).toUTCString();globalThis.fetch=async()=>{calls++;return {ok:false,status:503,headers:new Headers({'Retry-After':retryAt})};};
+await assert.rejects(searchLyricsCatalog({...song,title:'Busy provider'},{fresh:true}),/busy/);const afterBusy=calls;
+await assert.rejects(searchLyricsCatalog({...song,title:'Next lookup'},{fresh:true}),/busy/);assert.equal(calls,afterBusy,'HTTP-date Retry-After prevents another provider request');
