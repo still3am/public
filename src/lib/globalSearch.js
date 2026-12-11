@@ -1,3 +1,4 @@
+import {fuzzySongs} from './fuzzySongs';
 import {readAllPages} from "@/lib/readPages";
 import {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE} from "@/lib/searchMatching";
 import { base44 } from "@/api/base44Client";
@@ -250,7 +251,7 @@ async function runSearch(query,scope="all") {
     .sort((a, b) => b.score - a.score || rank(b.track, lower) - rank(a.track, lower) ||
       (b.track.play_count || 0) - (a.track.play_count || 0))
     .slice(0, TRACK_LIMIT);
-  const tracks = selectedTracks.map(({ track }) => track);
+  const tracks = selectedTracks.length ? selectedTracks.map(({ track }) => track) : fuzzySongs(candidates, Q, TRACK_LIMIT);
   const lyricMatchIds = selectedTracks.filter(({ score }) => score === LYRIC_MATCH_SCORE).map(({ track }) => track.id);
   const artistMatches=artistCatalog.filter(a=>scoreArtist(a,Q)>0);
   // A credited musician can have a working artist page before an Artist row

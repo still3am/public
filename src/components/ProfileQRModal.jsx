@@ -1,3 +1,4 @@
+import {localQrUrl} from '@/lib/localQr';
 import { useEffect, useRef, useState } from 'react';
 import { X, Share2, ScanLine, Copy, Check, RefreshCw } from 'lucide-react';
 import { copyText, shareLink } from '@/lib/shareLink';
@@ -12,7 +13,7 @@ export default function ProfileQRModal({ url, name, avatar, username, colors = [
   const timer = useRef(null),close = useRef(null);
   useEffect(() => {close.current?.focus();return () => clearTimeout(timer.current);}, []);
   useEffect(() => {setQrFailed(false);}, [url]);
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=0&color=000000&bgcolor=FFFFFF&qzone=4&data=${encodeURIComponent(url)}`;
+  const qrUrl = localQrUrl(url, 600);
   function showCopied() {setCopied(true);clearTimeout(timer.current);timer.current = setTimeout(() => setCopied(false), 1800);}
   async function copy() {setError('');try {await copyText(url);showCopied();} catch (e) {setError(actionError(e, 'Couldn’t copy the link. Please retry.'));}}
   async function share() {setError('');try {const result = await shareLink({ title: `${name} on PUBLIC.`, text: `Listen with ${name} on PUBLIC.`, url });if (result === 'copied') showCopied();} catch (e) {setError(actionError(e, 'Couldn’t share the profile. Please retry.'));}}
