@@ -1,3 +1,5 @@
+import {cachedModeration} from '../base44/shared/moderationCache.js';
+globalThis.__cachedModeration=cachedModeration;
 import {fuzzySongs} from '../src/lib/fuzzySongs.js';
 globalThis.__fuzzySongs=fuzzySongs;
 import assert from 'node:assert/strict';
@@ -46,7 +48,7 @@ const legacy=await handler(new Request('https://example.test',{method:'POST',bod
 assert.equal((await legacy.json()).results[0].display_name,'3AM');
 globalThis.__usersMock.asServiceRole.entities.User.filter=originalDirectoryFilter;
 
-source=read('base44/functions/securityGateway/entry.ts').replace(/import \{ createClientFromRequest \}[^;]*;/,'const createClientFromRequest=()=>globalThis.__usersMock;');
+source=read('base44/functions/securityGateway/entry.ts').replace("import {cachedModeration} from '../../shared/moderationCache.js';",'const cachedModeration=globalThis.__cachedModeration;').replace(/import \{ createClientFromRequest \}[^;]*;/,'const createClientFromRequest=()=>globalThis.__usersMock;');
 const gateway=(await importSource(source)).default;
 const gatewayResponse=await gateway(new Request('https://example.test',{method:'POST',body:JSON.stringify({entity:'User',action:'searchPublic',args:['Denzel']})}));
 assert.equal(gatewayResponse.status,200);assert.equal((await gatewayResponse.json()).result[0].display_name,'3AM');

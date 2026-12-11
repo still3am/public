@@ -1,3 +1,5 @@
+import {generateLocalMix} from '../src/lib/localMix.js';
+globalThis.__localMix=generateLocalMix;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createMixRunner} from '../src/lib/playlistStudio.js';
@@ -39,6 +41,7 @@ assert.equal((await newer).mix.title, 'Newer');
 
 // --- Quota wording keeps the user's context ---------------------------------
 const source = fs.readFileSync(new URL('../src/lib/aiPlaylist.js', import.meta.url), 'utf8')
+  .replace("import {generateLocalMix} from './localMix.js';",'const generateLocalMix=globalThis.__localMix;')
   .replace('import { base44 } from "@/api/base44Client";', 'const base44 = {};');
 const {aiErrorMessage} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 assert.match(aiErrorMessage({status: 402}), /credits are exhausted/i);

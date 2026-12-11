@@ -1,3 +1,5 @@
+import {fuzzySongs} from '../src/lib/fuzzySongs.js';
+globalThis.__fuzzySongs=fuzzySongs;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {scoreTrack, searchScore, normalizeSearch, rememberProviderLyrics, hasProviderLyrics, LYRIC_MATCH_SCORE} from '../src/lib/searchMatching.js';
@@ -42,7 +44,7 @@ globalThis.__searchMusic = {
     PublicProfile:{filter:async()=>[]},
   }},
 };
-let source = fs.readFileSync('src/lib/globalSearch.js','utf8')
+let source = fs.readFileSync('src/lib/globalSearch.js','utf8').replace("import {fuzzySongs} from './fuzzySongs';",'const fuzzySongs=globalThis.__fuzzySongs;')
   .replace(/import \{readAllPages\}[^;]*;/, 'const readAllPages=async fetch=>{const page=await fetch({});return Array.isArray(page)?page:page.items;};')
   .replace(/import \{scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE\}[^;]*;/,'const {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE}=globalThis.__searchMusic.matching;')
   .replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__searchMusic.api;')

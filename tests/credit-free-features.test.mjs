@@ -10,7 +10,7 @@ const rows=Array.from({length:12},(_,i)=>({id:'song'+i,title:i?'Night '+i:'Blind
 const mix=generateLocalMix({prompt:'3 fast Pop songs without Rock',rows,user:{},seed:'one'});
 assert.equal(mix.trackIds.length,3);assert.ok(mix.trackIds.every(id=>rows.find(t=>t.id===id).bpm>=120));
 assert.ok(generateLocalMix({prompt:'dreamy songs',rows,user:{},size:3}).trackIds.every(id=>rows.find(t=>t.id===id).description.includes('dreamy')));
-assert.throws(()=>generateLocalMix({prompt:'songs by Not In Catalog',rows}),/no artist/i);
+assert.throws(()=>generateLocalMix({prompt:'songs by Nobody',rows}),/no artist/i);
 assert.throws(()=>generateLocalMix({prompt:'fast Pop',rows,pinned:['song0'],instruction:'no Pop'}),/pinned|unpin/i);
 const hidden={...rows[0],id:'private',_private_audio:true};assert.ok(!generateLocalMix({prompt:'random mix',rows:[hidden,...rows],size:60}).trackIds.includes('private'));
 assert.notDeepEqual(generateLocalMix({prompt:'random mix',rows,size:3,seed:'a'}).trackIds,generateLocalMix({prompt:'random mix',rows,size:3,seed:'b'}).trackIds);
