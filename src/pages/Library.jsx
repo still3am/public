@@ -1,3 +1,4 @@
+import {fuzzySongs} from '@/lib/fuzzySongs';
 import IncrementalList from "@/components/IncrementalList";
 import LoadError from '@/components/LoadError';
 import { useRef } from 'react';
@@ -192,7 +193,9 @@ export default function Library() {
   const p = usePlayer();
   const visibleTracks = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const list = (tracks || []).filter((t) => (!folder || entryMap[t.id]?.folder === folder) && (!tagQuery || (entryMap[t.id]?.tags || []).some((tag) => tag.toLowerCase().includes(tagQuery.trim().toLowerCase()))) && (!term || [t.title, t.artist, t.uploader_name].some((value) => (value || "").toLowerCase().includes(term))));
+    const scoped = (tracks || []).filter((t) => (!folder || entryMap[t.id]?.folder === folder) && (!tagQuery || (entryMap[t.id]?.tags || []).some((tag) => tag.toLowerCase().includes(tagQuery.trim().toLowerCase()))));
+    let list = scoped.filter(t=>!term || [t.title,t.artist,t.uploader_name].some(value=>(value||'').toLowerCase().includes(term)));
+    if(term&&!list.length)list=fuzzySongs(scoped,term,scoped.length);
     if (sort === "title") list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
     if (sort === "artist") list.sort((a, b) => (a.artist || "").localeCompare(b.artist || ""));
     return list;

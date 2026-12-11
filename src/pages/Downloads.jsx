@@ -1,3 +1,4 @@
+import {fuzzySongs} from '@/lib/fuzzySongs';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CloudDownload, CloudOff, Pause, Trash2, Loader2, GripVertical, Search, X, ArrowDownUp, Check } from "lucide-react";
@@ -16,7 +17,9 @@ export default function Downloads() {
   useEffect(() => {const update = () => setOnline(navigator.onLine);window.addEventListener("online", update);window.addEventListener("offline", update);return () => {window.removeEventListener("online", update);window.removeEventListener("offline", update);};}, []);
   const tracks = useMemo(() => cache.records.map(({ _blob, ...row }) => ({ ...row, _offline: true })), [cache.records]);
   const view = useMemo(() => {
-    const term = query.trim().toLowerCase(),rows = tracks.filter((t) => !term || [t.title, t.artist, t.uploader_name].some((v) => (v || "").toLowerCase().includes(term)));
+    const term = query.trim().toLowerCase();
+    let rows = tracks.filter((t) => !term || [t.title, t.artist, t.uploader_name].some((v) => (v || "").toLowerCase().includes(term)));
+    if(term&&!rows.length)rows=fuzzySongs(tracks,term,tracks.length);
     if (sort === "title") rows.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
     if (sort === "artist") rows.sort((a, b) => (a.artist || "").localeCompare(b.artist || "") || (a.title || "").localeCompare(b.title || ""));
     return rows;
