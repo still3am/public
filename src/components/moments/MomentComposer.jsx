@@ -1,7 +1,6 @@
 import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {useEffect,useRef,useState} from 'react';
 import {Camera,Music2,Plus,Trash2,Loader2} from 'lucide-react';
-import {base44} from '@/api/base44Client';
 import {usePlayer} from '@/context/PlayerContext';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import TrackPickerSheet from '@/components/profile/TrackPickerSheet';

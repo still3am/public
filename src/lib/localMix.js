@@ -3,7 +3,7 @@ const norm=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N
 const hash=s=>{let n=2166136261;for(const char of s)n=Math.imul(n^char.charCodeAt(0),16777619);return n>>>0;};
 export function generateLocalMix(options={}) {
   const {prompt='',taste={},rows=[],user,size=16}=options;
-  const count=String(options.instruction||prompt).match(/\b(\d{1,2})\s+(?:songs?|tracks?)\b/i);
+  const count=String(options.instruction||prompt).match(/\b(\d{1,2})\s+(?:(?!(?:minutes?|mins?|hours?|seconds?)\b)[\p{L}&-]+\s+){0,3}(?:songs?|tracks?)\b/iu);
   const seed=options.seed??String(Date.now());
   const saved=new Set(taste.savedIds||[]),recent=new Set((taste.recent||[]).map(t=>t.id));
   const genres=new Set([...(taste.genres||[]),...(taste.recent||[]).map(t=>t.genre)].map(norm).filter(Boolean));
