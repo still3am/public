@@ -199,7 +199,7 @@ export default function TrackOptionsMenu({
 
       {modal === "picker" && <PlaylistPickerModal track={track} onClose={() => setModal(null)} />}
       {modal === "sound" && <PlayerSoundDialog onClose={()=>setModal(null)} />}
-    {modal === "report" && <ReportTrackDialog track={track} onClose={() => setModal(null)} />}
+      {modal === "report" && <ReportTrackDialog track={track} onClose={() => setModal(null)} />}
       {modal === "send" && <SendTrackModal track={track} onClose={() => setModal(null)} />}
     </div>
   );

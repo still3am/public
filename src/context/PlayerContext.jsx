@@ -216,8 +216,11 @@ export function PlayerProvider({ children }) {
       const AC = window.AudioContext || Reflect.get(window,"webkitAudioContext");
       if (!AC){failPure();return null;}
       const ctx = new AC();
-      let pureGraph;
-      try{pureGraph=createPureGraph(ctx, pureTuningRef.current);}catch(error){ctx.close().catch(()=>{});throw error;}
+      let pureGraph,soundGraph;
+      try{
+        pureGraph=createPureGraph(ctx,pureTuningRef.current);
+        soundGraph=createSoundGraph(ctx);
+      }catch(error){ctx.close().catch(()=>{});throw error;}
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.82;
@@ -234,7 +237,7 @@ export function PlayerProvider({ children }) {
       });
       pureGraphRef.current=pureGraph;
       pureGraph.apply(pureRemoteRef.current?{...pureRef.current,enabled:false}:pureRef.current,true);
-      const soundGraph=createSoundGraph(ctx);soundGraphRef.current=soundGraph;
+      soundGraphRef.current=soundGraph;
       soundGraph.apply(pureRemoteRef.current?DEFAULT_SOUND:soundRef.current,true);
       analyser.connect(pureGraph.input);pureGraph.output.connect(soundGraph.input);soundGraph.output.connect(volumeGain);volumeGain.connect(ctx.destination);
       audioCtxRef.current = ctx;
