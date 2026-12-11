@@ -8,5 +8,5 @@ export function fuzzySongs(catalog, query, limit = 40) {
     index = new Fuse(catalog, { keys: [{name:'title',weight:.6},{name:'artist',weight:.4}], threshold:.24, ignoreLocation:true, minMatchCharLength:3, includeScore:true });
     indexes.set(catalog,index);
   }
-  return index.search(text,{limit}).filter(hit=>(hit.score??1)<=.24).map(hit=>hit.item);
+  return index.search(text,{limit}).map(hit=>hit.item);
 }
