@@ -17,6 +17,6 @@ export async function uploadPublicMedia(file) {
     })();
     uploads.set(file,task);
   }
-  try{return await task;}catch(error){if(uploads.get(file)===task)uploads.delete(file);throw error;}
+  try{const result=await task;if(started!==epoch)throw Error('Account changed. Please retry.');return result;}catch(error){if(uploads.get(file)===task)uploads.delete(file);throw error;}
 }
 if(typeof window!=='undefined')window.addEventListener('account:cleared',resetMediaUploadCache);

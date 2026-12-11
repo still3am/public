@@ -17,6 +17,6 @@ let resolveFactory;globalThis.__webllm.CreateWebWorkerMLCEngine=()=>new Promise(
 const pending=api.prepareLocalMelody('a');await new Promise(setImmediate);api.stopLocalMelody();resolveFactory({});await assert.rejects(pending,/cancelled/);
 // A generation that started in another account must never deliver its answer.
 globalThis.__webllm.CreateWebWorkerMLCEngine=async()=>({chat:{completions:{create:()=>new Promise(resolve=>inferenceResolve=resolve)}}});
-const reply=api.localMelodyReply('a',{message:'question'});await new Promise(setImmediate);api.stopLocalMelody();inferenceResolve(replies);await assert.rejects(reply,/Account changed/);
+const reply=api.localMelodyReply('a',{message:'question'});await new Promise(setImmediate);await assert.rejects(api.localMelodyReply('a',{message:'another question'}),/finish/);api.stopLocalMelody();inferenceResolve(replies);await assert.rejects(reply,/Account changed/);
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{}});await assert.rejects(api.prepareLocalMelody('a'),/WebGPU/);
 console.log('PASS optional local conversation setup, account isolation, model reuse, cancelled downloads and stale replies');

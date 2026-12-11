@@ -37,6 +37,7 @@ export async function prepareLocalMelody(uid,onProgress=()=>{}) {
 export async function localMelodyReply(uid,context) {
   if(inference)throw Error('Please let me finish this reply first.');
   const ready=await prepareLocalMelody(uid);
+  if(inference)throw Error('Please let me finish this reply first.');
   const ticket=epoch;inference=true;let timer;
   const safeContext={...context,publicGuide:context.publicGuide?.slice(0,4),conversation:context.conversation?.slice(-2),songLyrics:context.songLyrics?{...context.songLyrics,text:String(context.songLyrics.text||'').slice(0,1800)}:undefined};
   try {

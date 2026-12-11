@@ -29,5 +29,6 @@ const source=fs.readFileSync('src/lib/uploadMedia.js','utf8').replace("import {b
 let uploads=0,resolveUpload;globalThis.__media={integrations:{Core:{UploadFile:async()=>{uploads++;return {file_url:'https://media.example/photo'};}}}};
 const {uploadPublicMedia,resetMediaUploadCache}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const file={};await Promise.all([uploadPublicMedia(file),uploadPublicMedia(file)]);assert.equal(uploads,1);await uploadPublicMedia(file);assert.equal(uploads,1);
+const cachedUpload=uploadPublicMedia(file);resetMediaUploadCache();await assert.rejects(cachedUpload,/Account changed/);
 globalThis.__media.integrations.Core.UploadFile=()=>new Promise(resolve=>resolveUpload=resolve);const stale=uploadPublicMedia({});await new Promise(setImmediate);resetMediaUploadCache();resolveUpload({file_url:'old-account'});await assert.rejects(stale,/Account changed/);
 console.log('PASS local Mix constraints/moods/counts/privacy, typo recovery, local QR, metadata caches, server review reuse, upload retries and account boundaries');
