@@ -45,8 +45,8 @@ export function pureParameters(settings, signal = NOMINAL_SIGNAL, tuning) {
     threshold: control ? -control * (8 + 6 * peaks) : 0,
     knee: 8 * control,
     ratio: 1 + control * (0.25 + 0.65 * peaks),
-    attack: 0.015,
-    release: 0.25,
+    attack: 0.006,
+    release: 0.3,
   };
 }
 
@@ -133,7 +133,7 @@ export function createPureGraph(ctx, initialTuning) {
     if (!Number.isFinite(level) || level < 0.002) return;
 
     // React faster to peaks than to their decay, without boosting quiet passages.
-    const peakWeight = peak > signal.peak ? 0.35 : 0.12;
+    const peakWeight = peak > signal.peak ? 0.5 : 0.08;
     signal = {
       level: signal.level + (level - signal.level) * 0.16,
       peak: signal.peak + (peak - signal.peak) * peakWeight,

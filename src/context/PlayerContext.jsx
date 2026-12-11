@@ -1,3 +1,4 @@
+import {DEFAULT_SOUND,normalizeSound,readSound,soundActive,createSoundGraph} from '@/lib/playerSound';
 import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {sampleListening} from "@/lib/listeningHistory";
@@ -76,12 +77,16 @@ export function PlayerProvider({ children }) {
   const [pureError, setPureError] = useState("");
   const pureRef = useRef(pure), pureGraphRef = useRef(null), pureRequestRef = useRef(0);
   const pureTuningRef = useRef(null);
+  const [sound,setSoundState]=useState(readSound),[soundError,setSoundError]=useState('');
+  const soundRef=useRef(sound),soundGraphRef=useRef(null);
+  useEffect(()=>{try{localStorage.setItem('public:player_sound',JSON.stringify(sound));}catch{}},[sound]);
   const pureRemote = audioOutput.state.remoteState === "connected";
   const pureRemoteRef = useRef(pureRemote);
   pureRemoteRef.current = pureRemote;
 
   useEffect(() => {
     pureGraphRef.current?.apply(pureRemote ? DEFAULT_PURE : pureRef.current);
+    soundGraphRef.current?.apply(pureRemote ? DEFAULT_SOUND : soundRef.current);
   }, [pureRemote]);
 
   useEffect(() => {
@@ -229,7 +234,9 @@ export function PlayerProvider({ children }) {
       });
       pureGraphRef.current=pureGraph;
       pureGraph.apply(pureRemoteRef.current?{...pureRef.current,enabled:false}:pureRef.current,true);
-      analyser.connect(pureGraph.input);pureGraph.output.connect(volumeGain);volumeGain.connect(ctx.destination);
+      const soundGraph=createSoundGraph(ctx);soundGraphRef.current=soundGraph;
+      soundGraph.apply(pureRemoteRef.current?DEFAULT_SOUND:soundRef.current,true);
+      analyser.connect(pureGraph.input);pureGraph.output.connect(soundGraph.input);soundGraph.output.connect(volumeGain);volumeGain.connect(ctx.destination);
       audioCtxRef.current = ctx;
       audioOutput.controller.attachGraph(ctx);
       analyserRef.current = analyser;
@@ -250,7 +257,7 @@ export function PlayerProvider({ children }) {
   // (Home-Screen) PWA. Transitions/visualizer opt back in via ensureGraph().
   const graphNeeded = useCallback(() => {
     const s = getTransitionSettings();
-    if(pureRef.current.enabled&&!pureRemoteRef.current)return true;
+    if((pureRef.current.enabled||soundActive(soundRef.current))&&!pureRemoteRef.current)return true;
     if (isTransitionActive(s)||(isIOSDevice()&&volumeRef.current<1)) return true;
     return false;
   }, []);
@@ -269,6 +276,23 @@ export function PlayerProvider({ children }) {
     return () => clearInterval(timer);
   }, [isPlaying, pure.enabled, pureRemote]);
 
+  const setSound=useCallback(async value=>{
+    const next=normalizeSound(value);
+    setSoundError('');
+    if(pureRemoteRef.current&&soundActive(next)){setSoundError('Switch playback to this device to adjust sound.');return;}
+    if(soundActive(next)){
+      const ctx=ensureGraph();
+      if(!ctx||!soundGraphRef.current){setSoundError('Sound controls are unavailable in this browser.');return;}
+      try{if(ctx.state!=='running')await ctx.resume();}
+      catch{setSoundError('Sound controls could not start. Try again.');return;}
+    }
+    soundRef.current=next;soundGraphRef.current?.apply(next);setSoundState(next);
+  },[ensureGraph]);
+  useEffect(()=>{
+    const reset=()=>{soundRef.current=normalizeSound(null);soundGraphRef.current?.apply(DEFAULT_SOUND);setSoundState(normalizeSound(null));setSoundError('');};
+    window.addEventListener('account:cleared',reset);
+    return()=>window.removeEventListener('account:cleared',reset);
+  },[]);
   const setPureEnabled = useCallback(async enabled => {
     const next = { enabled: enabled === true };
     const request = ++pureRequestRef.current;
@@ -1423,6 +1447,7 @@ export function PlayerProvider({ children }) {
     enableAnalyser,
     dismissed,
     audioOutput,
+    sound,soundError,setSound,
     pure, pureError, setPureEnabled, pureSuspended: pureRemote,
   };
 

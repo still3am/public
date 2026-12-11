@@ -10,6 +10,9 @@ import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { useTrackMenuState } from "@/hooks/useTrackMenuState";
 import { useTrackActions } from "@/components/track/useTrackActions";
 import TrackMenuList from "@/components/track/TrackMenuList";
+import PlayerSoundDialog from "@/components/PlayerSoundDialog";
+import {usePlayer} from "@/context/PlayerContext";
+import {SlidersHorizontal} from "lucide-react";
 import ReportTrackDialog from "@/components/track/ReportTrackDialog";
 import SendTrackModal from "@/components/track/SendTrackModal";
 import PlaylistPickerModal from "@/components/playlist/PlaylistPickerModal";
@@ -61,6 +64,7 @@ export default function TrackOptionsMenu({
   anchorRef,
 }) {
   const isMobile = useIsMobile();
+  const player=usePlayer();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0, maxH: 400 });
   const [modal, setModal] = useState(null);
@@ -136,7 +140,7 @@ export default function TrackOptionsMenu({
 
   const artistNames=artistReleaseNames(track.artist);
   const list = (
-    <TrackMenuList standard={standard} manage={manage} extras={items} onPick={pick} roomy={isMobile}>
+    <TrackMenuList standard={standard} manage={manage} extras={player.currentTrack?.id===track?.id?[...items,{icon:SlidersHorizontal,label:"Equalizer & sound",onClick:()=>setModal("sound")}]:items} onPick={pick} roomy={isMobile}>
       {artistNames.length>0&&artistNames.map(name=><ArtistReleaseFollow key={artistKey(name)} name={name} variant="menu"/>)}
     </TrackMenuList>
   );
@@ -194,7 +198,8 @@ export default function TrackOptionsMenu({
         )}
 
       {modal === "picker" && <PlaylistPickerModal track={track} onClose={() => setModal(null)} />}
-      {modal === "report" && <ReportTrackDialog track={track} onClose={() => setModal(null)} />}
+      {modal === "sound" && <PlayerSoundDialog onClose={()=>setModal(null)} />}
+    {modal === "report" && <ReportTrackDialog track={track} onClose={() => setModal(null)} />}
       {modal === "send" && <SendTrackModal track={track} onClose={() => setModal(null)} />}
     </div>
   );

@@ -14,7 +14,7 @@ export const CROSSFADE_MIN = 1;
 export const CROSSFADE_MAX = 12;
 
 const DEFAULTS = {
-  mode: TRANSITION_MODES.OFF,
+  mode: TRANSITION_MODES.CROSSFADE,
   crossfadeSeconds: 4,
 };
 
