@@ -1,9 +1,28 @@
-export const EQ_BANDS = [60, 230, 910, 3600, 14000];
-export const DEFAULT_SOUND = { bands: [0, 0, 0, 0, 0], louder: false, reduceVocals: false };
+export const EQ_BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const LEGACY_BANDS = [60, 230, 910, 3600, 14000];
+export const SOUND_PRESETS = {
+  Flat: [0,0,0,0,0,0,0,0,0,0],
+  Bass: [3,3,2,1,0,0,0,0,0,0],
+  Clarity: [-1,-1,0,0,-1,1,2,2,1,0],
+  Warm: [1,2,2,1,0,0,-1,-1,-1,-1],
+};
+export const DEFAULT_SOUND = { bands: EQ_BANDS.map(() => 0), louder: false, reduceVocals: false };
 
 export function normalizeSound(value) {
+  const clamp = gain => Number.isFinite(gain) ? Math.max(-6, Math.min(6, gain)) : 0;
+  let bands = value?.bands;
+  if (bands?.length === LEGACY_BANDS.length) {
+    const old = bands.map(clamp);
+    bands = EQ_BANDS.map(frequency => {
+      if (frequency <= LEGACY_BANDS[0]) return old[0];
+      const upper = LEGACY_BANDS.findIndex(f => f >= frequency);
+      if (upper < 0) return old[old.length - 1];
+      const weight = Math.log(frequency / LEGACY_BANDS[upper - 1]) / Math.log(LEGACY_BANDS[upper] / LEGACY_BANDS[upper - 1]);
+      return Math.round((old[upper - 1] * (1 - weight) + old[upper] * weight) * 2) / 2;
+    });
+  }
   return {
-    bands: EQ_BANDS.map((_, i) => Number.isFinite(value?.bands?.[i]) ? Math.max(-6, Math.min(6, value.bands[i])) : 0),
+    bands: EQ_BANDS.map((_, i) => clamp(bands?.[i])),
     louder: value?.louder === true,
     reduceVocals: value?.reduceVocals === true,
   };
@@ -47,7 +66,7 @@ export function createSoundGraph(ctx) {
   function apply(value, instant = false) {
     const settings = normalizeSound(value);
     filters.forEach((filter, i) => set(filter.gain, settings.bands[i], instant));
-    const boost = Math.max(0, ...settings.bands);
+    const boost = settings.bands.reduce((sum, gain) => sum + Math.max(0, gain), 0);
     set(headroom.gain, 10 ** (-boost / 20), instant);
     set(dry.gain, settings.reduceVocals ? 0 : 1, instant);
     set(wet.gain, settings.reduceVocals ? .8 : 0, instant);

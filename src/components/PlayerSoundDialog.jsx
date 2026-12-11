@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { usePlayer } from "@/context/PlayerContext";
-import { EQ_BANDS, DEFAULT_SOUND } from "@/lib/playerSound";
+import { EQ_BANDS, DEFAULT_SOUND, SOUND_PRESETS } from "@/lib/playerSound";
 import "./player-sound.css";
 
 export default function PlayerSoundDialog({ onClose }) {
@@ -9,6 +9,9 @@ export default function PlayerSoundDialog({ onClose }) {
     <DialogContent className="player-sound-dialog">
       <DialogTitle>Sound</DialogTitle>
       <DialogDescription>Adjust playback on this device.</DialogDescription>
+      <div className="player-sound-presets" role="group" aria-label="Equalizer presets">
+        {Object.entries(SOUND_PRESETS).map(([name,bands])=><button key={name} type="button" disabled={p.pureSuspended} aria-pressed={bands.every((gain,i)=>gain===p.sound.bands[i])} onClick={()=>p.setSound({...p.sound,bands:[...bands]})}>{name}</button>)}
+      </div>
       <div className="player-equalizer" role="group" aria-label="Equalizer">
         {EQ_BANDS.map((frequency, i) => <label key={frequency}>
           <span>{frequency >= 1000 ? frequency / 1000 + 'k' : frequency} Hz</span>

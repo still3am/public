@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {normalizeSound,createSoundGraph,EQ_BANDS,soundActive} from '../src/lib/playerSound.js';
-assert.deepEqual(normalizeSound({bands:[99,-99,NaN],louder:true}),{bands:[6,-6,0,0,0],louder:true,reduceVocals:false});
+assert.deepEqual(normalizeSound({bands:[99,-99,NaN],louder:true}),{bands:[6,-6,0,0,0,0,0,0,0,0],louder:true,reduceVocals:false});
 const nodes=[];
 const parameter=()=>({value:0,cancelScheduledValues(){},setTargetAtTime(value){this.value=value;}});
 const node=kind=>{
@@ -15,8 +15,8 @@ const graph=createSoundGraph({
 const filters=nodes.filter(n=>n.kind==='filter'&&n.type!=='lowpass');
 assert.deepEqual(filters.map(n=>n.frequency.value),EQ_BANDS);
 assert.ok(filters.every(n=>n.gain.value===0));
-graph.apply({bands:[6,2,0,-2,-4],louder:true,reduceVocals:true});
-assert.deepEqual(filters.map(n=>n.gain.value),[6,2,0,-2,-4]);
+graph.apply({bands:[6,2,0,-2,-4,0,0,0,0,0],louder:true,reduceVocals:true});
+assert.deepEqual(filters.map(n=>n.gain.value),[6,2,0,-2,-4,0,0,0,0,0]);
 assert.equal(graph.output.threshold.value,-1);
 assert.equal(graph.output.ratio.value,20);
 const split=nodes.find(n=>n.kind==='splitter');
@@ -25,4 +25,6 @@ graph.apply(null);
 assert.ok(filters.every(n=>n.gain.value===0));
 assert.equal(graph.output.ratio.value,1,'reset restores bypass');
 assert.equal(soundActive(normalizeSound(null)),false);
-console.log('PASS bounded five-band EQ, stereo vocal reduction routing, peak limiter and neutral reset');
+assert.equal(normalizeSound({bands:[2,2,2,2,2]}).bands.length,10);
+assert.ok(normalizeSound({bands:[2,2,2,2,2]}).bands.every(gain=>gain===2),'legacy equalizer curve survives migration');
+console.log('PASS bounded ten-band EQ, stereo vocal reduction routing, peak limiter and neutral reset');

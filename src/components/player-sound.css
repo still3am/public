@@ -1,7 +1,12 @@
-.player-equalizer{display:grid;gap:14px}
+.player-equalizer{display:grid;gap:3px}
 .player-equalizer label{display:grid;grid-template-columns:60px minmax(0,1fr) 46px;align-items:center;gap:10px;font-size:12px}
 .player-equalizer input{width:100%;min-height:32px;accent-color:hsl(var(--foreground))}
 .player-equalizer output{text-align:right;font-variant-numeric:tabular-nums}
 .player-sound-toggle{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:64px;padding:12px;border:1px solid hsl(var(--border));border-radius:14px;text-align:left}
 .player-sound-toggle small{display:block;margin-top:4px;font-size:12px;color:hsl(var(--muted-foreground))}
 .player-sound-toggle[aria-pressed=true]{background:hsl(var(--accent))}
+
+.player-sound-dialog{max-height:calc(100dvh - 32px);overflow-y:auto}
+.player-sound-presets{display:flex;flex-wrap:wrap;gap:8px}
+.player-sound-presets button{border:1px solid hsl(var(--border));border-radius:999px;min-height:36px;padding:6px 12px;font-size:12px}
+.player-sound-presets button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
