@@ -190,8 +190,8 @@ export function useUploadQueue({ user }) {
    }catch{return null;}
   };
   const worker=async()=>{while(epoch===generation.current&&cursor<batch.length){const item=batch[cursor++];try{
-   const {title_tag,artist_tag,cover_tag,duration_tag,genre_tags,isrc_tags,bpm_tag,...albumTags}=await extractAlbumMetadata(item.file);
-   const [duration,tagTitle,tagArtist,embedded,sha]=await Promise.all([duration_tag||getAudioDuration(item.file),title_tag||extractEmbeddedTitle(item.file),artist_tag||extractEmbeddedArtist(item.file),cover_tag||extractEmbeddedCover(item.file),hashAudioFile(item.file)]);
+   const {title_tag,artist_tag,cover_tag,duration_tag,metadata_read,genre_tags,isrc_tags,bpm_tag,...albumTags}=await extractAlbumMetadata(item.file);
+   const [duration,tagTitle,tagArtist,embedded,sha]=await Promise.all([duration_tag||getAudioDuration(item.file),title_tag||extractEmbeddedTitle(item.file),artist_tag||extractEmbeddedArtist(item.file),cover_tag||(metadata_read?null:extractEmbeddedCover(item.file)),hashAudioFile(item.file)]);
    if(epoch!==generation.current)return;if(!assets.current.has(item.id))continue;
    const taggedGenres=supportedGenres(genre_tags||[]);
    const taggedGenre=taggedGenres[0]||'';

@@ -25,6 +25,8 @@ graph.apply(null);
 assert.ok(filters.every(n=>n.gain.value===0));
 assert.equal(graph.output.ratio.value,1,'reset restores bypass');
 assert.equal(soundActive(normalizeSound(null)),false);
+graph.setTransitionActive(true);assert.equal(graph.output.ratio.value,20,'overlapping fades get peak control even with flat EQ');
+graph.setTransitionActive(false);assert.equal(graph.output.ratio.value,1,'fade completion restores the neutral path');
 assert.equal(normalizeSound({bands:[2,2,2,2,2]}).bands.length,10);
 assert.ok(normalizeSound({bands:[2,2,2,2,2]}).bands.every(gain=>gain===2),'legacy equalizer curve survives migration');
 console.log('PASS bounded ten-band EQ, stereo vocal reduction routing, peak limiter and neutral reset');

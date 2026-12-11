@@ -18,6 +18,6 @@ export function normalizeEmbeddedMetadata(common={},format={}) {
 export function extractAlbumMetadata(file){
  if(!file||typeof file!=='object')return Promise.resolve(normalizeEmbeddedMetadata());
  if(parsed.has(file))return parsed.get(file);
- const job=(async()=>{try{const {parseBlob}=await import('music-metadata');const {common,format}=await parseBlob(file,{skipCovers:false,duration:false});return normalizeEmbeddedMetadata(common,format);}catch{parsed.delete(file);return normalizeEmbeddedMetadata();}})();
+ const job=(async()=>{try{const {parseBlob}=await import('music-metadata');const {common,format}=await parseBlob(file,{skipCovers:false,duration:false});return {...normalizeEmbeddedMetadata(common,format),metadata_read:true};}catch{parsed.delete(file);return {...normalizeEmbeddedMetadata(),metadata_read:false};}})();
  parsed.set(file,job);return job;
 }
