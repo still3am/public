@@ -1,3 +1,4 @@
+import {cachedPublicMetadata} from './publicMetadataCache.js';
 const cache=new Map();let queue=Promise.resolve(),last=0;
 const norm=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const title=s=>norm(String(s||'').replace(/\s*[([](?:feat\.?|ft\.?).*?[)\]]/gi,''));
@@ -54,11 +55,13 @@ export async function lookupItunesCover(track) {
 }
 
 export async function getMusicBrainz(path){
+ return cachedPublicMetadata('musicbrainz:'+path,()=>{
  const task=queue.catch(()=>{}).then(async()=>{
   await new Promise(resolve=>setTimeout(resolve,Math.max(0,1100-(Date.now()-last))));last=Date.now();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
-  try{const r=await fetch('https://musicbrainz.org/ws/2/'+path,{signal:controller.signal,headers:{'User-Agent':'PUBLIC/1.0 (https://publicnet.base44.app)'}});if(!r.ok)throw Error('Song details are temporarily unavailable.');return await r.json();}finally{clearTimeout(timeout);}
+  try{const r=await fetch('https://musicbrainz.org/ws/2/'+path,{signal:controller.signal,headers:{'Accept':'application/json'}});if(!r.ok)throw Error('Song details are temporarily unavailable.');return await r.json();}finally{clearTimeout(timeout);}
  });queue=task.then(()=>{},()=>{});return task;
+ }, 86400000);
 }
 /** @param {any} track */
 export async function findSongInfo(track,{includeArtwork=false,includeAlbumGenres=false,includeCatalogGenre=false}={}){

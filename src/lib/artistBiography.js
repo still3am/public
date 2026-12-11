@@ -1,7 +1,9 @@
-async function json(url){
+import {cachedPublicMetadata} from './publicMetadataCache.js';
+async function fetchJson(url){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
  try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error('Biography unavailable');return await response.json();}finally{clearTimeout(timeout);}
 }
+const json=url=>cachedPublicMetadata('wikimedia:'+url,()=>fetchJson(url),86400000);
 export function biographyLink(relations){
  for(const relation of relations||[]){
   try{const url=new URL(relation.url?.resource);if(url.hostname==='en.wikipedia.org'&&url.pathname.startsWith('/wiki/'))return {title:decodeURIComponent(url.pathname.slice(6))};}catch{}
