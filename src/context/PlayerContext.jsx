@@ -1,3 +1,4 @@
+import {startSoundAnalysis} from '@/lib/soundAnalysis';
 import {DEFAULT_SOUND,normalizeSound,readSound,soundActive,createSoundGraph} from '@/lib/playerSound';
 import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery';
 import {withReadTimeout} from '@/lib/readTimeout';
@@ -275,8 +276,10 @@ export function PlayerProvider({ children }) {
 
   useEffect(() => {
     if (!isPlaying || !pure.enabled || pureRemote) return;
-    const timer = setInterval(() => pureGraphRef.current?.measure(), 200);
-    return () => clearInterval(timer);
+    const graph = pureGraphRef.current;
+    const analysis = audioCtxRef.current && graph ? startSoundAnalysis(audioCtxRef.current, graph.input, features => graph.analyze(features)) : null;
+    const timer = setInterval(() => { if (!analysis?.ready) graph?.measure(); }, 200);
+    return () => { clearInterval(timer); analysis?.stop(); };
   }, [isPlaying, pure.enabled, pureRemote]);
 
   const setSound=useCallback(async value=>{

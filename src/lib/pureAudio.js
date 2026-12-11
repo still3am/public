@@ -35,7 +35,9 @@ export function pureParameters(settings, signal = NOMINAL_SIGNAL, tuning) {
   const peaks = limit((peak - 0.55) / 0.4, 1);
   const pressure = Math.max(density, peaks);
   const bass = enabled ? profile.bass_boost_db * (1 - 0.75 * pressure) : 0;
-  const presence = enabled ? profile.presence_boost_db * (1 - 0.5 * pressure) : 0;
+  // Ease presence on already bright recordings; never add extra boost from analysis.
+  const brightness = Number.isFinite(signal?.brightnessHz) ? limit((signal.brightnessHz - 2600) / 3400, 1) : 0;
+  const presence = enabled ? profile.presence_boost_db * (1 - 0.5 * pressure) * (1 - 0.5 * brightness) : 0;
   const air = presence * 0.2 * (1 - pressure);
   const mud = presence ? -0.55 * presence : 0;
   const control = enabled ? profile.peak_control : 0;
@@ -129,18 +131,21 @@ export function createPureGraph(ctx, initialTuning) {
       sum += sample * sample;
       peak = Math.max(peak, Math.abs(sample));
     }
-    const level = Math.sqrt(sum / samples.length);
-    if (!Number.isFinite(level) || level < 0.002) return;
+    analyze({ level: Math.sqrt(sum / samples.length), peak });
+  }
 
-    // React faster to peaks than to their decay, without boosting quiet passages.
+  function analyze(features) {
+    if (!enabled || !Number.isFinite(features?.level) || !Number.isFinite(features?.peak) || features.level < 0.002) return;
+    const { level, peak } = features;
     const peakWeight = peak > signal.peak ? 0.5 : 0.08;
     signal = {
       level: signal.level + (level - signal.level) * 0.16,
       peak: signal.peak + (peak - signal.peak) * peakWeight,
+      ...(Number.isFinite(features.brightnessHz) ? { brightnessHz: (signal.brightnessHz ?? features.brightnessHz) + (features.brightnessHz - (signal.brightnessHz ?? features.brightnessHz)) * .12 } : {}),
     };
     update();
   }
 
   apply(DEFAULT_PURE, true);
-  return { input: meter || bass, output: compressor, apply, setTuning, measure };
+  return { input: meter || bass, output: compressor, apply, setTuning, measure, analyze };
 }
