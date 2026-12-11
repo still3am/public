@@ -1,3 +1,4 @@
+import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {useEffect,useRef,useState} from 'react';
 import {Camera,Music2,Plus,Trash2,Loader2} from 'lucide-react';
 import {base44} from '@/api/base44Client';
@@ -32,7 +33,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId})
  const canPromote=Boolean(artistId&&track?.uploader_id===artistId);
  async function publish(){
   if(lock.current||!media.length||!track||!rights)return;lock.current=true;setBusy(true);setPreview(false);setError('');
-  try{const uploaded=[];for(let i=0;i<media.length;i++){setProgress(`Uploading ${i+1} of ${media.length}…`);const m=media[i];let url=uploadCache.current.get(m.file);if(!url){const r=await base44.integrations.Core.UploadFile({file:m.file});if(!r?.file_url)throw Error('Your upload was not confirmed. Please retry.');url=r.file_url;uploadCache.current.set(m.file,url);}uploaded.push({url,type:m.type,size:m.size,duration:m.duration,...(m.track?.id?{track_id:m.track.id}:{})});}
+  try{const uploaded=[];for(let i=0;i<media.length;i++){setProgress(`Uploading ${i+1} of ${media.length}…`);const m=media[i];let url=uploadCache.current.get(m.file);if(!url){const r=await uploadPublicMedia(m.file);if(!r?.file_url)throw Error('Your upload was not confirmed. Please retry.');url=r.file_url;uploadCache.current.set(m.file,url);}uploaded.push({url,type:m.type,size:m.size,duration:m.duration,...(m.track?.id?{track_id:m.track.id}:{})});}
    setProgress('Publishing your moment…');const result=await momentsApi('publish',{media:uploaded,caption,artist_promotion:canPromote&&promotion,photo_autoplay:photoAutoplay,track_id:track.id,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume,rights_confirmed:rights,request_id:requestId.current});if(!result.post?.id)throw Error('Your post was not confirmed. Please retry.');if(live.current)onPublished(result.post);
   }catch(e){if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current){setBusy(false);setProgress('');}}
  }

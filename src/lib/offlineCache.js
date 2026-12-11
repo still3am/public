@@ -41,7 +41,14 @@ const result=request=>new Promise((resolve,reject)=>{request.onsuccess=()=>resol
 async function read(store,key,userId){const db=await openDB(userId);return result(db.transaction(store,"readonly").objectStore(store).get(key));}
 async function write(store,operation,userId){const db=await openDB(userId),transaction=db.transaction(store,"readwrite"),finished=done(transaction);operation(transaction.objectStore(store));await finished;}
 export async function putTrack(track,blob,coverBlob,userId=activeAccount){
+ if(!userId||userId!==activeAccount)throw Error('Account changed. Please retry the download.');
  if(!blob?.size)throw Error("Audio download was empty");
+ try{
+  const storage=typeof navigator!=='undefined'?navigator.storage:null;
+  const estimate=await storage?.estimate?.();
+  if(estimate?.quota>0&&Number.isFinite(estimate.usage)&&estimate.quota-estimate.usage<blob.size+(coverBlob?.size||0)+1048576)throw Object.assign(Error('This device is low on storage. Remove a download and try again.'),{code:'storage_full'});
+ }catch(error){if(error.code==='storage_full')throw error;}
+ if(userId!==activeAccount)throw Error('Account changed. Please retry the download.');
  await write(STORE,store=>store.put({id:track.id,title:track.title||"Unknown",artist:track.artist||track.uploader_name||"",uploader_id:track.uploader_id||"",uploader_name:track.uploader_name||"",cover_art_url:track.cover_art_url||"",audio_url:track.audio_url||"",_private_audio:!!track._private_audio,duration_seconds:track.duration_seconds||0,genre:track.genre||"",explicit:!!track.explicit,_blob:blob,_coverBlob:coverBlob||null,_size:blob.size,_savedAt:Date.now()}),userId);
 }
 export async function putCoverArt(id,coverBlob,userId=activeAccount){

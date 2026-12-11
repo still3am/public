@@ -1,3 +1,4 @@
+import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {useState} from "react";
 import {base44} from "@/api/base44Client";
 import {useAuth} from "@/lib/AuthContext";
@@ -13,7 +14,7 @@ export default function GalleryContribute({kind,onBusy}){
   if(!(file instanceof File)||!file.size||file.size>10*1024*1024){setMessage("Choose an image or GIF up to 10 MB.");return;}
   setBusy(true);onBusy?.(true);setMessage("");
   try{
-   const {file_url}=await base44.integrations.Core.UploadFile({file});
+   const {file_url}=await uploadPublicMedia(file);
    const result=await base44.functions.invoke("usersByIds",{action:"submit_gallery_design",kind,name:data.get("name"),rightsConfirmed:data.get("rights")==="on",url:file_url});
    if(!result?.data?.id)throw Error("Submission could not be confirmed.");
    form.reset();setMessage("Submitted for admin review.");

@@ -1,3 +1,4 @@
+import {uploadPublicMedia} from '@/lib/uploadMedia';
 import RestrictedProfile from "@/components/profile/RestrictedProfile";
 import {useSafety} from "@/context/SafetyContext";
 import "@/components/profile/profile-card.css";
@@ -366,7 +367,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     avatarBusy.current = true;const version = ++avatarVersion.current;
     setUploadingAvatar(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await uploadPublicMedia(file);
       if (!file_url) throw new Error("Your profile image did not upload. Please retry.");
       if (version !== avatarVersion.current) return false;
       setForm((f) => ({ ...f, avatar_url: file_url, avatar_video_url: "", avatar_gif_url: "" }));return true;
@@ -379,7 +380,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     if (bannerBusy.current || saving || !isOwn || !editMode) return false;
     const version = ++bannerVersion.current,key = identity.current;bannerBusy.current = true;setUploadingBanner(true);
     try {
-      const [desktop, mobile] = await Promise.all([base44.integrations.Core.UploadFile({ file: files.desktop }), base44.integrations.Core.UploadFile({ file: files.mobile })]);
+      const [desktop, mobile] = await Promise.all([uploadPublicMedia(files.desktop), uploadPublicMedia(files.mobile)]);
       if (!desktop.file_url || !mobile.file_url) throw Error('Your banner did not upload.');
       if (version !== bannerVersion.current || identity.current !== key) return false;
       setForm((old) => ({ ...old, banner_url: desktop.file_url, banner_mobile_url: mobile.file_url, banner_use_default: false, banner_video_url: "", banner_gif_url: "" }));return true;
@@ -395,7 +396,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
       const type = validateMotionFile(media.file);
       if (type !== media.type || !media.poster) throw Error("Choose a valid video or GIF with a preview.");
       validateMotionDuration(media.duration, kind);
-      const [source, poster] = await Promise.all([base44.integrations.Core.UploadFile({ file: media.file }), base44.integrations.Core.UploadFile({ file: media.poster })]);
+      const [source, poster] = await Promise.all([uploadPublicMedia(media.file), uploadPublicMedia(media.poster)]);
       if (!source.file_url || !poster.file_url) throw Error("Your media did not upload. Please retry.");
       if (version !== versionRef.current || identity.current !== key) return false;
       setForm((previous) => ({ ...previous, ...(avatar ?

@@ -1,3 +1,4 @@
+import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {findSongInfo} from '@/lib/songInfo';
@@ -141,7 +142,7 @@ export function useUploadQueue({ user }) {
   let request=uploads.get(file);
   if(!request){
    request=(async()=>{
-    const result=await base44.integrations.Core.UploadFile({file});
+    const result=await uploadPublicMedia(file);
     if(!result.file_url)throw Error('Artwork could not upload. Retry without re-uploading your audio.');
     return result.file_url;
    })();

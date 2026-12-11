@@ -1,3 +1,4 @@
+import {uploadPublicMedia} from '@/lib/uploadMedia';
 import {setFollowState,followError} from "@/lib/followActions";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -139,7 +140,7 @@ export function WelcomeFlow({user,onDone}){
   if(!file||lock.current)return;
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){setError("Choose a JPG, PNG or WebP photo under 5 MB.");return;}
   lock.current=true;setBusy(true);setError("");
-  try{await owner();const result=await base44.integrations.Core.UploadFile({file});await owner();if(!result?.file_url)throw Error("Photo upload was not confirmed.");if(alive.current)setDraft(old=>({...old,avatar:result.file_url,avatarGif:""}));}
+  try{await owner();const result=await uploadPublicMedia(file);await owner();if(!result?.file_url)throw Error("Photo upload was not confirmed.");if(alive.current)setDraft(old=>({...old,avatar:result.file_url,avatarGif:""}));}
   catch(e){if(alive.current)setError(errorText(e));}finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  async function follow(profile){

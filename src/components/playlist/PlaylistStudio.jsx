@@ -1,3 +1,4 @@
+import {uploadPublicMedia} from '@/lib/uploadMedia';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, Plus } from "lucide-react";
@@ -379,9 +380,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     try {
       let cover_art_url = "";
       try {
-        cover_art_url = await resolveCoverArt({
+        if(coverFile)cover_art_url = await resolveCoverArt({
           coverFile,
-          upload: (file) => base44.integrations.Core.UploadFile({ file }),
+          upload: (file) => uploadPublicMedia(file),
           makeFlowCover,
           seed: seed || prompt || name
         });
