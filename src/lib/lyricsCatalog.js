@@ -1,3 +1,4 @@
+import {readLyricsSearch,saveLyricsSearch,clearLyricsSearchCache} from './lyricsProviderCache.js';
 import { rememberProviderLyrics } from './searchMatching.js';
 import {applyAlignedLyrics} from './alignedLyrics.js';
 const ROOT = 'https://lrclib.net';
@@ -5,7 +6,9 @@ const CLIENT = 'Public/1.0 (https://publicmusic.base44.app)';
 const cache = new Map();
 const choices = new Map();
 const searches = new Map();
-const signature = track => JSON.stringify([track.id,track.title,track.artist]);
+const signature = track => JSON.stringify([track.id,track.title,track.artist,track.album_name,track.duration_seconds]);
+let accountGeneration=0;
+if(typeof window!=="undefined")window.addEventListener("account:cleared",()=>{accountGeneration++;cache.clear();choices.clear();for(const entry of searches.values())entry.controller.abort();searches.clear();clearLyricsSearchCache();});
 export function chooseLyricsCatalogMatch(track,row) {
  if(!Number.isSafeInteger(row?.id)||!(lyricsResult(row)?.available||row?.instrumental===true))throw new Error("Choose a lyrics record first.");
  if(choices.size>=50)choices.delete(choices.keys().next().value);
@@ -40,6 +43,9 @@ function candidateScore(row,track) {
  const title=normalize(baseTitle(track.title)),artist=normalize(track.artist),duration=Number(track.duration_seconds)||0;
  if(!title||!artist||normalize(baseTitle(row.trackName))!==title||version(row.trackName)!==version(track.title))return -1;
  const artistKey=value=>normalize(value).replace(/\b(?:and|feat|ft|featuring|with)\b/g,' ').replace(/\s+/g,' ').trim();
+ const creditNames=value=>String(value||'').split(/\s+(?:feat\.?|ft\.?|featuring|with|and|x)\s+|,\s*|\s+&\s+/i).map(normalize).filter(Boolean);
+ const expectedCredits=creditNames(track.artist),foundCredits=creditNames(row.artistName);
+ if(expectedCredits.length>1&&foundCredits.length>1&&!expectedCredits.every(name=>foundCredits.includes(name)))return -1;
  const exactArtist=artistKey(row.artistName).split(" ").sort().join(" ")===artistKey(track.artist).split(" ").sort().join(" ");
  if(!exactArtist||!artist){if(normalize(primaryLyricsArtist(row.artistName))!==normalize(primaryLyricsArtist(track.artist)))return -1;}
  const difference=duration?Math.abs(Number(row.duration)-duration):0;
@@ -66,7 +72,7 @@ async function request(path, {signal} = {}) {
     const timer=setTimeout(()=>controller.abort(),12000);
     try {
       const response=await fetch(ROOT+path,{headers:{'Lrclib-Client':CLIENT},signal:controller.signal});
-      if(response.status===429){const delay=Number(response.headers.get('Retry-After'));cooldown=Date.now()+Math.max(1,Number.isFinite(delay)&&delay>0?delay:60)*1000;throw new Error('Lyrics service is busy. Please retry later.');}
+      if(response.status===429||response.status===503){const header=response.headers.get('Retry-After'),seconds=Number(header),date=Date.parse(header||'');const delay=header&&Number.isFinite(seconds)?Math.max(1000,seconds*1000):Number.isFinite(date)?Math.max(1000,date-Date.now()):60000;cooldown=Date.now()+delay;throw Object.assign(new Error('Lyrics service is busy. Please retry later.'),{stopLookup:true});}
       if(!response.ok)throw Object.assign(new Error(response.status>=500?'Lyrics could not load: the lyrics service is temporarily unavailable. Please retry.':'Lyrics could not load. Please retry.'),{stopLookup:response.status===502||response.status===504});
       return await response.json();
     } catch(error){if(signal?.aborted)throw cancelled();if(error.name==='AbortError')throw Object.assign(new Error('Lyrics lookup timed out. Please retry.'),{stopLookup:true});if(error instanceof TypeError)throw Object.assign(new Error('The lyrics service could not be reached. Retrying shortly.'),{stopLookup:true});throw error;}
@@ -122,26 +128,28 @@ export function selectLyricsMatch(rows,track) {
  return matches[0]?.row||null;
 }
 /** @param {any} track @param {{signal?:AbortSignal,broad?:boolean,titleOnly?:boolean}} options @returns {Promise<any[]>} */
-export async function searchLyricsCatalog(track, {signal,broad=false,titleOnly=false} = {}) {
+export async function searchLyricsCatalog(track, {signal,broad=false,titleOnly=false,fresh=false} = {}) {
   const title=cleanLyricsTitle(track.title).slice(0,200),artist=String(track.artist||'').trim().slice(0,200);
   if(!title||!artist)return [];
   if(signal?.aborted)throw cancelled();
   const key=JSON.stringify([title,artist,broad,titleOnly]);const saved=cache.get(key);
-  if(saved&&saved.until>Date.now())return saved.rows;
+  if(!fresh&&saved&&saved.until>Date.now())return saved.rows.map(row=>({...row}));
+  const stored=!fresh?readLyricsSearch(key):null;if(stored){cache.set(key,{until:Date.now()+600000,rows:stored});return stored.map(row=>({...row}));}
   let entry=searches.get(key);
   if(!entry||entry.controller.signal.aborted){
     entry={controller:new AbortController(),consumers:0,promise:null};
-    const current=entry;
+    const current=entry,generation=accountGeneration;
     current.promise=(async()=>{
       const result=await request('/api/search?'+new URLSearchParams(titleOnly?{q:title}:broad?{q:title+' '+artist}:{track_name:title,artist_name:artist}),{signal:current.controller.signal});
       if(!Array.isArray(result))throw new Error('Unexpected lyrics response. Please retry.');
       const rows=result.filter(row=>row&&typeof row==='object'&&Number.isSafeInteger(row.id)&&row.id>0).slice(0,200).map(row=>({...row,plainLyrics:text(row.plainLyrics),syncedLyrics:text(row.syncedLyrics)}));
       if(cache.size>=50)cache.delete(cache.keys().next().value);
-      cache.set(key,{until:Date.now()+(rows.length?600000:30000),rows});return rows;
+      if(generation===accountGeneration&&!current.controller.signal.aborted){cache.set(key,{until:Date.now()+(rows.length?600000:30000),rows});saveLyricsSearch(key,rows);}
+      return rows;
     })().finally(()=>{if(searches.get(key)===current)searches.delete(key);});
     searches.set(key,current);
   }
-  return joinSearch(entry,signal);
+  return joinSearch(entry,signal).then(rows=>rows.map(row=>({...row})));
 }
 /** @param {any} track @param {{signal?:AbortSignal}} options */
 export async function searchLyricsOptions(track,{signal}={}) {

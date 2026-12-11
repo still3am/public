@@ -6,7 +6,7 @@ function search(records,query,kind,limit){
  let kinds=indexes.get(records);if(!kinds){kinds=new Map();indexes.set(records,kinds);}
  let index=kinds.get(kind);
  const fields=record=>kind==='artist'?[record.name,...(Array.isArray(record.aliases)?record.aliases:[])]:[record.title,record.artist];
- if(!index){index=new Fuse(records,{keys:kind==='artist'?['name','aliases']:['title','artist'],threshold:.28,ignoreLocation:true,ignoreDiacritics:true,minMatchCharLength:2,includeScore:true});kinds.set(kind,index);}
+ if(!index){index=new Fuse(records,{keys:kind==='artist'?['name','aliases']:['title','artist'],threshold:.4,ignoreLocation:true,ignoreDiacritics:true,minMatchCharLength:2,includeScore:true});kinds.set(kind,index);}
  const tokens=[...new Set(text.split(' '))];
  const seed=[...tokens].filter(t=>t.length>=3).sort((a,b)=>b.length-a.length)[0];if(!seed)return [];
  return index.search(seed,{limit:records.length}).map(hit=>{

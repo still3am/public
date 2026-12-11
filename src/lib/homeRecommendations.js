@@ -1,3 +1,4 @@
+import {recordingKey} from './recommendationTaste.js';
 import { appearsInReleaseFeeds } from './releaseFeedVisibility.js';
 
 const normalize = (value) => String(value || '').trim().toLowerCase().replace(/[-‐‑–—]+/g, ' ').replace(/\s+/g, ' ');
@@ -15,8 +16,9 @@ function addTaste(weights, key, points) {
 function diverseTracks(ordered, limit) {
   const counts = new Map();
   const result = [];
-  const remaining = [];
+  const remaining = [],seen=new Set();
   for (const { track, artist } of ordered) {
+    const key=recordingKey(track);if(seen.has(key))continue;seen.add(key);
     if ((counts.get(artist) || 0) >= 2) remaining.push(track);
     else {
       counts.set(artist, (counts.get(artist) || 0) + 1);

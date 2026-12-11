@@ -1,5 +1,5 @@
 const normalize=value=>String(value||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-export function recordingKey(track){return track?.catalog_metadata?.isrc||normalize(track?.title)+'|'+normalize(track?.artist);}
+export function recordingKey(track){const isrc=String(track?.catalog_metadata?.isrc||'').toUpperCase().replace(/[- ]/g,'');return /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc)?isrc:track?.title&&track?.artist?normalize(track.title)+'|'+normalize(track.artist):track?.id;}
 export function listenerAffinity({recent=[],savedIds=new Set(),favoriteArtists=[],favoriteTrackIds=[]}={}){
  const artist=new Map(),genres=new Map(),recentIds=new Set();
  recent.slice(0,20).forEach((t,i)=>{recentIds.add(t.id);const weight=Math.max(.5,3-i*.12);artist.set(normalize(t.artist),(artist.get(normalize(t.artist))||0)+weight);genres.set(normalize(t.genre),(genres.get(normalize(t.genre))||0)+weight);});

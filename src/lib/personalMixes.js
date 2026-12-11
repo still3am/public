@@ -1,7 +1,7 @@
 import {listenerAffinity,variedSongs} from './recommendationTaste.js';
 import {appearsInReleaseFeeds} from './releaseFeedVisibility.js';
 const clean=value=>String(value||'').trim().toLowerCase();
-const hash=value=>[...String(value)].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
+const hash=value=>{let n=2166136261;for(const c of String(value))n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^(n>>>16),2246822507);return(n^(n>>>13))>>>0;};
 const genreMatch=(track,genres)=>genres.some(genre=>clean(track.genre).includes(genre));
 export function buildPersonalMixes(catalog,{recent=[],savedIds=new Set(),genres=[],favoriteTrackIds=[],favoriteArtists=[],uid='',day=Math.floor(Date.now()/86400000)}={}){
  const seen=new Set(),tracks=(catalog||[]).filter(t=>t?.id&&t.is_published===true&&appearsInReleaseFeeds(t)&&(t.audio_url||t._private_audio)&&!seen.has(t.id)&&seen.add(t.id));

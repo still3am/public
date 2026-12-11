@@ -1,3 +1,5 @@
+import {findSongInfo} from '@/lib/songInfo';
+import {missingMetadataPatch} from '@/lib/editMetadata';
 import MusicVideoPicker from "@/components/upload/MusicVideoPicker";
 import MusicVideoSearch from "@/components/upload/MusicVideoSearch";
 import AlbumMetadataFields from "@/components/upload/AlbumMetadataFields";
@@ -19,6 +21,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
     explicit: !!track.explicit,
     is_downloadable: !!track.is_downloadable,
   });
+  const editedFields=useRef(new Set());
   const [cover, setCover] = useState(null);
   const [videoFile,setVideoFile]=useState(null),[videoRemoved,setVideoRemoved]=useState(false),[videoRights,setVideoRights]=useState(false);
   const videoUpload=useRef(null);
@@ -40,8 +43,22 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
   }, [coverPreview]);
 
   function patch(p) {
+    Object.keys(p).forEach(key=>editedFields.current.add(key));
     setForm((f) => ({ ...f, ...p }));
   }
+
+  useEffect(()=>{
+    if(!form.title.trim()||!form.artist.trim()||saving)return;
+    if(form.genre!=='Other'&&form.album_name&&form.album_artist&&form.release_year)return;
+    let cancelled=false;
+    const timer=setTimeout(()=>{void findSongInfo({title:form.title,artist:form.artist,duration_seconds:track.duration_seconds,album_name:form.album_name},{includeAlbumGenres:true,includeCatalogGenre:true}).then(info=>{
+      if(cancelled||!alive.current||!info)return;
+      const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const genre=(info.genres||[]).map(name=>GENRES.find(value=>normalize(value)===normalize(name))).find(Boolean)||'';
+      setForm(current=>({...current,...Object.fromEntries(Object.entries(missingMetadataPatch(current,{...info,genre},GENRES)).filter(([key])=>!editedFields.current.has(key)))}));
+    }).catch(()=>{});},800);
+    return()=>{cancelled=true;clearTimeout(timer);};
+  },[form.title,form.artist,saving]);
 
   function pickCover(file) {
     if(!file?.type.startsWith("image/")||file.size>10*1024*1024||writeLock.current)return;
