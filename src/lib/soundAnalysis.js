@@ -26,9 +26,10 @@ export function startSoundAnalysis(ctx, source, onFeatures) {
     worker.onerror = stop;
     worker.onmessage = ({ data }) => {
       if (stopped) return;
+      if(ctx.state==='closed'){stop();return;}
       busy=false;
       if (data.error) { stop(); return; }
-      if (Number.isFinite(data.features?.level) && Number.isFinite(data.features?.peak)) { lastMessage = Date.now(); onFeatures(data.features); }
+      if (Number.isFinite(data.features?.level) && data.features.level>=0 && Number.isFinite(data.features?.peak) && data.features.peak>=0) { try{onFeatures(data.features);lastMessage = Date.now();}catch{stop();} }
     };
     node.port.onmessage = ({ data }) => {
       if (!stopped && !busy) {busy=true;worker.postMessage(data, [data.samples.buffer]);}

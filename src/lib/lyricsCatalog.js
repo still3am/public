@@ -72,7 +72,7 @@ async function request(path, {signal} = {}) {
     const timer=setTimeout(()=>controller.abort(),12000);
     try {
       const response=await fetch(ROOT+path,{headers:{'Lrclib-Client':CLIENT},signal:controller.signal});
-      if(response.status===429||response.status===503){const header=response.headers.get('Retry-After'),seconds=Number(header),date=Date.parse(header||'');const delay=header&&Number.isFinite(seconds)?Math.max(1000,seconds*1000):Number.isFinite(date)?Math.max(1000,date-Date.now()):60000;cooldown=Date.now()+delay;throw Object.assign(new Error('Lyrics service is busy. Please retry later.'),{stopLookup:true});}
+      if(response.status===429||(response.status===503&&response.headers?.get?.('Retry-After'))){const header=response.headers?.get?.('Retry-After'),seconds=Number(header),date=Date.parse(header||'');const delay=header&&Number.isFinite(seconds)?Math.max(1000,seconds*1000):Number.isFinite(date)?Math.max(1000,date-Date.now()):60000;cooldown=Date.now()+delay;throw Object.assign(new Error('Lyrics service is busy. Please retry later.'),{stopLookup:true});}
       if(!response.ok)throw Object.assign(new Error(response.status>=500?'Lyrics could not load: the lyrics service is temporarily unavailable. Please retry.':'Lyrics could not load. Please retry.'),{stopLookup:response.status===502||response.status===504});
       return await response.json();
     } catch(error){if(signal?.aborted)throw cancelled();if(error.name==='AbortError')throw Object.assign(new Error('Lyrics lookup timed out. Please retry.'),{stopLookup:true});if(error instanceof TypeError)throw Object.assign(new Error('The lyrics service could not be reached. Retrying shortly.'),{stopLookup:true});throw error;}
