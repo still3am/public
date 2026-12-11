@@ -2,7 +2,9 @@
 
 Reviewed December 11, 2026. This is a source-code and provider-documentation audit, not a measurement of account billing or a browser-by-browser UI audit. Route inventory comes from `src/App.jsx`; dependencies and backend calls were traced through the corresponding pages, shared components, libraries and functions.
 
-## Implemented in this update
+Follow-up implementation status: see [credit-reduction-implementation.md](./credit-reduction-implementation.md). The original audit below records findings before that follow-up.
+
+## Implemented in the initial audio update
 
 - Ten-band Web Audio EQ: 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz. Flat, Bass, Clarity and Warm presets. Existing five-band preferences migrate using logarithmic interpolation.
 - AudioWorklet captures short audio frames and stereo peaks on a silent analysis branch. It cannot interrupt or replace the audible path. Messages are limited to about four per second.
