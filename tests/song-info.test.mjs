@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const {selectRecording,findSongInfo,lookupItunesCover,selectReleaseCover}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/songInfo.js','utf8')).toString('base64'));
+const {selectRecording,findSongInfo,lookupItunesCover,selectReleaseCover}=await import('../src/lib/songInfo.js');
 const id='fc64447c-0e19-4d2f-aa70-6397380fc163';
 const record={id,title:'Yellow',length:269000,score:100,'artist-credit':[{name:'Coldplay'}]};
 const track={title:'Yellow',artist:'Coldplay',duration_seconds:269};

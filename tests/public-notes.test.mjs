@@ -1,3 +1,5 @@
+import {cachedModeration} from '../base44/shared/moderationCache.js';
+globalThis.__cachedModeration=cachedModeration;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
@@ -31,6 +33,7 @@ const reset=()=>{
 };
 const load=async path=>{
  let code=fs.readFileSync(new URL('../'+path,import.meta.url),'utf8').replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,"const createClientFromRequest=()=>globalThis.__client;");
+ code=code.replace("import {cachedModeration} from '../../shared/moderationCache.js';",'const cachedModeration=globalThis.__cachedModeration;');
  code=ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
  return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default;
 };

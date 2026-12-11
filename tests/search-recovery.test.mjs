@@ -1,3 +1,5 @@
+import {fuzzySongs} from '../src/lib/fuzzySongs.js';
+globalThis.__fuzzySongs=fuzzySongs;
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(p,'utf8');
@@ -14,7 +16,7 @@ globalThis.__searchMock={
  functions:{invoke:async(name)=>{if(peopleFail||(primaryFail&&name==='searchUsers'))throw Error('network');return name==='securityGateway'?{data:{result:[{id:'u1',display_name:'3AM'}]}}:{data:{results:[{id:'u1',display_name:'3AM'}]}}}}
 };
 globalThis.__matching=await import('../src/lib/searchMatching.js');
-let source=read('src/lib/globalSearch.js').replace(/import \{readAllPages\}[^;]*;/,'const readAllPages=async fetch=>{const page=await fetch({});return Array.isArray(page)?page:page.items;};').replace(/import \{scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE\}[^;]*;/,'const {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE}=globalThis.__matching;').replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__searchMock;').replace(/import \{ splitArtistNames \}[^;]*;/,'const splitArtistNames=name=>[name];');
+let source=read('src/lib/globalSearch.js').replace("import {fuzzySongs} from './fuzzySongs';",'const fuzzySongs=globalThis.__fuzzySongs;').replace(/import \{readAllPages\}[^;]*;/,'const readAllPages=async fetch=>{const page=await fetch({});return Array.isArray(page)?page:page.items;};').replace(/import \{scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE\}[^;]*;/,'const {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE}=globalThis.__matching;').replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__searchMock;').replace(/import \{ splitArtistNames \}[^;]*;/,'const splitArtistNames=name=>[name];');
 source=source.replace(/import \{ getPublishedTracks,getArtists,peekPublishedTracks \}[^;]*;/,'const peekPublishedTracks=()=>[],getPublishedTracks=async()=>[],getArtists=async()=>[];');
 const {globalSearch}=await importSource(source);
 for(const mode of ['array','page']){
