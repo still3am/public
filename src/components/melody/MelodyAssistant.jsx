@@ -41,6 +41,7 @@ import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 import { loadMelodyLyrics, wantsMelodyLyrics } from "@/lib/melodyLyrics";
 import { melodyExpression } from "@/lib/melodyExpression";
+import { melodyNowPlaying, melodyPreferences } from "@/lib/melodyContext";
 
 
 const greetedThisSession = new Set();
@@ -875,10 +876,10 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         const saved = await library.toggle(track);
         return answer(saved ? "Saved " + track.title + " to your library." : "I couldn’t save that song.");
       }
-      if (/^(?:what.s (?:playing|on now)|what is (?:playing|on now)|what am i listening to|what song am i listening to)$/.test(command)) {
+      if (/^(?:what.s (?:playing|on now)|what is (?:playing|on now)|what am i listening to|what song am i listening to|what are we listening to|what song are we listening to|what is this song|what song is this)$/.test(command)) {
         const current = player.currentTrack;
         if (!current) return answer("Nothing is playing right now.");
-        return answer((player.isPlaying ? "You’re listening to " : "You have paused ") + current.title + " by " + (current.artist || current.uploader_name || "an unknown artist") + ".");
+        return answer(melodyNowPlaying(current, player.isPlaying));
       }
 
       const playlistCommand = /^(?:(?:add|save|put) (this song|this|it|that|the (?:first|second|third)(?: one| song)?) (?:to|in|into) (.+)|play (?:my |the )?playlist (.+))$/i.exec(text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "").replace(/[.!?]+$/, ""));
@@ -946,9 +947,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
           // She notices what's already on instead of pretending the room is silent.
           const now = player.currentTrack;
           return answer(now
-            ? player.isPlaying
-              ? "Hey. “" + now.title + "” is still on. Want me to change it up?"
-              : "Hey. I’ve got “" + now.title + "” paused. Want me to keep it going?"
+            ? "Hey. " + melodyNowPlaying(now, player.isPlaying)
             : "Hey. Want me to find a song or put something on?");
         }
         if (/^(?:thanks|thank you|thanks melody)$/.test(command)) return answer("Anytime.");
