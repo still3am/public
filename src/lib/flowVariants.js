@@ -5,6 +5,7 @@ export const FLOW_VARIANTS = [
 ];
 let remaining = [];
 let serial = 0;
+let previousVariant = -1;
 export function createFlowIdentity() {
   if (!remaining.length) {
     remaining = FLOW_VARIANTS.map((_, index) => index);
@@ -12,9 +13,13 @@ export function createFlowIdentity() {
       const j = Math.floor(Math.random() * (i + 1));
       [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
     }
+    if (remaining.at(-1) === previousVariant) {
+      [remaining[0], remaining[9]] = [remaining[9], remaining[0]];
+    }
   }
+  previousVariant = remaining.pop();
   return {
-    variant: remaining.pop(),
+    variant: previousVariant,
     rotation: Math.random() * Math.PI * 2,
     variation: .88 + Math.random() * .24,
     phase: (++serial * 2.399963 + Math.random()) % 180,
