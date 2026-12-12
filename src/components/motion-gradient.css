@@ -1,8 +1,17 @@
 .public-motion-gradient{isolation:isolate}
+.motion-gradient-fallback::before{
+ content:"";position:absolute;width:150%;height:115%;left:-25%;top:-8%;pointer-events:none;
+ border-radius:50%;transform:rotate(-28deg);
+ background:conic-gradient(from 40deg,var(--flow-a),var(--flow-b),var(--flow-c),var(--flow-d),var(--flow-a));
+ -webkit-mask:radial-gradient(ellipse,transparent 26%,#000 29%,#000 51%,transparent 55%);
+ mask:radial-gradient(ellipse,transparent 26%,#000 29%,#000 51%,transparent 55%);
+ box-shadow:inset 0 16px 30px rgb(255 255 255 / .28),inset 0 -30px 45px rgb(0 0 0 / .5);
+}
 .motion-gradient-fallback::after{
  content:"";position:absolute;inset:-12%;pointer-events:none;
- background:radial-gradient(ellipse at 12% 68%,transparent 24%,rgb(0 0 0 / .24) 35%,transparent 43%,rgb(255 255 255 / .13) 50%,transparent 61%),
- radial-gradient(ellipse at 88% 30%,transparent 26%,rgb(0 0 0 / .18) 38%,transparent 46%,rgb(255 255 255 / .12) 54%,transparent 68%);
+ background:radial-gradient(ellipse at 28% 58%,transparent 20%,rgb(0 0 0 / .45) 31%,transparent 39%,rgb(255 255 255 / .34) 44%,transparent 53%),
+ radial-gradient(ellipse at 85% 25%,transparent 21%,rgb(0 0 0 / .38) 34%,transparent 40%,rgb(255 255 255 / .26) 46%,transparent 57%),
+ linear-gradient(145deg,rgb(255 255 255 / .12),transparent 34%,rgb(0 0 0 / .30));
  transform:rotate(-18deg);mix-blend-mode:soft-light;
 }
 .motion-gradient-fallback{transform:scale(1.25);transform-origin:center;animation:public-gradient-drift 24s ease-in-out infinite alternate;will-change:transform}
