@@ -56,10 +56,11 @@ export function isMelodyCreditError(error) {
   return status === 402 || /integration[_ -]?credits|credits.{0,16}(?:exhausted|limit|depleted)/i.test(detail);
 }
 
-export async function askMelody({ message, conversation, currentTrack, lyricsTrack, savedPreferences, catalogContext, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
+export async function askMelody({ message, conversation, currentTrack, lyricsTrack, savedPreferences, catalogContext, viewedArtist, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
   const context = {
     publicPage: page?.name || null,
     viewedTrack: describeTrack(viewedTrack),
+    viewedArtist,
     activityContext,
     aloud,
     currentSong: describeTrack(currentTrack),

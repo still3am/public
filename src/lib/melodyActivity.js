@@ -16,7 +16,7 @@ const KNOWN_PAGES = new Set([...Object.values(PAGES), "Song transitions", "Revie
 export function melodyPage(pathname, search = "") {
   const [, section = "", id, rest] = String(pathname || "/").split("/");
   if (!Object.hasOwn(PAGES, section)) return null;
-  const artistId = section === "records" && !rest && /^[\\w-]{1,100}$/.test(id || "") ? id : null;
+  const artistId = section === "records" && !rest && /^[\w-]{1,100}$/.test(id || "") ? id : null;
   const artistName = section === "artist" ? new URLSearchParams(search).get("name")?.trim().slice(0, 180) || null : null;
   const name = artistId ? "Artist page" : section === "settings" && id === "transitions" ? "Song transitions"
     : section === "upload" && id === "review" ? "Review uploads"

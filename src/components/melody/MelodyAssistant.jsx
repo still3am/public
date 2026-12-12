@@ -40,6 +40,7 @@ import { describeMelodyTaste, readMelodyMemory, updateMelodyMemory } from "@/lib
 import { clearlyOutsidePublic, localPublicGuide, PUBLIC_ONLY_REPLY } from "@/lib/melodyPublicGuide";
 import { askMelody, isMelodyCreditError, withMelodyTimeout } from "@/lib/melodyConversation";
 import { loadMelodyLyrics, wantsMelodyLyrics } from "@/lib/melodyLyrics";
+import { loadMelodyArtist } from "@/lib/melodyArtist";
 import { melodyExpression } from "@/lib/melodyExpression";
 import { melodyNowPlaying, melodyPreferences } from "@/lib/melodyContext";
 
@@ -119,7 +120,21 @@ export default function MelodyAssistant({ onClose, docked = false }) {
   }, [greetingKey]);
   const location = useLocation();
   const navigate = useNavigate();
-  const publicPage = melodyPage(location.pathname);
+  const publicPage = melodyPage(location.pathname, location.search);
+  const [artistView, setArtistView] = useState(null);
+  const artistRoute = location.pathname + location.search;
+  const viewedArtist = artistView?.route === artistRoute ? artistView.context : null;
+  useEffect(() => {
+    let current = true;
+    setArtistView(null);
+    const page = melodyPage(location.pathname, location.search);
+    if (page?.name === "Artist page") {
+      loadMelodyArtist(page, user?.show_explicit === true).then(context => {
+        if (current) setArtistView({ route: location.pathname + location.search, context });
+      }).catch(() => {});
+    }
+    return () => { current = false; };
+  }, [location.pathname, location.search, user?.id, user?.show_explicit]);
   const library = useLibrary();
   const player = usePlayer();
   const [request, setRequest] = useState("");
@@ -613,11 +628,18 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         return answer(song?.title ? "You’re on the song page for “" + song.title + "”" +
           (song.artist ? " by " + song.artist : "") + "." : "You’re on a song page in Public.");
       }
+      if (publicPage?.name === "Artist page" && /^(?:where am i|what am i looking at|who is this|whose (?:artist )?page (?:is this|am i on)|what artist (?:page )?am i (?:on|viewing)|which artist is this)$/.test(command)) {
+        const artist = viewedArtist || await loadMelodyArtist(publicPage, user?.show_explicit === true);
+        if (!active.current) return;
+        return answer(artist?.name ? "You’re on " + artist.name + "’s artist page in Public."
+          : "You’re on an artist page, but I couldn’t load their details right now.");
+      }
       const help = lyricsRequest ? null : publicHelp(command, publicPage);
       if (help) return answer(help);
       if (clearlyOutsidePublic(command)) return answer(PUBLIC_ONLY_REPLY);
       const listeningIntent = listeningQuestion(command);
-      const statsIntent = listeningIntent?.followUp ? lastStatsTopic.current : listeningIntent;
+      const statsIntent = publicPage?.name === "Artist page" && !/\b(?:my|i|me)\b/.test(command) ? null
+        : listeningIntent?.followUp ? lastStatsTopic.current : listeningIntent;
       if (statsIntent?.topic) {
         if (!user?.id) return answer("Sign in to see your Public listening stats.");
         const { topic, target } = statsIntent;
@@ -978,6 +1000,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
             const learnedFeedback = await withMelodyTimeout(readMelodyFeedback(user?.id), 1500).catch(() => null);
             if (!active.current) return;
             const viewed = await viewedPublicTrack();
+            const artistContext = viewedArtist || await loadMelodyArtist(publicPage, user?.show_explicit === true);
             const activityContext = readMelodySession(user?.id).slice(-6).map(describeMelodySessionEvent);
             const savedPreferences = melodyPreferences(readMelodyMemory(user?.id));
             const terms = command.split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
@@ -986,7 +1009,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
               .filter(row => row.score > 0).sort((a, b) => b.score - a.score).slice(0, 8)
               .map(({ song }) => ({ title: song.title, artist: song.artist || song.uploader_name, genre: song.genre, album: song.album_name }));
             if (!active.current) return;
-            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: player.currentTrack, lyricsTrack: requestTrack, savedPreferences, catalogContext, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
+            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: player.currentTrack, lyricsTrack: requestTrack, savedPreferences, catalogContext, viewedArtist: artistContext, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -1461,9 +1484,10 @@ export default function MelodyAssistant({ onClose, docked = false }) {
           {empty && <>
             {firstOpen ? <div className="melody-first-hello">
               <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
-              <p>{melodyNowPlaying(player.currentTrack, player.isPlaying) || "Tell me what you’re in the mood for. We can find a song, revisit an old favorite, or explore Public together."}</p>
+              <p>{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + ". Ask me about their music, career, or story."
+                : "Tell me what you’re in the mood for. We can find a song, revisit an old favorite, or explore Public together.")}</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
-            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || "Where should we take the music?"}</p>}
+            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + "." : "Where should we take the music?")}</p>}
             {player.currentTrack && <div className="melody-current-context" aria-label={player.isPlaying ? "Now playing" : "Current song"}>
               <MelodyTrack track={player.currentTrack} player={player} disabled={actionsBusy} />
               <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
