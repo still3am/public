@@ -15,31 +15,43 @@ uniform vec3 u_c;
 uniform vec3 u_d;
 uniform vec3 u_e;
 uniform float u_count;
+// Interpolate in linear light so saturated stops keep their luminosity.
+vec3 palette(float path){
+ float stop=fract(path)*u_count;
+ float blend=fract(stop); blend=blend*blend*(3.-2.*blend);
+ vec3 a=u_a,b=u_b;
+ if(stop>=1.){a=u_b;b=u_c;}
+ if(stop>=2.){a=u_c;b=u_count>3.5?u_d:u_a;}
+ if(stop>=3.){a=u_d;b=u_count>4.5?u_e:u_a;}
+ if(stop>=4.){a=u_e;b=u_a;}
+ return sqrt(mix(a*a,b*b,blend));
+}
 void main(){
  vec2 p=v_uv;
  float t=u_time;
- // Smooth domain warping gives broad, folding ribbons rather than zoom pulses.
- vec2 q=vec2(p.x*min(u_aspect,1.6),p.y);
- q+=.20*vec2(sin(q.y*3.8+t*.43),cos(q.x*3.4-t*.31));
- float wave=sin(q.x*3.2+q.y*2.1+t*.29);
- float fold=sin(q.y*4.1-q.x*1.8-t*.38+wave*.8);
- float ribbon=.5+.5*sin(q.x*2.9+fold*1.7+t*.22);
- vec3 color=mix(u_a,u_b,smoothstep(.12,.88,ribbon));
- float pool=.5+.5*sin(q.y*3.3+wave*1.6-t*.27);
- color=mix(color,u_c,smoothstep(.28,.92,pool)*.88);
- if(u_count>3.5){
-  // All stops travel along the same warped ribbon, including the last-to-first blend.
-  float ribbonPath=q.x*.60+q.y*.40+wave*.14+fold*.12;
-  float stop=fract(ribbonPath+t*.046)*u_count;
-  float blend=smoothstep(0.,1.,fract(stop));
-  if(stop<1.) color=mix(u_a,u_b,blend);
-  else if(stop<2.) color=mix(u_b,u_c,blend);
-  else if(stop<3.) color=mix(u_c,u_d,blend);
-  else if(stop<4.) color=mix(u_d,u_count>4.5?u_e:u_a,blend);
-  else color=mix(u_e,u_a,blend);
- }
- float light=.90+.10*sin(q.x*2.0+q.y*2.6+fold);
- color*=light;
+ // Aspect-correct coordinates keep the curls round on tall and wide surfaces.
+ vec2 q=(p-.5)*vec2(clamp(u_aspect,.45,2.2),1.);
+ vec2 center=.12*vec2(sin(t*.13),cos(t*.11));
+ vec2 delta=q-center;
+ float radius=length(delta);
+ // A continuous rotation field produces swirls without an angular seam.
+ float twist=2.8*exp(-radius*radius*2.4)+.28*sin(t*.16+radius*4.);
+ float cs=cos(twist),sn=sin(twist);
+ q=mat2(cs,-sn,sn,cs)*delta;
+ q+=.12*vec2(sin(q.y*4.2+t*.19),cos(q.x*3.8-t*.16));
+ float sweep=q.x*5.4+q.y*2.6+1.1*sin(q.y*3.2-t*.20);
+ float fold=sweep+.24*sin(sweep*1.8+q.y*3.1+t*.12);
+ float ridge=.5+.5*cos(fold);
+ float crease=pow(.5+.5*sin(fold+.6),10.);
+ float filament=.5+.5*sin(fold*2.0+q.y*2.4-t*.14);
+ vec3 color=palette(q.x*.30+q.y*.22+ridge*.19+t*.018);
+ // Shading follows the folds independently of the traveling palette.
+ // Broad lit faces, a narrow rolled edge and a soft trough give each band depth.
+ float face=.72+.28*ridge;
+ color*=face*(1.-.20*crease);
+ float sheen=pow(ridge,7.)*(.065+.035*filament);
+ color+=sheen*(.35+.65*color);
+ color*=1.-.08*smoothstep(.25,1.1,radius);
  gl_FragColor=vec4(color,1.);
 }
 `;
