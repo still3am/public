@@ -122,7 +122,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
   const navigate = useNavigate();
   const publicPage = melodyPage(location.pathname, location.search);
   const [artistView, setArtistView] = useState(null);
-  const artistRoute = location.pathname + location.search;
+  const artistRoute = JSON.stringify([location.pathname, location.search, user?.id, user?.show_explicit === true]);
   const viewedArtist = artistView?.route === artistRoute ? artistView.context : null;
   useEffect(() => {
     let current = true;
@@ -130,7 +130,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
     const page = melodyPage(location.pathname, location.search);
     if (page?.name === "Artist page") {
       loadMelodyArtist(page, user?.show_explicit === true).then(context => {
-        if (current) setArtistView({ route: location.pathname + location.search, context });
+        if (current) setArtistView({ route: artistRoute, context });
       }).catch(() => {});
     }
     return () => { current = false; };
@@ -628,7 +628,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         return answer(song?.title ? "You’re on the song page for “" + song.title + "”" +
           (song.artist ? " by " + song.artist : "") + "." : "You’re on a song page in Public.");
       }
-      if (publicPage?.name === "Artist page" && /^(?:where am i|what am i looking at|who is this|whose (?:artist )?page (?:is this|am i on)|what artist (?:page )?am i (?:on|viewing)|which artist is this)$/.test(command)) {
+      if (publicPage?.name === "Artist page" && /^(?:where am i|what (?:page|screen) am i on|what am i looking at|who is (?:this(?: artist)?|she|he|this person)|whose (?:artist )?page (?:is this|am i on)|what artist (?:page )?am i (?:on|viewing)|which artist is this)$/.test(command)) {
         const artist = viewedArtist || await loadMelodyArtist(publicPage, user?.show_explicit === true);
         if (!active.current) return;
         return answer(artist?.name ? "You’re on " + artist.name + "’s artist page in Public."
