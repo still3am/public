@@ -7,9 +7,9 @@ export default function MelodyVoice({ listening, hearing, expression, busy, ques
   const colors = usePublicMelodyColors();
   const close = useRef(null);
   useEffect(() => close.current?.focus({ preventScroll: true }), []);
-  const phase = busy ? "thinking" : expression || (listening ? (hearing ? "hearing" : "listening") : "ready");
+  const phase = busy ? "thinking" : expression || (listening ? (hearing ? "hearing" : "listening") : reply ? "warm" : "ready");
   const { colors: flowColors, speed } = melodyFlowStyle(colors, phase);
-  const label = busy ? "Thinking" : expression ? "Reply ready" : listening ? "Listening" : "Ready";
+  const label = busy ? "Thinking" : expression || reply ? "Reply ready" : listening ? "Listening" : "Ready";
 
   return (
     <section className="melody-voice-overlay" role="dialog" aria-modal="true" aria-label="MELODY voice" data-public-dialog

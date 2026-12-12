@@ -1385,14 +1385,14 @@ export default function MelodyAssistant({ onClose, docked = false }) {
   const flowPhase = listening ? (hearing ? "hearing" : "listening")
     : busy || transcribing ? "thinking"
     : speaking ? expression || "warm"
-    : expression || (voiceOn ? "listening" : null);
+    : expression || (voiceOn ? "listening" : reply ? "warm" : null);
 
   return createPortal(
     <div className="melody-root">
       <section ref={sheetRef} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet" role="dialog" aria-label="MELODY"
         data-public-dialog={docked ? undefined : ""} data-melody-docked={docked ? "" : undefined}
         data-dragging={dragging}
-        data-voice-phase={voiceOn || speaking || expression ? flowPhase : undefined}
+        data-voice-phase={flowPhase || undefined}
         data-light-show={lightShow?.mode}
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined }}
         onKeyDown={(event) => {

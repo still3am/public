@@ -36,13 +36,13 @@ export function usePublicMelodyColors() {
 }
 
 const FLOW_PHASES = {
-  ready: { order: [3, 4, 2], speed: 0.48 },
-  listening: { order: [4, 3, 2], speed: 0.8 },
-  hearing: { order: [4, 0, 3], speed: 1.15 },
-  thinking: { order: [3, 2, 4], speed: 0.49 },
-  warm: { colors: ["#fbfaf8", "#bdbcb9", "#474746"], speed: 0.9 },
-  bright: { colors: ["#ffffff", "#dedfe1", "#57595d"], speed: 1.3 },
-  gentle: { colors: ["#f1f2f3", "#b3b5b8", "#393b40"], speed: 0.38 },
+  ready: { order: [3, 4, 2], speed: 0.58 },
+  listening: { order: [4, 3, 2], speed: 0.96 },
+  hearing: { order: [4, 0, 3], speed: 1.38 },
+  thinking: { order: [3, 2, 4], speed: 0.60 },
+  warm: { colors: ["#f2c22e", "#a36d08", "#5c3b05"], speed: 1.08 },
+  bright: { colors: ["#ffe36b", "#d9a514", "#755006"], speed: 1.5 },
+  gentle: { colors: ["#e8bc49", "#986e17", "#49390f"], speed: 0.48 },
 };
 
 export function melodyFlowStyle(colors, phase) {
@@ -76,6 +76,6 @@ export default function MelodyFlow({ phase, show, ...props }) {
   const palettes = SHOW_PALETTES[show?.mode];
   const flow = palettes
     ? { colors: palettes[(beat?.show === show ? beat.index : 0) % palettes.length], speed: show.mode === "fireworks" ? 1.4 : 1.05 }
-    : phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.65 };
+    : phase ? melodyFlowStyle(colors, phase) : { colors, speed: 0.8 };
   return <MotionGradient {...flow} {...props} />;
 }

@@ -448,7 +448,7 @@
 .melody-turn { display: flex; flex-direction: column; gap: 13px; margin-bottom: 17px; }
 .melody-question, .melody-reply { font-size: 14px; line-height: 1.55; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .melody-question { margin-left: auto; width: fit-content; max-width: 87%; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: hsl(var(--accent)); }
-.melody-reply { margin-top: 7px; color: #ffe36b; }
+.melody-reply { margin-top: 7px; color: #fff; }
 .melody-reply p { margin: 3px 0 0; }
 .melody-speaker { display: block; color: var(--melody-secondary); font-size: 10px; font-weight: 750; letter-spacing: .10em; }
 .melody-status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--melody-secondary); margin: 12px 0 2px; }
@@ -519,7 +519,7 @@
 .melody-writing-sheet .melody-quick-actions button:hover:not(:disabled) { background: rgb(0 0 0 / .51); }
 .melody-reply .melody-typed-line {
   max-width: 40ch;
-  color: #ffe36b;
+  color: #fff;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -.022em;
@@ -814,7 +814,7 @@
 .melody-voice-transcript { max-height: min(33dvh, 220px); overflow: auto; padding-inline: 4px; text-wrap: pretty; }
 .melody-voice-question, .melody-voice-reply { margin: 4px 0 8px; overflow-wrap: anywhere; }
 .melody-voice-question { color: rgb(255 255 255 / .60); font-size: 13px; }
-.melody-voice-reply { color: #ffe36b; font-size: clamp(15px, 2.4vw, 19px); line-height: 1.42; white-space: pre-wrap; }
+.melody-voice-reply { color: #fff; font-size: clamp(15px, 2.4vw, 19px); line-height: 1.42; white-space: pre-wrap; }
 .melody-voice-controls, .melody-voice-state { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .melody-voice-state { color: rgb(255 255 255 / .70); min-height: 44px; font-size: 12px; letter-spacing: .02em; }
 .melody-voice-state > span { width: 5px; aspect-ratio: 1; border-radius: 50%; background: var(--voice-accent); box-shadow: 0 0 9px var(--voice-accent); transition: background .4s ease, box-shadow .4s ease; }
@@ -1000,9 +1000,9 @@
 .melody-writing-sheet[data-voice-phase="hearing"] { --melody-listening-light: #baf5ff; }
 .melody-writing-sheet[data-voice-phase="hearing"] .melody-chat-voice-glow { opacity: 1; }
 .melody-writing-sheet[data-voice-phase="thinking"] .melody-chat-voice-glow { opacity: .45; }
-.melody-writing-sheet[data-voice-phase="bright"] { --melody-listening-light: #ffffff; }
-.melody-writing-sheet[data-voice-phase="warm"] { --melody-listening-light: #f8f7f5; }
-.melody-writing-sheet[data-voice-phase="gentle"] { --melody-listening-light: #e5e7ea; }
+.melody-writing-sheet[data-voice-phase="bright"] { --melody-listening-light: #ffe36b; }
+.melody-writing-sheet[data-voice-phase="warm"] { --melody-listening-light: #f4c83f; }
+.melody-writing-sheet[data-voice-phase="gentle"] { --melody-listening-light: #e8bc49; }
 @media (prefers-reduced-motion: reduce) {
   .melody-chat-voice-glow { transition: none; }
 }
