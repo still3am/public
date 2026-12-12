@@ -1,15 +1,15 @@
 import { base44 } from "@/api/base44Client";
 import { getArtists, peekPublishedTracks } from "@/lib/catalogCache";
 import { findArtistInfo } from "@/lib/artistInfo";
-import { fetchArtistTracks, splitArtistNames } from "@/lib/artistTracks";
+import { fetchArtistTracks } from "@/lib/artistTracks";
+import { artistTrackRole } from "@/lib/artistTrackRole";
 import { playableTracks } from "@/lib/aiPlaylist";
 import { withMelodyTimeout } from "@/lib/melodyConversation";
 
 const normalize = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
 
 export function artistCatalogContext(artist, tracks, info = null, complete = false) {
-  const name = normalize(artist.name);
-  const songs = tracks.filter(song => splitArtistNames(song.artist).includes(name));
+  const songs = tracks.filter(song => artistTrackRole(song, artist.name));
   const ordered = [...songs].sort((a,b) => (Number(b.play_count) || 0) - (Number(a.play_count) || 0));
   return {
     name: artist.name, id: artist.id || null,
@@ -31,12 +31,13 @@ export function artistCatalogContext(artist, tracks, info = null, complete = fal
     songs: ordered.slice(0, 18).map(song => ({
       title: song.title, artist: song.artist, album: song.album_name,
       year: song.release_year, genre: song.genre, publicPlays: song.play_count,
+      role: artistTrackRole(song, artist.name),
     })),
     albums: [...new Set(songs.map(song => song.album_name).filter(Boolean))].slice(0, 15),
   };
 }
 
-export async function loadMelodyArtist(page, allowExplicit = false) {
+async function resolveMelodyArtist(page, allowExplicit = false) {
   if (page?.name !== "Artist page") return null;
   const artists = await withMelodyTimeout(getArtists(), 2000).catch(() => []);
   let artist = page.artistId ? artists.find(row => row.id === page.artistId)
@@ -54,3 +55,19 @@ export async function loadMelodyArtist(page, allowExplicit = false) {
     { allowExplicit, allowPrivateAudio: false });
   return artistCatalogContext(artist, tracks, details.status === "fulfilled" ? details.value : null, catalog.status === "fulfilled");
 }
+
+
+// Collapse a question arriving while the artist-page context is still loading.
+const pending = new Map();
+export function loadMelodyArtist(page, allowExplicit = false) {
+  if (page?.name !== "Artist page") return Promise.resolve(null);
+  const key = JSON.stringify([page.artistId, page.artistName, allowExplicit]);
+  if (pending.has(key)) return pending.get(key);
+  const request = resolveMelodyArtist(page, allowExplicit).finally(() => {
+    if (pending.get(key) === request) pending.delete(key);
+  });
+  pending.set(key, request);
+  return request;
+}
+window.addEventListener("account:cleared", () => pending.clear());
+window.addEventListener("catalog:invalidate", () => pending.clear());
