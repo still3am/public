@@ -6,14 +6,14 @@ export function wantsMelodyLyrics(message, conversation = []) {
   // Translation follow-ups retain the lyric context without treating every language request as lyrics.
   if (/\b(?:translate|translation)\b/.test(text) && /\b(?:this|that|it|song|track|lyrics?|verse|chorus|line)\b/.test(text)) return true;
   if (/^(?:(?:and|now|also|say it|do it)\s+)?(?:in|into)\s+.{2,40}[?.!]*$/.test(text.trim())
-    && wantsMelodyLyrics(conversation.at(-1)?.user || '')) return true;
+    && wantsMelodyLyrics(conversation.at(-1)?.user || '', conversation.slice(0, -1))) return true;
   // Navigation questions still use the local Public guide.
   if (/^(?:how|where).*\b(?:open|view|find|enable|turn on|button|control|show)\b.*\blyrics?\b/.test(text)) return false;
   if (/\b(?:lyrics?|verse|chorus|bridge)\b|\b(?:this|that) line\b|\b(?:meaning of|explain|interpret|what.{0,15}about|what.{0,15}mean).*\b(?:song|track)\b|\b(?:song|track)\b.*\b(?:about|mean|meaning)\b/.test(text)) return true;
   const songReference = /\b(?:this|that|current|playing) (?:song|track|music)\b|\b(?:song|track) (?:i.m|we.re|that.s) (?:hearing|playing|listening)\b|\bwhat (?:i.m|we.re) listening to\b/.test(text);
   if (songReference && /\b(?:tell|think|feel|mood|vibe|theme|story|message|emotion|sad|happy|love|heartbreak|understand|describe|discuss|about)\b/.test(text)) return true;
   return /^(?:why|what does|what about|tell me more|explain|and |is it|does it)/.test(text)
-    && wantsMelodyLyrics(conversation.at(-1)?.user || '');
+    && wantsMelodyLyrics(conversation.at(-1)?.user || '', conversation.slice(0, -1));
 }
 
 export function melodyLyricsContext(track, result, positionSeconds) {
