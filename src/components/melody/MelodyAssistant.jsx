@@ -980,8 +980,13 @@ export default function MelodyAssistant({ onClose, docked = false }) {
             const viewed = await viewedPublicTrack();
             const activityContext = readMelodySession(user?.id).slice(-6).map(describeMelodySessionEvent);
             const savedPreferences = melodyPreferences(readMelodyMemory(user?.id));
+            const terms = command.split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
+            const catalogContext = playableTracks(peekPublishedTracks(), { allowExplicit: user?.show_explicit === true, allowPrivateAudio: false })
+              .map(song => ({ song, score: terms.filter(word => (song.title + " " + (song.artist || song.uploader_name || "")).toLowerCase().includes(word)).length }))
+              .filter(row => row.score > 0).sort((a, b) => b.score - a.score).slice(0, 8)
+              .map(({ song }) => ({ title: song.title, artist: song.artist || song.uploader_name, genre: song.genre, album: song.album_name }));
             if (!active.current) return;
-            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: player.currentTrack, lyricsTrack: requestTrack, savedPreferences, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
+            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: player.currentTrack, lyricsTrack: requestTrack, savedPreferences, catalogContext, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
