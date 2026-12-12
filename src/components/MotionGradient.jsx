@@ -12,7 +12,7 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
   const element=canvas.current;
   let renderer,raf=0,last=0,painted=0,visible=true,disposed=false,lost=false;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-  let current=flowChannels(settings.current.palette);
+  let current=flowChannels(settings.current.palette),currentSpeed=settings.current.speed;
   setReady(false);
   try{renderer=createFlowRenderer(element);}catch{return;}
   const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;last=0;painted=0;};
@@ -22,7 +22,8 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
    const {palette,speed}=settings.current;
    const target=flowChannels(palette),blend=animate?1-Math.exp(-dt/1100):1;
    current=current.map((c,i)=>c.map((v,j)=>v+(target[i][j]-v)*blend));
-   if(animate)phase.current+=dt*.001*speed;
+   currentSpeed+=(speed-currentSpeed)*(animate?1-Math.exp(-dt/500):1);
+   if(animate)phase.current+=dt*.001*currentSpeed;
    const rect=bounds,scale=Math.min(1.25,window.devicePixelRatio||1,1100/Math.max(1,rect.width,rect.height));
    const w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));
    if(element.width!==w||element.height!==h){element.width=w;element.height=h;}
