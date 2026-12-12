@@ -1,3 +1,4 @@
+/* global AudioWorkletProcessor, sampleRate, registerProcessor */
 class MelodyVoiceCapture extends AudioWorkletProcessor {
   block = new Float32Array(Math.round(sampleRate * 0.035));
   offset = 0;

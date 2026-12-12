@@ -1,3 +1,4 @@
+/* global AudioWorkletProcessor, sampleRate, registerProcessor */
 // Silent analysis branch. Keep channel energy when stereo phases cancel.
 class PublicSoundMeter extends AudioWorkletProcessor {
   constructor(){super();this.frames=[new Float32Array(2048),new Float32Array(2048)];this.energy=[0,0];this.offset=0;this.elapsed=0;this.peak=0;}
