@@ -3,6 +3,10 @@ import { findLyricsCatalog } from './lyricsCatalog.js';
 export function wantsMelodyLyrics(message, conversation = []) {
   const text = message.toLowerCase();
   if (/^(?:play|pause|skip|queue|save|send|add|put on|recommend|suggest)\b/.test(text)) return false;
+  // Translation follow-ups retain the lyric context without treating every language request as lyrics.
+  if (/\b(?:translate|translation)\b/.test(text) && /\b(?:this|that|it|song|track|lyrics?|verse|chorus|line)\b/.test(text)) return true;
+  if (/^(?:(?:and|now|also|say it|do it)\s+)?(?:in|into)\s+.{2,40}[?.!]*$/.test(text.trim())
+    && wantsMelodyLyrics(conversation.at(-1)?.user || '')) return true;
   // Navigation questions still use the local Public guide.
   if (/^(?:how|where).*\b(?:open|view|find|enable|turn on|button|control|show)\b.*\blyrics?\b/.test(text)) return false;
   if (/\b(?:lyrics?|verse|chorus|bridge)\b|\b(?:this|that) line\b|\b(?:meaning of|explain|interpret|what.{0,15}about|what.{0,15}mean).*\b(?:song|track)\b|\b(?:song|track)\b.*\b(?:about|mean|meaning)\b/.test(text)) return true;
