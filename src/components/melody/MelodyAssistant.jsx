@@ -977,13 +977,11 @@ export default function MelodyAssistant({ onClose, docked = false }) {
               : "I couldn’t load matching lyrics for “" + requestTrack.title + "” right now. Try again in a moment, or share the line you mean.");
             const learnedFeedback = await withMelodyTimeout(readMelodyFeedback(user?.id), 1500).catch(() => null);
             if (!active.current) return;
-            const usePageContext = /\b(?:this (?:page|screen|song|track)|here|where am i|looking at|upload|album|profile)\b/.test(command);
-            const viewed = usePageContext ? await viewedPublicTrack() : null;
-            const useActivityContext = /\b(?:recent|recently|just|activity|queued?|up next)\b/.test(command);
-            const activityContext = useActivityContext
-              ? readMelodySession(user?.id).slice(-4).map(describeMelodySessionEvent) : undefined;
+            const viewed = await viewedPublicTrack();
+            const activityContext = readMelodySession(user?.id).slice(-6).map(describeMelodySessionEvent);
+            const savedPreferences = melodyPreferences(readMelodyMemory(user?.id));
             if (!active.current) return;
-            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: requestTrack, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
+            const reply = await askMelody({ aloud, learnedFeedback, message: text, conversation, currentTrack: player.currentTrack, lyricsTrack: requestTrack, savedPreferences, results: matches, page: publicPage, viewedTrack: viewed, activityContext, listenerTaste, libraryContext, isPlaying: player.isPlaying, songLyrics });
             return answer(reply);
           } catch (error) {
             if (isMelodyCreditError(error)) basicUntil.current = Date.now() + 5 * 60000;
@@ -1458,9 +1456,9 @@ export default function MelodyAssistant({ onClose, docked = false }) {
           {empty && <>
             {firstOpen ? <div className="melody-first-hello">
               <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
-              <p>Tell me what you’re in the mood for. We can find a song, come back to an old favorite, or figure out something in Public together.</p>
+              <p>{melodyNowPlaying(player.currentTrack, player.isPlaying) || "Tell me what you’re in the mood for. We can find a song, revisit an old favorite, or explore Public together."}</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
-            </div> : <p className="melody-greeting">What are we listening to?</p>}
+            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || "Where should we take the music?"}</p>}
             {player.currentTrack && <div className="melody-current-context" aria-label={player.isPlaying ? "Now playing" : "Current song"}>
               <MelodyTrack track={player.currentTrack} player={player} disabled={actionsBusy} />
               <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
