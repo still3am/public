@@ -38,15 +38,21 @@ vec2 curl(vec2 p,float t){
  vec2 d=p-center;
  float twist=3.5*exp(-dot(d,d)*1.7)+.38*sin(t*.19);
  float c=cos(twist),s=sin(twist);
- return mat2(c,-s,s,c)*d;
+ vec2 q=mat2(c,-s,s,c)*d;
+ // A smaller, counter-rotating curl creates interwoven folds.
+ vec2 offset=q-vec2(.34*cos(t*.12),-.29);
+ float turn=-1.25*exp(-dot(offset,offset)*4.2);
+ float c2=cos(turn),s2=sin(turn);
+ return mat2(c2,-s2,s2,c2)*offset+vec2(.34*cos(t*.12),-.29);
 }
 float surface(vec2 p,float t){
  vec2 q=curl(p,t);
  float fold=q.x*6.8+q.y*2.5+1.2*sin(q.y*3.2-t*.28);
  float broad=.5+.5*sin(fold+t*.22);
  float roll=pow(broad,1.6);
- return .24*roll+.065*sin(q.y*4.6-q.x*2.2+t*.18)
-  +.022*sin(fold*2.0-q.y*3.0);
+ float underFold=.5+.5*sin(q.y*5.2-q.x*2.8+t*.24);
+ return .24*roll+.082*underFold
+  +.016*sin(fold*2.0-q.y*3.0+t*.11);
 }
 void main(){
  float t=u_time;
@@ -54,23 +60,29 @@ void main(){
  // A gentle orbit gives the sculpture changing perspective without a zoom pulse.
  p+=.035*vec2(cos(t*.17),sin(t*.14));
  float h=surface(p,t);
- float epsilon=.006;
- float dx=(surface(p+vec2(epsilon,0.),t)-surface(p-vec2(epsilon,0.),t))/(2.*epsilon);
- float dy=(surface(p+vec2(0.,epsilon),t)-surface(p-vec2(0.,epsilon),t))/(2.*epsilon);
+ float epsilon=.003;
+ // Reuse the center sample for the normal to keep the richer surface inexpensive.
+ float dx=(surface(p+vec2(epsilon,0.),t)-h)/epsilon;
+ float dy=(surface(p+vec2(0.,epsilon),t)-h)/epsilon;
  vec3 normal=normalize(vec3(-dx,-dy,1.));
  vec3 light=normalize(vec3(-.48,.65,1.1));
  vec3 view=normalize(vec3(p*.22,1.7));
  float diffuse=max(dot(normal,light),0.);
- float specular=pow(max(dot(normal,normalize(light+view)),0.),38.);
+ float reflection=max(dot(normal,normalize(light+view)),0.);
+ float specular=pow(reflection,52.);
+ float satin=pow(reflection,9.);
  float fresnel=pow(1.-max(dot(normal,view),0.),3.);
  vec2 q=curl(p,t);
- vec3 pigment=palette(q.x*.31+q.y*.27+h*.66+t*.022);
+ vec3 pigment=palette(q.x*.29+q.y*.24+h*.52+t*.026);
+ // Local shadowing preserves the rolled shape even with a single-color palette.
  // Deep valleys and a soft second light separate overlapping, rolled faces.
- float occlusion=mix(.58,1.,smoothstep(-.025,.22,h));
+ float occlusion=mix(.65,1.,smoothstep(.015,.27,h));
  float fill=max(dot(normal,normalize(vec3(.7,-.5,.45))),0.);
- vec3 color=pigment*(.24+.77*diffuse+.15*fill)*occlusion;
- color+=mix(pigment,vec3(1.),.68)*specular*.48;
- color+=mix(pigment,vec3(1.),.30)*fresnel*.13;
+ vec3 color=pigment*(.30+.68*diffuse+.19*fill)*occlusion;
+ color+=mix(pigment,vec3(1.),.32)*satin*.10;
+ color+=mix(pigment,vec3(1.),.72)*specular*.36;
+ // A restrained reflected rim separates the front curl from the darker fold beneath.
+ color+=mix(pigment,vec3(1.),.24)*fresnel*.16;
  float vignette=1.-.16*smoothstep(.25,1.2,length(p));
  color*=vignette;
  gl_FragColor=vec4(clamp(color,0.,1.),1.);
