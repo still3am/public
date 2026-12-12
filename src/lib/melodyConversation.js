@@ -56,7 +56,7 @@ export function isMelodyCreditError(error) {
   return status === 402 || /integration[_ -]?credits|credits.{0,16}(?:exhausted|limit|depleted)/i.test(detail);
 }
 
-export async function askMelody({ message, conversation, currentTrack, lyricsTrack, savedPreferences, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
+export async function askMelody({ message, conversation, currentTrack, lyricsTrack, savedPreferences, catalogContext, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
   const context = {
     publicPage: page?.name || null,
     viewedTrack: describeTrack(viewedTrack),
@@ -65,6 +65,7 @@ export async function askMelody({ message, conversation, currentTrack, lyricsTra
     currentSong: describeTrack(currentTrack),
     lyricsSong: describeTrack(lyricsTrack),
     savedPreferences,
+    catalogContext,
     playback: currentTrack ? (isPlaying ? "playing" : "paused") : "idle",
     libraryContext,
     recentSongResults: results.slice(0, 3).map(describeTrack),
