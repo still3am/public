@@ -13,13 +13,15 @@ const keyOf = (accountId) => "public:melody:activity:" + accountId;
 const DEFAULT = { enabled: false, events: [] };
 const KNOWN_PAGES = new Set([...Object.values(PAGES), "Song transitions", "Review uploads", "Publish uploads"]);
 
-export function melodyPage(pathname) {
+export function melodyPage(pathname, search = "") {
   const [, section = "", id, rest] = String(pathname || "/").split("/");
   if (!Object.hasOwn(PAGES, section)) return null;
-  const name = section === "settings" && id === "transitions" ? "Song transitions"
+  const artistId = section === "records" && !rest && /^[\\w-]{1,100}$/.test(id || "") ? id : null;
+  const artistName = section === "artist" ? new URLSearchParams(search).get("name")?.trim().slice(0, 180) || null : null;
+  const name = artistId ? "Artist page" : section === "settings" && id === "transitions" ? "Song transitions"
     : section === "upload" && id === "review" ? "Review uploads"
     : section === "upload" && id === "publish" ? "Publish uploads" : PAGES[section];
-  return { name, trackId: section === "track" && !rest && /^[\w-]{1,100}$/.test(id || "") ? id : null };
+  return { name, artistId, artistName, trackId: section === "track" && !rest && /^[\w-]{1,100}$/.test(id || "") ? id : null };
 }
 
 const SESSION_LIMIT = 12;
