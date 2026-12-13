@@ -34,22 +34,20 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
   const t = useTransitions();
   const nav = useNavigate();
   const [showPicker, setShowPicker] = useState(false);
-  const [query, setQuery] = useState("");
   const [dragRows, setDragRows] = useState(null);
   useEffect(() => {
-    if (!open) {setShowPicker(false);setQuery("");setDragRows(null);}
+    if (!open) {setShowPicker(false);setDragRows(null);}
   }, [open]);
 
-  const upcoming = useMemo(
-    () => p.queue.map((trk, i) => ({ trk, i })).filter(({ i }) => i > p.currentIndex),
-    [p.queue, p.currentIndex]
-  );
-  const history = useMemo(
-    () => p.queue.map((trk, i) => ({ trk, i })).filter(({ i }) => i < p.currentIndex),
-    [p.queue, p.currentIndex]
-  );
+  const { upcoming, history } = useMemo(() => {
+    const upcoming = [], history = [];
+    p.queue.forEach((trk, i) => {
+      if (i > p.currentIndex) upcoming.push({ trk, i });
+      else if (i < p.currentIndex) history.push({ trk, i });
+    });
+    return { upcoming, history };
+  }, [p.queue, p.currentIndex]);
   const displayUpcoming = dragRows || upcoming;
-  const visibleUpcoming = displayUpcoming.filter(({ trk }) => !query.trim() || [trk.title, trk.artist, trk.uploader_name].some((value) => (value || "").toLowerCase().includes(query.trim().toLowerCase())));
 
   if (!open) return null;
 
@@ -127,8 +125,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
           }}>
             <Droppable droppableId="queue">
               {(dropProvided) => <div className="queue-list" ref={dropProvided.innerRef} {...dropProvided.droppableProps}>
-                {!visibleUpcoming.length && <div className="queue-no-matches"><strong>No matching songs</strong><button type="button" onClick={() => setQuery("")}>Show all upcoming songs</button></div>}
-                {visibleUpcoming.map(({ trk: tt, i }, pos) => <Draggable key={tt.id + "-" + i} draggableId={tt.id + "-" + i} index={pos} isDragDisabled={!!query.trim()}>{(dragProvided, snapshot) =>
+                {displayUpcoming.map(({ trk: tt, i }, pos) => <Draggable key={tt.id + "-" + i} draggableId={tt.id + "-" + i} index={pos}>{(dragProvided, snapshot) =>
                 <QueueMenuRow provided={dragProvided} dragging={snapshot.isDragging}>{(lp) => <>
                     <div {...dragProvided.dragHandleProps} className="queue-drag-handle" aria-label="Reorder song" title="Drag to reorder"><GripVertical size={17} /></div>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>

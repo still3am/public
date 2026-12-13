@@ -50,3 +50,15 @@ assert.equal(moves.length,1,'never move the song that just started playing');
 player.queue=[...player.queue];player.queue[3]={id:'replacement'};
 drop({source:{index:2},destination:{index:1}});
 assert.equal(moves.length,1,'ignore a drop on a replaced row');
+
+const actions=fs.readFileSync('src/components/track/useTrackActions.js','utf8');
+const nextAction=actions.slice(actions.indexOf('label: "Play next"')).match(/onClick: (\(\) => \{[\s\S]*?\n      \}),/)[1];
+const runNext=new Function('p','track','toast','return ('+nextAction+')()');
+const added=[];
+const p={...player,currentIndex:1,currentTrack:{id:'playing'},queue:[repeat,{id:'playing'},{id:'other'},repeat],addNextToQueue:t=>added.push(t.id)};
+runNext(p,repeat,()=>{});
+assert.deepEqual(moves.at(-1),[3,2]);
+assert.deepEqual(added,[],'a past copy must not hide the upcoming copy');
+p.queue.pop();
+runNext(p,repeat,()=>{});
+assert.deepEqual(added,['repeat'],'history alone does not prevent a replay');
