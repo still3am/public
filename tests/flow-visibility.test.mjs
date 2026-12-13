@@ -1,0 +1,56 @@
+import fs from 'node:fs';
+import ts from 'typescript';
+import assert from 'node:assert/strict';
+import {paletteOf,flowChannels,DEFAULT} from '../src/lib/flowRenderer.js';
+
+const source=fs.readFileSync('src/components/MotionGradient.jsx','utf8').replace(/^import .*$/gm,'');
+const code=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+const frames=new Map(),effects=[],attributes=new Set();
+let draws=0,searches=0,conversions=0,serial=0,observers=0,covered=false;
+const document=Object.assign(new EventTarget(),{
+ hidden:false,body:{},documentElement:{hasAttribute:name=>attributes.has(name)},
+ querySelector(){searches++;return covered?{}:null;}
+});
+const media=Object.assign(new EventTarget(),{matches:false});
+const env={
+ exports:{},React:{createElement:(tag,props,...children)=>({tag,props,children})},
+ document,window:{devicePixelRatio:1,matchMedia:()=>media},
+ useRef:current=>({current}),useState:v=>[v,()=>{}],useEffect:fn=>effects.push(fn),
+ requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},
+ cancelAnimationFrame:id=>frames.delete(id),
+ MutationObserver:class{observe(){observers++;}disconnect(){}},
+ createFlowRenderer:()=>({draw(){draws++},dispose(){}}),
+ paletteOf,DEFAULT,flowChannels:p=>{conversions++;return flowChannels(p);}
+};
+new Function(...Object.keys(env),code)(...Object.values(env));
+function mount(inDialog=false){
+ const tree=env.exports.default({pauseWhenCovered:true});
+ const canvas=Object.assign(new EventTarget(),{
+   closest:()=>inDialog?{}:null,getBoundingClientRect:()=>({width:240,height:180})
+ });
+ tree.children[1].props.ref.current=canvas;
+ const cleanup=effects.splice(0).map(fn=>fn()).filter(Boolean);
+ return ()=>cleanup.forEach(fn=>fn());
+}
+function frame(now){
+ const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn(now));
+}
+function cover(value){
+ covered=value;
+ if(value)attributes.add('data-public-flow-covered');else attributes.delete('data-public-flow-covered');
+ document.dispatchEvent(new Event('public:flow-visibility'));
+}
+const dispose=Array.from({length:6},()=>mount());
+for(let i=1;i<=60;i++)frame(i*34);
+console.log(JSON.stringify({draws,searches,conversions,observers}));
+assert.equal(draws,366);
+assert.equal(searches,0);
+assert.equal(observers,0);
+assert.equal(conversions,6);
+cover(true);frame(2100);assert.equal(draws,366);
+const inner=mount(true);frame(2150);assert.equal(draws,368);
+inner();cover(false);frame(2200);assert.equal(draws,374);
+document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));assert.equal(frames.size,0);
+document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));frame(2300);assert.equal(draws,380);
+media.matches=true;media.dispatchEvent(new Event('change'));frame(2400);assert.equal(frames.size,0);
+dispose.forEach(fn=>fn());cover(true);cover(false);assert.equal(frames.size,0);
