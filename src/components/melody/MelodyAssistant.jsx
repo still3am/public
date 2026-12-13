@@ -29,7 +29,7 @@ import { addPlaylistTracks } from "@/lib/playlistActions";
 import { entityRows } from "@/lib/entityRows";
 import { melodyProfileCommand, prepareMelodyProfileChange, sameMelodyProfileValue } from "@/lib/melodyProfile";
 import { artistTrackRole } from "@/lib/artistTrackRole";
-import { melodyChoice, melodyPlayIntent, melodyName, basicMelodyPicks, exactMelodyTracks, melodyPlaylist, melodyTrackFactsRequest } from "@/lib/melodyCatalog";
+import { favoriteSongIntent, melodyFavorite, melodyChoice, melodyPlayIntent, melodyName, basicMelodyPicks, exactMelodyTracks, melodyPlaylist, melodyTrackFactsRequest } from "@/lib/melodyCatalog";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -548,6 +548,28 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       setWriting({ status, reply: "" });
     }
     try {
+      const favorite = reply.endsWith("Want me to play it?") && reply.includes(melodyFavorite.title) && /^(?:yes|yeah|sure|go ahead|yes please)$/.test(command)
+        ? "play" : favoriteSongIntent(command, reply);
+      if (favorite) {
+        const { title, artist, reason } = melodyFavorite;
+        const label = "“" + title + "” by " + artist;
+        if (favorite === "why") return answer(reason);
+        const songs = await melodyCatalog().catch(() => []);
+        if (!active.current) return;
+        const song = songs.find(row => melodyName(row.title) === melodyName(title) && melodyName(row.artist) === melodyName(artist));
+        showTracks(song ? [song] : []);
+        if (!song) return answer("My favorite is " + label + ". I can’t play it here right now.");
+        if (favorite === "queue") {
+          player.addNextToQueue(song);
+          return answer("My favorite is up next! " + label + ".");
+        }
+        if (favorite === "play") {
+          playedThisTurn.current = true;
+          player.playTrackAt([song], 0);
+          return answer("Here’s my favorite, " + label + ".");
+        }
+        return answer("My favorite is " + label + ". Want me to play it?");
+      }
       if (/^(?:show (?:me )?(?:the )?)?(?:next match|next suggestion|another match|another suggestion)$/.test(command)) {
         const next = matches[matchIndex + 1];
         if (!next) {

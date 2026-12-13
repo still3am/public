@@ -83,7 +83,7 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
 }
 
 export function melodyPlayIntent(command) {
-  if (/^(?:surprise me|your (?:pick|choice)|you (?:choose|pick|decide)|(?:pick|choose)(?: me)? (?:something|a song|a track|one)|play (?:music|whatever(?: you (?:want|like|choose))?|anything|something(?: you (?:like|choose))?|your (?:pick|choice|favorite song)|(?:a |any |a random |me a )?(?:song|track)|something random))(?: for me)?$/.test(command)) return { choice: true };
+  if (/^(?:surprise me|your (?:pick|choice)|you (?:choose|pick|decide)|(?:pick|choose)(?: me)? (?:something|a song|a track|one)|play (?:music|whatever(?: you (?:want|like|choose))?|anything|something(?: you (?:like|choose))?|your (?:pick|choice)|(?:a |any |a random |me a )?(?:song|track)|something random))(?: for me)?$/.test(command)) return { choice: true };
   if (!command.startsWith("play ")) return {};
   const query = command.slice(5).replace(/ next$/, "");
   const artist = /^(?:something|anything|music|songs?|tracks?|a song|a track|any song|me something) (?:by|from) (.+)$/.exec(query)?.[1];
@@ -97,4 +97,18 @@ export function melodyChoice(rows, taste, savedIds, random = Math.random) {
   // Vary the opening track while favoring the strongest taste matches.
   const first = pool.splice(Math.floor(random() ** 2 * pool.length), 1);
   return first.concat(pool.slice(0, 3));
+}
+
+export const melodyFavorite = {
+  title: "Love Me JeJe", artist: "Tems",
+  reason: "I love how the beat keeps moving while Tems sounds like she has all the time in the world.",
+};
+
+export function favoriteSongIntent(command, previous = "") {
+  const ask = melodyName(command).replace(/^what s /, "what is ").replace(/favourite/g, "favorite");
+  if (previous.includes(melodyFavorite.title) && /^(?:why|why that one|why do you like it|why is it your favorite)$/.test(ask)) return "why";
+  if (/^why do you (?:like|love) your favorite song$/.test(ask)) return "why";
+  if (/^(?:what song do you (?:love|like) (?:the )?most|what is (?:your|melody s) (?:all time )?(?:favorite|fav) (?:song|track)(?: of all time| on public)?|(?:tell me |show me )?your favorite (?:song|track)|do you have a favorite (?:song|track))$/.test(ask)) return "ask";
+  if (/^(?:play|queue) (?:me )?(?:your|melody s) (?:all time )?(?:favorite|fav)(?: song| track)?(?: for me| next)?$/.test(ask)) return ask.startsWith("queue") || ask.endsWith(" next") ? "queue" : "play";
+  return null;
 }

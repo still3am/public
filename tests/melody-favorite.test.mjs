@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { favoriteSongIntent as intent, melodyPlayIntent } from "../src/lib/melodyCatalog.js";
+assert.equal(intent("what's your favorite song?"), "ask");
+assert.equal(intent("do you have a favourite song"), "ask");
+assert.equal(intent("play your favorite song"), "play");
+assert.equal(intent("queue your favorite"), "queue");
+assert.equal(intent("why", "My favorite is “Love Me JeJe” by Tems."), "why");
+assert.equal(intent("why"), null);
+assert.equal(intent("play my favorite songs"), null);
+assert.equal(intent("what's your favorite song by Drake"), null);
+assert.ok(melodyPlayIntent("surprise me").choice);
