@@ -50,7 +50,8 @@ function MomentComments({ post, onReport, mobile = true }) {
   }
   const [showEmojis, setShowEmojis] = useState(false);
   const addEmoji = (emoji) => setBody((value) => value.length + emoji.length <= 1000 ? value + emoji : value);
-  const load = async (more = false) => {setLoading(true);setError('');try {const result = await momentsApi('comments', { id: post.id, offset: more ? page.offset : 0 });if (!live.current) return;setRows((old) => more ? [...old, ...result.items.filter((x) => !old.some((y) => y.id === x.id))] : result.items);setPage({ offset: result.next_offset, more: result.has_more });} catch (e) {if (live.current) setError(momentError(e));} finally {if (live.current) setLoading(false);}};
+  const commentVersion = useRef(0);
+  const load = async (more = false) => {const version = ++commentVersion.current;setLoading(true);setError('');try {const result = await momentsApi('comments', { id: post.id, offset: more ? page.offset : 0 });if (!live.current || version !== commentVersion.current) return;setRows((old) => more ? [...old, ...result.items.filter((x) => !old.some((y) => y.id === x.id))] : result.items);setPage({ offset: result.next_offset, more: result.has_more });} catch (e) {if (live.current && version === commentVersion.current) setError(momentError(e));} finally {if (live.current && version === commentVersion.current) setLoading(false);}};
   useEffect(() => {live.current = true;if (user) load();else setLoading(false);return () => {live.current = false;};}, [post.id, user?.id]);
   useEffect(() => {
     const sheet = section.current?.closest('.moment-comments-sheet');
@@ -97,7 +98,7 @@ function MomentComments({ post, onReport, mobile = true }) {
         </article>;
       })}
       {loading && <p className="discussion-empty" role="status">Loading comments…</p>}
-      {page.more && !loading && <button className="discussion-more" type="button" onClick={() => load(true)}>Load more comments</button>}
+      {page.more && !loading && <button disabled={busy} className="discussion-more" type="button" onClick={() => load(true)}>Load more comments</button>}
     </div>
     {error && <p className="discussion-error" role="alert">{error}</p>}
     {error && !rows.length && !loading && <button className="discussion-more" type="button" disabled={busy} onClick={() => load()}>Retry loading comments</button>}
@@ -132,15 +133,23 @@ export default function Moments() {
   return <MomentsExperience />;
 }
 export function MomentsExperience() {
-  const { id } = useParams(),[params, setParams] = useSearchParams(),{ user } = useAuth(),safety = useSafety(),player = usePlayer(),nav = useNavigate();const scope = params.get('view') || 'discover',trackFilter = params.get('song') || '';
+  const { id } = useParams(),[params, setParams] = useSearchParams(),{ user } = useAuth(),safety = useSafety(),player = usePlayer(),nav = useNavigate();const view = params.get('view');
+  const scope = !id && ['mine', 'following'].includes(view) ? view : 'discover';
+  const trackFilter = id ? '' : params.get('song') || '';
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {const mq = window.matchMedia('(max-width: 767px)');const update = () => setMobile(mq.matches);update();mq.addEventListener('change', update);return () => mq.removeEventListener('change', update);}, []);
   const generation = useRef(0),loadLock = useRef(false),actionLock = useRef(false),sentinel = useRef(null),feed = useRef(null),live = useRef(true),followingVersion = useRef(0);
   useEffect(() => {live.current = true;return () => {live.current = false;generation.current++;};}, []);
-  const login = () => {nav('/login?returnTo=' + encodeURIComponent('/moments' + (id ? '/' + id : '')));};
-  const load = useCallback(async (append = false) => {if (append && loadLock.current) return;const version = append ? generation.current : ++generation.current;loadLock.current = true;setLoading(true);setError('');try {const result = id ? await momentsApi('get', { id }) : await momentsApi('feed', { scope, track_id: trackFilter, offset: append ? offset : 0 });if (!live.current || version !== generation.current) return;const items = id ? [result.post] : result.items;setPosts((old) => append ? [...old, ...items.filter((x) => !old.some((y) => x.id === y.id))] : items);setMore(!!result.has_more);setOffset(result.next_offset || 0);} catch (e) {if (live.current && version === generation.current) setError(momentError(e));} finally {if (version === generation.current) {loadLock.current = false;if (live.current) setLoading(false);}}}, [id, scope, trackFilter, offset]);
-  useEffect(() => {setPosts([]);setOffset(0);setActive(null);setComments(new Set());if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter, user?.id, safety.blocked]);
+  const login = (tab = scope) => {
+    const query = new URLSearchParams();
+    if (!id && tab !== 'discover') query.set('view', tab);
+    if (trackFilter) query.set('song', trackFilter);
+    const path = id ? '/moments/' + encodeURIComponent(id) : '/moments' + (query.size ? '?' + query : '');
+    nav('/login?returnTo=' + encodeURIComponent(path));
+  };
+  const load = useCallback(async (append = false) => {if (append && loadLock.current) return;const version = append ? generation.current : ++generation.current;loadLock.current = true;setLoading(true);setError('');try {const result = id ? await momentsApi('get', { id }) : await momentsApi('feed', { scope, track_id: trackFilter, offset: append ? offset : 0 });if (!live.current || version !== generation.current) return;if (id && !result.post?.id) throw new Error('This moment is unavailable.');const items = id ? [result.post] : result.items;setPosts((old) => append ? [...old, ...items.filter((x) => !old.some((y) => x.id === y.id))] : items);setMore(!!result.has_more);setOffset(result.next_offset || 0);} catch (e) {if (live.current && version === generation.current) setError(momentError(e));} finally {if (version === generation.current) {loadLock.current = false;if (live.current) setLoading(false);}}}, [id, scope, trackFilter, offset]);
+  useEffect(() => {setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter, user?.id, safety.blocked]);
   useEffect(() => {const version = ++followingVersion.current;setFollowing(new Set());if (!user) return;readAllPages((opts) => base44.entities.Follow.filter({ follower_id: user.id }, { sort: '-created_date', ...opts })).then((rows) => {if (live.current && version === followingVersion.current) setFollowing(new Set(rows.map((r) => r.following_id)));}).catch(() => {});}, [user?.id]);
   useEffect(() => {if (composer || report) setActive(null);}, [composer, report]);
   useEffect(() => {const el = sentinel.current;if (!el || !more || loading || error || typeof IntersectionObserver === 'undefined') return;const observer = new IntersectionObserver((entries) => {if (entries[0]?.isIntersecting) load(true);}, { root: feed.current, rootMargin: '300px' });observer.observe(el);return () => observer.disconnect();}, [more, loading, error, load]);
@@ -206,7 +215,7 @@ export function MomentsExperience() {
         {id ? <Link to="/moments"><ArrowLeft size={16} />All moments</Link> :
         [['discover', 'Discover'], ['following', 'Following'], ['mine', 'My moments']].map(([tab, label]) =>
         <button key={tab} type="button" aria-pressed={scope === tab} onClick={() => {
-          if (tab !== 'discover' && !user) {login();return;}
+          if (tab !== 'discover' && !user) {login(tab);return;}
           setParams({ ...Object.fromEntries(params), view: tab });
         }}>{label}</button>)}
       </nav>
@@ -269,13 +278,13 @@ export function MomentsExperience() {
           </div>
         </div>
       </article>)}
-      {!loading && !visiblePosts.length && !error && <section className="reels-state">
+      {!loading && !more && !visiblePosts.length && !error && <section className="reels-state">
         <Music2 size={34} /><h2>{scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
         <p>{scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
         <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>
       </section>}
       {loading && <p className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
-      {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(visiblePosts.length > 0)}>Try again</button></div>}
+      {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(more && offset > 0)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>

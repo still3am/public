@@ -25,6 +25,7 @@ import Policies from '@/pages/Policies';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import {SafetyProvider} from '@/context/SafetyContext';
 import OAuthConsent from '@/pages/OAuthConsent';
+import Mfa from '@/pages/Mfa';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
@@ -91,6 +92,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/oauth-consent" element={<OAuthConsent />} />
+      <Route path="/mfa" element={<Mfa />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
