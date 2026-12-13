@@ -110,7 +110,7 @@ export default function HomeSpotlight({ track, tracks = [], currentTrackId, isPl
   useLayoutEffect(()=>{lastOffsets.current=offsets;});
   if (!queue.length) return null;
   const found = queue.findIndex((item) => item.id === selectedId),active = found >= 0 ? found : 0,selected = queue[active];
-  const move = (direction) => setSelectedId((previous) => {const index = queue.findIndex((item) => item.id === previous),start = index >= 0 ? index : 0;return queue[(start + direction + queue.length) % queue.length].id;});
+  const move = (direction) => setSelectedId((previous) => {const index = queue.findIndex((item) => item.id === previous),start = index >= 0 ? index : 0;return queue[((start + direction) % queue.length + queue.length) % queue.length].id;});
   wheelMove.current = move;
   const finishGesture = (event, cancelled = false) => {
     const start = gesture.current;if (!start || start.id !== event.pointerId) return;gesture.current = null;
