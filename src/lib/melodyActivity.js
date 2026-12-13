@@ -3,7 +3,6 @@ const PAGES = {
   records: "Artists", artist: "Artist page", top: "Top charts", recent: "Recently added",
   library: "Library", playlist: "Playlist", mix: "Mix", downloads: "Downloads",
   profile: "Profile", moments: "Moments", notifications: "Notifications",
-  studio: "Public Studio",
   upload: "Upload music", "my-uploads": "Your uploads", "artist-dashboard": "Artist dashboard",
   "music-requests": "Music requests", connect: "Connect", lounge: "Connect", support: "Support",
   settings: "Settings", "unfinished-uploads": "Unfinished uploads", "artist-registration": "Artist registration",
@@ -123,7 +122,6 @@ export function publicHelp(command, page) {
       Album: "Explore this album’s tracks, or play them from the album page.",
       Playlist: "Play the playlist or pick a track from its song list.",
       Mix: "Play this mix, or save it if you’d like to keep it.",
-      "Public Studio": "Describe a sound or choose Custom to set a tempo. Open a saved take to download its WAV.",
       "Upload music": "Add your audio files and review their song details before publishing.",
       "Review uploads": "Review the track details and check what’s ready before publishing.",
       "Song transitions": "Adjust how Public moves between tracks.",
@@ -139,9 +137,9 @@ export function publicHelp(command, page) {
 }
 
 export function melodyDestination(command) {
-  const match = /^(?:open|take me to|go to|show me) (?:my |the )?(home|library|search|profile|moments|notifications|downloads|top charts|public studio|studio|support)$/.exec(command);
+  const match = /^(?:open|take me to|go to|show me) (?:my |the )?(home|library|search|profile|moments|notifications|downloads|top charts|support)$/.exec(command);
   if (!match) return null;
   const name = match[1];
-  const routes = { studio: "/studio", "public studio": "/studio", home: "/", library: "/library", search: "/search", profile: "/profile", moments: "/moments", notifications: "/notifications", downloads: "/downloads", "top charts": "/top", support: "/support" };
-  return { path: routes[name], requiresAuth: ["studio", "public studio", "library", "profile", "notifications", "downloads"].includes(name) };
+  const routes = { home: "/", library: "/library", search: "/search", profile: "/profile", moments: "/moments", notifications: "/notifications", downloads: "/downloads", "top charts": "/top", support: "/support" };
+  return { path: routes[name], requiresAuth: ["library", "profile", "notifications", "downloads"].includes(name) };
 }

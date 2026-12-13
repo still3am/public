@@ -1,0 +1,10 @@
+.ownership-page{max-width:1040px;margin:auto;padding:clamp(16px,4vw,48px) 16px 160px;overflow-wrap:anywhere}
+.ownership-page h1{font-size:clamp(30px,5vw,54px);font-weight:750;letter-spacing:-.05em}
+.ownership-page h2{font-size:22px;font-weight:700}
+.ownership-box{min-width:0;border:1px solid #8884;border-radius:24px;padding:clamp(16px,3vw,28px);background:#8881}
+.ownership-box :is(input,textarea){display:block;width:100%;background:#8881;border-radius:14px;padding:12px;margin:8px 0;color:inherit}
+.ownership-box label{display:block;margin:16px 0;font-weight:600;flex:auto}
+.ownership-box button{background:#8882;padding:10px 14px;border-radius:24px;font-size:14px;font-weight:600;min-height:44px}
+.ownership-box button[type=submit]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.ownership-box button:disabled{opacity:.45}
+.ownership-box p{opacity:.78;font-size:14px;margin:12px 0}

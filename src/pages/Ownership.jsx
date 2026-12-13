@@ -2,7 +2,7 @@ import MusicProtection from '@/components/admin/MusicProtection';
 import {useEffect,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
-import './public-studio.css';
+import './ownership.css';
 
 export default function Ownership(){
   const {user}=useAuth();
@@ -45,7 +45,7 @@ function Transfer({official}){
     }catch(err){setMessage(err?.response?.data?.error||'Unable to confirm this action. Check status before retrying.');}
     finally{setBusy(false);}
   }
-  return <main className="public-workbench"><h1>{official?'Music protection':'Platform ownership'}</h1>
+  return <main className="ownership-page"><h1>{official?'Music protection':'Platform ownership'}</h1>
     {official&&<MusicProtection/>}
     <section className="ownership-box">
       <h2>Platform ownership</h2><p>Transfer PUBLIC administration and catalog management. The outgoing owner loses admin access. Recording rights, contracts, billing and Base44 workspace access require separate review.</p>

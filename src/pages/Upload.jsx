@@ -1,4 +1,3 @@
-import {readTake,clearTake} from '@/lib/studioHandoff';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -15,10 +14,6 @@ export default function Upload() {
   const q = useUpload();
   const { loading, enabled, error: availabilityError, reload } = useUploadsEnabled();
   const location = useLocation();
-  const studioId=location.state?.studioId;
-  const [sent,setSent]=useState(null);
-  const studioFile=studioId&&readTake(user?.id,studioId);
-  const sending=useRef(false);
   const requestParams = new URLSearchParams(location.search),requestTitle = (requestParams.get('request_title') || '').slice(0, 200),requestArtist = (requestParams.get('request_artist') || '').slice(0, 200),requestKey = requestParams.get('request') || '';
   let requestSource = '';try {const url = new URL(requestParams.get('request_source') || '');if (url.protocol === 'https:' && url.hostname === 'open.spotify.com' && /^\/track\/[a-zA-Z0-9]{22}$/.test(url.pathname) && !url.username && !url.password && !url.port) requestSource = url.origin + url.pathname;} catch {}
   const input = useRef(null);
@@ -48,7 +43,6 @@ export default function Upload() {
     setNotice('');
     try {
       await q.addFiles(list, {...options,autoUpload:true,rightsConfirmed:true});
-      return true;
     } catch {
       setNotice('Files could not be prepared. Please try again.');
     }
@@ -87,15 +81,6 @@ export default function Upload() {
         <Link to="/unfinished-uploads" className="upload-saved">Saved uploads <ArrowUpRight size={16} /></Link>
       </div>
     </header>
-    {studioId&&sent!==studioId&&<section className="upload-warning" aria-label="Public Studio take">
-      {studioFile?<><strong>{studioFile.name}</strong><p>Review the options and confirm your rights below before uploading this Studio take.</p>
-      <button type="button" className="upload-primary" disabled={!canChoose} onClick={async()=>{
-        if(sending.current||!canChoose)return;
-        if(readTake(user.id,studioId)!==studioFile){setNotice('Open the take in Studio again.');return;}
-        sending.current=true;
-        try{if(await add([studioFile])){setSent(studioId);clearTake();}}finally{sending.current=false;}
-      }}>Upload Studio take</button></>:<Link to="/studio">Return to Studio to reopen this take</Link>}
-    </section>}
  {requestTitle && requestArtist && requestSource && <section className="upload-warning" aria-label="Requested song"><div><strong>Requested on PUBLIC</strong><p>{requestTitle} — {requestArtist}</p><p>Choose the matching audio file below.</p></div><div className="flex flex-wrap gap-3 mt-3"><a className="upload-saved" href={requestSource} target="_blank" rel="noopener noreferrer">Open Spotify <ArrowUpRight size={15} /></a><button type="button" className="upload-saved" onClick={async () => {try {await navigator.clipboard.writeText(requestTitle + ' — ' + requestArtist);setNotice('Song details copied.');} catch {setNotice('Could not copy. You can select the title and artist above.');}}}>Copy song details</button><Link className="upload-saved" to={/^[0-9a-f]{64}$/.test(requestKey) ? '/music-requests?request=' + requestKey : '/music-requests'}>Back to request</Link></div></section>}
     <section className={'upload-drop-new' + (drag ? ' is-dragging' : '')}
       onDragOver={(event) => {event.preventDefault();event.dataTransfer.dropEffect=canChoose ? 'copy' : 'none';setDrag(canChoose);}}

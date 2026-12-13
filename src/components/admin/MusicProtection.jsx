@@ -84,7 +84,7 @@ export default function MusicProtection(){
     <p>Keep this screen open. Large catalogs can take time and use storage and bandwidth. Files over 96 MiB and unsupported external sources require separate review.</p>
     <p role="status">{progress}</p>
     <p>Move uploads and collections permanently from this profile to PUBLIC’s catalog. Song links, artist credits, visibility and admin access stay unchanged.</p>
-    <p>Moved tracks leave Your uploads. Check again after new uploads. Download local Studio drafts separately.</p>
+    <p>Moved tracks leave Your uploads. Check again after new uploads.</p>
     {error&&<p role="alert">{error}</p>}
     {!counts&&!error&&<p role="status">Checking catalog…</p>}
     {counts&&<><table className="w-full text-left"><thead><tr><th>Music</th><th>On profile</th><th>Protected</th></tr></thead><tbody>

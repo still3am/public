@@ -2,7 +2,7 @@
 
 The official PUBLIC profile opens Admin → Settings → Music protection & ownership. The catalog screen inventories attached and previously transferred items. An explicit KEEP MUSIC confirmation and licensing acknowledgement start the in-place migration. Budget for storage, downloads and integration usage. No platform role change is needed.
 
-Uploads to the app service identity use private storage for private audio and video, and public storage for supported public assets. Private URIs never become permanent public URLs. Each file must be read back and match the original byte count and SHA-256. The browser checks image load or media readiness before committing the field. The server checks the receipt and original pointer before switching. Original objects are left in place. Stop and retry to resume. Verified pointers are skipped. External video embeds remain links. Review unsupported hosts, missing files and files above 96 MiB separately. Local Studio drafts must be exported separately.
+Uploads to the app service identity use private storage for private audio and video, and public storage for supported public assets. Private URIs never become permanent public URLs. Each file must be read back and match the original byte count and SHA-256. The browser checks image load or media readiness before committing the field. The server checks the receipt and original pointer before switching. Original objects are left in place. Stop and retry to resume. Verified pointers are skipped. External video embeds remain links. Review unsupported hosts, missing files and files above 96 MiB separately.
 
 ## Release verification
 

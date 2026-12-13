@@ -14,7 +14,7 @@ export const DESKTOP_PAGES = {
   library: { label: "Library", section: "Your music" }, downloads: { label: "Offline music", section: "Your music" }, messages: { label: "Messages", section: "Community" }, profile: { label: "Profile", section: "Community" },
   artist: { label: "Artist", section: "Discover" }, records: { label: "Artists", section: "Discover" }, notifications: { label: "Notifications", section: "Community" },
   suggestions: { label: "Ideas", section: "Community" }, connect: { label: "Connect", section: "Community" }, lounge: { label: "Connect", section: "Community" }, upload: { label: "Upload music", section: "Create" },
-  studio: { label: "Public Studio", section: "Create" }, ownership: { label: "Platform ownership", section: "Manage" },
+  ownership: { label: "Platform ownership", section: "Manage" },
   "my-uploads": { label: "Your uploads", section: "Create" }, "unfinished-uploads": { label: "Unfinished uploads", section: "Create" }, "artist-dashboard": { label: "Artist dashboard", section: "Create" },
   admin: { label: "Admin", section: "Manage" }, settings: { label: "Song transitions", section: "Settings" }, support: { label: "Support", section: "PUBLIC" }, privacy: { label: "Privacy", section: "PUBLIC" }, terms: { label: "Community & terms", section: "PUBLIC" }
 };
