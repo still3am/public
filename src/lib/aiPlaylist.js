@@ -112,7 +112,7 @@ export async function generateMix({
   if (!available.length) throw Object.assign(new Error("catalog"), { code: "catalog" });
 
   const byId = new Map(available.map((track) => [track.id, track]));
-  const pinnedTracks = pinned.map((id) => byId.get(id)).filter(Boolean);
+  const pinnedTracks = [...new Set(pinned)].map((id) => byId.get(id)).filter(Boolean);
   const base = shortlist(available, `${prompt} ${instruction}`.trim());
   const candidates = [...pinnedTracks, ...base.filter((track) => !pinned.includes(track.id))].slice(0, 160);
 
@@ -148,10 +148,18 @@ export async function generateMix({
   });
   const result = parseResult(raw);
 
+  // Reserve room even when the model omits a pin or places it after the limit.
+  const pinIds = new Set(pinnedTracks.map(track => track.id));
+  const candidateIds = new Set(candidates.map(track => track.id));
+  let remaining = Math.max(0, size - pinIds.size);
   const chosen = [];
   const seen = new Set();
   for (const id of Array.isArray(result.track_ids) ? result.track_ids : []) {
-    if (typeof id !== "string" || !byId.has(id) || seen.has(id)) continue;
+    if (typeof id !== "string" || !candidateIds.has(id) || seen.has(id)) continue;
+    if (!pinIds.has(id)) {
+      if (remaining < 1) continue;
+      remaining--;
+    }
     seen.add(id);
     chosen.push(id);
   }
@@ -165,7 +173,7 @@ export async function generateMix({
   return {
     title: cleanText(result.title, 60),
     description: cleanText(result.description, 240),
-    trackIds: chosen.slice(0, Math.max(size, pinnedTracks.length)),
+    trackIds: chosen,
   };
 }
 

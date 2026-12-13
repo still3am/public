@@ -12,14 +12,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import StudioFiltersToggle from "@/components/playlist/studio/StudioFiltersToggle";
 import StudioMixFilters from "@/components/playlist/studio/StudioMixFilters";
 const noop = () => {};
-const empty = { genre: "", era: "", runtime: "", clean: false };
+const empty = { genre: "", count: "", clean: false };
 export const html = {
   plain: renderToStaticMarkup(<StudioFiltersToggle onToggle={noop} />),
   withCount: renderToStaticMarkup(<StudioFiltersToggle count={1} onToggle={noop} />),
   open: renderToStaticMarkup(<StudioFiltersToggle open count={1} onToggle={noop} />),
   disabled: renderToStaticMarkup(<StudioFiltersToggle onToggle={noop} disabled />),
-  folded: renderToStaticMarkup(<StudioMixFilters filters={empty} onChange={noop} onClear={noop} open={false} />),
-  unfolded: renderToStaticMarkup(<StudioMixFilters filters={{ ...empty, genre: "Drill" }} onChange={noop} onClear={noop} open active />),
+  folded: renderToStaticMarkup(<StudioMixFilters filters={empty} onChange={noop} open={false} />),
+  unfolded: renderToStaticMarkup(<StudioMixFilters filters={{ ...empty, genre: "Drill" }} onChange={noop} open active />),
 };
 `;
 
@@ -67,9 +67,10 @@ assert.match(html.disabled, /disabled=""/);
 assert.match(html.folded, /id="studio-mix-filters"[^>]*role="group"[^>]*aria-label="Optional mix filters"[^>]*data-collapsed="true"/);
 assert.match(html.unfolded, /data-collapsed="false"/);
 assert.match(html.folded, /<select[^>]*aria-label="Genre filter"/);
-assert.match(html.folded, /<select[^>]*aria-label="Era filter"/);
-assert.match(html.folded, /<select[^>]*aria-label="Runtime filter"/);
+assert.match(html.folded, /<select[^>]*aria-label="How many songs"/);
+assert.doesNotMatch(html.folded, /Era filter|Runtime filter/);
 assert.doesNotMatch(html.folded, /studio-filter-clear/, 'nothing to clear when no filter is set');
-assert.match(html.unfolded, /class="studio-filter-clear"/, 'a set filter can be cleared from the panel');
+assert.match(html.unfolded, /<option value="">Genre<\/option>/);
+assert.match(html.unfolded, /<option value="">How many songs<\/option>/);
 
 console.log('PASS filters trigger is one named icon button beside the prompt, count while folded, panel stays labelled');

@@ -36,15 +36,15 @@ const rows = [
 assert.equal(composeMixPrompt('  late night  ', EMPTY_FILTERS), 'late night', 'no filters leaves the prompt alone');
 assert.equal(filtersActive(EMPTY_FILTERS), false);
 
-const full = { genre: 'R&B', era: '1990', runtime: '1800', clean: true };
-assert.equal(filterPhrase(full), 'R&B, 1990s, 30-minute mix, clean');
-assert.equal(composeMixPrompt('rainy drive', full), 'rainy drive, R&B, 1990s, 30-minute mix, clean');
-assert.equal(composeMixPrompt('', full), 'R&B, 1990s, 30-minute mix, clean', 'filters alone can build a mix');
+const full = { genre: 'R&B', count: '5', clean: true };
+assert.equal(filterPhrase(full), 'R&B, 5 songs, clean');
+assert.equal(composeMixPrompt('rainy drive', full), 'rainy drive, R&B, 5 songs, clean');
+assert.equal(composeMixPrompt('', full), 'R&B, 5 songs, clean', 'filters alone can build a mix');
 assert.equal(filtersActive(full), true);
 assert.equal(composeMixPrompt('rainy drive', EMPTY_FILTERS), 'rainy drive', 'clearing filters drops every clause');
 
 // --- Filters reach the catalog path exactly as the AI path reads them ------
-const filtered = buildCatalogMix({ prompt: composeMixPrompt('', full), rows, user: {}, size: 16 });
+const filtered = buildCatalogMix({ prompt: composeMixPrompt('1990s', full), rows, user: {}, size: Number(full.count) });
 assert.equal(filtered.status, 'ready');
 assert.ok(filtered.mix.trackIds.length > 0);
 assert.ok(
@@ -61,7 +61,7 @@ const cleanOnly = buildCatalogMix({ prompt: composeMixPrompt('', { ...EMPTY_FILT
 assert.ok(cleanOnly.mix.trackIds.every((id) => id !== 'e1'), 'clean filter removes explicit songs');
 
 // A filter the catalog cannot meet explains itself without mentioning AI.
-const impossible = buildCatalogMix({ prompt: composeMixPrompt('', { ...EMPTY_FILTERS, genre: 'R&B', era: '1970' }), rows, user: {}, size: 16 });
+const impossible = buildCatalogMix({ prompt: composeMixPrompt('1970s', { ...EMPTY_FILTERS, genre: 'R&B' }), rows, user: {}, size: 16 });
 assert.equal(impossible.status, 'picks');
 assert.match(impossible.message, /catalog/i);
 assert.ok(!/\bAI\b|model|credits/i.test(impossible.message));
@@ -75,7 +75,8 @@ const studio = fs.readFileSync(new URL('../src/components/playlist/PlaylistStudi
 assert.match(studio, /import StudioMixFilters from "@\/components\/playlist\/studio\/StudioMixFilters"/);
 assert.match(studio, /composeMixPrompt\(override \?\? prompt, filters\)/, 'building a mix reads the filters');
 assert.match(studio, /composeMixPrompt\(prompt\.trim\(\) \|\| title, filters\)/, 'refining reads the same filters');
-assert.match(studio, /<StudioMixFilters[\s\S]*?onClear=\{\(\) => setFilters\(EMPTY_FILTERS\)\}/, 'filters can be cleared');
+assert.match(studio, /onChange=\{setFilters\}/);
+assert.ok((studio.match(/size: selectedCount \|\|/g)||[]).length>=4);
 assert.equal((studio.match(/<StudioComposer/g) || []).length, 2, 'one composer for building, the same one for refining');
 assert.equal((studio.match(/<StudioMixFilters/g) || []).length, 1, 'filters live with the one composer');
 assert.ok(!/studio-mix-badge|Catalog mix/.test(studio), 'no separate catalog label or mode');
@@ -85,9 +86,9 @@ const filtersUi = fs.readFileSync(
   'utf8'
 );
 assert.match(filtersUi, /aria-label="Genre filter"/);
-assert.match(filtersUi, /aria-label="Era filter"/);
-assert.match(filtersUi, /aria-label="Runtime filter"/);
+assert.match(filtersUi, /aria-label="How many songs"/);
+assert.doesNotMatch(filtersUi, /Era filter|Runtime filter/);
 assert.doesNotMatch(filtersUi, /studio-filter-clean/, 'the clean button is gone');
-assert.match(filtersUi, /onClick=\{onClear\}/);
+assert.equal((filtersUi.match(/<option value=""/g)||[]).length,2,'both filters can reset independently');
 
 console.log('PASS unified mix filters: one prompt, filters on both paths, no separate catalog mode');

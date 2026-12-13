@@ -38,7 +38,7 @@ export function filterCount(filters) {
   return [filters.genre, filters.count, filters.clean].filter(Boolean).length;
 }
 
-// A plain sentence fragment both readers understand: "R&B, 1990s, 1-hour mix, clean".
+// A plain sentence fragment both readers understand: "R&B, 20 songs, clean".
 export function filterPhrase(filters) {
   if (!filters) return "";
   const bits = [];

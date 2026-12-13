@@ -13,7 +13,7 @@ const studio = read('../src/components/playlist/PlaylistStudio.jsx');
 // --- Active filter count drives the collapsed disclosure ---------------------
 assert.equal(filterCount(EMPTY_FILTERS), 0);
 assert.equal(filterCount({ ...EMPTY_FILTERS, genre: 'Drill' }), 1);
-assert.equal(filterCount({ genre: 'Drill', era: '1990', runtime: '1800', clean: true }), 4);
+assert.equal(filterCount({ genre: 'Drill', count: '20' }), 2);
 assert.equal(filterCount(undefined), 0);
 
 // --- The phone stylesheet is loaded, and the old rules are gone --------------
