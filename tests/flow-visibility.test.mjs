@@ -54,3 +54,28 @@ document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));asser
 document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));frame(2300);assert.equal(draws,380);
 media.matches=true;media.dispatchEvent(new Event('change'));frame(2400);assert.equal(frames.size,0);
 dispose.forEach(fn=>fn());cover(true);cover(false);assert.equal(frames.size,0);
+
+// Exercise the actual shared observer with a mounted but hidden dialog.
+const manager=fs.readFileSync('src/components/DialogFocusManager.jsx','utf8')
+ .replace(/^import .*$/gm,'').replace('export default function','function');
+let notify,cleanupManager,changes=0,shown=false;
+const dialog={getClientRects:()=>shown?[{}]:[],hasAttribute:()=>false,getAttribute:key=>key==='aria-modal'?'true':null};
+Object.assign(document.documentElement,{
+ toggleAttribute:(name,value)=>value?attributes.add(name):attributes.delete(name),
+ removeAttribute:name=>attributes.delete(name)
+});
+document.querySelectorAll=selector=>selector==='[role="dialog"]'?[dialog]:[];
+document.addEventListener('public:flow-visibility',()=>changes++);
+const managerEnv={...env,useEffect:fn=>{cleanupManager=fn();},getComputedStyle:()=>({visibility:'visible'}),
+ MutationObserver:class{constructor(cb){notify=()=>cb([{type:'childList'}]);}observe(){}disconnect(){}}};
+new Function(...Object.keys(managerEnv),manager+';DialogFocusManager();')(...Object.values(managerEnv));
+assert.equal(changes,0);
+shown=true;notify();frame(2500);assert.equal(changes,1);
+assert.ok(attributes.has('data-public-flow-covered'));
+notify();frame(2600);assert.equal(changes,1,'unchanged overlay does not restart animations');
+shown=false;notify();frame(2700);assert.equal(changes,2);
+assert.ok(!attributes.has('data-public-flow-covered'));
+cleanupManager();
+const css=fs.readFileSync('src/components/motion-gradient.css','utf8');
+assert.match(css,/data-public-flow-covered.*:not\(\[role="dialog"\] \*\).*motion-gradient-fallback[^}]*animation-play-state: paused !important/);
+console.log('PASS shared Flow visibility, hidden dialogs, reduced motion, cleanup and CSS fallback rule');
