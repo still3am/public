@@ -19,7 +19,9 @@ export default async function handleRequest(req){
     requireThat(me?.id&&!me.disabled&&!me.is_blocked,'Active account required',401);
     const controlId=Deno.env.get('PUBLIC_CONTROL_ID');
     const identity=Deno.env.get('PUBLIC_IDENTITY_KEY'),legal=Deno.env.get('PUBLIC_RIGHTS_KEY');
-    if(!controlId||!identity||!legal||identity===legal)return Response.json({configured:false});
+    if(!controlId||!identity||!legal||identity.trim()===legal.trim())return Response.json({configured:false});
+    requireThat(bytes(identity).length===32&&bytes(legal).length===32&&
+      bytes(identity).some((value,index)=>value!==bytes(legal)[index]),'Invalid verification configuration',503);
     const {PlatformControl:table,User}=client.asServiceRole.entities;
     const row=await table.get(controlId);
     let state=JSON.parse(row.ledger);
@@ -82,11 +84,22 @@ export default async function handleRequest(req){
       // stays locked for operator reconciliation, never automatic replay.
       await commit('applying',{...p,phase:'applying'});
       requireThat((await account(owner)).role==='admin'&&(await account(to)).role==='user','Operator review required',409);
-      await User.update(to,{role:'admin'});
+      try{
+        await User.update(to,{role:'admin'});
       requireThat((await account(to)).role==='admin','Verify recipient access',409);
       await User.update(owner,{role:'user'});
       requireThat((await account(owner)).role==='user'&&(await account(to)).role==='admin','Verify role changes',409);
-      await commit('completed',null,to);
+        await commit('completed',null,to);
+      }catch{
+        // Compensate only when the original operator still has verified access
+        // and this is still our lock. Never demote the only remaining admin.
+        const locked=await table.get(controlId);
+        if(locked.revision===row.revision&&state.pending?.phase==='applying'&&(await account(owner)).role==='admin'){
+          if((await account(to)).role==='admin')await User.update(to,{role:'user'});
+          if((await account(to)).role==='user')await commit('roles_restored',state.pending);
+        }
+        requireThat(false,'Transfer interrupted. Operator reconciliation required.',503);
+      }
     }
     return Response.json({ok:true});
   }catch(e){

@@ -13,13 +13,14 @@ async function call(body){
   return response.data;
 }
 function Transfer(){
+  const [refresh,setRefresh]=useState(0);
   const [state,setState]=useState(null),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
   useEffect(()=>{
     let active=true;
     call({action:'status'}).then(data=>{if(active)setState(data);}).catch(()=>{if(active)setMessage('No accessible transfer. Only the owner and invited account can review it.');});
     return ()=>{active=false;};
-  },[]);
+  },[refresh]);
   const p=state?.pending;
   const step=!p?'initiate':p.phase==='offered'&&!state.mine?'accept':p.phase==='accepted'&&state.mine&&state.live&&state.serverTime>=p.ready?'finalize':null;
   async function submit(e){
@@ -69,6 +70,6 @@ function Transfer(){
         {p&&p.phase!=='applying'&&<form onSubmit={submit}><label>Type CANCEL to close the request<input required pattern="CANCEL" name="cancel"/></label><button disabled={busy}>{state.mine?'Cancel transfer':'Decline transfer'}</button></form>}
         {!!state.history.length&&<details><summary>Recent transfer history</summary>{state.history.map(h=><p key={h.revision}>{new Date(h.at).toLocaleString()} · {h.event} · {h.actor} · {h.caseId}</p>)}</details>}
       </>}
-      <button disabled={busy} onClick={()=>window.location.reload()}>Refresh status</button>
+      <button disabled={busy} onClick={()=>{setMessage("");setState(null);setReview(null);setRefresh(n=>n+1);}}>Refresh status</button>
     </section></main>;
 }
