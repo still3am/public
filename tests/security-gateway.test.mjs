@@ -17,7 +17,7 @@ const reset=()=>{
   async get(id){const row=(db[name]||[]).find(r=>r.id===id);if(!row)throw Error('Not found');return clone(row);},
   async filter(q,opts){const rows=clone((db[name]||[]).filter(r=>matches(r,q)));return opts&&typeof opts==='object'?{items:rows,has_more:false}:rows;},
   async list(){return clone(db[name]||[]);},
-  async create(data){const row={id:name+'-'+Date.now(),...clone(data)};(db[name]??=[]).push(row);writes.push([name,'create']);return clone(row);},
+  async create(data){const row={id:name+'-'+crypto.randomUUID(),...clone(data)};(db[name]??=[]).push(row);writes.push([name,'create']);return clone(row);},
   async update(id,data){const r=(db[name]||[]).find(r=>r.id===id);if(!r)throw Error('Not found');Object.assign(r,clone(data));writes.push([name,'update']);return clone(r);},
   async delete(id){db[name]=(db[name]||[]).filter(r=>r.id!==id);if(name==='User')deleted=true;writes.push([name,'delete']);return {id};},
   async deleteMany(q){if(failCleanup&&name==='LibraryItem')throw Error('Cleanup failed');db[name]=(db[name]||[]).filter(r=>!matches(r,q));},
@@ -247,11 +247,38 @@ await check('profile image comments have a separate validated immutable thread',
  assert.equal(result.status,200);assert.equal(result.data.result.media_key,'');
  result=await invoke(gateway,{entity:'ProfileComment',action:'create',args:[{profile_id:'other',message:'Bad scope',media_key:'arbitrary'}]});
  assert.equal(result.status,422);
-});const keepMusic={action:'preserveCatalog',confirmation:'KEEP MUSIC',rights:true};
+});
+const originalFetch=globalThis.fetch;
+const cdn='https://media.base44.com/images/public/6a5676aa61ea8a51237aa4ee/';
+const uploads=new Map();
+let corrupt=false,retention=false;
+function storage(){
+ const core=globalThis.__client.asServiceRole.integrations.Core;
+ core.UploadPrivateFile=async({file})=>{const file_uri='private/vault/'+file.name;uploads.set('https://signed.example.test/'+file_uri,file);return {file_uri};};
+ core.UploadFile=async({file})=>{const file_url=cdn+file.name;uploads.set(file_url,file);return {file_url};};
+ globalThis.fetch=async url=>{
+  if(uploads.has(url))return new Response(corrupt?'corrupt':uploads.get(url),{headers:{'content-type':uploads.get(url).type}});
+  const type=url.endsWith('.png')?'image/png':url.endsWith('.mp4')?'video/mp4':'audio/wav';
+  return new Response('source-'+url,{headers:{'content-type':type}});
+ };
+ globalThis.Deno={env:{get:key=>key==='PUBLIC_VAULT_RETENTION_VERIFIED'&&retention?'yes':undefined}};
+}
+async function copyAll(){
+ const status=await invoke(deletion,{action:'catalogStatus'});
+ assert.equal(status.status,200);
+ for(const task of status.data.vault.queue){
+  const prepared=await invoke(deletion,{...keepMusic,...task,action:'vaultPrepare'});
+  assert.equal(prepared.status,200,JSON.stringify(prepared.data));
+  const commit={...keepMusic,...task,action:'vaultCommit',receipt:prepared.data.receipt,loaded:true};
+  assert.equal((await invoke(deletion,commit)).status,200);
+  assert.equal((await invoke(deletion,commit)).status,409);
+ }
+}
+const keepMusic={action:'preserveCatalog',confirmation:'KEEP MUSIC',rights:true};
 const closePublic={confirmation:'DELETE KEEP MUSIC'};
 await check('PUBLIC catalog survives profile deletion and remains playable',async()=>{
  official();user={id:publicId,role:'admin'};db.User[0].role='admin';
- db.Track.push({id:'keep',uploader_id:publicId,is_published:true,approval_status:'approved',audio_file_uri:'music.wav',title:'Retained',artist:'Artist',play_count:12},{id:'draft',uploader_id:publicId,is_published:false,approval_status:'private'});
+ db.Track.push({id:'keep',uploader_id:publicId,is_published:true,approval_status:'approved',audio_file_uri:'private/music.wav',music_video_file_uri:'private/music.mp4',cover_art_url:cdn+'cover.png',title:'Retained',artist:'Artist',play_count:12},{id:'draft',audio_file_uri:'private/draft.wav',uploader_id:publicId,is_published:false,approval_status:'private'});
  db.Album=[{id:'record',creator_id:publicId,track_ids:['keep']}];
  db.Lyrics=[{id:'words',uploader_id:publicId,track_id:'keep',lines:['retained']}];
  db.Playlist=[{id:'mix',creator_id:publicId,track_ids:['keep']},{id:'saved',creator_id:'other',track_ids:['keep']}];
@@ -262,11 +289,17 @@ await check('PUBLIC catalog survives profile deletion and remains playable',asyn
  assert.equal((await invoke(deletion,closePublic)).status,409);
  assert.equal((await invoke(deletion,{...keepMusic,rights:false})).status,422);
  assert.equal(writes.length,0);
+ storage();
+ assert.equal((await invoke(deletion,keepMusic)).status,409);
+ await copyAll();
  assert.equal((await invoke(deletion,keepMusic)).data.protected.Track,2);
  assert.equal((await invoke(deletion,keepMusic)).data.protected.Track,2);
- db.Track.push({id:'late',uploader_id:publicId});
+ db.Track.push({id:'late',audio_file_uri:'private/late.wav',uploader_id:publicId});
  assert.equal((await invoke(deletion,closePublic)).status,409);
+ await copyAll();
  await invoke(deletion,keepMusic);
+ assert.equal((await invoke(deletion,closePublic)).status,409,'independent retention verification required');
+ retention=true;
  assert.equal((await invoke(deletion,closePublic)).status,200);
  assert.ok(!db.User.some(u=>u.id===publicId));
  assert.equal(db.Track.find(t=>t.id==='keep').play_count,12);
@@ -277,7 +310,8 @@ await check('PUBLIC catalog survives profile deletion and remains playable',asyn
  const read=id=>invoke(gateway,{entity:'Track',action:'read',args:['get',id]});
  const song=await read('keep');
  assert.equal(song.status,200);
- assert.equal(song.data.result.audio_url,'https://signed.example.test/music.wav');
+ assert.ok(uploads.has(song.data.result.audio_url));
+ assert.equal(await uploads.get(song.data.result.audio_url).text(),'source-https://signed.example.test/private/music.wav');
  assert.equal((await read('draft')).status,404);
 });
 await check('another admin cannot remove PUBLIC or take its music',async()=>{
@@ -288,7 +322,7 @@ await check('another admin cannot remove PUBLIC or take its music',async()=>{
 });
 await check('partial protection blocks closure and safely retries',async()=>{
  official();user={id:publicId,role:'admin'};
- db.Track.push({id:'still',uploader_id:publicId});db.Album=[{id:'album',creator_id:publicId}];
+ db.Track.push({id:'still',uploader_id:publicId,audio_file_uri:'private/still.wav'});storage();await copyAll();db.Album=[{id:'album',creator_id:publicId}];
  const original=globalThis.__client.asServiceRole.entities;
  globalThis.__client.asServiceRole.entities=new Proxy(original,{get:(target,k)=>k==='Album'?{...target[k],updateMany:async()=>({success:false})}:target[k]});
  assert.equal((await invoke(deletion,keepMusic)).status,500);
@@ -298,3 +332,23 @@ await check('partial protection blocks closure and safely retries',async()=>{
  assert.equal((await invoke(deletion,closePublic)).status,409,'last admin stays active');
  assert.equal(db.Track.filter(t=>t.id==='still').length,1);
 });
+await check('Vault blocks corrupt copies, missing playback, foreign references, stale media and external URLs',async()=>{
+ official();user={id:publicId,role:'admin'};storage();
+ const track={id:'vault',uploader_id:publicId,audio_file_uri:'private/test.wav'};
+ db.Track.push(track);
+ const task={...keepMusic,action:'vaultPrepare',collection:'Track',record:track.id,field:'audio_file_uri'};
+ assert.equal((await invoke(deletion,{...task,record:'foreign'})).status,409);
+ corrupt=true;
+ assert.equal((await invoke(deletion,task)).status,409);
+ assert.equal(track.audio_file_uri,'private/test.wav');
+ corrupt=false;
+ const prepared=await invoke(deletion,task);
+ const commit={...task,action:'vaultCommit',receipt:prepared.data.receipt};
+ assert.equal((await invoke(deletion,commit)).status,409);
+ track.audio_file_uri='private/replaced.wav';
+ assert.equal((await invoke(deletion,{...commit,loaded:true})).status,409);
+ assert.equal(track.audio_file_uri,'private/replaced.wav');
+ track.cover_art_url='https://untrusted.example/file.png';
+ assert.equal((await invoke(deletion,{...task,field:'cover_art_url'})).status,409);
+});
+globalThis.fetch=originalFetch;delete globalThis.Deno;
