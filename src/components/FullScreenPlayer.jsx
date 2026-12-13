@@ -239,7 +239,7 @@ export default function FullScreenPlayer({ onClose }) {
         {/* LEFT: artwork + controls */}
         <div className="full-player-main flex-1 flex flex-col px-6 md:px-10 xl:px-10 xl:max-w-[580px] xl:mx-auto xl:justify-center min-h-0 pb-[env(safe-area-inset-bottom)]">
           {/* artwork / mobile lyrics */}
-          <div {...(!showQueue && !showingLyrics ? collapse.handlers : {})} className="full-player-visual relative flex-1 xl:flex-none flex items-center justify-center min-h-0 py-4">
+          <div {...(!showQueue && !showingLyrics ? {...collapse.handlers,style:{touchAction:"pan-x"}} : {})} className="full-player-visual relative flex-1 xl:flex-none flex items-center justify-center min-h-0 py-4">
             {showQueue && <div className="xl:hidden w-full h-full min-h-0 overflow-hidden"><QueuePanel open={showQueue} onClose={() => setShowQueue(false)} embedded /></div>}
             {showingLyrics &&
             <div className="xl:hidden w-full h-full overflow-hidden flex flex-col min-h-0">
