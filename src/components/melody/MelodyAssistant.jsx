@@ -1,3 +1,4 @@
+import { artistQuestion, artistAnswer } from "@/lib/melodyArtistAnswers";
 import { melodyAppearance } from "@/lib/melodyAppearance";
 import { hasPaletteDiscovery } from "@/lib/themePalettes";
 import { applyDiscoveredPalette, useTheme } from "@/lib/useTheme";
@@ -628,11 +629,21 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         return answer(song?.title ? "You’re on the song page for “" + song.title + "”" +
           (song.artist ? " by " + song.artist : "") + "." : "You’re on a song page in Public.");
       }
-      if (publicPage?.name === "Artist page" && /^(?:where am i|what (?:page|screen) am i on|what am i looking at|who is (?:this(?: artist)?|she|he|this person)|whose (?:artist )?page (?:is this|am i on)|what artist (?:page )?am i (?:on|viewing)|which artist is this)$/.test(command)) {
+      if (publicPage?.name === "Artist page" && /^(?:where am i|what (?:page|screen) am i on|what am i looking at|whose (?:artist )?page (?:is this|am i on)|what artist (?:page )?am i (?:on|viewing)|which artist is this)$/.test(command)) {
         const artist = viewedArtist || await loadMelodyArtist(publicPage, user?.show_explicit === true);
         if (!active.current) return;
         return answer(artist?.name ? "You’re on " + artist.name + "’s artist page in Public."
           : "You’re on an artist page, but I couldn’t load their details right now.");
+      }
+      const artistIntent = !lyricsRequest && publicPage?.name === "Artist page" && artistQuestion(command);
+      if (artistIntent) {
+        const context = viewedArtist || await loadMelodyArtist(publicPage, user?.show_explicit === true);
+        if (!active.current) return;
+        const local = artistAnswer(context, artistIntent);
+        if (local) {
+          if (local.tracks.length) showTracks(local.tracks);
+          return answer(local.text);
+        }
       }
       const help = lyricsRequest ? null : publicHelp(command, publicPage);
       if (help) return answer(help);

@@ -1,3 +1,4 @@
+import { rememberArtistSongs } from "@/lib/melodyArtistAnswers";
 import { base44 } from "@/api/base44Client";
 import { getArtists, peekPublishedTracks } from "@/lib/catalogCache";
 import { findArtistInfo } from "@/lib/artistInfo";
@@ -11,7 +12,7 @@ const normalize = value => String(value || "").trim().replace(/\s+/g, " ").toLow
 export function artistCatalogContext(artist, tracks, info = null, complete = false) {
   const songs = tracks.filter(song => artistTrackRole(song, artist.name));
   const ordered = [...songs].sort((a,b) => (Number(b.play_count) || 0) - (Number(a.play_count) || 0));
-  return {
+  const context = {
     name: artist.name, id: artist.id || null,
     biography: String(artist.bio || info?.biography?.text || "").slice(0, 4500),
     history: String(artist.history_text || "").slice(0, 2500),
@@ -35,6 +36,7 @@ export function artistCatalogContext(artist, tracks, info = null, complete = fal
     })),
     albums: [...new Set(songs.map(song => song.album_name).filter(Boolean))].slice(0, 15),
   };
+  return rememberArtistSongs(context, ordered.map(track => ({ track, role: artistTrackRole(track, artist.name) })));
 }
 
 async function resolveMelodyArtist(page, allowExplicit = false) {
