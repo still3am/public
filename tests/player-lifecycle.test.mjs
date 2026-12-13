@@ -171,3 +171,38 @@ for(const phase of ['preferences','recommendations']){
  assert.equal(state.queue,undefined,'discard stale recommendations');
  assert.equal(requests,phase==='preferences'?0:1);
 }
+
+import {commitAudioHandoff,transitionDuration} from '../src/lib/audioHandoff.js';
+const watchStart=source.indexOf('    const pending = pendingHandoffRef.current;');
+const watchEnd=source.indexOf('  }, [queue, cancelCrossfade, preloadNextTrack]',watchStart);
+assert.ok(watchStart>0 && watchEnd>watchStart);
+for(const name of ['beginCrossfade','beginGapless']){
+ for(const phase of ['resume','play']){
+  const {env,audio,state}=fixture(),waiting=deferred();
+  const incoming={duration:180,paused:true,play(){this.paused=false;return waiting.promise;},pause(){this.paused=true;}};
+  const ctx={state:phase==='resume'?'suspended':'running',resume:()=>waiting.promise};
+  const ref=current=>({current});
+  let recovered=0,prepared=0;
+  audio.duration=200;audio.currentTime=197;audio.ended=name==='beginGapless';
+  Object.assign(env,{commitAudioHandoff,transitionDuration,ensureGraph:()=>ctx,audioCtxRef:ref(ctx),
+   queueRef:ref([{id:'song'},{id:'next'}]),pendingHandoffRef:ref(null),transitionVersionRef:ref(0),
+   crossfadingRef:ref(false),pureRemoteRef:ref(false),sideReadyRef:[ref(true),ref(true)],
+   sideLoadedIdRef:[ref('song'),ref('next')],inactiveIdx:()=>1,els:()=>[audio,incoming],activeEl:()=>audio,
+   soundGraphRef:ref(null),crossfadeTimerRef:ref(null),preloadedTargetRef:ref(1),preloadVersionRef:ref(0),
+   readyListenerRef:[ref(null),ref(null)],handleEndedRef:ref(()=>recovered++),preloadNextTrack:()=>prepared++});
+  env.cancelCrossfade=callback('cancelCrossfade',env);
+  const watch=new Function(...Object.keys(env),'queue',source.slice(watchStart,watchEnd));
+  const pending=callback(name,env)(1,3,3);
+  assert.equal(env.crossfadingRef.current,true);
+  watch(...Object.values(env),env.queueRef.current);
+  assert.equal(env.crossfadingRef.current,true,'unchanged destination keeps the handoff alive');
+  env.queueRef.current=[{id:'song'},{id:'replacement'}];
+  watch(...Object.values(env),env.queueRef.current);
+  assert.equal(env.crossfadingRef.current,false);
+  assert.equal(incoming.paused,true);
+  assert.equal(recovered,audio.ended?1:0);assert.equal(prepared,audio.ended?0:1);
+  waiting.resolve();assert.equal(await pending,false);
+  assert.equal(state.index,undefined,'late completion cannot promote the replaced destination');
+ }
+}
+console.log('PASS replaced crossfade and gapless targets during resume and play');

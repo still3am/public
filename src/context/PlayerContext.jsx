@@ -820,14 +820,17 @@ export function PlayerProvider({ children }) {
       if(!valid())return false;
       if (advanceQueued()) return true;
       const picks = await buildAutoQueue(
-
         track,
         queueRef.current.map((t) => t.id),
         15,
         userGenres
-      ).catch(() => []);
+      ).catch(() => null);
       if (!valid()) return false;
       if (advanceQueued()) return true;
+      if (!picks) {
+        window.dispatchEvent(new CustomEvent("player:error", {detail:"Couldn’t load more music. Try Next again."}));
+        return false;
+      }
       if (!picks.length) return false;
       const start = queueRef.current.length;
       const autoplayPicks = picks.map((pick) => ({ ...pick, _publicAutoplay: true }));
