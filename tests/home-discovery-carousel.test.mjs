@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import ts from 'typescript';
 let state=null,calls=[],refs=[],ri=0,effects=[];
 const createElement=(type,props,...children)=>({type,props:{...props,children:children.flat(Infinity)}});
-const deps={React:{createElement},useEffect:fn=>effects.push(fn),useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useState:()=>[state,next=>{state=typeof next==='function'?next(state):next;}],Link:'a',Play:'play',Pause:'pause',ChevronLeft:'left',ChevronRight:'right',Music:'music',Image:'img',useCoverUrl:value=>value||''};
+const deps={useLayoutEffect:fn=>effects.push(fn),React:{createElement},useEffect:fn=>effects.push(fn),useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useState:()=>[state,next=>{state=typeof next==='function'?next(state):next;}],Link:'a',Play:'play',Pause:'pause',ChevronLeft:'left',ChevronRight:'right',Music:'music',Image:'img',useCoverUrl:value=>value||''};
 globalThis.__homeDiscovery=deps;
 let source=fs.readFileSync('src/components/HomeSpotlight.jsx','utf8').replace(/^import[^;]+;/gm,'');source=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:Carousel}=await import('data:text/javascript;base64,'+Buffer.from('const {'+Object.keys(deps).join(',')+'}=globalThis.__homeDiscovery;\n'+source).toString('base64'));
