@@ -85,7 +85,7 @@ const wav=new Blob(['RIFF'],{type:'audio/wav'});
 handoff.stageTake('creator','take',wav,'First mix');
 assert.equal(handoff.readTake('stranger','take'),null);
 assert.equal(handoff.readTake('creator','take').name,'First mix.wav');
-const StudioUpload=(await import('data:text/javascript;base64,'+Buffer.from('const {'+Object.keys(deps).join(',')+'}=globalThis.__spotifyUpload;\n'+source).toString('base64'))).default;
+const StudioUpload=(await import('data:text/javascript;base64,'+Buffer.from('const {'+Object.keys(deps).filter(x=>x!=="Upload").join(',')+'}=globalThis.__spotifyUpload;\n'+source).toString('base64'))).default;
 user={id:'creator',creator_role:'uploader'};states=[];items=[];submitted=[];
 location={pathname:'/upload',search:'',state:{studioId:'take'}};
 const draw=()=>{si=0;return StudioUpload();};
