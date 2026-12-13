@@ -139,9 +139,9 @@ export function publicHelp(command, page) {
 }
 
 export function melodyDestination(command) {
-  const match = /^(?:open|take me to|go to|show me) (?:my |the )?(home|library|search|profile|moments|notifications|downloads|top charts|support)$/.exec(command);
+  const match = /^(?:open|take me to|go to|show me) (?:my |the )?(home|library|search|profile|moments|notifications|downloads|top charts|public studio|studio|support)$/.exec(command);
   if (!match) return null;
   const name = match[1];
-  const routes = { home: "/", library: "/library", search: "/search", profile: "/profile", moments: "/moments", notifications: "/notifications", downloads: "/downloads", "top charts": "/top", support: "/support" };
-  return { path: routes[name], requiresAuth: ["library", "profile", "notifications", "downloads"].includes(name) };
+  const routes = { studio: "/studio", "public studio": "/studio", home: "/", library: "/library", search: "/search", profile: "/profile", moments: "/moments", notifications: "/notifications", downloads: "/downloads", "top charts": "/top", support: "/support" };
+  return { path: routes[name], requiresAuth: ["studio", "public studio", "library", "profile", "notifications", "downloads"].includes(name) };
 }

@@ -23,3 +23,5 @@ for(const bpm of [60,160]){
  assert.throws(()=>renderTake({...take,bpm:0}));
 }
 console.log('PASS studio WAV, timing, variation, amplitude and refill');
+const {melodyDestination}=await import('../src/lib/melodyActivity.js');
+assert.deepEqual(melodyDestination('open public studio'),{path:'/studio',requiresAuth:true});
