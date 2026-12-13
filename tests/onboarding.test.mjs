@@ -41,13 +41,17 @@ assert.equal(ranked[0].tracks[0].id,"song");assert.ok(!ranked.some(m=>m.id==="ro
 // Exercise real save/skip/completion handlers with a mocked service, without writing to live users.
 const component=read("src/components/NewMemberOnboarding.jsx");
 const handlers=component.slice(component.indexOf(" async function owner()"),component.indexOf(" async function upload("));
-function flow(step,{sharingChanged=false,shareFavorites=false,failure=false,switched=false,ignored=false,musicReady=true,refreshUnmounts=false,mode="custom",avatar="",name="Listener",avatarFailure=false}={}){
+function flow(step,{sharingChanged=false,shareFavorites=false,failure=false,switched=false,ignored=false,preferencesReady=true,loading=false,musicReady=true,refreshUnmounts=false,mode="custom",avatar="",name="Listener",avatarFailure=false}={}){
  let draft={step,name,username:"listener",avatar,genres:["Pop"],trackIds:["song"],artists:["Artist"],profileTrack:"",mode,colors:["#000000","#ffffff","#303030"],sharingChanged,shareFavorites};
  const state={error:"",done:false,patches:[],preferences:[],busy:false,navigated:false};const alive={current:true};let account={id:"a",top_track_ids:["existing"],onboarding_completed:false};
- const args={base44:{auth:{me:async()=>switched?{id:"other"}:account,updateMe:async patch=>{if(failure)throw Error("save failed");if(avatarFailure&&Object.hasOwn(patch,"avatar_url"))throw Error("avatar save failed");state.patches.push(patch);if(!ignored)Object.assign(account,patch);return account;}}},user:{id:"a",display_name:"Listener",username:"listener"},draft,step,byId:new Map(catalog.map(t=>[t.id,t])),artistOptions:[{name:"Artist"}],lock:{current:false},followLock:{current:false},alive,setBusy:v=>state.busy=v,setError:v=>state.error=v,setDraft:fn=>{draft=fn(draft);state.step=draft.step;},checkUserAuth:async()=>{if(refreshUnmounts)alive.current=false;},onDone:()=>state.done=true,nav:()=>{state.navigated=true;},saveUserMusicPreferences:async patch=>{if(failure)throw Error("save failed");state.preferences.push(patch);},cleanHandle:model.cleanHandle,validHandle:model.validHandle,errorText:e=>e.message,draftKey:model.draftKey,loading:false,musicReady,loadError:""};
+ const args={base44:{auth:{me:async()=>switched?{id:"other"}:account,updateMe:async patch=>{if(failure)throw Error("save failed");if(avatarFailure&&Object.hasOwn(patch,"avatar_url"))throw Error("avatar save failed");state.patches.push(patch);if(!ignored)Object.assign(account,patch);return account;}}},user:{id:"a",display_name:"Listener",username:"listener"},draft,step,byId:new Map(catalog.map(t=>[t.id,t])),artistOptions:[{name:"Artist"}],lock:{current:false},followLock:{current:false},alive,setBusy:v=>state.busy=v,setError:v=>state.error=v,setDraft:fn=>{draft=fn(draft);state.step=draft.step;},checkUserAuth:async()=>{if(refreshUnmounts)alive.current=false;},onDone:()=>state.done=true,nav:()=>{state.navigated=true;},saveUserMusicPreferences:async patch=>{if(failure)throw Error("save failed");state.preferences.push(patch);},cleanHandle:model.cleanHandle,validHandle:model.validHandle,errorText:e=>e.message,draftKey:model.draftKey,preferencesReady,loading,musicReady,loadError:""};
  const api=new Function(...Object.keys(args),handlers+";return {next,complete};")(...Object.values(args));return {api,state};
 }
 let f=flow(2);await f.api.next();assert.deepEqual(f.state.preferences,[{genres:["Pop"]}]);assert.equal(f.state.step,3);
+for(const options of [{loading:true},{preferencesReady:false}]){
+ f=flow(2,options);await f.api.next();assert.equal(f.state.preferences.length,0,"unloaded genres must never overwrite saved choices");assert.equal(f.state.step,undefined);assert.ok(f.state.error);
+ await f.api.next(true);assert.equal(f.state.step,3);assert.equal(f.state.preferences.length,0);
+}
 f=flow(3);await f.api.next(true);assert.equal(f.state.preferences.length,0);assert.equal(f.state.step,4);
 f=flow(3,{failure:true});await f.api.next();assert.equal(f.state.step,undefined);assert.equal(f.state.error,"save failed");assert.equal(f.state.busy,false);
 f=flow(1,{switched:true});await f.api.next();assert.equal(f.state.patches.length,0);assert.match(f.state.error,/account changed/);
@@ -96,7 +100,7 @@ const {AVATAR_PRESETS}=await import('../src/lib/avatarPresets.js');
 for(const avatar of AVATAR_PRESETS){
  f=flow(1,{avatar:avatar.url,name:'New Listener'});await f.api.next();
  assert.equal(f.state.step,2,'selected avatar advances only after confirmation');
- assert.deepEqual(f.state.patches.at(-1),{avatar_url:avatar.url},'avatar is saved separately so the native preset route runs');
+ assert.deepEqual(f.state.patches.at(-1),{avatar_url:avatar.url,avatar_video_url:"",avatar_gif_url:""},'static avatar clears previous animation fields');
  assert.equal(f.state.patches[0].display_name,'New Listener');
 }
 f=flow(1,{avatar:AVATAR_PRESETS[0].url,avatarFailure:true});await f.api.next();assert.equal(f.state.step,undefined);assert.equal(f.state.error,'avatar save failed');assert.equal(f.state.busy,false);
