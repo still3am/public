@@ -79,3 +79,22 @@ for (const [pending, status] of [
  assert.ok(!waiting.some(n=>n.type==='li'||n.type==='button'));
 }
 console.log('PASS one progress bar and real batch phases, clean picker after completion, and batch retry without technical details');
+const handoff=await import('../src/lib/studioHandoff.js');
+Object.assign(deps,handoff);
+const wav=new Blob(['RIFF'],{type:'audio/wav'});
+handoff.stageTake('creator','take',wav,'First mix');
+assert.equal(handoff.readTake('stranger','take'),null);
+assert.equal(handoff.readTake('creator','take').name,'First mix.wav');
+const StudioUpload=(await import('data:text/javascript;base64,'+Buffer.from('const {'+Object.keys(deps).join(',')+'}=globalThis.__spotifyUpload;\n'+source).toString('base64'))).default;
+user={id:'creator',creator_role:'uploader'};states=[];items=[];submitted=[];
+location={pathname:'/upload',search:'',state:{studioId:'take'}};
+const draw=()=>{si=0;return StudioUpload();};
+const action=t=>nodes(t).find(n=>label(n)==='Upload Studio take'&&n.type==='button');
+tree=draw();assert.equal(action(tree).props.disabled,true);
+await action(tree).props.onClick();assert.equal(submitted.length,0);
+nodes(tree).find(n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked:true}});
+tree=draw();await action(tree).props.onClick();
+assert.equal(submitted[0].name,'First mix.wav');
+assert.equal(uploadOptions.rightsConfirmed,true);
+assert.equal(handoff.readTake('creator','take'),null);
+console.log('PASS Studio handoff checks account, rights and single use');
