@@ -1,3 +1,6 @@
+import {Link} from 'react-router-dom';
+import {stageTake} from '@/lib/studioHandoff';
+import {canUploadMusic} from '@/lib/creatorAccess';
 import {useState,useEffect,useRef} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {usePlayer} from '@/context/PlayerContext';
@@ -6,9 +9,10 @@ import './public-studio.css';
 
 export default function PublicStudio(){
   const {user}=useAuth();
-  return user?.id?<Workbench key={user.id} owner={user.id}/>:null;
+  return user?.id?<Workbench key={user.id} owner={user.id} uploadAllowed={canUploadMusic(user)}/>:null;
 }
-function Workbench({owner}){
+function Workbench({owner,uploadAllowed}){
+  const [title,setTitle]=useState('');
   const key='public-studio:v1:'+owner;
   function read(){
     const raw=localStorage.getItem(key);
@@ -49,7 +53,8 @@ function Workbench({owner}){
       job.onmessage=({data})=>{
         if(!data.buffer)return fail();
         try{
-          const url=URL.createObjectURL(new Blob([data.buffer],{type:'audio/wav'}));
+          const blob=new Blob([data.buffer],{type:'audio/wav'});
+          const url=URL.createObjectURL(blob);
           try{
             if(create){
               const fresh=read(),time=Date.now(),balance=creditsAt(fresh.start,fresh.spent,time);
@@ -57,7 +62,7 @@ function Workbench({owner}){
               save({...fresh,spent:[...fresh.spent,time],takes:[take,...fresh.takes]});
             }
           }catch{URL.revokeObjectURL(url);return fail();}
-          setPreview({url,take});finish();
+          setTitle('');setPreview({url,take,blob});finish();
         }catch{fail();}
       };
       job.postMessage(take);
@@ -78,7 +83,10 @@ function Workbench({owner}){
       <p>Local synthesizer · No vocals. Simple mode uses keywords for style. Drafts and beta credits stay in this browser. Refill every 12 hours.</p>
     </section><section><h2>My Studio</h2>
       {error&&<p role="alert">{error}</p>}
-      {preview&&<article><strong>{preview.take.prompt}</strong><audio key={preview.url} controls ref={audio} src={preview.url} onPlay={()=>pausePlayback()}/><a href={preview.url} download={'Public-'+preview.take.id+'.wav'}>Download WAV</a></article>}
+      {preview&&<article><strong>{preview.take.prompt}</strong><audio key={preview.url} controls ref={audio} src={preview.url} onPlay={()=>pausePlayback()}/><a href={preview.url} download={'Public-'+preview.take.id+'.wav'}>Download WAV</a>
+        {uploadAllowed&&<><label>Release title<input maxLength={90} value={title} placeholder="Name your track" onChange={e=>setTitle(e.target.value)}/></label>
+        {title.trim()&&<Link to="/upload" state={{studioId:preview.take.id}} onClick={()=>stageTake(owner,preview.take.id,preview.blob,title)}>Continue to upload</Link>}
+        <p>Review permissions on the next screen. Your prompt stays private.</p></>}</article>}
       {!library.takes.length&&<p>Your first instrumental will appear here. You can replay and export saved takes for free.</p>}
       {library.takes.map(t=><article key={t.id}><strong>{t.prompt}</strong><p>{t.style} · {t.bpm} BPM · {t.bars} bars</p>
         <div className="pw-row"><button disabled={busy} onClick={()=>render(t)}>Open</button>

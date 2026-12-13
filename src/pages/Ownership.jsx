@@ -1,3 +1,4 @@
+import MusicProtection from '@/components/admin/MusicProtection';
 import {useEffect,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
@@ -5,14 +6,14 @@ import './public-studio.css';
 
 export default function Ownership(){
   const {user}=useAuth();
-  return user?.id?<Transfer key={user.id}/>:null;
+  return user?.id?<Transfer key={user.id} official={user.id==='6a5676aa61ea8a51237aa4ef'}/>:null;
 }
 async function call(body){
   const response=await base44.functions.invoke('platformTransfer',body);
   if(!response?.data||response.data.error)throw Error();
   return response.data;
 }
-function Transfer(){
+function Transfer({official}){
   const [refresh,setRefresh]=useState(0);
   const [state,setState]=useState(null),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
@@ -44,9 +45,10 @@ function Transfer(){
     }catch(err){setMessage(err?.response?.data?.error||'Unable to confirm this action. Check status before retrying.');}
     finally{setBusy(false);}
   }
-  return <main className="public-workbench"><h1>Platform ownership</h1>
+  return <main className="public-workbench"><h1>{official?'Music protection':'Platform ownership'}</h1>
+    {official&&<MusicProtection/>}
     <section className="ownership-box">
-      <p>Transfer PUBLIC administration and catalog management. The outgoing owner loses admin access. Recording rights, contracts, billing and Base44 workspace access require separate review.</p>
+      <h2>Platform ownership</h2><p>Transfer PUBLIC administration and catalog management. The outgoing owner loses admin access. Recording rights, contracts, billing and Base44 workspace access require separate review.</p>
       <p role="status">{message||(!state?'Checking access…':!state.configured?'Transfers are locked until the owner record and verification services are configured.':'')}</p>
       {state?.configured&&<>
         {!state.live&&<p>Final transfers are disabled.</p>}
