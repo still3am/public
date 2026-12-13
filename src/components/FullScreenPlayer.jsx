@@ -1,3 +1,4 @@
+import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
 import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
 import { findLyricsCatalog } from '@/lib/lyricsCatalog';
 import PureBadge from "@/components/PureBadge";
@@ -65,10 +66,7 @@ export default function FullScreenPlayer({ onClose }) {
   const { toast } = useToast();
   const volDrag = useRef({ startY: 0, start: 0, active: false });
   const hintTimer = useRef(null);
-  const dismissDrag = useRef({ startY: 0, active: false, moved: false });
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const dismissThreshold = 110;
+  const collapse = usePlayerCollapse(onClose);
   const [lyricsAvailability, setLyricsAvailability] = useState({ trackId: null, available: false });
   const [lyricsRevision, setLyricsRevision] = useState(0);
   useEffect(() => {const changed = (event) => {if (event.detail?.trackId === t?.id) setLyricsRevision((value) => value + 1);};window.addEventListener('lyrics:changed', changed);return () => window.removeEventListener('lyrics:changed', changed);}, [t?.id]);
@@ -203,12 +201,7 @@ export default function FullScreenPlayer({ onClose }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Now playing" data-public-dialog tabIndex={-1} onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();onClose?.();}}}
     className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
-    style={{
-      background: "#101116",
-      transform: `translateY(${dragY}px)`,
-      opacity: dragging ? 1 - Math.min(dragY / (window.innerHeight || 800), 0.45) : 1,
-      transition: dragging ? "none" : "transform .32s cubic-bezier(.22,1,.36,1), opacity .28s ease-out"
-    }}>
+    ref={collapse.screen} style={{background:"#101116",transformOrigin:"top center"}}>
 
       <MotionGradient colors={playerPalette} speed={.85} active className="absolute inset-0 z-0" />
 
@@ -216,29 +209,9 @@ export default function FullScreenPlayer({ onClose }) {
 
       {/* top bar */}
       <div
-        onTouchStart={(e) => {
-          const tch = e.touches[0];
-          dismissDrag.current = { startY: tch.clientY, active: true, moved: false };
-          setDragging(true);
-        }}
-        onTouchMove={(e) => {
-          if (!dismissDrag.current.active) return;
-          e.preventDefault();
-          const dy = e.touches[0].clientY - dismissDrag.current.startY;
-          if (dy > 0) setDragY(dy);
-          if (dy > 10) dismissDrag.current.moved = true;
-        }}
-        onTouchEnd={() => {
-          dismissDrag.current.active = false;
-          setDragging(false);
-          if (dragY >= dismissThreshold) {
-            setDragY(window.innerHeight);
-            setTimeout(onClose, 260);
-          } else {
-            setDragY(0);
-          }
-        }}
+        {...collapse.handlers}
         className="relative flex items-center justify-between px-5 md:px-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 shrink-0 touch-none">
+        <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[calc(.5rem+env(safe-area-inset-top))] h-1 w-10 rounded-full bg-white/40 md:hidden" />
         <button onClick={onClose} className="p-2 -ml-2 active:scale-90 hover:bg-white/10 rounded-full transition" aria-label="Close">
           <ChevronDown size={26} />
         </button>
@@ -266,7 +239,7 @@ export default function FullScreenPlayer({ onClose }) {
         {/* LEFT: artwork + controls */}
         <div className="full-player-main flex-1 flex flex-col px-6 md:px-10 xl:px-10 xl:max-w-[580px] xl:mx-auto xl:justify-center min-h-0 pb-[env(safe-area-inset-bottom)]">
           {/* artwork / mobile lyrics */}
-          <div className="full-player-visual relative flex-1 xl:flex-none flex items-center justify-center min-h-0 py-4">
+          <div {...(!showQueue && !showingLyrics ? collapse.handlers : {})} className="full-player-visual relative flex-1 xl:flex-none flex items-center justify-center min-h-0 py-4">
             {showQueue && <div className="xl:hidden w-full h-full min-h-0 overflow-hidden"><QueuePanel open={showQueue} onClose={() => setShowQueue(false)} embedded /></div>}
             {showingLyrics &&
             <div className="xl:hidden w-full h-full overflow-hidden flex flex-col min-h-0">
@@ -306,9 +279,9 @@ export default function FullScreenPlayer({ onClose }) {
           </div>
 
           {/* metadata */}
-          <div className={`${showingLyrics || showQueue ? "hidden xl:flex" : "flex"} items-start justify-between gap-3 mt-1 mb-4 shrink-0`}>
+          <div {...collapse.handlers} className={`${showingLyrics || showQueue ? "hidden xl:flex" : "flex"} items-start justify-between gap-3 mt-1 mb-4 shrink-0`}>
             <div className="min-w-0">
-              <h2 className="text-xl md:text-2xl xl:text-4xl font-extrabold tracking-tight truncate"><OverflowText text={t.title} /></h2>
+              <h2 className="touch-pan-x text-xl md:text-2xl xl:text-4xl font-extrabold tracking-tight truncate"><OverflowText text={t.title} /></h2>
               <Link
                 to={`/track/${t.id}`}
                 onClick={onClose}
