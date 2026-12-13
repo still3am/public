@@ -169,11 +169,21 @@ export default async function handleRequest(req) {
     const resolved = await Promise.all(users.map(async profile=>{
       const page=await base44.asServiceRole.entities.PublicProfile.filter({user_id:profile.id},'-updated_date',1);
       const existing=Array.isArray(page)?page[0]:page?.items?.[0];
-      if(existing?.profile_private === true && profile.id !== user.id){
-        const {id,username,display_name,avatar_url}=profile;
-        return {id,username,display_name,avatar_url,profile_private:true};
-      }
       const source=sourceById.get(profile.id)||{};
+      const restricted=existing?.profile_private===true && profile.id!==user.id;
+      if(restricted){
+        const blockPage=await base44.asServiceRole.entities.Block.filter({$or:[
+          {user_id:user.id,blocked_user_id:profile.id},
+          {user_id:profile.id,blocked_user_id:user.id}
+        ]},'-created_date',1);
+        const blocks=Array.isArray(blockPage)?blockPage:blockPage?.items;
+        if(!Array.isArray(blocks)||blocks.length)return null;
+        // An absent field may be supplied by the mirror. An empty one means removal.
+        if(!Object.hasOwn(source,'avatar_url'))profile.avatar_url=existing.avatar_url||'';
+        if(!Object.hasOwn(source,'avatar_preset') && profile.avatar_url===(existing.avatar_url||'')){
+          profile.avatar_preset=existing.avatar_preset||'';
+        }
+      }
       // Some built-in User records omit animation fields entirely. Preserve the
       // saved public-profile media when its poster still matches; an explicit
       // empty value on User remains an intentional clear.
@@ -182,12 +192,19 @@ export default async function handleRequest(req) {
           if(!Object.prototype.hasOwnProperty.call(source,key)&&typeof existing[key]==="string"&&existing[key].trim())profile[key]=existing[key];
         }
       }
+      if(restricted){
+        const {id,username,display_name,avatar_url,avatar_preset,avatar_gif_url,avatar_video_url}=profile;
+        const identity={id,username,display_name,profile_private:true};
+        // Never send a previous upload underneath a gallery choice or removal.
+        if(avatar_preset)return {...identity,avatar_preset};
+        return {...identity,avatar_url,avatar_gif_url,avatar_video_url};
+      }
       const data={...Object.fromEntries(publicFields.filter(key=>profile[key]!==undefined).map(key=>[key,profile[key]])),user_id:profile.id,joined_at:profile.created_date||"",visible:true};
       if(existing)await base44.asServiceRole.entities.PublicProfile.update(existing.id,data);
       else await base44.asServiceRole.entities.PublicProfile.create(data);
       return profile;
     }));
-    return Response.json({users:resolved});
+    return Response.json({users:resolved.filter(Boolean)});
   } catch (error) {
     return Response.json({ error: error?.message || 'Server error' }, { status: 500 });
   }

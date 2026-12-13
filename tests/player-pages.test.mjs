@@ -17,3 +17,6 @@ assert.equal(all(blockedTree,n=>n.type==='avatar').length,0);
 assert.equal(all(blockedTree,n=>n.type==='h1')[0].props.children,'Profile unavailable');
 assert.equal(all(blockedTree,n=>n.type==='button')[0].props.children,'Back');
 console.log('Artist video links and restricted profile rendering passed');
+const privateAvatar=all(privateTree,n=>n.type==='avatar')[0];
+assert.equal(privateAvatar.props.motion,true);
+assert.equal(privateAvatar.props.showBadge,false);
