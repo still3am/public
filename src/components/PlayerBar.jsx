@@ -29,27 +29,35 @@ export default function PlayerBar(){
   useEffect(()=>{setCoverFailed(false);const retry=()=>setCoverFailed(false);window.addEventListener("online",retry);return()=>window.removeEventListener("online",retry);},[coverUrl]);
 
   const {setSwipeLevel}=p;
-  const fade=useRef({level:1,frame:0});
+  const fade=useRef({level:1,frame:0,target:1});
+  const [exiting,setExiting]=useState(false);
   const applyLevel=level=>{
     cancelAnimationFrame(fade.current.frame);
     fade.current.frame=0;
     fade.current.level=level;
     setSwipeLevel(level);
   };
-  const recoverLevel=()=>{
+  // One envelope owns the output, including the final frames of a fast flick.
+  const tweenLevel=(target,duration,done)=>{
     const from=fade.current.level;
-    if(from===1)return;
     const began=performance.now();
+    fade.current.target=target;
     const tick=now=>{
-      const t=Math.max(0,Math.min(1,(now-began)/220));
-      applyLevel(from+(1-from)*smoothStep(t));
+      const t=Math.max(0,Math.min(1,(now-began)/duration));
+      applyLevel(from+(target-from)*smoothStep(t));
       if(t<1)fade.current.frame=requestAnimationFrame(tick);
+      else done?.();
     };
     cancelAnimationFrame(fade.current.frame);
     fade.current.frame=requestAnimationFrame(tick);
   };
+  const recoverLevel=()=>{
+    if(fade.current.frame && fade.current.target===1)return;
+    if(fade.current.level===1)applyLevel(1);
+    else tweenLevel(1,220);
+  };
   useEffect(()=>{
-    const reset=()=>{gesture.current=null;setDragY(0);applyLevel(1);};
+    const reset=()=>{setExiting(false);gesture.current=null;setDragY(0);applyLevel(1);};
     reset();
     const mobile=window.matchMedia(MOBILE_DOCK);
     mobile.addEventListener?.("change",reset);
@@ -66,7 +74,7 @@ export default function PlayerBar(){
     const pull=gesture.current;
     if(pull?.moved){
       const strength=Math.min(1,Math.abs(pull.dy || 0)/DISMISS_DISTANCE);
-      const speed=Math.min(1,Math.abs(pull.velocity || 0)/1.2)
+      const speed=Math.min(1,Math.abs(pull.velocity || 0)/1.2) * (pull.velocity<0 ? 1 : .75)
         * Math.exp(-(performance.now()-pull.time)/85);
       const style=pull.dock.style;
       style.setProperty("--recoil-time",Math.round(280+145*strength-55*speed)+"ms");
@@ -75,10 +83,10 @@ export default function PlayerBar(){
     if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
     gesture.current=null;
     setDragY(0);
-    if(!fade.current.frame)recoverLevel();
+    recoverLevel();
   };
   const touchStart=event=>{
-    if(!window.matchMedia(MOBILE_DOCK).matches)return;
+    if(exiting || !window.matchMedia(MOBILE_DOCK).matches)return;
     if(event.touches.length!==1){cancelGesture();return;}
     suppressClickUntil.current=0;
     const control=event.target.closest?.("button,a,input,[role=slider]");
@@ -107,8 +115,13 @@ export default function PlayerBar(){
     const progress=Math.min(1,distance/(DISMISS_DISTANCE-DRAG_THRESHOLD));
     if(p.isPlaying && !p.muted && p.volume>0){
       // Re-grabbing during recovery should never create a sudden volume spike.
-      const target=1-smoothStep(progress);
-      if(!fade.current.frame || target<=fade.current.level)applyLevel(target);
+      const target=(1-smoothStep(progress))**1.25;
+      const current=fade.current;
+      if(!(current.frame && current.target===1 && target>current.level)){
+        const delta=Math.abs(target-current.level);
+        if(delta>.17)tweenLevel(target,40+80*delta);
+        else applyLevel(target);
+      }
     }
     // Ease into motion after the dead zone, then resist overtravel.
     const carry=start.offset*Math.exp(-Math.max(0,Math.abs(dy)-DRAG_THRESHOLD)/18);
@@ -127,9 +140,17 @@ export default function PlayerBar(){
     }
     start.moved=true;
     if(dy>=DISMISS_DISTANCE){
-      if(p.isPlaying && !p.muted && p.volume>0)applyLevel(0);
-      p.clearQueue();
-      applyLevel(1);
+      gesture.current=null;
+      suppressClickUntil.current=Date.now()+350;
+      setExiting(true);
+      const audible=p.isPlaying && !p.muted && p.volume>0;
+      tweenLevel(audible ? 0 : 1,175,()=>{
+        p.clearQueue();
+        applyLevel(1);
+        setDragY(0);
+        setExiting(false);
+      });
+      return;
     }else if(dy < -50)setFullOpen(true);
     cancelGesture();
   };
@@ -146,7 +167,7 @@ export default function PlayerBar(){
 
   const visualFade=smoothStep(Math.max(0,Math.min(1,dragY/54)));
   return <>
-    <section aria-label="Music player" className="player-surface player-dock player-bar-mobile-bottom" data-collapsed={collapsed} data-dragging={!!dragY}
+    <section aria-label="Music player" className="player-surface player-dock player-bar-mobile-bottom" data-exiting={exiting} data-collapsed={collapsed} data-dragging={!!dragY}
       style={{"--player-sidebar-width":collapsed?"68px":"256px","--dock-drag":dragY+"px","--dock-fade":visualFade}}
       onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onTouchCancel={cancelGesture}
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>

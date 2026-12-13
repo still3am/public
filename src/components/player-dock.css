@@ -79,3 +79,16 @@
 @media(max-width:767px) and (prefers-reduced-motion:reduce){
   .public-app .player-surface.player-dock[data-dragging="true"]{transform:none}
 }
+@media(max-width:767px){
+  .public-app .player-surface.player-dock[data-exiting="true"]{
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 155ms ease-in;
+  }
+}
+@media(max-width:767px) and (prefers-reduced-motion:no-preference){
+  .public-app .player-surface.player-dock[data-exiting="true"]{
+    transform:translate3d(0,92px,0) scale(.925);
+    transition:transform 170ms cubic-bezier(.3,0,.7,.5),opacity 155ms ease-in;
+  }
+}
