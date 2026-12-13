@@ -801,16 +801,26 @@ export function PlayerProvider({ children }) {
     autoQueueLoadingRef.current = true;
     const token=loadTokenRef.current,owner=offlineAccountRef.current;
     const valid=()=>token===loadTokenRef.current&&owner===offlineAccountRef.current;
+    const advanceQueued = () => {
+      const index = currentIndexRef.current;
+      const queue = queueRef.current;
+      if (queue[index]?.id !== track.id || !queue[index + 1]) return false;
+      setCurrentIndex(index + 1);
+      return true;
+    };
     try {
       const userGenres = await getUserGenres().catch(() => []);
       if(!valid())return false;
+      if (advanceQueued()) return true;
       const picks = await buildAutoQueue(
         track,
         queueRef.current.map((t) => t.id),
         15,
         userGenres
       );
-      if (!valid() || !picks.length) return false;
+      if (!valid()) return false;
+      if (advanceQueued()) return true;
+      if (!picks.length) return false;
       const start = queueRef.current.length;
       const autoplayPicks = picks.map((pick) => ({ ...pick, _publicAutoplay: true }));
       setQueue((prev) => [...prev, ...autoplayPicks]);
@@ -1197,6 +1207,8 @@ export function PlayerProvider({ children }) {
     setQueue((prev) => {
       if (
         from === to ||
+        from <= currentIndexRef.current ||
+        to <= currentIndexRef.current ||
         from < 0 ||
         to < 0 ||
         from >= prev.length ||

@@ -119,7 +119,7 @@ export function useTrackActions(track, menuState, ui) {
         if (!p.currentTrack) {
           p.playTrackAt([track]);
         } else {
-          const queuedIndex = p.queue.findIndex((queued) => queued?.id === track.id);
+          const queuedIndex = p.queue.findIndex((queued, index) => index > p.currentIndex && queued?.id === track.id);
           if (queuedIndex > p.currentIndex) p.moveInQueue(queuedIndex, p.currentIndex + 1);
           else p.addNextToQueue(track);
         }

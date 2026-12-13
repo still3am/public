@@ -118,10 +118,12 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
           onDragEnd={(res) => {
             const rows = dragRows || upcoming;setDragRows(null);
             if (!res.destination) return;
-            const source = rows[res.source.index]?.trk,target = rows[res.destination.index]?.trk;
-            const from = p.queue.indexOf(source),to = p.queue.indexOf(target);
-            if (from <= p.currentIndex || to <= p.currentIndex || from === to) return;
-            p.moveInQueue(from, to);
+            const source = rows[res.source.index], target = rows[res.destination.index];
+            if (!source || !target || source.i === target.i) return;
+            // Keep the occurrence, not just the song ID. Playback can advance mid-drag.
+            if (source.i <= p.currentIndex || target.i <= p.currentIndex) return;
+            if (p.queue[source.i] !== source.trk || p.queue[target.i] !== target.trk) return;
+            p.moveInQueue(source.i, target.i);
           }}>
             <Droppable droppableId="queue">
               {(dropProvided) => <div className="queue-list" ref={dropProvided.innerRef} {...dropProvided.droppableProps}>
