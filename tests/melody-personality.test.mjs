@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { melodySmallTalk as talk, pickReason } from "../src/lib/melodyPersonality.js";
+const turns = [];
+for (let i=0;i<3;i++) turns.push({melody:talk("give me a hot take",turns)});
+assert.equal(new Set(turns.map(t=>t.melody)).size,3);
+assert.match(talk("hey",[], "We’re listening to X.", "Y"),/listening to X/);
+assert.match(talk("hello",[], "", "Tems"),/Tems/);
+assert.match(talk("who are you",[]),/Melody/);
+assert.match(talk("what music do you like",[]),/Afrobeats/);
+for(const cmd of ["play something","my top songs","what's your favorite song","pause","translate this"]) assert.equal(talk(cmd,[]), null);
+assert.match(pickReason({genre:"Jazz"},{artists:[],genres:["Jazz"]},new Set()),/Jazz/);

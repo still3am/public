@@ -1,3 +1,4 @@
+import { melodySmallTalk, pickReason } from "@/lib/melodyPersonality";
 import { artistQuestion, artistAnswer } from "@/lib/melodyArtistAnswers";
 import { melodyAppearance } from "@/lib/melodyAppearance";
 import { hasPaletteDiscovery } from "@/lib/themePalettes";
@@ -205,6 +206,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
   const releaseVoiceAudio = useRef(null);
   const active = useRef(false);
   const running = useRef(false);
+  const lastMelodyPick = useRef(null);
   const recentMix = useRef([]);
   const tasteHistory = useRef(null);
   const lastStatsTopic = useRef(null);
@@ -548,6 +550,13 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       setWriting({ status, reply: "" });
     }
     try {
+      const social = melodySmallTalk(command, conversation, melodyNowPlaying(player.currentTrack, player.isPlaying), viewedArtist?.name);
+      if (social) return answer(social);
+      const previousPick = lastMelodyPick.current;
+      if (previousPick && previousPick.owner === user?.id && previousPick.response === reply &&
+          /^(?:why|why that one|why this song|why did you (?:pick|choose|play) (?:it|that|this|that song|this song))$/.test(command)) {
+        return answer(previousPick.reason);
+      }
       const favorite = reply.endsWith("Want me to play it?") && reply.includes(melodyFavorite.title) && /^(?:yes|yeah|sure|go ahead|yes please)$/.test(command)
         ? "play" : favoriteSongIntent(command, reply);
       if (favorite) {
@@ -1000,14 +1009,6 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       const findTitle = /^(?:find|search for|look up) (?!out\b|me\b|my\b|the best\b|a way\b).+$/.test(command);
       if (lyricsRequest || (!discovery && !wantsNext && !findTitle)) {
         if (lyricsRequest && !requestTrack) return answer("Put a song on in Public, then ask me about its lyrics or meaning.");
-        if (/^(?:hi|hey|hello|good morning|good evening)$/.test(command)) {
-          // She notices what's already on instead of pretending the room is silent.
-          const now = player.currentTrack;
-          return answer(now
-            ? "Hey. " + melodyNowPlaying(now, player.isPlaying)
-            : "Hey. Want me to find a song or put something on?");
-        }
-        if (/^(?:thanks|thank you|thanks melody)$/.test(command)) return answer("Anytime.");
         if (Date.now() >= basicUntil.current) {
           try {
             let listenerTaste;
@@ -1172,6 +1173,13 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       if (similarRequest || (searchOnly && !aloud)) return answer("I found " + Math.min(results.length, 3) + " matches. I’ve shown the best one. Ask for the next match to hear another.");
       playedThisTurn.current = true;
       player.playTrackAt(results, 0);
+      if (choosing) {
+        const song = results[0];
+        const label = "“" + song.title + "”" + (song.artist ? " by " + song.artist : "");
+        const response = (conversation.some(turn => turn.melody.startsWith("My pick is ")) ? "I’m going with " : "My pick is ") + label + ".";
+        lastMelodyPick.current = { owner: user?.id, response, reason: pickReason(song, taste, library.ids, artist) };
+        return answer(response);
+      }
       if (aloud) return answer("Here’s " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ". I’ll go quiet so you can listen. Tap the mic when you want me back.");
       return answer("My pick is “" + results[0].title + "” by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
     } catch (error) {
@@ -1543,9 +1551,9 @@ export default function MelodyAssistant({ onClose, docked = false }) {
             {firstOpen ? <div className="melody-first-hello">
               <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
               <p>{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + ". Ask me about their music, career, or story."
-                : "Tell me what you’re in the mood for. We can find a song, revisit an old favorite, or explore Public together.")}</p>
+                : "I’ve got a soft spot for Tems. What’s one song you’ll never skip?")}</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
-            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + "." : "Where should we take the music?")}</p>}
+            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + "." : "Your pick or mine?")}</p>}
             {player.currentTrack && <div className="melody-current-context" aria-label={player.isPlaying ? "Now playing" : "Current song"}>
               <MelodyTrack track={player.currentTrack} player={player} disabled={actionsBusy} />
               <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>

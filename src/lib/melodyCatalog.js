@@ -83,7 +83,7 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
 }
 
 export function melodyPlayIntent(command) {
-  if (/^(?:surprise me|your (?:pick|choice)|you (?:choose|pick|decide)|(?:pick|choose)(?: me)? (?:something|a song|a track|one)|play (?:music|whatever(?: you (?:want|like|choose))?|anything|something(?: you (?:like|choose))?|your (?:pick|choice)|(?:a |any |a random |me a )?(?:song|track)|something random))(?: for me)?$/.test(command)) return { choice: true };
+  if (/^(?:surprise me|your turn|your (?:pick|choice)|you (?:choose|pick|decide)|(?:pick|choose)(?: me)? (?:something|a song|a track|one)|play (?:music|whatever(?: you (?:want|like|choose))?|anything|something(?: you (?:like|choose))?|your (?:pick|choice)|(?:a |any |a random |me a )?(?:song|track)|something random))(?: for me)?$/.test(command)) return { choice: true };
   if (!command.startsWith("play ")) return {};
   const query = command.slice(5).replace(/ next$/, "");
   const artist = /^(?:something|anything|music|songs?|tracks?|a song|a track|any song|me something) (?:by|from) (.+)$/.exec(query)?.[1];
