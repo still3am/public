@@ -125,3 +125,11 @@ for (const file of [
 }
 
 console.log('PASS neutral playlist palette: generated artwork, studio states, saved playlist backdrop');
+const matching = read('src/components/playlist/studio/StudioMatching.jsx');
+const selectPalette = new Function('colors','request','flowColors',
+  matching.slice(matching.indexOf('  const palette ='),matching.indexOf('  return (',matching.indexOf('  const palette ='))) + 'return palette;');
+const fallback = () => ['#333333'];
+for (const colors of [['#000000','#666666'],['#aabbcc','#ee4455']]){
+  assert.deepEqual(selectPalette(colors,'test',fallback),colors);
+}
+assert.deepEqual(selectPalette([],'test',fallback),fallback());

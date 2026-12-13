@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { flowColors } from "@/lib/flowArtwork";
 import { Loader2, X } from "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
 import { useWordReveal } from "@/hooks/useWordReveal";
 
 const MESSAGE_READING_TIME = 2500;
-const MATCHING_COLORS = ["#23132f", "#65489a", "#486db0", "#ac526f", "#c47161"];
 
 export default function StudioMatching({ prompt, colors = [], onRead, onCancel }) {
-  const [visible, setVisible] = useState(0);
   const request = prompt?.trim();
   const story = request
     ? `You asked for “${request}”. I’m looking through Public for songs that fit.`
@@ -20,9 +19,9 @@ export default function StudioMatching({ prompt, colors = [], onRead, onCancel }
     return () => window.clearTimeout(timer);
   }, [finishedTyping, onRead]);
 
-  const palette = colors.some((color) => /^#[\da-f]{6}$/i.test(color) && !/^#([\da-f]{2})\1\1$/i.test(color))
+  const palette = colors.some(color => /^#[\da-f]{6}$/i.test(color))
     ? colors
-    : MATCHING_COLORS;
+    : flowColors(request || "public");
 
   return (
     <div className="relative isolate flex min-h-[min(68dvh,520px)] flex-1 flex-col justify-between overflow-hidden p-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
