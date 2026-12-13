@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 
 export const DESKTOP_PAGES = {
+  mfa: { label: "Verify your identity", section: "Account" },
   "music-requests": { label: "Music Requests", section: "Community" },
   "artist-registration": { label: "Artist registration", section: "Create" },
   "": { label: "Home", section: "Discover" }, search: { label: "Search", section: "Discover" }, top: { label: "Top charts", section: "Discover" }, recent: { label: "Recently added", section: "Discover" },
