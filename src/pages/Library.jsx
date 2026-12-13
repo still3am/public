@@ -221,6 +221,7 @@ export default function Library() {
       {libraryView==="overview"&&<nav className="library-collection-rows" aria-label="Your collections">
         <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span>Playlists</span><ChevronRight size={21}/></button>
         <button onClick={()=>chooseView("songs")}><Music2 size={26}/><span>Songs</span><ChevronRight size={21}/></button>
+        <Link to="/studio"><Music2 size={26}/><span>Public Studio</span><ChevronRight size={21}/></Link>
         <Link to="/downloads" aria-label={`Offline music, ${offlineCount} songs on this device`}><CloudOff size={26}/><span>Offline music</span><ChevronRight size={21}/></Link>
       </nav>}
       {libraryView!=="overview"&&<>
@@ -255,7 +256,7 @@ export default function Library() {
             </section>
             <nav className="library-footer-links" aria-label="More from your library">
               <button onClick={()=>chooseView("recent")}><span className="library-footer-icon"><History size={21}/></span><span>Recently played</span><ChevronRight size={18}/></button>
-              <Link to="/studio"><span className="library-footer-icon"><Music2 size={21}/></span><span>Public Studio</span><ChevronRight size={18}/></Link>
+
               <Link to="/my-uploads"><span className="library-footer-icon"><Upload size={21}/></span><span>Uploads</span><ChevronRight size={18}/></Link>
               <Link to="/unfinished-uploads"><span className="library-footer-icon"><ListPlus size={21}/></span><span>Unfinished uploads</span><ChevronRight size={18}/></Link>
               <Link to="/records"><span className="library-footer-icon"><Disc3 size={21}/></span><span>Artists</span><ChevronRight size={18}/></Link>

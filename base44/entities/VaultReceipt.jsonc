@@ -1,0 +1,54 @@
+{
+  "name": "VaultReceipt",
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string"
+    },
+    "collection": {
+      "type": "string"
+    },
+    "record": {
+      "type": "string"
+    },
+    "field": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "destination": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "number"
+    },
+    "prepared": {
+      "type": "number"
+    },
+    "checked": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "scope",
+    "collection",
+    "record",
+    "field",
+    "source",
+    "destination",
+    "digest",
+    "bytes",
+    "prepared",
+    "checked"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -15,6 +15,126 @@ async function inventory(entities,id){
  }));
  return Object.fromEntries(pairs);
 }
+// Each receipt covers one specific catalog field. Source files are never removed.
+const vaultScope='public-catalog-v1';
+const app='6a5676aa61ea8a51237aa4ee';
+const limitBytes=96*1024*1024;
+const mediaKinds={Track:['audio_file_uri','audio_url','music_video_file_uri','cover_art_url'],Album:['cover_art_url'],Playlist:['cover_art_url']};
+const ownerKey=name=>name==='Track'?'uploader_id':'creator_id';
+const isPrivate=field=>field.endsWith('_file_uri');
+const mediaType=field=>field.startsWith('audio')?'audio':field.startsWith('music_video')?'video':'image';
+const requireVault=(ok,message)=>{if(!ok)throw Object.assign(Error(message),{vault:true});};
+function publicFile(value){
+ const url=new URL(value);
+ const hosted=['base44.app','publicmusic.base44.app','publicnet.base44.app'].includes(url.hostname)&&
+   url.pathname.startsWith('/api/apps/'+app+'/files/public/');
+ const cdn=url.hostname==='media.base44.com'&&['images','files','audio','videos'].some(type=>url.pathname.startsWith('/'+type+'/public/'+app+'/'));
+ requireVault(url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&(hosted||cdn),'External media needs manual review.');
+ return url.href;
+}
+async function locationFor(core,field,value){
+ if(!isPrivate(field))return publicFile(value);
+ requireVault(typeof value==='string'&&value.startsWith('private/')&&!value.includes('..'),'Invalid private file reference.');
+ const {signed_url}=await core.CreateFileSignedUrl({file_uri:value,expires_in:600});
+ requireVault(typeof signed_url==='string'&&signed_url.startsWith('https://'),'Could not sign file.');
+ return signed_url;
+}
+async function readMedia(url,kind){
+ const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(60000)});
+ requireVault(res.status===200&&res.body,'File unavailable.');
+ const type=(res.headers.get('content-type')||'application/octet-stream').split(';')[0].toLowerCase();
+ requireVault(type.startsWith(kind+'/')||type==='application/octet-stream','Unexpected media type.');
+ requireVault(!['image/svg+xml','image/svg'].includes(type),'Review vector artwork manually.');
+ requireVault(Number(res.headers.get('content-length')||0)<=limitBytes,'File exceeds the 96 MiB transfer limit.');
+ const reader=res.body.getReader(),chunks=[];
+ let size=0;
+ for(;;){
+  const {done,value}=await reader.read();
+  if(done)break;
+  size+=value.length;
+  if(size>limitBytes){await reader.cancel();requireVault(false,'File exceeds the 96 MiB transfer limit.');}
+  chunks.push(value);
+ }
+ requireVault(size>0,'Empty file.');
+ const blob=new Blob(chunks,{type});
+ const hash=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+ const digest=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+ return {blob,digest,size};
+}
+async function vaultRows(table,query,fields){
+ const result=[];let cursor;
+ for(let i=0;i<500;i++){
+  const page=await table.filter(query,{sort:'id',limit:500,fields,...(cursor?{cursor}:{})});
+  requireVault(Array.isArray(page?.items),'Catalog page unavailable.');
+  result.push(...page.items);
+  if(page.has_more===false){
+   requireVault(result.length===await table.count(query)&&new Set(result.map(r=>r.id)).size===result.length,'Catalog changed. Refresh and retry.');
+   return result;
+  }
+  requireVault(page.next_cursor&&page.next_cursor!==cursor,'Catalog pagination interrupted.');
+  cursor=page.next_cursor;
+ }
+ throw Error('Catalog too large');
+}
+async function vaultPlan(entities){
+ const receipts=await vaultRows(entities.VaultReceipt,{scope:vaultScope},['id','record','collection','field','destination','digest','bytes','checked']);
+ const key=(collection,record,field,value)=>JSON.stringify([collection,record,field,value]);
+ const done=new Map(receipts.filter(r=>r.checked&&r.bytes>0&&/^[a-f0-9]{64}$/.test(r.digest)).map(r=>[key(r.collection,r.record,r.field,r.destination),r]));
+ const queue=[];let verified=0;
+ for(const [collection,fields] of Object.entries(mediaKinds)){
+  const records=await vaultRows(entities[collection],{[ownerKey(collection)]:{$in:[PUBLIC_ID,CATALOG]}},
+   ['id',...fields,...(collection==='Track'?['audio_sha256']:[])]);
+  for(const row of records){
+   if(collection==='Track'&&!row.audio_file_uri&&!row.audio_url)requireVault(false,'Missing audio on track '+row.id+'. Repair it before continuing.');
+   for(const field of fields){
+    if(!row[field])continue;
+    const proof=done.get(key(collection,row.id,field,row[field]));
+    if(proof&&(!field.startsWith('audio')||!row.audio_sha256||row.audio_sha256===proof.digest))verified++;
+    else queue.push({collection,record:row.id,field});
+   }
+  }
+ }
+ return {verified,queue};
+}
+async function vaultStep(service,body){
+ const {collection,record,field}=body;
+ requireVault(Object.hasOwn(mediaKinds,collection)&&mediaKinds[collection].includes(field)&&typeof record==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(record),'Invalid media selection.');
+ const table=service.entities[collection],receipts=service.entities.VaultReceipt;
+ const row=await table.get(record),owner=ownerKey(collection);
+ requireVault(row?.id===record&&[PUBLIC_ID,CATALOG].includes(row[owner])&&row[field],'Catalog item unavailable.');
+ const source=row[field],core=service.integrations.Core,kind=mediaType(field);
+ const scope={scope:vaultScope,collection,record,field};
+ if(body.action==='vaultCommit'){
+  requireVault(typeof body.receipt==='string'&&/^[\w-]{1,100}$/.test(body.receipt)&&body.loaded===true,'Playback check required.');
+  const receipt=await receipts.get(body.receipt);
+  requireVault(receipt&&Object.keys(scope).every(k=>receipt[k]===scope[k])&&receipt.source===source&&receipt.destination!==source&&receipt.bytes>0&&
+   receipt.prepared>Date.now()-600000&&(!field.startsWith('audio')||!row.audio_sha256||row.audio_sha256===receipt.digest),'Stale verification. Retry.');
+  await receipts.update(receipt.id,{checked:true});
+  await table.updateMany({id:record,[owner]:row[owner],[field]:source},{$set:{[field]:receipt.destination}});
+  requireVault((await table.get(record))[field]===receipt.destination,'File changed. Refresh the catalog.');
+  return {ok:true};
+ }
+ const existing=await receipts.filter({...scope,destination:source,checked:true},'-created_date',1);
+ requireVault(Array.isArray(existing)&&!existing.length,'File already protected. Refresh the catalog.');
+ const original=await readMedia(await locationFor(core,field,source),kind);
+ if(kind==='audio'&&row.audio_sha256)requireVault(original.digest===row.audio_sha256,'Audio differs from the upload checksum.');
+ const prior=await receipts.filter({...scope,source,digest:original.digest},'-created_date',1);
+ let receipt=prior[0],destination=receipt?.destination;
+ if(!destination){
+  const suffix=source.split(/[?#]/)[0].match(/\.(mp3|wav|ogg|oga|aac|m4a|flac|mp4|webm|mov|m4v|aiff|opus|jpe?g|png|gif|webp|avif)$/i)?.[1]||'bin';
+  const file=new File([original.blob],'public-vault-'+crypto.randomUUID()+'.'+suffix,{type:original.blob.type});
+  destination=isPrivate(field)?(await core.UploadPrivateFile({file})).file_uri:(await core.UploadFile({file})).file_url;
+ }
+ requireVault(destination&&destination!==source,'Storage did not create a separate copy.');
+ const url=await locationFor(core,field,destination);
+ const copy=await readMedia(url,kind);
+ requireVault(copy.digest===original.digest&&copy.size===original.size,'Vault copy did not match the original.');
+ const metadata={...scope,source,destination,digest:copy.digest,bytes:copy.size,prepared:Date.now(),checked:false};
+ receipt=receipt?await receipts.update(receipt.id,metadata):await receipts.create(metadata);
+ requireVault(receipt?.id,'Missing verification receipt.');
+ return {receipt:receipt.id,kind,url};
+}
+
 async function preserve(entities){
  const source=await inventory(entities,PUBLIC_ID),prior=await inventory(entities,CATALOG);
  for(const [name,field] of collections){
@@ -126,14 +246,19 @@ export default async function handleRequest(req){
   const b=createClientFromRequest(req),u=await b.auth.me();
   if(!u)return Response.json({error:'Sign in required'},{status:401});
   const body=await req.json().catch(()=>({}));
-  if(body.action==='catalogStatus'||body.action==='preserveCatalog'){
+  if(['catalogStatus','preserveCatalog','vaultPrepare','vaultCommit'].includes(body.action)){
    if(u.id!==PUBLIC_ID||u.disabled||u.is_blocked)return Response.json({error:'Official account required.'},{status:403});
    const entities=b.asServiceRole.entities;
+   if(body.action!=='catalogStatus'&&(body.confirmation!=='KEEP MUSIC'||body.rights!==true))return Response.json({error:'Confirm catalog permissions.'},{status:422});
+   if(body.action==='vaultPrepare'||body.action==='vaultCommit'){
+    return Response.json(await vaultStep(b.asServiceRole,body),{headers:{'Cache-Control':'no-store'}});
+   }
+   const vault=await vaultPlan(entities);
    if(body.action==='preserveCatalog'){
-    if(body.confirmation!=='KEEP MUSIC'||body.rights!==true)return Response.json({error:'Confirm catalog permissions.'},{status:422});
+    requireVault(!vault.queue.length,'Verify all media files first.');
     await preserve(entities);
    }
-   return Response.json({attached:await inventory(entities,PUBLIC_ID),protected:await inventory(entities,CATALOG)});
+   return Response.json({vault,attached:await inventory(entities,PUBLIC_ID),protected:await inventory(entities,CATALOG)});
   }
   if(body.action)return Response.json({error:'Unknown action.'},{status:400});
   if((body.user_id||u.id)===PUBLIC_ID){
@@ -141,6 +266,9 @@ export default async function handleRequest(req){
    if(body.confirmation!=='DELETE KEEP MUSIC'||Object.values(await inventory(b.asServiceRole.entities,PUBLIC_ID)).some(Boolean)){
     return Response.json({error:'Protect all music before closing PUBLIC.'},{status:409});
    }
+   const vault=await vaultPlan(b.asServiceRole.entities);
+   requireVault(!vault.queue.length,'Verify all Public Vault files before closing the profile.');
+   if(vault.verified)requireVault(typeof Deno!=='undefined'&&Deno.env?.get('PUBLIC_VAULT_RETENTION_VERIFIED')==='yes','Storage retention needs independent verification before profile deletion.');
    if(u.role==='admin'){
     const page=await b.asServiceRole.entities.User.filter({role:'admin'},'-created_date',100);
     if(!(Array.isArray(page)?page:page?.items||[]).some(a=>a.id&&a.id!==PUBLIC_ID&&a.role==='admin'&&!a.disabled&&!a.is_blocked))
@@ -162,6 +290,7 @@ export default async function handleRequest(req){
   }else await deleteAccountData(b,u);
   return Response.json({success:true,deleted:true});
  }catch(error){
+  if(error?.vault)return Response.json({error:error.message},{status:409});
   console.error('Account deletion did not finish:',error?.message||'Unknown error');
   return Response.json({error:'Account deletion did not finish. Retry to complete it, or contact support if it keeps failing.'},{status:500});
  }
