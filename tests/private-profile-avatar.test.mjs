@@ -43,3 +43,34 @@ for(const [user_id,blocked_user_id] of [['viewer','artist'],['artist','viewer']]
  assert.equal(await lookup({avatar_url:'hidden.jpg'}),null);
 }
 console.log('PASS private photos, presets, GIFs, videos, removals and blocks');
+
+// Exercise the browser lookup against the handler, including a stale visible mirror.
+globalThis.window = new EventTarget();
+let calls = 0;
+globalThis.__lookupClient = {
+  entities: { PublicProfile: { filter: async () => [mirror, {user_id:'other',display_name:'Other'}] } },
+  functions: { invoke: async (name, body) => {
+    calls++;
+    assert.equal(name,'usersByIds');
+    assert.deepEqual(body.ids,['artist']);
+    const result = await handler(new Request('https://example.test',{method:'POST',body:JSON.stringify(body)}));
+    return {data:await result.json()};
+  } }
+};
+const lookupCode = fs.readFileSync('src/lib/userLookup.js','utf8')
+  .replace('./nativeAvatar.js',new URL('../src/lib/nativeAvatar.js',import.meta.url).href)
+  .replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__lookupClient;');
+const {getUsersByIds,getCachedUser} = await import('data:text/javascript;base64,'+Buffer.from(lookupCode).toString('base64'));
+blocks=[];
+for (const media of [{avatar_url:'new.jpg'}, {avatar_url:'still.jpg',avatar_video_url:'new.mp4'}, {avatar_url:'still.jpg',avatar_gif_url:'new.gif'}, {avatar_url:''}, {avatar_preset:preset}]) {
+  const expected = await lookup(media,{avatar_url:'stale.jpg',bio:'private'});
+  const [other,actual] = await getUsersByIds(['other','artist'],{fresh:true});
+  assert.equal(other.id,'other');
+  assert.deepEqual(actual,expected);
+  assert.deepEqual(getCachedUser('artist'),expected);
+}
+blocks=[{user_id:'artist',blocked_user_id:'viewer'}];
+assert.deepEqual(await getUsersByIds(['artist'],{fresh:true}),[]);
+assert.equal(getCachedUser('artist'),null);
+assert.equal(calls,6);
+console.log('PASS private avatar refresh through browser lookup and cache');
