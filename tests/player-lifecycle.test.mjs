@@ -157,13 +157,13 @@ console.log('PASS offline artwork follows track/account identity and ignores sta
 }
 
 for(const phase of ['preferences','recommendations']){
- const {env,state}=fixture(),pending=deferred();
+ const {env,state}=fixture(),pending=deferred(),started=deferred();
  env.autoQueueLoadingRef={current:false};env.offlineAccountRef={current:'owner'};
  let requests=0;
  env.getUserGenres=()=>phase==='preferences'?pending.promise:Promise.resolve([]);
- env.buildAutoQueue=()=>{requests++;return pending.promise;};
+ env.buildAutoQueue=()=>{requests++;started.resolve();return pending.promise;};
  const request=callback('extendWithGenreRadio',env)({id:'song'});
- await Promise.resolve();
+ if(phase==="recommendations")await started.promise;
  env.queueRef.current=[{id:'song'},{id:'listener-pick'}];
  pending.resolve([{id:'radio'}]);
  assert.equal(await request,true);
