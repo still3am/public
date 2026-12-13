@@ -73,7 +73,7 @@ assert.match(
 
 // --- Everything else is untouched ---------------------------------------
 assert.equal((studio.match(/<StudioComposer/g) || []).length, 2, 'one composer for building and refining');
-assert.match(studio, /<StudioAddSongs/, 'Add songs is still there');
+assert.match(studio, /setSongPickerOpen\(true\)/);assert.match(studio, /<QueueLibraryPicker open [^>]*onAddTrack=/,"Add songs opens the shared picker");
 assert.match(studio, /<StudioTracklist/, 'the tracklist is still there');
 assert.match(studio, /composeMixPrompt\(override \?\? prompt, filters\)/, 'the mix flow is unchanged');
 

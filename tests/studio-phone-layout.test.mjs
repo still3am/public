@@ -124,10 +124,10 @@ assert.equal(circle / 2, sendSize / 2, 'level with the arrow once the prompt gro
 assert.match(composer, /\.studio-filters-toggle \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;[\s\S]*?border-radius: 50%/, 'one round 44px target');
 assert.match(composer, /\.studio-filters-count \{[\s\S]*?position: absolute;[\s\S]*?top: -3px;/, 'the folded count rides the corner');
 assert.doesNotMatch(composer, /\.studio-filters-chev/, 'no dead chevron styles');
-assert.match(composer, /\.studio-filters\[data-collapsed="true"\] \{\n    display: none;\n  \}/);
-assert.match(composer, /@media \(max-width: 767px\) \{[\s\S]*?\.studio-filters-toggle \{[\s\S]*?min-height: 44px/);
-assert.match(composer, /@media \(max-width: 767px\) \{[\s\S]*?\.studio-filters \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
-assert.match(composer, /\.studio-filter select \{[\s\S]*?height: 44px/, 'collapsed or open, each select is a full tap target');
+assert.match(studio, /filtersOpen \?[\s\S]*?<StudioMixFilters[\s\S]*?null}/,"closed filters are removed from keyboard navigation");
+assert.match(composer, /\.studio-filters-toggle \{[^}]*min-height: 44px/);
+assert.match(studio, /grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/,"genre and song count share the row");
+assert.ok(studio.includes("[&_.studio-filter_select]:!h-11"),"selects have 44px targets");
 // Selection lives in the studio, so folding the disclosure can never clear it.
 assert.match(studio, /<StudioMixFilters[\s\S]*?filters=\{filters\}[\s\S]*?onChange=\{setFilters\}/);
 assert.doesNotMatch(filtersUi, /onChange\(EMPTY_FILTERS\)|setFilters\(/, 'the disclosure only shows and hides');
@@ -141,7 +141,7 @@ assert.match(phone, /\.studio-art \{\n    width: 64px;\n    height: 64px;/, '320
 // --- Behaviour that must not change ----------------------------------------
 assert.match(studio, /composeMixPrompt\(override \?\? prompt, filters\)/);
 assert.match(studio, /composeMixPrompt\(prompt\.trim\(\) \|\| title, filters\)/);
-assert.match(studio, /onClear=\{\(\) => setFilters\(EMPTY_FILTERS\)\}/);
+assert.equal((filtersUi.match(/<option value=""/g)||[]).length,2,"each filter resets independently");
 assert.equal((studio.match(/<StudioComposer/g) || []).length, 2, 'one composer for building, the same one for refining');
 assert.match(composer, /\.studio-composer-field:focus-within \{[\s\S]*?border-color: rgb\(255 255 255 \/ 0\.26\)/, 'no white outline on the prompt');
 assert.match(base, /\.studio-glow \{/, 'the monochrome panel glow is unchanged');

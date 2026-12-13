@@ -101,7 +101,7 @@ assert.match(h.headDetails, /aria-label="Done editing playlist details"/);
 assert.match(h.headDetails, />Done</);
 assert.match(h.headDetails, /autofocus/);
 assert.match(h.headDraft, /aria-label="Close playlist studio"/);
-assert.match(h.headDraft, />Save</);
+assert.match(h.headDraft, /aria-label="Save playlist"/);
 assert.notEqual(
   /aria-label="Back to playlist"/.test(h.headDraft),
   true,
