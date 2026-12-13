@@ -28,7 +28,8 @@ import { loadMyPlaylistList } from "@/lib/myPlaylistList";
 import { addPlaylistTracks } from "@/lib/playlistActions";
 import { entityRows } from "@/lib/entityRows";
 import { melodyProfileCommand, prepareMelodyProfileChange, sameMelodyProfileValue } from "@/lib/melodyProfile";
-import { basicMelodyPicks, exactMelodyTracks, melodyPlaylist, melodyTrackFactsRequest } from "@/lib/melodyCatalog";
+import { artistTrackRole } from "@/lib/artistTrackRole";
+import { melodyChoice, melodyPlayIntent, melodyName, basicMelodyPicks, exactMelodyTracks, melodyPlaylist, melodyTrackFactsRequest } from "@/lib/melodyCatalog";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -488,7 +489,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
     setTuneVisible(false);
     setTuneEngaged(false);
     setTuneFeedback("");
-    const command = text.replace(/[’‘]/g, "'").toLowerCase().replace(/[.!?]+$/, "")
+    const command = text.replace(/^(?:hey )?melody[, ]+/i, "").replace(/[’‘]/g, "'").toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "")
       .replace(/^put on /, "play ");
@@ -891,7 +892,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         if (player.isPlaying) player.pausePlayback();
         return answer("Playback is paused.");
       }
-      if (/^(?:resume|continue playing|play music)$/.test(command)) {
+      if (/^(?:resume|continue playing)$/.test(command) || (track && command === "play music")) {
         if (!track) return answer("Ask me to find something to play.");
         if (!player.isPlaying) player.togglePlay();
         return answer("Playing " + track.title + ".");
@@ -970,7 +971,8 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       const spokenMusicAsk = aloud
         && /\b(?:play|put on|queue|recommend|suggest|find|give me|shuffle|make|more)\b/.test(command)
         && /\b(?:songs?|music|tracks?|tunes?|mix|playlist|beats?|something|anything)\b/.test(command);
-      const discovery = spokenMusicAsk
+      const intent = melodyPlayIntent(command);
+      const discovery = intent.choice || spokenMusicAsk
         || /^(?:play|make (?:me )?a mix|more like|try something|something)\b/.test(command)
         || /^(?:find|recommend|give me|suggest)\b.*\b(?:music|songs?|tracks?|playlist|something (?:like|faster|slower|mellow|upbeat))\b/.test(command);
       const findTitle = /^(?:find|search for|look up) (?!out\b|me\b|my\b|the best\b|a way\b).+$/.test(command);
@@ -1035,7 +1037,14 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       const searchOnly = !wantsNext && /^(?:find|search for|look up|recommend|suggest|give me|make (?:me )?a mix|more like)\b/.test(command);
       const namedRequest = text.replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/i, "")
         .replace(/^(?:play|put on|find|queue|search for|look up)\s+/i, "").replace(/\s+next[.!?]*$/i, "").replace(/[.!?]+$/, "");
-      const exact = exactMelodyTracks(catalog, namedRequest);
+      let exact = intent.choice ? [] : exactMelodyTracks(catalog, command.startsWith("play ") ? command.slice(5).replace(/ next$/, "") : namedRequest);
+      if (!exact.length && intent.query) exact = exactMelodyTracks(catalog, intent.query);
+      if (!exact.length && intent.query?.includes(" by ")) {
+        const split = intent.query.lastIndexOf(" by ");
+        const title = melodyName(intent.query.slice(0, split));
+        const credit = intent.query.slice(split + 4);
+        exact = catalog.filter(song => melodyName(song.title) === title && artistTrackRole(song, credit));
+      }
       if (exact.length) {
         showTracks(exact.slice(0, 3));
         // Said out loud, "find" and "recommend" mean put it on: she starts the
@@ -1059,14 +1068,29 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         return answer("Playing " + exact[0].title + ".");
       }
 
-      if (/^(?:play|find|queue) (?!something\b|songs?\b|tracks?\b|music\b).+ by .+$/.test(command)) {
+      let artist = intent.artist;
+      if (/^(?:her|him|them|this artist)$/.test(artist || "")) {
+        const pageArtist = viewedArtist || await loadMelodyArtist(publicPage, user?.show_explicit === true);
+        if (!active.current) return;
+        artist = pageArtist?.name || track?.artist;
+        if (!artist) return answer("Which artist should I play?");
+      }
+      if (!artist && intent.query && catalog.some(song => melodyName(song.artist) === melodyName(intent.query))) artist = intent.query;
+      const scope = artist ? catalog.filter(song => artistTrackRole(song, artist)) : catalog;
+      if (artist && !scope.length) return answer("I couldn’t find a playable song by " + artist + " on Public.");
+      if (intent.query && !artist && !/\b(?:something|anything|songs|music|tracks|mix|playlist|mellow|chill|relax|calm|slow|upbeat|fast|workout|dance|energy|like)\b/.test(intent.query)
+          && !catalog.some(song => song.genre && melodyName(song.genre) === melodyName(intent.query))) {
+        return answer("I couldn’t find that song on Public. Can you give me the title and artist?");
+      }
+
+      if (!artist && /^(?:play|find|queue) (?!something\b|songs?\b|tracks?\b|music\b).+ by .+$/.test(command)) {
         return answer("I couldn’t find that title and artist together in Public. Try the title as it appears on the track page.");
       }
 
       const memory = readMelodyMemory(user?.id);
       const avoided = new Set(memory.avoided.map((song) => song.id));
       const avoidedSongs = new Set(memory.avoided.map(mixSongKey).filter(Boolean));
-      const allowed = catalog.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song)));
+      const allowed = scope.filter((song) => !avoided.has(song.id) && !avoidedSongs.has(mixSongKey(song)));
       if (!allowed.length) return answer("I couldn’t find an available recommendation that fits your preferences.");
       let listens = [];
       if (user?.id && !similarRequest) {
@@ -1091,18 +1115,19 @@ export default function MelodyAssistant({ onClose, docked = false }) {
         memory.preferences.length && "Listener's standing music preferences: " + JSON.stringify(memory.preferences),
         "Use these as taste hints. The latest request takes priority over earlier habits. For discovery, favor related songs the listener may not know.",
       ].filter(Boolean);
-      const referenceKey = similarRequest && mixSongKey(track);
+      const choosing = intent.choice || Boolean(artist);
+      const referenceKey = (similarRequest || choosing) && track && mixSongKey(track);
       const alternatives = allowed.filter((song) => song.id !== track?.id && (!referenceKey || mixSongKey(song) !== referenceKey));
       const eligible = alternatives.filter((song) => !recentMix.current.includes(song.id));
-      const candidates = eligible.length ? eligible : alternatives;
+      const candidates = eligible.length ? eligible : alternatives.length || !choosing ? alternatives : allowed;
       const byId = new Map(candidates.map((song) => [song.id, song]));
       const localPicks = basicMelodyPicks(candidates, { request: text, reference: track, taste, savedIds: library.ids });
       const relatedArtists = similarRequest && localPicks.length < 4
         ? await withMelodyTimeout(melodyRelatedArtists(track), 5500).catch(() => []) : [];
       if (!active.current) return;
       const basic = (rows) => basicMelodyPicks(rows, { request: text, reference: track, taste, savedIds: library.ids, relatedArtists });
-      const basicFirst = findTitle || /^play something(?: i.{0,4} like| for me)?$/.test(command) || Date.now() < basicUntil.current;
-      let results = basicFirst ? basic(candidates) : [];
+      const basicFirst = choosing || findTitle || /^play something(?: i.{0,4} like| for me)?$/.test(command) || Date.now() < basicUntil.current;
+      let results = choosing ? melodyChoice(candidates, taste, library.ids) : basicFirst ? basic(candidates) : [];
       if (similarRequest) results = basic(candidates);
       if (!similarRequest && !basicFirst && !results.length && candidates.length) {
         try {
@@ -1126,7 +1151,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       playedThisTurn.current = true;
       player.playTrackAt(results, 0);
       if (aloud) return answer("Here’s " + results[0].title + " by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ". I’ll go quiet so you can listen. Tap the mic when you want me back.");
-      return answer("I’ve got a pick for you. Give it a few bars.");
+      return answer("My pick is “" + results[0].title + "” by " + (results[0].artist || results[0].uploader_name || "an unknown artist") + ".");
     } catch (error) {
       if (!active.current) return;
       const status = error?.response?.status ?? error?.status;

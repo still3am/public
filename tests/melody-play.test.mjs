@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { melodyPlayIntent as parse, melodyChoice, exactMelodyTracks } from "../src/lib/melodyCatalog.js";
+for (const request of ["you choose","surprise me","your pick","play anything","pick a song for me","play whatever you want"]) assert.ok(parse(request).choice);
+assert.equal(parse("play something by her").artist,"her");
+assert.equal(parse("play a song by tems").artist,"tems");
+const rows = [{id:1,title:"Free Mind",artist:"Tems"},{id:2,title:"Free Mind",artist:"B"}];
+assert.deepEqual(exactMelodyTracks(rows,parse("play me free mind by tems").query),[rows[0]]);
+assert.equal(exactMelodyTracks(rows,"Free Mind").length,2);
+assert.equal(melodyChoice(rows,{artists:["B"]},new Set(),()=>0)[0].id,2);
+assert.equal(melodyChoice(rows,{},new Set(),()=>.95)[0].id,2);
+assert.deepEqual(melodyChoice([],{}),[]);
+assert.deepEqual(parse("pause"),{});

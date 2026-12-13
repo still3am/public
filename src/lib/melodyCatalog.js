@@ -81,3 +81,20 @@ export function basicMelodyPicks(catalog, { request, reference, taste, savedIds,
   }
   return ranked.sort((a, b) => b.score - a.score).slice(0, limit).map(({ track }) => track);
 }
+
+export function melodyPlayIntent(command) {
+  if (/^(?:surprise me|your (?:pick|choice)|you (?:choose|pick|decide)|(?:pick|choose)(?: me)? (?:something|a song|a track|one)|play (?:music|whatever(?: you (?:want|like|choose))?|anything|something(?: you (?:like|choose))?|your (?:pick|choice|favorite song)|(?:a |any |a random |me a )?(?:song|track)|something random))(?: for me)?$/.test(command)) return { choice: true };
+  if (!command.startsWith("play ")) return {};
+  const query = command.slice(5).replace(/ next$/, "");
+  const artist = /^(?:something|anything|music|songs?|tracks?|a song|a track|any song|me something) (?:by|from) (.+)$/.exec(query)?.[1];
+  if (artist) return { artist };
+  return { query: query.replace(/^(?:me |the song |the track )/, "").replace(/ for me$/, "") };
+}
+
+export function melodyChoice(rows, taste, savedIds, random = Math.random) {
+  const pool = basicMelodyPicks(rows, { request: "play something", taste, savedIds, limit: 12 });
+  if (!pool.length) return [];
+  // Vary the opening track while favoring the strongest taste matches.
+  const first = pool.splice(Math.floor(random() ** 2 * pool.length), 1);
+  return first.concat(pool.slice(0, 3));
+}
