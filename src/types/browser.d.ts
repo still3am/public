@@ -2,7 +2,15 @@ import "csstype";
 
 declare module "csstype" {
   interface Properties {
-    [variable: `--${string}`]: string | number | undefined;
+    "--tilt"?: string | number;
+    "--recap-hue"?: string | number;
+    "--word-delay"?: string | number;
+    "--level"?: string | number;
+    "--moment-photo"?: string | number;
+    "--genre-hue"?: string | number;
+    "--song-menu-default-size"?: string | number;
+    "--upload-progress"?: string | number;
+    "--artist-tone"?: string | number;
     "--foreground"?: string;
     "--background"?: string;
     "--card"?: string;
@@ -24,6 +32,7 @@ declare module "csstype" {
 
 declare global {
   interface Window {
+    webkitSpeechRecognition?: Window["SpeechRecognition"];
     webkitAudioContext?: typeof AudioContext;
   }
   interface MediaDevices {

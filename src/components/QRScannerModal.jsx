@@ -66,7 +66,7 @@ export default function QRScannerModal({ onClose }) {
         );
         if (cancelled) {
           await scanner.stop().catch(() => {});
-          await scanner.clear().catch(() => {});
+          scanner.clear();
           return;
         }
         setStarting(false);

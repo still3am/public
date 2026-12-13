@@ -8,7 +8,7 @@ import {AVATAR_PRESETS} from "@/lib/avatarPresets";
 import Avatar from "@/components/Avatar";
 import "./avatar-picker.css";
 import "./marketplace-dialog.css";
-export default function AvatarPicker({user,busy=false,onClose,onSelect,onUpload,onEditPhoto,error,allowMotion=false,onBrowseBanners,onOpenGiphy,onGiphySelect,backgroundMode=false}){
+export default function AvatarPicker({user,busy=false,onClose,onSelect,onUpload,onEditPhoto,error,allowMotion=false,onOpenGiphy,onGiphySelect,backgroundMode=false}){
  const {user:viewer}=useAuth();
  const {avatars,loading,error:galleryError,deleting,remove}=useAvatarGallery();
  const [pendingDelete,setPendingDelete]=useState(null);

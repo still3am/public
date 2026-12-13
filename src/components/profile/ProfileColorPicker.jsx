@@ -153,7 +153,7 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
           event.preventDefault();
           const to=index+(event.key==="ArrowLeft"?-1:1);
           const handle=event.currentTarget.parentElement.parentElement.children[to]?.querySelector(".profile-color-grip");
-          if(handle){moveColor(index,to);handle.focus();}
+          if(handle instanceof HTMLElement){moveColor(index,to);handle.focus();}
          }}><GripHorizontal size={18}/></button>}
        </div>)}
        {draft.colors.length<MAX_COLORS&&<button type="button" disabled={saving} aria-label="Add gradient color" onClick={addColor}><span><Plus size={18}/></span><small>Add color</small></button>}

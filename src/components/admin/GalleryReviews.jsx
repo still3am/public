@@ -7,8 +7,11 @@ export default function GalleryReviews(){
   setBusy(true);setError("");
   try{
    if(item)await base44.entities.GallerySubmission.update(item.id,{status});
+   /** @type {unknown} */
    const result=await base44.entities.GallerySubmission.filter({status:"pending"},"created_date",100);
-   setRows(Array.isArray(result)?result:result.items);
+   if(Array.isArray(result))setRows(result);
+   else if(result && typeof result==="object" && "items" in result && Array.isArray(result.items))setRows(result.items);
+   else throw Error("Invalid review list");
   }catch{setError("Couldn’t complete gallery review. Refresh to retry.");}
   finally{setBusy(false);}
  }

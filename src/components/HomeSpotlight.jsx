@@ -18,7 +18,7 @@ function DiscoveryCover({ track, offset, selected, playing, onChoose, reposition
  </li>;
 }
 
-export default function HomeSpotlight({ track, tracks = [], currentTrackId, isPlaying, onSelect, renderCover, carouselLabel, autoRotate = false }) {
+export default function HomeSpotlight({ track = undefined, tracks = [], currentTrackId = undefined, isPlaying = false, onSelect = undefined, renderCover = undefined, carouselLabel = undefined, autoRotate = false }) {
   const unique = new Map();for (const item of tracks.length ? tracks : track ? [track] : []) if (item?.id && !unique.has(item.id)) unique.set(item.id, item);
   const queue = [...unique.values()].slice(0, 24),[selectedId, setSelectedId] = useState(null);
   const carouselRef=useRef(null);

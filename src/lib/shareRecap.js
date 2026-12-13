@@ -71,8 +71,10 @@ export async function renderAnnualRecapCard(palette, story, signal) {
       onclone: async (clonedDocument, node) => {
         Object.assign(node.style, {position:'absolute', left:'0', top:'0'});
         await clonedDocument.fonts?.ready;
-        const content = node.querySelector('.annual-recap-scene');
-        const available = node.clientHeight - node.querySelector('.recap-export-brand').offsetHeight;
+        const content = node.querySelector(/** @type {'div'} */ ('.annual-recap-scene'));
+        const brand = node.querySelector('.recap-export-brand');
+        if (!content || !brand || !('style' in content) || !('offsetHeight' in brand)) throw Error('Incomplete recap layout');
+        const available = node.clientHeight - Number(brand.offsetHeight);
         const needed = content.scrollHeight;
         if (needed > available) {
           content.style.alignSelf = 'start';

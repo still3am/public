@@ -111,7 +111,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
 
   return <main className="annual-recap" aria-label={year + ' PUBLIC Recap'} data-scene={page} tabIndex={0}
   onKeyDown={(event) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('[role="dialog"]')) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof Element && event.target.closest('[role="dialog"]'))) return;
     if (event.key === 'Escape') {
       if (menuRef.current?.open) {
         menuRef.current.open = false;
@@ -121,7 +121,7 @@ export default function AnnualRecap({ user, mix, year, onClose }) {
     }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault();go(page + (event.key === 'ArrowRight' ? 1 : -1));}
   }}
-  onTouchStart={(event) => {gesture.current = event.touches.length === 1 && !event.target.closest('button,a') ? [event.touches[0].clientX, event.touches[0].clientY] : null;}}
+  onTouchStart={(event) => {gesture.current = event.touches.length === 1 && event.target instanceof Element && !event.target.closest('button,a') ? [event.touches[0].clientX, event.touches[0].clientY] : null;}}
   onTouchCancel={() => {gesture.current = null;}}
   onTouchEnd={(event) => {
     const start = gesture.current;

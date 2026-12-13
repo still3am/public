@@ -7,7 +7,7 @@ import {useBannerGallery} from "@/hooks/useBannerGallery";
 import ProfileMedia from "@/components/ProfileMedia";
 import "./banner-gallery.css";
 import "./marketplace-dialog.css";
-export default function BannerGallery({busy=false,onClose,onSelect,onBrowseAvatars,onOpenGiphy,onGiphySelect,backgroundMode=false}){
+export default function BannerGallery({busy=false,onClose,onSelect,onOpenGiphy,onGiphySelect,backgroundMode=false}){
  const {user}=useAuth();
  const {banners,loading,error,deleting,remove}=useBannerGallery();
  const [selected,setSelected]=useState(""),[pending,setPending]=useState(""),[category,setCategory]=useState("images"),[showGiphy,setShowGiphy]=useState(false),[selectedGiphy,setSelectedGiphy]=useState(null);

@@ -36,7 +36,7 @@ const MOODS = [
   { words: /\b(?:upbeat|faster|fast|workout|dance|energy)\b/, genres: /dance|house|electronic|funk|disco/, tempo: [108, 190] },
 ];
 
-export function basicMelodyPicks(catalog, { request, reference, taste, savedIds, relatedArtists = [], limit = 4 }) {
+export function basicMelodyPicks(catalog, { request, reference = undefined, taste, savedIds, relatedArtists = [], limit = 4 }) {
   const query = melodyName(request);
   const mood = MOODS.find((entry) => entry.words.test(query));
   const similar = /^more like /.test(query) && Boolean(reference?.id);

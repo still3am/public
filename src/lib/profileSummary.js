@@ -8,7 +8,8 @@ const key = (viewerId, targetId, field) => ['profile-summary', viewerId, targetI
 
 window.addEventListener('account:cleared', () => cache.removeQueries({ queryKey: ['profile-summary'] }));
 window.addEventListener('follows:changed', (event) => {
-  const change = event.detail;
+  const change = /** @type {CustomEvent} */ (event).detail;
+  /** @type {import("@tanstack/react-query").QueryFilters} */
   const filter = {
     queryKey: ['profile-summary'],
     predicate: ({ queryKey: [, viewerId, targetId, field] }) =>
@@ -24,10 +25,14 @@ window.addEventListener('follows:changed', (event) => {
 
 export function cachedProfileSummary(viewerId, targetId) {
   const read = (field) => cache.getQueryData(key(viewerId, targetId, field));
-  const totals = read('totals');
+  const totals = /** @type {{plays:number, likes:number}|undefined} */ (read('totals'));
+  const count = field => {
+    const value = read(field);
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
   return {
-    followers: read('followers') ?? null,
-    following: read('following') ?? null,
+    followers: count('followers'),
+    following: count('following'),
     plays: totals?.plays ?? null,
     likes: totals?.likes ?? null,
     relationship: read('relationship') ?? null,

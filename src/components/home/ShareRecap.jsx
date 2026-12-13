@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {Share2,Download,Loader2} from "lucide-react";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {renderRecapCard,renderAnnualRecapCard} from "@/lib/shareRecap";
-export default function ShareRecap({mix,story,buttonLabel="Share recap"}){
+export default function ShareRecap({mix,story=undefined,buttonLabel="Share recap"}){
  const [open,setOpen]=useState(false),[image,setImage]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");const live=useRef(true),url=useRef(null),lock=useRef(false),recording=useRef(null);
  const filename=story?'public-recap-'+story.year+'-'+story.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')+(image?.blob.type.startsWith('video/mp4')?'.mp4':'.webm'):'PUBLIC-listening-recap.png';
  useEffect(()=>{live.current=true;return()=>{live.current=false;recording.current?.abort();if(url.current)URL.revokeObjectURL(url.current);};},[]);

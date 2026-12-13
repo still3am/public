@@ -65,7 +65,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
 
   const triggerProps = {
     ref: trigger,
-    type: "button",
+    type: /** @type {const} */ ("button"),
     onClick(event) {
       if (!held.current || event.detail === 0) toggle();
       held.current = false;

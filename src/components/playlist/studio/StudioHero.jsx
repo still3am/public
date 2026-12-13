@@ -13,13 +13,14 @@ export default function StudioHero({
   seed,
   coverPreview,
   onDetails,
+  detailsRef = undefined,
   onPlay,
   disabled = false,
   canPlay = false,
 }) {
   return (
     <div className="studio-hero max-[639px]:!mt-16 !grid !grid-cols-[minmax(0,1fr)] !justify-items-center !text-center !gap-3">
-      <button type="button" className="studio-art !h-auto !w-[clamp(104px,38vw,176px)] aspect-square" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
+      <button ref={detailsRef} type="button" className="studio-art !h-auto !w-[clamp(104px,38vw,176px)] aspect-square" onClick={onDetails} aria-label="Edit playlist details" disabled={disabled}>
         <FlowArtwork seed={seed} colors={colors} className="studio-art-flow" label="" />
         {coverPreview ? <img src={coverPreview} alt="" className="studio-art-cover" /> : null}
       </button>

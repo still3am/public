@@ -203,6 +203,7 @@ export default function PlaylistDetail() {
     if (!isOwn || !form.name.trim() || !detailsDirty || confirmDelete || discarding) return;
     setDetailError('');
     await write(async () => {
+      /** @type {typeof detailsPatch & {cover_art_url?:string,flow_colors?:string[]}} */
       const payload = {...detailsPatch};
       if (coverFile) {
         if (imageMemo.current?.file !== coverFile) {

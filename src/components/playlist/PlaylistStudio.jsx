@@ -163,7 +163,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   // with no integration call. Every other failure keeps its existing AI error.
   // Returns "ready", "picks" or "conflict" — anything but ready leaves the draft
   // in place and explains what to change.
-  async function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [], previousIds, beforeApply }) {
+  async function runFallback({ rows, size, text, instruction = "", constraints: rules = [], current = [], pinned = [], previousIds = undefined, beforeApply = undefined }) {
+    /** @type {{status:string, message?:string, note?:string, mix?:{title:string,description:string,trackIds:string[]}}} */
     let outcome = buildCatalogMix({ prompt: text, rows, user, size, pinned, constraints: rules, current, instruction });
     if (outcome.status !== "ready" && !instruction && !filters.genre && /request needs a genre/i.test(outcome.message || "")) {
       const ranked = shortlist(rows, text);
@@ -525,8 +526,6 @@ export default function PlaylistStudio({ onClose, onCreated }) {
             onSave={save}
             onRetry={stage === "result" && draftTracks.length ? () => buildMix() : undefined}
             retryDisabled={!!busy || !prompt.trim() && !hasFilters}
-            onDetails={openDetails}
-            detailsRef={detailsTrigger}
             onBack={closeDetails}
             onDone={closeDetails} />
           
@@ -568,6 +567,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     seed={seed || prompt || title || "public"}
                     coverPreview={coverPreview}
                     onDetails={openDetails}
+                    detailsRef={detailsTrigger}
                     onPlay={playDraft}
                     disabled={saving}
                     canPlay={!!draftTracks.length && !busy} />

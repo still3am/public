@@ -3,7 +3,7 @@ import { LockKeyhole } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import "./restricted-profile.css";
 
-export default function RestrictedProfile({ profile, blocked = false }) {
+export default function RestrictedProfile({ profile = null, blocked = false }) {
   const navigate = useNavigate();
   if (blocked) profile = undefined;
   const name = profile?.display_name || profile?.full_name;
