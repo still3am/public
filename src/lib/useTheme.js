@@ -7,30 +7,7 @@ const stored=()=>{try{const value=localStorage.getItem(KEY);return ["dark","ligh
 let current=stored()||systemTheme(),explicit=!!stored();
 let paletteAccountId = null;
 const getPalette=mode=>{try{return readThemePalette(mode,window.localStorage,paletteAccountId);}catch{return "Original";}};
-const glassKey = () => "public-glass:" + themePaletteKey(current, paletteAccountId);
-const glassMemory = new Map();
-export function readGlass() {
- const key = glassKey();
- let value = glassMemory.get(key);
- try { value ??= JSON.parse(localStorage.getItem(key)); } catch {}
- return {enabled:value?.enabled === true, clarity:Number.isFinite(value?.clarity) ? Math.max(0,Math.min(100,value.clarity)) : 50};
-}
-function renderGlass({enabled,clarity}) {
- const root = document.documentElement;
- root.toggleAttribute("data-public-glass",enabled);
- root.style.setProperty("--glass-opacity",String(.92 - clarity * .0076));
- root.style.setProperty("--glass-panel",String(.94 - clarity * .0038));
- root.style.setProperty("--glass-blur",(26 - clarity * .245)+"px");
-}
-export function saveGlass(value) {
- const key = glassKey();
- try { localStorage.setItem(key, JSON.stringify(value)); glassMemory.delete(key); }
- catch { glassMemory.set(key,value); }
- renderGlass(value);
- window.dispatchEvent(new Event("public-glass-change"));
-}
 function applyPalette(mode) {
- renderGlass(readGlass());
  const palette=getPalette(mode);
  if(palette==="Original")document.documentElement.removeAttribute("data-public-palette");
  else document.documentElement.dataset.publicPalette=palette;
@@ -83,7 +60,7 @@ export function useTheme(){
  const [palette,setPaletteState]=useState(()=>getPalette(current));
  useEffect(()=>{
   const update=event=>{const mode=event.detail?.theme||current;setState(mode);setPaletteState(getPalette(mode));};
-  const storage=event=>{if(event.key===glassKey()){renderGlass(readGlass());return;}if(event.key!==KEY&&event.key!==null&&!Object.keys(THEME_PALETTES).some(mode=>themePaletteKey(mode,paletteAccountId)===event.key))return;explicit=!!stored();apply(stored()||systemTheme());};
+  const storage=event=>{if(event.key!==KEY&&event.key!==null&&!Object.keys(THEME_PALETTES).some(mode=>themePaletteKey(mode,paletteAccountId)===event.key))return;explicit=!!stored();apply(stored()||systemTheme());};
   const media=window.matchMedia?.("(prefers-color-scheme: dark)");
   const os=()=>{if(!explicit)apply(systemTheme());};
   window.addEventListener(EVENT,update);window.addEventListener("storage",storage);media?.addEventListener?.("change",os);

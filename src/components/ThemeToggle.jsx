@@ -1,5 +1,3 @@
-import { Switch } from "@/components/ui/switch";
-import { readGlass, saveGlass } from "@/lib/useTheme";
 import { useEffect, useRef, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -146,7 +144,6 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
             className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground" />
         </header>
         <div key={theme} className="grid min-h-0 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-5 py-1 min-[500px]:grid-cols-3 sm:px-6" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
-          <GlassControls />
           {matches.length === 0 && <p role="status" className="col-span-full py-4 text-center text-sm text-muted-foreground">No matching palettes in {theme} mode.</p>}
           {matches.map(name => (
             <button key={name} type="button" aria-pressed={palette === name} onClick={() => setPalette(name)}
@@ -167,32 +164,4 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       </DialogContent>
     </Dialog>
   </>;
-}
-
-function GlassControls() {
-  const [glass, setGlass] = useState(readGlass);
-  useEffect(() => {
-    const sync = () => setGlass(readGlass());
-    const events = ["storage", "public-theme-change", "public-glass-change"];
-    events.forEach(name => window.addEventListener(name, sync));
-    return () => events.forEach(name => window.removeEventListener(name, sync));
-  }, []);
-  return <section className="col-span-full rounded-2xl border border-border px-4 py-1">
-    <label className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-semibold">
-      Liquid Glass
-      <Switch aria-label="Liquid Glass" checked={glass.enabled}
-        onCheckedChange={enabled => saveGlass({...glass, enabled})} />
-    </label>
-    {glass.enabled && <p className="glass-reduced pb-2 text-xs">Reduce Transparency is on in your device settings.</p>}
-    {glass.enabled && <label className="glass-adjust block pb-1 text-xs font-medium">
-      <span aria-hidden="true" className="glass-sample mb-3 block rounded-xl px-7 py-2">
-        <span className="block h-10 rounded-full" />
-      </span>
-      <span className="flex justify-between"><span>Clarity</span><span className="tabular-nums">{glass.clarity}%</span></span>
-      <input type="range" min="0" max="100" value={glass.clarity} aria-label="Glass clarity"
-        aria-valuetext={glass.clarity + "% clear"} className="block h-11 w-full touch-pan-y cursor-pointer accent-foreground"
-        onChange={event => saveGlass({...glass, clarity:event.target.valueAsNumber})} />
-      <span className="flex justify-between"><span>Frosted</span><span>Clear</span></span>
-    </label>}
-  </section>;
 }
