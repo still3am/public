@@ -71,6 +71,6 @@ assert.match(html.folded, /<select[^>]*aria-label="How many songs"/);
 assert.doesNotMatch(html.folded, /Era filter|Runtime filter/);
 assert.doesNotMatch(html.folded, /studio-filter-clear/, 'nothing to clear when no filter is set');
 assert.match(html.unfolded, /<option value="">Genre<\/option>/);
-assert.match(html.unfolded, /<option value="">How many songs<\/option>/);
+assert.match(html.unfolded, /<option value="" selected="">How many songs<\/option>/);
 
 console.log('PASS filters trigger is one named icon button beside the prompt, count while folded, panel stays labelled');

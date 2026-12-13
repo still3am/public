@@ -42,7 +42,7 @@ assert.doesNotMatch(phoneFootRule, /studio-keyboard-inset/, 'on a phone the foot
 assert.match(phoneFootRule, /padding: 8px 12px max\(8px, env\(safe-area-inset-bottom\)\)/);
 
 // --- Filters fold into a disclosure on a phone, and stay put when collapsed --
-assert.match(composer, /\.studio-filters-toggle \{\n  display: none;\n\}/, 'hidden from tablet up');
+assert.match(composer, /\.studio-filters-toggle \{[^}]*display: grid;/, "filters stay accessible at desktop and phone widths");
 assert.match(toggleUi, /className="studio-filters-toggle"/);
 assert.match(toggleUi, /aria-expanded=\{open\}/);
 assert.match(toggleUi, /aria-controls="studio-mix-filters"/);

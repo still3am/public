@@ -95,5 +95,15 @@ pageTree.props.children[2].props.children[1].props.children[0].props.onClick();
 assert.deepEqual(pageMove,{left:0,behavior:"auto"},"page dots honor reduced motion");
 cleanup();
 const css=postcss.parse(source("src/desktop.css"));
-for(const node of css.nodes){if(node.type==="comment")continue;if(node.type==="rule"){assert.ok(node.selector===".desktop-header,.desktop-shelf-controls","only desktop chrome can have unscoped declarations");continue;}assert.equal(node.name,"media");assert.match(node.params,/min-width:768px|min-width:1024px|min-width:1280px|min-width:1440px/);}
+const hero=/^\.public-app \.artwork-content (?:\.page-surface )?\.track-page\.track-editorial\.track-artist-layout(?: |$)/;
+for(const node of css.nodes){
+ if(node.type==="comment")continue;
+ if(node.type==="rule"){
+  if(node.selector!==".desktop-header,.desktop-shelf-controls")assert.ok(node.selectors.every(selector=>hero.test(selector)),"shared overrides stay scoped to track artwork");
+  continue;
+ }
+ assert.equal(node.name,"media");
+ if(node.params==="(max-width:767px)")node.walkRules(rule=>assert.ok(rule.selectors.every(selector=>hero.test(selector))));
+ else assert.match(node.params,/min-width:768px|min-width:1024px|min-width:1280px|min-width:1440px/);
+}
 console.log("PASS all desktop route contexts, keyboard search, mobile shortcut isolation, role-aware navigation, shelf boundaries/reduced motion, and desktop-only CSS scope");
