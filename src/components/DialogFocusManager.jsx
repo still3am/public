@@ -6,12 +6,20 @@ export default function DialogFocusManager(){
   const visible=()=>[...document.querySelectorAll('[role="dialog"]')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
   const controls=dialog=>[...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.getClientRects().length);
   const focus=e=>{previousFocused=lastFocused;lastFocused=e.target;};
+  // Share the visible dialog scan with Flow, including retained, hidden pages.
+  const setFlowCovered=covered=>{
+   const root=document.documentElement;
+   if(root.hasAttribute('data-public-flow-covered')===covered)return;
+   root.toggleAttribute('data-public-flow-covered',covered);
+   document.dispatchEvent(new Event('public:flow-visibility'));
+  };
   const update=()=>{
    frame=0;const dialogs=visible(),top=dialogs.at(-1),next=top?.hasAttribute('data-public-dialog')?top:null;
    // Keep the player mounted so its portaled menus and audio session survive.
    // Count only visible overlays: inactive retained tabs must not hide it.
    const menuOpen=[...document.querySelectorAll('[data-public-menu],[role="menu"],[role="listbox"]')].some(el=>el.getAttribute('aria-hidden')!=='true'&&el.getAttribute('data-state')!=='closed'&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
    document.documentElement.toggleAttribute('data-public-overlay-open',dialogs.length>0||menuOpen);
+   setFlowCovered(dialogs.some(el=>el.hasAttribute('data-public-dialog')||el.getAttribute('aria-modal')==='true'));
    if(next===current)return;
    if(current&&!dialogs.includes(current)){
     const opener=openers.get(current);openers.delete(current);
@@ -33,9 +41,9 @@ export default function DialogFocusManager(){
   const observer=new MutationObserver(records=>{
    // Playback progress styles update frequently and do not affect overlay state.
    if(records.some(record=>record.type!=='attributes'||record.attributeName!=='style'||record.target.matches('[role="dialog"],[data-public-menu],[role="menu"],[role="listbox"]')||record.target.querySelector('[role="dialog"],[data-public-menu],[role="menu"],[role="listbox"]')))schedule();
-  });observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','data-state','role','data-public-menu']});
+  });observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','data-state','role','aria-modal','data-public-dialog','data-public-menu']});
   document.addEventListener('focusin',focus);document.addEventListener('keydown',key);update();
-  return()=>{observer.disconnect();document.documentElement.removeAttribute('data-public-overlay-open');if(frame)cancelAnimationFrame(frame);document.removeEventListener('focusin',focus);document.removeEventListener('keydown',key);const opener=current&&openers.get(current);if(opener?.isConnected)opener.focus();};
+  return()=>{observer.disconnect();setFlowCovered(false);document.documentElement.removeAttribute('data-public-overlay-open');if(frame)cancelAnimationFrame(frame);document.removeEventListener('focusin',focus);document.removeEventListener('keydown',key);const opener=current&&openers.get(current);if(opener?.isConnected)opener.focus();};
  },[]);
  return null;
 }
