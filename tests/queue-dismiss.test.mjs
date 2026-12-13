@@ -31,3 +31,22 @@ assert.equal(closed, 1);
 panel.props.onKeyDown({key: 'Escape', stopPropagation() {}});
 assert.equal(closed, 2);
 assert.equal(findClose(render(true)), undefined);
+
+function findDrag(node) {
+  if (!React.isValidElement(node)) return;
+  if (node.props.onDragEnd) return node.props.onDragEnd;
+  return React.Children.toArray(node.props.children).map(findDrag).find(Boolean);
+}
+const repeat={id:'repeat'}, moves=[];
+const player={queue:[repeat,{id:'playing'},repeat,{id:'other'},repeat],currentIndex:1,
+  repeat:'off',moveInQueue:(from,to)=>moves.push([from,to])};
+hooks.usePlayer=()=>player;
+const drop=findDrag(render(false));
+drop({source:{index:2},destination:{index:1}});
+assert.deepEqual(moves,[[4,3]],'drag the selected occurrence, even if the same object appears in history');
+player.currentIndex=2;
+drop({source:{index:0},destination:{index:1}});
+assert.equal(moves.length,1,'never move the song that just started playing');
+player.queue=[...player.queue];player.queue[3]={id:'replacement'};
+drop({source:{index:2},destination:{index:1}});
+assert.equal(moves.length,1,'ignore a drop on a replaced row');

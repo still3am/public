@@ -155,3 +155,19 @@ console.log('PASS offline artwork follows track/account identity and ignores sta
  assert.equal(state.playing,false);assert.ok(calls.includes('pause'),'a stalled startup is stopped before a late play can begin');assert.ok(calls.includes('error'),'user receives a recoverable startup error');
  console.log('PASS stalled song startup exits pending playback and provides retry feedback');
 }
+
+for(const phase of ['preferences','recommendations']){
+ const {env,state}=fixture(),pending=deferred();
+ env.autoQueueLoadingRef={current:false};env.offlineAccountRef={current:'owner'};
+ let requests=0;
+ env.getUserGenres=()=>phase==='preferences'?pending.promise:Promise.resolve([]);
+ env.buildAutoQueue=()=>{requests++;return pending.promise;};
+ const request=callback('extendWithGenreRadio',env)({id:'song'});
+ await Promise.resolve();
+ env.queueRef.current=[{id:'song'},{id:'listener-pick'}];
+ pending.resolve([{id:'radio'}]);
+ assert.equal(await request,true);
+ assert.equal(state.index,1,'listener-selected song wins over delayed autoplay');
+ assert.equal(state.queue,undefined,'discard stale recommendations');
+ assert.equal(requests,phase==='preferences'?0:1);
+}
