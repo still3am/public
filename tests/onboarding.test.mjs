@@ -48,7 +48,8 @@ function flow(step,{sharingChanged=false,shareFavorites=false,failure=false,swit
  const api=new Function(...Object.keys(args),handlers+";return {next,complete};")(...Object.values(args));return {api,state};
 }
 let f=flow(2);await f.api.next();assert.deepEqual(f.state.preferences,[{genres:["Pop"]}]);assert.equal(f.state.step,3);
-for(const options of [{loading:true},{preferencesReady:false}]){
+f=flow(2,{loading:true,musicReady:false});await f.api.next();assert.equal(f.state.step,3,"genres are independent of catalog and social requests");
+for(const options of [{loading:true,preferencesReady:false},{preferencesReady:false}]){
  f=flow(2,options);await f.api.next();assert.equal(f.state.preferences.length,0,"unloaded genres must never overwrite saved choices");assert.equal(f.state.step,undefined);assert.ok(f.state.error);
  await f.api.next(true);assert.equal(f.state.step,3);assert.equal(f.state.preferences.length,0);
 }

@@ -47,18 +47,24 @@ export function WelcomeFlow({user,onDone}){
  const defer=()=>{if(lock.current||followLock.current)return;try{localStorage.setItem(draftKey(user.id),JSON.stringify({...draft,uid:user.id}));}catch{}onDone();};
  useEffect(()=>{try{localStorage.setItem(draftKey(user.id),JSON.stringify({...draft,uid:user.id}));}catch{}},[draft,user.id]);
  useEffect(()=>{heading.current?.focus({preventScroll:true});if(content.current){content.current.scrollTop=0;const dialog=content.current.closest("[role=dialog]");if(dialog)dialog.scrollTop=0;}setQuery("");setLimit(8);},[step]);
+ const [preferencesReady,setPreferencesReady]=useState(false);
  async function load(){
+  setPreferencesReady(false);
   const version=++request.current;setLoading(true);setMusicReady(false);setLoadError("");
   const result=await Promise.allSettled([
    withOnboardingDeadline(getPublishedTracks()),
-   withOnboardingDeadline(getUserMusicPreferences(user.id)),
+   withOnboardingDeadline(getUserMusicPreferences(user.id)).then(taste=>{
+    if(!alive.current||version!==request.current)return;
+    setDraft(old=>mergeOnboardingTaste(old,taste));
+    setPreferencesReady(true);
+   }),
    withOnboardingDeadline(base44.entities.PublicProfile.filter({visible:true},{sort:"-updated_date",limit:100,fields:["user_id","display_name","username","full_name","avatar_url","top_track_ids","is_artist","visible","is_public_admin","friends_family_badge","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]})),
    withOnboardingDeadline(base44.entities.Follow.filter({follower_id:user.id},"-created_date",500))
   ]);
   if(!alive.current||version!==request.current)return;
   setMusicReady(result[0].status==="fulfilled"&&result[1].status==="fulfilled");
   if(result[0].status==="fulfilled")setCatalog(result[0].value);
-  if(result[1].status==="fulfilled")setDraft(old=>mergeOnboardingTaste(old,result[1].value));
+
   if(result[2].status==="fulfilled")setProfiles(rows(result[2].value));
   if(result[3].status==="fulfilled")setFollowing(new Set(rows(result[3].value).map(r=>r.following_id)));
   if(result.some(r=>r.status==="rejected"))setLoadError("Some choices could not load. Retry, or skip any optional step.");
@@ -128,7 +134,10 @@ export function WelcomeFlow({user,onDone}){
     }
     if(changed){await checkUserAuth({silent:true});window.dispatchEvent(new Event("profiles:changed"));}
    }
-   if(!skip&&step===2)await saveUserMusicPreferences({genres:draft.genres},user.id);
+   if(!skip&&step===2){
+    if(!preferencesReady)throw Error("Wait for your saved genres, retry, or skip this step.");
+    await saveUserMusicPreferences({genres:draft.genres},user.id);
+   }
    if(!skip&&step===3){if(loading||!musicReady)throw Error("Retry loading your music choices, or skip this step.");await saveUserMusicPreferences({favorite_track_ids:draft.trackIds.filter(id=>byId.has(id)),favorite_artists:draft.artists.filter(name=>artistOptions.some(a=>a.name===name))},user.id);}
    if(!skip&&step===5){const patch={profile_background_mode:draft.mode,profile_background_colors:draft.colors,profile_background_motion:draft.motion||"flow",profile_background_speed:draft.speed||1};await base44.auth.updateMe(patch);const saved=await owner();if(saved.profile_background_mode!==draft.mode||JSON.stringify(saved.profile_background_colors)!==JSON.stringify(draft.colors))throw Error("Profile style was not confirmed.");await checkUserAuth({silent:true});}
    if(alive.current)setDraft(old=>({...old,step:step+1}));
@@ -173,8 +182,9 @@ export function WelcomeFlow({user,onDone}){
      <p className="onboarding-note">Shown on your public profile. You can edit this later.</p><button type="submit" hidden disabled={busy}>Continue</button>
     </form>}
     {step===2&&<>
+     {!preferencesReady&&loading&&<p role="status" className="onboarding-note">Loading saved genres…</p>}
      <div className="onboarding-search"><Search size={18}/><input aria-label="Find genres" placeholder="Search genres" value={genreQuery} onChange={e=>setGenreQuery(e.target.value)}/>{genreQuery&&<button type="button" aria-label="Clear genre search" onClick={e=>{setGenreQuery("");e.currentTarget.parentElement.querySelector("input")?.focus();}}>×</button>}</div>
-     <div className="onboarding-genres" role="group" aria-label="Favorite genres">{genreOptions.filter(g=>onboardingSearchMatch(g,genreQuery)).map(genre=><button type="button" key={genre} aria-pressed={draft.genres.includes(genre)} disabled={busy} onClick={()=>update({genres:draft.genres.includes(genre)?draft.genres.filter(g=>g!==genre):[...draft.genres,genre]})}>{genre}{draft.genres.includes(genre)&&<Check size={15}/>}</button>)}</div>
+     <div className="onboarding-genres" role="group" aria-label="Favorite genres">{genreOptions.filter(g=>onboardingSearchMatch(g,genreQuery)).map(genre=><button type="button" key={genre} aria-pressed={draft.genres.includes(genre)} disabled={busy||!preferencesReady} onClick={()=>update({genres:draft.genres.includes(genre)?draft.genres.filter(g=>g!==genre):[...draft.genres,genre]})}>{genre}{draft.genres.includes(genre)&&<Check size={15}/>}</button>)}</div>
      {!genreQuery&&<button className="onboarding-text-button" type="button" onClick={()=>setAllGenres(v=>!v)}>{allGenres?"Show fewer genres":"More genres"}</button>}
      {genreQuery&&!genreOptions.some(g=>onboardingSearchMatch(g,genreQuery))&&<p className="onboarding-note">No matching genres. Try another search.</p>}
      <p className="onboarding-note">{draft.genres.length?draft.genres.length+" selected · You can always explore more.":"Not sure? Skip this step and explore everything."}</p>
@@ -210,7 +220,7 @@ export function WelcomeFlow({user,onDone}){
     </div>}
     {loadError&&step>1&&step<5&&<div className="onboarding-load-error" role="status"><p>{loadError}</p><button type="button" disabled={loading} onClick={load}>Retry</button></div>}
    </main>
-   <footer className="onboarding-footer">{error&&<p role="alert">{error}</p>}<div className="onboarding-buttons">{step>0&&step<6&&<button className="onboarding-skip" type="button" disabled={busy||!!followBusy} onClick={()=>next(true)}>Skip</button>}<button type="button" className="onboarding-next" disabled={busy||!!followBusy} onClick={()=>next()}>{busy?<Loader2 size={18} className="animate-spin"/>:null}{busy?"Saving…":step===0?"Let’s go":step===6?"Start listening":"Continue"}{!busy&&<ArrowRight size={18}/>}</button></div></footer>
+   <footer className="onboarding-footer">{error&&<p role="alert">{error}</p>}<div className="onboarding-buttons">{step>0&&step<6&&<button className="onboarding-skip" type="button" disabled={busy||!!followBusy} onClick={()=>next(true)}>Skip</button>}<button type="button" className="onboarding-next" disabled={busy||!!followBusy||(step===2&&!preferencesReady)} onClick={()=>next()}>{busy?<Loader2 size={18} className="animate-spin"/>:null}{busy?"Saving…":step===0?"Let’s go":step===6?"Start listening":"Continue"}{!busy&&<ArrowRight size={18}/>}</button></div></footer>
    {colorEditor&&<ProfileColorPicker coverUrl={artworkUrl} colors={artworkColors} loading={artworkLoading} value={{mode:draft.mode,colors:draft.colors,motion:draft.motion,speed:draft.speed}} onPreview={setColorPreview} onSave={async value=>update({mode:value.mode,colors:value.colors,motion:value.motion,speed:value.speed})} onClose={()=>{setColorEditor(false);setColorPreview(null);}}/>}
    {market&&<ProfileMarketplace kind={market} user={{...user,avatar_url:draft.avatar,avatar_gif_url:draft.avatarGif||""}} busy={busy}
      onClose={()=>setMarket(null)}
