@@ -72,8 +72,7 @@
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
   .public-app .player-surface.player-dock[data-dragging="false"]{
     /* Overshoot scales with the pull. Keep opacity on the audio recovery curve. */
-    transition:transform var(--recoil-time,360ms) cubic-bezier(.2,.85,.32,1.32),opacity 220ms cubic-bezier(.33,0,.67,1);
-    transition-timing-function:linear(0,.08 3%,.34 9%,.71 17%,.96 25%,calc(var(--recoil-peak,1.12) - .025) 32%,var(--recoil-peak,1.12) 37%,calc(var(--recoil-peak,1.12) - .018) 42%,1.035 53%,1 60%,.979 68%,.981 73%,.995 84%,1.002 92%,1),cubic-bezier(.33,0,.67,1);
+    transition:transform var(--recoil-time,390ms) var(--recoil-curve,cubic-bezier(.2,.85,.32,1.28)),opacity 220ms cubic-bezier(.33,0,.67,1);
   }
 }
 @media(max-width:767px) and (prefers-reduced-motion:reduce){
@@ -83,12 +82,12 @@
   .public-app .player-surface.player-dock[data-exiting="true"]{
     pointer-events:none;
     opacity:0;
-    transition:opacity 155ms ease-in;
+    transition:opacity 245ms cubic-bezier(.33,0,.55,1);
   }
 }
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
   .public-app .player-surface.player-dock[data-exiting="true"]{
     transform:translate3d(0,92px,0) scale(.925);
-    transition:transform 170ms cubic-bezier(.3,0,.7,.5),opacity 155ms ease-in;
+    transition:transform 255ms cubic-bezier(.22,.36,.42,1),opacity 245ms cubic-bezier(.33,0,.55,1);
   }
 }

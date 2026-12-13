@@ -18,6 +18,19 @@ const DRAG_THRESHOLD = 12;
 const MOBILE_DOCK = "(max-width:767px)";
 const smoothStep = t => t*t*(3-2*t);
 
+// Sample a damped spring once per release. CSS runs it on the compositor.
+function recoilCurve(strength, velocity){
+  const damping=7.6-1.65*strength;
+  const frequency=9.2;
+  const samples=Array.from({length:49},(_,i)=>{
+    if(i===48)return 1;
+    const t=i/48;
+    const displacement=Math.cos(frequency*t)+(damping+velocity)/frequency*Math.sin(frequency*t);
+    return +(1-Math.exp(-damping*t)*displacement).toFixed(5);
+  });
+  return "linear("+samples.join(",")+")";
+}
+
 export default function PlayerBar(){
   const p=usePlayer(),{toast}=useToast(),{collapsed}=useSidebarCollapsed();
   const [fullOpen,setFullOpen]=useState(false),[queueOpen,setQueueOpen]=useState(false),[coverFailed,setCoverFailed]=useState(false),[dragY,setDragY]=useState(0);
@@ -34,6 +47,7 @@ export default function PlayerBar(){
   const applyLevel=level=>{
     cancelAnimationFrame(fade.current.frame);
     fade.current.frame=0;
+    fade.current.following=false;
     fade.current.level=level;
     setSwipeLevel(level);
   };
@@ -41,19 +55,43 @@ export default function PlayerBar(){
   const tweenLevel=(target,duration,done)=>{
     const from=fade.current.level;
     const began=performance.now();
+    fade.current.following=false;
     fade.current.target=target;
     const tick=now=>{
       const t=Math.max(0,Math.min(1,(now-began)/duration));
       const end=fade.current.target;
-      applyLevel(t===1 ? end : from+(end-from)*smoothStep(t));
+      applyLevel(t===1 ? end : from+(end-from)*(end===0 ? 1-(1-smoothStep(t))**1.4 : smoothStep(t)));
       if(t<1)fade.current.frame=requestAnimationFrame(tick);
       else done?.();
     };
     cancelAnimationFrame(fade.current.frame);
     fade.current.frame=requestAnimationFrame(tick);
   };
+  // Follow touch samples with a time-based filter instead of stepping between volumes.
+  const followLevel=target=>{
+    const current=fade.current;
+    if(current.frame && current.target===1 && target>current.level)return;
+    current.target=target;
+    if(current.frame && current.following)return;
+    cancelAnimationFrame(current.frame);
+    current.following=true;
+    let last=performance.now();
+    const tick=now=>{
+      const remaining=Math.exp(-Math.max(0,now-last)/21);
+      last=now;
+      const next=current.target+(current.level-current.target)*remaining;
+      if(Math.abs(next-current.target)<.003){
+        applyLevel(current.target);
+        return;
+      }
+      current.level=next;
+      setSwipeLevel(next);
+      current.frame=requestAnimationFrame(tick);
+    };
+    current.frame=requestAnimationFrame(tick);
+  };
   const recoverLevel=()=>{
-    if(fade.current.frame && fade.current.target===1)return;
+    if(fade.current.frame && !fade.current.following && fade.current.target===1)return;
     if(fade.current.level===1)applyLevel(1);
     else tweenLevel(1,220);
   };
@@ -78,8 +116,11 @@ export default function PlayerBar(){
       const speed=Math.min(1,Math.abs(pull.velocity || 0)/1.2) * (pull.velocity<0 ? 1 : .75)
         * Math.exp(-(performance.now()-pull.time)/85);
       const style=pull.dock.style;
-      style.setProperty("--recoil-time",Math.round(280+145*strength-55*speed)+"ms");
-      style.setProperty("--recoil-peak",String(1.055+.085*strength+.06*speed));
+      style.setProperty("--recoil-time",Math.round(320+130*strength-48*speed)+"ms");
+      const direction=Math.sign(pull.velocity*pull.dy);
+      if(window.CSS?.supports("transition-timing-function","linear(0,1)")){
+        style.setProperty("--recoil-curve",recoilCurve(strength,4*speed*direction));
+      }
     }
     if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
     gesture.current=null;
@@ -117,16 +158,7 @@ export default function PlayerBar(){
     if(p.isPlaying && !p.muted && p.volume>0){
       // Re-grabbing during recovery should never create a sudden volume spike.
       const target=(1-smoothStep(progress))**1.25;
-      const current=fade.current;
-      if(!(current.frame && current.target===1 && target>current.level)){
-        const delta=Math.abs(target-current.level);
-        if(current.frame && current.target!==1 && delta>.17 &&
-          (current.target-current.level)*(target-current.level)>0){
-          // Retarget a large jump without restarting the clock on each touch.
-          current.target=target;
-        }else if(delta>.17)tweenLevel(target,40+80*delta);
-        else applyLevel(target);
-      }
+      followLevel(target);
     }
     // Ease into motion after the dead zone, then resist overtravel.
     const carry=start.offset*Math.exp(-Math.max(0,Math.abs(dy)-DRAG_THRESHOLD)/18);
@@ -149,7 +181,7 @@ export default function PlayerBar(){
       suppressClickUntil.current=Date.now()+350;
       setExiting(true);
       const audible=p.isPlaying && !p.muted && p.volume>0;
-      tweenLevel(audible ? 0 : 1,175,()=>{
+      tweenLevel(audible ? 0 : 1,265,()=>{
         p.clearQueue();
         applyLevel(1);
         setDragY(0);
