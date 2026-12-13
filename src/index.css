@@ -1141,3 +1141,7 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
   .glass-reduced { display:block }
   .glass-adjust { display:none }
 }
+/* Follow the slider directly, without interpolating each input event. */
+html[data-public-glass]:has(.glass-adjust) body :is([data-public-dialog],.theme-palette-option,.glass-sample>span,.music-card,.playlist-card,.artist-search-row,.moment-song-card,.player-surface,.sidebar-surface,.mobile-tab-bar,.bg-card) {
+  transition-property: transform, opacity !important;
+}
