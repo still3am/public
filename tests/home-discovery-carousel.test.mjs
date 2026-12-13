@@ -33,7 +33,7 @@ stage().props.onPointerDown(pointer(100));stage().props.onPointerUp(pointer(110)
 stage().props.onPointerDown(pointer(100));stage().props.onPointerMove(pointer(180));stage().props.onPointerCancel(pointer(180));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song0','cancelled gestures do not move the carousel');
 assert.ok(css.includes('touch-action:pan-y pinch-zoom'));console.log('PASS left/right swipes, desktop dragging, vertical scrolling, tap threshold, cancellation and post-swipe click protection');
 
-state='song0';tree=render(props);const wheelStage=stage();let handleWheel,removed=false;const element={clientWidth:800,addEventListener(name,handler,options){assert.equal(name,'wheel');assert.equal(options.passive,false);handleWheel=handler;},removeEventListener(){removed=true;}};wheelStage.props.ref.current=element;const cleanupWheel=effects[0]();
+state='song0';tree=render(props);const wheelStage=stage();let handleWheel,removed=false;const element={clientWidth:800,addEventListener(name,handler,options){assert.equal(name,'wheel');assert.equal(options.passive,false);handleWheel=handler;},removeEventListener(){removed=true;}};wheelStage.props.ref.current=element;const cleanupWheel=effects.find(fn=>fn.toString().includes('onWheel'))();
 const wheel=(dx,dy=0,extra={})=>({deltaX:dx,deltaY:dy,deltaMode:0,cancelable:true,preventDefault(){},...extra});
 handleWheel(wheel(230));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song1','a full cover movement responds immediately without waiting for idle');handleWheel(wheel(220));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song2','continued movement is not locked out');await new Promise(resolve=>setTimeout(resolve,110));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song2','small residual motion settles without an extra jump');
 handleWheel(wheel(-60));await new Promise(resolve=>setTimeout(resolve,110));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song1');handleWheel(wheel(0,150));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song1','vertical scrolling stays on the page');handleWheel(wheel(0,80,{shiftKey:true}));await new Promise(resolve=>setTimeout(resolve,110));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song2','shift-wheel also browses covers');handleWheel(wheel(-100,0,{ctrlKey:true}));tree=render(props);assert.equal(cards().find(n=>n.props.selected).props.track.id,'song2','pinch zoom does not browse');cleanupWheel();assert.equal(removed,true);assert.ok(nodes(tree).some(n=>n.type==='h2'&&n.props.id==='home-discovery-title'));console.log('PASS immediate desktop movement, continuous trackpad browsing, residual settling and vertical-scroll/pinch preservation');
@@ -59,7 +59,7 @@ stage().props.ref.current={
  addEventListener(name,handler,options){touchListeners.set(name,handler);if(name==='touchmove'||name==='touchend')assert.equal(options.passive,false);},
  removeEventListener(name){removedTouch.push(name);}
 };
-const cleanupTouch=effects[1]();
+const cleanupTouch=effects.find(fn=>fn.toString().includes('touchstart'))();
 const finger=(x,y=100,id=7)=>({identifier:id,clientX:x,clientY:y});
 let touchPrevented=false;
 const touchEvent=(touches,changedTouches=touches)=>({touches,changedTouches,cancelable:true,preventDefault(){touchPrevented=true;}});
@@ -89,3 +89,9 @@ touchCall('touchend',[],[finger(100)]);assert.equal(state,'song0','multi-touch z
 assert.equal(stage().props['data-horizontal-scroll'],'true','pull-to-refresh excludes the carousel');
 cleanupTouch();assert.deepEqual(removedTouch,['touchstart','touchmove','touchend','touchcancel']);
 console.log('PASS native mobile touch swipes, cancelled pointer isolation, vertical scrolling, taps, pinch, cleanup and pull-to-refresh isolation');
+
+state='song0';
+tree=render({...props,tracks:tracks.slice(0,2)});
+stage().props.onPointerDown(pointer(10));
+stage().props.onPointerUp(pointer(690));
+assert.equal(state,'song1','three steps backward wrap safely in a two-song carousel');
