@@ -34,7 +34,7 @@ uid="b";assert.deepEqual(await prefs.getUserGenres("b"),["Jazz"],"cache must fol
 await assert.rejects(prefs.saveUserGenres(["Pop"],"a"),/Account changed/);
 uid="a";fail=true;await assert.rejects(prefs.saveUserGenres(["Pop"],"a"),/offline/);assert.deepEqual(records.a.genres,["Jazz"]);
 fail=false;ignore=true;await assert.rejects(prefs.saveUserGenres(["Pop"],"a"),/not confirmed/);ignore=false;
-const mixes=await load(read("src/lib/personalMixes.js"));
+const mixes=await import("../src/lib/personalMixes.js");
 const ranked=mixes.buildPersonalMixes([...catalog,{id:"other",artist:"Else",genre:"Rock",is_published:true,audio_url:"audio"}],{favoriteTrackIds:["song"],uid:"a",day:1});
 assert.equal(ranked[0].tracks[0].id,"song");assert.ok(!ranked.some(m=>m.id==="rotation"||m.id==="essentials"),"taste picks cannot invent plays or library saves");
 

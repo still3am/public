@@ -41,9 +41,10 @@ assert.match(html,/aria-label="Queue"/);assert.doesNotMatch(html,/aria-label="Re
 const full=source("src/components/FullScreenPlayer.jsx"),match=full.match(/const onKey = \(e\) => \{([\s\S]*?)\n    \};/);assert.ok(match);
 let actions=[];
 const player={position:30,duration:120,volume:.5,muted:false,seek:n=>actions.push(["seek",n]),setVolume:n=>actions.push(["volume",n]),setMuted:v=>actions.push(["mute",v]),togglePlay:()=>actions.push(["toggle"])};
-const handler=(queue=false)=>new Function("p","showQueue","showConnect","hasLyrics","setLyricsMode","clampVol","onClose","return e=>{"+match[1]+"};")(player,queue,false,false,()=>{},v=>v,()=>{});
+const handler=(queue=false,melody=false)=>new Function("p","showMelody","showQueue","showConnect","hasLyrics","setLyricsMode","clampVol","onClose","return e=>{"+match[1]+"};")(player,melody,queue,false,false,()=>{},v=>v,()=>{});
 const event=(code,extra={})=>({code,target:{closest:()=>false},preventDefault(){},...extra});
 handler(true)(event("ArrowDown"));assert.deepEqual(actions,[],"queue keyboard input cannot change underlying volume");
+handler(false,true)(event("ArrowRight"));assert.deepEqual(actions,[],"Melody keyboard input cannot seek");
 handler()(event("KeyM",{ctrlKey:true}));handler()(event("Space",{repeat:true}));assert.deepEqual(actions,[],"system shortcuts and held Space are ignored");
 handler()(event("ArrowRight"));assert.deepEqual(actions,[["seek",35]]);
 console.log("PASS laptop player rendering, accessible seeking, storage-failure rail sync, and overlay-safe playback shortcuts");

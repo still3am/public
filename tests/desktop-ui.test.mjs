@@ -37,7 +37,7 @@ assert.ok(prevented);assert.equal(navigations.at(-1),"/search");assert.equal(foc
 globalThis.__dialogs=[{getClientRects:()=>[{}]}];prevented=false;events.keydown({metaKey:true,ctrlKey:false,key:"k",preventDefault(){prevented=true;}});assert.equal(prevented,false,"search shortcut must not navigate behind an open dialog");globalThis.__dialogs=[];
 window.matchMedia=()=>({matches:false});prevented=false;events.keydown({metaKey:true,ctrlKey:false,key:"k",preventDefault(){prevented=true;}});assert.equal(prevented,false,"desktop shortcut leaves mobile untouched");
 const sidebar=await load("src/components/Sidebar.jsx",common+`
-const canUploadMusic=globalThis.__canUploadMusic;
+const {useState,useRef}=React,Music2=()=>null;const canUploadMusic=globalThis.__canUploadMusic;
 const NavLink=({children,to,className,end,...props})=>React.createElement("a",{href:to,className:typeof className==="function"?className({isActive:to===globalThis.__pathname}):className,...props},children);
 const useMyPlaylists=()=>({playlists:[{id:"mine",name:"Late nights"}]}),useSidebarCollapsed=()=>({collapsed:!!globalThis.__collapsed,toggle(){}}),useUnreadCount=()=>3;
 const Avatar=()=>null,Logo=()=>null,ThemeToggle=()=>null,publicMonogram="/public-monogram.svg",publicWordmark="/public-wordmark.svg";
