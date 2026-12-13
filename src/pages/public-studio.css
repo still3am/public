@@ -1,0 +1,20 @@
+.public-workbench{max-width:1040px;margin:auto;padding:clamp(16px,4vw,48px) 16px 160px;overflow-wrap:anywhere}
+.public-workbench header,.pw-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.public-workbench header{justify-content:space-between;margin-bottom:24px}
+.public-workbench h1{font-size:clamp(30px,5vw,54px);font-weight:750;letter-spacing:-.05em}
+.public-workbench h2{font-size:22px;font-weight:700}
+.pw-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.pw-grid section,.ownership-box{min-width:0;border:1px solid #8884;border-radius:24px;padding:clamp(16px,3vw,28px);background:#8881}
+.public-workbench :is(input,select,textarea,audio),.ownership-box :is(input,textarea){display:block;width:100%;background:#8881;border-radius:14px;padding:12px;margin:8px 0;color:inherit}
+.public-workbench textarea{min-height:108px;resize:vertical}
+.public-workbench label,.ownership-box label{display:block;margin:16px 0;font-weight:600;flex:auto}
+.public-workbench button,.ownership-box button{background:#8882;padding:10px 14px;border-radius:24px;font-size:14px;font-weight:600;min-height:44px}
+.public-workbench button[aria-pressed=true],.public-workbench .pw-create,.ownership-box button[type=submit]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.public-workbench .pw-create{width:100%;margin-top:20px}
+.public-workbench button:disabled,.ownership-box button:disabled{opacity:.45}
+.public-workbench p,.ownership-box p{opacity:.78;font-size:14px;margin:12px 0}
+.public-workbench article{padding:18px 0;border-bottom:1px solid #8884}
+.public-workbench a{text-decoration:underline}
+.pw-flow{display:grid;align-content:end;padding:20px;border-radius:18px;min-height:155px;color:white;background:radial-gradient(ellipse at 80% 5%,#ff9966,transparent 50%),radial-gradient(ellipse at 15% 10%,#7264fc,transparent 62%),#211638;margin-bottom:18px}
+.pw-flow strong{font-size:26px;letter-spacing:-.04em}
+@media(max-width:760px){.pw-grid{grid-template-columns:minmax(0,1fr)}}
