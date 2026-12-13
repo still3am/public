@@ -86,6 +86,11 @@ export default async function handleRequest(req){
   if(!u)return Response.json({error:'Sign in required'},{status:401});
   const body=await req.json().catch(()=>({}));
   if(body.confirmation!=='DELETE')return Response.json({error:'Type DELETE to confirm account deletion.'},{status:422});
+  const controlId=typeof Deno!=='undefined'?Deno.env?.get('PUBLIC_CONTROL_ID'):null;
+  if(controlId){
+   const state=JSON.parse((await b.asServiceRole.entities.PlatformControl.get(controlId)).ledger);
+   if([state.owner,state.pending?.to].includes(body.user_id||u.id))return Response.json({error:'Resolve platform ownership before deleting this account.'},{status:409});
+  }
   if(body.user_id&&body.user_id!==u.id){
    if(u.role!=='admin'||u.is_blocked||u.disabled)return Response.json({error:'Administrator access required to remove another account.'},{status:403});
    if(typeof body.user_id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(body.user_id))return Response.json({error:'Choose a valid account.'},{status:422});

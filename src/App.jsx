@@ -52,6 +52,8 @@ import SongTransitions from '@/pages/SongTransitions';
 import Notifications from '@/pages/Notifications';
 import ArtistDashboard from '@/pages/ArtistDashboard';
 import PlaylistDetail from '@/pages/PlaylistDetail';
+import PublicStudio from '@/pages/PublicStudio';
+import Ownership from '@/pages/Ownership';
 import MyUploads from '@/pages/MyUploads';
 import UnfinishedUploads from '@/pages/UnfinishedUploads';
 import Lounge from '@/pages/Lounge';
@@ -137,6 +139,8 @@ const AuthenticatedApp = () => {
           <Route path="/settings/transitions" element={<SongTransitions />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/artist-dashboard" element={<ArtistDashboard />} />
+          <Route path="/studio" element={<PublicStudio />} />
+          <Route path="/ownership" element={<Ownership />} />
           <Route path="/my-uploads" element={<MyUploads />} />
           <Route path="/unfinished-uploads" element={<UnfinishedUploads />} />
           <Route path="/connect/:code" element={<Lounge />} />

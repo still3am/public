@@ -40,7 +40,7 @@ export default async function handleRequest(req){
       history:mine?state.history.slice(-20):[],serverTime:now});
     if(body.action==='status')return Response.json(view());
     requireThat(body.revision===row.revision,'Refresh before continuing',409);
-    const action=body.action;
+    const action=body.prepare===true?body.step:body.action;
     async function commit(event,pending,newOwner=owner){
       const revision=crypto.randomUUID();
       const transfer=pending||state.pending;
@@ -52,7 +52,7 @@ export default async function handleRequest(req){
       requireThat(saved.revision===revision,'State changed. Refresh before continuing.',409);
       row.revision=revision;state=next;
     }
-    if(action==='cancel'){
+    if(action==='cancel'&&!body.prepare){
       requireThat(p&&p.phase!=='applying'&&body.confirm==='CANCEL');
       await commit(now>=p.expires?'expired':mine?'cancelled':'declined',null);
       return Response.json({ok:true});
@@ -65,7 +65,9 @@ export default async function handleRequest(req){
     requireThat(validId(to)&&to!==owner&&validId(caseId),'Check recipient and review reference',422);
     const target=await account(to);
     requireThat(target.role==='user','Choose an active standard user');
+    if(body.prepare===true)body.issued=now;
     const challenge=JSON.stringify(['PUBLIC-operator-v1',controlId,row.revision,action,me.id,owner,to,caseId,body.issued]);
+    if(body.prepare===true)return Response.json({challenge,issued:now,name:target.display_name||target.username||to,to,caseId});
     requireThat(Number.isSafeInteger(body.issued)&&body.issued<=now+30000&&now-body.issued<10*60000,'Refresh verification',422);
     requireThat(body.confirm===action.toUpperCase()+' '+to&&body.consent===true,'Confirmation required',422);
     requireThat(await verify(identity,challenge,body.proof),'Identity verification required');
