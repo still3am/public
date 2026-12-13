@@ -11,10 +11,22 @@ expired=false;await make({status:400,message:"Password too short"})({preventDefa
 await make(null,"one","two")({preventDefault(){}});assert.match(error,/do not match/);
 const chartSource=fs.readFileSync("src/pages/TopCharts.jsx","utf8"),start=chartSource.indexOf("  async function load("),finish=chartSource.indexOf("  useEffect",start);
 let tracks,positions,failed=false;const catalogFresh=[];const version={current:0};
-const getLoad=(period,response)=>new Function("period","loadVersion","setLoading","setLoadError","getTopTracks","base44","setTracks","setPositions",chartSource.slice(start,finish)+";return load;")(period,version,()=>{},value=>failed=value,async fresh=>{catalogFresh.push(fresh);return [{id:"a"},{id:"b"}];},{functions:{invoke:async()=>({data:response})}},value=>tracks=value,value=>positions=value);
+const chartCode=fs.readFileSync('src/lib/periodCharts.js','utf8').replace(/^import[^;]+;/gm,'').replace(/export /g,'');
+const getLoad=(period,response)=>{
+ const read=async()=>({['chart_'+period]:response?.rows});
+ const getPeriodChart=new Function('readAppSetting', chartCode+';return getPeriodChart;')(read);
+ const env={period,loadVersion:version,setLoading:()=>{},setLoadError:value=>failed=value,
+   getTopTracks:async fresh=>{catalogFresh.push(fresh);return [{id:"a"},{id:"b"}];},
+   getPeriodChart,user:{role:'user'},TOP_LIMIT:100,setTracks:value=>tracks=value,setPositions:value=>positions=value};
+ return new Function(...Object.keys(env),chartSource.slice(start,finish)+";return load;")(...Object.values(env));
+};
 await getLoad("week",{rows:[{track_id:"b",plays:7},{track_id:"a",plays:2}]})();assert.deepEqual(tracks.map(t=>t.id),["b","a"]);assert.equal(positions.length,2);
 await getLoad("all",null)(true);assert.deepEqual(catalogFresh,[false,true]);assert.deepEqual(tracks.map(t=>t.id),["a","b"]);
 const previous=tracks;await getLoad("month",{})();assert.equal(failed,true);assert.equal(tracks,previous,"invalid response cannot invent a chart or overwrite a confirmed list");
+await getLoad("week",{rows:[null]})();assert.equal(failed,true);assert.equal(tracks,previous);
+await getLoad("week",{rows:[]})();assert.equal(failed,false);assert.deepEqual(tracks,[]);
+const offline=new Function('readAppSetting',chartCode+';return getPeriodChart;')(async()=>{throw Error('offline')});
+await assert.rejects(offline('week'),/offline/);
 const clearanceSource=fs.readFileSync("src/hooks/useContentClearance.js","utf8").replace(/^import[^;]+;/gm,"");
 const {contentClearance}=await import("data:text/javascript;base64,"+Buffer.from(clearanceSource).toString("base64"));
 assert.equal(contentClearance(844,[{width:350,height:72,top:740,bottom:812},{width:350,height:80,top:650,bottom:730}]),218);

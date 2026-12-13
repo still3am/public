@@ -18,7 +18,7 @@ export function rankPeriods(tracks, events, days, now = Date.now()) {
   const current = new Map(), prior = new Map(), valid = new Set(tracks.map((track) => track.id));
   for (const event of events) {
     const date = new Date(event.created_date).getTime();
-    if (!valid.has(event.track_id) || date > now || date < previous) continue;
+    if (!Number.isFinite(date) || !valid.has(event.track_id) || date > now || date < previous) continue;
     const map = date >= start ? current : prior;
     map.set(event.track_id, (map.get(event.track_id) || 0) + 1);
   }
@@ -50,8 +50,12 @@ export async function getPeriodChart(period, { canCompute = false, fresh = false
   if (!fresh && cached && Date.now() - cached.at < TTL) return cached.rows;
 
   let settings = null;
-  try { settings = await readAppSetting(fresh); } catch { settings = null; }
-  const stored = Array.isArray(settings?.[ROWS[period]]) ? settings[ROWS[period]] : [];
+  try { settings = await readAppSetting(fresh); } catch (error) { if (!canCompute) throw error; }
+  const snapshot = settings?.[ROWS[period]];
+  const valid = Array.isArray(snapshot) && snapshot.every(row =>
+    typeof row?.track_id === 'string' && row.track_id.trim() && Number.isFinite(row.plays) && row.plays >= 0);
+  if (!valid && !canCompute) throw new Error('Chart unavailable. Please retry.');
+  const stored = valid ? snapshot : [];
   const storedAt = Date.parse(settings?.[STAMPS[period]] || '') || 0;
 
   if (!canCompute) return stored;

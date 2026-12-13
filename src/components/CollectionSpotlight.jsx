@@ -2,7 +2,7 @@ import { Play, Pause, Shuffle, Music2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
-export default function CollectionSpotlight({title,description,tracks,eyebrow}) {
+export default function CollectionSpotlight({title,description,tracks,eyebrow = ""}) {
  const player=usePlayer(),track=tracks[0],cover=useCoverUrl(track?.cover_art_url);
  const active=tracks.length>0&&player.queue?.length===tracks.length&&tracks.every((item,index)=>player.queue[index]?.id===item.id)&&tracks.some(item=>item.id===player.currentTrack?.id);
  const playing=active&&player.isPlaying;

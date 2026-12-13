@@ -37,7 +37,7 @@ export default function TopCharts() {
       if (period !== "all") chart = await getPeriodChart(period, { canCompute: user?.role === "admin", fresh: fresh === true });
       if (request === loadVersion.current) {
         const map = new Map(rows.map((track) => [track.id, track]));
-        const top = chart.slice(0, TOP_LIMIT);
+        const top = chart.filter(row => map.has(row.track_id)).slice(0, TOP_LIMIT);
         setTracks(period === "all" ? rows.slice(0, TOP_LIMIT) : top.map((row) => map.get(row.track_id)).filter(Boolean));setPositions(top);
       }
     } catch {
@@ -51,7 +51,7 @@ export default function TopCharts() {
     const refresh=()=>{setTracks([]);setPositions([]);load();};
     load();window.addEventListener('catalog:invalidate',refresh);
     return () => {loadVersion.current++;window.removeEventListener('catalog:invalidate',refresh);};
-  }, [period]);
+  }, [period, user?.role, user?.id]);
 
   if (loading && !tracks.length)
   return (
@@ -71,9 +71,9 @@ export default function TopCharts() {
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="collection-page collection-refined charts-refined">
-        <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;setTracks([]);setPositions([]);setPeriod(id);setRising(false);setGenre("");}}>{label}</button>)}</div>
+        <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;loadVersion.current++;setLoading(true);setTracks([]);setPositions([]);setPeriod(id);setRising(false);setGenre("");}}>{label}</button>)}</div>
 
-        <CollectionSpotlight title="Top Charts" description={period === "all" ? "The 100 songs the PUBLIC community keeps coming back to." : "The 100 songs PUBLIC played most in the last " + (period === "week" ? "7" : "30") + " days."} tracks={visible} />
+        <CollectionSpotlight title="Top Charts" description={period === "all" ? "The 100 songs the PUBLIC community keeps coming back to." : "The 100 songs PUBLIC played most in the last " + (period === "week" ? "7" : "30") + " days."} tracks={shown} />
 
         {period !== "all" && <button className="playlist-action mb-4" aria-pressed={rising} onClick={() => setRising((value) => !value)}>{rising ? "Show full chart" : "Rising songs (" + risingCount + ")"}</button>}
         {loadError && <LoadError onRetry={() => load(true)} />}
