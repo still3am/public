@@ -27,24 +27,47 @@ export default function PlayerBar(){
   useEffect(()=>{setCoverFailed(false);const retry=()=>setCoverFailed(false);window.addEventListener("online",retry);return()=>window.removeEventListener("online",retry);},[coverUrl]);
 
   const {setSwipeLevel}=p;
+  const fade=useRef({level:1,frame:0});
+  const applyLevel=level=>{
+    cancelAnimationFrame(fade.current.frame);
+    fade.current.level=level;
+    setSwipeLevel(level);
+  };
+  const recoverLevel=()=>{
+    const from=fade.current.level;
+    if(from===1)return;
+    const began=performance.now();
+    const tick=now=>{
+      const t=Math.max(0,Math.min(1,(now-began)/220));
+      applyLevel(from+(1-from)*t*t*(3-2*t));
+      if(t<1)fade.current.frame=requestAnimationFrame(tick);
+    };
+    cancelAnimationFrame(fade.current.frame);
+    fade.current.frame=requestAnimationFrame(tick);
+  };
   useEffect(()=>{
-    const reset=()=>{gesture.current=null;setDragY(0);setSwipeLevel(1);};
+    const reset=()=>{gesture.current=null;setDragY(0);applyLevel(1);};
     window.addEventListener("blur",reset);
     document.addEventListener("visibilitychange",reset);
     return ()=>{
       window.removeEventListener("blur",reset);
       document.removeEventListener("visibilitychange",reset);
-      setSwipeLevel(1);
+      applyLevel(1);
     };
   },[setSwipeLevel,p.currentTrack?.id,p.isPlaying,p.muted]);
-  const cancelGesture=()=>{gesture.current=null;setDragY(0);setSwipeLevel(1);};
+  const cancelGesture=()=>{
+    if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
+    gesture.current=null;
+    setDragY(0);
+    recoverLevel();
+  };
   const touchStart=event=>{
     if(!window.matchMedia("(max-width:767px)").matches)return;
     if(event.touches.length!==1){cancelGesture();return;}
     const control=event.target.closest?.("button,a,input,[role=slider]");
     if(control&&!control.classList.contains("player-dock-track"))return;
     const touch=event.touches[0];
-    gesture.current={x:touch.clientX,y:touch.clientY,dy:0,moved:false};
+    gesture.current={x:touch.clientX,y:touch.clientY,moved:false};
   };
   const touchMove=event=>{
     const start=gesture.current;if(!start)return;
@@ -52,20 +75,32 @@ export default function PlayerBar(){
     const touch=event.touches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;
     if(!start.moved&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){suppressClickUntil.current=Date.now()+350;cancelGesture();return;}
     if(Math.abs(dy)<DRAG_THRESHOLD&&!start.moved)return;
-    start.moved=true;start.dy=dy;
+    start.moved=true;
+    const distance=Math.max(0,dy-DRAG_THRESHOLD);
+    const progress=Math.min(1,distance/(DISMISS_DISTANCE-DRAG_THRESHOLD));
     if(p.isPlaying && !p.muted && p.volume>0){
-      const progress=Math.max(0,Math.min(1,(dy-DRAG_THRESHOLD)/(DISMISS_DISTANCE-DRAG_THRESHOLD)));
-      setSwipeLevel(1-progress*progress*(3-2*progress));
+      applyLevel(1-progress*progress*(3-2*progress));
     }
-    setDragY(Math.max(-28,Math.min(66,dy*.5)));
+    // Ease into motion after the dead zone, then resist overtravel.
+    setDragY(dy<0 ? -28*Math.tanh(Math.max(0,-dy-DRAG_THRESHOLD)/46)
+      : 54*progress+12*Math.tanh(Math.max(0,dy-DISMISS_DISTANCE)/32));
   };
-  const touchEnd=()=>{
+  const touchEnd=event=>{
     const start=gesture.current;
-    if(start?.moved && start.dy>DISMISS_DISTANCE)p.clearQueue();
+    if(!start)return;
+    // A quick flick may finish between two touchmove events.
+    const last=event.changedTouches[0];
+    const dy=last.clientY-start.y,dx=last.clientX-start.x;
+    if(!start.moved && (Math.abs(dy)<DRAG_THRESHOLD || Math.abs(dx)>=Math.abs(dy))){
+      cancelGesture();return;
+    }
+    start.moved=true;
+    if(dy>DISMISS_DISTANCE){
+      if(p.isPlaying && !p.muted && p.volume>0)applyLevel(0);
+      p.clearQueue();
+      applyLevel(1);
+    }else if(dy < -50)setFullOpen(true);
     cancelGesture();
-    if(!start?.moved)return;
-    suppressClickUntil.current=Date.now()+350;
-    if(start.dy < -50)setFullOpen(true);
   };
   const toggleMute=()=>{
     if(p.muted||p.volume===0){if(p.volume===0)p.setVolume(lastVolume.current||.5);p.setMuted(false);}
@@ -80,7 +115,7 @@ export default function PlayerBar(){
 
   return <>
     <section aria-label="Music player" className="player-surface player-dock player-bar-mobile-bottom" data-collapsed={collapsed} data-dragging={!!dragY}
-      style={{"--player-sidebar-width":collapsed?"68px":"256px",transform:dragY?`translateY(${dragY}px)`:undefined}}
+      style={{"--player-sidebar-width":collapsed?"68px":"256px","--dock-drag":dragY+"px","--dock-fade":Math.max(0,Math.min(1,dragY/54))}}
       onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onTouchCancel={cancelGesture}
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>
       <div className="player-dock-mobile-progress" aria-hidden="true"><span style={{width:percent+"%"}}/></div>
