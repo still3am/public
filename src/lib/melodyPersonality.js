@@ -44,3 +44,8 @@ export function pickReason(song, taste, savedIds, artist) {
   if (savedIds.has(song.id)) return "You saved this one. I figured it deserved another spin.";
   return "I took a chance on this one. Sometimes the best part of handing over the aux is hearing something unexpected.";
 }
+
+export function offeredPick(command, reply, opening) {
+  return /^(?:you|yours|your turn|go ahead|yes|sure)$/.test(command) &&
+    (opening || reply.endsWith("or am I?") || reply.endsWith("hand me the aux."));
+}

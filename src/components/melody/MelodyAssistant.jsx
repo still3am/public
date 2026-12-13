@@ -1,4 +1,4 @@
-import { melodySmallTalk, pickReason } from "@/lib/melodyPersonality";
+import { melodySmallTalk, pickReason, offeredPick } from "@/lib/melodyPersonality";
 import { artistQuestion, artistAnswer } from "@/lib/melodyArtistAnswers";
 import { melodyAppearance } from "@/lib/melodyAppearance";
 import { hasPaletteDiscovery } from "@/lib/themePalettes";
@@ -491,10 +491,11 @@ export default function MelodyAssistant({ onClose, docked = false }) {
     setTuneVisible(false);
     setTuneEngaged(false);
     setTuneFeedback("");
-    const command = text.replace(/^(?:hey )?melody[, ]+/i, "").replace(/[’‘]/g, "'").toLowerCase().replace(/[.!?]+$/, "")
+    let command = text.replace(/^(?:hey )?melody[, ]+/i, "").replace(/[’‘]/g, "'").toLowerCase().replace(/[.!?]+$/, "")
       .replace(/^(?:please\s+|(?:can|could|would) you(?: please)?\s+)/, "")
       .replace(/,? please$/, "")
       .replace(/^put on /, "play ");
+    if (offeredPick(command, reply, !firstOpen && !conversation.length && !reply && !player.currentTrack && !viewedArtist?.name)) command = "you choose";
     const lyricsRequest = wantsMelodyLyrics(command, conversation);
     // Capture the recording and its clock together before any asynchronous lookup.
     const requestTrack = anchor || player.currentTrack;
@@ -1176,7 +1177,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       if (choosing) {
         const song = results[0];
         const label = "“" + song.title + "”" + (song.artist ? " by " + song.artist : "");
-        const response = (conversation.some(turn => turn.melody.startsWith("My pick is ")) ? "I’m going with " : "My pick is ") + label + ".";
+        const response = (lastMelodyPick.current?.response.startsWith("My pick is ") ? "I’m going with " : "My pick is ") + label + ".";
         lastMelodyPick.current = { owner: user?.id, response, reason: pickReason(song, taste, library.ids, artist) };
         return answer(response);
       }

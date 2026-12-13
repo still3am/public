@@ -9,3 +9,7 @@ assert.match(talk("who are you",[]),/Melody/);
 assert.match(talk("what music do you like",[]),/Afrobeats/);
 for(const cmd of ["play something","my top songs","what's your favorite song","pause","translate this"]) assert.equal(talk(cmd,[]), null);
 assert.match(pickReason({genre:"Jazz"},{artists:[],genres:["Jazz"]},new Set()),/Jazz/);
+import { offeredPick } from "../src/lib/melodyPersonality.js";
+assert.ok(offeredPick("you",talk("hey",[]),false));
+assert.ok(!offeredPick("you","What’s your favorite song?",false));
+assert.ok(!offeredPick("yes","Want me to play it?",false));
