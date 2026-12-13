@@ -32,7 +32,7 @@ buttons('Pause')[0].props.onClick();buttons('Next')[0].props.onClick();buttons('
 buttons('Open Now Playing')[0].props.onClick();assert.ok(updates.some(([index,value])=>index===0&&value===true));
 buttons('Queue')[0].props.onClick();assert.ok(updates.some(([index,value])=>index===1&&value===true));
 const end=(clientX,clientY)=>({touches:[],changedTouches:[{clientX,clientY}]});
-const touch=(x,y,control=false)=>({currentTarget:{},touches:[{clientX:x,clientY:y}],target:{closest:()=>control?{classList:{contains:()=>false}}:null}});
+const touch=(x,y,control=false)=>({currentTarget:{style:{setProperty(){}}},touches:[{clientX:x,clientY:y}],target:{closest:()=>control?{classList:{contains:()=>false}}:null}});
 ({tree,dock}=render());dock.onTouchStart(touch(100,100,true));dock.onTouchMove(touch(100,240,true));dock.onTouchEnd(end(100,240));assert.deepEqual(calls,[],'control touches cannot dismiss playback');
 ({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(240,110));dock.onTouchEnd(end(240,110));assert.deepEqual(calls,[],'horizontal gestures do not dismiss the player');
 ({tree,dock}=render());dock.onTouchStart(touch(100,140));dock.onTouchMove(touch(100,60));dock.onTouchEnd(end(100,60));assert.ok(updates.some(([index,value])=>index===0&&value===true),'swipe up opens Now Playing');
