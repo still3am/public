@@ -15,6 +15,8 @@ import "./player-dock.css";
 
 const DISMISS_DISTANCE = 90;
 const DRAG_THRESHOLD = 12;
+const MOBILE_DOCK = "(max-width:767px)";
+const smoothStep = t => t*t*(3-2*t);
 
 export default function PlayerBar(){
   const p=usePlayer(),{toast}=useToast(),{collapsed}=useSidebarCollapsed();
@@ -30,6 +32,7 @@ export default function PlayerBar(){
   const fade=useRef({level:1,frame:0});
   const applyLevel=level=>{
     cancelAnimationFrame(fade.current.frame);
+    fade.current.frame=0;
     fade.current.level=level;
     setSwipeLevel(level);
   };
@@ -39,7 +42,7 @@ export default function PlayerBar(){
     const began=performance.now();
     const tick=now=>{
       const t=Math.max(0,Math.min(1,(now-began)/220));
-      applyLevel(from+(1-from)*t*t*(3-2*t));
+      applyLevel(from+(1-from)*smoothStep(t));
       if(t<1)fade.current.frame=requestAnimationFrame(tick);
     };
     cancelAnimationFrame(fade.current.frame);
@@ -47,9 +50,13 @@ export default function PlayerBar(){
   };
   useEffect(()=>{
     const reset=()=>{gesture.current=null;setDragY(0);applyLevel(1);};
+    reset();
+    const mobile=window.matchMedia(MOBILE_DOCK);
+    mobile.addEventListener?.("change",reset);
     window.addEventListener("blur",reset);
     document.addEventListener("visibilitychange",reset);
     return ()=>{
+      mobile.removeEventListener?.("change",reset);
       window.removeEventListener("blur",reset);
       document.removeEventListener("visibilitychange",reset);
       applyLevel(1);
@@ -59,11 +66,12 @@ export default function PlayerBar(){
     if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
     gesture.current=null;
     setDragY(0);
-    recoverLevel();
+    if(!fade.current.frame)recoverLevel();
   };
   const touchStart=event=>{
-    if(!window.matchMedia("(max-width:767px)").matches)return;
+    if(!window.matchMedia(MOBILE_DOCK).matches)return;
     if(event.touches.length!==1){cancelGesture();return;}
+    suppressClickUntil.current=0;
     const control=event.target.closest?.("button,a,input,[role=slider]");
     if(control&&!control.classList.contains("player-dock-track"))return;
     const touch=event.touches[0];
@@ -79,7 +87,9 @@ export default function PlayerBar(){
     const distance=Math.max(0,dy-DRAG_THRESHOLD);
     const progress=Math.min(1,distance/(DISMISS_DISTANCE-DRAG_THRESHOLD));
     if(p.isPlaying && !p.muted && p.volume>0){
-      applyLevel(1-progress*progress*(3-2*progress));
+      // Re-grabbing during recovery should never create a sudden volume spike.
+      const target=1-smoothStep(progress);
+      if(!fade.current.frame || target<=fade.current.level)applyLevel(target);
     }
     // Ease into motion after the dead zone, then resist overtravel.
     setDragY(dy<0 ? -28*Math.tanh(Math.max(0,-dy-DRAG_THRESHOLD)/46)
@@ -90,12 +100,13 @@ export default function PlayerBar(){
     if(!start)return;
     // A quick flick may finish between two touchmove events.
     const last=event.changedTouches[0];
+    if(!last || event.touches.length){cancelGesture();return;}
     const dy=last.clientY-start.y,dx=last.clientX-start.x;
-    if(!start.moved && (Math.abs(dy)<DRAG_THRESHOLD || Math.abs(dx)>=Math.abs(dy))){
+    if(Math.abs(dx)>=Math.abs(dy) || (!start.moved && Math.abs(dy)<DRAG_THRESHOLD)){
       cancelGesture();return;
     }
     start.moved=true;
-    if(dy>DISMISS_DISTANCE){
+    if(dy>=DISMISS_DISTANCE){
       if(p.isPlaying && !p.muted && p.volume>0)applyLevel(0);
       p.clearQueue();
       applyLevel(1);
@@ -113,9 +124,10 @@ export default function PlayerBar(){
   const upcoming=Math.max(0,(p.queue?.length||0)-(p.currentIndex||0)-1);
   const playLabel=p.isPlaying?"Pause":"Play";
 
+  const visualFade=smoothStep(Math.max(0,Math.min(1,dragY/54)));
   return <>
     <section aria-label="Music player" className="player-surface player-dock player-bar-mobile-bottom" data-collapsed={collapsed} data-dragging={!!dragY}
-      style={{"--player-sidebar-width":collapsed?"68px":"256px","--dock-drag":dragY+"px","--dock-fade":Math.max(0,Math.min(1,dragY/54))}}
+      style={{"--player-sidebar-width":collapsed?"68px":"256px","--dock-drag":dragY+"px","--dock-fade":visualFade}}
       onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onTouchCancel={cancelGesture}
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>
       <div className="player-dock-mobile-progress" aria-hidden="true"><span style={{width:percent+"%"}}/></div>

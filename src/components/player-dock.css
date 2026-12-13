@@ -66,12 +66,12 @@
 @media(max-width:767px){
   .public-app .player-surface.player-dock[data-dragging="true"]{
     transform:translate3d(0,var(--dock-drag),0) scale(calc(1 - .035 * var(--dock-fade)));
-    opacity:calc(1 - .32 * var(--dock-fade));
+    opacity:calc(1 - .44 * var(--dock-fade));
   }
 }
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
   .public-app .player-surface.player-dock[data-dragging="false"]{
-    transition:transform 220ms cubic-bezier(.2,.8,.25,1),opacity 220ms ease;
+    transition:transform 220ms cubic-bezier(.22,.78,.24,1),opacity 220ms cubic-bezier(.33,0,.67,1);
   }
 }
 @media(max-width:767px) and (prefers-reduced-motion:reduce){
