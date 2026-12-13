@@ -142,7 +142,7 @@ export default function HomeSpotlight({ track, tracks = [], currentTrackId, isPl
    <ol className="home-discovery-covers">{visible.map(({ item, index, offset, repositioning }) => {
     if (!renderCover) return <DiscoveryCover key={item.id} track={item} offset={offset} repositioning={repositioning} selected={index === active} playing={currentTrackId === item.id && isPlaying} onChoose={() => {setSelectedId(item.id);onSelect(queue, index);}} />;
     const distance = Math.abs(offset);
-    return <li key={item.id} className={"home-discovery-cover" + (index === active ? " is-selected" : "")} style={{ zIndex: 10 - distance, "--offset": offset, "--distance": distance, "--cover-scale": 1 - distance * .07 }}>
+    return <li key={item.id} className={"home-discovery-cover" + (index === active ? " is-selected" : "")} style={/** @type {import("react").CSSProperties & Record<`--${string}`, number>} */ ({ zIndex: 10 - distance, "--offset": offset, "--distance": distance, "--cover-scale": 1 - distance * .07 })}>
      {renderCover(item, () => setSelectedId(item.id))}
     </li>;
    })}</ol>
