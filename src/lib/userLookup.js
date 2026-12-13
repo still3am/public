@@ -21,8 +21,13 @@ function fetchChunk(ids, fresh = false) {
     try{
       const page=await base44.entities.PublicProfile.filter({user_id:{$in:ids},visible:true},{limit:200,sort:"-updated_date"});
       const seen = new Set();
-      profiles=(Array.isArray(page)?page:page?.items||[]).filter(row=>{if(seen.has(row.user_id))return false;seen.add(row.user_id);return true;}).map(row=>({...row,id:row.user_id,created_date:row.joined_at||""}));
-    }catch{/* Fall back only for members whose public record is not available yet. */}
+      profiles=(Array.isArray(page)?page:page?.items||[]).filter(row=>{if(seen.has(row.user_id))return false;seen.add(row.user_id);return true;})
+        // Deduplicate before excluding private rows so an older public record
+        // cannot replace a newer private one. usersByIds checks blocks and
+        // returns only the current identity and avatar for private profiles.
+        .filter(row=>row.profile_private!==true)
+        .map(row=>({...row,id:row.user_id,created_date:row.joined_at||""}));
+    }catch{/* Resolve the batch through usersByIds if the mirror is unavailable. */}
     const found=new Set(profiles.map(row=>row.id)),missing=ids.filter(id=>!found.has(id));
     if(!missing.length)return profiles;
     try{
