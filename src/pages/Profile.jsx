@@ -442,18 +442,20 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     } catch (error) {reportActionError(error, "Your profile link could not be shared or copied. Please retry.");}
   }
 
+  const officialAccount=me?.id==='6a5676aa61ea8a51237aa4ef';
+  const deletionPhrase=officialAccount?'DELETE KEEP MUSIC':'DELETE';
   async function confirmDelete() {
-    if (deleteLock.current || deleteConfirm.trim().toUpperCase() !== "DELETE") return;
+    if (deleteLock.current || deleteConfirm.trim().toUpperCase() !== deletionPhrase) return;
     deleteLock.current = true;setDeleting(true);setDeleteError("");
     try {
-      const result = await base44.functions.invoke("deleteMyAccount", { confirmation: "DELETE" });
+      const result = await base44.functions.invoke("deleteMyAccount", { confirmation: deletionPhrase });
       if (result.data?.deleted !== true) throw Error("Deletion was not confirmed");
       forgetAccounts();
       await clearPersonalData({ deleteOffline: true, userId: me?.id }).catch(() => {});
       base44.auth.logout(window.location.origin + "/login");
     } catch (error) {
       const status = error?.status ?? error?.response?.status;
-      setDeleteError(status === 402 ? "Account deletion is temporarily unavailable. Please contact PUBLIC support." : status === 401 ? "Your session expired. Sign in again before deleting your account." : "Deletion didn’t finish. Please retry to complete it, or contact support.");
+      setDeleteError(officialAccount&&status===409 ? error?.response?.data?.error||"Check music protection and administrator access first." : status === 402 ? "Account deletion is temporarily unavailable. Please contact PUBLIC support." : status === 401 ? "Your session expired. Sign in again before deleting your account." : "Deletion didn’t finish. Please retry to complete it, or contact support.");
       deleteLock.current = false;setDeleting(false);
     }
   }
@@ -759,13 +761,13 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
           <div className="bg-card rounded-2xl w-full max-w-md p-5 shadow-2xl">
             <h3 className="text-lg font-extrabold mb-1">Delete your account</h3>
             <p className="text-sm text-foreground/60 mb-4">
-              This will permanently remove your profile and uploads. To confirm, type{" "}
-              <strong>DELETE</strong> below.
+              {officialAccount?<>Protect all uploads in <Link className="underline" to="/ownership" onClick={()=>setShowDelete(false)}>Music protection</Link> first. Your profile and personal data will be deleted. Protected music stays on PUBLIC. Keep another administrator active. </>:"This will permanently remove your profile and uploads. "}To confirm, type{" "}
+              <strong>{deletionPhrase}</strong> below.
             </p>
             <input
               value={deleteConfirm}
               onChange={(e) => setDeleteConfirm(e.target.value)}
-              placeholder="DELETE"
+              placeholder={deletionPhrase}
               className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm mb-3 font-mono uppercase tracking-widest" />
           
             {deleteError && <p role="alert" className="text-sm text-destructive mb-4">{deleteError} <Link to="/support" onClick={() => setShowDelete(false)} className="underline">Support</Link></p>}
@@ -782,7 +784,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
               </button>
               <button
                 onClick={confirmDelete}
-                disabled={deleting || deleteConfirm.trim().toUpperCase() !== "DELETE"}
+                disabled={deleting || deleteConfirm.trim().toUpperCase() !== deletionPhrase}
                 className="px-4 py-2 rounded-full bg-red-600 text-white text-sm font-semibold disabled:opacity-40 flex items-center gap-2">
               
                 {deleting && <Loader2 size={14} className="animate-spin" />}

@@ -39,7 +39,7 @@ async function readAdminMoments(action, data, originalError) {
  const profileIds = [...new Set([...authorIds, ...tracks.map(track => track.uploader_id)].filter(id => id && !blocked.has(id)))];
  const profiles = profileIds.length ? await readAll(PublicProfile, { user_id: { $in: profileIds }, visible: true }) : [];
  const people = new Map(profiles.map(profile => [profile.user_id, profile]));
- const songs = new Map(tracks.filter(track => people.has(track.uploader_id)).map(track => [track.id, {
+ const songs = new Map(tracks.filter(track => track.uploader_id==='public-catalog-v1'||people.has(track.uploader_id)).map(track => [track.id, {
   id: track.id, title: track.title, artist: track.artist || track.uploader_name || '',
   uploader_id: track.uploader_id, cover_art_url: track.cover_art_url || '', duration_seconds: track.duration_seconds || 0,
  }]));

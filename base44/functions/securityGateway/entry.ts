@@ -12,7 +12,14 @@ async function initializePublicFollow(svc, uid, reverse = false) {
     if (member.is_blocked || member.disabled) fail('Account unavailable',403);
     // This marker survives an explicit unfollow: never force a member to refollow.
     if (member[marker]) return {initialized:true,changed:false};
-    const official = await svc.entities.User.get(PUBLIC_ACCOUNT_ID);
+    const official = await svc.entities.User.get(PUBLIC_ACCOUNT_ID).catch(error=>{
+      if((error.status??error.response?.status)===404)return null;
+      throw error;
+    });
+    if(!official||official.role!==ADMIN){
+      await svc.entities.User.update(uid,{[marker]:true});
+      return {initialized:true,changed:false};
+    }
     if (official.role !== ADMIN || official.disabled || official.is_blocked) fail('Public account unavailable',503);
     const blocks = await svc.entities.Block.filter({$or:[{user_id:uid,blocked_user_id:PUBLIC_ACCOUNT_ID},{user_id:PUBLIC_ACCOUNT_ID,blocked_user_id:uid}]},'-created_date',1);
     const blocked = Array.isArray(blocks) ? blocks : blocks?.items;
@@ -124,7 +131,7 @@ export default async function handleRequest(req) {
     const requireTrack = async (id,sign=true) => {
       const t=await svc.entities.Track.get(id);
       // Explicit is a content label, not a catalog visibility restriction.
-      if(user.id && t.uploader_id!==user.id) await relation(t.uploader_id);
+      if(user.id && t.uploader_id!=='public-catalog-v1' && t.uploader_id!==user.id) await relation(t.uploader_id);
       if(!isAdmin && t.uploader_id!==user.id && !(t.is_published && t.approval_status==='approved')) fail('Track unavailable',404);
       return await hydrate(t,sign);
     };
@@ -246,7 +253,7 @@ export default async function handleRequest(req) {
         if(playlist.creator_id===user.id)continue;
         const members=Array.isArray(playlist.collaborator_ids)?playlist.collaborator_ids:[...new Set(legacy.filter(row=>row.playlist_id===playlist.id).flatMap(row=>row.member_ids||[]))];
         if(!members.includes(user.id))continue;
-        try{await relation(playlist.creator_id);}catch(error){if([403,404].includes(error.status??error.response?.status))continue;throw error;}
+        try{if(playlist.creator_id!=='public-catalog-v1')await relation(playlist.creator_id);}catch(error){if([403,404].includes(error.status??error.response?.status))continue;throw error;}
         result.push({...playlist,collaboration_enabled:true,collaborator_ids:members});
       }
       return Response.json({result});
@@ -258,7 +265,7 @@ export default async function handleRequest(req) {
       let collab=await refreshCollab();
       const owner=pl.creator_id===user.id||isAdmin;
       if(!owner&&!(collab?.member_ids||[]).includes(user.id))fail('Playlist editing access required',403);
-      if(!owner)await relation(pl.creator_id);
+      if(!owner&&pl.creator_id!=='public-catalog-v1')await relation(pl.creator_id);
       const result=async()=>({...await handler.get(id),collaboration_enabled:!!collab,collaborator_ids:collab?.member_ids||[],track_contributors:collab?.track_contributors||{}});
       if(action==='collaborationDetail')return Response.json({result:await result()});
       if(action==='collaborators'){

@@ -51,6 +51,7 @@ export default function UsersManager() {
     catch(error){reportActionError(error,"Couldn’t change this account’s access. Try again.");}finally{finish(user.id);}
   };
   const remove=async user=>{
+    if(user.id==='6a5676aa61ea8a51237aa4ef'){reportActionError(new Error('Protected account'),'Use Music protection from the official PUBLIC account first.');return;}
     if(user.id===admin?.id){reportActionError(new Error('Use Profile settings to delete your own account.'),'Use Profile settings to delete your own account.');return;}
     if(writes.current.has(user.id)||!window.confirm(`Delete ${user.display_name||user.full_name||user.email}? This cannot be undone.`)||!begin(user.id))return;
     try{const result=await base44.functions.invoke('deleteMyAccount',{confirmation:'DELETE',user_id:user.id});if(result?.data?.deleted!==true)throw Error('Account deletion was not confirmed.');setUsers(previous=>previous.filter(row=>row.id!==user.id));window.dispatchEvent(new Event('catalog:invalidate'));}

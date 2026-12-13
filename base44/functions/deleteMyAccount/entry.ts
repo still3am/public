@@ -1,9 +1,43 @@
 import {createClientFromRequest} from 'npm:@base44/sdk';
 
+const PUBLIC_ID='6a5676aa61ea8a51237aa4ef';
+// Non-login catalog namespace. No user receives account permissions.
+const CATALOG='public-catalog-v1';
+const collections=[
+ ['Track','uploader_id'],['Lyrics','uploader_id'],['Album','creator_id'],
+ ['Playlist','creator_id'],['PlaylistCollaboration','owner_id']
+];
+async function inventory(entities,id){
+ const pairs=await Promise.all(collections.map(async ([name,field])=>{
+  const count=await entities[name].count({[field]:id});
+  if(!Number.isSafeInteger(count)||count<0)throw Error('Catalog inventory unavailable');
+  return [name,count];
+ }));
+ return Object.fromEntries(pairs);
+}
+async function preserve(entities){
+ const source=await inventory(entities,PUBLIC_ID),prior=await inventory(entities,CATALOG);
+ for(const [name,field] of collections){
+  if(!source[name])continue;
+  const result=await entities[name].updateMany({[field]:PUBLIC_ID},{$set:{[field]:CATALOG}});
+  if(result?.success===false)throw Error('Catalog move incomplete');
+ }
+ const remaining=await inventory(entities,PUBLIC_ID),after=await inventory(entities,CATALOG);
+ for(const [name] of collections){
+  if(remaining[name]||after[name]!==prior[name]+source[name])throw Error('Catalog verification failed');
+ }
+ return after;
+}
+
 // Cleanup is ordered so a failed attempt can be retried: parent records survive
 // until all of their references have been removed. Identity is always last.
 export async function deleteAccountData(b,u){
  const s=b.asServiceRole,id=u.id;
+ const protectedCatalog=id===PUBLIC_ID;
+ if(protectedCatalog){
+  const pending=await inventory(s.entities,id);
+  if(Object.values(pending).some(Boolean))throw Error('Preserve the catalog first');
+ }
  const rows=r=>Array.isArray(r)?r:r?.items||[];
  const collect=async(client,name,query)=>{
   const out=[];let cursor;
@@ -25,7 +59,7 @@ export async function deleteAccountData(b,u){
   throw Error('Cleanup limit reached');
  };
  const [tracks,sessions]=await Promise.all([
-  collect(s,'Track',{uploader_id:id}),collect(s,'LoungeSession',{host_id:id})
+  protectedCatalog?[]:collect(s,'Track',{uploader_id:id}),collect(s,'LoungeSession',{host_id:id})
  ]);
  const trackIds=tracks.map(t=>t.id);
  // Clean references while uploaded tracks, playlists and sessions still exist.
@@ -70,12 +104,19 @@ export async function deleteAccountData(b,u){
  await s.entities.MusicRequest.updateMany({requester_id:id},{$set:{requester_id:''}});
  await s.entities.MusicRequest.updateMany({resolved_by:id},{$set:{resolved_by:''}});
  await s.entities.Suggestion.updateMany({voter_ids:{$in:[id]}},{$pull:{voter_ids:id}});
- for(const [name,query] of Object.entries(queries))await erase(s,name,query);
+ for(const [name,query] of Object.entries(queries)){
+  if(protectedCatalog&&['Lyrics','PlaylistCollaboration'].includes(name))continue;
+  await erase(s,name,query);
+ }
  // These are deleted only after reference cleanup, so retries retain their IDs.
  await erase(s,'LoungeSession',{host_id:id});
- await erase(s,'Playlist',{creator_id:id});
- await erase(s,'Track',{uploader_id:id});
- await erase(s,'Album',{creator_id:id});
+ if(!protectedCatalog){
+  await erase(s,'Playlist',{creator_id:id});
+  await erase(s,'Track',{uploader_id:id});
+  await erase(s,'Album',{creator_id:id});
+ }else if(Object.values(await inventory(s.entities,id)).some(Boolean)){
+  throw Error('Uploads changed during cleanup');
+ }
  await erase(s,'PublicProfile',{user_id:id});
  const result=await s.entities.User.delete(id);
  if(result?.success===false)throw Error('Account removal was not confirmed');
@@ -85,7 +126,27 @@ export default async function handleRequest(req){
   const b=createClientFromRequest(req),u=await b.auth.me();
   if(!u)return Response.json({error:'Sign in required'},{status:401});
   const body=await req.json().catch(()=>({}));
-  if(body.confirmation!=='DELETE')return Response.json({error:'Type DELETE to confirm account deletion.'},{status:422});
+  if(body.action==='catalogStatus'||body.action==='preserveCatalog'){
+   if(u.id!==PUBLIC_ID||u.disabled||u.is_blocked)return Response.json({error:'Official account required.'},{status:403});
+   const entities=b.asServiceRole.entities;
+   if(body.action==='preserveCatalog'){
+    if(body.confirmation!=='KEEP MUSIC'||body.rights!==true)return Response.json({error:'Confirm catalog permissions.'},{status:422});
+    await preserve(entities);
+   }
+   return Response.json({attached:await inventory(entities,PUBLIC_ID),protected:await inventory(entities,CATALOG)});
+  }
+  if(body.action)return Response.json({error:'Unknown action.'},{status:400});
+  if((body.user_id||u.id)===PUBLIC_ID){
+   if(u.id!==PUBLIC_ID||u.disabled||u.is_blocked)return Response.json({error:'Only the official account can close this profile.'},{status:403});
+   if(body.confirmation!=='DELETE KEEP MUSIC'||Object.values(await inventory(b.asServiceRole.entities,PUBLIC_ID)).some(Boolean)){
+    return Response.json({error:'Protect all music before closing PUBLIC.'},{status:409});
+   }
+   if(u.role==='admin'){
+    const page=await b.asServiceRole.entities.User.filter({role:'admin'},'-created_date',100);
+    if(!(Array.isArray(page)?page:page?.items||[]).some(a=>a.id&&a.id!==PUBLIC_ID&&a.role==='admin'&&!a.disabled&&!a.is_blocked))
+     return Response.json({error:'Keep another active administrator before closing PUBLIC.'},{status:409});
+   }
+  }else if(body.confirmation!=='DELETE')return Response.json({error:'Type DELETE to confirm account deletion.'},{status:422});
   const controlId=typeof Deno!=='undefined'?Deno.env?.get('PUBLIC_CONTROL_ID'):null;
   if(controlId){
    const state=JSON.parse((await b.asServiceRole.entities.PlatformControl.get(controlId)).ledger);
