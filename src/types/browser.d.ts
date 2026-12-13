@@ -39,3 +39,10 @@ declare global {
     selectAudioOutput?: (options?: { deviceId?: string }) => Promise<MediaDeviceInfo>;
   }
 }
+
+// React 18 forwards the empty string as a present HTML boolean attribute.
+declare module "react" {
+  interface HTMLAttributes<T> {
+    inert?: "";
+  }
+}
