@@ -7,7 +7,15 @@ let updates=[],calls=[];
 globalThis.__dockUpdates=updates;
 globalThis.__dockCalls=calls;
 globalThis.window={matchMedia:()=>({matches:true})};
-globalThis.__dockPlayer={currentTrack:{id:'song',title:'Song',artist:'First artist, Second artist',cover_art_url:'cover.jpg'},queue:[{id:'song'},{id:'next'}],currentIndex:0,position:30,duration:120,volume:.5,muted:false,isPlaying:true,togglePlay:()=>calls.push('toggle'),next:()=>calls.push('next'),prev:()=>calls.push('prev'),clearQueue:()=>calls.push('clear'),setVolume:value=>calls.push(['volume',value]),setMuted:value=>calls.push(['muted',value])};
+let frameId=0;
+const frames=new Map(),levels=[];
+globalThis.requestAnimationFrame=fn=>{frames.set(++frameId,fn);return frameId;};
+globalThis.cancelAnimationFrame=id=>frames.delete(id);
+function finishSwipe(){
+ const callbacks=[...frames.values()];frames.clear();
+ callbacks.forEach(fn=>fn(performance.now()+500));
+}
+globalThis.__dockPlayer={setSwipeLevel:level=>levels.push(level),currentTrack:{id:'song',title:'Song',artist:'First artist, Second artist',cover_art_url:'cover.jpg'},queue:[{id:'song'},{id:'next'}],currentIndex:0,position:30,duration:120,volume:.5,muted:false,isPlaying:true,togglePlay:()=>calls.push('toggle'),next:()=>calls.push('next'),prev:()=>calls.push('prev'),clearQueue:()=>calls.push('clear'),setVolume:value=>calls.push(['volume',value]),setMuted:value=>calls.push(['muted',value])};
 const stubs=`const React=globalThis.__dockReact;
 const useState=value=>{const index=globalThis.__dockStateIndex++;return [value,next=>globalThis.__dockUpdates.push([index,next])];},useRef=value=>({current:value}),useEffect=()=>{};
 const usePlayer=()=>globalThis.__dockPlayer,useToast=()=>({toast(){}}),useSidebarCollapsed=()=>({collapsed:false}),useOfflineCoverUrl=(id,url)=>url,useCoverUrl=url=>url;
@@ -23,13 +31,14 @@ const buttons=label=>all(tree,node=>node.type==='button'&&node.props['aria-label
 buttons('Pause')[0].props.onClick();buttons('Next')[0].props.onClick();buttons('Previous')[0].props.onClick();assert.deepEqual(calls,['toggle','next','prev']);
 buttons('Open Now Playing')[0].props.onClick();assert.ok(updates.some(([index,value])=>index===0&&value===true));
 buttons('Queue')[0].props.onClick();assert.ok(updates.some(([index,value])=>index===1&&value===true));
-const touch=(x,y,control=false)=>({touches:[{clientX:x,clientY:y}],target:{closest:()=>control?{classList:{contains:()=>false}}:null}});
-({tree,dock}=render());dock.onTouchStart(touch(100,100,true));dock.onTouchMove(touch(100,240,true));dock.onTouchEnd();assert.deepEqual(calls,[],'control touches cannot dismiss playback');
-({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(240,110));dock.onTouchEnd();assert.deepEqual(calls,[],'horizontal gestures do not dismiss the player');
-({tree,dock}=render());dock.onTouchStart(touch(100,140));dock.onTouchMove(touch(100,60));dock.onTouchEnd();assert.ok(updates.some(([index,value])=>index===0&&value===true),'swipe up opens Now Playing');
+const end=(clientX,clientY)=>({touches:[],changedTouches:[{clientX,clientY}]});
+const touch=(x,y,control=false)=>({currentTarget:{},touches:[{clientX:x,clientY:y}],target:{closest:()=>control?{classList:{contains:()=>false}}:null}});
+({tree,dock}=render());dock.onTouchStart(touch(100,100,true));dock.onTouchMove(touch(100,240,true));dock.onTouchEnd(end(100,240));assert.deepEqual(calls,[],'control touches cannot dismiss playback');
+({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(240,110));dock.onTouchEnd(end(240,110));assert.deepEqual(calls,[],'horizontal gestures do not dismiss the player');
+({tree,dock}=render());dock.onTouchStart(touch(100,140));dock.onTouchMove(touch(100,60));dock.onTouchEnd(end(100,60));assert.ok(updates.some(([index,value])=>index===0&&value===true),'swipe up opens Now Playing');
 let prevented=false,stopped=false;dock.onClickCapture({preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});assert.ok(prevented&&stopped,'release click does not activate the underlying control');
-({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(100,220));dock.onTouchEnd();assert.deepEqual(calls,['clear'],'deliberate down swipe dismisses playback');
-({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(100,220));dock.onTouchCancel();dock.onTouchEnd();assert.deepEqual(calls,[],'canceling a gesture cannot stop the song');
+({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(100,220));dock.onTouchEnd(end(100,220));assert.deepEqual(calls,[]);finishSwipe();assert.deepEqual(levels.slice(-2),[0,1]);assert.deepEqual(calls,['clear'],'deliberate down swipe dismisses playback');
+({tree,dock}=render());dock.onTouchStart(touch(100,100));dock.onTouchMove(touch(100,220));dock.onTouchCancel();dock.onTouchEnd(end(100,220));finishSwipe();assert.deepEqual(calls,[],'canceling a gesture cannot stop the song');
 ({tree,dock}=render());globalThis.__dockPlayer.volume=0;buttons('Mute')[0].props.onClick();assert.deepEqual(calls,[['volume',.5],['muted',false]],'unmute restores an audible level from zero');
 globalThis.__dockPlayer.currentTrack=null;assert.equal(PlayerBar(),null);
 console.log('PASS player controls, fullscreen/queue access, safe gestures, canceling, click protection and zero-volume recovery');
