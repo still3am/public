@@ -18,8 +18,9 @@ export function readGlass() {
 function renderGlass({enabled,clarity}) {
  const root = document.documentElement;
  root.toggleAttribute("data-public-glass",enabled);
- root.style.setProperty("--glass-opacity",String(.94 - clarity * .0054));
- root.style.setProperty("--glass-blur",(26 - clarity * .19)+"px");
+ root.style.setProperty("--glass-opacity",String(.92 - clarity * .0076));
+ root.style.setProperty("--glass-panel",String(.94 - clarity * .0038));
+ root.style.setProperty("--glass-blur",(26 - clarity * .245)+"px");
 }
 export function saveGlass(value) {
  const key = glassKey();
