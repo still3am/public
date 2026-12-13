@@ -2,7 +2,7 @@ import {useState} from "react";
 import {base44} from "@/api/base44Client";
 import {useAuth} from "@/lib/AuthContext";
 
-export default function GalleryContribute({kind,onBusy}){
+export default function GalleryContribute({kind,onBusy=undefined}){
  const {user}=useAuth();
  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
  if(!user?.gallery_uploader)return null;

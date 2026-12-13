@@ -45,6 +45,7 @@ function createMeter(stream, onLevel) {
 
 // Resolves once the microphone is live. `done` settles with the recorded clip
 // when the window closes or `stop()` is called.
+/** @param {{ms?:number, onLevel?:(level:number)=>void, speech?:boolean}} options */
 export async function recordClip({ ms = 8000, onLevel, speech = false } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can’t listen for music.");
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -68,23 +69,27 @@ export async function recordClip({ ms = 8000, onLevel, speech = false } = {}) {
 
   const releaseMic = () => stream.getTracks().forEach((track) => track.stop());
   recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
-  recorder.onstop = () => {
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    finished = true;
+    clearTimeout(timer);
     meter.stop();
     releaseMic();
     release(new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" }));
   };
 
+  recorder.onstop = finish;
   const stop = () => {
     if (finished) return;
     finished = true;
     clearTimeout(timer);
     try {
       if (recorder.state !== "inactive") recorder.stop();
-      else recorder.onstop();
+      else finish();
     } catch {
-      meter.stop();
-      releaseMic();
-      release(new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" }));
+      finish();
     }
   };
 

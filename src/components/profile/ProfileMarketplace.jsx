@@ -6,7 +6,7 @@ import BannerGallery from "./BannerGallery";
 import GiphyPicker from "./GiphyPicker";
 import "./marketplace-dialog.css";
 
-export default function ProfileMarketplace({kind="avatars",user,busy=false,onClose,onSelectAvatar,onSelectBanner,onSelectBackground,onAvatarUpload,onEditPhoto,error,allowMotion=false,backgroundMode=false}){
+export default function ProfileMarketplace({kind="avatars",user,busy=false,onClose,onSelectAvatar,onSelectBanner,onSelectBackground=undefined,onAvatarUpload,onEditPhoto,error,allowMotion=false,backgroundMode=false}){
  const [activeKind,setActiveKind]=useState(kind==="banners"?"banners":"avatars");
  const [showGiphy,setShowGiphy]=useState(false);
  const activeTab=useRef(null);

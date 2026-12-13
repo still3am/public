@@ -9,7 +9,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute, draftPreview = false }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false }) {
   const delay = photoAutoplayDelay(post.photo_autoplay);
   const audio = useRef(null),video = useRef(null),box = useRef(null),progressBar = useRef(null),player = usePlayer(),alive = useRef(true),request = useRef(0);
   const [loadedSong, setLoadedSong] = useState(null),[loading, setLoading] = useState(false),[error, setError] = useState(''),[index, setIndex] = useState(0);

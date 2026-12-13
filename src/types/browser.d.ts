@@ -2,6 +2,7 @@ import "csstype";
 
 declare module "csstype" {
   interface Properties {
+    [variable: `--${string}`]: string | number | undefined;
     "--foreground"?: string;
     "--background"?: string;
     "--card"?: string;
@@ -22,6 +23,9 @@ declare module "csstype" {
 }
 
 declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
   interface MediaDevices {
     selectAudioOutput?: (options?: { deviceId?: string }) => Promise<MediaDeviceInfo>;
   }

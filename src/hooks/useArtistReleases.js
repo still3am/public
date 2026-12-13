@@ -12,7 +12,7 @@ async function load(uid){
  entry={time:Date.now(),promise};cache.set(uid,entry);try{return await promise;}catch(e){if(cache.get(uid)===entry)cache.delete(uid);throw e;}
 }
 export function useArtistReleases(){
- const {user}=useAuth(),[state,setState]=useState({uid:null,items:[]}),[error,setError]=useState(false),[version,setVersion]=useState(0);
+ const {user}=useAuth(),[state,setState]=useState({uid:null,items:[],feed:[]}),[error,setError]=useState(false),[version,setVersion]=useState(0);
  const account=useRef(user?.id),readVersion=useRef(0);account.current=user?.id;
  const refresh=useCallback(()=>{readVersion.current++;cache.delete(user?.id);setVersion(n=>n+1);},[user?.id]);
  useEffect(()=>{

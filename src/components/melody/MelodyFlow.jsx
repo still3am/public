@@ -64,7 +64,7 @@ const SHOW_PALETTES = {
   ],
 };
 
-export default function MelodyFlow({ phase, show, ...props }) {
+export default function MelodyFlow({ phase = undefined, show = undefined, ...props }) {
   const colors = usePublicMelodyColors();
   const [beat, setBeat] = useState(null);
   useEffect(() => {

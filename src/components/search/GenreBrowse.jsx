@@ -34,7 +34,7 @@ export function GenreHeader({ genre, tracks, onBack }) {
   </header>;
 }
 
-function Shelf({ id, title, children }) {
+function Shelf({ id = undefined, title, children }) {
   const rail = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   const childCount = Children.count(children);
@@ -105,7 +105,7 @@ function Shelf({ id, title, children }) {
   </section>;
 }
 
-function CoverCard({ to, source, title, artist, onPlay, playing, wide }) {
+function CoverCard({ to, source, title, artist, onPlay = undefined, playing = false, wide = false }) {
   const PlaybackIcon = playing ? Pause : Play;
   return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
     <Link to={to} className="genre-card-link" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>

@@ -127,7 +127,7 @@ export function selectLyricsMatch(rows,track) {
  if(!Number(track.duration_seconds)&&new Set(matches.map(item=>Math.round(Number(item.row.duration)))).size>1)return null;
  return matches[0]?.row||null;
 }
-/** @param {any} track @param {{signal?:AbortSignal,broad?:boolean,titleOnly?:boolean}} options @returns {Promise<any[]>} */
+/** @param {any} track @param {{signal?:AbortSignal,broad?:boolean,titleOnly?:boolean,fresh?:boolean}} options @returns {Promise<any[]>} */
 export async function searchLyricsCatalog(track, {signal,broad=false,titleOnly=false,fresh=false} = {}) {
   const title=cleanLyricsTitle(track.title).slice(0,200),artist=String(track.artist||'').trim().slice(0,200);
   if(!title||!artist)return [];

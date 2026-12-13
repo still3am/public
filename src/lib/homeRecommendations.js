@@ -30,7 +30,7 @@ function diverseTracks(ordered, limit) {
 }
 
 export function buildHomeRecommendations(catalog, {
-  uid, taste, recent = [], sessions = [], savedIds = new Set(), followedIds = new Set(),
+  uid = undefined, taste = undefined, recent = [], sessions = [], savedIds = new Set(), followedIds = new Set(),
   dismissedIds = new Set(), blockedIds = new Set(), day = Math.floor(Date.now() / 86400000),
 } = {}) {
   const byId = new Map();

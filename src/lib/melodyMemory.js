@@ -1,11 +1,19 @@
-const EMPTY = Object.freeze({ preferences: [], avoided: [], liked: [] });
+const emptyMemory = () => ({ preferences: [], avoided: [], liked: [] });
 const key = (accountId) => "public:melody:memory:" + accountId;
 
 export function readMelodyMemory(accountId, storage) {
-  if (!accountId) return EMPTY;
+  if (!accountId) return emptyMemory();
   try {
     storage ??= globalThis.localStorage;
-    const value = JSON.parse(storage.getItem(key(accountId)) || "{}");
+    return parseMemory(storage.getItem(key(accountId)));
+  } catch {
+    return emptyMemory();
+  }
+}
+
+function parseMemory(raw) {
+  try {
+    const value = JSON.parse(raw || "{}");
     const preferences = Array.isArray(value?.preferences)
       ? value.preferences.filter((item) => typeof item === "string").slice(-20) : [];
     const avoided = Array.isArray(value?.avoided)
@@ -14,16 +22,17 @@ export function readMelodyMemory(accountId, storage) {
       ? value.liked.filter((item) => typeof item?.id === "string" && typeof item?.title === "string").slice(-40) : [];
     return { preferences, avoided, liked };
   } catch {
-    return EMPTY;
+    return emptyMemory();
   }
 }
 
 export function updateMelodyMemory(accountId, update, storage = globalThis.localStorage) {
   if (!accountId || !storage) throw new Error("Preference storage unavailable");
-  const memory = readMelodyMemory(accountId, storage);
+  // A failed read must not replace stored data with an empty snapshot.
+  const memory = parseMemory(storage.getItem(key(accountId)));
   if (update.clear) {
     storage.removeItem(key(accountId));
-    return EMPTY;
+    return emptyMemory();
   }
   if (update.preference) {
     const text = update.preference.replace(/\s+/g, " ").trim().slice(0, 180);
