@@ -12,7 +12,7 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
   const element=canvas.current;
   let renderer,raf=0,last=0,painted=0,visible=true,disposed=false,lost=false;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-  let current=flowChannels(settings.current.palette),currentSpeed=settings.current.speed;
+  let current=flowChannels(settings.current.palette);
   setReady(false);
   try{renderer=createFlowRenderer(element);}catch{return;}
   const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;last=0;painted=0;};
@@ -22,8 +22,7 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
    const {palette,speed}=settings.current;
    const target=flowChannels(palette),blend=animate?1-Math.exp(-dt/1100):1;
    current=current.map((c,i)=>c.map((v,j)=>v+(target[i][j]-v)*blend));
-   currentSpeed+=(speed-currentSpeed)*(animate?1-Math.exp(-dt/500):1);
-   if(animate)phase.current+=dt*.001*currentSpeed;
+   if(animate)phase.current+=dt*.001*speed;
    const rect=bounds,scale=Math.min(1.25,window.devicePixelRatio||1,1100/Math.max(1,rect.width,rect.height));
    const w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale));
    if(element.width!==w||element.height!==h){element.width=w;element.height=h;}
@@ -62,7 +61,7 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
  },[version]);
  useEffect(()=>{wake.current?.();},[key,motion,speed,active,pauseWhenCovered]);
  return <div aria-hidden="true" className={"public-motion-gradient "+className} style={{pointerEvents:"none",overflow:"hidden",...style}}>
-  <div className="motion-gradient-fallback" style={{animationDuration:(24/Math.max(.35,Math.min(1.6,Number(speed)||1)))+"s",animationPlayState:!ready&&active&&motion==="flow"?"running":"paused",position:"absolute",inset:0,"--flow-a":palette[0],"--flow-b":palette[1],"--flow-c":palette[2],"--flow-d":palette[3]||palette[0],backgroundColor:palette[0],backgroundImage:palette.length>3?`linear-gradient(135deg, ${[...palette,palette[0]].join(", ")})`:`radial-gradient(ellipse at 15% 25%, ${palette[1]}, transparent 70%),radial-gradient(ellipse at 85% 80%, ${palette[2]}, transparent 75%)`}}/>
+  <div className="motion-gradient-fallback" style={{animationDuration:(24/Math.max(.35,Math.min(1.6,Number(speed)||1)))+"s",animationPlayState:!ready&&active&&motion==="flow"?"running":"paused",position:"absolute",inset:0,backgroundColor:palette[0],backgroundImage:palette.length>3?`linear-gradient(135deg, ${[...palette,palette[0]].join(", ")})`:`radial-gradient(ellipse at 15% 25%, ${palette[1]}, transparent 70%),radial-gradient(ellipse at 85% 80%, ${palette[2]}, transparent 75%)`}}/>
   <canvas ref={canvas} style={{position:"absolute",inset:0,width:"100%",height:"100%",display:"block",opacity:ready?1:0,transition:"opacity .5s ease"}}/>
  </div>;
 }
