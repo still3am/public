@@ -44,7 +44,8 @@ export default function PlayerBar(){
     fade.current.target=target;
     const tick=now=>{
       const t=Math.max(0,Math.min(1,(now-began)/duration));
-      applyLevel(from+(target-from)*smoothStep(t));
+      const end=fade.current.target;
+      applyLevel(t===1 ? end : from+(end-from)*smoothStep(t));
       if(t<1)fade.current.frame=requestAnimationFrame(tick);
       else done?.();
     };
@@ -119,7 +120,11 @@ export default function PlayerBar(){
       const current=fade.current;
       if(!(current.frame && current.target===1 && target>current.level)){
         const delta=Math.abs(target-current.level);
-        if(delta>.17)tweenLevel(target,40+80*delta);
+        if(current.frame && current.target!==1 && delta>.17 &&
+          (current.target-current.level)*(target-current.level)>0){
+          // Retarget a large jump without restarting the clock on each touch.
+          current.target=target;
+        }else if(delta>.17)tweenLevel(target,40+80*delta);
         else applyLevel(target);
       }
     }
