@@ -43,10 +43,12 @@ assert.match(rule('.studio-example:disabled'), /opacity/, 'a busy studio dims th
 assert.doesNotMatch(chip, /outline: 2px solid #fff/, 'no white outline');
 
 // --- Tapping still fills the prompt --------------------------------------
-assert.match(studio, /aria-pressed=\{prompt === example\}/, 'pressed state mirrors the prompt');
-assert.match(studio, /aria-label=\{"Use this example mix: " \+ example\}/, 'each chip has a readable label');
-assert.match(studio, /onClick=\{\(\) => setPrompt\(example\)\}/, 'the existing tap behavior is unchanged');
-assert.match(studio, /role="group" aria-label="Example mix ideas"/, 'the chips are a labelled group');
+const suggestions=fs.readFileSync("src/components/playlist/studio/StudioSuggestions.jsx","utf8");
+assert.match(studio, /<StudioSuggestions[^>]*onSelect=\{setPrompt\}/);
+assert.match(suggestions, /aria-pressed=\{prompt === example\}/, 'pressed state mirrors the prompt');
+assert.match(suggestions, /aria-label=\{"Use this example mix: " \+ example\}/, 'each chip has a readable label');
+assert.match(suggestions, /onClick=\{\(\) => onSelect\(example\)\}/, 'the existing tap behavior is unchanged');
+assert.match(suggestions, /role="group" aria-label="Example mix ideas"/, 'the chips are a labelled group');
 assert.match(studio, /disabled=\{!!busy\}/);
 
 // --- Vertical space and no overlap --------------------------------------

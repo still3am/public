@@ -91,7 +91,7 @@ assert.equal(
   'the bar pads with the shared value'
 );
 const barBorder = Number(composer.match(/--studio-bar-border: (\d+)px/)[1]);
-const phoneToggle = composer.slice(composer.indexOf('.studio-filters-toggle {\n    position: relative;'));
+const phoneToggle = composer.slice(composer.indexOf(".studio-filters-toggle {"));
 const circleBox = phoneToggle.match(/width: (\d+)px;[\s\S]*?height: (\d+)px;/);
 const circle = Number(circleBox[1]);
 const circleHeight = Number(circleBox[2]);
