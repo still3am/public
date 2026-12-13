@@ -209,19 +209,23 @@ export function MomentsExperience() {
     });
   }
   return <div className="public-reels">
+    <button type="button" className="reels-back" aria-label="Back"
+      onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
+      <ArrowLeft size={22} aria-hidden="true" />
+    </button>
     <header className="reels-header">
       <h1 className="sr-only">Moments</h1>
       <nav className="reels-tabs" aria-label="Moments feed">
-        {id ? <Link to="/moments"><ArrowLeft size={16} />All moments</Link> :
+        {id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
         [['discover', 'Discover'], ['following', 'Following'], ['mine', 'My moments']].map(([tab, label]) =>
         <button key={tab} type="button" aria-pressed={scope === tab} onClick={() => {
           if (tab !== 'discover' && !user) {login(tab);return;}
-          setParams({ ...Object.fromEntries(params), view: tab });
+          setParams({ ...Object.fromEntries(params), view: tab }, { replace: true });
         }}>{label}</button>)}
       </nav>
       <button type="button" className="moment-primary" aria-label="Post a moment" onClick={() => create()}><Plus size={22} /></button>
     </header>
-    {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope })}>Clear</button></div>}
+    {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
     <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onScroll={updateReelIndex} onKeyDown={handleFeedKeys}>
       {visiblePosts.map((post) => <article key={post.id} className="reel">

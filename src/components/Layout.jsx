@@ -158,7 +158,7 @@ export default function Layout() {
       {/^\/profile(?:\/[^/]+)?\/?$/.test(location.pathname) && <FriendsFamilyProfileBadge key={location.pathname} />}
       <ResumePlaybackBanner />
       <PlayerBar />
-      <MobileTabBar />
+      {!momentsRoute && <MobileTabBar />}
       <NewMemberOnboarding/>
     </div>
     </MelodyPanelProvider>

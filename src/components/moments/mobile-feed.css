@@ -292,7 +292,7 @@
 .reels-comments { max-height: 80dvh; overflow-y: auto; }
 @media (max-width: 767px) {
   .moments-route .public-reels {
-    --reel-bottom: calc(var(--mobile-nav-bottom, 8px) + var(--mobile-nav-height, 64px) + 4px);
+    --reel-bottom: env(safe-area-inset-bottom, 0px);
     --reel-height: calc(100svh - var(--reel-bottom));
     --reel-height: calc(100dvh - var(--reel-bottom));
     --reel-gutter: clamp(10px, 3.5vw, 17px);
@@ -647,3 +647,38 @@
 .moment-discussion-dialog .discussion-composer form>button[type=submit]{background:#8e9cff;color:#10131b;border-radius:50%}
 
 .moment-discussion-dialog .discussion-gif-button[aria-expanded=true]{background:#4b5fce!important;color:#fff!important;border-color:#9eabff;box-shadow:0 0 0 3px #8e9cff35}
+
+/* Keep the exit visible even when idle feed controls fade. */
+.reels-back { display: none; }
+@media (max-width: 767px) {
+  .moments-route .reels-back {
+    position: absolute;
+    z-index: 9;
+    top: calc(env(safe-area-inset-top, 0px) + 7px);
+    left: var(--reel-gutter);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #ffffff45;
+    border-radius: 50%;
+    background: #151515d9;
+    color: white;
+  }
+  .moments-route .public-reels .reels-header {
+    padding-left: calc(var(--reel-gutter) + 50px);
+    column-gap: 6px;
+  }
+  .moments-route .reels-tabs {
+    justify-self: center;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .moments-route .reels-tabs > button {
+    flex-shrink: 0;
+    font-size: clamp(11px, 3.05vw, 12px);
+    padding-inline: clamp(4px, 8vw - 23px, 12px);
+  }
+}
