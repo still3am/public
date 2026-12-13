@@ -72,8 +72,8 @@
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
   .public-app .player-surface.player-dock[data-dragging="false"]{
     /* Overshoot scales with the pull. Keep opacity on the audio recovery curve. */
-    transition:transform 360ms cubic-bezier(.2,.85,.32,1.28),opacity 220ms cubic-bezier(.33,0,.67,1);
-    transition-timing-function:linear(0,.12 4%,.43 11%,.75 19%,.96 27%,1.065 34%,1.09 39%,1.082 44%,1.035 53%,1.002 61%,.985 70%,.989 78%,.998 91%,1),cubic-bezier(.33,0,.67,1);
+    transition:transform var(--recoil-time,360ms) cubic-bezier(.2,.85,.32,1.32),opacity 220ms cubic-bezier(.33,0,.67,1);
+    transition-timing-function:linear(0,.08 3%,.34 9%,.71 17%,.96 25%,calc(var(--recoil-peak,1.12) - .025) 32%,var(--recoil-peak,1.12) 37%,calc(var(--recoil-peak,1.12) - .018) 42%,1.035 53%,1 60%,.979 68%,.981 73%,.995 84%,1.002 92%,1),cubic-bezier(.33,0,.67,1);
   }
 }
 @media(max-width:767px) and (prefers-reduced-motion:reduce){

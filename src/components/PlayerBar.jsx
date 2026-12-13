@@ -63,6 +63,15 @@ export default function PlayerBar(){
     };
   },[setSwipeLevel,p.currentTrack?.id,p.isPlaying,p.muted]);
   const cancelGesture=()=>{
+    const pull=gesture.current;
+    if(pull?.moved){
+      const strength=Math.min(1,Math.abs(pull.dy || 0)/DISMISS_DISTANCE);
+      const speed=Math.min(1,Math.abs(pull.velocity || 0)/1.2)
+        * Math.exp(-(performance.now()-pull.time)/85);
+      const style=pull.dock.style;
+      style.setProperty("--recoil-time",Math.round(280+145*strength-55*speed)+"ms");
+      style.setProperty("--recoil-peak",String(1.055+.085*strength+.06*speed));
+    }
     if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
     gesture.current=null;
     setDragY(0);
@@ -75,7 +84,8 @@ export default function PlayerBar(){
     const control=event.target.closest?.("button,a,input,[role=slider]");
     if(control&&!control.classList.contains("player-dock-track"))return;
     const touch=event.touches[0];
-    gesture.current={x:touch.clientX,y:touch.clientY,moved:false};
+    gesture.current={x:touch.clientX,y:touch.clientY,moved:false,
+      dock:event.currentTarget,time:performance.now(),dy:0,velocity:0,offset:0};
   };
   const touchMove=event=>{
     const start=gesture.current;if(!start)return;
@@ -83,6 +93,15 @@ export default function PlayerBar(){
     const touch=event.touches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;
     if(!start.moved&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){suppressClickUntil.current=Date.now()+350;cancelGesture();return;}
     if(Math.abs(dy)<DRAG_THRESHOLD&&!start.moved)return;
+    // Pick up an interrupted return at its visible position.
+    if(!start.moved && start.dock.getAnimations?.().some(a=>a.transitionProperty==="transform")){
+      start.offset=new DOMMatrixReadOnly(getComputedStyle(start.dock).transform).m42;
+    }
+    const now=performance.now();
+    const velocity=(dy-start.dy)/Math.max(8,now-start.time);
+    start.velocity=start.moved ? .35*start.velocity+.65*velocity : velocity;
+    start.time=now;
+    start.dy=dy;
     start.moved=true;
     const distance=Math.max(0,dy-DRAG_THRESHOLD);
     const progress=Math.min(1,distance/(DISMISS_DISTANCE-DRAG_THRESHOLD));
@@ -92,8 +111,9 @@ export default function PlayerBar(){
       if(!fade.current.frame || target<=fade.current.level)applyLevel(target);
     }
     // Ease into motion after the dead zone, then resist overtravel.
-    setDragY(dy<0 ? -28*Math.tanh(Math.max(0,-dy-DRAG_THRESHOLD)/46)
-      : 54*progress+12*Math.tanh(Math.max(0,dy-DISMISS_DISTANCE)/32));
+    const carry=start.offset*Math.exp(-Math.max(0,Math.abs(dy)-DRAG_THRESHOLD)/18);
+    setDragY(carry+(dy<0 ? -28*Math.tanh(Math.max(0,-dy-DRAG_THRESHOLD)/46)
+      : 54*progress+12*Math.tanh(Math.max(0,dy-DISMISS_DISTANCE)/32)));
   };
   const touchEnd=event=>{
     const start=gesture.current;
