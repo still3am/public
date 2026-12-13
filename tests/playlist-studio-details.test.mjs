@@ -185,3 +185,6 @@ const chosen = await resolveCoverArt({
 assert.equal(chosen, 'https://files/mine.png', 'a chosen cover still wins over the generated one');
 
 console.log('PASS details switch, cover picker, header actions, focus return and narrow-width styles');
+const heroSource = fs.readFileSync('src/components/playlist/studio/StudioHero.jsx','utf8');
+assert.match(studio, /<StudioHero\s[\s\S]*?onDetails=\{openDetails\}\s+detailsRef=\{detailsTrigger\}/);
+assert.match(heroSource, /<button [^>]*ref=\{detailsRef\}[^>]*onClick=\{onDetails\}[^>]*aria-label="Edit playlist details"/);
