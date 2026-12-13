@@ -13,3 +13,7 @@ import { offeredPick } from "../src/lib/melodyPersonality.js";
 assert.ok(offeredPick("you",talk("hey",[]),false));
 assert.ok(!offeredPick("you","What’s your favorite song?",false));
 assert.ok(!offeredPick("yes","Want me to play it?",false));
+assert.match(talk("are you a bad bitch",[]), /Obviously/);
+assert.match(talk("you ate",[]), /Say it again/);
+assert.equal(talk("you ate my playlist",[]), null);
+assert.match(talk("how are you",[]), /bass line/);

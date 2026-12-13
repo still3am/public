@@ -1177,7 +1177,7 @@ export default function MelodyAssistant({ onClose, docked = false }) {
       if (choosing) {
         const song = results[0];
         const label = "“" + song.title + "”" + (song.artist ? " by " + song.artist : "");
-        const response = (lastMelodyPick.current?.response.startsWith("My pick is ") ? "I’m going with " : "My pick is ") + label + ".";
+        const response = (lastMelodyPick.current?.response.startsWith("Trust me on this one. ") ? "I’m going with " : "Trust me on this one. ") + label + ".";
         lastMelodyPick.current = { owner: user?.id, response, reason: pickReason(song, taste, library.ids, artist) };
         return answer(response);
       }
@@ -1552,9 +1552,9 @@ export default function MelodyAssistant({ onClose, docked = false }) {
             {firstOpen ? <div className="melody-first-hello">
               <h2 className="melody-greeting">Hey, I’m MELODY.</h2>
               <p>{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + ". Ask me about their music, career, or story."
-                : "I’ve got a soft spot for Tems. What’s one song you’ll never skip?")}</p>
+                : "I’ll defend Tems all day. Who are you going to bat for?")}</p>
               <button type="button" onClick={() => void submit("What can you do?")}>Show me what you can do</button>
-            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + "." : "Your pick or mine?")}</p>}
+            </div> : <p className="melody-greeting">{melodyNowPlaying(player.currentTrack, player.isPlaying) || (viewedArtist?.name ? "We’re exploring " + viewedArtist.name + "." : "Your pick or mine? I’ve got range.")}</p>}
             {player.currentTrack && <div className="melody-current-context" aria-label={player.isPlaying ? "Now playing" : "Current song"}>
               <MelodyTrack track={player.currentTrack} player={player} disabled={actionsBusy} />
               <DropdownMenu modal={false} onOpenChange={(open) => { menuOpen.current = open; }}>
