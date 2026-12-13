@@ -17,3 +17,4 @@ assert.match(talk("are you a bad bitch",[]), /Obviously/);
 assert.match(talk("you ate",[]), /Say it again/);
 assert.equal(talk("you ate my playlist",[]), null);
 assert.match(talk("how are you",[]), /bass line/);
+assert.ok(offeredPick("yes", talk("are you a bad bitch", []), false));

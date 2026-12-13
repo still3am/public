@@ -53,5 +53,5 @@ export function pickReason(song, taste, savedIds, artist) {
 
 export function offeredPick(command, reply, opening) {
   return /^(?:you|yours|your turn|go ahead|yes|sure)$/.test(command) &&
-    (opening || reply.endsWith("or am I?") || reply.endsWith("Hand me the aux."));
+    (opening || reply.endsWith("or am I?") || /hand me the aux\.$/i.test(reply));
 }
