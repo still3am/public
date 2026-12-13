@@ -1,0 +1,22 @@
+{
+  "name": "PlatformControl",
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "string"
+    },
+    "ledger": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "revision",
+    "ledger"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
