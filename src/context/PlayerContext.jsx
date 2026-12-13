@@ -121,6 +121,7 @@ export function PlayerProvider({ children }) {
   const readyListenerRef = [useRef(null), useRef(null)];
 
   const crossfadingRef = useRef(false);
+  const pendingHandoffRef = useRef(null);
   const pendingSeekRef = useRef(null);
   const autoPlayOnLoadRef = useRef(true);
   const crossfadeTimerRef = useRef(null);
@@ -394,6 +395,7 @@ export function PlayerProvider({ children }) {
 
   // Abort any crossfade in progress: silence the tail element, restore active.
   const cancelCrossfade = useCallback(() => {
+    pendingHandoffRef.current = null;
     preloadVersionRef.current++;transitionVersionRef.current++;
     crossfadingRef.current = false;
     soundGraphRef.current?.setTransitionActive?.(false);
@@ -509,13 +511,15 @@ export function PlayerProvider({ children }) {
     const token=++transitionVersionRef.current,valid=()=>token===transitionVersionRef.current&&activeIdxRef.current===oldSide&&queueRef.current[targetIndex]?.id===track.id;
     const ctx=ensureGraph();if(!ctx)return false;
     crossfadingRef.current=true;
-    try{if(ctx.state==='suspended'||ctx.state==='interrupted')await ctx.resume();}catch{if(valid())crossfadingRef.current=false;return false;}
+    pendingHandoffRef.current = { index: targetIndex, id: track.id };
+    try{if(ctx.state==='suspended'||ctx.state==='interrupted')await ctx.resume();}catch{if(valid()){pendingHandoffRef.current=null;crossfadingRef.current=false;}return false;}
     if(!valid())return false;
     const outgoing=els()[oldSide];
     let fd=transitionDuration(cf,remaining,el.duration,outgoing?.playbackRate||1);
-    if(!fd){crossfadingRef.current=false;return false;}
+    if(!fd){pendingHandoffRef.current=null;crossfadingRef.current=false;return false;}
     setGainImmediate(side,0);mirrorPlayback(el);
     const ok=await commitAudioHandoff(el,valid,()=>{
+      pendingHandoffRef.current=null;
       // Recheck after play() resolves: slow decoding must not extend a fade past the outgoing song.
       const left=Number.isFinite(outgoing?.duration)?Math.max(0,outgoing.duration-outgoing.currentTime):remaining;
       fd=transitionDuration(cf,left,el.duration,outgoing?.playbackRate||1);
@@ -534,7 +538,7 @@ export function PlayerProvider({ children }) {
         crossfadingRef.current=false;preloadNextTrack();
       },fd*1000);
     });
-    if(!ok&&valid()){el.pause();crossfadingRef.current=false;setGainImmediate(side,0);setGainImmediate(oldSide,1);sideReadyRef[side].current=false;if(els()[oldSide]?.ended)handleEndedRef.current();}
+    if(!ok&&valid()){pendingHandoffRef.current=null;el.pause();crossfadingRef.current=false;setGainImmediate(side,0);setGainImmediate(oldSide,1);sideReadyRef[side].current=false;if(els()[oldSide]?.ended)handleEndedRef.current();}
     return ok;
   },[ensureGraph,preloadSide,mirrorPlayback,setGainImmediate,rampGainEqualPower,preloadNextTrack]);
 
@@ -544,15 +548,18 @@ export function PlayerProvider({ children }) {
     if(!el||!track||sideLoadedIdRef[side].current!==track.id||!sideReadyRef[side].current)return false;
     const token=++transitionVersionRef.current,valid=()=>token===transitionVersionRef.current&&activeIdxRef.current===oldSide&&queueRef.current[targetIndex]?.id===track.id;
     crossfadingRef.current=true;
-    try{el.currentTime=0;const ctx=audioCtxRef.current;if(ctx?.state==='suspended'||ctx?.state==='interrupted')await ctx.resume();}catch{if(valid())crossfadingRef.current=false;return false;}
+    pendingHandoffRef.current = { index: targetIndex, id: track.id };
+    try{el.currentTime=0;const ctx=audioCtxRef.current;if(ctx?.state==='suspended'||ctx?.state==='interrupted')await ctx.resume();}catch{if(valid()){pendingHandoffRef.current=null;crossfadingRef.current=false;}return false;}
+    if(!valid())return false;
     mirrorPlayback(el);setGainImmediate(side,1);
     const ok=await commitAudioHandoff(el,valid,()=>{
+      pendingHandoffRef.current=null;
       els()[oldSide]?.pause();setGainImmediate(oldSide,0);activeIdxRef.current=side;
       sideReadyRef[side].current=false;preloadedTargetRef.current=null;setCurrentIndex(targetIndex);
       setPosition(el.currentTime||0);setDuration(el.duration||0);setIsPlaying(true);
       crossfadeTimerRef.current=setTimeout(()=>{if(token!==transitionVersionRef.current)return;crossfadingRef.current=false;preloadNextTrack();},100);
     });
-    if(!ok&&valid()){el.pause();crossfadingRef.current=false;setGainImmediate(side,0);setGainImmediate(oldSide,1);}
+    if(!ok&&valid()){pendingHandoffRef.current=null;el.pause();crossfadingRef.current=false;setGainImmediate(side,0);setGainImmediate(oldSide,1);}
     return ok;
   },[mirrorPlayback,setGainImmediate,preloadNextTrack]);
 
@@ -725,7 +732,7 @@ export function PlayerProvider({ children }) {
         else if (ci + 1 < qi.length) n = ci + 1;
         else if (repeatRef.current === "all" && qi.length) n = 0;
       }
-      if (n == null || n === -1) return; // queue ends here — let the ended handler auto-radio
+      if (n == null || !qi[n]) return; // queue ends here — let the ended handler auto-radio
       if (gapless||shouldUseGapless(s)) {
         const side = inactiveIdx();
         if (remaining <= 6 && sideLoadedIdRef[side].current !== qi[n].id) {
@@ -813,11 +820,12 @@ export function PlayerProvider({ children }) {
       if(!valid())return false;
       if (advanceQueued()) return true;
       const picks = await buildAutoQueue(
+
         track,
         queueRef.current.map((t) => t.id),
         15,
         userGenres
-      );
+      ).catch(() => []);
       if (!valid()) return false;
       if (advanceQueued()) return true;
       if (!picks.length) return false;
@@ -895,7 +903,11 @@ export function PlayerProvider({ children }) {
       }
       const n = nextIndex();
       if (n !== -1) {
-        if(shouldUseGapless(getTransitionSettings())){const switched=await beginGapless(n);if(token!==loadTokenRef.current||switched)return;}
+        if (shouldUseGapless(getTransitionSettings())) {
+          const target = queueRef.current[n];
+          const switched = await beginGapless(n);
+          if (token !== loadTokenRef.current || switched || queueRef.current[n]?.id !== target?.id) return;
+        }
         autoPlayOnLoadRef.current=true;setCurrentIndex(n);
         return;
       }
@@ -906,6 +918,16 @@ export function PlayerProvider({ children }) {
       setIsPlaying(false);
     };
   }, [repeat, nextIndex, currentTrack, extendWithGenreRadio, advanceOffline,beginGapless,autoPlayNext]);
+
+  // A pending play or AudioContext.resume can outlive the queued destination.
+  // Once committed, the outgoing tail belongs to the fade timer instead.
+  useEffect(() => {
+    const pending = pendingHandoffRef.current;
+    if (!pending || queue[pending.index]?.id === pending.id) return;
+    cancelCrossfade();
+    if (activeEl()?.ended) handleEndedRef.current();
+    else preloadNextTrack();
+  }, [queue, cancelCrossfade, preloadNextTrack]);
 
   // volume / mute / rate apply to both elements
   useEffect(() => {
@@ -1108,7 +1130,12 @@ export function PlayerProvider({ children }) {
             ? a.duration - (a.currentTime || 0)
             : s.crossfadeSeconds;
         const expected=currentIndexRef.current;
-        beginCrossfade(targetIndex,s.crossfadeSeconds,remaining).then(ok=>{if(!ok&&currentIndexRef.current===expected&&!crossfadingRef.current)setCurrentIndex(targetIndex);});
+        const handoff = beginCrossfade(targetIndex,s.crossfadeSeconds,remaining);
+        const version = transitionVersionRef.current;
+        handoff.then(ok => {
+          if (!ok && version === transitionVersionRef.current && currentIndexRef.current === expected &&
+              queueRef.current[targetIndex]?.id === target.id && !crossfadingRef.current) setCurrentIndex(targetIndex);
+        });
       } else {
         autoPlayOnLoadRef.current=previewWasPlaying||(!!activeEl()&&!activeEl().paused);
         if(currentIndexRef.current===targetIndex)loadOnActive(target);else setCurrentIndex(targetIndex);
