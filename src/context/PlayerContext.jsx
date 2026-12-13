@@ -158,9 +158,10 @@ export function PlayerProvider({ children }) {
     }
   });
   const volumeRef=useRef(volume);volumeRef.current=volume;
+  const swipeLevel = useRef(1);
   const voiceDucks = useRef(new Set());
   const applyVolume=useCallback(value=>{
-    value *= voiceDucks.current.size ? 0.2 : 1;
+    value *= swipeLevel.current * (voiceDucks.current.size ? 0.2 : 1);
     const gain=volumeGainRef.current,ctx=audioCtxRef.current;
     els().forEach(audio=>{if(audio)audio.volume=gain?1:value;});
     if(gain&&ctx){gain.gain.cancelScheduledValues(ctx.currentTime);if(value===0)gain.gain.setValueAtTime(0,ctx.currentTime);else gain.gain.setTargetAtTime(value,ctx.currentTime,.015);}
@@ -226,7 +227,7 @@ export function PlayerProvider({ children }) {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.82;
-      const volumeGain=ctx.createGain();volumeGain.gain.value=volumeRef.current*(voiceDucks.current.size?0.2:1);
+      const volumeGain=ctx.createGain();volumeGain.gain.value=volumeRef.current*swipeLevel.current*(voiceDucks.current.size?0.2:1);
       els().forEach((a, i) => {
         if (!a) return;
         const src = ctx.createMediaElementSource(a);
@@ -386,7 +387,7 @@ export function PlayerProvider({ children }) {
   const mirrorPlayback = useCallback(
     (el) => {
       if (!el) return;
-      el.volume = volumeGainRef.current?1:volumeRef.current*(voiceDucks.current.size?0.2:1);
+      el.volume = volumeGainRef.current?1:volumeRef.current*swipeLevel.current*(voiceDucks.current.size?0.2:1);
       el.muted = muted;
       el.playbackRate = playbackRate;
     },
@@ -1100,6 +1101,17 @@ export function PlayerProvider({ children }) {
     const ctx=ensureGraph();
     if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});
   },[ensureGraph]);
+  // Transient output only. Never change the saved volume or the mute state.
+  const setSwipeLevel = useCallback(level => {
+    if (level === swipeLevel.current) return;
+    if (isIOSDevice() && swipeLevel.current === 1 && !volumeGainRef.current) {
+      // Native iOS media elements ignore volume writes.
+      const ctx = ensureGraph();
+      if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+    }
+    swipeLevel.current = level;
+    applyVolume(volumeRef.current);
+  }, [ensureGraph, applyVolume]);
   const setVolume = useCallback((input) => {
     const value=Number(input);if(!Number.isFinite(value))return;
     const v=Math.max(0,Math.min(1,value));
@@ -1477,6 +1489,7 @@ export function PlayerProvider({ children }) {
     seek,
     setVolume,
     prepareVolumeControl,
+    setSwipeLevel,
     setMuted,
     next,
     prev,

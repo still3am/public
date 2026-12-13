@@ -13,6 +13,9 @@ import {useOfflineCoverUrl} from "@/hooks/useOfflineCoverUrl";
 import {useCoverUrl} from "@/hooks/useCoverUrl";
 import "./player-dock.css";
 
+const DISMISS_DISTANCE = 90;
+const DRAG_THRESHOLD = 12;
+
 export default function PlayerBar(){
   const p=usePlayer(),{toast}=useToast(),{collapsed}=useSidebarCollapsed();
   const [fullOpen,setFullOpen]=useState(false),[queueOpen,setQueueOpen]=useState(false),[coverFailed,setCoverFailed]=useState(false),[dragY,setDragY]=useState(0);
@@ -23,7 +26,18 @@ export default function PlayerBar(){
   const offlineCover=useOfflineCoverUrl(p.currentTrack?.id,p.currentTrack?.cover_art_url),coverUrl=useCoverUrl(offlineCover);
   useEffect(()=>{setCoverFailed(false);const retry=()=>setCoverFailed(false);window.addEventListener("online",retry);return()=>window.removeEventListener("online",retry);},[coverUrl]);
 
-  const cancelGesture=()=>{gesture.current=null;setDragY(0);};
+  const {setSwipeLevel}=p;
+  useEffect(()=>{
+    const reset=()=>{gesture.current=null;setDragY(0);setSwipeLevel(1);};
+    window.addEventListener("blur",reset);
+    document.addEventListener("visibilitychange",reset);
+    return ()=>{
+      window.removeEventListener("blur",reset);
+      document.removeEventListener("visibilitychange",reset);
+      setSwipeLevel(1);
+    };
+  },[setSwipeLevel,p.currentTrack?.id,p.isPlaying,p.muted]);
+  const cancelGesture=()=>{gesture.current=null;setDragY(0);setSwipeLevel(1);};
   const touchStart=event=>{
     if(!window.matchMedia("(max-width:767px)").matches)return;
     if(event.touches.length!==1){cancelGesture();return;}
@@ -37,16 +51,21 @@ export default function PlayerBar(){
     if(event.touches.length!==1){cancelGesture();return;}
     const touch=event.touches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;
     if(!start.moved&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){suppressClickUntil.current=Date.now()+350;cancelGesture();return;}
-    if(Math.abs(dy)<12&&!start.moved)return;
+    if(Math.abs(dy)<DRAG_THRESHOLD&&!start.moved)return;
     start.moved=true;start.dy=dy;
+    if(p.isPlaying && !p.muted && p.volume>0){
+      const progress=Math.max(0,Math.min(1,(dy-DRAG_THRESHOLD)/(DISMISS_DISTANCE-DRAG_THRESHOLD)));
+      setSwipeLevel(1-progress*progress*(3-2*progress));
+    }
     setDragY(Math.max(-28,Math.min(66,dy*.5)));
   };
   const touchEnd=()=>{
-    const start=gesture.current;cancelGesture();
+    const start=gesture.current;
+    if(start?.moved && start.dy>DISMISS_DISTANCE)p.clearQueue();
+    cancelGesture();
     if(!start?.moved)return;
     suppressClickUntil.current=Date.now()+350;
     if(start.dy < -50)setFullOpen(true);
-    else if(start.dy > 90)p.clearQueue();
   };
   const toggleMute=()=>{
     if(p.muted||p.volume===0){if(p.volume===0)p.setVolume(lastVolume.current||.5);p.setMuted(false);}
