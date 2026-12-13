@@ -1,9 +1,7 @@
 import { useEffect, useCallback } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 
-import Avatar from "@/components/Avatar";
-import MelodyLauncher from "@/components/melody/MelodyLauncher";
 import { useAuth } from "@/lib/AuthContext";
 
 export const DESKTOP_PAGES = {

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { Upload } from "lucide-react";
 
 const phaseProgress = { verifying: 58, transferring: 72, saving: 92 };
 

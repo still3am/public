@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import {
-  X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge, Search,
-  SkipBack, SkipForward, ListMusic, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
+  X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
+  SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { useNavigate } from "react-router-dom";
@@ -63,15 +63,14 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
   <div role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : "true"} aria-label="Playback queue" data-public-dialog={embedded ? undefined : true} tabIndex={embedded ? undefined : -1}
   onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();if (showPicker) setShowPicker(false);else onClose?.();}}}
   className={`queue-panel ${embedded ? "queue-panel-embedded" : "fixed inset-0 z-[60] animate-[fadeIn_.22s_ease-out]"} bg-card text-foreground flex flex-col`}>
-      
-
-
-
-
-
-
-
-    
+      {!embedded && (
+        <header className="queue-header flex shrink-0 items-center justify-between">
+          <h2 className="text-lg font-semibold">Queue</h2>
+          <button type="button" className="queue-close-button h-11 w-11" aria-label="Close queue" onClick={() => onClose?.()}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+      )}
 
       <div className="queue-playback-modes" role="group" aria-label="Playback modes">
         <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} onClick={() => p.setShuffle(!p.shuffle)}><Shuffle size={18} /></button>
