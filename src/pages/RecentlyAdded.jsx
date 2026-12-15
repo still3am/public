@@ -1,3 +1,4 @@
+import CollectionFilters from "@/components/CollectionFilters";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import LoadError from '@/components/LoadError';
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -57,10 +58,11 @@ export default function RecentlyAdded() {
     <PullToRefresh onRefresh={() => load(true)}>
     <div className="collection-page collection-refined recent-refined">
         <CollectionSpotlight title="Recently Added" description="The latest music added by the PUBLIC community." tracks={visible} />
+        <CollectionFilters query={query} setQuery={setQuery} genre={genre} setGenre={setGenre} genres={genres} count={visible.length} />
         
         {loadError && <LoadError message="The latest songs could not refresh." onRetry={() => load(true)} />}
         {!visible.length && <div className="collection-empty"><h2>No matching songs</h2><p>Try another title, artist, or genre.</p></div>}
-      <div className="collection-results-heading"><h2>{query || genre ? "Matching songs" : "Explore the latest"}</h2><span>{visible.length} songs</span></div>
+      <div className="collection-results-heading"><h2>{query || genre ? "Matching songs" : "Explore the latest"}</h2><span>{visible.length} {visible.length === 1 ? "song" : "songs"}</span></div>
       <IncrementalList
           resetKey={JSON.stringify([query, genre])}
           items={visible}

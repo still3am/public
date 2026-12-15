@@ -8,6 +8,7 @@ import '@/desktop.css'
 import '@/mobile-music.css'
 import '@/navigation-controls.css'
 import '@/public-song-cards.css'
+import '@/release.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <App />
