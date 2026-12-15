@@ -3,7 +3,6 @@ import "./profile-edit-controls.css";
 import "./profile-song.css";
 import { Link } from "react-router-dom";
 import ArtistLinks from "@/components/ArtistLinks";
-import OverflowText from "@/components/OverflowText";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
 import { useEffect, useRef, useState } from "react";
