@@ -35,10 +35,11 @@ const isIOSDevice=()=>typeof navigator!=="undefined"&&(/iPad|iPhone|iPod/.test(n
 function configurePlaybackSession(){
  try{const session=Reflect.get(navigator,"audioSession");if(session&&session.type!=="playback")session.type="playback";}catch{}
 }
-const PlayerContext = createContext(null);
+export const PlayerContext = createContext(null);
 export const usePlayer = () => useContext(PlayerContext);
 
 export function PlayerProvider({ children }) {
+  const externalPlaybackRef = useRef(null);
   const { user } = useAuth();
   const offlineAccountRef=useRef(user?.id);offlineAccountRef.current=user?.id;
   const {blocked}=useSafety();const blockedRef=useRef(blocked);blockedRef.current=blocked;
@@ -424,6 +425,7 @@ export function PlayerProvider({ children }) {
   // Manual load on the active element (used for playTrackAt / next / prev).
   const loadOnActive = useCallback(
     async (track) => {
+      if (externalPlaybackRef.current) return;
       cancelNotePreviewRef.current();
       const side = activeIdxRef.current;
       const el = els()[side];
@@ -890,7 +892,7 @@ export function PlayerProvider({ children }) {
   // ended handler (only the active element, only when not crossfading)
   useEffect(() => {
     handleEndedRef.current = async () => {
-      if (crossfadingRef.current) return;
+      if (externalPlaybackRef.current || crossfadingRef.current) return;
       const token=loadTokenRef.current;
       if (repeat === "one") {
         const a = activeEl();
@@ -978,7 +980,7 @@ export function PlayerProvider({ children }) {
   const resumeAndPlay = useCallback(
     (a) => {
       const token=loadTokenRef.current,side=activeIdxRef.current;
-      const valid=()=>token===loadTokenRef.current&&side===activeIdxRef.current&&a===activeEl();
+      const valid=()=>!externalPlaybackRef.current&&token===loadTokenRef.current&&side===activeIdxRef.current&&a===activeEl();
       const failed=error=>{if(valid()){setIsPlaying(false);if(error?.code==='READ_TIMEOUT')a.pause();window.dispatchEvent(new CustomEvent('player:error',{detail:error?.code==='READ_TIMEOUT'?error.message:playbackErrorMessage(error)}));}};
       configurePlaybackSession();
       const ctx = audioCtxRef.current;
@@ -1377,7 +1379,7 @@ export function PlayerProvider({ children }) {
   // the foreground, re-arm the context and resume the track if it was playing.
   useEffect(() => {
     const onVis = () => {
-      if(document.visibilityState!=="visible"||!isPlayingRef.current)return;
+      if(externalPlaybackRef.current||document.visibilityState!=="visible"||!isPlayingRef.current)return;
       configurePlaybackSession();
       const ctx=audioCtxRef.current;
       if(ctx&&(ctx.state==="suspended"||ctx.state==="interrupted"))ctx.resume().catch(()=>{});
@@ -1444,7 +1446,7 @@ export function PlayerProvider({ children }) {
   mediaControls.current={resumePlayback,pausePlayback,prev,next,seek,skipBy};
   useEffect(()=>{
     if(!("mediaSession" in navigator))return;
-    const invoke=(name,...args)=>{try{const result=mediaControls.current?.[name]?.(...args);result?.catch?.(()=>{});}catch{}};
+    const invoke=(name,...args)=>{try{const result=(externalPlaybackRef.current||mediaControls.current)?.[name]?.(...args);result?.catch?.(()=>{});}catch{}};
     const actions={
       play:()=>invoke("resumePlayback"),pause:()=>invoke("pausePlayback"),
       previoustrack:()=>invoke("prev"),nexttrack:()=>invoke("next"),
@@ -1466,7 +1468,33 @@ export function PlayerProvider({ children }) {
     return Number.isFinite(time)?Math.max(0,time):null;
   },[]);
 
+  // An external destination owns playback until explicitly released. Invalidate
+  // pending local loads and reject late play events before they can overlap it.
+  const setExternalPlayback = useCallback((controls) => {
+    if (controls && !externalPlaybackRef.current) {
+      externalPlaybackRef.current = controls;
+      cancelNotePreviewRef.current();cancelCrossfade();loadTokenRef.current++;
+      isPlayingRef.current=false;els().forEach(a=>a?.pause());setIsPlaying(false);
+    }
+    externalPlaybackRef.current=controls;
+  }, [cancelCrossfade]);
+  useEffect(()=>{
+    const guard=event=>{if(externalPlaybackRef.current)event.currentTarget.pause();};
+    const elements=els();elements.forEach(a=>a?.addEventListener('play',guard));
+    return()=>elements.forEach(a=>a?.removeEventListener('play',guard));
+  },[]);
+  const restoreSession = useCallback((session, autoplay=false) => {
+    const tracks=session.queue||[],index=session.currentIndex;
+    if(!tracks[index]){stopPlayback();return;}
+    pendingSeekRef.current={id:tracks[index].id,at:Math.max(0,session.position||0)};
+    autoPlayOnLoadRef.current=autoplay;
+    setDismissed(false);setQueue(tracks);setCurrentIndex(index);
+    setRepeat(session.repeat||'off');setShuffle(!!session.shuffle);
+    if(currentTrack?.id===tracks[index].id)loadOnActive(tracks[index]);
+  },[currentTrack?.id,loadOnActive,stopPlayback]);
+
   const value = {
+    setExternalPlayback, restoreSession, resumePlayback,
     queue,
     setQueue,
     currentIndex,
