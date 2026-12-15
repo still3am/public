@@ -217,3 +217,13 @@ console.log('PASS replaced crossfade and gapless targets during resume and play'
  assert.equal(calls.includes('play'),false);
  console.log('PASS external TV output blocks pending and new local playback loads');
 }
+
+{
+ const {env,calls,state}=fixture();env.isPlayingRef={current:true};
+ const controls={pausePlayback(){}};
+ callback('setExternalPlayback',env)(controls);
+ assert.equal(env.externalPlaybackRef.current,controls);
+ assert.equal(env.isPlayingRef.current,false);assert.equal(state.playing,false);
+ assert.ok(calls.includes('pause'));assert.equal(env.loadTokenRef.current,1);
+ console.log('PASS TV handoff silences native audio and invalidates outstanding local loads');
+}

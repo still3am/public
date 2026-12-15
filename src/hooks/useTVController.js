@@ -123,7 +123,7 @@ export default function useTVController(local){
    try{const payload=replacePayload({...state,currentTrack:state.queue[state.currentIndex]},presentation.current);if(send('replace',payload))update(state);}catch(e){notice(e.message);}
  }
  function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);replace(state.queue,state.currentIndex,remoteClock(snapshot.current),snapshot.current.isPlaying);}catch(e){notice(e.message);}}
- const facade=session?{...local,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
+ const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
    tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flow',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
@@ -150,7 +150,7 @@ export default function useTVController(local){
  },[!!session]);
  useEffect(()=>{
    if(!session||!current)return;
-   try{navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:current.artist||current.uploader_name||'',artwork:current.cover_art_url?[{src:current.cover_art_url}]:[]});navigator.mediaSession.playbackState=session.isPlaying?'playing':'paused';}catch{}
- },[current?.id,session?.isPlaying]);
+   try{navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:current.artist||current.uploader_name||'',artwork:current.cover_art_url?[{src:current.cover_art_url}]:[]});navigator.mediaSession.playbackState=session.isPlaying?'playing':'paused';if(session.duration>0)navigator.mediaSession.setPositionState({duration:session.duration,position:Math.min(session.duration,remoteClock(session)),playbackRate:session.playbackRate||1});}catch{}
+ },[current?.id,session?.isPlaying,session?.position,session?.duration]);
  return {facade,code,setCode,connect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message};
 }
