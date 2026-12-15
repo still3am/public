@@ -1,3 +1,4 @@
+import ArtworkViewer from "@/components/ArtworkViewer";
 import SongCatalogInfo from '@/components/SongCatalogInfo';
 import TrackCatalogLyrics from '@/components/TrackCatalogLyrics';
 import { entityRows } from "@/lib/entityRows";
@@ -177,6 +178,7 @@ export default function TrackDetail() {
       <div className="release-toolbar">
         <button data-navigation-circle="" onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav("/search")} className="release-round" aria-label="Back"><ChevronLeft size={26} /></button>
         <div className="release-toolbar-actions">
+        <ArtworkViewer title={track.title} artist={displayArtist} cover={coverFailed ? null : coverUrl} />
           <LibraryButton track={track} size={20} className="release-round" />
           <button className="release-round" aria-label="Share song" onClick={async () => {try {const result = await shareTrack(track);if (result === "copied") toast({ title: "Song link copied" });} catch {toast({ title: "Couldn’t share this song. Please try again.", variant: "destructive" });}}}><Share2 size={21} /></button>
           <TrackOptionsMenu track={track} size={22} buttonClassName="release-round" items={ownerItems} />

@@ -1,3 +1,4 @@
+import ArtworkViewer from "@/components/ArtworkViewer";
 import ScrollShelf from '@/components/ScrollShelf';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -44,7 +45,8 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
         <section className="release-header release-header-full has-release-art">
           <div className="release-toolbar">
             <button data-navigation-circle="" type="button" className="release-round" aria-label={backLabel} onClick={onBack}><ChevronLeft size={26} /></button>
-            <div className="release-toolbar-actions">{saveButton}</div>
+            <div className="release-toolbar-actions">
+        <ArtworkViewer title={mix.title} tracks={tracks} />{saveButton}</div>
           </div>
           <div className="release-art">
             <MotionGradient colors={mix.palette} speed={1.05} pauseWhenCovered className="absolute inset-0" />
@@ -79,10 +81,10 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
   );
   return <div className="release-page personal-mix-page personal-mix-immersive rounded-lg" style={{ '--mix-tint': mix.palette[2] }}>
   <div className="personal-mix-atmosphere" aria-hidden="true"><MotionGradient colors={mix.palette} speed={1.05} pauseWhenCovered className="personal-mix-page-gradient" /></div>
-  <div className="release-toolbar"><button data-navigation-circle="" type="button" className="personal-mix-back" aria-label={backLabel} onClick={onBack}><ChevronLeft size={22} /></button></div>
+  <div className="release-toolbar"><button data-navigation-circle="" type="button" className="personal-mix-back" aria-label={backLabel} onClick={onBack}><ChevronLeft size={22} /></button><ArtworkViewer title={mix.title} tracks={tracks}/></div>
   <section className="release-header release-header-full">
    <div className="personal-mix-open-art" aria-hidden="true" />
-   <h1>{mix.title}</h1><p className="release-artist personal-mix-curator">Your music tells a story.</p>
+   <h1>{mix.title}</h1><p className="release-artist personal-mix-curator">{[...new Set(tracks.map(t=>t.artist || t.uploader_name).filter(Boolean))].slice(0,3).join(' · ') || mix.subtitle}</p>
    {headerExtra}
    <div className="release-play-controls"><button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>{busy ? <Loader2 size={21} className="animate-spin" /> : playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}{playing ? 'Pause' : 'Play'}</button><button type="button" className="release-add-button" aria-label="Shuffle mix" disabled={busy || !tracks.length} onClick={() => play(true)}><Shuffle size={22} /></button>{saveButton}</div>
   </section>

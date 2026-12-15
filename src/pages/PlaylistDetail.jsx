@@ -1,3 +1,4 @@
+import ArtworkViewer from "@/components/ArtworkViewer";
 import {DragDropContext,Droppable,Draggable} from '@hello-pangea/dnd';
 import './track-editorial.css';
 import { getPlaylist } from "@/lib/collaborativePlaylists";
@@ -356,6 +357,7 @@ export default function PlaylistDetail() {
    <div className="release-toolbar">
     <button data-navigation-circle="" type="button" disabled={busy} onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(user ? '/library' : '/search')} className="release-round" aria-label="Back"><ChevronLeft size={26} /></button>
     <div className="release-toolbar-actions">
+        <ArtworkViewer title={playlist.name} artist={creatorName} cover={showFlow || useCollage ? null : cover} tracks={tracks} />
       {canEditSongs && <button type="button" disabled={busy} onClick={() => setShowAdd(true)} className="release-round" aria-label="Add songs to playlist"><Plus size={21} /></button>}
       {!isOwn && <button type="button" disabled={busy} onClick={toggleSaved} className="release-round" aria-label={saved ? 'Remove playlist from library' : 'Save playlist to library'} aria-pressed={saved}>{saved ? <Check size={20} /> : <Plus size={20} />}</button>}
       <button type="button" disabled={busy} onClick={share} className="release-round" aria-label="Share playlist"><Share2 size={21} /></button>

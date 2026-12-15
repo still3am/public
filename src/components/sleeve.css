@@ -1,0 +1,31 @@
+[role=dialog].pm-sleeve {
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;overflow:hidden;
+  transform:none;translate:none;padding:max(12px,env(safe-area-inset-top)) max(18px,4vw) max(16px,env(safe-area-inset-bottom));
+  color:white;background:#101013;border:0;border-radius:0;isolation:isolate;
+}
+.pm-sleeve:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#ffffff0d,transparent 70%);pointer-events:none;z-index:-1}
+.pm-sleeve header,.pm-sleeve footer {display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;min-width:0}
+.pm-sleeve header span {font-weight:850;font-size:15px;letter-spacing:-.035em}
+.pm-sleeve button {display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;background:#ffffff16;color:white}
+.pm-sleeve button:disabled {opacity:.32}
+.pm-sleeve button:focus-visible {outline:2px solid white;outline-offset:2px}
+.pm-sleeve footer>div {flex:1;min-width:0}
+.pm-sleeve footer :is(h2,p) {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.4}
+.pm-sleeve footer h2 {font-size:clamp(18px,2.6vw,28px);letter-spacing:-.03em}
+.pm-sleeve footer p {color:#ccc;font-size:14px;font-variant-numeric:tabular-nums}
+.sleeve-stage {display:grid;place-items:center;min-height:0;min-width:0;container-type:size;touch-action:pan-y pinch-zoom;user-select:none}
+.sleeve-image {width:min(100cqw,100cqh,960px);height:min(100cqw,100cqh,960px);display:grid;place-items:center}
+.sleeve-image img {width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;pointer-events:none}
+.sleeve-image span {display:grid;justify-items:center;gap:12px}
+@media(prefers-reduced-motion:no-preference){
+ .sleeve-stage:not([data-pulling]) {transition:transform var(--pm-release)}
+ .pm-sleeve button {transition:scale var(--pm-release),background-color .2s}
+ .pm-sleeve button:active:not(:disabled) {scale:.91;transition:scale var(--pm-down)}
+ [role=dialog].pm-sleeve[data-state=open]{animation:pm-sleeve-in 180ms ease-out}
+ [role=dialog].pm-sleeve[data-state=closed]{animation:pm-sleeve-in 150ms ease-in reverse}
+}
+@keyframes pm-sleeve-in {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){[role=dialog].pm-sleeve[data-state]{animation:none}}
+@media(hover:hover){.pm-sleeve button:hover:not(:disabled){background:#ffffff30}}
+@media(max-width:380px){.release-toolbar-actions:has([aria-label="View artwork"]){gap:4px!important}}

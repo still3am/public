@@ -1,3 +1,4 @@
+import ArtworkViewer from "@/components/ArtworkViewer";
 import {useEffect,useState} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {Play,Pause,Shuffle,Disc3,Loader2,ChevronLeft,Share2,ListMusic,MoreHorizontal} from 'lucide-react';
@@ -49,6 +50,7 @@ export default function AlbumDetail(){
      <div className="release-toolbar">
       <button data-navigation-circle="" className="release-round" aria-label="Back" onClick={()=>window.history.state?.idx>0?nav(-1):nav('/artist?name='+encodeURIComponent(album.artist))}><ChevronLeft size={26}/></button>
       <div className="release-toolbar-actions">
+        <ArtworkViewer title={album.title} artist={album.artist} cover={failed ? null : cover} tracks={album.tracks} />
        <button className="release-round" aria-label="Share album" onClick={async()=>{try{if(await shareLink({title:album.title+' on PUBLIC',url:window.location.href})==='copied')toast({title:'Album link copied'});}catch(e){reportActionError(e,'Album link could not be shared.');}}}><Share2 size={21}/></button>
        <DropdownMenu>
         <DropdownMenuTrigger asChild><button className="release-round" aria-label="Album options"><MoreHorizontal size={22}/></button></DropdownMenuTrigger>
