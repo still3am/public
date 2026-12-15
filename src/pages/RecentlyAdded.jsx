@@ -1,3 +1,4 @@
+import DiscoveryReturn from "@/components/DiscoveryReturn";
 import CollectionFilters from "@/components/CollectionFilters";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import LoadError from '@/components/LoadError';
@@ -57,6 +58,7 @@ export default function RecentlyAdded() {
   return (
     <PullToRefresh onRefresh={() => load(true)}>
     <div className="collection-page collection-refined recent-refined">
+        <DiscoveryReturn/>
         <CollectionSpotlight title="Recently Added" description="The latest music added by the PUBLIC community." tracks={visible} />
         <CollectionFilters query={query} setQuery={setQuery} genre={genre} setGenre={setGenre} genres={genres} count={visible.length} />
         

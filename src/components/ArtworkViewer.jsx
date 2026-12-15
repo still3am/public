@@ -75,7 +75,7 @@ export default function ArtworkViewer({title,artist,cover,tracks=[],stack=false}
     </DialogTrigger>
     <DialogContent showClose={false} className="pm-sleeve" aria-describedby={undefined}
       onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();step(e.key==='ArrowLeft'?-1:1);}}}>
-      <header><span><BrandMark/></span><DialogClose aria-label="Close artwork"><X/></DialogClose></header>
+      <header><BrandMark/><DialogClose aria-label="Close artwork"><X/></DialogClose></header>
       <div className="sleeve-stage"
         onPointerDown={e=>{if(items.length<2||!e.isPrimary||e.button!==0)return;
           e.currentTarget.setPointerCapture(e.pointerId);drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};}}

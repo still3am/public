@@ -39,7 +39,7 @@ function actorName(n) {
   return n.actor?.display_name || n.actor?.full_name || n.actor_name || "PUBLIC member";
 }
 function getMessage(n) {
-  if(n.subscription_id)return "has new music on PUBLIC";
+  if(n.subscription_id)return "released new music";
   return ({
     recap_ready:"Recap is ready. See your listening minutes, top album, and top song.",
     new_follower:"started following you",
@@ -132,7 +132,7 @@ export default function Notifications() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="notification-message text-sm text-foreground/80 leading-snug">
-                    {n.type === "recap_ready" ? <><strong>Your <BrandMark/> Recap is ready</strong><span className="block">See your listening minutes, top album, and top song.</span></> : <>{profileLink ? <Link to={profileLink} onClick={handle} className="font-semibold text-foreground hover:underline focus-visible:underline">{actorName(n)}</Link> : <span className="font-semibold">{actorName(n)}</span>}{" "}{getMessage(n)}</>}
+                    {n.type === "recap_ready" ? <><strong>Your <BrandMark/> Recap is ready</strong><span className="block">See your listening minutes, top album, and top song.</span></> : <>{profileLink ? <Link to={profileLink} onClick={handle} className="font-semibold text-foreground hover:underline focus-visible:underline">{actorName(n)}</Link> : <span className="font-semibold">{["music_request_available","music_request_new"].includes(n.type) ? <BrandMark/> : actorName(n)}</span>}{" "}{getMessage(n)}</>}
                   </p>
                   {n.track &&
                   <Link to={`/track/${encodeURIComponent(n.track.id || n.track_id)}`} onClick={handle} aria-label={`Open ${n.track.title}`} className="notification-track mt-2 flex items-center gap-2.5 p-2 rounded-xl bg-foreground/[0.04]">

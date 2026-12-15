@@ -15,3 +15,8 @@
  .pm-discovery-links a svg:last-child {transition:translate var(--pm-enter)}
  .pm-discovery-links a:is(:hover,:focus-visible) svg:last-child {translate:2px 0}
 }
+
+.pm-discovery-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding-inline:4px 14px;margin-bottom:8px;font-weight:650;font-size:15px;border-radius:14px}
+@media(hover:hover){.pm-discovery-back:hover{background:hsl(var(--muted))}}
+@media(prefers-reduced-motion:no-preference){.pm-discovery-back svg{transition:translate var(--pm-enter)}.pm-discovery-back:active svg{translate:-3px 0}}
+.auth-brand-motion .auth-content .pm-brand,.annual-recap-brand .pm-brand {color:white!important}

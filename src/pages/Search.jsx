@@ -214,8 +214,8 @@ export default function Search() {
 
         {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <button type="button" className="underline" onClick={refresh}>Retry</button></p>}
         {!hasQuery && !genre && <nav className="pm-discovery-links" aria-label="Explore music">
-          <DiscoveryLink to="/top"><ChartNoAxesColumn size={19} aria-hidden="true"/>Top Charts<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
-          <DiscoveryLink to="/recent"><Disc3 size={19} aria-hidden="true"/>New releases<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
+          <DiscoveryLink to="/top" state={{fromDiscovery:true}}><ChartNoAxesColumn size={19} aria-hidden="true"/>Top Charts<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
+          <DiscoveryLink to="/recent" state={{fromDiscovery:true}}><Disc3 size={19} aria-hidden="true"/>New releases<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
         </nav>}
         {!hasQuery && !genre && history.length > 0 && <section className="search-history mb-6" aria-label="Recent searches"><div className="flex justify-between items-center mb-3"><h2 className="font-semibold">Recent searches</h2><button className="playlist-action" onClick={() => {clearSearchHistory(user?.id);setHistory([]);}}>Clear</button></div><div className="flex gap-2 flex-wrap">{history.map((term) => <button key={term} className="playlist-action" onClick={() => updateQuery(term)}>{term}</button>)}</div></section>}
         {/* Body */}

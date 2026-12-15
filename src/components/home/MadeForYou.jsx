@@ -1,4 +1,4 @@
-import {BrandMark} from '@/components/Logo';
+import {BrandMark,BrandCopy} from '@/components/Logo';
 import ArtworkViewer from "@/components/ArtworkViewer";
 import ScrollShelf from '@/components/ScrollShelf';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +20,7 @@ import '@/pages/track-editorial.css';
 import '@/components/playlist/playlist-detail.css';
 
 export function MixArt({ mix, className = '', children = null }) {
-  return <div className={'personal-mix-art ' + className}><MotionGradient colors={mix.palette} speed={.9} pauseWhenCovered className="personal-mix-gradient" /><span className="personal-mix-brand"><Logo width="72px" className="personal-mix-logo" /></span><strong>{mix.artTitle || mix.title}</strong><span className="personal-mix-artists">{mix.artists}</span>{children}</div>;
+  return <div className={'personal-mix-art ' + className}><MotionGradient colors={mix.palette} speed={.9} pauseWhenCovered className="personal-mix-gradient" /><span className="personal-mix-brand"><Logo width="72px" className="personal-mix-logo" /></span><strong>{mix.artTitle || (mix.id==="fresh" && mix.title==="Fresh on PUBLIC" ? "Fresh releases" : mix.title)}</strong><span className="personal-mix-artists">{mix.artists}</span>{children}</div>;
 }
 export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backLabel = "Back to Home" }) {
   const p = usePlayer(),{ blocked } = useSafety(),[busy, setBusy] = useState(false),[saving, setSaving] = useState(false),[saved, setSaved] = useState(null),[saveError, setSaveError] = useState('');
@@ -55,7 +55,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
           </div>
           <div className="track-hero-shade" aria-hidden="true" />
           <div className="track-release-info">
-            <h1>{mix.title}</h1>
+            <h1>{mix.kind==="genre" ? mix.title : <BrandCopy>{mix.title}</BrandCopy>}</h1>
             <p className="release-subtitle">{[mix.subtitle, tracks.length + (tracks.length === 1 ? ' song' : ' songs')].filter(Boolean).join(' · ')}</p>
             <div className="release-play-controls">
               <button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>
@@ -86,7 +86,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
   <div className="release-toolbar"><button data-navigation-circle="" type="button" className="personal-mix-back" aria-label={backLabel} onClick={onBack}><ChevronLeft size={22} /></button><ArtworkViewer title={mix.title} tracks={tracks}/></div>
   <section className="release-header release-header-full">
    <div className="personal-mix-open-art" aria-hidden="true" />
-   <h1>{mix.title}</h1><p className="release-artist personal-mix-curator">{[...new Set(tracks.map(t=>t.artist || t.uploader_name).filter(Boolean))].slice(0,3).join(' · ') || mix.subtitle}</p>
+   <h1>{mix.kind==="genre" ? mix.title : <BrandCopy>{mix.title}</BrandCopy>}</h1><p className="release-artist personal-mix-curator">{[...new Set(tracks.map(t=>t.artist || t.uploader_name).filter(Boolean))].slice(0,3).join(' · ') || mix.subtitle}</p>
    {headerExtra}
    <div className="release-play-controls"><button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>{busy ? <Loader2 size={21} className="animate-spin" /> : playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}{playing ? 'Pause' : 'Play'}</button><button type="button" className="release-add-button" aria-label="Shuffle mix" disabled={busy || !tracks.length} onClick={() => play(true)}><Shuffle size={22} /></button>{saveButton}</div>
   </section>

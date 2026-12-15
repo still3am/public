@@ -1,3 +1,4 @@
+import DiscoveryReturn from "@/components/DiscoveryReturn";
 import LoadError from '@/components/LoadError';
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { getTopTracks } from "@/lib/catalogCache";
@@ -72,6 +73,7 @@ export default function TopCharts() {
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="collection-page collection-refined charts-refined">
+        <DiscoveryReturn/>
         <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;loadVersion.current++;setLoading(true);setTracks([]);setPositions([]);setPeriod(id);setRising(false);setGenre("");}}>{label}</button>)}</div>
 
         <CollectionSpotlight title="Top Charts" description={period === "all" ? "The 100 songs the PUBLIC community keeps coming back to." : "The 100 songs PUBLIC played most in the last " + (period === "week" ? "7" : "30") + " days."} tracks={shown} />
