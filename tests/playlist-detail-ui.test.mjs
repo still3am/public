@@ -29,6 +29,7 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const useParams=()=>({id:globalThis.__route||'p1'}),useNavigate=()=>()=>{},useAuth=()=>({user:{id:globalThis.__viewer||'owner'}}),usePlayer=()=>globalThis.__player||({}),useToast=()=>({toast(){}}),useCoverUrl=v=>v;
 const base44={},readAllPages=()=>{},shareLink=()=>{},removePlaylistTracks=()=>{},reorderPlaylistTracks=()=>{},movePlaylistTrack=()=>{},shufflePlaylist=v=>v;
 const getUsersByIds=()=>Promise.resolve([]),Link=({to,children,...rest})=>React.createElement('a',{href:to,...rest},children);
+const ArtworkViewer=({cover,tracks})=>cover||tracks?.some(t=>t.cover_art_url)?React.createElement("button",{"aria-label":"View artwork"}):null;
 const PlaylistArtwork=({name,cover,collage})=>React.createElement('div',{className:'pl-art'+(cover?'':' is-flow'),'data-collage':(collage||[]).length,'aria-label':name+' playlist artwork'});
 const GripVertical=()=>null,Users=GripVertical;
 const Dialog=({children})=>children,DialogContent=({children})=>React.createElement('div',{role:'dialog'},children),DialogTitle=({children})=>React.createElement('h2',null,children),DialogDescription=({children})=>React.createElement('p',null,children);
