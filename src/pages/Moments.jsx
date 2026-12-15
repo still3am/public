@@ -292,6 +292,7 @@ export function MomentsExperience() {
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>
+    {visiblePosts.length > 1 && <span className="sr-only" role="status" aria-atomic="true">Moment {Math.min(currentReel+1,visiblePosts.length)} of {visiblePosts.length}</span>}
     {visiblePosts.length > 1 && <nav className="reels-stepper" aria-label="Browse Moments">
       <button type="button" aria-label="Previous moment" title="Previous moment" disabled={currentReel === 0} onClick={() => moveReel(-1)}><ChevronUp size={22} /></button>
       

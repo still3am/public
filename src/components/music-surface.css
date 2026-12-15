@@ -44,3 +44,10 @@
   .player-dock,.mobile-tab-bar *,[aria-label="Now playing"] button,.reels-back {transition:none!important}
   .home-genre-links {scroll-behavior:auto!important;scroll-snap-type:none!important}
 }
+
+@media(max-width:767px){
+  .public-app .desktop-browse-label.music-browse-heading {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin:16px 0}
+  .music-browse-heading h2 {font-weight:700;font-size:1.125rem}
+  .music-browse-heading span {font-size:.875rem;color:hsl(var(--muted-foreground))}
+  .search-history button {min-height:44px}
+}
