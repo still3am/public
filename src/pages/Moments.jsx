@@ -20,7 +20,14 @@ import { momentsApi, momentError } from '@/lib/momentsApi';
 import '@/components/moments/moments.css';
 import '@/components/moments/mobile-feed.css';
 const name = (p) => p?.display_name || p?.username || 'PUBLIC listener';
-function SongArtwork({ url }) {const fixed = useCoverUrl(url);return fixed ? <img src={fixed} alt="" loading="lazy" /> : <Music2 size={22} />;}
+function SongArtwork({ url }) {
+  const fixed = useCoverUrl(url);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [fixed]);
+  return fixed && !failed
+    ? <img src={fixed} alt="" loading="lazy" onError={() => setFailed(true)} />
+    : <Music2 size={21} aria-hidden="true" />;
+}
 function ReelCaption({ text }) {
   const caption = useRef(null);
   const [canExpand, setCanExpand] = useState(false);

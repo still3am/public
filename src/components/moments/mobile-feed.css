@@ -683,3 +683,37 @@
     padding-inline: clamp(4px, 8vw - 23px, 12px);
   }
 }
+
+/* Lighter controls leave more of the moment visible. */
+.public-reels .reels-tabs {
+ gap:2px; padding:0 4px; border:1px solid #ffffff20;
+ background:#12121270; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+}
+.public-reels .reels-tabs > :is(button,a) {
+ position:relative; min-height:44px; padding-inline:10px; color:#ffffffc4;
+ border-radius:0; font-weight:500; font-size:12px; text-shadow:0 1px 5px #0008;
+}
+.public-reels .reels-tabs > button[aria-pressed=true] { color:#fff; background:transparent; font-weight:750; }
+.public-reels .reels-tabs > button[aria-pressed=true]::after {
+ content:""; position:absolute; inset:auto 12px 5px; height:2px; border-radius:99px; background:#fff;
+}
+.public-reels .reels-tabs > :is(button,a):focus-visible { border-radius:12px; outline-offset:-3px; }
+.public-reels .reel-actions { gap:7px; }
+.public-reels .reel-actions > button, .public-reels .reel-menu > summary { min-height:46px; }
+.public-reels .reel-actions > button > svg, .public-reels .reel-menu > summary > svg { stroke-width:1.8; }
+.public-reels .reel-actions > button[aria-pressed=true] > span { color:white; }
+.public-reels .reel-track-art {
+ width:40px; height:40px; border:1px solid #ffffff70; border-radius:12px;
+ background:linear-gradient(145deg,#ffffff30,#ffffff0a); box-shadow:0 3px 12px #0004;
+ backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+.public-reels .reel-caption { font-size:13px; line-height:1.5; }
+@media(max-width:767px) {
+ .moments-route .public-reels .reels-tabs { justify-self:center; }
+ .moments-route .public-reels .reels-tabs > :is(button,a) { padding-inline:clamp(6px,2vw,10px); font-size:clamp(11px,3.05vw,12px); }
+ .moments-route .public-reels .reels-header { padding-top:calc(env(safe-area-inset-top) + 7px); }
+ .moments-route .public-reels .reels-back,.moments-route .public-reels .reels-header > .moment-primary {
+  background:#15151580; border-color:#ffffff30; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+ }
+ .moments-route .public-reels .reel-overlay { column-gap:14px; bottom:calc(18px + var(--reel-bottom)); }
+}
