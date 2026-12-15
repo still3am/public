@@ -81,7 +81,7 @@ export default function useTVReceiver(player){
      ack=data.seq;report();
    }
    function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;connection?.close();connection=null;setPaired(false);setPin('');setError('');}
-   actions.current={accept(){if(!connection?.open)return;owner=actions.current.pendingToken;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release};
+   actions.current={accept(){if(!connection?.open)return;owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release};
    const interval=setInterval(()=>{
      if(!owner)return;
      if(Date.now()-lastBeat>TV_LEASE&&!leasePaused){generation++;latest.current.pausePlayback();leasePaused=true;setError('Connection interrupted. Playback paused.');}

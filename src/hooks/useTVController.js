@@ -20,7 +20,7 @@ export default function useTVController(local){
  },[]);
  const bridge=useRef(null);
  if(!bridge.current)bridge.current=Object.fromEntries(['resumePlayback','pausePlayback','prev','next','seek','skipBy'].map(name=>[name,(...args)=>facadeRef.current?.[name]?.(...args)]));
- function theme(){const style=getComputedStyle(document.documentElement);return Object.fromEntries(['background','foreground','card','muted','muted-foreground','border','ring'].map(key=>[key,style.getPropertyValue('--'+key).trim()]));}
+ function theme(){const style=getComputedStyle(document.querySelector('.public-app')||document.documentElement);return Object.fromEntries(['background','foreground','card','muted','muted-foreground','border','ring'].map(key=>[key,style.getPropertyValue('--'+key).trim()]));}
  const finish=useCallback((state,autoplay=false)=>{
    const old=live.current;live.current=null;old?.peer?.destroy();clearTimeout(old?.retry);clearTimeout(old?.timeout);
    localRef.current.setExternalPlayback(null);
@@ -30,6 +30,7 @@ export default function useTVController(local){
  const disconnect=useCallback(async(autoplay=false)=>{
    const state=snapshot.current;if(!state){finish(null);return;}
    notice('Switching playback to this device…');
+   if(live.current)live.current.releasing=true;
    // Wait for the receiver to acknowledge silence. If the channel is gone,
    // its heartbeat lease expires before local audio is allowed to start.
    let timer;
@@ -83,7 +84,7 @@ export default function useTVController(local){
        }
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
-         if(data.released){owner.releasing=true;disconnectWait.current?.(data);return;}
+         if(data.released){owner.releasing=true;if(disconnectWait.current)disconnectWait.current(data);else {finish(data,false);notice('TV disconnected. Playback is paused.');}return;}
          if(data.ack>=seq.current)update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});
          if(data.error)setMessage(data.error);
        }
@@ -98,7 +99,7 @@ export default function useTVController(local){
  }
  useEffect(()=>{
    const interval=setInterval(()=>{
-     const owner=live.current;if(!owner||!snapshot.current)return;
+     const owner=live.current;if(!owner||!snapshot.current||owner.releasing)return;
      if(owner.connection?.open&&!owner.reconnecting){owner.connection.send({type:'heartbeat'});if(Date.now()-lastSeen.current>6000){owner.connection.close();}}
    },1000);
    const leave=()=>{try{send('release');}catch{}finish(null);};

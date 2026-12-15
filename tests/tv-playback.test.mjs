@@ -45,7 +45,7 @@ class FakePeer extends EventEmitter {
 }
 globalThis.window=new EventTarget();globalThis.CustomEvent=class extends Event{constructor(name,init){super(name);this.detail=init?.detail;}};
 globalThis.location={hash:'',pathname:'/',search:'',host:'public.test',origin:'https://public.test'};globalThis.history={replaceState(){},state:null};
-globalThis.document={documentElement:{}};globalThis.getComputedStyle=()=>({getPropertyValue:()=> '0 0% 8%'});
+globalThis.document={documentElement:{},querySelector:()=>null};globalThis.getComputedStyle=()=>({getPropertyValue:()=> '0 0% 8%'});
 const catalog=id=>({id,title:'Track '+id,artist:'Artist',audio_url:'https://audio.test/'+id,cover_art_url:'https://cover.test/'+id,duration_seconds:180,is_published:true,approval_status:'approved'});
 let fetchCount=0;
 const base44={entities:{Track:{get:async id=>{fetchCount++;if(id==='private')return {...catalog(id),is_published:false};return catalog(id);}}}};
