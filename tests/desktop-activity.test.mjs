@@ -1,3 +1,4 @@
+import './brand-fixture.mjs';
 import {serviceNotificationLink} from '../src/lib/serviceNotificationLink.js';
 globalThis.__serviceNotificationLink=serviceNotificationLink;
 import assert from "node:assert/strict";
