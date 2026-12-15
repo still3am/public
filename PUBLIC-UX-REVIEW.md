@@ -3,6 +3,7 @@ Draft only. A source count is not an interaction test. Guest probe uses local fi
 
 ## Verified with sample tracks
 - [x] Recently Added and Top Charts: query, genre mismatch, clear, focus return, result counts and overflow at 320, 390, 820 and 1440 CSS px.
+- [x] Guest fixture: album unavailable and missing artist both open Search.
 - [x] Figma Home compact player opens Now playing.
 - [ ] Real playback, swipe cancellation, audio fade, queue and lyrics
 - [ ] Authenticated account switching, personalized content, custom palettes, uploads and admin workflows
