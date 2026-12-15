@@ -206,3 +206,14 @@ for(const name of ['beginCrossfade','beginGapless']){
  }
 }
 console.log('PASS replaced crossfade and gapless targets during resume and play');
+
+// TV output invalidates in-flight local loads and suppresses local resumes.
+{
+ const {env,calls}=fixture(),pending=deferred();env.resolveUrl=()=>pending.promise;
+ const load=callback('loadOnActive',env),request=load({id:'song'});
+ env.externalPlaybackRef.current={};env.loadTokenRef.current++;
+ pending.resolve('https://test/song');await request;
+ await load({id:'next'});
+ assert.equal(calls.includes('play'),false);
+ console.log('PASS external TV output blocks pending and new local playback loads');
+}
