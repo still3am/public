@@ -199,7 +199,10 @@ export default function FullScreenPlayer({ onClose }) {
   const VolIcon = isMutedLow ? VolumeX : p.volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Now playing" data-public-dialog tabIndex={-1} onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();onClose?.();}}}
+    <div role="dialog" aria-modal="true" aria-label="Now playing" data-public-dialog tabIndex={-1} onKeyDown={(e) => {if (e.key === "Escape") {e.stopPropagation();
+      if (showQueue) setShowQueue(false);
+      else if (lyricsMode || showLyricsPanel) {setLyricsMode(false);setShowLyricsPanel(false);}
+      else onClose?.();}}}
     className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
     ref={collapse.screen} style={{background:"#101116",transformOrigin:"top center"}}>
 
@@ -309,13 +312,13 @@ export default function FullScreenPlayer({ onClose }) {
 
           <div className="full-player-actions flex items-center justify-center gap-6 shrink-0">
             <>
-              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode((value) => !value); }} aria-pressed={showingLyrics} aria-label={showingLyrics ? "Hide lyrics" : "Show lyrics"} aria-pressed={showingLyrics} className="full-player-lyrics-toggle full-player-lyrics-mobile">
+              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode((value) => !value); }} aria-label={showingLyrics ? "Hide lyrics" : "Show lyrics"} aria-pressed={showingLyrics} className="full-player-lyrics-toggle full-player-lyrics-mobile">
                 <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => { setShowQueue(false); setShowLyricsPanel((value) => !value); }} aria-label={showLyricsPanel ? "Hide lyrics" : "Show lyrics"} aria-pressed={showLyricsPanel} className="full-player-lyrics-toggle full-player-lyrics-desktop">
                 <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { setLyricsMode(false); setShowLyricsPanel(false); setShowQueue((value) => !value); }} aria-pressed={showQueue} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
+              <button type="button" onClick={() => { setLyricsMode(false); setShowLyricsPanel(false); setShowQueue((value) => !value); }} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
                 <ListMusic size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => { if (!user) { navigate("/login"); return; } setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect with friends" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">

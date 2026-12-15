@@ -55,3 +55,17 @@
 .public-app .admin-section-nav button[aria-current=page] {font-weight:750}
 .public-app .admin-workspace-main {min-width:0}
 @media(hover:hover){.public-app .pm-recovery:hover{text-decoration:underline;text-underline-offset:3px}}
+
+.queue-header .pm-queue-add, .pm-timed-lyrics .pm-lyric-follow {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:650;
+}
+.queue-header .pm-queue-add {margin-inline:auto 8px;color:inherit;border:1px solid currentColor}
+.pm-queue-summary {font-weight:600;font-size:14px;line-height:1.4;margin:18px 0 8px}
+.public-lyrics-view.pm-timed-lyrics {position:relative}
+.pm-timed-lyrics .pm-lyric-follow {
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;
+  background:white;color:#151515;white-space:nowrap;box-shadow:0 4px 18px #0003;
+}
+.pm-timed-lyrics .public-lyric-line:focus-visible {opacity:1!important;outline:2px solid currentColor;outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.public-lyrics-scroll{scroll-behavior:auto!important}}

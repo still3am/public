@@ -1,7 +1,7 @@
 import {findLyricIndex,prepareLyricTimeline} from '@/lib/lyricClock';
 import {useLyricClock} from '@/hooks/useLyricClock';
 import LyricInterlude from "@/components/LyricInterlude";
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 
 
 /** @param {any} props */
@@ -49,9 +49,10 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
   const userScrollUntil = useRef(0);
   const resumeTimer = useRef(null);
   const touching=useRef(false);
+  const [browsing, setBrowsing] = useState(false);
   const lastCentered = useRef({ trackId: null, index: -1 });
 
-  useEffect(() => {userScrollUntil.current = 0;clearTimeout(resumeTimer.current);
+  useEffect(() => {setBrowsing(false);touching.current=false;userScrollUntil.current = 0;clearTimeout(resumeTimer.current);
     lastCentered.current = { trackId: null, index: -1 };
   }, [trackId, resolvedLyrics?.record]);
   const current = resolvedLyrics?.trackId === trackId ? resolvedLyrics : null;
@@ -93,15 +94,20 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
   }, [activeIdx, loading, trackId, displayLines]);
 
   useEffect(() => () => clearTimeout(resumeTimer.current), []);
+  const resumeLyrics = () => {
+    clearTimeout(resumeTimer.current);
+    userScrollUntil.current = 0;
+    setBrowsing(false);
+    centerActive();
+  };
   const markUserScroll = () => {
+    setBrowsing(true);
     userScrollUntil.current = Date.now() + 4000;
     clearTimeout(resumeTimer.current);
-    resumeTimer.current = setTimeout(() => {
-      userScrollUntil.current = 0;
-      centerActive();
-    }, 4100);
+    resumeTimer.current = setTimeout(resumeLyrics, 4100);
   };
   const seekLine = (line) => {
+    setBrowsing(false);
     clearTimeout(resumeTimer.current);
     userScrollUntil.current = 0;
     onSeek?.(Number(line.start_time_ms) / 1000);
@@ -115,9 +121,10 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
 
 
   if (hasTimed) return (
-    <div className="public-lyrics-view">
-    
-    <div ref={scrollRef} onWheel={markUserScroll} onTouchStart={()=>{touching.current=true;markUserScroll();}} onTouchMove={markUserScroll}
+    <div className="public-lyrics-view pm-timed-lyrics">
+    {browsing && activeIdx >= 0 && <button type="button" className="pm-lyric-follow"
+      onClick={() => {scrollRef.current?.focus({preventScroll:true});resumeLyrics();}}>Back to current line</button>}
+    <div role="region" tabIndex={0} ref={scrollRef} onWheel={markUserScroll} onTouchStart={()=>{touching.current=true;markUserScroll();}} onTouchMove={markUserScroll}
       onTouchEnd={()=>{touching.current=false;markUserScroll();}} onTouchCancel={()=>{touching.current=false;markUserScroll();}}
       onKeyDown={(event) => {if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) markUserScroll();}}
       className="public-lyrics-scroll no-scrollbar" aria-label="Synced song lyrics">
@@ -126,7 +133,7 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
           const start=Number(line.start_time_ms),end=Number(line.end_time_ms);
           const progress=Number.isFinite(end)&&end>start?Math.max(0,Math.min(1,(ms-start)/(end-start))):null;
           const distance = activeIdx < 0 ? index : Math.abs(index - activeIdx);
-          const opacity = active ? 1 : distance <= 1 ? 0.52 : distance === 2 ? 0.4 : 0.3;
+          const opacity = active ? 1 : distance <= 1 ? 0.78 : distance === 2 ? 0.68 : 0.60;
           return <button type="button" key={index} ref={(element) => {lineRefs.current[index] = element;}}
           {...holdHandlers(line)}
           onClick={event => {if(handled.current&&event.detail){handled.current=false;return;}seekLine(line);}} title="Tap to play · hold to share"
@@ -151,7 +158,7 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
   return (
     <div className="public-lyrics-view">
     <div className="public-lyrics-toolbar"><span>Lyrics · no timing available</span></div>
-    <div className="public-lyrics-scroll no-scrollbar" aria-label="Song lyrics">
+    <div role="region" tabIndex={0} className="public-lyrics-scroll no-scrollbar" aria-label="Song lyrics">
       {text.replace(/\r\n?/g, "\n").split("\n").map((line, index) =>
         line.trim() ? <p key={index} {...holdHandlers({text:line})} className="public-lyric-line public-lyric-plain selectable-content">{line}</p> :
         <div key={index} className="h-6" aria-hidden="true" />)}

@@ -64,6 +64,9 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
       {!embedded && (
         <header className="queue-header flex shrink-0 items-center justify-between">
           <h2 className="text-lg font-semibold">Queue</h2>
+            {upcoming.length > 0 && <button type="button" className="pm-queue-add" onClick={() => setShowPicker(true)}>
+              <Plus size={16} aria-hidden="true"/>Add music
+            </button>}
           <button type="button" className="queue-close-button h-11 w-11" aria-label="Close queue" onClick={() => onClose?.()}>
             <X size={20} aria-hidden="true" />
           </button>
@@ -85,7 +88,9 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
               <strong title={p.currentTrack.title}>{p.currentTrack.title}</strong>
               <span title={p.currentTrack.artist || p.currentTrack.uploader_name || "Unknown"}>{p.currentTrack.artist || p.currentTrack.uploader_name || "Unknown"}</span>
               {!embedded && <>
-                <div className="queue-current-progress" aria-label="Playback progress">
+                <div className="queue-current-progress" role="progressbar" aria-label="Playback progress"
+                  aria-valuenow={p.duration > 0 ? Math.min(100, Math.max(0, Math.round((p.position || 0) / p.duration * 100))) : undefined}
+                  aria-valuetext={p.duration > 0 ? formatTime(p.position || 0) + " of " + formatTime(p.duration) : undefined}>
                   <div style={{ width: (p.duration ? Math.min(100, Math.max(0, p.position / p.duration * 100)) : 0) + "%" }} />
                 </div>
                 <div className="queue-current-times"><span>{formatTime(p.position)}</span><span>-{formatTime(Math.max(0, (p.duration || 0) - (p.position || 0)))}</span></div>
@@ -106,6 +111,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
 
         
 
+          {upcoming.length > 0 && <h3 className="pm-queue-summary">Up next · {upcoming.length} {upcoming.length === 1 ? "song" : "songs"}</h3>}
           {!displayUpcoming.length ? <div className="queue-empty">
             
             <strong>Nothing up next</strong>
@@ -127,7 +133,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
               {(dropProvided) => <div className="queue-list" ref={dropProvided.innerRef} {...dropProvided.droppableProps}>
                 {displayUpcoming.map(({ trk: tt, i }, pos) => <Draggable key={tt.id + "-" + i} draggableId={tt.id + "-" + i} index={pos}>{(dragProvided, snapshot) =>
                 <QueueMenuRow provided={dragProvided} dragging={snapshot.isDragging}>{(lp) => <>
-                    <div {...dragProvided.dragHandleProps} className="queue-drag-handle" aria-label="Reorder song" title="Drag to reorder"><GripVertical size={17} /></div>
+                    <div {...dragProvided.dragHandleProps} className="queue-drag-handle" aria-label={"Reorder " + tt.title} title="Drag to reorder"><GripVertical size={17} /></div>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
                     <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">
                       <strong>{tt.title}</strong><span>{tt.artist || tt.uploader_name || "Unknown"}</span>
