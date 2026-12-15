@@ -1,4 +1,5 @@
-import {TVButton} from "./TV"
+import ConnectMenu from "./ConnectMenu";
+import {Waves, Tv} from "lucide-react";
 import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
 import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
 import { findLyricsCatalog } from '@/lib/lyricsCatalog';
@@ -51,7 +52,9 @@ export default function FullScreenPlayer({ onClose }) {
   const offlineCover = useOfflineCoverUrl(p.currentTrack?.id, p.currentTrack?.cover_art_url);
   const coverUrl = useCoverUrl(offlineCover);
   const playerPalette = useColorPalette(coverUrl, true, 5);
-  const [lyricsMode, setLyricsMode] = useState(false);
+  const [localLyricsMode, setLocalLyricsMode] = useState(false);
+  const lyricsMode=p.tv?p.tv.lyrics:localLyricsMode;
+  const setLyricsMode=value=>p.tv?p.tv.setLyrics(typeof value==='function'?value(p.tv.lyrics):value):setLocalLyricsMode(value);
   const [showVolHint, setShowVolHint] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
@@ -60,7 +63,9 @@ export default function FullScreenPlayer({ onClose }) {
   const [mobileMelody, setShowMelody] = useState(false);
   const showMelody = melodyPanel?.docked ? melodyPanel.expanded : mobileMelody;
   const lounge = useLoungeHost();
-  const [showLyricsPanel, setShowLyricsPanel] = useState(false);
+  const [localLyricsPanel, setLocalLyricsPanel] = useState(false);
+  const showLyricsPanel=p.tv?p.tv.lyrics:localLyricsPanel;
+  const setShowLyricsPanel=value=>p.tv?p.tv.setLyrics(typeof value==='function'?value(p.tv.lyrics):value):setLocalLyricsPanel(value);
   const t = p.currentTrack;
   useEffect(() => {if (t?.id) prepareTrackShare();}, [t?.id]);
   const { toast } = useToast();
@@ -256,7 +261,7 @@ export default function FullScreenPlayer({ onClose }) {
         className="relative flex items-center justify-between px-5 md:px-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 shrink-0 touch-none">
         <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[calc(.5rem+env(safe-area-inset-top))] h-1 w-10 rounded-full bg-white/40 md:hidden" />
         <div className="flex-1 min-w-0 px-3">
-          {!showingLyrics && !showQueue && <TVButton/>}
+          {p.device?.kind==='tv' && <button type="button" className="player-device-label" onClick={()=>setShowConnect(true)}><Tv/>{p.device.connected?'Public TV':'Reconnecting…'}</button>}
           {(showingLyrics || showQueue) && <button type="button" onClick={() => { setLyricsMode(false); setShowQueue(false); }} aria-label="Return to artwork and playback controls" title="Show artwork" className="xl:hidden flex items-center gap-3 min-w-0 w-full text-left bg-transparent rounded-lg">
             {coverUrl && !coverFailed && <img src={coverUrl} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />}
             <div className="min-w-0 flex-1">
@@ -349,6 +354,7 @@ export default function FullScreenPlayer({ onClose }) {
           </div>
 
           <div className="full-player-actions flex items-center justify-center gap-6 shrink-0">
+            {p.tv && <button type="button" className="full-player-lyrics-toggle" aria-label={p.tv.flow?'Hide Flow on TV':'Show Flow on TV'} aria-pressed={p.tv.flow} onClick={()=>p.tv.setFlow(!p.tv.flow)}><Waves size={22}/></button>}
             <>
               <button type="button" onClick={() => { setShowQueue(false); setLyricsMode((value) => !value); }} aria-label={showingLyrics ? "Hide lyrics" : "Show lyrics"} aria-pressed={showingLyrics} className="full-player-lyrics-toggle full-player-lyrics-mobile">
                 <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
@@ -359,7 +365,7 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { setLyricsMode(false); setShowLyricsPanel(false); setShowQueue((value) => !value); }} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
                 <ListMusic size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { if (!user) { navigate("/login"); return; } setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect with friends" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
+              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={event => {
@@ -384,7 +390,7 @@ export default function FullScreenPlayer({ onClose }) {
         </div>
       </div>
 
-      {showConnect && createPortal(<LoungeHostModal lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
+      {showConnect && createPortal(<ConnectMenu lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
 
       {!melodyPanel?.docked && mobileMelody && <MelodyAssistant key={user?.id || "guest"} onClose={() => setShowMelody(false)} />}
 

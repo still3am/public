@@ -1,0 +1,27 @@
+import {useEffect,useState} from 'react';
+import {Tv,Smartphone,UsersRound,Check} from 'lucide-react';
+import {useTV} from '@/components/TV';
+import {usePlayer} from '@/context/PlayerContext';
+import {useLoungeHost} from '@/hooks/useLoungeHost';
+import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import LoungeHostModal from './LoungeHostModal';
+import './connect-devices.css';
+export default function ConnectMenu({lounge,onClose}){
+ const tv=useTV(),p=usePlayer(),[friends,setFriends]=useState(false),[switching,setSwitching]=useState(false);
+ if(friends)return <LoungeHostModal lounge={lounge} onClose={()=>setFriends(false)}/>;
+ async function local(){setSwitching(true);try{await tv.disconnect(true);onClose();}finally{setSwitching(false);}}
+ return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="connect-devices"><DialogHeader><DialogTitle>Connect</DialogTitle><DialogDescription>Choose where your music plays.</DialogDescription></DialogHeader>
+  <button type="button" className="connect-device-row" disabled={switching} onClick={()=>tv.active?local():onClose()}><Smartphone/><span>This device<small>{tv.active?'Switch playback here':'Current playback device'}</small></span>{!tv.active&&<Check size={18}/>}</button>
+  <section className="connect-tv-section">
+   <div className="connect-device-row"><Tv/><span>Public TV<small>{tv.active?(tv.connected?'Connected · active playback device':'Reconnecting…'):'Play through your TV browser'}</small></span>{tv.active&&<Check size={18}/>}</div>
+   {tv.active?<><div className="connect-tv-options"><button type="button" aria-pressed={p.tv?.lyrics} onClick={()=>p.tv?.setLyrics(!p.tv.lyrics)}>Lyrics {p.tv?.lyrics?'on':'off'}</button><button type="button" aria-pressed={p.tv?.flow} onClick={()=>p.tv?.setFlow(!p.tv.flow)}>Flow {p.tv?.flow?'on':'off'}</button></div><button type="button" disabled={switching} onClick={async()=>{setSwitching(true);await tv.disconnect(false);setSwitching(false);}}>Disconnect TV</button></>:<form onSubmit={e=>{e.preventDefault();tv.connect();}}><p>Open <strong>{location.host}/tv</strong> on your TV, then enter its code.</p><label htmlFor="connect-tv-code">TV code</label><div><input id="connect-tv-code" inputMode="numeric" autoComplete="off" placeholder="10-digit code" value={tv.code} disabled={tv.connecting} onChange={e=>tv.setCode(e.target.value.replace(/\D/g,'').slice(0,10))}/><button disabled={tv.code.length!==10||tv.connecting}>{tv.connecting?'Connecting…':'Connect'}</button></div></form>}
+  </section>
+  <button type="button" className="connect-device-row" onClick={()=>setFriends(true)}><UsersRound/><span>Connect with friends<small>Shared listening, invitations and queue</small></span></button>
+  <p role="status" className="connect-device-status">{switching?'Switching devices…':tv.message}</p>
+ </DialogContent></Dialog>;
+}
+export function ConnectEntry(){
+ const tv=useTV(),lounge=useLoungeHost(),[open,setOpen]=useState(!!tv?.code);
+ useEffect(()=>{const show=()=>setOpen(true);window.addEventListener('public:open-connect',show);return()=>window.removeEventListener('public:open-connect',show);},[]);
+ return open?<ConnectMenu lounge={lounge} onClose={()=>setOpen(false)}/>:null;
+}

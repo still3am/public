@@ -2,7 +2,7 @@ import PureBadge from "@/components/PureBadge";
 import OverflowText from "@/components/OverflowText";
 import {useToast} from '@/components/ui/use-toast';
 import {useState,useRef,useEffect} from "react";
-import {Play,Pause,SkipBack,SkipForward,Volume2,VolumeX,ListMusic,X} from "lucide-react";
+import {Play,Pause,SkipBack,SkipForward,Volume2,VolumeX,ListMusic,X,Tv} from "lucide-react";
 import {usePlayer} from "@/context/PlayerContext";
 import FullScreenPlayer from "@/components/FullScreenPlayer";
 import PlaybackSeekSlider from "@/components/PlaybackSeekSlider";
@@ -221,7 +221,7 @@ export default function PlayerBar(){
           <span key={track.id} className="player-dock-art">{coverUrl&&!coverFailed?<img src={coverUrl} alt="" onError={()=>setCoverFailed(true)}/>:<ListMusic size={21}/>}</span>
           <span className="player-dock-meta">
             <span className="player-dock-title"><span><OverflowText text={track.title||"Untitled song"}/></span>{track.explicit&&<span className="player-dock-explicit" aria-label="Explicit">E</span>}<span className="player-dock-pure"><PureBadge compact/></span></span>
-            <span className="player-dock-artist"><OverflowText text={track.artist||track.uploader_name||"Unknown artist"}/></span>
+            <span className="player-dock-artist"><OverflowText text={track.artist||track.uploader_name||"Unknown artist"}/></span>{p.device?.kind==='tv'&&<span className="player-device-label"><Tv/>{p.device.connected?'Public TV':'Reconnecting…'}</span>}
           </span>
         </button>
 
@@ -242,7 +242,7 @@ export default function PlayerBar(){
         <div className="player-dock-tools">
           <div className="player-dock-volume">
             <button type="button" className="player-dock-button" onClick={toggleMute} aria-label={p.muted||p.volume===0?"Unmute":"Mute"} aria-pressed={p.muted||p.volume===0}>{p.muted||p.volume===0?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>
-            <input type="range" min={0} max={1} step={.01} value={p.muted?0:p.volume} onChange={event=>p.setVolume(Number(event.target.value))} aria-label="Volume" aria-valuetext={Math.round((p.muted?0:p.volume)*100)+" percent"}/>
+            <input type="range" min={0} max={1} step={.01} value={p.muted?0:p.volume} onChange={event=>p.setVolume(Number(event.target.value))} disabled={p.device?.kind==='tv'&&!p.device.connected} aria-label="Volume" aria-valuetext={Math.round((p.muted?0:p.volume)*100)+" percent"}/>
           </div>
           <button type="button" className="player-dock-button player-dock-queue" onClick={()=>setQueueOpen(true)} aria-label="Queue" aria-description={upcoming+" songs up next"} aria-expanded={queueOpen} aria-haspopup="dialog" title={upcoming+" songs up next"}><ListMusic size={20}/>{upcoming>0&&<i aria-hidden="true"/>}</button>
           <span className="player-dock-options"><TrackOptionsMenu track={track} size={19} buttonClassName="player-dock-button" /></span>
