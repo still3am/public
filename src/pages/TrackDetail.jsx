@@ -137,7 +137,7 @@ export default function TrackDetail() {
       </div>);
 
   }
-  if (!track) return <EmptyState title="Track unavailable" />;
+  if (!track) return <EmptyState title="Track unavailable" description="Search by song or artist to find another version." action={<Link className="pm-recovery" to="/search">Find music</Link>} />;
 
   const isCurrent = p.currentTrack?.id === track.id;
   const isOwner = !!user?.id && track.uploader_id === user.id;

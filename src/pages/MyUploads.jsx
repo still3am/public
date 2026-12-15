@@ -179,7 +179,7 @@ export default function MyUploads() {
         <EmptyState
           icon={UploadIcon}
           title="Nothing uploaded yet"
-          description="Head to the upload page to post your first song." /> :
+          description="Add a track to start your catalog." action={<Link to="/upload" className="pm-recovery">Upload music</Link>} /> :
 
 
         <section>

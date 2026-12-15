@@ -344,12 +344,12 @@ Counts are source occurrences. Each control still needs behavioral verification.
 - [ ] src/pages/Mfa.jsx · 3 controls · 2 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Moments.jsx · 48 controls · 35 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/MusicRequests.jsx · 29 controls · 16 click handlers · 0 touch/pointer handlers
-- [ ] src/pages/MyUploads.jsx · 7 controls · 2 click handlers · 0 touch/pointer handlers
+- [ ] src/pages/MyUploads.jsx · 8 controls · 2 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Notifications.jsx · 9 controls · 8 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/OAuthConsent.jsx · 2 controls · 2 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Ownership.jsx · 13 controls · 2 click handlers · 0 touch/pointer handlers
-- [ ] src/pages/PersonalMix.jsx · 4 controls · 2 click handlers · 0 touch/pointer handlers
-- [ ] src/pages/PlaylistDetail.jsx · 41 controls · 27 click handlers · 0 touch/pointer handlers
+- [ ] src/pages/PersonalMix.jsx · 5 controls · 2 click handlers · 0 touch/pointer handlers
+- [ ] src/pages/PlaylistDetail.jsx · 42 controls · 27 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Policies.jsx · 3 controls · 0 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Profile.jsx · 20 controls · 16 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/PublicRecords.jsx · 11 controls · 6 click handlers · 0 touch/pointer handlers
@@ -364,6 +364,6 @@ Counts are source occurrences. Each control still needs behavioral verification.
 - [ ] src/pages/Suggestions.jsx · 10 controls · 4 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Support.jsx · 13 controls · 6 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/TopCharts.jsx · 2 controls · 2 click handlers · 0 touch/pointer handlers
-- [ ] src/pages/TrackDetail.jsx · 5 controls · 4 click handlers · 0 touch/pointer handlers
-- [ ] src/pages/UnfinishedUploads.jsx · 14 controls · 7 click handlers · 0 touch/pointer handlers
+- [ ] src/pages/TrackDetail.jsx · 6 controls · 4 click handlers · 0 touch/pointer handlers
+- [ ] src/pages/UnfinishedUploads.jsx · 16 controls · 8 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Upload.jsx · 20 controls · 8 click handlers · 0 touch/pointer handlers

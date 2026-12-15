@@ -341,7 +341,7 @@ export default function PlaylistDetail() {
   if (playlist && (playlist.id !== id || loadedScope !== savedScope)) return error ? <LoadError onRetry={load} /> : <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
   if (error && !playlist) return <LoadError onRetry={load} />;
   if (loading && !playlist) return <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
-  if (!playlist) return <EmptyState title="Playlist unavailable" />;
+  if (!playlist) return <EmptyState title="Playlist unavailable" description="This playlist may be private or no longer available." action={<Link className="pm-recovery" to="/search">Explore music</Link>} />;
   return <div className="track-page track-editorial track-redesigned track-artist-layout release-page playlist-release-page pl-page" data-managing={editMode}>
   <div className="track-detail-content">
   {editMode && <header className="pl-manage-head">

@@ -45,3 +45,13 @@
   .public-app :is(.pm-filters,.pm-retry,.collection-spotlight-actions,.view-switch) button {transition:scale var(--pm-press),background-color var(--pm-press)}
   .public-app :is(.pm-filters,.pm-retry,.collection-spotlight-actions,.view-switch) button:active:not(:disabled){scale:.96}
 }
+
+.public-app .pm-recovery {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--pm-target);padding:10px 20px;border-radius:999px;
+  background:hsl(var(--foreground));color:hsl(var(--background));font-weight:650;font-size:.9375rem;
+}
+.public-app .admin-section-nav button {min-height:var(--pm-target);scroll-margin-inline:16px}
+.public-app .admin-section-nav button[aria-current=page] {font-weight:750}
+.public-app .admin-workspace-main {min-width:0}
+@media(hover:hover){.public-app .pm-recovery:hover{text-decoration:underline;text-underline-offset:3px}}

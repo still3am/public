@@ -61,9 +61,9 @@ export default function ArtistByName() {
         <div className="w-16 h-16 rounded-full bg-foreground/[0.06] grid place-items-center mx-auto mb-4">
           <Mic2 size={28} className="text-foreground/40" />
         </div>
-        <h2 className="text-xl font-extrabold tracking-tight mb-1">No Public Record</h2>
+        <h1 className="text-xl font-extrabold tracking-tight mb-1">Artist unavailable</h1>
         <p className="text-sm text-foreground/50 mb-5">
-          We couldn’t open a Public Record for “{name}”.
+          {name ? <>We couldn’t open a Public Record for “{name}”.</> : "Search for an artist to open their Public Record."}
         </p>
         <Link
           to="/search"
