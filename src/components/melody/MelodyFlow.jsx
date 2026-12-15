@@ -68,10 +68,23 @@ export default function MelodyFlow({ phase = undefined, show = undefined, ...pro
   const colors = usePublicMelodyColors();
   const [beat, setBeat] = useState(null);
   useEffect(() => {
-    if (!show || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!show) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let index = 0;
-    const timer = setInterval(() => setBeat({ show, index: ++index }), show.mode === "fireworks" ? 1450 : 1950);
-    return () => clearInterval(timer);
+    let timer;
+    function update() {
+      clearInterval(timer);
+      if (document.hidden || motion.matches) return;
+      timer = setInterval(() => setBeat({ show, index: ++index }), show.mode === "fireworks" ? 1450 : 1950);
+    }
+    update();
+    document.addEventListener("visibilitychange", update);
+    motion.addEventListener("change", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+      motion.removeEventListener("change", update);
+    };
   }, [show]);
   const palettes = SHOW_PALETTES[show?.mode];
   const flow = palettes

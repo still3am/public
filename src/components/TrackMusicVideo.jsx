@@ -14,7 +14,8 @@ export default function TrackMusicVideo({track}){
  const p=usePlayer(),video=useRef(null),alive=useRef(true),lock=useRef(false);
  const hasFile=!!(track.music_video_file_uri||track._has_music_video);
  const ids=hasFile?[]:trackYoutubeIds(track);
- const youtubeId=ids[0]||"";
+ const [selected,setSelected]=useState("");
+ const youtubeId=ids.includes(selected)?selected:ids[0]||"";
  const hasVideo=hasFile||!!youtubeId;
  const [url,setUrl]=useState(""),[loading,setLoading]=useState(false),[notice,setNotice]=useState(""),[embed,setEmbed]=useState(false);
  // The video shows its own frame, never the song cover art.
@@ -46,13 +47,19 @@ export default function TrackMusicVideo({track}){
    <div className="music-video-frame">
     {embed&&youtubeId?
      <div className="music-video-embed">
-      <iframe src={youtubeEmbedUrl(youtubeId)} title={track.title+" music video"} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen onError={()=>setNotice("This video can't play here. Open it on YouTube instead.")}/>
+      <iframe key={youtubeId} src={youtubeEmbedUrl(youtubeId)} title={track.title+" music video"} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen onError={()=>setNotice("This video can't play here. Open it on YouTube instead.")}/>
      </div>
      :url?<video ref={video} src={url} poster={poster||undefined} controls playsInline preload="metadata" controlsList={track.is_downloadable?undefined:"nodownload"} onPlay={()=>{if(p.isPlaying)p.togglePlay();}} onError={()=>{setUrl("");setNotice("Video couldn't play. Try again to refresh its link.");}} aria-label={track.title+" music video"}/>
      :<button type="button" className="music-video-poster" onClick={watch} disabled={loading} aria-label={"Watch "+track.title+" music video"}>{poster&&<img src={poster} alt=""/>}<span>{loading?<Loader2 size={24} className="animate-spin"/>:<Play size={27} fill="currentColor"/>}</span></button>}
     </div>
+    {ids.length>1 && <div className="pm-video-options" role="group" aria-label="Choose music video">
+      {ids.map((id,index)=><button key={id} type="button" aria-pressed={id===youtubeId}
+        onClick={()=>{setSelected(id);setNotice("");setEmbed(true);}}>
+        Video {index+1}
+      </button>)}
+    </div>}
     {notice&&<p role="status" className="music-video-notice">{notice}</p>}
-    {embed && youtubeId && <a className="inline-block py-2 text-sm underline underline-offset-2"
+    {embed && youtubeId && <a className="inline-flex items-center min-h-11 py-2 text-sm underline underline-offset-2"
       href={youtubeWatchUrl(youtubeId)} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>}
     </section>;
 }

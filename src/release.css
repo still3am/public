@@ -70,3 +70,7 @@
 }
 .pm-timed-lyrics .public-lyric-line:focus-visible {opacity:1!important;outline:2px solid currentColor;outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){.public-lyrics-scroll{scroll-behavior:auto!important}}
+
+.pm-video-options {display:flex;gap:8px;flex-wrap:wrap;padding-block:12px}
+.pm-video-options button {min-height:44px;padding:8px 16px;border:1px solid currentColor;border-radius:999px;font-size:.875rem}
+.pm-video-options button[aria-pressed=true] {background:hsl(var(--foreground));color:hsl(var(--background));font-weight:700;border-color:transparent}
