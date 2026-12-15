@@ -1,3 +1,4 @@
+import TV,{TVProvider} from "@/components/TV"
 import {releasedRecapYear} from '@/lib/recapRelease';
 import {useRecapNotification} from '@/hooks/useRecapNotification';
 import {useEffect} from "react";
@@ -154,18 +155,19 @@ const AuthenticatedApp = () => {
 
 
 function App() {
+  if (window.location.pathname.replace(/\/$/, "") === "/tv") return <TV/>
 
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <ErrorBoundary><GlobalStatus/><DialogFocusManager/><SafetyProvider><PlayerProvider><LoungeHostProvider><OfflineSyncManager/><MusicRequestSync/>
+          <ErrorBoundary><GlobalStatus/><DialogFocusManager/><SafetyProvider><PlayerProvider><TVProvider><LoungeHostProvider><OfflineSyncManager/><MusicRequestSync/>
             <LibraryProvider>
               <UploadProvider>
                 <AuthenticatedApp />
               </UploadProvider>
             </LibraryProvider>
-          </LoungeHostProvider></PlayerProvider></SafetyProvider></ErrorBoundary>
+          </LoungeHostProvider></TVProvider></PlayerProvider></SafetyProvider></ErrorBoundary>
         </Router>
         <Toaster />
       </QueryClientProvider>

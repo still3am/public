@@ -1,0 +1,106 @@
+.pm-tv {
+  color: white;
+  background: #101016;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+.pm-tv header,
+.pm-tv article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pm-tv button,
+.pm-tv input {
+  padding: 0.72em 1em;
+  margin: 0.35em 0.2em;
+  border-radius: 2em;
+  background: #ffffff17;
+  color: white;
+  max-width: 95%;
+}
+.pm-tv button:focus-visible {
+  outline: 3px solid #b9ffdc;
+}
+.pm-tv button:disabled {
+  opacity: 0.45;
+}
+.pm-tv input[type="range"] {
+  width: 90%;
+  padding: 0;
+  accent-color: #adffd1;
+}
+.pm-tv.remote {
+  position: absolute;
+  inset: 95% auto auto 4%;
+  z-index: 100;
+  width: min(92%, 390px);
+  max-height: 70dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: 20px;
+  border: 1px solid #ffffff26;
+  border-radius: 24px;
+  box-shadow: 0 20px 80px #0009;
+  font-size: 15px;
+  text-align: center;
+}
+.pm-tv.remote header,
+.pm-tv.remote p {
+  margin-bottom: 12px;
+}
+.pm-tv.screen {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: auto;
+  padding: 5vh 7vw;
+  background: radial-gradient(ellipse at bottom left, #27443e, #101016 70%);
+  font-size: 1.65vw;
+}
+.pm-tv article {
+  min-height: 77vh;
+  gap: 6vw;
+}
+.pm-tv article > div {
+  width: 48vw;
+}
+.pm-tv article svg,
+.pm-tv .sleeve {
+  width: min(32vw, 58vh);
+  height: auto;
+  border-radius: 1.4vw;
+}
+.pm-tv .sleeve {
+  aspect-ratio: 1;
+  object-fit: cover;
+  box-shadow: 0 2vw 5vw #0006;
+}
+.pm-tv .haze {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(7vw);
+  opacity: 0.38;
+  z-index: -1;
+}
+.pm-tv small {
+  letter-spacing: 0.24em;
+  color: #adffd1;
+}
+.pm-tv h1 {
+  font-size: 5vw;
+  font-weight: 750;
+  line-height: 1.08;
+  margin: 0.3em 0;
+  overflow-wrap: anywhere;
+}
+.pm-tv progress {
+  display: block;
+  margin: 2em 0;
+  width: 100%;
+  height: 5px;
+  accent-color: white;
+}
