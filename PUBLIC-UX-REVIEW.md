@@ -28,6 +28,14 @@ Draft only. A source count is not an interaction test. Guest probe uses local fi
 - [x] Mock profile and library create returned saved state. Search expansion no overflow at 390px. Build and 146 test suites passed.
 - [ ] Physical iOS output, haptics, 60/120Hz frame profiling, custom theme contrast, long queue reorder, real library remove and offline recovery.
 
+## Artwork and Mix pass
+- [x] Figma 11:102 release and 14:102 Mix prototypes. Original record-sleeve studies, shared dialog implementation, no new packages.
+- [x] Album fixture at 320/390/820/1440: uncropped covers, arrows, Escape and restored focus. Swipe advance, pointer cancellation, reduced motion and active player status checked in Chromium.
+- [x] Signed-in fixture Mix at 320/820/1440: cover stack opens and closes. Narrow screenshot reviewed and Shuffle contrast corrected.
+- [x] Track and playlist detail use the viewer. Build passed. 144 suites passed first run and both remaining isolated suites passed after adding viewer stubs.
+- [ ] Physical iOS gestures and playback, custom playlists, external cover failures, large-screen visual review, real account data, frame timing and the remaining route reviews.
+- [ ] src/components/ArtworkViewer.jsx · cover opener, previous/next, keyboard, drag, cancellation, dismiss. Further checks above.
+
 ## Route checklist
 Checkbox means full interaction review, not just a rendered route.
 - [ ] /oauth-consent — guest sample /oauth-consent · Authorize access · overflow 0px · buttons needing name review 0
