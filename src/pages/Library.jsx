@@ -1,3 +1,4 @@
+import MusicHeading from "../components/MusicHeading";
 import {fuzzySongs} from '@/lib/fuzzySongs';
 import IncrementalList from "@/components/IncrementalList";
 import LoadError from '@/components/LoadError';
@@ -210,7 +211,7 @@ export default function Library() {
   return (
     <div className="library-page library-redesigned library-apple max-w-6xl mx-auto pb-10">
       <header className="library-heading">
-        <div>{libraryView!=="overview"&&<button className="library-back" onClick={()=>chooseView("overview")}><ChevronLeft size={17}/>Library</button>}<h1>{({overview:"Library",songs:"Songs",playlists:"Playlists",recent:"Recently played"})[libraryView]}</h1></div>
+        <div>{libraryView!=="overview"&&<button className="library-back" onClick={()=>chooseView("overview")}><ChevronLeft size={17}/>Library</button>}<MusicHeading>{({overview:"Library",songs:"Songs",playlists:"Playlists",recent:"Recently played"})[libraryView]}</MusicHeading></div>
         <div className="library-header-actions">
           <button type="button" onClick={() => setShowCreate(true)} className="library-create chrome-button" aria-label="Create playlist">
             <ListPlus size={22} /><span>New playlist</span>

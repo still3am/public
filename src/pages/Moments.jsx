@@ -209,7 +209,7 @@ export function MomentsExperience() {
     });
   }
   return <div className="public-reels">
-    <button type="button" className="reels-back" aria-label="Back"
+    <button type="button" className="reels-back" aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
       <ArrowLeft size={22} aria-hidden="true" />
     </button>
@@ -293,9 +293,9 @@ export function MomentsExperience() {
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>
     {visiblePosts.length > 1 && <nav className="reels-stepper" aria-label="Browse Moments">
-      <button type="button" aria-label="Previous moment" disabled={currentReel === 0} onClick={() => moveReel(-1)}><ChevronUp size={22} /></button>
+      <button type="button" aria-label="Previous moment" title="Previous moment" disabled={currentReel === 0} onClick={() => moveReel(-1)}><ChevronUp size={22} /></button>
       
-      <button type="button" aria-label="Next moment" disabled={currentReel >= visiblePosts.length - 1} onClick={() => moveReel(1)}><ChevronDown size={22} /></button>
+      <button type="button" aria-label="Next moment" title="Next moment" disabled={currentReel >= visiblePosts.length - 1} onClick={() => moveReel(1)}><ChevronDown size={22} /></button>
     </nav>}
     {visiblePosts.filter((post) => comments.has(post.id)).map((post) => <Dialog key={post.id} open onOpenChange={(open) => {if (!open) dismissComments(post.id);}}>
       <DialogContent showClose={false} className={'moment-discussion-dialog ' + (mobile ? 'moment-comments-sheet' : 'reels-comments')} onOpenAutoFocus={(event) => {

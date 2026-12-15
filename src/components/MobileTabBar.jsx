@@ -1,3 +1,4 @@
+import "./music-surface.css";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";

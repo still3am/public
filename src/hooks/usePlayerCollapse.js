@@ -32,7 +32,7 @@ export function usePlayerCollapse(onClose){
     draw(0);
     const frames=collapse ? [from,{transform:"translate3d(0,100%,0) scale(.86)",opacity:0,borderRadius:"34px"}] :
       [{...from,easing:"cubic-bezier(.2,.7,.3,1)"},{transform:`translate3d(0,-${Math.min(7,y*.075)}px,0) scale(1)`,opacity:1,borderRadius:"0px",offset:.52,easing:"ease-in-out"},frame()];
-    const animation=node.animate(frames,{duration:collapse ? Math.max(190,310-speed*65) : 355,easing:collapse?"cubic-bezier(.27,.55,.36,1)":"linear",fill:"forwards"});
+    const animation=node.animate(frames,{duration:collapse ? Math.max(190,310-Math.max(0,speed)*65) : Math.min(355,235+y*.9),easing:collapse?"cubic-bezier(.27,.55,.36,1)":"linear",fill:"forwards"});
     motion.current=animation;
     animation.onfinish=()=>{
       if(motion.current!==animation)return;
@@ -77,7 +77,9 @@ export function usePlayerCollapse(onClose){
       }
       const now=performance.now();
       const v=(t.clientY-d.last)/Math.max(8,now-d.time);
-      d.speed=.3*d.speed+.7*v;
+      // Weight samples by elapsed time so 60 Hz and 120 Hz drags settle alike.
+      const weight=1-Math.exp(-Math.max(1,now-d.time)/14);
+      d.speed+=weight*(v-d.speed);
       d.time=now;d.last=t.clientY;
       d.y=Math.max(0,dy-8+d.offset);
       if(!reduced())draw(d.y);

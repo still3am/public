@@ -1,3 +1,4 @@
+import MusicHeading from "../components/MusicHeading";
 import ListeningRecap from '@/components/home/ListeningRecap';
 import FollowingReleases from "@/components/home/FollowingReleases";
 import { useDismissedRecommendations } from "@/hooks/useDismissedRecommendations";
@@ -236,7 +237,7 @@ function HomeFeed({ user }) {
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
         {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
-        <header className="home-welcome"><div className="home-welcome-copy"><h1>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</h1></div><div className="home-header-actions"><MelodyLauncher /></div></header>
+        <header className="home-welcome"><div className="home-welcome-copy"><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><MelodyLauncher /></div></header>
         
         
         <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />

@@ -1,3 +1,4 @@
+import MusicHeading from "../components/MusicHeading";
 import {useLibrary} from '@/context/LibraryContext';
 import {getRecentPlays} from '@/lib/recentPlays';
 import { useAuth } from "@/lib/AuthContext";
@@ -171,7 +172,7 @@ export default function Search() {
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
       <div className={genreMix && !hasQuery ? "search-page search-genre-mix artwork-content" : "search-page"}>
-        {(hasQuery || !genre) && <div className="page-intro"><h1>Search</h1><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
+        {(hasQuery || !genre) && <div className="page-intro"><MusicHeading>Search</MusicHeading><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
         
         
 
@@ -185,7 +186,7 @@ export default function Search() {
             data-desktop-search
             value={q}
             onChange={(e) => updateQuery(e.target.value)}
-            aria-label="Search tracks, artists, people" placeholder="Search tracks, artists, people…"
+            aria-label="Search songs, artists, lyrics, playlists, and people" placeholder="Songs, artists, lyrics…"
             className="w-full pl-11 pr-24 py-3.5 rounded-full border border-border bg-background text-sm font-medium focus:outline-none focus:ring-2 focus:ring-foreground/10 transition shadow-sm" />
 
           {searching && !firstSearchInFlight &&
