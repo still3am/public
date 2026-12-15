@@ -649,7 +649,7 @@
 
 .moment-discussion-dialog .discussion-gif-button[aria-expanded=true]{background:#4b5fce!important;color:#fff!important;border-color:#9eabff;box-shadow:0 0 0 3px #8e9cff35}
 
-/* Keep the exit visible even when idle feed controls fade. */
+/* Mobile exit shares the header auto-hide behavior. */
 .reels-back { display: none; }
 @media (max-width: 767px) {
   .moments-route .reels-back {

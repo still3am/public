@@ -1,7 +1,8 @@
-.moments-route .reels-header { transition: opacity .2s ease, transform .2s ease; }
+.moments-route :is(.reels-header, .reels-back) { transition: opacity .2s ease, transform .2s ease; }
 .moments-route[data-moments-idle=true] .reels-header:not(:focus-within):not(:hover) { opacity: 0; transform: translateY(-5px); }
 .moments-route[data-moments-idle=true] .reels-header:not(:focus-within):not(:hover) > :is(.reels-tabs,.moment-primary) { pointer-events: none; }
-@media (prefers-reduced-motion:reduce) { .moments-route .reels-header { transition: none; } }
+@media (prefers-reduced-motion:reduce) { .moments-route :is(.reels-header, .reels-back) { transition: none; } }
+.moments-route[data-moments-idle=true] .reels-back:not(:focus-visible) { opacity:0; transform:translateY(-5px); pointer-events:none; }
 .moment-share-dialog { background: #161719; color: #fff; color-scheme: dark; }
 .moment-share-dialog p, .moment-share-person small { color: #bec0c7; }
 .moment-share-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
