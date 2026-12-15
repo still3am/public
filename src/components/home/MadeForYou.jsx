@@ -46,7 +46,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
           <div className="release-toolbar">
             <button data-navigation-circle="" type="button" className="release-round" aria-label={backLabel} onClick={onBack}><ChevronLeft size={26} /></button>
             <div className="release-toolbar-actions">
-        <ArtworkViewer title={mix.title} tracks={tracks} />{saveButton}</div>
+        {saveButton}</div>
           </div>
           <div className="release-art">
             <MotionGradient colors={mix.palette} speed={1.05} pauseWhenCovered className="absolute inset-0" />
@@ -65,6 +65,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
           </div>
         </section>
         <div className="pl-body">
+          <ArtworkViewer stack title={mix.title} tracks={tracks} />
           <section className="pl-section" aria-label="Songs in this mix">
             <div className="pl-section-head">
               <div className="pl-section-title"><h2 className="track-details-title">Songs</h2></div>

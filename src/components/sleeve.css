@@ -29,3 +29,17 @@
 @media(prefers-reduced-motion:reduce){[role=dialog].pm-sleeve[data-state]{animation:none}}
 @media(hover:hover){.pm-sleeve button:hover:not(:disabled){background:#ffffff30}}
 @media(max-width:380px){.release-toolbar-actions:has([aria-label="View artwork"]){gap:4px!important}}
+
+.pm-mix-stack {display:flex;width:100%;align-items:center;gap:clamp(12px,2vw,24px);padding:18px 4px 22px;text-align:left;color:inherit;border-bottom:1px solid hsl(var(--border));margin-bottom:18px}
+.pm-mix-samples {position:relative;display:block;flex:0 0 90px;height:62px}
+.pm-mix-samples img {position:absolute;left:15px;top:1px;width:60px;height:60px;object-fit:cover;border-radius:8px;box-shadow:0 2px 9px #0003;transform:translateX(calc(var(--order)*13px)) rotate(calc(var(--order)*9deg))}
+.pm-mix-label {display:grid;min-width:0;flex:1;gap:4px}
+.pm-mix-label strong {font-size:clamp(16px,2vw,20px);letter-spacing:-.025em}
+.pm-mix-label span {font-size:14px;color:hsl(var(--muted-foreground));text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .pm-mix-samples img {transition:transform var(--pm-release)}
+ .pm-mix-stack:active img {transform:translateX(calc(var(--order)*7px)) rotate(calc(var(--order)*4deg)) scale(.94)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .pm-mix-stack:hover:not(:active) img {transform:translateX(calc(var(--order)*18px)) rotate(calc(var(--order)*13deg))}
+}

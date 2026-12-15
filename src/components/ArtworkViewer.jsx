@@ -11,7 +11,7 @@ function Sleeve({item,source,direction}) {
   useLayoutEffect(()=>{
     const el=frame.current;
     if(!el?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const a=source.current?.closest('.release-header')?.querySelector('.release-art')?.getBoundingClientRect();
+    const a=(source.current?.querySelector('.pm-mix-samples') || source.current?.closest('.release-header')?.querySelector('.release-art'))?.getBoundingClientRect();
     const b=el.getBoundingClientRect();
     const dx=direction ? direction*Math.min(96,b.width*.2) : a ? a.left+a.width/2-b.left-b.width/2 : 0;
     const dy=direction || !a ? 0 : a.top+a.height/2-b.top-b.height/2;
@@ -26,7 +26,14 @@ function Sleeve({item,source,direction}) {
   </div>;
 }
 
-export default function ArtworkViewer({title,artist,cover,tracks=[]}) {
+function SleeveThumb({item,index,count}) {
+  const src=useCoverUrl(item.url);
+  if(!src)return null;
+  return <img src={src} alt="" decoding="async" onError={e=>{e.currentTarget.hidden=true;}}
+    style={{'--order':index-(count-1)/2,zIndex:count-index}}/>;
+}
+
+export default function ArtworkViewer({title,artist,cover,tracks=[],stack=false}) {
   const trigger=useRef(null),drag=useRef(null);
   const [open,setOpen]=useState(false);
   const [slide,setSlide]=useState({index:0,direction:0});
@@ -40,6 +47,8 @@ export default function ArtworkViewer({title,artist,cover,tracks=[]}) {
   }
   if(!items.length)return null;
   const index=Math.min(items.length-1,slide.index),item=items[index];
+  const samples=items.slice(0,3);
+  const names=[...new Set(items.map(row=>row.artist).filter(Boolean))].slice(0,3).join(' · ');
   function step(direction){
     const next=index+direction;
     if(next>=0 && next<items.length)setSlide({index:next,direction});
@@ -56,7 +65,13 @@ export default function ArtworkViewer({title,artist,cover,tracks=[]}) {
     if(commit)step(dx<0?1:-1);
   }
   return <Dialog open={open} onOpenChange={value=>{drag.current=null;if(value)setSlide({index:0,direction:0});setOpen(value)}}>
-    <DialogTrigger asChild><button type="button" className="release-round" ref={trigger} aria-label="View artwork" title="View artwork"><Expand size={19}/></button></DialogTrigger>
+    <DialogTrigger asChild>
+      {stack ? <button type="button" className="pm-mix-stack" ref={trigger} aria-label="View artwork">
+        <span className="pm-mix-samples" aria-hidden="true">{samples.map((row,i)=><SleeveThumb key={row.url} item={row} index={i} count={samples.length}/>)}</span>
+        <span className="pm-mix-label"><strong>Inside the mix</strong><span>{names || title}</span></span>
+        <Expand size={19} aria-hidden="true"/>
+      </button> : <button type="button" className="release-round" ref={trigger} aria-label="View artwork" title="View artwork"><Expand size={19}/></button>}
+    </DialogTrigger>
     <DialogContent showClose={false} className="pm-sleeve" aria-describedby={undefined}
       onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();step(e.key==='ArrowLeft'?-1:1);}}}>
       <header><span>PUBLIC</span><DialogClose aria-label="Close artwork"><X/></DialogClose></header>
