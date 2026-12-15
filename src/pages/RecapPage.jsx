@@ -6,7 +6,7 @@ import {useAuth} from '@/lib/AuthContext';
 import {recapSelection} from '@/lib/recapPresentation';
 import {useRecapData} from '@/hooks/useRecapData';
 import AnnualRecap from '@/components/home/AnnualRecap';
-import publicWordmark from '@/assets/public-wordmark.svg';
+import Logo from '@/components/Logo';
 
 export default function RecapPage() {
   const {user} = useAuth();
@@ -24,7 +24,7 @@ export default function RecapPage() {
 
   return <main className="annual-recap annual-recap-status" aria-label="PUBLIC Recap">
     <header className="annual-recap-header">
-      <span className="annual-recap-brand"><img src={publicWordmark} width={82} height={17} alt="PUBLIC." /><span>Recap</span></span>
+      <span className="annual-recap-brand"><Logo width={82}/><span>Recap</span></span>
       <Link to="/" className="annual-recap-exit"><ArrowLeft size={18} /> Home</Link>
     </header>
     <div className="annual-recap-status-body">

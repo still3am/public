@@ -24,7 +24,8 @@ const Link=({children,...props})=>React.createElement("a",props,children);
 const X=()=>null,Droplets=X,Lightbulb=X,GitMerge=X,Trash2=X,ChevronRight=X,Sparkles=X,BarChart3=X,Loader2=X,LogIn=X,LogOut=X,Sun=X,Moon=X,Shield=X,Headphones=X,FileText=X;
 const useTheme=()=>({isDark:true,toggle(){}}),reportActionError=()=>{},clearPersonalData=async()=>{},base44={},listAccounts=()=>[];
 `);
-const settingsMarkup=()=>renderToStaticMarkup(React.createElement(settings.default,{onClose(){},onDeleteAccount(){}}));
+const readable=html=>html.replace(/<span [^>]*role="img" aria-label="PUBLIC"[^>]*>.*?<\/span>/g,"PUBLIC");
+const settingsMarkup=()=>readable(renderToStaticMarkup(React.createElement(settings.default,{onClose(){},onDeleteAccount(){}})));
 assert.match(settingsMarkup(),/Finish setting up PUBLIC/,"unfinished accounts retain setup");
 assert.match(settingsMarkup(),/<button\b(?:(?!<\/button>)[\s\S])*Switch or add account/, "signed-in users can start switching accounts from Settings");
 assert.doesNotMatch(settingsMarkup(),/Preview lab|Community preview/);
@@ -54,7 +55,7 @@ for(let step=0;step<7;step++){
  assert.equal((html.match(/<h2/g)||[]).length,1,"one clear heading per screen");
  assert.match(html,/Setup progress/);
  assert.match(html,step===6?/Start listening/:step===0?/Let’s go/:/Continue/);
- if(step===1){assert.match(html,/Choose an avatar/);assert.match(html,/Upload a photo/);assert.match(html,/PUBLIC Marketplace/,"onboarding opens the shared avatar marketplace");}
+ if(step===1){assert.match(html,/Choose an avatar/);assert.match(html,/Upload a photo/);assert.match(readable(html),/PUBLIC Marketplace/,"onboarding opens the shared avatar marketplace");}
  if(step===2){assert.equal((html.match(/aria-pressed=/g)||[]).length,12,"genres begin with a short selection");assert.match(html,/More genres/);}
  if(step===5){assert.match(html,/Choose profile colors/,"opens the shared PUBLIC color editor");assert.doesNotMatch(html,/Add a profile song/,"mood screen stays focused on profile appearance");}
  if(step===6){assert.match(html,/Share my favorite songs/);assert.match(html,/<details/,"additional privacy detail is collapsed");}

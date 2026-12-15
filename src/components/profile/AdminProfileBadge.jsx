@@ -1,3 +1,4 @@
+import {BrandCopy} from '@/components/Logo';
 import {useId,useState} from 'react';
 import MotionGradient from '@/components/MotionGradient';
 import './admin-profile-badge.css';
@@ -34,6 +35,6 @@ export default function ProfileBadge({variant='admin',compact=false,colors=[],mo
    {usesProfileColors&&<path d={checkPath} stroke="#fff" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round"/>}
    <path d={checkPath} stroke={role.ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
-  {open&&<span id={`${id}-label`} className="profile-admin-label" role="status"><strong>{role.label}</strong><span>{role.detail}</span></span>}
+  {open&&<span id={`${id}-label`} className="profile-admin-label" role="status"><strong><BrandCopy>{role.label}</BrandCopy></strong><span><BrandCopy>{role.detail}</BrandCopy></span></span>}
  </Mark>;
 }

@@ -28,7 +28,7 @@ export default function ProfileMarketplace({kind="avatars",user,busy=false,onClo
   }}>
    <DialogHeader className="marketplace-header">
     <DialogTitle><BrandMark/> Marketplace</DialogTitle>
-    <DialogDescription id="profile-marketplace-description">{backgroundMode?"Choose an image, GIF, or clip from the PUBLIC Marketplace for this conversation.":"Choose an avatar or a banner for your profile."}</DialogDescription>
+    <DialogDescription id="profile-marketplace-description">{backgroundMode?"Choose an image, GIF, or clip from the Marketplace for this conversation.":"Choose an avatar or a banner for your profile."}</DialogDescription>
    </DialogHeader>
    <Tabs value={activeKind} onValueChange={setActiveKind} activationMode="manual" className="marketplace-kind-content">
     <TabsList className="marketplace-kind-tabs" aria-label="Marketplace type">

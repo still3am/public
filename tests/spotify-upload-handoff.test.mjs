@@ -6,7 +6,7 @@ import {canUploadMusic} from '../src/lib/creatorAccess.js';
 let states=[],si=0,location={pathname:'/upload',search:''},user={id:'creator',creator_role:'uploader'},copied='',submitted=[],uploadOptions,items=[],retried=[];
 const createElement=(type,props,...children)=>({type,props:{...props,children:children.flat(Infinity)}});
 const nodes=n=>n&&typeof n==='object'?[n,...(n.props?.children||[]).flatMap(nodes)]:[];
-const label=n=>(n?.props?.children||[]).map(c=>typeof c==='string'||typeof c==='number'?String(c):label(c)).join('');
+const label=n=>n?.props?.role==="img"&&n.props["aria-label"]?n.props["aria-label"]:n?.type===globalThis.BrandMark?"PUBLIC":(n?.props?.children||[]).map(c=>typeof c==='string'||typeof c==='number'?String(c):label(c)).join('');
 Object.defineProperty(globalThis,'navigator',{value:{clipboard:{writeText:async value=>{copied=value;}}},configurable:true});
 const deps={React:{createElement},canUploadMusic,useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],v=>{states[i]=typeof v==='function'?v(states[i]):v;}];},useRef:()=>({current:null}),useEffect:()=>{},Link:'a',useLocation:()=>location,useAuth:()=>({user}),useUpload:()=>({items,retry:id=>retried.push(id),addFiles:async (items,options)=>{submitted=items;uploadOptions=options;}}),useUploadsEnabled:()=>({loading:false,enabled:true}),AUDIO_ACCEPT:'audio/*',IMAGE_ACCEPT:'image/*',isAudioFile:()=>true,UploadBatchProgress:'upload-progress'};
 for(const name of ['ArrowUpRight','ArrowUp','ArrowRight','ArrowLeft','Plus','Music2','Check','Loader2'])deps[name]=name;

@@ -19,7 +19,7 @@ const Uploads = lazy(() => import("@/components/admin/UploadSwitch"));
 const Banner = lazy(() => import("@/components/admin/BannerEditor"));
 const SECTIONS = [
 { id: "overview", label: "Overview", icon: LayoutDashboard, description: "What needs your attention." },
-{ id: "music", label: "Music", icon: Music2, description: "Review uploads and manage music on PUBLIC." },
+{ id: "music", label: "Music", icon: Music2, description: "Review uploads and manage the catalog." },
 { id: "requests", label: "Music Requests", icon: Music2, description: "See the songs listeners want and link approved recordings." },
 { id: "reports", label: "Reports", icon: Flag, description: "Review reported content and protect the community." },
 { id: "members", label: "Members", icon: Users, description: "Find accounts and manage community access." },
@@ -50,7 +50,7 @@ function Dashboard() {
    <div className="admin-workspace-main"><header className="admin-section-heading"><div><h2 aria-live="polite" aria-atomic="true">{section.label}</h2><p>{section.description}</p></div>{section.id === "overview" && <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh dashboard counts"><RefreshCw size={17} className={loading ? "animate-spin" : ""} /></button>}</header>
     {section.id === "overview" ? <>
      <div className="admin-metrics">{METRICS.map((metric) => <button type="button" key={metric.key} onClick={() => choose(metric.section)}><metric.icon size={19} /><strong>{typeof stats[metric.key] === "number" ? stats[metric.key].toLocaleString() : "—"}</strong><span>{metric.label}<ChevronRight size={14} /></span></button>)}</div>
-     <section className="admin-quick-actions"><h3>Start here</h3>{[{ id: "music", title: "Review music", copy: "Approve submissions or take a release off PUBLIC." }, { id: "reports", title: "Review reports", copy: "Investigate reported tracks, artists, and profiles." }, { id: "support", title: "Help a member", copy: "Read requests and post private replies." }].map((action) => <button key={action.id} onClick={() => choose(action.id)}><span><strong>{action.title}</strong><small>{action.copy}</small></span><ChevronRight size={18} /></button>)}</section>
+     <section className="admin-quick-actions"><h3>Start here</h3>{[{ id: "music", title: "Review music", copy: "Approve submissions or unpublish a release." }, { id: "reports", title: "Review reports", copy: "Investigate reported tracks, artists, and profiles." }, { id: "support", title: "Help a member", copy: "Read requests and post private replies." }].map((action) => <button key={action.id} onClick={() => choose(action.id)}><span><strong>{action.title}</strong><small>{action.copy}</small></span><ChevronRight size={18} /></button>)}</section>
      <Link className="admin-recovery-link" to="/unfinished-uploads"><Music2 size={19} /><span><strong>Unfinished uploads</strong><small>Find music that still needs release details.</small></span><ArrowUpRight size={18} /></Link>
     </> : <Suspense fallback={<div className="admin-panel-loading"><Loader2 size={22} className="animate-spin" /><span>Opening {section.label.toLowerCase()}…</span></div>}>
      {section.id === "music" && <><Music /><GenreTool /></>}{section.id === "requests" && <MusicRequests embedded />}{section.id === "reports" && <Reports />}{section.id === "members" && <Members />}

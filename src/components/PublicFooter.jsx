@@ -1,7 +1,7 @@
 import {BrandMark} from '@/components/Logo';
 import {Link} from 'react-router-dom';
 import {ArrowUp} from 'lucide-react';
-import publicWordmark from '@/assets/public-wordmark.svg';
+import Logo from "@/components/Logo";
 import './public-footer.css';
 
 export default function PublicFooter() {
@@ -18,8 +18,8 @@ export default function PublicFooter() {
     <Link to="/privacy">Privacy policy</Link>
     <Link to="/support">Help &amp; support</Link>
    </nav>
-   <p className="public-site-footer-copyright">© {new Date().getFullYear()} <BrandMark/><span>Music. People. Connection.</span></p>
+   <p className="public-site-footer-copyright">© {new Date().getFullYear()}<span>Music. People. Connection.</span></p>
   </div>
-  <Link className="public-site-footer-brand" to="/" aria-label="PUBLIC home"><img src={publicWordmark} width={620} height={130} alt="PUBLIC." className="logo-dark-invert" loading="lazy" draggable={false}/></Link>
+  <Link className="public-site-footer-brand" to="/" aria-label="PUBLIC home"><Logo width="100%" label=""/></Link>
  </footer>;
 }
