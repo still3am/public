@@ -64,9 +64,6 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
       {!embedded && (
         <header className="queue-header flex shrink-0 items-center justify-between">
           <h2 className="text-lg font-semibold">Queue</h2>
-            {upcoming.length > 0 && <button type="button" className="pm-queue-add" onClick={() => setShowPicker(true)}>
-              <Plus size={16} aria-hidden="true"/>Add music
-            </button>}
           <button type="button" className="queue-close-button h-11 w-11" aria-label="Close queue" onClick={() => onClose?.()}>
             <X size={20} aria-hidden="true" />
           </button>
@@ -111,7 +108,9 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
 
         
 
-          {upcoming.length > 0 && <h3 className="pm-queue-summary">Up next · {upcoming.length} {upcoming.length === 1 ? "song" : "songs"}</h3>}
+          {upcoming.length > 0 && <div className="pm-queue-tools"><h3 className="pm-queue-summary">Up next · {upcoming.length} {upcoming.length === 1 ? "song" : "songs"}</h3>
+            <button type="button" className="pm-queue-add" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true"/>Add music</button>
+          </div>}
           {!displayUpcoming.length ? <div className="queue-empty">
             
             <strong>Nothing up next</strong>
