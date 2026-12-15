@@ -1,3 +1,4 @@
+import './brand-fixture.mjs';
 import * as React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import fs from 'node:fs';
