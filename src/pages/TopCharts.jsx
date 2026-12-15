@@ -5,7 +5,6 @@ import { getTopTracks } from "@/lib/catalogCache";
 import { getPeriodChart } from "@/lib/periodCharts";
 import { useAuth } from '@/lib/AuthContext';
 import TrackRow from "@/components/TrackRow";
-import CollectionFilters from "@/components/CollectionFilters";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import IncrementalList from "@/components/IncrementalList";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
@@ -21,9 +20,8 @@ export default function TopCharts() {
   const [tracks, setTracks] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState(""),[genre, setGenre] = useState("");
+  const query = "", genre = "";
   const loadVersion = useRef(0);
-  const genres = useMemo(() => [...new Set(tracks.map((track) => track.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [tracks]);
   const visible = useMemo(() => tracks.filter((track) => (!genre || track.genre === genre) && (!query.trim() || [track.title, track.artist, track.uploader_name].some((value) => (value || "").toLowerCase().includes(query.trim().toLowerCase())))), [tracks, genre, query]);
 
   const onUnpublished = useCallback((id) => {
@@ -74,10 +72,9 @@ export default function TopCharts() {
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="collection-page collection-refined charts-refined">
         <DiscoveryReturn/>
-        <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;loadVersion.current++;setLoading(true);setTracks([]);setPositions([]);setPeriod(id);setRising(false);setGenre("");}}>{label}</button>)}</div>
+        <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;loadVersion.current++;setLoading(true);setTracks([]);setPositions([]);setPeriod(id);setRising(false);}}>{label}</button>)}</div>
 
         <CollectionSpotlight title="Top Charts" description={period === "all" ? "The 100 songs the PUBLIC community keeps coming back to." : "The 100 songs PUBLIC played most in the last " + (period === "week" ? "7" : "30") + " days."} tracks={shown} />
-        <CollectionFilters query={query} setQuery={setQuery} genre={genre} setGenre={setGenre} genres={genres} count={shown.length} />
 
         {period !== "all" && <button className="playlist-action mb-4" aria-pressed={rising} onClick={() => setRising((value) => !value)}>{rising ? "Show full chart" : "Rising songs (" + risingCount + ")"}</button>}
         {loadError && <LoadError onRetry={() => load(true)} />}

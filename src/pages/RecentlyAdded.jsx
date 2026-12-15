@@ -1,5 +1,4 @@
 import DiscoveryReturn from "@/components/DiscoveryReturn";
-import CollectionFilters from "@/components/CollectionFilters";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import LoadError from '@/components/LoadError';
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -19,9 +18,8 @@ export default function RecentlyAdded() {
   const [tracks, setTracks] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState(""),[genre, setGenre] = useState("");
+  const query = "", genre = "";
   const loadVersion = useRef(0);
-  const genres = useMemo(() => [...new Set(tracks.map((track) => track.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [tracks]);
   const visible = useMemo(() => tracks.filter((track) => (!genre || track.genre === genre) && (!query.trim() || [track.title, track.artist, track.uploader_name].some((value) => (value || "").toLowerCase().includes(query.trim().toLowerCase())))), [tracks, genre, query]);
 
   const onUnpublished = useCallback((id) => {
@@ -60,7 +58,6 @@ export default function RecentlyAdded() {
     <div className="collection-page collection-refined recent-refined">
         <DiscoveryReturn/>
         <CollectionSpotlight title="Recently Added" description="The latest music added by the PUBLIC community." tracks={visible} />
-        <CollectionFilters query={query} setQuery={setQuery} genre={genre} setGenre={setGenre} genres={genres} count={visible.length} />
         
         {loadError && <LoadError message="The latest songs could not refresh." onRetry={() => load(true)} />}
         {!visible.length && <div className="collection-empty"><h2>No matching songs</h2><p>Try another title, artist, or genre.</p></div>}
