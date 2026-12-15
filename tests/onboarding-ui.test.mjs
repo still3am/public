@@ -25,7 +25,7 @@ const useTheme=()=>({isDark:true,toggle(){}}),reportActionError=()=>{},clearPers
 `);
 const settingsMarkup=()=>renderToStaticMarkup(React.createElement(settings.default,{onClose(){},onDeleteAccount(){}}));
 assert.match(settingsMarkup(),/Finish setting up PUBLIC/,"unfinished accounts retain setup");
-assert.match(settingsMarkup(),/Existing account/, "signed-in users can start switching accounts from Settings");
+assert.match(settingsMarkup(),/<button\b(?:(?!<\/button>)[\s\S])*Switch or add account/, "signed-in users can start switching accounts from Settings");
 assert.doesNotMatch(settingsMarkup(),/Preview lab|Community preview/);
 current.onboarding_completed=true;
 assert.doesNotMatch(settingsMarkup(),/Finish setting up PUBLIC|Personalize your PUBLIC/,"completed accounts lose setup");
