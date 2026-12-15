@@ -43,3 +43,14 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .pm-mix-stack:hover:not(:active) img {transform:translateX(calc(var(--order)*18px)) rotate(calc(var(--order)*13deg))}
 }
+
+/* The controls straddle the fade from artwork to page in light themes. */
+.public-app .artwork-content .track-page.track-editorial.track-artist-layout .release-header-full .release-play-controls .release-shuffle-button {
+ background:rgba(16,16,19,.82);color:white;border:1px solid #ffffff52;
+}
+.public-app .artwork-content .track-page.track-editorial.track-artist-layout .release-header-full .release-play-controls .release-play-button {
+ box-shadow:0 2px 12px #0002;
+}
+@media(hover:hover){
+ .public-app .artwork-content .track-page.track-editorial.track-artist-layout .release-header-full .release-play-controls .release-shuffle-button:hover {background:#18181b}
+}
