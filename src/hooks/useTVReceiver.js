@@ -80,7 +80,7 @@ export default function useTVReceiver(player){
      await new Promise(resolve=>setTimeout(resolve,40));
      ack=data.seq;report();
    }
-   function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;connection?.close();connection=null;setPaired(false);setPin('');setError('');}
+   function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>old?.close(),100);setPaired(false);setPin('');setError('');}
    actions.current={accept(){if(!connection?.open)return;owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release};
    const interval=setInterval(()=>{
      if(!owner)return;
