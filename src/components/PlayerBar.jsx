@@ -90,10 +90,10 @@ export default function PlayerBar(){
     };
     current.frame=requestAnimationFrame(tick);
   };
-  const recoverLevel=()=>{
+  const recoverLevel=(duration=220)=>{
     if(fade.current.frame && !fade.current.following && fade.current.target===1)return;
     if(fade.current.level===1)applyLevel(1);
-    else tweenLevel(1,220);
+    else tweenLevel(1,duration);
   };
   useEffect(()=>{
     const reset=()=>{setExiting(false);gesture.current=null;setDragY(0);applyLevel(1);};
@@ -111,12 +111,17 @@ export default function PlayerBar(){
   },[setSwipeLevel,p.currentTrack?.id,p.isPlaying,p.muted]);
   const cancelGesture=()=>{
     const pull=gesture.current;
+    let recovery=220;
     if(pull?.moved){
       const strength=Math.min(1,Math.abs(pull.dy || 0)/DISMISS_DISTANCE);
       const speed=Math.min(1,Math.abs(pull.velocity || 0)/1.2) * (pull.velocity<0 ? 1 : .75)
         * Math.exp(-(performance.now()-pull.time)/85);
       const style=pull.dock.style;
-      style.setProperty("--recoil-time",Math.round(320+130*strength-48*speed)+"ms");
+      const settle=Math.round(320+130*strength-48*speed);
+      style.setProperty("--recoil-time",settle+"ms");
+      // Recover gain around the first crossing, before the visual spring settles.
+      recovery=Math.round(settle*.53);
+      style.setProperty("--gain-return",recovery+"ms");
       const direction=Math.sign(pull.velocity*pull.dy);
       if(window.CSS?.supports("transition-timing-function","linear(0,1)")){
         style.setProperty("--recoil-curve",recoilCurve(strength,4*speed*direction));
@@ -125,7 +130,7 @@ export default function PlayerBar(){
     if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
     gesture.current=null;
     setDragY(0);
-    recoverLevel();
+    recoverLevel(recovery);
   };
   const touchStart=event=>{
     if(exiting || !window.matchMedia(MOBILE_DOCK).matches)return;
@@ -148,8 +153,10 @@ export default function PlayerBar(){
       start.offset=new DOMMatrixReadOnly(getComputedStyle(start.dock).transform).m42;
     }
     const now=performance.now();
-    const velocity=(dy-start.dy)/Math.max(8,now-start.time);
-    start.velocity=start.moved ? .35*start.velocity+.65*velocity : velocity;
+    const elapsed=Math.max(1,now-start.time);
+    const velocity=(dy-start.dy)/Math.max(8,elapsed);
+    const weight=1-Math.exp(-elapsed/16);
+    start.velocity=start.moved ? start.velocity+weight*(velocity-start.velocity) : velocity;
     start.time=now;
     start.dy=dy;
     start.moved=true;
@@ -211,7 +218,7 @@ export default function PlayerBar(){
       <div className="player-dock-mobile-progress" aria-hidden="true"><span style={{width:percent+"%"}}/></div>
       <div className="player-dock-layout">
         <button type="button" className="player-dock-track" onClick={()=>setFullOpen(true)} aria-label="Open Now Playing" aria-haspopup="dialog" aria-expanded={fullOpen}>
-          <span className="player-dock-art">{coverUrl&&!coverFailed?<img src={coverUrl} alt="" onError={()=>setCoverFailed(true)}/>:<ListMusic size={21}/>}</span>
+          <span key={track.id} className="player-dock-art">{coverUrl&&!coverFailed?<img src={coverUrl} alt="" onError={()=>setCoverFailed(true)}/>:<ListMusic size={21}/>}</span>
           <span className="player-dock-meta">
             <span className="player-dock-title"><span><OverflowText text={track.title||"Untitled song"}/></span>{track.explicit&&<span className="player-dock-explicit" aria-label="Explicit">E</span>}<span className="player-dock-pure"><PureBadge compact/></span></span>
             <span className="player-dock-artist"><OverflowText text={track.artist||track.uploader_name||"Unknown artist"}/></span>

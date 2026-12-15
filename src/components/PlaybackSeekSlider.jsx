@@ -36,6 +36,7 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
   };
   return <div className="public-playback-seek" data-overlay={overlay} data-dragging={preview !== null} data-disabled={!limit}>
     <div className="public-playback-seek-control" style={{ '--seek-progress': (limit ? value / limit * 100 : 0) + '%' }}>
+      {preview !== null && <output className="pm-seek-time" aria-hidden="true">{formatTime(value)}</output>}
       <div className="public-playback-seek-track" aria-hidden="true"><div /><i /></div>
       <input type="range" aria-label="Seek playback" aria-valuetext={formatTime(value) + ' of ' + formatTime(limit)}
         min={0} max={limit || 1} step="0.1" value={value} disabled={!limit}
@@ -57,7 +58,7 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
           if (dragging.current) { setPreview(next); tick(next); }
           else onSeek(next);
         }}
-        onPointerUp={finish} onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={finish} />
+        onPointerUp={finish} onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={cancel} />
     </div>
     {showTimes && <div className="public-playback-seek-times"><span>{formatTime(value)}</span><span>-{formatTime(Math.max(0, limit - value))}</span></div>}
   </div>;

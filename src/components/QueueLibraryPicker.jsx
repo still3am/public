@@ -191,7 +191,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
                 "bg-foreground text-background" :
                 "bg-muted hover:bg-accent"}`
                 }
-                aria-pressed={added}
+                data-pm-queue-item={added ? "added" : "ready"} aria-pressed={added}
                 aria-label={added ? `${t.title} is already added` : `Add ${t.title} to ${playlist ? "playlist" : "queue"}`}>
                 
                     {added ? <Check size={16} /> : <Plus size={16} />}

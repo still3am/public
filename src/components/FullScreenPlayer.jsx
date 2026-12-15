@@ -260,7 +260,7 @@ export default function FullScreenPlayer({ onClose }) {
               showingLyrics || showQueue ? "hidden xl:flex" : "flex"}`}>
 
                 {coverUrl && !coverFailed ?
-              <img src={coverUrl} alt="" draggable={false} onError={() => setCoverFailed(true)} className="w-full h-full object-cover pointer-events-none select-none" /> :
+              <img key={t.id} src={coverUrl} alt="" draggable={false} onError={() => setCoverFailed(true)} className="w-full h-full object-cover pointer-events-none select-none" /> :
 
               <div className="w-full h-full grid place-items-center opacity-40">
                     <Disc3 size={64} />

@@ -41,7 +41,11 @@ export function usePlayerCollapse(onClose){
     };
   }
   useEffect(()=>{
-    const reset=()=>{if(!closing.current && drag.current){drag.current=null;draw(0);}};
+    const reset=()=>{
+      if(closing.current || !drag.current)return;
+      if(document.hidden){motion.current?.cancel();motion.current=null;drag.current=null;draw(0);}
+      else finish(false);
+    };
     window.addEventListener("blur",reset);
     document.addEventListener("visibilitychange",reset);
     return ()=>{
@@ -69,7 +73,9 @@ export function usePlayerCollapse(onClose){
         if(Math.max(dx,Math.abs(dy))<8)return;
         if(dy<=dx){drag.current=null;return;}
         if(motion.current){
-          d.offset=Math.max(0,screen.current.getBoundingClientRect().top);
+          // Read the translation independently of scale and transform origin.
+          const matrix=getComputedStyle(screen.current).transform;
+          d.offset=matrix==="none" ? 0 : new DOMMatrixReadOnly(matrix).m42;
           motion.current.cancel();motion.current=null;
         }
         d.active=true;
@@ -81,7 +87,9 @@ export function usePlayerCollapse(onClose){
       const weight=1-Math.exp(-Math.max(1,now-d.time)/14);
       d.speed+=weight*(v-d.speed);
       d.time=now;d.last=t.clientY;
-      d.y=Math.max(0,dy-8+d.offset);
+      const travel=Math.max(0,dy-8+d.offset);
+      const knee=Math.max(160,window.innerHeight*.38);
+      d.y=travel<=knee ? travel : knee+knee*.8*Math.tanh((travel-knee)/(knee*.8));
       if(!reduced())draw(d.y);
     },
     onTouchEnd(e){
