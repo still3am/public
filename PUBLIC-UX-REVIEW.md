@@ -395,3 +395,50 @@ Counts are source occurrences. Each control still needs behavioral verification.
 - [ ] src/pages/TrackDetail.jsx · 6 controls · 4 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/UnfinishedUploads.jsx · 16 controls · 8 click handlers · 0 touch/pointer handlers
 - [ ] src/pages/Upload.jsx · 20 controls · 8 click handlers · 0 touch/pointer handlers
+
+## Identity and navigation review
+Official SVG 930 × 194. Figma 15:102. Preserve text in user data, visibility controls, native dialogs, accessibility labels and external shares.
+Search shortcuts and return paths tested with fixtures. Empty Search widths 320, 390, 820, 1440. Light and dark Support and mobile login screenshots reviewed. Production build passed. 145/146 plus isolated Activity rerun passed after loading the brand fixture.
+Remaining: audit dynamic assistant and notification copy, custom palettes, authenticated workflows and physical-device behavior.
+
+Source means the component references the shared identity system. Open means no complete verification yet.
+
+|Page|Visual|Brand|Logo|Usability|Navigation|Motion|Responsive|Accessibility|Actions|Performance|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Admin|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|AlbumDetail|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|ArtistByName|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|ArtistDashboard|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|ArtistRegistration|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|Downloads|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|ForgotPassword|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Home|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|Library|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Login|Screenshot|Login|Rendered|Open|Open|Open|390 px|Open|Open|Open|
+|Lounge|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Mfa|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Moments|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|MusicRequests|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|MyUploads|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Notifications|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|OAuthConsent|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Ownership|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|PersonalMix|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|PlaylistDetail|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|Policies|Open|Open|Rendered|Open|Open|Open|390 px|Open|Open|Open|
+|Profile|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|PublicRecords|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|PublicRecordsIndex|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|RecapPage|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|RecapPlaylist|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|RecentlyAdded|Open|Open|Open|Open|Search round trip|Open|Open|Open|Shortcut|Open|
+|Register|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|ResetPassword|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Search|Open|Open|Open|Open|Search round trip|Open|320–1440 px|Open|Shortcut|Open|
+|SongTransitions|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|Suggestions|Open|Open|Rendered|Open|Open|Open|390 px|Open|Open|Open|
+|Support|Screenshot|Light + dark|Rendered|Open|Open|Open|390 px|Open|Open|Open|
+|TopCharts|Open|Open|Open|Open|Search round trip|Open|Open|Open|Shortcut|Open|
+|TrackDetail|Open|Open|Open|Open|Open|Open|Open|Open|Open|Open|
+|UnfinishedUploads|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
+|Upload|Open|Open|Source|Open|Open|Open|Open|Open|Open|Open|
