@@ -17,10 +17,12 @@
 .profile-feature-song .profile-feature-meta .artist-credits { display:block; margin-top:6px; font-size:12px; line-height:1.4; }
 .public-app .profile-redesigned .profile-feature-song .profile-song-artwork .profile-preview-button {
  position:absolute; right:-5px; bottom:-5px; display:grid; place-items:center;
- width:44px; min-width:44px; height:44px; min-height:44px; padding:0; border-radius:50%;
- border:3px solid hsl(var(--card)); background:hsl(var(--foreground)); color:hsl(var(--background));
+ width:32px; min-width:32px; height:32px; min-height:32px; padding:0; border-radius:50%;
+ border:2px solid hsl(var(--card)); background:hsl(var(--foreground)); color:hsl(var(--background));
  box-shadow:0 2px 8px hsl(var(--background)/.2); transition:transform .18s ease,opacity .18s ease;
 }
+.profile-song-artwork .profile-preview-button::before { content:""; position:absolute; inset:-6px; border-radius:50%; }
+.profile-song-artwork .profile-preview-button > svg { width:14px; height:14px; }
 .profile-song-artwork .profile-preview-button > .lucide-play { margin-left:2px; }
 .profile-feature-song .profile-preview-button:disabled { opacity:.65; }
 .profile-feature-song .profile-song-controls { min-width:0; }
