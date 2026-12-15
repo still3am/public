@@ -18,21 +18,21 @@ Checkbox means full interaction review, not just a rendered route.
 - [ ] /reset-password — guest sample /reset-password · Invalid reset link · overflow 0px · buttons needing name review 0
 - [ ] /recap/:year? — guest sample /login · Welcome back · overflow 0px · buttons needing name review 0
 - [ ] / — guest sample / · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /search — guest sample /search · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /moments — guest sample /moments · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /moments/:id — guest sample /moments/1 · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /top — guest sample /top · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /recent — guest sample /recent · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /track/:id — guest sample /track/1 · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /album/:key — guest sample /album/1 · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /records/:id — guest sample /records/1 · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /records — guest sample /records · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /artist — guest sample /artist · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /support — guest sample /support · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /privacy — guest sample /privacy · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /terms — guest sample /terms · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /playlist/:id — guest sample /playlist/1 · Good afternoon · overflow 0px · buttons needing name review 0
-- [ ] /suggestions — guest sample /suggestions · Good afternoon · overflow 0px · buttons needing name review 0
+- [ ] /search — guest sample /search · Search · overflow 0px · buttons needing name review 0
+- [ ] /moments — guest sample /moments · Moments · overflow 0px · buttons needing name review 0
+- [ ] /moments/:id — guest sample /moments/1 · Moments · overflow 0px · buttons needing name review 0
+- [ ] /top — guest sample /top · Top Charts · overflow 0px · buttons needing name review 0
+- [ ] /recent — guest sample /recent · Recently Added · overflow 0px · buttons needing name review 0
+- [ ] /track/:id — guest sample /track/1 · Slow Motion · overflow 0px · buttons needing name review 0
+- [ ] /album/:key — guest sample /album/1 · Album unavailable · overflow 0px · buttons needing name review 0
+- [ ] /records/:id — guest sample /records/1 · Follow  0 songs  Songs 0 songs  No lead-artist songs · overflow 0px · buttons needing name review 0
+- [ ] /records — guest sample /records · Behind the music. · overflow 0px · buttons needing name review 0
+- [ ] /artist — guest sample /artist · No Public Record · overflow 0px · buttons needing name review 0
+- [ ] /support — guest sample /support · PUBLIC Support · overflow 0px · buttons needing name review 0
+- [ ] /privacy — guest sample /privacy · PUBLIC Privacy Policy · overflow 0px · buttons needing name review 0
+- [ ] /terms — guest sample /terms · PUBLIC Terms & Community Standards · overflow 0px · buttons needing name review 0
+- [ ] /playlist/:id — guest sample /playlist/1 · Couldn’t refresh this page. Check your connection an · overflow 0px · buttons needing name review 0
+- [ ] /suggestions — guest sample /suggestions · Make PUBLIC better · overflow 0px · buttons needing name review 0
 - [ ] /mix/:id — guest sample /login · Welcome back · overflow 0px · buttons needing name review 0
 - [ ] /recap/month/:value — guest sample /login · Welcome back · overflow 0px · buttons needing name review 0
 - [ ] /recap/all — guest sample /login · Welcome back · overflow 0px · buttons needing name review 0
