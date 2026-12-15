@@ -1,6 +1,6 @@
-/* Album artwork carries the playback control, leaving room for the song title. */
+/* Playback and options share a row beside the song details. */
 .public-app .profile-redesigned .profile-song-spotlight .profile-feature-song {
- display:grid; grid-template-columns:76px minmax(0,1fr) 44px; align-items:center;
+ display:grid; grid-template-columns:76px minmax(0,1fr) 88px; align-items:center;
  gap:16px; padding:16px; min-width:0; border:1px solid hsl(var(--foreground)/.09);
  border-radius:22px; background:hsl(var(--card)); box-shadow:0 8px 24px hsl(var(--background)/.12);
 }
@@ -15,17 +15,17 @@
  font-size:16px; font-weight:650; line-height:1.35; letter-spacing:-.025em; overflow-wrap:anywhere;
 }
 .profile-feature-song .profile-feature-meta .artist-credits { display:block; margin-top:6px; font-size:12px; line-height:1.4; }
-.public-app .profile-redesigned .profile-feature-song .profile-song-artwork .profile-preview-button {
- position:absolute; right:-5px; bottom:-5px; display:grid; place-items:center;
+.public-app .profile-redesigned .profile-feature-song .profile-song-controls .profile-preview-button {
+ position:relative; flex:none; display:grid; place-items:center;
  width:32px; min-width:32px; height:32px; min-height:32px; padding:0; border-radius:50%;
  border:2px solid hsl(var(--card)); background:hsl(var(--foreground)); color:hsl(var(--background));
  box-shadow:0 2px 8px hsl(var(--background)/.2); transition:transform .18s ease,opacity .18s ease;
 }
-.profile-song-artwork .profile-preview-button::before { content:""; position:absolute; inset:-6px; border-radius:50%; }
-.profile-song-artwork .profile-preview-button > svg { width:14px; height:14px; }
-.profile-song-artwork .profile-preview-button > .lucide-play { margin-left:2px; }
+.profile-song-controls .profile-preview-button::before { content:""; position:absolute; inset:-6px; border-radius:50%; }
+.profile-song-controls .profile-preview-button > svg { width:14px; height:14px; }
+.profile-song-controls .profile-preview-button > .lucide-play { margin-left:2px; }
 .profile-feature-song .profile-preview-button:disabled { opacity:.65; }
-.profile-feature-song .profile-song-controls { min-width:0; }
+.profile-feature-song .profile-song-controls { display:flex; flex-direction:row; align-items:center; justify-content:flex-end; gap:12px; min-width:0; }
 .profile-feature-song .profile-song-controls .song-menu-reveal { position:static; display:block; opacity:1; visibility:visible; pointer-events:auto; }
 .profile-feature-song .profile-song-controls [data-song-menu-trigger] {
  display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%;
@@ -38,8 +38,8 @@
 .profile-song-edit-card > button:not(.profile-edit-circle) { grid-column:2; justify-self:start; min-height:44px; padding-inline:16px; }
 .profile-song-edit-card > button.profile-edit-circle { grid-column:3; }
 @media(max-width:400px) {
- .public-app .profile-redesigned .profile-song-spotlight .profile-feature-song { grid-template-columns:64px minmax(0,1fr) 44px; gap:12px; padding:14px; border-radius:20px; }
+ .public-app .profile-redesigned .profile-song-spotlight .profile-feature-song { grid-template-columns:64px minmax(0,1fr) 88px; gap:12px; padding:14px; border-radius:20px; }
  .profile-feature-song .profile-song-artwork { width:64px; height:64px; }
  .public-app .profile-redesigned .profile-feature-song .profile-song-title { font-size:15px; }
 }
-@media(prefers-reduced-motion:reduce) { .profile-feature-song .profile-song-artwork .profile-preview-button { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .profile-feature-song .profile-song-controls .profile-preview-button { transition:none; } }

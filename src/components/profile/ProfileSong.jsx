@@ -208,15 +208,17 @@ export default function ProfileSong({
      <Link to={'/track/' + track.id} className="profile-song-cover" aria-label={'Open ' + track.title}>
       {coverUrl ? <Image src={coverUrl} fittingType="fill" alt="" className="w-full h-full" /> : <Music2 size={26} aria-hidden="true" />}
      </Link>
-     <button type="button" disabled={preview.loading} onClick={handlePlay} className="profile-preview-button" title={isPlaying ? 'Pause preview' : 'Preview song'} aria-busy={preview.loading} aria-label={(isPlaying ? 'Pause preview of ' : 'Preview ') + track.title} aria-pressed={isPlaying}>
-      {preview.loading ? <Loader2 size={17} className="animate-spin" /> : isPlaying ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
-     </button>
+
     </div>
     <div className="profile-feature-meta">
      <Link to={'/track/' + track.id} className="profile-song-title" title={track.title}>{track.title}</Link>
      <ArtistLinks artist={track.artist || track.uploader_name} className="text-xs text-muted-foreground" />
     </div>
-    <div className="profile-song-controls"><HoverTrackMenu track={track} lp={lp} size={20} /></div>
+    <div className="profile-song-controls">
+     <button type="button" disabled={preview.loading} onClick={handlePlay} className="profile-preview-button" title={isPlaying ? 'Pause preview' : 'Preview song'} aria-busy={preview.loading} aria-label={(isPlaying ? 'Pause preview of ' : 'Preview ') + track.title} aria-pressed={isPlaying}>
+      {preview.loading ? <Loader2 size={17} className="animate-spin" /> : isPlaying ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+     </button>
+     <HoverTrackMenu track={track} lp={lp} size={20} /></div>
    </div>
    {previewError && <p role="alert" className="profile-editor-error">{previewError}</p>}
   </div>;
