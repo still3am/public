@@ -16,6 +16,11 @@ Draft only. A source count is not an interaction test. Guest probe uses local fi
 - [ ] Device audio, seek, real library additions, reorder, shuffle, playback interruptions and video streaming.
 - [ ] Figma queue and lyric concepts added. Final visual comparison pending.
 
+## Profile and settings pass
+- [x] Mock signed-in profile, Settings section shortcuts and heading focus at 320, 390, 820, 1440 px. Narrow navigation correction checked at 320 px.
+- [x] Privacy read failure and retry with simulated server. Dark appearance on/off and account picker Escape/focus return at 320 px.
+- [ ] Real cross-account preference persistence, custom palettes, admin shortcuts and privacy writes.
+
 ## Route checklist
 Checkbox means full interaction review, not just a rendered route.
 - [ ] /oauth-consent — guest sample /oauth-consent · Authorize access · overflow 0px · buttons needing name review 0
