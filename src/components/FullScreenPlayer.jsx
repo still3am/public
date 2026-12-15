@@ -34,7 +34,6 @@ import PlayPauseButton from "@/components/PlayPauseButton";
 import QueuePanel from "@/components/QueuePanel";
 import MelodyAssistant from "@/components/melody/MelodyAssistant";
 import MelodyMark from "@/components/melody/MelodyMark";
-import LoungeHostModal from "@/components/LoungeHostModal";
 import { useLoungeHost } from "@/hooks/useLoungeHost";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOfflineCoverUrl } from "@/hooks/useOfflineCoverUrl";
@@ -121,6 +120,12 @@ export default function FullScreenPlayer({ onClose }) {
     }).catch((error) => {if (alive) setLyricsAvailability({ trackId: t.id, available: false, loading: false, error: error.message || 'Lyrics could not load.' });});
     return () => {alive = false;controller.abort();};
   }, [t?.id, t?.title, t?.artist, t?.duration_seconds, p.duration, lyricsRevision]);
+
+  useEffect(()=>{
+    if(p.tv&&lyricsAvailability.trackId===t?.id&&!lyricsAvailability.loading){
+      p.tv.syncLyrics(lyricsAvailability);
+    }
+  },[t?.id,lyricsAvailability,p.device?.kind]);
 
   // keyboard shortcuts
   useEffect(() => {
@@ -365,7 +370,7 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { setLyricsMode(false); setShowLyricsPanel(false); setShowQueue((value) => !value); }} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
                 <ListMusic size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode(false); setShowLyricsPanel(false); setShowConnect(true); }} aria-label="Connect" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
+              <button type="button" onClick={() => { setShowQueue(false); setShowConnect(true); }} aria-label="Connect" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={event => {

@@ -4,7 +4,7 @@ import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapsho
 
 export default function useTVReceiver(player){
  const latest=useRef(player);latest.current=player;
- const [code,setCode]=useState(''),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85});
+ const [code,setCode]=useState(''),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
  const actions=useRef({}),settings=useRef(preferences);settings.current=preferences;
  useEffect(()=>{
    let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false;
@@ -65,6 +65,7 @@ export default function useTVReceiver(player){
          case 'rate':p.setPlaybackRate(clamp(v,.5,2));break;
          case 'sleep':p.setSleepTimer(clamp(v,0,1440));break;
          case 'presentation':presentation(v);break;
+         case 'lyricsRecord':if(v?.trackId===p.currentTrack?.id&&JSON.stringify(v).length<=200000){setLyricsRecord(v);}break;
          case 'release':{
            generation++;p.pausePlayback();p.setSwipeLevel(1);ack=data.seq;
            report({released:true,isPlaying:false});owner=null;setPaired(false);setPin('');return;
@@ -118,5 +119,5 @@ export default function useTVReceiver(player){
    }).catch(()=>setError('This browser cannot connect. Use a browser with WebRTC support.'));
    return()=>{disposed=true;generation++;clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
  },[]);
- return {code,pin,paired,error,preferences,accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
+ return {code,pin,paired,error,preferences,lyricsRecord,accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
 }

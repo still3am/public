@@ -83,7 +83,7 @@ export default function useTVController(local){
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
          if(data.released){owner.releasing=true;disconnectWait.current?.(data);return;}
-         if(data.ack>=seq.current)update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...snapshot.current?.queue[i],...t}))});
+         if(data.ack>=seq.current)update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});
          if(data.error)setMessage(data.error);
        }
        if(data?.type==='error'){notice(data.message||'TV could not complete this action.');}
@@ -109,6 +109,11 @@ export default function useTVController(local){
    presentation.current={...presentation.current,[key]:value};
    if(send('presentation',presentation.current)&&snapshot.current)update({...snapshot.current,...presentation.current});
  },[send,update]);
+ useEffect(()=>{
+   const refresh=()=>{if(snapshot.current)present('theme',theme());};
+   window.addEventListener('public-theme-change',refresh);
+   return()=>window.removeEventListener('public-theme-change',refresh);
+ },[present]);
  const current=session?.queue[session.currentIndex];
  function optimistic(cmd,value,patch){if(send(cmd,value))update({...snapshot.current,...patch});}
  function replace(tracks,index=0,time=0,playing=true){
@@ -116,9 +121,9 @@ export default function useTVController(local){
    try{const payload=replacePayload({...state,currentTrack:state.queue[state.currentIndex]},presentation.current);if(send('replace',payload))update(state);}catch(e){notice(e.message);}
  }
  function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);replace(state.queue,state.currentIndex,remoteClock(snapshot.current),snapshot.current.isPlaying);}catch(e){notice(e.message);}}
- const facade=session?{...local,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,dismissed:false,
+ const facade=session?{...local,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
-   tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flow',value)},
+   tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flow',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
    resumePlayback:()=>optimistic('playing',true,{isPlaying:true}),pausePlayback:()=>optimistic('playing',false,{isPlaying:false}),
    seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value))}),

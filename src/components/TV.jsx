@@ -31,7 +31,7 @@ export default function TV(){
       <div className="public-tv-art">{cover?<img key={t?.id} src={cover} alt=""/>:<Music2 size={90}/>}</div>
       <div className="public-tv-meta"><h1>{t?.title||'TV connected'}</h1><p>{t?.artist||t?.uploader_name||'Choose a song in Public Music.'}</p></div>
      </section>
-     {preferences.lyrics&&t&&<TVLyrics player={p}/>}
+     {preferences.lyrics&&t&&<TVLyrics player={p} sharedLyrics={receiver.lyricsRecord}/>}
     </div>
     <footer>
      <div className="public-tv-progress"><span>{clock(p.position)}</span><input type="range" min="0" max={p.duration||1} value={Math.min(p.position,p.duration||1)} onChange={e=>p.seek(+e.target.value)} aria-label="Playback position"/><span>{clock(p.duration)}</span></div>
