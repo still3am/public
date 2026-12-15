@@ -1,106 +1,23 @@
-.pm-tv {
-  color: white;
-  background: #101016;
-  line-height: 1.4;
-  letter-spacing: normal;
-}
-.pm-tv header,
-.pm-tv article {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.pm-tv button,
-.pm-tv input {
-  padding: 0.72em 1em;
-  margin: 0.35em 0.2em;
-  border-radius: 2em;
-  background: #ffffff17;
-  color: white;
-  max-width: 95%;
-}
-.pm-tv button:focus-visible {
-  outline: 3px solid #b9ffdc;
-}
-.pm-tv button:disabled {
-  opacity: 0.45;
-}
-.pm-tv input[type="range"] {
-  width: 90%;
-  padding: 0;
-  accent-color: #adffd1;
-}
-.pm-tv.remote {
-  position: absolute;
-  inset: 95% auto auto 4%;
-  z-index: 100;
-  width: min(92%, 390px);
-  max-height: 70dvh;
-  overflow: auto;
-  touch-action: pan-y;
-  padding: 20px;
-  border: 1px solid #ffffff26;
-  border-radius: 24px;
-  box-shadow: 0 20px 80px #0009;
-  font-size: 15px;
-  text-align: center;
-}
-.pm-tv.remote header,
-.pm-tv.remote p {
-  margin-bottom: 12px;
-}
-.pm-tv.screen {
-  position: fixed;
-  inset: 0;
-  isolation: isolate;
-  overflow: auto;
-  padding: 5vh 7vw;
-  background: radial-gradient(ellipse at bottom left, #27443e, #101016 70%);
-  font-size: 1.65vw;
-}
-.pm-tv article {
-  min-height: 77vh;
-  gap: 6vw;
-}
-.pm-tv article > div {
-  width: 48vw;
-}
-.pm-tv article svg,
-.pm-tv .sleeve {
-  width: min(32vw, 58vh);
-  height: auto;
-  border-radius: 1.4vw;
-}
-.pm-tv .sleeve {
-  aspect-ratio: 1;
-  object-fit: cover;
-  box-shadow: 0 2vw 5vw #0006;
-}
-.pm-tv .haze {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(7vw);
-  opacity: 0.38;
-  z-index: -1;
-}
-.pm-tv small {
-  letter-spacing: 0.24em;
-  color: #adffd1;
-}
-.pm-tv h1 {
-  font-size: 5vw;
-  font-weight: 750;
-  line-height: 1.08;
-  margin: 0.3em 0;
-  overflow-wrap: anywhere;
-}
-.pm-tv progress {
-  display: block;
-  margin: 2em 0;
-  width: 100%;
-  height: 5px;
-  accent-color: white;
-}
+.public-tv{position:fixed;inset:0;isolation:isolate;display:flex;flex-direction:column;padding:clamp(24px,4vh,60px) 5vw;background:hsl(var(--background));color:hsl(var(--foreground));overflow:hidden;font-size:clamp(16px,1.6vw,30px);color-scheme:dark}
+.public-tv-flow{position:absolute!important;inset:0;z-index:-2;opacity:.65}
+.public-tv-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,hsl(var(--background)/.55),hsl(var(--background)/.78))}
+.public-tv header{display:flex;align-items:center;justify-content:space-between;gap:24px;flex:none}
+.public-tv button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border:1px solid hsl(var(--foreground)/.2);border-radius:999px;background:hsl(var(--foreground)/.08);font-size:clamp(16px,1.4vw,26px)}
+.public-tv :is(button,input):focus-visible{outline:3px solid hsl(var(--foreground));outline-offset:5px}
+.public-tv-stage{display:flex;align-items:center;gap:5vw;flex:1;min-height:0;padding-block:3vh}
+.public-tv-song{display:grid;grid-template-columns:minmax(0,37vw) minmax(0,1fr);align-items:center;gap:5vw;width:100%;min-width:0}
+.public-tv-art{width:min(37vw,54vh);aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:1.7vw;background:hsl(var(--foreground)/.05);box-shadow:0 2vh 6vh #0003}
+.public-tv-art>img{width:100%;height:100%;object-fit:cover}
+.public-tv h1{font-size:clamp(28px,4.2vw,84px);line-height:1.08;letter-spacing:-.045em;font-weight:750;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.public-tv-meta{min-width:0}.public-tv-meta p{margin-top:2vh;font-size:clamp(20px,2vw,38px);opacity:.72;line-height:1.4}
+.public-tv footer{flex:none;padding-bottom:1vh}.public-tv-progress{display:flex;align-items:center;gap:24px;font-size:clamp(14px,1.2vw,24px);font-variant-numeric:tabular-nums}
+.public-tv input[type=range]{flex:1;min-width:0;accent-color:hsl(var(--foreground));height:32px;background:transparent}
+.public-tv-transport{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:1vh}.public-tv-transport svg{width:clamp(22px,2vw,36px);height:clamp(22px,2vw,36px)}
+.public-tv-transport>button{width:clamp(52px,5vw,80px);height:clamp(52px,5vw,80px);padding:12px}.public-tv-transport .public-tv-play{background:hsl(var(--foreground));color:hsl(var(--background));border-color:transparent}
+.public-tv-transport>span{font-size:clamp(13px,1.2vw,22px);opacity:.65;margin-inline:2vw}.public-tv-transport>svg{opacity:.65}
+.public-tv-pair{display:grid;grid-template-columns:minmax(0,34vw) minmax(0,1fr);gap:7vw;align-items:center;flex:1;min-height:0}.public-tv-pair p{font-size:clamp(18px,2vw,34px);line-height:1.5;margin:3vh 0;opacity:.75;max-width:34em}
+.public-tv-qr{display:grid;place-items:center}.public-tv-qr svg{width:min(30vw,48vh);height:auto;border-radius:1.2vw}.public-tv-code{display:block;font-size:clamp(26px,3.2vw,60px);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.public-tv-status{min-height:1.5em;font-size:clamp(14px,1.3vw,24px);text-align:center;flex:none;color:hsl(var(--foreground)/.8)}
+.public-tv[data-lyrics] .public-tv-song{grid-template-columns:1fr;width:38%;gap:2vh;align-content:center}.public-tv[data-lyrics] .public-tv-art{width:min(27vw,39vh)}.public-tv[data-lyrics] h1{font-size:clamp(24px,2.5vw,50px)}.public-tv[data-lyrics] .public-tv-meta p{font-size:clamp(18px,1.6vw,30px);margin-top:1vh}
+.public-tv-lyrics{flex:1;min-width:0;height:100%;max-height:65vh;overflow:hidden}.public-tv-lyrics .public-lyrics-view{height:100%}.public-tv-lyrics .public-lyrics-scroll{padding:12vh 1vw 22vh;scrollbar-width:none}.public-tv-lyrics .public-lyric-line{font-size:clamp(28px,3.2vw,64px)!important;line-height:1.3!important;letter-spacing:-.025em;margin-bottom:3vh}.public-tv-lyrics .public-lyrics-empty{font-size:clamp(20px,2vw,34px)}
+@media(max-width:700px){.public-tv{overflow:auto}.public-tv-stage{flex-direction:column;justify-content:center}.public-tv-song{grid-template-columns:1fr;text-align:center;justify-items:center}.public-tv-art{width:min(64vw,35vh)}.public-tv[data-lyrics] .public-tv-song{width:100%;grid-template-columns:64px 1fr;text-align:left}.public-tv[data-lyrics] .public-tv-art{width:64px}.public-tv-lyrics{min-height:35vh;width:100%}.public-tv-pair{grid-template-columns:1fr;justify-items:center;text-align:center;padding-block:24px}.public-tv-qr svg{width:48vw}.public-tv-transport>span{display:none}}
