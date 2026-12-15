@@ -21,6 +21,13 @@ Draft only. A source count is not an interaction test. Guest probe uses local fi
 - [x] Privacy read failure and retry with simulated server. Dark appearance on/off and account picker Escape/focus return at 320 px.
 - [ ] Real cross-account preference persistence, custom palettes, admin shortcuts and privacy writes.
 
+## Motion system pass
+- [x] Shared press, spring release, panel and artwork timing in src/motion.css. Figma 10:75 has reversible save variants.
+- [x] Chromium fixture at 390px: two dock pulls interrupted during recovery return swipe gain to 1.0, dock transform to none and playback active. Generated silent WAV only.
+- [x] Player art drag cancelled at initial 48% with mute on and off. Original volume and mute restored. Seek preview at 42s cancelled on blur. Reduced-motion queue entry animation disabled.
+- [x] Mock profile and library create returned saved state. Search expansion no overflow at 390px. Build and 146 test suites passed.
+- [ ] Physical iOS output, haptics, 60/120Hz frame profiling, custom theme contrast, long queue reorder, real library remove and offline recovery.
+
 ## Route checklist
 Checkbox means full interaction review, not just a rendered route.
 - [ ] /oauth-consent — guest sample /oauth-consent · Authorize access · overflow 0px · buttons needing name review 0
