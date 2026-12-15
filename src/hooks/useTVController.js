@@ -74,9 +74,10 @@ export default function useTVController(local){
            const p=localRef.current;
            const state=playerSnapshot(p);state.duration=p.duration||p.currentTrack?.duration_seconds||0;
            presentation.current.theme=theme();
+           const payload=replacePayload(p,presentation.current);
            localRef.current.setExternalPlayback(bridge.current);
            update({...state,...presentation.current});
-           send('replace',replacePayload(p,presentation.current));
+           send('replace',payload);
          }
          notice('Connected to Public TV');return;
        }
