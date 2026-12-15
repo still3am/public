@@ -18,13 +18,14 @@ export default function LibraryButton({track,className="",size=16,label=false,ic
   if(lock.current||saving||!track?.id)return;
   lock.current=true;setFeedback(null);setBusy(true);
   try{
-   const ok=await toggle(track);
-   if(ok)setFeedback({id:track.id,added:!inLib});
-   toast(ok?{title:inLib?"Removed from library":"Saved to library"}:{title:"Couldn’t update your library. Please try again.",variant:"destructive"});
+   let added=!inLib;
+   const ok=await toggle(track, value=>{added=value;});
+   if(ok)setFeedback({id:track.id,added});
+   toast(ok?{title:added?"Saved to library":"Removed from library"}:{title:"Couldn’t update your library. Please try again.",variant:"destructive"});
   }catch(error){const status=error?.status??error?.response?.status;toast({title:actionError(error,"Couldn’t "+(error?.libraryStage==="read"?"check your saved songs":"update your library")+". Please try again."),description:status?"Library request: HTTP "+status:undefined,variant:"destructive"});}
   finally{lock.current=false;setBusy(false);}
  }
- return <button type="button" disabled={saving||!track?.id} onClick={save} data-pm-save={feedback?.id===track?.id && feedback ? (feedback.added?"added":"removed") : "idle"} className={className} aria-busy={saving} aria-pressed={inLib}
+ return <button type="button" disabled={saving||!track?.id} onClick={save} data-pm-save={feedback && feedback.id===track?.id ? (feedback.added?"added":"removed") : "idle"} className={className} aria-busy={saving} aria-pressed={inLib}
   aria-label={saving?"Updating library":inLib?"Remove from library":"Add to library"} title={inLib?"In your library":"Add to library"}>
   {saving?<Loader2 size={size} className="animate-spin"/>:inLib?<Check size={size}/>:<Icon size={size}/>}
   {label&&<span className="truncate">{saving?"Saving…":inLib?"In library":"Add to library"}</span>}

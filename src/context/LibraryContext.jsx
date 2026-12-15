@@ -32,7 +32,7 @@ export function LibraryProvider({children}){
   window.addEventListener('library:changed',changed);const timer=setInterval(reload,30000);
   return()=>{reload.cancel();changed.cancel();window.removeEventListener('library:changed',changed);clearInterval(timer);unsubscribe?.();};
  },[user?.id,refresh]);
- const toggle=useCallback(async track=>{
+ const toggle=useCallback(async (track, onConfirmed)=>{
   if(!user?.id||!track?.id)return false;
   const uid=user.id,trackId=track.id;
   if(pending.current.has(trackId))return false;
@@ -55,6 +55,7 @@ export function LibraryProvider({children}){
    if(account.current!==uid)return false;
    window.dispatchEvent(new CustomEvent(wasSaved ? "library:removed" : "library:added", { detail: { uid, id: trackId, title: track.title } }));
    setRevision(v=>v+1);
+   if(typeof onConfirmed==="function")onConfirmed(!wasSaved);
    return true;
   }catch(error){
    if(account.current===uid&&wasSaved!==undefined)display(wasSaved);

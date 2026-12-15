@@ -6,7 +6,7 @@ import TrackFavoriteButton from "@/components/track/TrackFavoriteButton";
 import OverflowText from "@/components/OverflowText";
 import { copyText } from '@/lib/shareLink';
 import { createPortal } from "react-dom";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { usePlayer } from "@/context/PlayerContext";
 import { useColorPalette } from "@/hooks/useColorPalette";
 import { useAuth } from "@/lib/AuthContext";
@@ -67,6 +67,25 @@ export default function FullScreenPlayer({ onClose }) {
   const volDrag = useRef({ startY: 0, start: 0, active: false });
   const hintTimer = useRef(null);
   const collapse = usePlayerCollapse(onClose);
+  const artwork = useRef(null);
+  const entrance = useRef(null);
+  useLayoutEffect(() => {
+    const target=artwork.current;
+    const source=document.querySelector(".player-dock-art");
+    if(!source || !target?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const a=source.getBoundingClientRect(), b=target.getBoundingClientRect();
+    if(!a.width || !b.width)return;
+    // Start partway along the path so the artwork never obscures the transport.
+    const dx=(a.left+a.width/2-b.left-b.width/2)*.12;
+    const dy=(a.top+a.height/2-b.top-b.height/2)*.12;
+    const animation=target.animate([
+      {translate:dx+"px "+dy+"px",scale:.83},
+      {translate:"0px 0px",scale:1.012,offset:.72},
+      {translate:"0px 0px",scale:1}
+    ],{duration:390,easing:"cubic-bezier(.2,.8,.28,1)"});
+    entrance.current=animation;
+    return ()=>animation.cancel();
+  },[]);
   const [lyricsAvailability, setLyricsAvailability] = useState({ trackId: null, available: false });
   const [lyricsRevision, setLyricsRevision] = useState(0);
   useEffect(() => {const changed = (event) => {if (event.detail?.trackId === t?.id) setLyricsRevision((value) => value + 1);};window.addEventListener('lyrics:changed', changed);return () => window.removeEventListener('lyrics:changed', changed);}, [t?.id]);
@@ -158,12 +177,32 @@ export default function FullScreenPlayer({ onClose }) {
     hintTimer.current = setTimeout(() => setShowVolHint(false), 1000);
   }
 
-  useEffect(() => () => {clearTimeout(hintTimer.current);volDrag.current.active = false;}, []);
+  const cancelVolume = event => {
+    const drag=volDrag.current;
+    if(!drag.active || (event?.pointerId != null && event.pointerId!==drag.pointerId))return;
+    drag.active=false;
+    if(drag.changed){
+      p.setVolume(drag.original);
+      p.setMuted(drag.muted);
+    }
+  };
+  useEffect(()=>{
+    const reset=()=>cancelVolume();
+    window.addEventListener("blur",reset);
+    document.addEventListener("visibilitychange",reset);
+    return ()=>{
+      window.removeEventListener("blur",reset);
+      document.removeEventListener("visibilitychange",reset);
+      clearTimeout(hintTimer.current);
+      reset();
+    };
+  },[t?.id,p.setVolume,p.setMuted]);
   const onVolPointerDown = (event) => {
     if (event.isPrimary === false || event.pointerType === 'mouse' && event.button !== 0) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    volDrag.current = { pointerId: event.pointerId, startY: event.clientY, start: p.muted ? 0 : p.volume, active: true };
+    entrance.current?.cancel();
+    volDrag.current = { original:p.volume, muted:p.muted, distance:Math.max(160,Math.min(320,event.currentTarget.clientHeight)), pointerId: event.pointerId, startY: event.clientY, start: p.muted ? 0 : p.volume, active: true };
     p.prepareVolumeControl?.();
     flashHint();
   };
@@ -172,7 +211,8 @@ export default function FullScreenPlayer({ onClose }) {
     if (!drag.active || drag.pointerId !== event.pointerId) return;
     event.stopPropagation();
     if (event.cancelable) event.preventDefault();
-    const distance = Math.max(160, Math.min(320, event.currentTarget.getBoundingClientRect().height));
+    const distance = drag.distance;
+    drag.changed=true;
     p.setVolume(clampVol(drag.start + (drag.startY - event.clientY) / distance));
     flashHint();
   };
@@ -250,11 +290,11 @@ export default function FullScreenPlayer({ onClose }) {
               </div>
             }
               <div
-              onPointerDown={onVolPointerDown}
+              ref={artwork} onPointerDown={onVolPointerDown}
               onPointerMove={onVolPointerMove}
               onPointerUp={onVolPointerEnd}
-              onPointerCancel={onVolPointerEnd}
-              onLostPointerCapture={() => {volDrag.current.active = false;}}
+              onPointerCancel={cancelVolume}
+              onLostPointerCapture={cancelVolume}
               className={`full-player-art relative aspect-square w-full max-w-[min(38vh,80vw)] xl:max-w-[440px] 2xl:max-w-[480px] xl:max-h-[46vh] 2xl:max-h-[52vh] rounded-3xl overflow-hidden shadow-none bg-white/10 shrink-0 touch-none transition-transform duration-500 ${
               p.isPlaying ? "scale-100" : "scale-[0.97]"} ${
               showingLyrics || showQueue ? "hidden xl:flex" : "flex"}`}>
