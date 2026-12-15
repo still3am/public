@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {useAuth} from "@/lib/AuthContext";
 import {useLibrary} from "@/context/LibraryContext";
 import {base44} from "@/api/base44Client";
@@ -247,7 +248,7 @@ export default function PublicRecordsIndex() {
   if(loadError&&artists===null)return <LoadError onRetry={()=>load(true)}/>;
   return (
     <div className="directory-page max-w-3xl mx-auto pb-10">
-      <header className="page-intro record-directory-intro"><p className="eyebrow">Public Record</p><h1>Behind the music.</h1><p>Artists from your saved music, together in one place.</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view==="library"?"in your library":"followed"}</span>}</header>
+      <header className="page-intro record-directory-intro"><p className="eyebrow"><BrandMark/> Record</p><h1>Behind the music.</h1><p>Artists from your saved music, together in one place.</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view==="library"?"in your library":"followed"}</span>}</header>
       
 
       

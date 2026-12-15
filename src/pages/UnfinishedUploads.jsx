@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, FileAudio, Loader2, Pencil, RefreshCw } from "lucide-react";
@@ -70,7 +71,7 @@ export default function UnfinishedUploads() {
   const queued=(queue?.items||[]).filter(t=>t.status!=="done").length;
   return <div className="max-w-5xl mx-auto pb-10">
     <Link to="/library" className="inline-flex items-center gap-1 text-sm text-muted-foreground mb-5"><ChevronLeft size={18}/>Library</Link>
-    <header className="page-intro"><h1>Unfinished uploads</h1><p>Finish the details for music saved here, then send it to PUBLIC.</p></header>
+    <header className="page-intro"><h1>Unfinished uploads</h1><p>Finish the details for music saved here, then send it to <BrandMark/></p></header>
     <div className="rounded-2xl border border-border p-4 mb-5 space-y-2">
       <p className="text-sm"><strong>{tracks===null?"…":tracks.length}</strong> unpublished songs{tracks&&<> · {tracks.filter(needsGenre).length} genres to review</>}</p>
       <p className="text-xs text-muted-foreground leading-relaxed">These songs are already stored. Editing their genre does not upload the audio again. “Other” is a valid genre; review it when it was a fallback.</p>

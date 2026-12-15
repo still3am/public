@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {useSearchParams} from "react-router-dom";
 import {readAllPages} from "@/lib/readPages";
 import LoadError from '@/components/LoadError';
@@ -125,7 +126,7 @@ export default function Suggestions() {
     <PullToRefresh onRefresh={load}>
       <div className="collection-page suggestions-page">
         {error && <LoadError message="Suggestions couldn’t refresh." onRetry={load} />}
-        <header className="page-intro"><p className="eyebrow">PUBLIC</p><h1>Make PUBLIC better</h1><p>Share an idea. Support the ones you want to see.</p></header>
+        <header className="page-intro"><h1>Make <BrandMark/> better</h1><p>Share an idea. Support the ones you want to see.</p></header>
 
         
 
@@ -136,7 +137,7 @@ export default function Suggestions() {
             <Lightbulb size={22} className="mx-auto text-foreground/40 mb-2" />
             <p className="text-sm font-semibold">Sign in to share an idea</p>
             <p className="text-xs text-foreground/50 mt-1 mb-3">
-              Ideas are tied to your PUBLIC account so we can follow up on them.
+              Ideas are tied to your <BrandMark/> account so we can follow up on them.
             </p>
             <Link
             to="/login?returnTo=/suggestions"

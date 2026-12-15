@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {useEffect,useState,useRef} from 'react';
 import {base44} from '@/api/base44Client';
 
@@ -79,11 +80,11 @@ export default function MusicProtection(){
     }finally{setBusy(false);running.current=false;}
   }
   return <section className="ownership-box mb-6">
-    <h2>Public Vault</h2>
+    <h2><BrandMark/> Vault</h2>
     <p>Copy audio, uploaded videos and covers into app storage. Each copy must match the original and load here before its link changes. External videos remain linked.</p>
     <p>Keep this screen open. Large catalogs can take time and use storage and bandwidth. Files over 96 MiB and unsupported external sources require separate review.</p>
     <p role="status">{progress}</p>
-    <p>Move uploads and collections permanently from this profile to PUBLIC’s catalog. Song links, artist credits, visibility and admin access stay unchanged.</p>
+    <p>Move uploads and collections permanently from this profile to <BrandMark/>’s catalog. Song links, artist credits, visibility and admin access stay unchanged.</p>
     <p>Moved tracks leave Your uploads. Check again after new uploads.</p>
     {error&&<p role="alert">{error}</p>}
     {!counts&&!error&&<p role="status">Checking catalog…</p>}
@@ -92,7 +93,7 @@ export default function MusicProtection(){
     </tbody></table>
     <p>{counts.vault.verified} files verified · {counts.vault.queue.length} remaining</p>
     {(counts.vault.queue.length>0||Object.values(counts.attached).some(Boolean))?<form onSubmit={protect}>
-      <label><input style={{display:'inline',width:'auto'}} required type="checkbox" name="rights"/> I confirm PUBLIC can retain and manage this music under the applicable licenses.</label>
+      <label><input style={{display:'inline',width:'auto'}} required type="checkbox" name="rights"/> I confirm <BrandMark/> can retain and manage this music under the applicable licenses.</label>
       <label>Type KEEP MUSIC<input name="phrase" required pattern="KEEP MUSIC" autoComplete="off"/></label>
       <button type="submit" disabled={busy}>{busy?'Verifying…':'Protect music'}</button>
       {busy&&<button type="button" onClick={()=>{stopped.current=true;setProgress('Pausing…');}}>Pause</button>}

@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import ArtworkViewer from "@/components/ArtworkViewer";
 import ScrollShelf from '@/components/ScrollShelf';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -95,7 +96,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
    {saveError && <p role="alert" className="personal-mix-note">{saveError}</p>}
    {saved && <Link className="personal-mix-saved-link" to={'/playlist/' + encodeURIComponent(saved)}>Open saved playlist</Link>}
    <section className="release-song-list" aria-label="Songs in this mix">{tracks.map((track, index) => <TrackRow key={track.id} track={track} index={index} queue={tracks} queueIndex={index} />)}</section>
-   <p className="release-credits">Ranked by your listening on PUBLIC. Older plays may not include listening time. Saving keeps a private copy of this song selection.</p>
+   <p className="release-credits">Ranked by your listening on <BrandMark/> Older plays may not include listening time. Saving keeps a private copy of this song selection.</p>
   </div>
  </div>;
 }

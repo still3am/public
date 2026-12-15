@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {withReadTimeout} from "@/lib/readTimeout";
 import {useEffect,useState,useRef} from 'react';
 import {base44} from '@/api/base44Client';
@@ -30,7 +31,7 @@ export default function Support(){
  }catch(error){if(account.current===uid)setError(error?.response?.data?.error||'Could not send your message. Your draft is still here.');}finally{sending.current=false;if(account.current===uid)setBusy(false);}}
  function openRequest(row){setError('');setReceipt({id:row.id});setParams({ticket:row.id});}
  function newRequest(){setParams({});try{localStorage.removeItem(storageKey);}catch{}setReceipt(null);setTicket(null);setError('');setChecking(false);setForm({subject:'',message:'',email:''});}
- return <div className="support-page max-w-xl mx-auto pb-10 space-y-5"><header className="page-intro"><p className="eyebrow">Here to help</p><h1>PUBLIC Support</h1></header>
+ return <div className="support-page max-w-xl mx-auto pb-10 space-y-5"><header className="page-intro"><p className="eyebrow">Here to help</p><h1><BrandMark/> Support</h1></header>
  <p className="text-muted-foreground">Get help with playback, your account, safety, or copyright. Signed-in requests stay with your account and replies appear in Activity.</p>
  {error&&<p role="alert" className="text-destructive">{error}</p>}
  {receipt?<section className="rounded-2xl border bg-card p-5 space-y-3" aria-busy={checking}><h2 className="font-bold">Your support request</h2><p className="text-xs break-all">Reference: {receipt.id}</p><h3 className="font-semibold">{ticket?.subject}</h3><p className="text-sm text-muted-foreground">{ticket?.status}</p><p className="whitespace-pre-wrap break-words">{ticket?.reply||(checking?'Checking your request…':ticket?'Waiting for a reply. This page checks automatically while open.':'Refresh to check the status of this request.')}</p>

@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { loadAdminMembers } from '@/lib/adminMembers';
 import { adminDatabase } from '@/api/base44Client';
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -44,7 +45,7 @@ function Dashboard() {
   }
   useEffect(() => {if (section.id === "overview") refresh();return () => {version.current++;};}, [section.id]);
   return <div className="admin-workspace">
-  <header className="admin-workspace-header"><div><p className="eyebrow">PUBLIC ADMIN</p><h1>PUBLIC Admin</h1><p>Manage music, members, and community reports.</p></div><Link to="/">View PUBLIC<ArrowUpRight size={16} /></Link></header>
+  <header className="admin-workspace-header"><div><h1><BrandMark/> Admin</h1><p>Manage music, members, and community reports.</p></div><Link to="/">View <BrandMark/><ArrowUpRight size={16} /></Link></header>
   <div className="admin-workspace-layout"><nav className="admin-section-nav" aria-label="Admin sections">{SECTIONS.map((item) => <button type="button" key={item.id} onClick={() => choose(item.id)} aria-current={section.id === item.id ? "page" : undefined}><item.icon size={18} /><span>{item.label}</span></button>)}</nav>
    <div className="admin-workspace-main"><header className="admin-section-heading"><div><h2 aria-live="polite" aria-atomic="true">{section.label}</h2><p>{section.description}</p></div>{section.id === "overview" && <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh dashboard counts"><RefreshCw size={17} className={loading ? "animate-spin" : ""} /></button>}</header>
     {section.id === "overview" ? <>

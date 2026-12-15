@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {moderateAdminTrack} from '@/lib/adminData';
 import {readAdminRows} from "@/lib/adminData";
 import IncrementalList from "@/components/IncrementalList";
@@ -135,7 +136,7 @@ export default function ApprovalsManager() {
             <EyeOff size={16} />
           </div>
           <div>
-            <div className="text-sm font-semibold">Live on PUBLIC</div>
+            <div className="text-sm font-semibold">Live on <BrandMark/></div>
             <div className="text-xs text-foreground/50">
               Remove a track from public without deleting it; it stays in the owner's profile and library.
             </div>

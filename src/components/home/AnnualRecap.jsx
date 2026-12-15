@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -34,13 +35,13 @@ function ListeningMinutes({ seconds, reduced }) {
     frame = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(frame);
   }, [seconds, reduced]);
-  if (!seconds) return <p>Start listening on PUBLIC to see your minutes here.</p>;
+  if (!seconds) return <p>Start listening on <BrandMark/> to see your minutes here.</p>;
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const remaining = minutes % 60;
   return <><span className="sr-only">{minutes ? format.format(minutes) + ' minutes' : 'Under a minute'}</span>
     <strong aria-hidden="true" className="annual-recap-number">{minutes ? format.format(Math.floor(total / 60)) : '<1'}</strong>
-    <p aria-hidden="true">minutes on PUBLIC</p>
+    <p aria-hidden="true">minutes on <BrandMark/></p>
     {hours > 0 && <span className="recap-listening-equivalent">{format.format(hours)} hr{remaining > 0 ? ' ' + format.format(remaining) + ' min' : ''}</span>}</>;
 }
 

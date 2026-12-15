@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {CalendarDays,ExternalLink,Loader2} from 'lucide-react';
@@ -18,7 +19,7 @@ export default function ArtistDiscovery({artist,existingNames=[]}){
   {!state.loaded&&<button type="button" className="playlist-action artist-discovery-button" onClick={state.run} disabled={state.busy}>{state.busy?<><Loader2 size={15} className="animate-spin"/>Finding artists…</>:'Explore more artists'}</button>}
   {state.error&&<p role="status" className="text-xs text-muted-foreground mt-3">{state.error}</p>}
   {state.loaded&&!rows.length&&<p className="text-xs text-muted-foreground">No additional catalog suggestions are listed yet.</p>}
-  {rows.length>0&&<><p className="text-xs text-muted-foreground mb-3">More artists with shared genres. Their music may not be on PUBLIC yet.</p><div className="artist-discovery-grid">{rows.map(row=><Link key={row.id} to={'/artist?name='+encodeURIComponent(row.name)} className="artist-discovery-card"><strong>{row.name}</strong>{row.detail&&<span>{row.detail}</span>}<small>Explore artist</small></Link>)}</div><a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer" className="artist-discovery-source">Catalog suggestions from MusicBrainz</a></>}
+  {rows.length>0&&<><p className="text-xs text-muted-foreground mb-3">More artists with shared genres. Their music may not be on <BrandMark/> yet.</p><div className="artist-discovery-grid">{rows.map(row=><Link key={row.id} to={'/artist?name='+encodeURIComponent(row.name)} className="artist-discovery-card"><strong>{row.name}</strong>{row.detail&&<span>{row.detail}</span>}<small>Explore artist</small></Link>)}</div><a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer" className="artist-discovery-source">Catalog suggestions from MusicBrainz</a></>}
  </div>;
 }
 /** @param {{artist:any}} props */

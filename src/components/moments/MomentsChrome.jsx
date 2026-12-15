@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { Link2, Send, Share2 } from 'lucide-react';
 import Avatar from '@/components/Avatar';
@@ -105,14 +106,14 @@ function ShareMoment({ share, close }) {
     }}>
       <DialogHeader>
         <DialogTitle id="moment-share-title" tabIndex={-1}>Share Moment</DialogTitle>
-        <DialogDescription>Send in PUBLIC or share a link.</DialogDescription>
+        <DialogDescription>Send in <BrandMark/> or share a link.</DialogDescription>
       </DialogHeader>
       <div className="moment-share-options">
         <button type="button" onClick={() => external(true)}><Link2 size={18} />Copy link</button>
         <button type="button" onClick={() => external(false)}><Share2 size={18} />Share link</button>
       </div>
       <div className="moment-share-people">
-        <strong>Send in PUBLIC</strong>
+        <strong>Send in <BrandMark/></strong>
         {!people && <p role="status">Finding people…</p>}
         {people?.length > 0 && <input aria-label="Find people" placeholder="Find people…" value={query} onChange={(event) => setQuery(event.target.value)} />}
         {people && !people.length && !error && <p>No other accounts have access to this Moments preview yet.</p>}

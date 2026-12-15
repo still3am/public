@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import ArtistMusicVideos from "@/components/ArtistMusicVideos";
 import { useColorPalette } from "@/hooks/useColorPalette";
 import ArtistCatalogInfo from '@/components/ArtistCatalogInfo';
@@ -215,7 +216,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           <Mic2 size={28} className="text-foreground/40" />
         </div>
         <h2 className="text-xl font-extrabold tracking-tight mb-1">Artist not found</h2>
-        <p className="text-sm text-foreground/50">This Public Record doesn’t exist or was removed.</p>
+        <p className="text-sm text-foreground/50">This <BrandMark/> Record doesn’t exist or was removed.</p>
       </div>);
 
   }

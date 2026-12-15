@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
 import { ImageOff, RotateCcw, Play, Pause, Volume2, VolumeX } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -36,7 +37,7 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent ref={content} className="profile-media-viewer" onOpenAutoFocus={(event) => { event.preventDefault();content.current?.querySelector(":scope > button:last-child")?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault();onReturnFocus?.(); }}>
-      <div className="profile-media-viewer-topbar"><span className="profile-media-viewer-brand">PUBLIC.</span></div>
+      <div className="profile-media-viewer-topbar"><span className="profile-media-viewer-brand"><BrandMark/></span></div>
       <div className="profile-media-viewer-layout">
         <div className="profile-media-viewer-stage">
           {media.type === "video" ? <video key={media.source + attempt} ref={video} src={media.source} poster={poster || undefined} controls={false} muted={muted} playsInline loop preload="metadata" aria-label={name + " profile clip"} onPlay={() => {setPlaying(true);setPlayError("");player?.pausePlayback?.();}} onPause={() => setPlaying(false)} onVolumeChange={(event) => {setMuted(event.currentTarget.muted);if (!event.currentTarget.muted && !event.currentTarget.paused) player?.pausePlayback?.();}} onError={() => setFailed(true)} /> :

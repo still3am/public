@@ -1,3 +1,4 @@
+import {BrandCopy} from '@/components/Logo';
 import MusicHeading from "../components/MusicHeading";
 import ListeningRecap from '@/components/home/ListeningRecap';
 import FollowingReleases from "@/components/home/FollowingReleases";
@@ -50,10 +51,10 @@ function Section({ title, icon: Icon, children, seeAllTo }) {
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2.5">
           
-          {title}
+          <span><BrandCopy>{title}</BrandCopy></span>
         </h2>
         {seeAllTo &&
-        <Link to={seeAllTo} className="text-xs font-semibold text-foreground/50 hover:text-foreground transition shrink-0 inline-flex items-center gap-0.5 min-h-11">
+        <Link aria-label={"See all · "+title} to={seeAllTo} className="text-xs font-semibold text-foreground/50 hover:text-foreground transition shrink-0 inline-flex items-center gap-0.5 min-h-11">
             See all <ChevronRight size={13} />
           </Link>
         }
@@ -218,7 +219,7 @@ function HomeFeed({ user }) {
       <EmptyState
         icon={Music}
         title="Nothing here yet"
-        description="Be the first to upload audio to the PUBLIC network."
+        description="Be the first to upload a song."
         action={
         <Link
           to="/upload"

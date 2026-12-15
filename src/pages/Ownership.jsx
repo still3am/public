@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import MusicProtection from '@/components/admin/MusicProtection';
 import {useEffect,useState} from 'react';
 import {base44} from '@/api/base44Client';
@@ -48,7 +49,7 @@ function Transfer({official}){
   return <main className="ownership-page"><h1>{official?'Music protection':'Platform ownership'}</h1>
     {official&&<MusicProtection/>}
     <section className="ownership-box">
-      <h2>Platform ownership</h2><p>Transfer PUBLIC administration and catalog management. The outgoing owner loses admin access. Recording rights, contracts, billing and Base44 workspace access require separate review.</p>
+      <h2>Platform ownership</h2><p>Transfer <BrandMark/> administration and catalog management. The outgoing owner loses admin access. Recording rights, contracts, billing and Base44 workspace access require separate review.</p>
       <p role="status">{message||(!state?'Checking access…':!state.configured?'Transfers are locked until the owner record and verification services are configured.':'')}</p>
       {state?.configured&&<>
         {!state.live&&<p>Final transfers are disabled.</p>}

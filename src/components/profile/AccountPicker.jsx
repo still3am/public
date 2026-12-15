@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import Avatar from "@/components/Avatar";
@@ -79,7 +80,7 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
       }}>
       <header className="pr-12 pt-1">
         <DialogTitle ref={titleRef} tabIndex={-1}>Switch accounts</DialogTitle>
-        <DialogDescription className="mt-1">Choose a PUBLIC account.</DialogDescription>
+        <DialogDescription className="mt-1">Choose a <BrandMark/> account.</DialogDescription>
       </header>
       <ul className="overflow-hidden rounded-2xl border border-border">
         <li className={rowClass + " bg-foreground/[0.04]"} aria-current="true">

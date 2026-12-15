@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import LoadError from '@/components/LoadError';
 import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
@@ -63,7 +64,7 @@ export default function ArtistByName() {
         </div>
         <h1 className="text-xl font-extrabold tracking-tight mb-1">Artist unavailable</h1>
         <p className="text-sm text-foreground/50 mb-5">
-          {name ? <>We couldn’t open a Public Record for “{name}”.</> : "Search for an artist to open their Public Record."}
+          {name ? <>We couldn’t open a <BrandMark/> Record for “{name}”.</> : "Search for an artist to open their Public Record."}
         </p>
         <Link
           to="/search"

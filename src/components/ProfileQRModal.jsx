@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { X, Share2, ScanLine, Copy, Check, RefreshCw } from 'lucide-react';
 import { copyText, shareLink } from '@/lib/shareLink';
@@ -22,7 +23,7 @@ export default function ProfileQRModal({ url, name, avatar, username, colors = [
     {colors.length > 0 && <MotionGradient colors={colors} motion={motion} speed={speed} active={!scanning} className="absolute inset-0" />}
     <div className="profile-qr-shade" />
    </div>
-   <header className="profile-qr-header"><span>PUBLIC.</span><button ref={close} type="button" onClick={onClose} aria-label="Close QR code" className="profile-qr-close"><X size={20} /></button></header>
+   <header className="profile-qr-header"><span><BrandMark/></span><button ref={close} type="button" onClick={onClose} aria-label="Close QR code" className="profile-qr-close"><X size={20} /></button></header>
    <div className="profile-qr-identity">
     {avatar ? <img src={avatar} alt="" className="profile-qr-avatar" /> : <div className="profile-qr-avatar profile-qr-initial">{(name || '?').charAt(0)}</div>}
     <h2>{name}</h2>{username && <p>@{username.replace(/^@/, '')}</p>}
@@ -39,7 +40,7 @@ export default function ProfileQRModal({ url, name, avatar, username, colors = [
     <button type="button" onClick={copy} aria-label={copied ? 'Profile link copied' : 'Copy profile link'}>{copied ? <Check size={18} /> : <Copy size={18} />}<span>{copied ? 'Copied' : 'Copy link'}</span></button>
    </div>
    {error && <p className="profile-qr-error" role="alert">{error}</p>}
-   <button type="button" className="profile-qr-scan" onClick={() => setScanning(true)}><ScanLine size={18} />Scan a PUBLIC code</button>
+   <button type="button" className="profile-qr-scan" onClick={() => setScanning(true)}><ScanLine size={18} />Scan a <BrandMark/> code</button>
   </section>
   {scanning && <QRScannerModal onClose={() => setScanning(false)} />}
  </div>;

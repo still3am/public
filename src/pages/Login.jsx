@@ -59,7 +59,7 @@ export default function Login() {
       brandMotion
       icon={LogIn}
       title={switchingAccount ? "Add existing account" : "Welcome back"}
-      subtitle={switchingAccount ? "Sign in to your other PUBLIC account" : "Log in to your account"}
+      subtitle={switchingAccount ? "Sign in to your other account" : "Log in to your account"}
       footer={
       <>
           {switchingAccount ? <Link to="/profile" className="text-primary font-medium hover:underline">Back to your current account</Link> : <>

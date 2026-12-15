@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {setFollowState,followError} from "@/lib/followActions";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -171,10 +172,10 @@ export function WelcomeFlow({user,onDone}){
     <div className="onboarding-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={7} aria-valuenow={step+1}>{TITLES.map((title,index)=><span key={title} className={index<=step?"active":""}/>)}</div>
    </header>
    <main ref={content} className="onboarding-content" key={step}>
-    <div className="onboarding-page-intro"><p className="onboarding-step-label">Step {step+1} of {TITLES.length}</p><DialogTitle ref={heading} tabIndex={-1}><OnboardingLetters text={TITLES[step]}/></DialogTitle><DialogDescription>{DESCRIPTIONS[step]}</DialogDescription></div>
+    <div className="onboarding-page-intro"><p className="onboarding-step-label">Step {step+1} of {TITLES.length}</p><DialogTitle ref={heading} tabIndex={-1}>{step===0 ? <>Welcome to <BrandMark/></> : <OnboardingLetters text={TITLES[step]}/>}</DialogTitle><DialogDescription>{DESCRIPTIONS[step]}</DialogDescription></div>
     {step===1&&<form className="onboarding-form" onSubmit={e=>{e.preventDefault();next();}}>
      <div className="onboarding-photo-area"><button className="onboarding-photo" type="button" disabled={busy} onClick={()=>fileInput.current?.click()} aria-label="Choose your profile photo"><Avatar user={{display_name:draft.name,avatar_url:draft.avatar}} size={80}/><span><Camera size={15}/></span></button><span className="onboarding-note">Choose an avatar or add a photo · optional</span>{draft.avatar&&<button type="button" className="onboarding-remove-photo" disabled={busy} onClick={()=>update({avatar:"",avatarGif:""})}>Remove photo</button>}</div>
-     <button type="button" className="onboarding-upload-photo" disabled={busy} onClick={()=>setMarket("avatars")}>PUBLIC Marketplace <ArrowRight size={16}/></button>
+     <button type="button" className="onboarding-upload-photo" disabled={busy} onClick={()=>setMarket("avatars")}><BrandMark/> Marketplace <ArrowRight size={16}/></button>
      {draft.banner&&<p className="onboarding-note">Banner selected</p>}
      <button type="button" className="onboarding-upload-photo" disabled={busy} onClick={()=>fileInput.current?.click()}><Camera size={16}/>Upload a photo</button>
      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e=>{upload(e.target.files?.[0]);e.target.value="";}}/>

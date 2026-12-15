@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -81,7 +82,7 @@ export default function Upload() {
         <Link to="/unfinished-uploads" className="upload-saved">Saved uploads <ArrowUpRight size={16} /></Link>
       </div>
     </header>
- {requestTitle && requestArtist && requestSource && <section className="upload-warning" aria-label="Requested song"><div><strong>Requested on PUBLIC</strong><p>{requestTitle} — {requestArtist}</p><p>Choose the matching audio file below.</p></div><div className="flex flex-wrap gap-3 mt-3"><a className="upload-saved" href={requestSource} target="_blank" rel="noopener noreferrer">Open Spotify <ArrowUpRight size={15} /></a><button type="button" className="upload-saved" onClick={async () => {try {await navigator.clipboard.writeText(requestTitle + ' — ' + requestArtist);setNotice('Song details copied.');} catch {setNotice('Could not copy. You can select the title and artist above.');}}}>Copy song details</button><Link className="upload-saved" to={/^[0-9a-f]{64}$/.test(requestKey) ? '/music-requests?request=' + requestKey : '/music-requests'}>Back to request</Link></div></section>}
+ {requestTitle && requestArtist && requestSource && <section className="upload-warning" aria-label="Requested song"><div><strong>Requested on <BrandMark/></strong><p>{requestTitle} — {requestArtist}</p><p>Choose the matching audio file below.</p></div><div className="flex flex-wrap gap-3 mt-3"><a className="upload-saved" href={requestSource} target="_blank" rel="noopener noreferrer">Open Spotify <ArrowUpRight size={15} /></a><button type="button" className="upload-saved" onClick={async () => {try {await navigator.clipboard.writeText(requestTitle + ' — ' + requestArtist);setNotice('Song details copied.');} catch {setNotice('Could not copy. You can select the title and artist above.');}}}>Copy song details</button><Link className="upload-saved" to={/^[0-9a-f]{64}$/.test(requestKey) ? '/music-requests?request=' + requestKey : '/music-requests'}>Back to request</Link></div></section>}
     <section className={'upload-drop-new' + (drag ? ' is-dragging' : '')}
       onDragOver={(event) => {event.preventDefault();event.dataTransfer.dropEffect=canChoose ? 'copy' : 'none';setDrag(canChoose);}}
       onDragLeave={() => setDrag(false)}
@@ -90,7 +91,7 @@ export default function Upload() {
       <div className="upload-drop-symbol"><ArrowUp size={29} /></div>
       <div className="upload-automatic-copy">
         <h2>Upload one song or a batch</h2>
-        <p>Choose or drop audio files. PUBLIC finds the song details and uploads each track automatically.</p>
+        <p>Choose or drop audio files. <BrandMark/> finds the song details and uploads each track automatically.</p>
         <label className="upload-rights">
           <input type="checkbox" checked={rightsConfirmed} disabled={!uploadsAllowed} onChange={(event) => {setConsentAccount(event.target.checked ? user.id : null);setNotice('');}} />
           <span>I own or have permission to share the audio and artwork I upload.</span>
@@ -115,7 +116,7 @@ export default function Upload() {
     {messages.length > 0 && <div className="upload-feedback">
       <p role="status">{messages.join(' ')}</p>
       <div>
-        {previewUnavailable && <a className="upload-back" href="https://publicmusic.base44.app/upload" target="_blank" rel="noopener noreferrer">Open PUBLIC</a>}
+        {previewUnavailable && <a className="upload-back" href="https://publicmusic.base44.app/upload" target="_blank" rel="noopener noreferrer">Open <BrandMark/></a>}
         {uploadsAllowed && failed.length > 0 && <button type="button" className="upload-back" onClick={() => failed.forEach((item) => q.retry(item.id))}>Retry uploads</button>}
         {uploadsAllowed && possibleDuplicates.length > 0 && <button type="button" className="upload-back" onClick={() => {
           if (window.confirm('Upload these songs only if they are different recordings. Continue?')) possibleDuplicates.forEach((item) => q.retry(item.id,true));

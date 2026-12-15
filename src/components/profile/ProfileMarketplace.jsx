@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {useEffect,useRef,useState} from "react";
 import {Tabs,TabsContent,TabsList,TabsTrigger} from "@/components/ui/tabs";
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from "@/components/ui/dialog";
@@ -26,7 +27,7 @@ export default function ProfileMarketplace({kind="avatars",user,busy=false,onClo
    if(activeTab.current){event.preventDefault();activeTab.current.focus({preventScroll:true});}
   }}>
    <DialogHeader className="marketplace-header">
-    <DialogTitle>PUBLIC Marketplace</DialogTitle>
+    <DialogTitle><BrandMark/> Marketplace</DialogTitle>
     <DialogDescription id="profile-marketplace-description">{backgroundMode?"Choose an image, GIF, or clip from the PUBLIC Marketplace for this conversation.":"Choose an avatar or a banner for your profile."}</DialogDescription>
    </DialogHeader>
    <Tabs value={activeKind} onValueChange={setActiveKind} activationMode="manual" className="marketplace-kind-content">

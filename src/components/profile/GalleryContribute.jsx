@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import {useState} from "react";
 import {base44} from "@/api/base44Client";
 import {useAuth} from "@/lib/AuthContext";
@@ -23,7 +24,7 @@ export default function GalleryContribute({kind,onBusy=undefined}){
  return <details className="rounded-xl border p-3">
   <summary>Submit and earn</summary>
   <form className="grid gap-2 pt-3" onSubmit={submit}>
-   <p className="text-sm">Earn $0.10 when PUBLIC publishes an approved design.</p>
+   <p className="text-sm">Earn $0.10 when <BrandMark/> publishes an approved design.</p>
    <label>Design name<input className="block w-full rounded border p-2" name="name" maxLength={80} required disabled={busy}/></label>
    <label>Image or GIF<input className="block w-full" type="file" name="design" accept="image/png,image/jpeg,image/webp,image/gif" required disabled={busy}/></label>
    <label><input type="checkbox" name="rights" required disabled={busy}/> I have permission to share this design in the public gallery.</label>

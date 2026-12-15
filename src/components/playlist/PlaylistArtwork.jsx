@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 
 function Tile({ url }) {
@@ -18,7 +19,7 @@ export default function PlaylistArtwork({ name, cover, collage = [] }) {
         collage.map((url) => <Tile key={url} url={url} />)
       ) : (
         <div className="pl-art-flow">
-          <span className="pl-art-flow-label">PUBLIC.</span>
+          <span className="pl-art-flow-label"><BrandMark/></span>
         </div>
       )}
     </div>

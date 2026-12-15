@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, Loader2, ScanLine, RefreshCw } from "lucide-react";
@@ -124,7 +125,7 @@ export default function QRScannerModal({ onClose }) {
         >
           <X size={20} />
         </button>
-        <h3 className="font-extrabold text-center mb-1 pr-9">Scan a PUBLIC QR</h3>
+        <h3 className="font-extrabold text-center mb-1 pr-9">Scan a <BrandMark/> QR</h3>
         <p className="text-xs text-foreground/50 text-center mb-3">
           Point your camera at a profile or Connect invite.
         </p>

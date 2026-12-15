@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import ArtworkViewer from "@/components/ArtworkViewer";
 import {DragDropContext,Droppable,Draggable} from '@hello-pangea/dnd';
 import './track-editorial.css';
@@ -469,7 +470,7 @@ export default function PlaylistDetail() {
           {detailError && <p className="pl-edit-error" role="alert">{detailError}</p>}
           <div className="pl-delete-area">
             {!confirmDelete ? <button type="button" className="pl-danger-button" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 size={16} />Delete playlist</button> :
-              <><p>Delete this playlist? Its songs will stay on Public.</p><div className="pl-delete-actions"><button type="button" className="pl-pill" disabled={busy} onClick={() => setConfirmDelete(false)}>Keep playlist</button><button type="button" className="pl-danger-button" disabled={busy} onClick={deletePlaylist}><Trash2 size={16} />Confirm deletion</button></div></>}
+              <><p>Delete this playlist? Its songs will stay on <BrandMark/></p><div className="pl-delete-actions"><button type="button" className="pl-pill" disabled={busy} onClick={() => setConfirmDelete(false)}>Keep playlist</button><button type="button" className="pl-danger-button" disabled={busy} onClick={deletePlaylist}><Trash2 size={16} />Confirm deletion</button></div></>}
           </div>
         </div>
         <footer className="pl-details-footer">
@@ -493,7 +494,7 @@ export default function PlaylistDetail() {
       else manageTitle.current?.focus({preventScroll:true});
     }}>
       <DialogTitle>Remove {pendingRemoval.length === 1 ? 'song' : pendingRemoval.length + ' songs'}?</DialogTitle>
-      <DialogDescription>The songs will stay on Public. This removes them from this playlist.</DialogDescription>
+      <DialogDescription>The songs will stay on <BrandMark/> This removes them from this playlist.</DialogDescription>
       {removalError && <p className="pl-edit-error" role="alert">{removalError}</p>}
       <div className="pl-delete-actions">
         <button className="pl-pill" type="button" onClick={() => setPendingRemoval(null)} disabled={busy}>Cancel</button>

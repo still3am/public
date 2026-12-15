@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { entityRows } from "@/lib/entityRows";
 import MotionGradient from "@/components/MotionGradient";
 import ScrollShelf from "@/components/ScrollShelf";
@@ -21,7 +22,7 @@ function PlaylistImage({ playlist, name }) {
 
   const hue = [...name].reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 360, 0);
   return <div className="profile-playlist-art" style={{ backgroundImage: `linear-gradient(145deg,hsl(${hue} 22% 38%),hsl(${(hue + 45) % 360} 18% 15%))` }}>
-    <span className="profile-playlist-fallback"><ListMusic size={44} aria-hidden="true" /><span>PUBLIC</span></span>
+    <span className="profile-playlist-fallback"><ListMusic size={44} aria-hidden="true" /><span><BrandMark/></span></span>
   </div>;
 }
 

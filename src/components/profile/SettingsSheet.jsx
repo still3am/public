@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -112,7 +113,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
    </header>
    <div ref={groups} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
     <SettingGroup title="Listening & appearance">
-     {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title="Finish setting up PUBLIC" description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
+     {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title={<>Finish setting up <BrandMark/></>} description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <div>
       <SettingRow icon={AudioLines} title="PURE" description={player.pureSuspended && player.pure?.enabled ? "Paused while casting" : "Automatically tunes your sound as you listen."}>
        <SettingSwitch label="PURE" checked={player.pure?.enabled === true} onChange={player.setPureEnabled} />
@@ -133,7 +134,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      )} />
     </SettingGroup>
     {user?.role !== "admin" && <SettingGroup title="Creator">
-     <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?"Verified by PUBLIC":user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
+     <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?<>Verified by <BrandMark/></>:user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
     </SettingGroup>}
     <SettingGroup title="Help & privacy">
@@ -150,11 +151,11 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     </SettingGroup>
     {safety.own.length > 0 && <SettingGroup title="Blocked accounts">{safety.own.map((row, i) => <SettingRow key={row.id} icon={Shield} title={"Blocked account " + (i + 1)} description="This account can’t interact with you."><button type="button" disabled={!!unblocking || loggingOut} className="min-h-11 px-3 rounded-full border text-xs font-semibold disabled:opacity-50 shrink-0" onClick={() => unblock(row)}>{unblocking === row.id ? "Unblocking…" : "Unblock"}</button></SettingRow>)}</SettingGroup>}
     <SettingGroup title="Account">
-     {user && <div ref={accountRow}><SettingRow icon={LogIn} title="Switch or add account" description="Add or switch PUBLIC accounts" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setAccountsOpen(true)} /></div>}
+     {user && <div ref={accountRow}><SettingRow icon={LogIn} title="Switch or add account" description="Choose an account or add another" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setAccountsOpen(true)} /></div>}
      <SettingRow icon={loggingOut ? Loader2 : LogOut} title={loggingOut ? "Signing out…" : "Log out"} description={listAccounts().length ? "Sign out and clear remembered accounts in this browser" : "Sign out on this device"} disabled={loggingOut || !!saving || !!unblocking} onClick={endSession} />
      <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
     </SettingGroup>
-    <p className="text-center text-[11px] tracking-[.18em] text-muted-foreground/60 font-semibold hidden">PUBLIC.</p>
+    <p className="text-center text-[11px] tracking-[.18em] text-muted-foreground/60 font-semibold hidden"><BrandMark/></p>
    </div>
   </div>
  </div>;

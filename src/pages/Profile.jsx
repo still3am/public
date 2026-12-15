@@ -1,3 +1,4 @@
+import {BrandMark} from '@/components/Logo';
 import RestrictedProfile from "@/components/profile/RestrictedProfile";
 import {useSafety} from "@/context/SafetyContext";
 import "@/components/profile/profile-card.css";
@@ -761,7 +762,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
           <div className="bg-card rounded-2xl w-full max-w-md p-5 shadow-2xl">
             <h3 className="text-lg font-extrabold mb-1">Delete your account</h3>
             <p className="text-sm text-foreground/60 mb-4">
-              {officialAccount?<>Protect all uploads in <Link className="underline" to="/ownership" onClick={()=>setShowDelete(false)}>Music protection</Link> first. Your profile and personal data will be deleted. Protected music stays on PUBLIC. Keep another administrator active. </>:"This will permanently remove your profile and uploads. "}To confirm, type{" "}
+              {officialAccount?<>Protect all uploads in <Link className="underline" to="/ownership" onClick={()=>setShowDelete(false)}>Music protection</Link> first. Your profile and personal data will be deleted. Protected music stays on <BrandMark/> Keep another administrator active. </>:"This will permanently remove your profile and uploads. "}To confirm, type{" "}
               <strong>{deletionPhrase}</strong> below.
             </p>
             <input
