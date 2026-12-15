@@ -86,3 +86,8 @@
 .profile-settings-panel h3:focus-visible {padding-block:6px;border-radius:10px;color:hsl(var(--foreground))}
 @media(hover:hover){.pm-settings-jumps button:hover,.pm-privacy-retry:hover {background:hsl(var(--foreground));color:hsl(var(--background))}}
 @media(prefers-reduced-motion:reduce){.profile-settings-panel,.profile-settings-panel [role=switch] span {animation:none!important;transition:none!important}}
+
+@media(max-width:359px){
+  .pm-settings-jumps {gap:4px}
+  .pm-settings-jumps button {padding-inline:5px;font-size:.75rem}
+}
