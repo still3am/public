@@ -74,3 +74,15 @@
 .pm-video-options {display:flex;gap:8px;flex-wrap:wrap;padding-block:12px}
 .pm-video-options button {min-height:44px;padding:8px 16px;border:1px solid currentColor;border-radius:999px;font-size:.875rem}
 .pm-video-options button[aria-pressed=true] {background:hsl(var(--foreground));color:hsl(var(--background));font-weight:700;border-color:transparent}
+
+.pm-settings-jumps {display:flex;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;margin-top:8px;scrollbar-width:thin}
+.pm-settings-jumps button,.pm-privacy-retry {
+  flex:1 0 auto;min-height:44px;padding-inline:10px;font-weight:600;font-size:.8125rem;
+  background:hsl(var(--muted));color:hsl(var(--foreground));border-radius:14px;
+}
+.pm-privacy-retry {margin-inline-start:8px}
+.profile-settings-groups {scroll-padding-top:16px}
+.profile-settings-panel :is(h3,button,a):focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.profile-settings-panel h3:focus-visible {padding-block:6px;border-radius:10px;color:hsl(var(--foreground))}
+@media(hover:hover){.pm-settings-jumps button:hover,.pm-privacy-retry:hover {background:hsl(var(--foreground));color:hsl(var(--background))}}
+@media(prefers-reduced-motion:reduce){.profile-settings-panel,.profile-settings-panel [role=switch] span {animation:none!important;transition:none!important}}

@@ -27,7 +27,7 @@ function SettingSwitch({ checked, onChange, busy, label, showSpinner = true }) {
 }
 /** @param {any} props */
 function SettingGroup({ title, children }) {
-  return <section className="space-y-2"><h3 className="px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{title}</h3><div className="rounded-2xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{children}</div></section>;
+  return <section data-settings-section={title} className="space-y-2"><h3 tabIndex={-1} className="px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{title}</h3><div className="rounded-2xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{children}</div></section>;
 }
 /** @param {any} props */
 export default function SettingsSheet({ onClose, onDeleteAccount }) {
@@ -37,6 +37,21 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const accountRow = useRef(null);
+  const groups = useRef(null);
+  const [privacyAttempt, retryPrivacy] = useState(0);
+  const shortcuts = [
+    ["Listening", "Listening & appearance"],
+    ...(user?.role === "admin" ? [] : [["Creator", "Creator"]]),
+    ["Privacy", "Help & privacy"],
+    ["Account", "Account"],
+  ];
+  function jumpTo(title) {
+    const section = Array.from(groups.current.querySelectorAll("[data-settings-section]"))
+      .find(node => node.dataset.settingsSection === title);
+    if (!section) return;
+    section.querySelector("h3")?.focus({preventScroll:true});
+    section.scrollIntoView({block:"start", behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+  }
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privateProfile,setPrivateProfile]=useState(null);
   const [privacyBusy,setPrivacyBusy]=useState(false),[privacyError,setPrivacyError]=useState("");
@@ -53,12 +68,14 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   }
   useEffect(()=>{
     let active=true;
+    setPrivateProfile(null);
+    setPrivacyError("");
     base44.functions.invoke("usersByIds",{action:"profile_privacy"}).then(result=>{
       if(typeof result.data?.enabled!=="boolean")throw Error("Privacy unavailable.");
       if(active)setPrivateProfile(result.data.enabled);
-    }).catch(()=>{if(active)setPrivacyError("Could not load privacy. Reopen Settings to retry.");});
+    }).catch(()=>{if(active)setPrivacyError("Couldn’t load profile privacy.");});
     return()=>{active=false;};
-  },[user?.id]);
+  },[user?.id, privacyAttempt]);
 
   useEffect(()=>{const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[]);
   async function endSession() {
@@ -89,8 +106,11 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
    <header className="shrink-0 px-5 pt-3 pb-4 border-b border-border/60 bg-background">
     <div aria-hidden="true" className="md:hidden mx-auto w-9 h-1 rounded-full bg-foreground/20 mb-3" />
     <div className="flex justify-between items-center gap-3"><h2 className="text-2xl font-bold tracking-tight">Settings</h2><button type="button" onClick={onClose} className="w-11 h-11 rounded-full bg-foreground/[0.06] grid place-items-center hover:bg-foreground/10 shrink-0" aria-label="Close settings"><X size={20} /></button></div>
+   <nav className="pm-settings-jumps" aria-label="Settings sections">
+      {shortcuts.map(([label, title]) => <button type="button" key={title} onClick={() => jumpTo(title)}>{label}</button>)}
+    </nav>
    </header>
-   <div className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
+   <div ref={groups} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
     <SettingGroup title="Listening & appearance">
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title="Finish setting up PUBLIC" description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <div>
@@ -120,7 +140,9 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      <SettingRow icon={Shield} title="Private profile" description="Only you can see your full profile.">
       <SettingSwitch label="Private profile" checked={privateProfile===true} onChange={savePrivacy} busy={privacyBusy||privateProfile===null} showSpinner={false}/>
      </SettingRow>
-     {privacyError&&<p role="status" className="px-4 py-2 text-xs">{privacyError}</p>}
+     {privacyError&&<p role="status" className="px-4 py-2 text-xs">{privacyError}
+       {privateProfile === null && <button type="button" className="pm-privacy-retry" onClick={() => retryPrivacy(value => value + 1)}>Retry</button>}
+     </p>}
      <SettingRow icon={Headphones} title="Support & copyright" description="Get help or send a copyright request" to="/support" onClick={onClose} />
      <SettingRow icon={Lightbulb} title="Ideas & suggestions" to="/suggestions" onClick={onClose} />
      <SettingRow icon={Shield} title="Privacy" to="/privacy" onClick={onClose} />
@@ -128,7 +150,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     </SettingGroup>
     {safety.own.length > 0 && <SettingGroup title="Blocked accounts">{safety.own.map((row, i) => <SettingRow key={row.id} icon={Shield} title={"Blocked account " + (i + 1)} description="This account can’t interact with you."><button type="button" disabled={!!unblocking || loggingOut} className="min-h-11 px-3 rounded-full border text-xs font-semibold disabled:opacity-50 shrink-0" onClick={() => unblock(row)}>{unblocking === row.id ? "Unblocking…" : "Unblock"}</button></SettingRow>)}</SettingGroup>}
     <SettingGroup title="Account">
-     {user && <div ref={accountRow}><SettingRow icon={LogIn} title="Existing account" description="Add or switch PUBLIC accounts" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setAccountsOpen(true)} /></div>}
+     {user && <div ref={accountRow}><SettingRow icon={LogIn} title="Switch or add account" description="Add or switch PUBLIC accounts" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setAccountsOpen(true)} /></div>}
      <SettingRow icon={loggingOut ? Loader2 : LogOut} title={loggingOut ? "Signing out…" : "Log out"} description={listAccounts().length ? "Sign out and clear remembered accounts in this browser" : "Sign out on this device"} disabled={loggingOut || !!saving || !!unblocking} onClick={endSession} />
      <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
     </SettingGroup>
