@@ -9,6 +9,13 @@ Draft only. A source count is not an interaction test. Guest probe uses local fi
 - [ ] Authenticated account switching, personalized content, custom palettes, uploads and admin workflows
 - [ ] Real iOS, tablet touch, screen reader and keyboard end-to-end checks
 
+## Playback and media pass
+- [x] Chromium 390 and 1440 px, silent WAV + three fixture tracks: open player, queue, two upcoming, open and close library picker, Escape, synced lines, manual scroll, follow and return.
+- [x] Track detail fixture: two video IDs, switch both directions, verify iframe and external link. External streaming not exercised.
+- [ ] MELODY palette cycle now observes reduced motion and page visibility. Runtime profiling pending.
+- [ ] Device audio, seek, real library additions, reorder, shuffle, playback interruptions and video streaming.
+- [ ] Figma queue and lyric concepts added. Final visual comparison pending.
+
 ## Route checklist
 Checkbox means full interaction review, not just a rendered route.
 - [ ] /oauth-consent — guest sample /oauth-consent · Authorize access · overflow 0px · buttons needing name review 0
