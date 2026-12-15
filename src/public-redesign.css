@@ -192,6 +192,7 @@ html.dark {
   width:100%;flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:0;background:transparent;
   color:hsl(var(--foreground));font-size:16px;font-weight:500;box-shadow:none;outline:none;
  }
+ .public-app .mobile-search-field input:is(:focus, :focus-visible) { outline:none; box-shadow:none; -webkit-appearance:none; appearance:none; }
  .public-app .mobile-search-field input::placeholder { color:hsl(var(--muted-foreground)); }
  .public-app .mobile-search-field input::-webkit-search-cancel-button { -webkit-appearance:none; }
  .public-app .mobile-search-field button { display:grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border-radius:50%; }

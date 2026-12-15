@@ -1,5 +1,6 @@
 import {entityRows} from "@/lib/entityRows";
 import "./profile-edit-controls.css";
+import "./profile-song.css";
 import { Link } from "react-router-dom";
 import ArtistLinks from "@/components/ArtistLinks";
 import OverflowText from "@/components/OverflowText";
@@ -9,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { Image } from "@/components/ui/image";
-import { Play, Pause, X } from "lucide-react";
+import { Play, Pause, X, Music2, Loader2 } from "lucide-react";
 import TrackPickerSheet from "@/components/profile/TrackPickerSheet";
 import HoverTrackMenu from "@/components/track/HoverTrackMenu";
 import { useLongPressMenu } from "@/hooks/useLongPressMenu";
@@ -204,10 +205,12 @@ export default function ProfileSong({
 
   return <div className="mb-6">
    <div ref={lp.ref} {...lp.handlers} className="profile-feature-song song-menu-surface group flex items-center gap-3 p-3 rounded-2xl border border-border bg-card">
-    <Link to={'/track/' + track.id} className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0" aria-label={'Open ' + track.title}>{coverUrl && <Image src={coverUrl} fittingType="fill" alt="" className="w-full h-full" />}</Link>
-    <div className="profile-feature-meta"><Link to={'/track/' + track.id}><OverflowText text={track.title} /></Link><ArtistLinks artist={track.artist || track.uploader_name} className="text-xs text-muted-foreground" /></div>
-    <button type="button" disabled={preview.loading} onClick={handlePlay} className="profile-preview-button" aria-label={(isPlaying ? 'Pause preview of ' : 'Preview ') + track.title} aria-pressed={isPlaying}><span>{isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</span><span className="hidden">{preview.loading ? 'Loading…' : 'Preview'}</span></button>
+    <Link to={'/track/' + track.id} className="profile-song-cover w-14 h-14 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0" aria-label={'Open ' + track.title}>{coverUrl && <Image src={coverUrl} fittingType="fill" alt="" className="w-full h-full" />}{!coverUrl && <Music2 size={26} aria-hidden="true" />}</Link>
+    <div className="profile-feature-meta"><small className="profile-song-label">Profile song</small><Link to={'/track/' + track.id}><OverflowText text={track.title} /></Link><ArtistLinks artist={track.artist || track.uploader_name} className="text-xs text-muted-foreground" /></div>
+    <div className="profile-song-controls">
+    <button type="button" disabled={preview.loading} onClick={handlePlay} className="profile-preview-button" aria-label={(isPlaying ? 'Pause preview of ' : 'Preview ') + track.title} aria-pressed={isPlaying}><span>{preview.loading ? <Loader2 size={18} className="animate-spin" /> : isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</span><span>{preview.loading ? 'Loading…' : isPlaying ? 'Pause' : 'Preview'}</span></button>
     <HoverTrackMenu track={track} lp={lp} size={18} />
+    </div>
    </div>
    {previewError && <p role="alert" className="profile-editor-error">{previewError}</p>}
   </div>;

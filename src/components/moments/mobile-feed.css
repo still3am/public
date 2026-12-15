@@ -293,8 +293,8 @@
 @media (max-width: 767px) {
   .moments-route .public-reels {
     --reel-bottom: env(safe-area-inset-bottom, 0px);
-    --reel-height: calc(100svh - var(--reel-bottom));
-    --reel-height: calc(100dvh - var(--reel-bottom));
+    --reel-height: 100svh;
+    --reel-height: 100dvh;
     --reel-gutter: clamp(10px, 3.5vw, 17px);
     width: 100%;
     border: 0;
@@ -307,7 +307,8 @@
   .moments-route :is(.reels-filter, .reels-notice) { top: calc(env(safe-area-inset-top) + 58px); }
   .moments-route .reels-filter + .reels-notice { top: calc(env(safe-area-inset-top) + 104px); }
   .moments-route .reels-feed { min-height: 320px; }
-  .moments-route .public-reels { margin-bottom: var(--reel-bottom); }
+  .moments-route .public-reels { margin-bottom: 0; }
+  .moments-route .reel-overlay { bottom: calc(15px + var(--reel-bottom)); }
 }
 @media (max-height: 620px) {
   .reel-actions { gap: 0; }
