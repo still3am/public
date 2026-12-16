@@ -13,7 +13,7 @@ let paused=0;assert.equal(await commitAudioHandoff({play:()=>new Promise(()=>{})
 const nodes=node=>!node||typeof node!=='object'?[]:[node,...React.Children.toArray(node.props?.children).flatMap(nodes)];
 const context=fs.readFileSync('src/context/PlayerContext.jsx','utf8'),ast=ts.createSourceFile('context.jsx',context,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);let crossfade;
 function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='beginCrossfade')crossfade=node.initializer.arguments[0].getText(ast);ts.forEachChild(node,visit);}visit(ast);
-let preloads=0;const env={crossfadingRef:{current:false},pureRemoteRef:{current:false},activeIdxRef:{current:0},inactiveIdx:()=>1,els:()=>[{},{}],queueRef:{current:[{id:'a'},{id:'b'}]},sideLoadedIdRef:[{current:'a'},{current:null}],sideReadyRef:[{current:true},{current:false}],preloadedTargetRef:{current:1},preloadSide:()=>preloads++};
+let preloads=0;const env={nativeAudio:{current:false},crossfadingRef:{current:false},pureRemoteRef:{current:false},activeIdxRef:{current:0},inactiveIdx:()=>1,els:()=>[{},{}],queueRef:{current:[{id:'a'},{id:'b'}]},sideLoadedIdRef:[{current:'a'},{current:null}],sideReadyRef:[{current:true},{current:false}],preloadedTargetRef:{current:1},preloadSide:()=>preloads++};
 const begin=new Function(...Object.keys(env),'return ('+crossfade+')')(...Object.values(env));
 for(let i=0;i<20;i++)assert.equal(await begin(1,4,4),false);assert.equal(preloads,0,'waiting for readiness must not restart an in-flight preload');
 env.preloadedTargetRef.current=null;await begin(1,4,4);assert.equal(preloads,1);await begin(1,4,4);assert.equal(preloads,1);
