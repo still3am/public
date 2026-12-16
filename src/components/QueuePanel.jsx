@@ -1,9 +1,10 @@
+import usePlaySimilar from '@/hooks/usePlaySimilar';
 import { useLongPressMenu } from '@/hooks/useLongPressMenu';
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import {
-  X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
+  Radio, Loader2, X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
   SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
@@ -32,6 +33,7 @@ function QueueMenuRow({ provided, dragging, children }) {
 export default function QueuePanel({ open, onClose, embedded = false }) {
   const p = usePlayer();
   const t = useTransitions();
+  const similar=usePlaySimilar(p);
   const nav = useNavigate();
   const [showPicker, setShowPicker] = useState(false);
   const [dragRows, setDragRows] = useState(null);
@@ -73,9 +75,14 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
       <div className="queue-playback-modes" role="group" aria-label="Playback modes">
         <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} onClick={() => p.setShuffle(!p.shuffle)}><Shuffle size={18} /></button>
         <button type="button" aria-label={p.repeat === "off" ? "Turn repeat on" : p.repeat === "all" ? "Repeat one song" : "Turn repeat off"} title={p.repeat === "off" ? "Repeat off" : p.repeat === "all" ? "Repeat all" : "Repeat one"} aria-pressed={p.repeat !== "off"} onClick={() => p.setRepeat(p.repeat === "off" ? "all" : p.repeat === "all" ? "one" : "off")}>{p.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
-        <button type="button" aria-label={p.autoPlayNext ? "Turn autoplay off" : "Turn autoplay on"} title="Autoplay" aria-pressed={p.autoPlayNext} onClick={() => p.setAutoPlayNext(!p.autoPlayNext)}><InfinityIcon size={19} /></button>
+        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => p.setAutoPlayNext(!p.autoPlayNext)}>{p.autoplayLoading?<Loader2 size={20} className="animate-spin"/>:<InfinityIcon size={22} strokeWidth={2}/>}<span>Autoplay {p.autoPlayNext?"on":"off"}</span></button>
       </div>
 
+      <div className="queue-discovery">
+        <button type="button" onClick={similar.start} disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={19} className="animate-spin"/>:<Radio size={19}/>}<span>Play Similar</span></button>
+        <p>Related music after your queued songs. Autoplay keeps going when the queue ends.</p>
+        {similar.message&&<p role="status">{similar.message}</p>}
+      </div>
       <div className="queue-body flex-1 min-h-0 overflow-y-auto">
         {!embedded && p.currentTrack && <section className="queue-current-section">
           <div className="queue-section-heading"><span>Now playing</span><span className="queue-live-dot" aria-hidden="true" /></div>
@@ -135,7 +142,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
                     <div {...dragProvided.dragHandleProps} className="queue-drag-handle" aria-label={"Reorder " + tt.title} title="Drag to reorder"><GripVertical size={17} /></div>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
                     <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">
-                      <strong>{tt.title}</strong><span>{tt.artist || tt.uploader_name || "Unknown"}</span>
+                      <strong>{tt.title}</strong>{(tt._publicSimilar||tt._publicAutoplay)&&<small className="queue-recommendation-label">{tt._publicSimilar?"Play Similar":"Autoplay"}</small>}<span>{tt.artist || tt.uploader_name || "Unknown"}</span>
                     </button>
                     <span className="queue-track-duration">{Number.isFinite(tt.duration_seconds) && tt.duration_seconds > 0 ? formatTime(tt.duration_seconds) : "—"}</span>
                     <TrackOptionsMenu className="song-menu-reveal" openSignal={lp.signal} anchorRef={lp.ref} track={tt} size={16}

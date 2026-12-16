@@ -1104,3 +1104,11 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
 html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"]),textarea,[contenteditable="true"]):is(:focus,:focus-visible){
  outline:none!important;box-shadow:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important;
 }
+.queue-playback-modes button{min-height:44px;min-width:44px;gap:7px;display:inline-flex;align-items:center;justify-content:center}
+.queue-playback-modes button:last-child{margin-left:auto;padding:0 12px;border-radius:14px;font-size:12px}
+.queue-playback-modes button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.queue-playback-modes button:disabled{opacity:.55}
+.queue-discovery{padding:8px 20px 12px;border-bottom:1px solid hsl(var(--border))}
+.queue-discovery>button{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650}
+.queue-discovery p{font-size:12px;line-height:1.5;color:hsl(var(--muted-foreground));margin:4px 0}
+.queue-recommendation-label{font-size:10px;opacity:.75;display:block}

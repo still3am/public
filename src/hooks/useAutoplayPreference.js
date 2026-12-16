@@ -1,0 +1,17 @@
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {getUserMusicPreferences,saveUserMusicPreferences} from '@/lib/userGenres';
+export default function useAutoplayPreference(uid){
+ const [state,setState]=useState({uid:null,value:true,loading:false}),owner=useRef(uid);owner.current=uid;
+ useEffect(()=>{let live=true;setState({uid,value:!uid,loading:!!uid});
+  const load=()=>{if(!uid)return;getUserMusicPreferences(uid).then(p=>{if(live)setState({uid,value:p.autoplay_enabled,loading:false});}).catch(()=>{if(live)setState({uid,value:false,loading:false});});};
+  load();window.addEventListener('preferences:changed',load);return()=>{live=false;window.removeEventListener('preferences:changed',load);};
+ },[uid]);
+ const set=useCallback(async value=>{
+  const next=typeof value==='function'?value(state.value):!!value;
+  if(!uid){setState({uid,value:next,loading:false});return;}
+  setState(old=>({...old,loading:true}));
+  try{await saveUserMusicPreferences({autoplay_enabled:next},uid);if(owner.current===uid)setState({uid,value:next,loading:false});}
+  catch{if(owner.current===uid){setState(old=>({...old,loading:false}));window.dispatchEvent(new CustomEvent('player:error',{detail:'Couldn’t save autoplay. Try again.'}));}}
+ },[uid,state.value]);
+ return [state.uid===uid?state.value:!uid,set,state.uid===uid?state.loading:!!uid];
+}

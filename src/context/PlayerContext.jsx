@@ -20,6 +20,8 @@ import {
 import { base44 } from "@/api/base44Client";
 import { getRecord, listRecords } from "@/lib/offlineCache";
 import { buildAutoQueue } from "@/lib/autoQueue";
+import useAutoplayPreference from "@/hooks/useAutoplayPreference";
+import {rememberSkip} from "@/lib/userGenres";
 import { getUserGenres } from "@/lib/userGenres";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import {
@@ -177,10 +179,16 @@ export function PlayerProvider({ children }) {
   });
   const [repeat, setRepeat] = useState("off"); // off | all | one
   const [shuffle, setShuffle] = useState(false);
-  const [autoPlayNext, setAutoPlayNext] = useState(() => {
-    try { return localStorage.getItem("public:player_autoplay_next") !== "false"; } catch { return true; }
-  });
-  useEffect(() => { try { localStorage.setItem("public:player_autoplay_next", String(autoPlayNext)); } catch {} }, [autoPlayNext]);
+  const [savedAutoplay,setSavedAutoplay,autoplaySaving]=useAutoplayPreference(user?.id);
+  const [recommendationContext,setRecommendationContext]=useState(null);
+  const recommendationRef=useRef(null);recommendationRef.current=recommendationContext;
+  const autoPlayNext=recommendationContext?.autoplay_enabled??savedAutoplay;
+  const autoEnabled=useRef(autoPlayNext);autoEnabled.current=autoPlayNext;
+  const setAutoPlayNext=useCallback(value=>{
+    if(recommendationRef.current)setRecommendationContext(old=>({...old,autoplay_enabled:!!value}));
+    else setSavedAutoplay(value);
+  },[setSavedAutoplay]);
+  const [autoplayLoading,setAutoplayLoading]=useState(false);
   const shuffleRef=useRef(false);
   useEffect(()=>{shuffleRef.current=shuffle;preloadedTargetRef.current=null;},[shuffle]);
   // True when the user explicitly dismissed the player (clearQueue / drag-down).
@@ -809,7 +817,7 @@ export function PlayerProvider({ children }) {
 
   const extendWithGenreRadio = useCallback(async (track) => {
     if (!track?.id || autoQueueLoadingRef.current) return false;
-    autoQueueLoadingRef.current = true;
+    autoQueueLoadingRef.current = true;setAutoplayLoading(true);
     const token=loadTokenRef.current,owner=offlineAccountRef.current;
     const valid=()=>token===loadTokenRef.current&&owner===offlineAccountRef.current;
     const advanceQueued = () => {
@@ -827,9 +835,9 @@ export function PlayerProvider({ children }) {
         track,
         queueRef.current.map((t) => t.id),
         15,
-        userGenres
+        userGenres,{preferences:recommendationRef.current||undefined,context:queueRef.current.slice(Math.max(0,currentIndexRef.current-4),currentIndexRef.current+1)}
       ).catch(() => null);
-      if (!valid()) return false;
+      if (!valid()||!autoEnabled.current) return false;
       if (advanceQueued()) return true;
       if (!picks) {
         window.dispatchEvent(new CustomEvent("player:error", {detail:"Couldn’t load more music. Try Next again."}));
@@ -842,7 +850,7 @@ export function PlayerProvider({ children }) {
       setCurrentIndex(start);
       return true;
     } finally {
-      autoQueueLoadingRef.current = false;
+      autoQueueLoadingRef.current = false;setAutoplayLoading(false);
     }
   }, []);
 
@@ -1163,6 +1171,7 @@ export function PlayerProvider({ children }) {
   );
 
   const next = useCallback(() => {
+    if(currentTrack&&position<Math.min(30,(duration||180)*.3))rememberSkip(offlineAccountRef.current,currentTrack.id).catch(()=>{});
     // No connection? Skip ahead using the offline cache instead of a remote URL.
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       advanceOffline();
@@ -1174,8 +1183,8 @@ export function PlayerProvider({ children }) {
       return;
     }
     // Nothing queued after this one — keep the music going with a similar track.
-    if (currentTrack) extendWithGenreRadio(currentTrack);
-  }, [nextIndex, transitionTo, currentTrack, extendWithGenreRadio, advanceOffline]);
+    if (currentTrack&&autoPlayNext) extendWithGenreRadio(currentTrack);
+  }, [nextIndex, transitionTo, currentTrack, extendWithGenreRadio, advanceOffline,autoPlayNext,position,duration]);
 
   const prev = useCallback(() => {
     const previewWasPlaying=cancelNotePreviewRef.current();
@@ -1509,7 +1518,7 @@ export function PlayerProvider({ children }) {
     muted,
     repeat,
     shuffle,
-    autoPlayNext,
+    autoPlayNext,autoplayLoading:autoplayLoading||autoplaySaving,setRecommendationContext,
     setAutoPlayNext,
     currentTrack,
     togglePlay,

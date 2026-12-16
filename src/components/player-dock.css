@@ -91,3 +91,6 @@
     transition:transform 255ms cubic-bezier(.22,.36,.42,1),opacity 245ms cubic-bezier(.33,0,.55,1);
   }
 }
+.player-tv-connected{position:relative}
+.player-tv-connected i{position:absolute;width:5px;height:5px;bottom:5px;border-radius:50%;background:currentColor;opacity:.5}
+.player-tv-connected i[data-connected=true]{opacity:1}
