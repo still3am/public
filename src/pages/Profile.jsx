@@ -102,7 +102,6 @@ function formFromProfile(prof) {
 }
 
 export default function Profile({ ownProfileTab = false }) {
-  const flowAppearance=usePlaybackAppearance();
   const { id: routeId } = useParams();
   const id = ownProfileTab ? undefined : routeId;
   const { user: me, checkUserAuth } = useAuth();
@@ -114,6 +113,7 @@ export default function Profile({ ownProfileTab = false }) {
 }
 
 function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
+  const flowAppearance=usePlaybackAppearance();
   const { pathname } = useLocation();
 
   // This page can stay mounted in the background as a kept-alive tab.
