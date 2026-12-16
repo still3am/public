@@ -17,3 +17,9 @@ let release;const slow=createFlowPreferences({read:uid=>uid==='old'?new Promise(
 const stale=slow.load('old');await Promise.resolve();await slow.load('new');release({flow_enabled:false});await stale;assert.equal(slow.snapshot('new').enabled,true);assert.equal(slow.currentAccount(),'new');
 slow.reset();assert.equal(slow.snapshot(null).enabled,true);
 console.log('PASS Flow defaults on, coalesces account reads, saves off/on, restores state after errors and ignores stale account responses');
+
+let finishRead,finishWrite;
+const early=createFlowPreferences({read:()=>new Promise(resolve=>finishRead=resolve),write:()=>new Promise(resolve=>finishWrite=resolve)});
+const reading=early.load('early');await Promise.resolve();const writing=early.set('early',false);assert.equal(early.snapshot('early').enabled,false,'switch updates before the initial read finishes');
+finishRead({flow_enabled:true});await reading;assert.equal(early.snapshot('early').enabled,false,'late initial read cannot override a tap');finishWrite({flow_enabled:false});await writing;assert.equal(early.snapshot('early').saving,false);
+console.log('PASS Flow switch responds immediately and stale loading cannot undo the user choice');
