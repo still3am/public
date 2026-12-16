@@ -72,7 +72,7 @@
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
   .public-app .player-surface.player-dock[data-dragging="false"]{
     /* Overshoot scales with the pull. Keep opacity on the audio recovery curve. */
-    transition:transform var(--recoil-time,390ms) var(--recoil-curve,cubic-bezier(.2,.85,.32,1.28)),opacity var(--gain-return,220ms) cubic-bezier(.33,0,.67,1);
+    transition:transform 200ms cubic-bezier(.2,.7,.3,1),opacity var(--gain-return,220ms) cubic-bezier(.33,0,.67,1);
   }
 }
 @media(max-width:767px) and (prefers-reduced-motion:reduce){

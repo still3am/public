@@ -369,10 +369,16 @@ export function PlayerProvider({ children }) {
   // the locally cached blob — so the player source automatically follows the
   // connection.
   const resolveUrl = useCallback(async (track, side, valid=/** @type {()=>boolean} */ (()=>true)) => {
+    let tvValidated=false;
+    if(track._tv_requires_approval){
+      const fresh=await withReadTimeout(base44.entities.Track.get(track.id),12000);
+      if(!valid()||!fresh?.is_published||fresh.approval_status!=='approved')throw Error('This song is unavailable on Public TV.');
+      track=fresh;tvValidated=true;
+    }
     if(blockedRef.current.has(track.uploader_id))throw Error('This uploader is blocked.');
     let url=track.audio_url,blobUrl=null;
     try{const rec=await withReadTimeout(getRecord(track.id,offlineAccountRef.current||null),2500);if(rec?._blob?.size>0)blobUrl=URL.createObjectURL(rec._blob);}catch{}
-    if(!blobUrl && navigator.onLine && (track._private_audio || !url)){
+    if(!blobUrl && !tvValidated && navigator.onLine && (track._private_audio || !url)){
       const fresh=await withReadTimeout(base44.entities.Track.get(track.id),12000);url=fresh.audio_url;
     }
     if(!valid()||blockedRef.current.has(track.uploader_id)){if(blobUrl)URL.revokeObjectURL(blobUrl);throw Error("Playback request was replaced");}

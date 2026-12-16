@@ -13,7 +13,7 @@ export function playerSnapshot(p,ack=0){return {type:'state',v:TV_VERSION,ack,lo
 export function mediaIds(value){if(!Array.isArray(value)||value.length>MAX_TV_QUEUE||value.some(id=>typeof id!=='string'||!id||id.length>120))throw Error('This queue is too large or contains unavailable songs.');return value;}
 export function validState(s){return s?.type==='state'&&s.v===TV_VERSION&&Array.isArray(s.queue)&&s.queue.length<=MAX_TV_QUEUE&&s.queue.every(t=>typeof t?.id==='string')&&Number.isInteger(s.currentIndex)&&s.currentIndex>=-1&&s.currentIndex<s.queue.length&&Number.isFinite(s.position)&&Number.isFinite(s.duration);}
 export function remoteClock(s,at=performance.now()){return Math.min(s.duration||Infinity,Math.max(0,s.position+(s.isPlaying?Math.min(.75,Math.max(0,at-(s.receivedAt||at))/1000):0)));}
-export function replacePayload(p,presentation){return {ids:mediaIds(p.queue.map(t=>t.id)),index:p.currentIndex,time:p.getPlaybackPosition?.(p.currentTrack?.id)??p.position,playing:p.isPlaying,repeat:p.repeat,shuffle:p.shuffle,volume:p.volume,muted:p.muted,presentation};}
+export function replacePayload(p,presentation){return {ids:mediaIds(p.queue.map(t=>t.id)),tracks:p.queue.map(publicTrack),index:p.currentIndex,time:p.getPlaybackPosition?.(p.currentTrack?.id)??p.position,playing:p.isPlaying,repeat:p.repeat,shuffle:p.shuffle,volume:p.volume,muted:p.muted,presentation};}
 export function applyQueueEdit(s,cmd,v){
  const queue=[...s.queue];let index=s.currentIndex;
  if(cmd==='add')queue.push(...v);

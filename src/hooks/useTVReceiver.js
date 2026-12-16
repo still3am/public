@@ -1,7 +1,7 @@
 import {tvSessionId,PAIR_TTL} from '@/lib/tvPairing';
 import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
-import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,clamp} from '@/lib/tvProtocol';
+import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,publicTrack,clamp} from '@/lib/tvProtocol';
 
 export default function useTVReceiver(player){
  const latest=useRef(player);latest.current=player;
@@ -26,16 +26,22 @@ export default function useTVReceiver(player){
    async function replace(v,version){
      const ids=mediaIds(v?.ids);let old=latest.current;
      if(!ids.length){old.clearQueue();return;}
-     const tracks=[];
-     // Bounded batches preserve duplicate queue entries and avoid a request burst.
-     for(let offset=0;offset<ids.length;offset+=6){
-       const rows=await Promise.all(ids.slice(offset,offset+6).map(async id=>{
-         let track=cache.get(id);
-         if(!track){track=await base44.entities.Track.get(id);if(!track?.is_published||track.approval_status!=='approved')throw Error('This song is unavailable on Public TV.');cache.set(id,track);}
-         return track;
-       }));
-       if(disposed||version!==generation)return;tracks.push(...rows);
+     const requested=Math.floor(clamp(v.index,0,ids.length-1));
+     const selectedId=ids[requested];
+     let selected=cache.get(selectedId);
+     if(!selected){
+       selected=await base44.entities.Track.get(selectedId);
+       if(!selected?.is_published||selected.approval_status!=='approved')throw Error('This song is unavailable on Public TV.');
+       cache.set(selectedId,selected);
      }
+     if(disposed||version!==generation)return;
+     // Start the active song after one authorization read. The shared player
+     // resolves upcoming audio on demand, so a long queue cannot delay handoff.
+     const tracks=ids.map((id,index)=>{
+       if(id===selectedId)return selected;
+       const metadata=v.tracks?.[index]?.id===id?publicTrack(v.tracks[index]):{id,title:'Loading song…'};
+       return {...metadata,_tv_requires_approval:true};
+     });
      old=latest.current;
      // The queue index identifies which occurrence of a repeated song is playing.
      const retained=v.preserve && tracks[v.index]?.id===old.currentTrack?.id ? v.index : -1;
@@ -57,7 +63,7 @@ export default function useTVReceiver(player){
      try{
        switch(data.cmd){
          case 'replace': await replace(v,generation);break;
-         case 'playing': if(v)p.resumePlayback();else p.pausePlayback();break;
+         case 'playing': if(v)await p.resumePlayback();else p.pausePlayback();break;
          case 'seek':timeline++;p.seek(clamp(v,0,p.duration||p.currentTrack?.duration_seconds||0));break;
          case 'prev':p.prev();break;
          case 'next':p.next();break;
@@ -82,7 +88,7 @@ export default function useTVReceiver(player){
      if(disposed||channel!==connection)return;
      // Report after React commits the shared player's state, never acknowledge
      // a new command using the previous track or clock.
-     await new Promise(resolve=>setTimeout(resolve,40));
+     await new Promise(resolve=>setTimeout(resolve,0));
      ack=data.seq;report();
    }
    function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
@@ -92,7 +98,7 @@ export default function useTVReceiver(player){
      if(Date.now()-lastBeat>TV_LEASE&&!leasePaused){generation++;latest.current.pausePlayback();leasePaused=true;setError('Connection interrupted. Playback paused.');}
      if(Date.now()-lastBeat>TV_RECONNECT){release();return;}
      report();
-   },500);
+   },250);
    const playerError=e=>{setError(e.detail);report({error:e.detail});};
    window.addEventListener('player:error',playerError);
    function rotate(){
