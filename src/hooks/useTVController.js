@@ -2,7 +2,7 @@ import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
-import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot,mergeRemoteQueue} from '@/lib/tvProtocol';
+import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot,mergeRemoteQueue,clamp} from '@/lib/tvProtocol';
 
 let initialPair=null,initialError='';
 try{initialPair=captureTVPairing();}catch(error){initialError=error.message;}
@@ -155,6 +155,13 @@ export default function useTVController(local){
    owner.duck=value;send('duck',value);
  },[send]);
  const remotePosition=useCallback(id=>snapshot.current?.queue[snapshot.current.currentIndex]?.id===id?remoteClock(snapshot.current):null,[]);
+ const remoteVolume=useCallback(value=>{
+   const volume=clamp(value,0,1);
+   if(send('volume',volume)&&snapshot.current)update({...snapshot.current,position:remoteClock(snapshot.current),volume,muted:volume>0?false:snapshot.current.muted});
+ },[send,update]);
+ const remoteMuted=useCallback(value=>{
+   if(send('muted',!!value)&&snapshot.current)update({...snapshot.current,position:remoteClock(snapshot.current),muted:!!value});
+ },[send,update]);
  const current=session?.queue[session.currentIndex];
  function optimistic(cmd,value,patch){if(send(cmd,value))update({...snapshot.current,position:remoteClock(snapshot.current),...patch});}
  function replace(tracks,index=0,time=0,playing=true,preserve=false){
@@ -172,7 +179,7 @@ export default function useTVController(local){
    seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value)),timeline:(snapshot.current.timeline||0)+1}),
    getPlaybackPosition:remotePosition,
    prev:()=>send('prev'),next:()=>send('next'),skipBy:value=>send('seek',remoteClock(snapshot.current)+value),
-   setVolume:value=>optimistic('volume',value,{volume:value}),setMuted:value=>optimistic('muted',value,{muted:value}),prepareVolumeControl:()=>()=>{},setSwipeLevel:remoteSwipeLevel,
+   setVolume:remoteVolume,setMuted:remoteMuted,prepareVolumeControl:()=>()=>{},setSwipeLevel:remoteSwipeLevel,
    setRepeat:value=>{const v=typeof value==='function'?value(snapshot.current.repeat):value;optimistic('repeat',v,{repeat:v});},
    setShuffle:value=>{const v=typeof value==='function'?value(snapshot.current.shuffle):value;optimistic('shuffle',v,{shuffle:v});},
    playTrackAt:(tracks,index=0)=>replace(tracks,index),resumeTrack:(track,time=0,playing=true)=>replace([track],0,time,playing),

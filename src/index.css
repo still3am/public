@@ -1099,3 +1099,8 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
 .queue-library-picker .queue-library-close svg{width:20px;height:20px;}
 .queue-library-picker .text-muted-foreground{color:rgb(255 255 255/.68)!important;}
 @media(max-width:767px){.queue-library-picker{border-radius:22px;}.queue-library-picker>div:first-child{padding-inline:16px!important;}.queue-library-picker>div:nth-child(2){padding-inline:16px;}.queue-library-picker>.flex-1{padding-inline:10px;}}
+
+/* Text entry uses its existing field border and caret without a nested ring. */
+html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"]),textarea,[contenteditable="true"]):is(:focus,:focus-visible){
+ outline:none!important;box-shadow:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important;
+}
