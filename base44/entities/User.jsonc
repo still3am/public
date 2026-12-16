@@ -587,6 +587,34 @@
           }
         }
       }
+    },
+    "audio_playback_mode": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "native"
+      ],
+      "default": "auto",
+      "description": "Support-selected native audio route for accounts experiencing playback instability.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": []
