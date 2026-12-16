@@ -22,7 +22,7 @@ export default function TrackFavoriteButton({trackId,className=''}){
    try{const liked=await withReadTimeout(readLikeState(base44,uid,trackId));if(live&&request===version)setState({key,liked,ready:true,loading:false,busy:false,error:''});}
    catch{if(live&&request===version)setState({key,liked:false,ready:false,loading:false,busy:false,error:''});}
   };
-  const changed=event=>{if(event.detail?.uid!==uid||event.detail?.trackId!==trackId||typeof event.detail?.liked!=='boolean')return;version++;if(live)setState({key,liked:event.detail.liked,ready:true,loading:false,busy:false,error:''});};
+  const changed=event=>{if(event.detail?.uid!==uid||event.detail?.trackId!==trackId||typeof event.detail?.liked!=='boolean')return;version++;if(live){setState({key,liked:event.detail.liked,ready:true,loading:false,busy:false,error:''});if(event.detail.liked)setDislike(false);}};
   load();window.addEventListener('likes:changed',changed);window.addEventListener('online',load);
   return()=>{live=false;version++;window.removeEventListener('likes:changed',changed);window.removeEventListener('online',load);};
  },[key,uid,trackId,retry]);
@@ -52,7 +52,7 @@ export default function TrackFavoriteButton({trackId,className=''}){
   if(!current.ready){setRetry(v=>v+1);return;}
   lock.current=key;const started=key;
   setState(old=>({...old,busy:true,error:''}));
-  try{const result=await setLikeState(base44,uid,trackId,!current.liked);if(alive.current&&identity.current===started)setState({key:started,liked:result.liked,ready:true,loading:false,busy:false,error:''});}
+  try{const result=await setLikeState(base44,uid,trackId,!current.liked);if(alive.current&&identity.current===started){setState({key:started,liked:result.liked,ready:true,loading:false,busy:false,error:''});if(result.liked)setDislike(false);}}
   catch{if(alive.current&&identity.current===started)setState(old=>({...old,busy:false,error:'Couldn’t save your favorite. Please try again.'}));}
   finally{if(lock.current===started)lock.current='';}
  }

@@ -23,7 +23,7 @@ import { buildAutoQueue } from "@/lib/autoQueue";
 import useAutoplayPreference from "@/hooks/useAutoplayPreference";
 import {getUserMusicPreferences} from "@/lib/userGenres";
 import {rememberSkip} from "@/lib/userGenres";
-import { getUserGenres } from "@/lib/userGenres";
+
 import { useWakeLock } from "@/hooks/useWakeLock";
 import {
   getTransitionSettings,
@@ -852,7 +852,7 @@ export function PlayerProvider({ children }) {
       return true;
     };
     try {
-      const userGenres = await getUserGenres().catch(() => []);
+      const userGenres = [];
       if(!valid())return false;
       if (advanceQueued()) return true;
       const key=track.id+'|'+queueRef.current.map(t=>t.id).join(',');

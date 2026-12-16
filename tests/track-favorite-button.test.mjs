@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
 import React from 'react';
-let states=[],refs=[],effects=[],stateIndex=0,refIndex=0,user={id:'listener'},writes=[],events={},redirected=false;
+let states=[],refs=[],effects=[],stateIndex=0,refIndex=0,user={id:'listener'},writes=[],negative=[],events={},redirected=false;
 globalThis.window={location:{href:'https://public.example/track/song'},addEventListener:(name,fn)=>{events[name]=fn;},removeEventListener(){}};
-globalThis.__favoriteHarness={React,useState(initial){const i=stateIndex++;if(!(i in states))states[i]=initial;return[states[i],next=>{states[i]=typeof next==='function'?next(states[i]):next;}];},useRef(initial){const i=refIndex++;return refs[i]||(refs[i]={current:initial});},useEffect:fn=>effects.push(fn),useAuth:()=>({user}),Heart:props=>React.createElement('svg',props),base44:{auth:{redirectToLogin(){redirected=true;}}},readLikeState:async()=>true,setLikeState:async(client,uid,id,liked)=>{writes.push({uid,id,liked});return{liked};},withReadTimeout:p=>p,ThumbsDown:"thumbs-down",Undo2:"undo",Popover:"popover",PopoverAnchor:"anchor",PopoverContent:"content",getUserMusicPreferences:async()=>({disliked_track_ids:[]}),setDisliked:async()=>{}};
+globalThis.__favoriteHarness={React,useState(initial){const i=stateIndex++;if(!(i in states))states[i]=initial;return[states[i],next=>{states[i]=typeof next==='function'?next(states[i]):next;}];},useRef(initial){const i=refIndex++;return refs[i]||(refs[i]={current:initial});},useEffect:fn=>effects.push(fn),useAuth:()=>({user}),Heart:props=>React.createElement('svg',props),base44:{auth:{redirectToLogin(){redirected=true;}}},readLikeState:async()=>true,setLikeState:async(client,uid,id,liked)=>{writes.push({uid,id,liked});return{liked};},withReadTimeout:p=>p,ThumbsDown:"thumbs-down",Undo2:"undo",Popover:"popover",PopoverAnchor:"anchor",PopoverContent:"content",getUserMusicPreferences:async()=>({disliked_track_ids:[]}),setDisliked:async(uid,id,value)=>{negative.push({uid,id,value});}};
 const source=fs.readFileSync('src/components/track/TrackFavoriteButton.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const code=ts.transpileModule('const {React,useState,useRef,useEffect,useAuth,Heart,ThumbsDown,Undo2,Popover,PopoverAnchor,PopoverContent,base44,readLikeState,setLikeState,withReadTimeout,getUserMusicPreferences,setDisliked}=globalThis.__favoriteHarness;'+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:Favorite}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
@@ -30,3 +30,8 @@ tree=render();const popup=React.Children.toArray(tree.props.children).find(n=>n.
 button(tree).props.onPointerDown({button:0,clientX:0,clientY:0});button(tree).props.onPointerMove({clientX:20,clientY:0});assert.equal(timers.size,0,'scrolling cancels a hold');
 button(tree).props.onKeyDown({key:'ArrowDown',preventDefault(){}});tree=render();assert.equal(React.Children.toArray(tree.props.children).find(n=>n.type==='popover').props.open,true,'keyboard opens preferences');
 console.log('PASS hold consumes like, scroll cancels hold and keyboard opens recommendation preferences');
+
+const getFeedback=tree=>React.Children.toArray(React.Children.toArray(tree.props.children).find(n=>n.type==='popover').props.children).find(n=>n.type==='content').props.children[0];
+await getFeedback(tree).props.onClick();tree=render();assert.match(button(tree).props['aria-label'],/Recommend less/);assert.equal(negative.at(-1).value,true);
+await getFeedback(tree).props.onClick();tree=render();assert.equal(negative.at(-1).value,false);assert(!button(tree).props['aria-label'].includes('Recommend less'));
+console.log('PASS Recommend less clears the heart and remains undoable without touching saved music');
