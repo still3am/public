@@ -16,7 +16,7 @@ const hooks = {
 const jsx = await import('react/jsx-runtime');
 const component = {};
 new Function('exports', 'require', 'document', outputText)(component,
-  name => name === 'react/jsx-runtime' ? jsx : new Proxy(hooks, {get: (obj, key) => obj[key] ?? 'span'}), {body: {}});
+  name => name.endsWith('/usePlaySimilar') ? {default:()=>({loading:false,start(){}})} : name === 'react/jsx-runtime' ? jsx : new Proxy(hooks, {get: (obj, key) => obj[key] ?? 'span'}), {body: {}});
 function findClose(node) {
   if (!React.isValidElement(node)) return;
   if (node.type === 'button' && node.props['aria-label'] === 'Close queue') return node;
