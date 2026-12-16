@@ -107,8 +107,8 @@ export default function ArtistDashboard() {
       <div className="max-w-md mx-auto pt-16">
         <EmptyState
           icon={Sparkles}
-          title="Artist registration required"
-          description="Apply for artist verification. Approved artists receive access to analytics and uploads."
+          title="Artist analytics"
+          description="Analytics are available to authorized artists. Everyone can upload and play private media."
           action={
           <Link
             to="/upload"

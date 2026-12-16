@@ -31,6 +31,7 @@ export default function useTVController(local){
  const send=useCallback((cmd,value)=>{
    const connection=live.current?.connection;
    if(!connection?.open||live.current?.reconnecting){setMessage('Reconnecting to Public TV…');return false;}
+   if(cmd==='replace')live.current.sentIds=new Set(value.ids);
    connection.send({type:'command',v:TV_VERSION,seq:++seq.current,cmd,value});return true;
  },[]);
  const bridge=useRef(null);
@@ -85,10 +86,11 @@ export default function useTVController(local){
      connection.on('data',data=>{
        if(live.current!==owner||owner.connection!==connection)return;
        if(data?.type==='resolve-track'){
-         const ids=(snapshot.current?.queue||localRef.current.queue||[]).map(t=>t.id);
-         if(owner.releasing||!snapshot.current||typeof data.id!=='string'||!ids.includes(data.id)||typeof data.requestId!=='string'||data.requestId.length>100)return;
+         const allowed=owner.sentIds?.has(data.id);
+         if(owner.releasing||!snapshot.current||typeof data.id!=='string'||!allowed||typeof data.requestId!=='string'||data.requestId.length>100)return;
          void base44.entities.Track.get(data.id).then(track=>{
-           if(live.current!==owner||owner.connection!==connection||owner.releasing)return;
+           if(live.current!==owner||owner.connection!==connection||owner.releasing||!owner.sentIds?.has(data.id))return;
+           if(!track.is_published&&track.uploader_id!==user?.id)throw Error('Private file unavailable');
            connection.send({type:'resolved-track',requestId:data.requestId,track:{...publicTrack(track),audio_url:track.audio_url,_private_audio:!!track._private_audio}});
          }).catch(()=>{if(connection.open)connection.send({type:'resolved-track',requestId:data.requestId,error:'This file is unavailable to the connected account.'});});return;
        }

@@ -39,7 +39,7 @@ export default function useTVReceiver(player){
      // Start the active song after one authorization read. The shared player
      // resolves upcoming audio on demand, so a long queue cannot delay handoff.
      const tracks=ids.map((id,index)=>{
-       if(id===selectedId)return {...selected,_tv_resolve:()=>resolveTrack(id),_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};
+       if(id===selectedId){let first=selected;return {...selected,audio_url:'',_tv_resolve:()=>{const value=first;first=null;return value||resolveTrack(id);},_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};}
        const metadata=v.tracks?.[index]?.id===id?publicTrack(v.tracks[index]):{id,title:'Loading song…'};
        return {...metadata,_tv_resolve:()=>resolveTrack(id)};
      });
@@ -82,8 +82,8 @@ export default function useTVReceiver(player){
          case 'presentation':presentation(v);break;
          case 'lyricsRecord':if(v?.trackId===p.currentTrack?.id&&JSON.stringify(v).length<=200000){setLyricsRecord(v);}break;
          case 'release':{
-           generation++;clearPrivate();p.pausePlayback();p.clearQueue();p.setRecommendationContext(null);p.setSwipeLevel(1);ack=data.seq;
-           report({released:true,isPlaying:false});owner=null;setPaired(false);setPin('');return;
+           generation++;clearPrivate();p.pausePlayback();p.setRecommendationContext(null);p.setSwipeLevel(1);ack=data.seq;
+           report({released:true,isPlaying:false});p.clearQueue();setLyricsRecord(null);owner=null;setPaired(false);setPin('');return;
          }
          default:throw Error('This TV does not support that control.');
        }
@@ -95,7 +95,7 @@ export default function useTVReceiver(player){
      await new Promise(resolve=>setTimeout(resolve,0));
      ack=data.seq;report();
    }
-   function release(){generation++;clearPrivate();latest.current.clearQueue();latest.current.pausePlayback();latest.current.setRecommendationContext(null);report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
+   function release(){generation++;clearPrivate();latest.current.pausePlayback();latest.current.setRecommendationContext(null);report({released:true,isPlaying:false});latest.current.clearQueue();setLyricsRecord(null);owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
    actions.current={accept(){if(!connection?.open)return;if(Date.now()>=pairExpiry){setError('Pairing code expired. Use the new code.');release();return;}owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
    const interval=setInterval(()=>{
      if(!owner){if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){setError('A new pairing code is ready.');rotate();}return;}

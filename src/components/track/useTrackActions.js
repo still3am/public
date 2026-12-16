@@ -160,8 +160,8 @@ export function useTrackActions(track, menuState, ui) {
     user&&!menuState.likeReady&&{icon:RefreshCw,label:"Refresh song actions",keepOpen:true,onClick:menuState.reload},
     { icon: Radio, label: "Mix", onClick: startMix },
 
-    { icon: Share2, label: "Share", onClick: share },
-    {
+    track.is_published && { icon: Share2, label: "Share", onClick: share },
+    track.is_published && {
       icon: Send,
       label: "Send to a friend",
       onClick: () => requireAuth() && ui.openSend(),

@@ -430,7 +430,7 @@ export default async function handleRequest(req) {
           if(setting?.uploads_enabled===false) fail('Uploads are paused',403);
         }
         const content=pick(data,editableTrack);
-        if(!isAdmin&&kind==='create'&&!content.audio_file_uri)fail('Private uploads require a protected media file.',422);
+        if(kind==='create'&&!content.audio_file_uri&&!isAdmin)fail('Private uploads require a protected media file.',422);
         if(!isAdmin&&content.audio_url)fail('Use a protected media upload.',422);
         if(content.music_video_file_uri){
           if(typeof content.music_video_file_uri!=='string'||!content.music_video_file_uri.startsWith('private/'))fail('Invalid private video file',422);
@@ -450,12 +450,12 @@ export default async function handleRequest(req) {
         }
         if(content.audio_file_uri){
           const fileUri=content.audio_file_uri;
-          if(typeof fileUri!=='string'||!fileUri.trim()||/^https?:/i.test(fileUri.trim()))fail('Invalid private audio file',422);
+          if(typeof fileUri!=='string'||!fileUri.startsWith('private/')||fileUri.includes('..')||/^https?:/i.test(fileUri.trim()))fail('Invalid private audio file',422);
           // The authenticated storage API validates the opaque reference and caller access.
           const signed=await base44.integrations.Core.CreateFileSignedUrl({file_uri:fileUri,expires_in:60});
           if(typeof signed?.signed_url!=='string'||!signed.signed_url.startsWith('https://'))fail('Invalid private audio file',422);
-          const info=await fetch(signed.signed_url,{method:'HEAD',signal:AbortSignal.timeout(15000)});
-          const bytes=Number(info.headers.get('content-length'));if(!info.ok||!Number.isFinite(bytes)||bytes<=0||bytes>100*1024*1024)fail('Choose a readable media file up to 100 MB.',422);
+          const info=await fetch(signed.signed_url,{method:'GET',headers:{Range:'bytes=0-0'},signal:AbortSignal.timeout(15000)});
+          const bytes=Number(info.status===206?info.headers.get('content-range')?.split('/').pop():info.headers.get('content-length'));await info.body?.cancel();if(!info.ok||!Number.isFinite(bytes)||bytes<=0||bytes>100*1024*1024)fail('Choose a readable media file up to 100 MB.',422);
           if(kind==='create'||fileUri!==old?.audio_file_uri){const owned=await all(svc.entities.Track,{uploader_id:user.id,is_published:false});const used=owned.filter(t=>t.id!==id).reduce((n,t)=>n+(t.file_size||0),0);if(used+bytes>1024*1024*1024)fail('Your 1 GB managed-library allowance is full.',422);}
           content.file_size=bytes;content.audio_url='';
         }
@@ -497,6 +497,7 @@ export default async function handleRequest(req) {
         }
         const combined={...old,...data};
         const ready=!!(combined.artist?.trim()&&combined.genre&&(combined.cover_art_url||combined.cover_file_uri)&&combined.rights_confirmed);
+        if(input.approval_status==='approved'&&(kind==='create'||old?.library_status==='active')&&old?.uploader_id!=='public-catalog-v1')fail('Review a separate publication request first.',403);
         if(isAdmin && input.approval_status) {
           if(!['approved','pending','rejected','private'].includes(input.approval_status)) fail('Invalid status',400);
           if(input.approval_status==='approved'&&!ready) fail('Rights, artist, genre and cover are required',422);
@@ -589,7 +590,7 @@ export default async function handleRequest(req) {
           // unpublished song is refused on its own and no AI call is spent.
           // Validation never needs a signed URL, so integration credits can
           // never stop an ordinary save.
-          for(const tid of data.track_ids||((data.is_public===true)?old?.track_ids:[])||[]){const track=await requireTrack(tid,false);if((data.is_public??old?.is_public)&&!(track.is_published&&track.approval_status==='approved'))fail('Private files can only be added to a private playlist.',422);}
+          for(const tid of data.track_ids||((data.is_public===true)?old?.track_ids:[])||[]){const track=await requireTrack(tid,false);if(((data.is_public??old?.is_public??true)||old?.collaborator_ids?.length)&&!(track.is_published&&track.approval_status==='approved'))fail('Private files can only be added to a private playlist.',422);}
           await moderate(svc,[data.name,data.description].filter(Boolean).join('\n'));
           if(kind==='create')data.creator_id=user.id;
         }

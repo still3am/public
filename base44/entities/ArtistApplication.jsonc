@@ -55,21 +55,7 @@
     "music_url"
   ],
   "rls": {
-    "create": {
-      "$and": [
-        {
-          "data.user_id": "{{user.id}}"
-        },
-        {
-          "data.status": "pending"
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
-    },
+    "create": false,
     "read": {
       "$or": [
         {

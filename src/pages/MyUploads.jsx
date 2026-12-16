@@ -107,7 +107,8 @@ export default function MyUploads() {
   };
 
   const deleteUploads = async () => {
-    if (!selectedIds.length||busy||!window.confirm(`Permanently delete ${selectedIds.length} uploads? This removes the songs from PUBLIC.`)) return;
+    if(uploads.some(t=>selected.has(t.id)&&t.is_published)){toast({title:'Select only private uploads. Shared releases are managed in Admin.'});return;}
+    if (!selectedIds.length||busy||!window.confirm(`Permanently delete ${selectedIds.length} uploads? This withdraws pending requests. Approved catalog copies stay available.`)) return;
     setBusy(true);
     try {
       await base44.entities.Track.deleteMany({ id: { $in: selectedIds } });
@@ -139,7 +140,7 @@ export default function MyUploads() {
   if (loadError&&uploads===null) return <LoadError onRetry={load} />;
   return (
     <div className="uploads-page max-w-5xl mx-auto pb-10">
-      <header className="page-intro"><h1>Your uploads</h1><p>Private files are yours to play immediately. Publication is a separate Admin review.</p></header>
+      <header className="page-intro"><h1>Your uploads</h1><Link className="playlist-action" to="/upload">Upload files</Link><p>Private files are yours to play immediately. Publication is a separate Admin review.</p></header>
       <Link className="playlist-action mb-4" to="/unfinished-uploads">Unfinished uploads</Link>
       <Link
         to="/library"
