@@ -857,7 +857,7 @@ export function PlayerProvider({ children }) {
       if(!valid())return false;
       if (advanceQueued()) return true;
       const key=track.id+'|'+queueRef.current.map(t=>t.id).join(',');
-      const picks = await (preparedRadio.current?.key===key?preparedRadio.current.promise:buildAutoQueue(
+      let picks = await (preparedRadio.current?.key===key?preparedRadio.current.promise:buildAutoQueue(
         track,
         queueRef.current.map((t) => t.id),
         15,
@@ -870,6 +870,12 @@ export function PlayerProvider({ children }) {
         return false;
       }
       if (!picks.length) return false;
+      const taste=recommendationRef.current||(owner?await getUserMusicPreferences(owner):{});
+      if(!valid()||!autoEnabled.current)return false;
+      if(advanceQueued())return true;
+      const excluded=new Set([...queueRef.current.map(t=>t.id),...(taste.disliked_track_ids||[]),...(taste.recent_skip_ids||[])]);
+      picks=picks.filter(t=>!excluded.has(t.id));
+      if(!picks.length)return false;
       const start = queueRef.current.length;
       const autoplayPicks = picks.map((pick) => ({ ...pick, _publicAutoplay: true }));
       setQueue((prev) => [...prev, ...autoplayPicks]);

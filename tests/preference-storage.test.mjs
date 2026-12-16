@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+import {clearNegativePreference} from '../src/lib/preferenceFeedback.js';
+globalThis.window=new EventTarget();globalThis.CustomEvent=class extends Event{constructor(name,options){super(name);this.detail=options?.detail;}};
+let user={id:'one'},records=[{id:'p1',user_id:'one',genres:['Soul'],favorite_track_ids:['saved'],favorite_artists:['Artist'],disliked_track_ids:[],recent_skip_ids:[],autoplay_enabled:true}];
+const client={auth:{me:async()=>user},entities:{UserGenre:{filter:async q=>structuredClone(records.filter(r=>r.user_id===q.user_id)),update:async(id,patch)=>{const r=records.find(r=>r.id===id);assert.equal(r.user_id,user.id);Object.assign(r,patch);return structuredClone(r);},create:async data=>{assert.equal(data.user_id,user.id);const row={id:'p'+records.length,...data};records.push(row);return structuredClone(row);}}}};
+const source=fs.readFileSync('src/lib/userGenres.js','utf8').replace(/^import[^;]+;/gm,'');
+const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,module={exports:{}};
+new Function('module','exports','base44','GENRES','withReadTimeout',code)(module,module.exports,client,['Soul'],p=>p);
+const api=module.exports;
+await Promise.all([api.setDisliked('one','negative',true),api.saveUserMusicPreferences({autoplay_enabled:false},'one')]);
+assert.deepEqual(records[0].disliked_track_ids,['negative']);assert.equal(records[0].autoplay_enabled,false);assert.deepEqual(records[0].favorite_track_ids,['saved']);
+await api.setDisliked('one','negative',false);assert.deepEqual(records[0].disliked_track_ids,[]);
+await api.setDisliked('one','negative',true);await clearNegativePreference(client,'one','negative');assert.deepEqual(records[0].disliked_track_ids,[]);
+user={id:'two'};api.clearUserGenresCache();await api.setDisliked('two','another',true);assert.equal(records[0].autoplay_enabled,false);assert.deepEqual(records[0].disliked_track_ids,[]);assert.deepEqual(records[1].disliked_track_ids,['another']);
+await assert.rejects(api.setDisliked('one','wrong-account',true),/Account changed/);
+console.log('PASS private account feedback and autoplay saves preserve onboarding favorites, serialize concurrent edits, undo, clear conflicts and reject changed accounts');

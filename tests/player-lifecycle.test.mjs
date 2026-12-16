@@ -66,7 +66,7 @@ function fixture(){
 }
 {
  const {env,state}=fixture(),pending=deferred();
- env.preparedRadio={current:null};env.setAutoplayLoading=()=>{};env.recommendationRef={current:null};env.autoEnabled={current:true};env.autoQueueLoadingRef={current:false};env.offlineAccountRef={current:'owner'};
+ env.getUserMusicPreferences=async()=>({});env.preparedRadio={current:null};env.setAutoplayLoading=()=>{};env.recommendationRef={current:null};env.autoEnabled={current:true};env.autoQueueLoadingRef={current:false};env.offlineAccountRef={current:'owner'};
  env.getUserGenres=async()=>[];env.buildAutoQueue=()=>pending.promise;
  const extend=callback('extendWithGenreRadio',env),request=extend({id:'song'});
  await Promise.resolve();await Promise.resolve();env.stopPlayback();
@@ -159,7 +159,7 @@ console.log('PASS offline artwork follows track/account identity and ignores sta
 
 for(const phase of ['preferences','recommendations']){
  const {env,state}=fixture(),pending=deferred(),started=deferred();
- env.preparedRadio={current:null};env.setAutoplayLoading=()=>{};env.recommendationRef={current:null};env.autoEnabled={current:true};env.autoQueueLoadingRef={current:false};env.offlineAccountRef={current:'owner'};
+ env.getUserMusicPreferences=async()=>({});env.preparedRadio={current:null};env.setAutoplayLoading=()=>{};env.recommendationRef={current:null};env.autoEnabled={current:true};env.autoQueueLoadingRef={current:false};env.offlineAccountRef={current:'owner'};
  let requests=0;
  env.getUserGenres=()=>phase==='preferences'?pending.promise:Promise.resolve([]);
  env.buildAutoQueue=()=>{requests++;started.resolve();return pending.promise;};
