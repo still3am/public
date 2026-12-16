@@ -5,10 +5,10 @@ import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapsho
 
 export default function useTVReceiver(player){
  const latest=useRef(player);latest.current=player;
- const [code,setCode]=useState(''),[pairSession,setPairSession]=useState(''),[expires,setExpires]=useState(0),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
+ const [startup,setStartup]=useState('starting'),[code,setCode]=useState(''),[pairSession,setPairSession]=useState(''),[expires,setExpires]=useState(0),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
  const actions=useRef({}),settings=useRef(preferences);settings.current=preferences;
  useEffect(()=>{
-   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[];
+   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[],startupTimer,bootGeneration=0;
    const cache=new Map();
    function report(extra={}){
      if(disposed||!connection?.open||!owner)return;
@@ -97,13 +97,15 @@ export default function useTVReceiver(player){
    window.addEventListener('player:error',playerError);
    function rotate(){
      if(disposed||!PeerClass)return;
+     clearTimeout(startupTimer);setStartup('starting');setError('');
      const old=peer;peer=null;old?.destroy();connection=null;setPin('');
      const key=digits(6),candidate=new PeerClass(TV_PREFIX+key);peer=candidate;
      pairNonce=tvSessionId();pairExpiry=Date.now()+PAIR_TTL;
      setCode('');setPairSession(pairNonce);setExpires(pairExpiry);
-     candidate.on('open',()=>{if(peer===candidate){setCode(key);setError('');}});
-     candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){setError('Reconnecting…');try{candidate.reconnect();}catch{}}});
-     candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(error.type==='unavailable-id'){rotate();return;}setError('Connection unavailable. Check your network and try again.');});
+     startupTimer=setTimeout(()=>{if(peer===candidate&&!disposed){setStartup('error');setError('TV connection timed out. Check the internet connection, then choose Retry connection.');}},12000);
+     candidate.on('open',()=>{if(peer===candidate){clearTimeout(startupTimer);setStartup('ready');setCode(key);setError('');}});
+     candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){setStartup('reconnecting');setError('Reconnecting…');try{candidate.reconnect();}catch{}}});
+     candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(error.type==='unavailable-id'){rotate();return;}clearTimeout(startupTimer);setStartup('error');setError('Connection unavailable. Check your network and try again.');});
      candidate.on('connection',channel=>{
        let approved=false,timeout=setTimeout(()=>{if(!approved)channel.close();},60000);
        channel.on('close',()=>{clearTimeout(timeout);if(channel===connection&&!owner){setPin('');connection=null;}});
@@ -131,8 +133,19 @@ export default function useTVReceiver(player){
        });
      });
    }
-   import('peerjs').then(({default:Peer})=>{if(!disposed){PeerClass=Peer;rotate();}}).catch(()=>setError('This browser cannot connect. Use a browser with WebRTC support.'));
-   return()=>{disposed=true;generation++;clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
+   function boot(){
+     if(PeerClass){rotate();return;}
+     const version=++bootGeneration;setStartup('starting');setError('');clearTimeout(startupTimer);
+     startupTimer=setTimeout(()=>{if(!disposed&&version===bootGeneration){setStartup('error');setError('TV connection could not start. Choose Retry connection.');}},12000);
+     import('peerjs').then(({default:Peer})=>{if(!disposed&&version===bootGeneration){clearTimeout(startupTimer);PeerClass=Peer;rotate();}}).catch(()=>{if(!disposed&&version===bootGeneration){clearTimeout(startupTimer);setStartup('error');setError('Connection could not start. Check your browser and network, then retry.');}});
+   }
+   actions.current.retry=()=>{
+     if(owner){if(peer?.disconnected){try{peer.reconnect();}catch{setError('Could not reconnect. Try again.');}}return;}
+     boot();
+   };
+   const online=()=>{if(!owner&&startupTimer)boot();else if(peer?.disconnected){try{peer.reconnect();}catch{}}};
+   window.addEventListener('online',online);boot();
+   return()=>{disposed=true;generation++;bootGeneration++;clearTimeout(startupTimer);window.removeEventListener('online',online);clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
  },[]);
- return {code,pairSession,expires,pin,paired,error,preferences,lyricsRecord,setPresentation:value=>actions.current.presentation?.(value),seek:value=>actions.current.seek?.(value),newCode:()=>actions.current.rotate?.(),accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
+ return {startup,retry:()=>actions.current.retry?.(),code,pairSession,expires,pin,paired,error,preferences,lyricsRecord,setPresentation:value=>actions.current.presentation?.(value),seek:value=>actions.current.seek?.(value),newCode:()=>actions.current.rotate?.(),accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
 }

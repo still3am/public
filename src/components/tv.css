@@ -52,3 +52,8 @@
 /* Keep the Flow surface clear. Contrast is local to the text. */
 .public-tv-meta :is(h1,p),.public-tv-lyrics .public-lyric-line{text-shadow:0 2px 14px rgb(0 0 0 / .14)}
 .public-tv-bottom .public-tv-actions{flex:0 1 240px;justify-content:space-evenly}
+.public-tv-pair-loading{min-width:220px;min-height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:hsl(var(--card));color:hsl(var(--foreground));border-radius:16px;padding:24px;text-align:center;font-size:clamp(16px,1.5vw,28px)}
+.public-tv .public-tv-qr:has(.public-tv-pair-loading){background:transparent;padding:0}
+.public-tv .public-tv-pair-loading svg{min-width:0;width:36px;height:36px}
+.public-tv-pair-mark{display:grid;place-items:center;color:inherit}
+@media(prefers-reduced-motion:reduce){.public-tv-pair-loading .animate-spin{animation:none}}

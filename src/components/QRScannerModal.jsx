@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, Loader2, ScanLine, RefreshCw } from "lucide-react";
 
-export default function QRScannerModal({ onClose }) {
+export default function QRScannerModal({ onClose, onTVPair }) {
   const nav = useNavigate();
   const scannerRef = useRef(null);
   const handledRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onTVPairRef=useRef(onTVPair);onTVPairRef.current=onTVPair;
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(true);
   const [attempt, setAttempt] = useState(0);
@@ -27,7 +28,7 @@ export default function QRScannerModal({ onClose }) {
     try {
       const pairing=parseTVPairing(decoded.trim());
       if(pairing){
-        saveTVPairing(pairing);handledRef.current=true;onCloseRef.current?.();
+        saveTVPairing(pairing);handledRef.current=true;onCloseRef.current?.();onTVPairRef.current?.();
         nav('/?'+new URL(decoded.trim(),window.location.origin).searchParams.toString());
         window.dispatchEvent(new CustomEvent('public:tv-pair',{detail:pairing}));
         window.dispatchEvent(new Event('public:open-connect'));return;
@@ -137,7 +138,7 @@ export default function QRScannerModal({ onClose }) {
         </button>
         <h3 className="font-extrabold text-center mb-1 pr-9">Scan a <BrandMark/> QR</h3>
         <p className="text-xs text-foreground/50 text-center mb-3">
-          Point your camera at a profile or Connect invite.
+          Point your camera at a TV code, profile, or Connect invite.
         </p>
         <div className="relative rounded-2xl overflow-hidden bg-black aspect-square">
           <div id="qr-reader" className="w-full h-full [&_video]:object-cover [&_video]:w-full [&_video]:h-full" />
@@ -165,7 +166,7 @@ export default function QRScannerModal({ onClose }) {
           </div>
         )}
         <p className="text-[10px] text-foreground/40 text-center mt-3 flex items-center justify-center gap-1">
-          <ScanLine size={10} /> Opens profiles and Connect invites.
+          <ScanLine size={10} /> Opens TV connections, profiles, and Connect invites.
         </p>
       </div>
     </div>

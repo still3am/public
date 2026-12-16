@@ -42,6 +42,6 @@ export default function ProfileQRModal({ url, name, avatar, username, colors = [
    {error && <p className="profile-qr-error" role="alert">{error}</p>}
    <button type="button" className="profile-qr-scan" onClick={() => setScanning(true)}><ScanLine size={18} />Scan a <BrandMark/> code</button>
   </section>
-  {scanning && <QRScannerModal onClose={() => setScanning(false)} />}
+  {scanning && <QRScannerModal onTVPair={onClose} onClose={() => setScanning(false)} />}
  </div>;
 }

@@ -218,7 +218,7 @@ export default function LoungeHostModal({ lounge, onClose }) {
         </button>
         </div>
       </section>
-      {scanning && <QRScannerModal onClose={() => setScanning(false)} />}
+      {scanning && <QRScannerModal onTVPair={onClose} onClose={() => setScanning(false)} />}
     </div>);
 
 }
