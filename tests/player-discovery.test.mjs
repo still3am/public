@@ -18,7 +18,7 @@ const current={id:'seed'},manual={id:'manual'};let p={queue:[current,manual],cur
 render(p);let result=render(p);pending=deferred();const request=result.start();
 const late={id:'late'};p={...p,queue:[current,manual,late]};render(p);pending.resolve([{id:'late'},{id:'new'}]);await request;
 assert.deepEqual(p.queue.map(t=>t.id),['seed','manual','late','new']);assert.equal(p.queue[0],current);assert(p.queue[3]._publicSimilar);
-result=render(p);assert.match(result.message,/1 similar/);
+result=render(p);assert.match(result.message,/Mix ready.*1 songs/);
 pending=deferred();const stale=result.start();p={...p,currentTrack:{id:'other'}};render(p);pending.resolve([{id:'stale'}]);await stale;assert(!p.queue.some(t=>t.id==='stale'));
 result=render(p);pending=deferred();const switched=result.start();uid='b';render(p);pending.resolve([{id:'old-account'}]);await switched;assert(!p.queue.some(t=>t.id==='old-account'));
 console.log('PASS Play Similar preserves current playback and late manual additions, tags its boundary, and cancels stale song/account requests');

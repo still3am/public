@@ -10,8 +10,8 @@ const js=ts.transpileModule(source.replace(/^import[^;]+;/gm,''),{compilerOption
 new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));
 const all=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(child=>all(child,test))];
 const tree=module.exports.default({open:true,embedded:true}),group=all(tree,n=>n.props.className==='queue-playback-modes')[0],buttons=React.Children.toArray(group.props.children);
-assert.equal(buttons.length,4);assert.match(buttons[2].props['aria-label'],/^Autoplay/);assert.equal(buttons[3].props['aria-label'],'Play Similar');
+assert.equal(buttons.length,4);assert.match(buttons[2].props['aria-label'],/^Autoplay/);assert.equal(buttons[3].props['aria-label'],'Mix');
 for(const button of buttons)assert(!React.Children.toArray(button.props.children).some(n=>typeof n==='string'),'controls are icon only');
 buttons[3].props.onClick();await buttons[2].props.onClick();assert.equal(starts,1);assert.equal(autoplay,false);
 assert.equal(all(tree,n=>n.props.className==='queue-discovery').length,0);
-console.log('PASS queue uses four icon-only controls, places Play Similar beside Autoplay and preserves both actions');
+console.log('PASS queue uses four icon-only controls, places Mix beside Autoplay and preserves both actions');
