@@ -76,6 +76,8 @@ await tick(300);assert.equal(tv.volume,.7);assert.equal(controller.result.facade
 console.log('PASS continuous TV volume changes preserve gesture callbacks and reach the receiver without reset');
 tv.position=72.5;await tick(600);tv.position=73;await tick(600);
 assert.equal(getRecentPlays()[0]?.id,'b','confirmed TV progress reaches the controlling device');
+controller.result.facade.setPlaybackRate(.5);await tick(100);
+assert.equal(tv.playbackRate,1,'TV music stays at original speed');
 controller.result.facade.seek(120);await tick(100);assert.equal(tv.position,120);assert.ok(Math.abs(controller.result.facade.position-120)<.1);
 const channel=[...peers.values()].find(p=>p.id.startsWith('phone-')).channels.at(-1);channel.other.send({...protocol.playerSnapshot(tv,0),position:0});await settle();assert.ok(controller.result.facade.position>=120,'stale acknowledgements cannot reset the playback clock');
 controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,false);controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,true);

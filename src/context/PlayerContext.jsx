@@ -1148,6 +1148,8 @@ export function PlayerProvider({ children }) {
   },[ensureGraph]);
   // Transient output only. Never change the saved volume or the mute state.
   const setSwipeLevel = useCallback(level => {
+    if(!Number.isFinite(level))return;
+    level=Math.max(0,Math.min(1,level));
     if (level === swipeLevel.current) return;
     if (isIOSDevice() && swipeLevel.current === 1 && !volumeGainRef.current) {
       // Native iOS media elements ignore volume writes.
@@ -1522,11 +1524,7 @@ export function PlayerProvider({ children }) {
     }
     externalPlaybackRef.current=controls;
   }, [cancelCrossfade]);
-  useEffect(()=>{
-    const guard=event=>{if(externalPlaybackRef.current)event.currentTarget.pause();};
-    const elements=els();elements.forEach(a=>a?.addEventListener('play',guard));
-    return()=>elements.forEach(a=>a?.removeEventListener('play',guard));
-  },[]);
+
   const restoreSession = useCallback((session, autoplay=false) => {
     const tracks=session.queue||[],index=session.currentIndex;
     if(!tracks[index]){stopPlayback();return;}
