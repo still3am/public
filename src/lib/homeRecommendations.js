@@ -1,3 +1,4 @@
+import {similarity} from './similarRanking.js';
 import {recordingKey} from './recommendationTaste.js';
 import { appearsInReleaseFeeds } from './releaseFeedVisibility.js';
 
@@ -85,10 +86,11 @@ export function buildHomeRecommendations(catalog, {
     }
   }
 
-  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)).map((track, newestIndex) => {
+  const negative=(catalog||[]).filter(t=>taste?.disliked_track_ids?.includes(t.id));
+  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)&&!taste?.disliked_track_ids?.includes(track.id)&&!taste?.recent_skip_ids?.includes(track.id)).map((track, newestIndex) => {
     const artist = normalize(track.artist);
     const genre = normalize(track.genre);
-    const score = (genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5
+    const score = -Math.min(10,negative.reduce((sum,t)=>sum+similarity(track,t)*.4,0))+(genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5
       + (followedIds.has(track.uploader_id) ? 11 : 0) + (favoriteIds.has(track.id) ? 16 : 0);
     return { track, artist: artist || track.id, genre, score,
       popularity: Math.max(0, Number(track.play_count) || 0),

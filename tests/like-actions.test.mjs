@@ -6,7 +6,7 @@ Object.defineProperty(globalThis,"navigator",{value:{onLine:true},configurable:t
 globalThis.CustomEvent=class{constructor(type,options){this.type=type;this.detail=options.detail;}};
 const events=[];globalThis.window={dispatchEvent:e=>events.push(e)};
 let user={id:"me"},likes=[],creates=0,mode="",release;
-const client={auth:{me:async()=>user},functions:{invoke:async()=>{throw Error("Backend unavailable");}},entities:{Like:{
+const client={auth:{me:async()=>user},functions:{invoke:async()=>{throw Error("Backend unavailable");}},entities:{UserGenre:{filter:async()=>[],update:async()=>{}},Like:{
  filter:async query=>({items:likes.filter(r=>r.user_id===query.user_id&&r.track_id===query.track_id)}),
  create:async data=>{creates++;if(mode==="wait")await new Promise(r=>release=r);if(mode!=="unconfirmed")likes.push({id:"like-"+creates,...data});if(mode==="lost")throw Error("Connection lost");return {id:"like-"+creates};},
  deleteMany:async query=>{likes=likes.filter(r=>!(r.user_id===query.user_id&&r.track_id===query.track_id));}

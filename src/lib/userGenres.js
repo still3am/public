@@ -39,3 +39,5 @@ export function saveUserMusicPreferences(patch,userId){
 }
 export function setDisliked(uid,id,value){return saveUserMusicPreferences(old=>({disliked_track_ids:value?[...new Set([...old.disliked_track_ids,id])]:old.disliked_track_ids.filter(x=>x!==id)}),uid);}
 export function rememberSkip(uid,id){if(!uid||!id)return Promise.resolve();return saveUserMusicPreferences(old=>({recent_skip_ids:[id,...old.recent_skip_ids.filter(x=>x!==id)].slice(0,30)}),uid);}
+
+window.addEventListener('recommendation:changed',event=>{clearUserGenresCache();window.dispatchEvent(new CustomEvent('preferences:changed',{detail:event.detail}));});
