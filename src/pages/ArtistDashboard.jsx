@@ -111,10 +111,10 @@ export default function ArtistDashboard() {
           description="Apply for artist verification. Approved artists receive access to analytics and uploads."
           action={
           <Link
-            to="/artist-registration"
+            to="/upload"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background text-sm font-bold">
             
-              Apply as an artist
+              Upload privately
             </Link>
           } />
         
@@ -140,7 +140,7 @@ export default function ArtistDashboard() {
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <Link data-navigation-circle=""
-          to="/artist-registration"
+          to="/upload"
           className="w-9 h-9 rounded-full border border-border grid place-items-center shrink-0 hover:bg-foreground/5 transition"
           aria-label="Back to profile">
           

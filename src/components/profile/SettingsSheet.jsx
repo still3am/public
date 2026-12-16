@@ -144,7 +144,6 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      )} />
     </SettingGroup>
     {user?.role !== "admin" && <SettingGroup title="Creator">
-     <SettingRow icon={Sparkles} title={artist?"Approved artist":user?.creator_role==="uploader"?"Uploader access":"Become an artist"} description={artist?<>Verified by <BrandMark/></>:user?.creator_role==="uploader"?"Music uploads approved by an admin":"Register your artist profile for admin review"} to="/artist-registration" onClick={onClose}/>
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
     </SettingGroup>}
     <SettingGroup title="Help & privacy">

@@ -2,7 +2,7 @@ import GalleryReviews from "./GalleryReviews";
 import {useAuth} from '@/lib/AuthContext';
 import {suspendAdminMember} from '@/lib/adminData';
 import {adminDatabase} from '@/api/base44Client';
-import CreatorAccessManager from './CreatorAccessManager';
+
 import {setCreatorAccess} from '@/lib/creatorAccess';
 import {reportActionError} from "@/lib/actionError";
 import {loadAdminMembers} from "@/lib/adminMembers";
@@ -89,7 +89,7 @@ export default function UsersManager() {
 
   return (
     <div>
-      <CreatorAccessManager/>
+      
       <GalleryReviews/>
       {users&&<UserCountStat confirmedCount={users.length}/>}
       <button className="playlist-action text-xs mb-3" onClick={load}>Refresh users</button>
