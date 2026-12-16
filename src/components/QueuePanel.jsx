@@ -139,6 +139,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
               {(dropProvided) => <div className="queue-list" ref={dropProvided.innerRef} {...dropProvided.droppableProps}>
                 {displayUpcoming.map(({ trk: tt, i }, pos) => <Draggable key={tt.id + "-" + i} draggableId={tt.id + "-" + i} index={pos}>{(dragProvided, snapshot) =>
                 <QueueMenuRow provided={dragProvided} dragging={snapshot.isDragging}>{(lp) => <>
+                    {(tt._publicSimilar||tt._publicAutoplay)&&!(displayUpcoming[pos-1]?.trk._publicSimilar||displayUpcoming[pos-1]?.trk._publicAutoplay)&&<span className="queue-similar-boundary">Similar recommendations</span>}
                     <div {...dragProvided.dragHandleProps} className="queue-drag-handle" aria-label={"Reorder " + tt.title} title="Drag to reorder"><GripVertical size={17} /></div>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
                     <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">

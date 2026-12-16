@@ -59,9 +59,12 @@ export function buildHomeRecommendations(catalog, {
     for (const id of favoriteIds) addTrackTaste(byId.get(id), 12);
     for (const id of savedIds) addTrackTaste(byId.get(id), 4);
 
+    // Preserve legacy ordering until the first dated play. Old rows must
+    // never outrank a newly recorded song after the history upgrade.
+    const legacyRank=recent.some(track=>track.played_at>0)?0:Number.MAX_SAFE_INTEGER;
     recent.forEach((track, index) => {
       pushRecent(track.id, track);
-      lastPlayed.set(track.id,track.played_at||Number.MAX_SAFE_INTEGER);
+      lastPlayed.set(track.id,track.played_at||legacyRank);
       addTrackTaste(byId.get(track.id) || continueListening.get(track.id), Math.max(2, 7 - Math.floor(index / 3)));
     });
     const perTrackSessions = new Map();

@@ -23,3 +23,6 @@ for(const bad of [.5,1.8,3]){
  protectPlaybackRate(media,NaN);assert.equal(media.playbackRate,1);
 }
 console.log('PASS pitch protection, short plays, seeks, replays, quota and device history ordering');
+
+const upgraded=buildHomeRecommendations([a,b],{uid:'me',recent:[{...b,played_at:1000},a]});
+assert.deepEqual(upgraded.recent.map(t=>t.id),['b','a']);

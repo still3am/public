@@ -1112,3 +1112,6 @@ html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="c
 .queue-discovery>button{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650}
 .queue-discovery p{font-size:12px;line-height:1.5;color:hsl(var(--muted-foreground));margin:4px 0}
 .queue-recommendation-label{font-size:10px;opacity:.75;display:block}
+
+.queue-upcoming-row:has(.queue-similar-boundary){flex-wrap:wrap;margin-top:10px}
+.queue-similar-boundary{width:100%;padding:12px 0 6px;border-top:1px solid hsl(var(--border));font-size:12px;font-weight:600;color:hsl(var(--muted-foreground))}
