@@ -1,6 +1,5 @@
 import FlowIcon from './FlowIcon';
 import ConnectMenu from "./ConnectMenu";
-import {Tv} from "lucide-react";
 import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
 import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
 import { findLyricsCatalog } from '@/lib/lyricsCatalog';
@@ -258,7 +257,6 @@ export default function FullScreenPlayer({ onClose }) {
     ref={collapse.screen} style={{background:"#101116",transformOrigin:"top center"}}>
 
       {p.flow?.enabled!==false&&!p.appearance?.hiddenPalette&&<MotionGradient colors={playerPalette} speed={.65} active className="absolute inset-0 z-0" />}
-      <div aria-hidden="true" className="player-flow-shade absolute inset-0 pointer-events-none"/>
 
 
 
@@ -268,7 +266,6 @@ export default function FullScreenPlayer({ onClose }) {
         className="relative flex items-center justify-between px-5 md:px-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 shrink-0 touch-none">
         <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[calc(.5rem+env(safe-area-inset-top))] h-1 w-10 rounded-full bg-white/40 md:hidden" />
         <div className="flex-1 min-w-0 px-3">
-          {p.device?.kind==='tv' && <button type="button" className="player-device-label" onClick={()=>setShowConnect(true)}><Tv/>{p.device.connected?'Public TV':'Reconnecting…'}</button>}
           {(showingLyrics || showQueue) && <button type="button" onClick={() => { setLyricsMode(false); setShowQueue(false); }} aria-label="Return to artwork and playback controls" title="Show artwork" className="xl:hidden flex items-center gap-3 min-w-0 w-full text-left bg-transparent rounded-lg">
             {coverUrl && !coverFailed && <img src={coverUrl} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />}
             <div className="min-w-0 flex-1">

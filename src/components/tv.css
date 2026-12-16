@@ -1,6 +1,5 @@
 .public-tv{position:fixed;inset:0;isolation:isolate;display:flex;flex-direction:column;padding:clamp(24px,4vh,60px) 5vw;background:hsl(var(--background));color:hsl(var(--foreground));overflow:hidden;font-size:clamp(16px,1.6vw,30px);color-scheme:dark}
-.public-tv-flow{position:absolute!important;inset:0;z-index:-2;opacity:.65}
-.public-tv-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,hsl(var(--background)/.55),hsl(var(--background)/.78))}
+.public-tv-flow{position:absolute!important;inset:0;z-index:-2;opacity:1}
 .public-tv header{display:flex;align-items:center;justify-content:space-between;gap:24px;flex:none}
 .public-tv button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border:1px solid hsl(var(--foreground)/.2);border-radius:999px;background:hsl(var(--foreground)/.08);font-size:clamp(16px,1.4vw,26px)}
 .public-tv :is(button,input):focus-visible{outline:3px solid hsl(var(--foreground));outline-offset:5px}
@@ -42,10 +41,14 @@
 .public-tv-queue>header{margin-bottom:16px}.public-tv-queue h2{font-size:clamp(24px,2.5vw,48px);font-weight:650}.public-tv-queue li{border-bottom:1px solid hsl(var(--foreground)/.1)}
 .public-tv .public-tv-queue li button{width:100%;text-align:left;justify-content:flex-start;border:0;border-radius:10px;background:transparent;gap:18px;padding:12px;font-size:clamp(18px,1.7vw,32px)}
 .public-tv-queue li[aria-current=true]{background:hsl(var(--foreground)/.12);border-radius:12px}.public-tv-queue small{display:block;opacity:.65;font-size:.7em}
-.public-tv-flow{opacity:.72;transition:opacity .8s ease}.public-tv[data-hidden-palette] .public-tv-shade{background:transparent}
+.public-tv-flow{opacity:1;transition:opacity .8s ease}
 @media(prefers-reduced-motion:reduce){.public-tv-flow{transition:none}}
 .public-tv-bottom{display:flex;align-items:center;justify-content:center;gap:4vw;flex-wrap:wrap}
 .public-tv-bottom .public-tv-actions{margin:1vh 0 0;flex:1;max-width:500px}
 .public-tv-volume{display:flex;align-items:center;gap:8px;width:clamp(140px,15vw,240px)}
 .public-tv .public-tv-volume>button{width:48px;min-width:48px;height:48px;border:0;background:transparent;padding:0;color:inherit}.public-tv-volume svg{width:22px;height:22px;stroke-width:1.8}.public-tv-volume input{max-width:none;width:100%;min-width:0}
 .public-tv:not([data-lyrics]) .public-tv-art{width:min(35vw,44vh)}
+
+/* Keep the Flow surface clear. Contrast is local to the text. */
+.public-tv-meta :is(h1,p),.public-tv-lyrics .public-lyric-line{text-shadow:0 2px 14px rgb(0 0 0 / .14)}
+.public-tv-bottom .public-tv-actions{flex:0 1 240px;justify-content:space-evenly}

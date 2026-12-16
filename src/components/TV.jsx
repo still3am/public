@@ -28,8 +28,7 @@ export default function TV(){
  const {code,pin,paired,error,preferences,accept,release}=receiver;
  const cover=useCoverUrl(t?.cover_art_url),colors=useColorPalette(cover,true,5);
  return <main className="public-tv" style={preferences.theme} data-lyrics={paired&&(preferences.lyrics||queueOpen)||undefined} data-hidden-palette={preferences.hiddenPalette||undefined}>
-   {preferences.flow&&!preferences.hiddenPalette&&<MotionGradient colors={colors} speed={preferences.speed*.78} motion={preferences.motion} active={p.isPlaying||!paired} className="public-tv-flow"/>}
-   <div className="public-tv-shade"/>
+   {preferences.flow&&!preferences.hiddenPalette&&<MotionGradient colors={colors} speed={preferences.speed*.78} motion={preferences.motion} active className="public-tv-flow"/>}
    <header><Logo width="clamp(140px,14vw,250px)"/><button type="button" onClick={paired?release:receiver.newCode}>{paired?'Disconnect':'New code'}</button></header>
    {paired?<>
     <div className="public-tv-stage">
@@ -42,7 +41,7 @@ export default function TV(){
     <footer>
      <PlaybackSeekSlider key={t?.id} position={p.position} duration={p.duration} onSeek={p.seek}/>
      <div className="public-tv-transport"><button type="button" onClick={p.prev} aria-label="Previous"><SkipBack fill="currentColor"/></button><PlayPauseButton isPlaying={p.isPlaying} onClick={p.togglePlay}/><button type="button" onClick={p.next} aria-label="Next"><SkipForward fill="currentColor"/></button></div>
-     <div className="public-tv-bottom"><TVActions player={p} preferences={preferences} onPresentation={receiver.setPresentation} queueOpen={queueOpen} onQueue={()=>setQueueOpen(v=>!v)}/><div className="public-tv-volume"><button type="button" aria-label={p.muted?'Unmute TV':'Mute TV'} onClick={()=>p.setMuted(!p.muted)}>{p.muted?<VolumeX/>:<Volume2/>}</button><input type="range" min="0" max="1" step=".01" aria-label="TV volume" value={p.muted?0:p.volume} onChange={e=>p.setVolume(+e.target.value)}/></div></div>
+     <div className="public-tv-bottom"><TVActions player={p} queueOpen={queueOpen} onQueue={()=>setQueueOpen(v=>!v)}/><div className="public-tv-volume"><button type="button" aria-label={p.muted?'Unmute TV':'Mute TV'} onClick={()=>p.setMuted(!p.muted)}>{p.muted?<VolumeX/>:<Volume2/>}</button><input type="range" min="0" max="1" step=".01" aria-label="TV volume" value={p.muted?0:p.volume} onChange={e=>p.setVolume(+e.target.value)}/></div></div>
     </footer>
    </>:<section className="public-tv-pair">
      {pin?<><Logo compact width="18vw"/><div><h1>{pin}</h1><p>Confirm this number matches your device.</p><button type="button" autoFocus onClick={accept}>Accept connection</button></div></>:<><div className="public-tv-qr">{code?<QRCodeSVG value={pairingURL(location.origin,{code,session:receiver.pairSession,expires:receiver.expires})} size={320} marginSize={6} level="M" bgColor="#ffffff" fgColor="#000000"/>:<Logo compact width={140}/>}</div><div><h1>Music on your TV.</h1><p>Scan the code or open Connect in your music player and choose Public TV.</p><strong className="public-tv-code">{code?code.slice(0,3)+' '+code.slice(3):'Connecting…'}</strong></div></>}
