@@ -99,7 +99,7 @@ export default function useTVController(local){
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
          if(data.released){owner.releasing=true;if(disconnectWait.current)disconnectWait.current(data);else {finish(data,false);notice('TV disconnected. Playback is paused.');}return;}
-         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:data.flow!==false,flowRequested:data.flowRequested!==false};if(data.flowRequested!==undefined&&data.flowRequested!==appearanceRef.current.wanted)appearanceRef.current.setEnabled(data.flowRequested);update({...data,...presentation.current,queue:mergeRemoteQueue(snapshot.current?.queue,data.queue)});}
+         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:appearanceRef.current.enabled,flowRequested:true};update({...data,...presentation.current,queue:mergeRemoteQueue(snapshot.current?.queue,data.queue)});}
          if(data.error)setMessage(data.error);
        }
        if(data?.type==='error'){notice(data.message||'TV could not complete this action.');if(!snapshot.current)finish(null);}
@@ -166,7 +166,7 @@ export default function useTVController(local){
      replace(state.queue,state.currentIndex,removedCurrent?0:remoteClock(old),old.isPlaying&&state.queue.length>0,!removedCurrent);}catch(e){notice(e.message);}}
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
-   tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flowRequested',value),syncLyrics:value=>send('lyricsRecord',value)},
+   tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
    resumePlayback:()=>optimistic('playing',true,{isPlaying:true}),pausePlayback:()=>optimistic('playing',false,{isPlaying:false}),
    seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value)),timeline:(snapshot.current.timeline||0)+1}),
@@ -187,7 +187,7 @@ export default function useTVController(local){
    acquireNotePreview:()=>{throw Error('Choose this device in Connect to preview audio here.');},
    getAnalyser:()=>null,enableAnalyser:()=>{},
  }:{...local};
- facade.flow={available:appearance.available,enabled:session?session.flow&&!appearance.hiddenPalette:appearance.enabled,setEnabled:value=>{appearance.setEnabled(value);if(session)present('flowRequested',value);}};
+ facade.flow={available:appearance.available,enabled:appearance.enabled};
  facade.appearance={hiddenPalette:appearance.hiddenPalette,theme:session?.theme};
  facadeRef.current=facade;
  useEffect(()=>{

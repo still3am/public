@@ -1,4 +1,3 @@
-import FlowIcon from './FlowIcon';
 import ConnectMenu from "./ConnectMenu";
 import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
 import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
@@ -358,7 +357,6 @@ export default function FullScreenPlayer({ onClose }) {
           </div>
 
           <div className="full-player-actions flex items-center justify-center gap-6 shrink-0">
-            {p.flow?.available && <button type="button" className="full-player-lyrics-toggle full-player-flow-toggle" aria-label={p.flow.enabled?'Hide Flow':'Show Flow'} title="Flow" aria-pressed={p.flow.enabled} onClick={()=>p.flow.setEnabled(!p.flow.enabled)}><FlowIcon/></button>}
             <>
               <button type="button" onClick={() => { setShowQueue(false); setLyricsMode((value) => !value); }} aria-label={showingLyrics ? "Hide lyrics" : "Show lyrics"} aria-pressed={showingLyrics} className="full-player-lyrics-toggle full-player-lyrics-mobile">
                 <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
