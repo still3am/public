@@ -227,3 +227,16 @@ console.log('PASS replaced crossfade and gapless targets during resume and play'
  assert.ok(calls.includes('pause'));assert.equal(env.loadTokenRef.current,1);
  console.log('PASS TV handoff silences native audio and invalidates outstanding local loads');
 }
+
+// Upcoming TV entries carry display metadata only. Resolving audio must still
+// apply catalog approval and blocking rules on the receiving device.
+{
+ const {env}=fixture();env.blockedRef={current:new Set()};env.offlineAccountRef={current:null};env.getRecord=async()=>null;env.navigator={onLine:true};
+ let approved=false;
+ env.base44={entities:{Track:{get:async id=>({id,uploader_id:'artist',is_published:approved,approval_status:approved?'approved':'pending',audio_url:'https://test/approved-song'})}}};
+ const resolve=callback('resolveUrl',env);
+ await assert.rejects(resolve({id:'lazy',_tv_requires_approval:true},0),/unavailable/);
+ approved=true;assert.equal(await resolve({id:'lazy',_tv_requires_approval:true},0),'https://test/approved-song');
+ env.blockedRef.current.add('artist');await assert.rejects(resolve({id:'lazy',_tv_requires_approval:true},0),/blocked/);
+ console.log('PASS on-demand TV audio validates approval and blocked uploaders before playback');
+}
