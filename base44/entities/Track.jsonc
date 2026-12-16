@@ -73,8 +73,15 @@
       "type": "object",
       "description": "Recording metadata normalized by the backend from upload file tags.",
       "properties": {
-        "isrc": { "type": "string" },
-        "genres": { "type": "array", "items": { "type": "string" } }
+        "isrc": {
+          "type": "string"
+        },
+        "genres": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "bpm": {
@@ -369,6 +376,116 @@
     "upload_request_id": {
       "type": "string",
       "default": "",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.uploader_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "cover_file_uri": {
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.uploader_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "library_status": {
+      "type": "string",
+      "rls": {
+        "read": true,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "media_type": {
+      "type": "string",
+      "rls": {
+        "read": true,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "file_size": {
+      "type": "number",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.uploader_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "artist_id": {
+      "type": "string",
+      "rls": {
+        "read": true,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "platform_preserved": {
+      "type": "boolean",
+      "rls": {
+        "read": true,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "catalog_submission_id": {
+      "type": "string",
       "rls": {
         "read": {
           "$or": [
