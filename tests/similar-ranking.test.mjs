@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {rankSimilar,similarity} from '../src/lib/similarRanking.js';
+const seed={id:'seed',title:'Seed',artist:'A',genre:'Soul',mood:'Calm',bpm:90};
+const rows=Array.from({length:20},(_,i)=>({id:'s'+i,title:'Song '+i,artist:'Artist '+i%5,genre:i<15?'Soul':'Rock',mood:i<10?'Calm':'Loud',bpm:i<10?92:145}));
+const duplicate={...rows[0],id:'duplicate'};
+const preferences={disliked_track_ids:['s1'],recent_skip_ids:['s2'],genres:['Soul']};
+const picks=rankSimilar([...rows,duplicate],seed,{preferences,excludeIds:['s3'],limit:12,context:[seed]});
+assert(!picks.some(t=>['s1','s2','s3','seed'].includes(t.id)));
+assert.equal(new Set(picks.map(t=>t.title+'|'+t.artist)).size,picks.length);
+assert(picks.slice(0,3).every(t=>t.genre==='Soul'));
+for(const artist of new Set(picks.map(t=>t.artist)))assert(picks.filter(t=>t.artist===artist).length<=3);
+assert(similarity(seed,{...seed,id:'close'})>similarity(seed,rows[18]));
+assert.equal(rankSimilar(rows,seed,{preferences:{disliked_track_ids:rows.map(t=>t.id)}}).length,0);
+console.log('PASS similarity uses genre/mood/tempo, excludes disliked/skipped/queued recordings, limits artist repeats and handles exhausted catalogs');

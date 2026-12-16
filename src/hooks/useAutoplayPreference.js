@@ -8,10 +8,10 @@ export default function useAutoplayPreference(uid){
  },[uid]);
  const set=useCallback(async value=>{
   const next=typeof value==='function'?value(state.value):!!value;
-  if(!uid){setState({uid,value:next,loading:false});return;}
+  if(!uid){setState({uid,value:next,loading:false});return next;}
   setState(old=>({...old,loading:true}));
-  try{await saveUserMusicPreferences({autoplay_enabled:next},uid);if(owner.current===uid)setState({uid,value:next,loading:false});}
-  catch{if(owner.current===uid){setState(old=>({...old,loading:false}));window.dispatchEvent(new CustomEvent('player:error',{detail:'Couldn’t save autoplay. Try again.'}));}}
+  try{await saveUserMusicPreferences({autoplay_enabled:next},uid);if(owner.current===uid)setState({uid,value:next,loading:false});return next;}
+  catch{if(owner.current===uid){setState(old=>({...old,loading:false}));window.dispatchEvent(new CustomEvent('player:error',{detail:'Couldn’t save autoplay. Try again.'}));}throw Error('Autoplay preference could not save.');}
  },[uid,state.value]);
  return [state.uid===uid?state.value:!uid,set,state.uid===uid?state.loading:!!uid];
 }

@@ -21,6 +21,7 @@ import { base44 } from "@/api/base44Client";
 import { getRecord, listRecords } from "@/lib/offlineCache";
 import { buildAutoQueue } from "@/lib/autoQueue";
 import useAutoplayPreference from "@/hooks/useAutoplayPreference";
+import {getUserMusicPreferences} from "@/lib/userGenres";
 import {rememberSkip} from "@/lib/userGenres";
 import { getUserGenres } from "@/lib/userGenres";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -186,7 +187,7 @@ export function PlayerProvider({ children }) {
   const autoEnabled=useRef(autoPlayNext);autoEnabled.current=autoPlayNext;
   const setAutoPlayNext=useCallback(value=>{
     if(recommendationRef.current)setRecommendationContext(old=>({...old,autoplay_enabled:!!value}));
-    else setSavedAutoplay(value);
+    else return setSavedAutoplay(value);
   },[setSavedAutoplay]);
   const [autoplayLoading,setAutoplayLoading]=useState(false);
   const shuffleRef=useRef(false);
@@ -815,6 +816,29 @@ export function PlayerProvider({ children }) {
     return repeat === "all" ? 0 : -1;
   }, [queue, currentIndex, shuffle, repeat]);
 
+  const preparedRadio=useRef(null);
+  const [tasteRevision,setTasteRevision]=useState(0);
+  useEffect(()=>{
+    let alive=true;
+    const changed=()=>{
+      preparedRadio.current=null;setTasteRevision(v=>v+1);
+      if(!offlineAccountRef.current||externalPlaybackRef.current)return;
+      const uid=offlineAccountRef.current;
+      getUserMusicPreferences(uid).then(p=>{
+        if(!alive||uid!==offlineAccountRef.current)return;const hidden=new Set([...p.disliked_track_ids,...p.recent_skip_ids]);
+        setQueue(old=>old.filter((t,i)=>i<=currentIndexRef.current||!(t._publicSimilar||t._publicAutoplay)||!hidden.has(t.id)));
+      }).catch(()=>{});
+    };
+    window.addEventListener('preferences:changed',changed);window.addEventListener('likes:changed',changed);
+    return()=>{alive=false;window.removeEventListener('preferences:changed',changed);window.removeEventListener('likes:changed',changed);};
+  },[]);
+  useEffect(()=>{
+    if(!autoPlayNext||!currentTrack||externalPlaybackRef.current||currentIndex!==queue.length-1){preparedRadio.current=null;return;}
+    const key=currentTrack.id+'|'+queue.map(t=>t.id).join(',');
+    const promise=buildAutoQueue(currentTrack,queue.map(t=>t.id),15,[],{preferences:recommendationContext||undefined,context:queue.slice(Math.max(0,currentIndex-4),currentIndex+1)}).catch(()=>null);
+    preparedRadio.current={key,promise};return()=>{if(preparedRadio.current?.promise===promise)preparedRadio.current=null;};
+  },[currentTrack?.id,currentIndex,queue,autoPlayNext,recommendationContext,tasteRevision]);
+
   const extendWithGenreRadio = useCallback(async (track) => {
     if (!track?.id || autoQueueLoadingRef.current) return false;
     autoQueueLoadingRef.current = true;setAutoplayLoading(true);
@@ -831,12 +855,13 @@ export function PlayerProvider({ children }) {
       const userGenres = await getUserGenres().catch(() => []);
       if(!valid())return false;
       if (advanceQueued()) return true;
-      const picks = await buildAutoQueue(
+      const key=track.id+'|'+queueRef.current.map(t=>t.id).join(',');
+      const picks = await (preparedRadio.current?.key===key?preparedRadio.current.promise:buildAutoQueue(
         track,
         queueRef.current.map((t) => t.id),
         15,
         userGenres,{preferences:recommendationRef.current||undefined,context:queueRef.current.slice(Math.max(0,currentIndexRef.current-4),currentIndexRef.current+1)}
-      ).catch(() => null);
+      ).catch(() => null));
       if (!valid()||!autoEnabled.current) return false;
       if (advanceQueued()) return true;
       if (!picks) {

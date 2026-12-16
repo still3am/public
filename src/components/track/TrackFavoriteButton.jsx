@@ -29,7 +29,7 @@ export default function TrackFavoriteButton({trackId,className=''}){
  const [menu,setMenu]=useState(false),[disliked,setDislike]=useState(false),[feedbackBusy,setFeedbackBusy]=useState(false);
  const press=useRef({timer:null,consumed:false,x:0,y:0});
  const cancelPress=()=>{clearTimeout(press.current.timer);press.current.timer=null;};
- useEffect(()=>{let live=true;cancelPress();setMenu(false);setDislike(false);
+ useEffect(()=>{let live=true;cancelPress();setMenu(false);setDislike(false);setFeedbackBusy(false);
   const load=()=>{if(uid)getUserMusicPreferences(uid).then(p=>{if(live)setDislike(p.disliked_track_ids.includes(trackId));}).catch(()=>{});};
   load();window.addEventListener('preferences:changed',load);return()=>{live=false;cancelPress();window.removeEventListener('preferences:changed',load);};
  },[uid,trackId]);
@@ -62,8 +62,8 @@ export default function TrackFavoriteButton({trackId,className=''}){
    onPointerMove={e=>{if(Math.hypot(e.clientX-press.current.x,e.clientY-press.current.y)>10)cancelPress();}}
    onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress}
    onContextMenu={e=>{e.preventDefault();cancelPress();press.current.consumed=true;setMenu(true);}}
-   onKeyDown={e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')||e.key==='ArrowDown'){e.preventDefault();setMenu(true);}}}
-   onClick={()=>{cancelPress();if(press.current.consumed){press.current.consumed=false;return;}toggle();}}><Heart size={18} strokeWidth={1.8} fill={current.liked?'currentColor':'none'}/></button>
+   onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')press.current.consumed=false;if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')||e.key==='ArrowDown'){e.preventDefault();setMenu(true);}}}
+   onClick={()=>{cancelPress();if(press.current.consumed){press.current.consumed=false;return;}return toggle();}}><Heart size={18} strokeWidth={1.8} fill={current.liked?'currentColor':'none'}/></button>
   <Popover open={menu} onOpenChange={setMenu}><PopoverAnchor asChild><button type="button" className="preference-access" aria-label="Song recommendation preferences" aria-haspopup="dialog" aria-expanded={menu} onClick={()=>setMenu(true)}><ThumbsDown size={12}/></button></PopoverAnchor>
    <PopoverContent className="song-preference-menu" side="top" align="end" aria-label="Song preferences">
     <button type="button" disabled={feedbackBusy} onClick={feedback}>{disliked?<Undo2 size={18}/>:<ThumbsDown size={18}/>}<span>{disliked?'Undo recommend less':'Recommend less'}</span></button>

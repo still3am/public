@@ -179,12 +179,13 @@ export default function useTVController(local){
  useEffect(()=>{
    if(!session||!user?.id)return;
    let alive=true;
-   const sync=()=>getUserMusicPreferences(user.id).then(p=>{if(alive){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);}}).catch(()=>notice('Recommendation preferences could not sync. Reconnect to retry.'));
-   sync();window.addEventListener('preferences:changed',sync);return()=>{alive=false;window.removeEventListener('preferences:changed',sync);};
+   const sync=()=>getUserMusicPreferences(user.id).then(p=>{if(alive){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);
+    const s=snapshot.current;if(s){const hidden=new Set([...p.disliked_track_ids,...p.recent_skip_ids]),queue=s.queue.filter((t,i)=>i<=s.currentIndex||!(t._publicSimilar||t._publicAutoplay)||!hidden.has(t.id));if(queue.length!==s.queue.length)facadeRef.current.setQueue(queue);}}}).catch(()=>notice('Recommendation preferences could not sync. Reconnect to retry.'));
+   sync();window.addEventListener('preferences:changed',sync);window.addEventListener('likes:changed',sync);return()=>{alive=false;window.removeEventListener('preferences:changed',sync);window.removeEventListener('likes:changed',sync);};
  },[!!session,user?.id,send]);
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    autoPlayNext:session.autoPlayNext??local.autoPlayNext,autoplayLoading:session.autoplayLoading||local.autoplayLoading,
-   setAutoPlayNext:value=>{const v=typeof value==='function'?value(snapshot.current.autoPlayNext):!!value;local.setAutoPlayNext(v);optimistic('autoplay',v,{autoPlayNext:v});},
+   setAutoPlayNext:async value=>{const v=typeof value==='function'?value(snapshot.current.autoPlayNext):!!value;await local.setAutoPlayNext(v);optimistic('autoplay',v,{autoPlayNext:v});},
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
    tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),

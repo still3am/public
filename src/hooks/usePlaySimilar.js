@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
+import {useAuth} from '@/lib/AuthContext';
 import {buildAutoQueue} from '@/lib/autoQueue';
 export default function usePlaySimilar(p){
+ const {user}=useAuth();
  const latest=useRef(p);latest.current=p;
  const request=useRef(0),[state,setState]=useState({loading:false,message:''});
- const key=p.currentTrack?.id+'|'+(p.device?.kind||'local');
+ const key=(user?.id||'guest')+'|'+p.currentTrack?.id+'|'+(p.device?.kind||'local');
  useEffect(()=>{request.current++;setState({loading:false,message:''});return()=>{request.current++;};},[key]);
  async function start(){
   if(state.loading||!p.currentTrack)return;

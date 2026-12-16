@@ -81,7 +81,7 @@ export default function useTVReceiver(player){
          case 'presentation':presentation(v);break;
          case 'lyricsRecord':if(v?.trackId===p.currentTrack?.id&&JSON.stringify(v).length<=200000){setLyricsRecord(v);}break;
          case 'release':{
-           generation++;p.pausePlayback();p.setSwipeLevel(1);ack=data.seq;
+           generation++;p.pausePlayback();p.setRecommendationContext(null);p.setSwipeLevel(1);ack=data.seq;
            report({released:true,isPlaying:false});owner=null;setPaired(false);setPin('');return;
          }
          default:throw Error('This TV does not support that control.');
