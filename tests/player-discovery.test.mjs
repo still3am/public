@@ -11,6 +11,7 @@ function harness(path,env){
  return (...args)=>{si=ri=ei=0;pending=[];const value=module.exports.default(...args);pending.forEach(f=>f());return value;};
 }
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve};};
+globalThis.window=new EventTarget();
 let pending,uid='a';
 const render=harness('src/hooks/usePlaySimilar.js',{recordingKey,useAuth:()=>({user:{id:uid}}),buildAutoQueue:()=>pending.promise});
 const current={id:'seed'},manual={id:'manual'};let p={queue:[current,manual],currentIndex:0,currentTrack:current,addManyToQueue:rows=>{p.queue.push(...rows);}};

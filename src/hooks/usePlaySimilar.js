@@ -7,7 +7,7 @@ export default function usePlaySimilar(p){
  const latest=useRef(p);latest.current=p;
  const request=useRef(0),[state,setState]=useState({loading:false,message:''});
  const key=(user?.id||'guest')+'|'+p.currentTrack?.id+'|'+(p.device?.kind||'local');
- useEffect(()=>{request.current++;setState({loading:false,message:''});return()=>{request.current++;};},[key]);
+ useEffect(()=>{const changed=()=>{request.current++;setState({loading:false,message:''});};changed();window.addEventListener('preferences:changed',changed);window.addEventListener('likes:changed',changed);return()=>{request.current++;window.removeEventListener('preferences:changed',changed);window.removeEventListener('likes:changed',changed);};},[key]);
  async function start(){
   if(state.loading||!p.currentTrack)return;
   const token=++request.current,seed=p.currentTrack;setState({loading:true,message:''});

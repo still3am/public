@@ -177,12 +177,12 @@ export default function useTVController(local){
      const removedCurrent=cmd==='remove'&&value===old.currentIndex;
      replace(state.queue,state.currentIndex,removedCurrent?0:remoteClock(old),old.isPlaying&&state.queue.length>0,!removedCurrent);}catch(e){notice(e.message);}}
  useEffect(()=>{
-   if(!session||!user?.id)return;
-   let alive=true;
-   const sync=()=>getRecommendationTaste(user.id).then(p=>{if(alive){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);
-    const s=snapshot.current;if(s){const hidden=new Set([...p.disliked_track_ids,...p.recent_skip_ids]),queue=s.queue.filter((t,i)=>i<=s.currentIndex||!(t._publicSimilar||t._publicAutoplay)||!hidden.has(t.id));if(queue.length!==s.queue.length)facadeRef.current.setQueue(queue);}}}).catch(()=>notice('Recommendation preferences could not sync. Reconnect to retry.'));
+   if(!session||live.current?.reconnecting||!user?.id)return;
+   let alive=true,revision=0;
+   const sync=()=>{const version=++revision;return getRecommendationTaste(user.id).then(p=>{if(alive&&version===revision){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);
+    const s=snapshot.current;if(s){const hidden=new Set([...p.disliked_track_ids,...p.recent_skip_ids]),queue=s.queue.filter((t,i)=>i<=s.currentIndex||!(t._publicSimilar||t._publicAutoplay)||!hidden.has(t.id));if(queue.length!==s.queue.length)facadeRef.current.setQueue(queue);}}}).catch(()=>notice('Recommendation preferences could not sync. Reconnect to retry.'));};
    sync();window.addEventListener('preferences:changed',sync);window.addEventListener('likes:changed',sync);return()=>{alive=false;window.removeEventListener('preferences:changed',sync);window.removeEventListener('likes:changed',sync);};
- },[!!session,user?.id,send]);
+ },[!!session,!!session&&!live.current?.reconnecting,user?.id,send]);
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    autoPlayNext:session.autoPlayNext??local.autoPlayNext,autoplayLoading:session.autoplayLoading||local.autoplayLoading,
    setAutoPlayNext:async value=>{const v=typeof value==='function'?value(snapshot.current.autoPlayNext):!!value;await local.setAutoPlayNext(v);optimistic('autoplay',v,{autoPlayNext:v});},
