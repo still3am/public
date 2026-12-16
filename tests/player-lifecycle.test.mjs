@@ -241,3 +241,12 @@ console.log('PASS replaced crossfade and gapless targets during resume and play'
  env.blockedRef.current.add('artist');await assert.rejects(resolve({id:'lazy',_tv_requires_approval:true},0),/blocked/);
  console.log('PASS on-demand TV audio validates approval and blocked uploaders before playback');
 }
+
+{
+ const nativeAudio={current:true};
+ const env={nativeAudio,configurePlaybackSession(){},audioCtxRef:{current:null}};
+ assert.equal(callback('ensureGraph',env)(),null,'native accounts never allocate an AudioContext');
+ assert.equal(callback('graphNeeded',{nativeAudio})(),false,'stored transitions and effects cannot force a graph');
+ assert.equal(await callback('beginCrossfade',{nativeAudio})(),false,'native accounts finish the original track before handoff');
+ console.log('PASS account-selected native playback bypasses processing and overlap');
+}
