@@ -7,3 +7,11 @@
 .track-favorite-button:not(:disabled):active{transform:scale(.94)}
 .track-favorite-error{position:absolute;z-index:5;right:0;top:calc(100% + 8px);width:190px;padding:10px 12px;border:1px solid #ffffff30;border-radius:12px;background:#19191f;color:#fff;font-size:11px;line-height:1.5;text-align:left;box-shadow:0 6px 20px #0003}
 @media(prefers-reduced-motion:reduce){.track-favorite-button,.track-favorite-button:before{transition:none}}
+
+.preference-access{position:absolute;inset:0;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.preference-access:focus-visible{clip-path:none;width:28px;height:28px;inset:auto -14px -8px;background:hsl(var(--card));border-radius:50%;display:grid;place-items:center;outline:2px solid currentColor;z-index:3}
+.song-preference-menu{z-index:240!important;width:248px;padding:8px;border-radius:18px}
+.song-preference-menu button{display:flex;align-items:center;gap:12px;min-height:44px;width:100%;padding:10px;border-radius:10px;text-align:left;font-weight:600}
+.song-preference-menu button:hover{background:hsl(var(--accent))}
+.song-preference-menu p{font-size:12px;line-height:1.5;color:hsl(var(--muted-foreground));padding:4px 10px 8px}
+.track-disliked-mark{position:absolute;bottom:3px;right:3px;pointer-events:none}
