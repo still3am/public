@@ -8,7 +8,7 @@ let full=null,modal=[],menus=[],fan=false;
 const document={hidden:false,activeElement:{matches:()=>false},querySelector:s=>s==='[aria-label="Now playing"]'?full:s==='.player-tool-overlay'?fan:null,querySelectorAll:s=>s==='[role=menu]'?menus:s==='[role=dialog][aria-modal=true]'?modal:anchors[s.match(/data-player-tip="([^"]+)"/)?.[1]]||[]};
 const view={innerWidth:390,innerHeight:844},style=()=>({visibility:'visible'}),find=done=>findPlayerTip(document,view,done,style);
 assert.equal(find([]).id,'expand');full=node('full');modal=[full];assert.equal(find([]).id,'heart','full player hides the background mini-player introduction');
-assert.equal(find(['heart']).id,'tools');heart.visible=false;assert.equal(find([]).id,'tools');heart.visible=true;
+assert.equal(find(['heart']).id,'tools');assert.equal(findPlayerTip(document,view,[],style,'tools').id,'tools','a relevant hint stays stable until dismissed');heart.disabled=true;assert.equal(find([]).id,'tools');heart.disabled=false;heart.visible=false;assert.equal(find([]).id,'tools');heart.visible=true;
 modal=[full,node('connect')];assert.equal(find([]),null);modal=[full];menus=[node('menu')];assert.equal(find([]),null);menus=[];fan=true;assert.equal(find([]),null);fan=false;
 document.activeElement={matches:()=>true};assert.equal(find([]),null);document.activeElement={matches:()=>false};document.hidden=true;assert.equal(find([]),null);document.hidden=false;
 assert.equal(find(PLAYER_TIP_IDS),null);

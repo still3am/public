@@ -17,9 +17,7 @@ export default function PlayerTips(){
  useEffect(()=>{
   if(!uid||progress.uid!==uid||!progress.ready){setCandidate(null);return;}
   let frame=0;
-  const scan=()=>{frame=0;const next=findPlayerTip(document,window,progress.done);
-   setCandidate(old=>old?.id===next?.id&&old?.node===next?.node&&old?.layout===next?.layout?old:next);
-  };
+  const scan=()=>{frame=0;setCandidate(old=>{const next=findPlayerTip(document,window,progress.done,undefined,old?.id);return old?.id===next?.id&&old?.node===next?.node&&old?.layout===next?.layout?old:next;});};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(scan);};
   const observer=new MutationObserver(schedule);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-expanded']});
   window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);scan();

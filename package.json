@@ -28,7 +28,9 @@
     "test:tv": "node tests/tv-pairing.test.mjs && node tests/tv-playback.test.mjs && node tests/player-queue-view.test.mjs",
     "test:discovery": "node tests/track-favorite-button.test.mjs && node tests/preference-storage.test.mjs && node tests/player-discovery.test.mjs && node tests/similar-ranking.test.mjs && node tests/like-actions.test.mjs && node tests/home-recommendations.test.mjs",
     "test:profile": "node tests/profile-render.test.mjs && node tests/profile-upgrades.test.mjs && node tests/profile-motion.test.mjs",
-    "test:player-tools": "node tests/player-tools.test.mjs && node tests/queue-reorder.test.mjs && node tests/queue-controls.test.mjs && node tests/flow-preference.test.mjs"
+    "test:player-tools": "node tests/player-tools.test.mjs && node tests/queue-reorder.test.mjs && node tests/queue-controls.test.mjs && node tests/flow-preference.test.mjs",
+    "test:artist-application": "node tests/artist-application.test.mjs && node tests/artist-application-form.test.mjs && node tests/creator-access.test.mjs",
+    "test:player-tips": "node tests/player-tips.test.mjs && node tests/player-tip-context.test.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.67",
