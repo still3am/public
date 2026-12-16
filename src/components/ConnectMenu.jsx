@@ -24,7 +24,7 @@ export default function ConnectMenu({lounge,onClose}){
  </DialogContent></Dialog>;
 }
 export function ConnectEntry(){
- const tv=useTV(),lounge=useLoungeHost(),[open,setOpen]=useState(!!tv?.code);
+ const tv=useTV(),lounge=useLoungeHost(),[open,setOpen]=useState(!!tv?.code||!!tv?.pairingRequested);
  useEffect(()=>{const show=()=>setOpen(true);window.addEventListener('public:open-connect',show);return()=>window.removeEventListener('public:open-connect',show);},[]);
  return open?<ConnectMenu lounge={lounge} onClose={()=>setOpen(false)}/>:null;
 }

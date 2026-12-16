@@ -17,7 +17,7 @@ export default function useTVReceiver(player){
    function presentation(v){
      if(!v||typeof v!=='object')return;
      const theme={};for(const key of ['background','foreground','card','muted','muted-foreground','border','ring']){
-       const value=v.theme?.[key];if(typeof value==='string'&&/^[-+\d.%\s]+$/.test(value)&&value.length<60)theme['--'+key]=value;
+       const value=v.theme?.[key]??v.theme?.['--'+key];if(typeof value==='string'&&/^[-+\d.%\s]+$/.test(value)&&value.length<60)theme['--'+key]=value;
      }
      const hiddenPalette=!!v.hiddenPalette,flowRequested=v.flowRequested===undefined?v.flow!==false:!!v.flowRequested;
      const next={lyrics:!!v.lyrics,hiddenPalette,flowRequested,flow:flowRequested&&!hiddenPalette,motion:v.motion==='still'?'still':'flow',speed:clamp(v.speed||.85,.35,1.6),theme};

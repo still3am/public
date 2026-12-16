@@ -19,6 +19,7 @@ export default function useTVController(local){
  const update=useCallback(s=>{
    const old=snapshot.current,at=performance.now();
    const same=old?.queue[old.currentIndex]?.id===s.queue[s.currentIndex]?.id;
+   if(same&&s.loading&&old.position>0)s={...s,position:old.position};
    if(same&&old.isPlaying&&s.isPlaying&&old.timeline===s.timeline&&Math.abs(remoteClock(old,at)-s.position)<.8)s={...s,position:Math.max(s.position,remoteClock(old,at))};
    snapshot.current={...s,receivedAt:at};setSession(snapshot.current);
  },[]);
@@ -97,7 +98,7 @@ export default function useTVController(local){
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
          if(data.released){owner.releasing=true;if(disconnectWait.current)disconnectWait.current(data);else {finish(data,false);notice('TV disconnected. Playback is paused.');}return;}
-         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:data.flow!==false,flowRequested:data.flowRequested!==false};if(data.flowRequested!==undefined)appearanceRef.current.setEnabled(data.flowRequested);update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});}
+         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:data.flow!==false,flowRequested:data.flowRequested!==false};if(data.flowRequested!==undefined&&data.flowRequested!==appearanceRef.current.wanted)appearanceRef.current.setEnabled(data.flowRequested);update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});}
          if(data.error)setMessage(data.error);
        }
        if(data?.type==='error'){notice(data.message||'TV could not complete this action.');if(!snapshot.current)finish(null);}
@@ -176,5 +177,5 @@ export default function useTVController(local){
    if(!session||!current)return;
    try{navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:current.artist||current.uploader_name||'',artwork:current.cover_art_url?[{src:current.cover_art_url}]:[]});navigator.mediaSession.playbackState=session.isPlaying?'playing':'paused';if(session.duration>0)navigator.mediaSession.setPositionState({duration:session.duration,position:Math.min(session.duration,remoteClock(session)),playbackRate:session.playbackRate||1});}catch{}
  },[current?.id,session?.isPlaying,session?.position,session?.duration]);
- return {facade,code,setCode,connect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message};
+ return {facade,code,setCode,connect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message,pairingRequested:!!pending.current||!!initialError};
 }

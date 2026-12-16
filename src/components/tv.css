@@ -25,3 +25,22 @@
 .public-tv-lyrics .public-lyric-line { display:block; width:100%; text-align:left; border:0; border-radius:0; background:transparent; padding:0; justify-content:flex-start; transition:opacity .3s ease; }
 .public-tv-lyrics .public-lyric-line[aria-current=true] { opacity:1; text-shadow:0 2px 18px #0002; }
 @media(prefers-reduced-motion:reduce){.public-tv-lyrics .public-lyric-line{transition:none}}
+/* Use the same seek and transport components as the expanded player. */
+.public-tv footer{max-width:1200px;width:100%;margin-inline:auto}
+.public-tv .public-playback-seek-times{font-size:clamp(14px,1.3vw,24px)}
+.public-tv .public-playback-seek-control>input{max-width:none}
+.public-tv .public-tv-transport>button{border:0;background:transparent;color:inherit;width:clamp(52px,5vw,80px);height:clamp(52px,5vw,80px)}
+.public-tv .public-tv-transport>button:nth-child(2)>svg{width:clamp(32px,3vw,52px);height:clamp(32px,3vw,52px)}
+.public-tv-actions{display:flex;justify-content:space-evenly;align-items:center;max-width:500px;margin:1vh auto 0;gap:12px}
+.public-tv .public-tv-actions>button{position:relative;min-width:48px;width:48px;height:48px;padding:0;border:0;background:transparent;color:inherit;opacity:.6}
+.public-tv-actions>button>svg{width:22px;height:22px;stroke-width:1.8}
+.public-tv .public-tv-actions>button[aria-pressed=true]{opacity:1}
+.public-tv-actions>button[aria-pressed=true]::after{content:"";position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;background:currentColor;border-radius:50%}
+.public-tv .public-tv-qr{background:white;border-radius:18px;padding:12px;justify-self:center;color:black}
+.public-tv .public-tv-qr svg{display:block;border-radius:0;min-width:220px}
+.public-tv-queue{flex:1;min-width:0;height:100%;max-height:60vh;overflow:auto;padding:12px 0;scrollbar-width:thin}
+.public-tv-queue>header{margin-bottom:16px}.public-tv-queue h2{font-size:clamp(24px,2.5vw,48px);font-weight:650}.public-tv-queue li{border-bottom:1px solid hsl(var(--foreground)/.1)}
+.public-tv .public-tv-queue li button{width:100%;text-align:left;justify-content:flex-start;border:0;border-radius:10px;background:transparent;gap:18px;padding:12px;font-size:clamp(18px,1.7vw,32px)}
+.public-tv-queue li[aria-current=true]{background:hsl(var(--foreground)/.12);border-radius:12px}.public-tv-queue small{display:block;opacity:.65;font-size:.7em}
+.public-tv-flow{opacity:.72;transition:opacity .8s ease}.public-tv[data-hidden-palette] .public-tv-shade{background:transparent}
+@media(prefers-reduced-motion:reduce){.public-tv-flow{transition:none}}
