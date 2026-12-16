@@ -29,9 +29,9 @@ export function createFlowPreferences({read,write}){
    state={uid,enabled:!!enabled,ready:true,saving:false,error:''};emit();
   }catch{if(request===version){state={uid,enabled:previous,ready:true,saving:false,error:'Couldn’t save Flow. Try again.'};emit();}}
  }
- return {snapshot,load,set,reset,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},refresh(uid){return load(uid,true);}};
+ return {currentAccount:()=>state.uid,snapshot,load,set,reset,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},refresh(uid){return load(uid,true);}};
 }
 const preferences=createFlowPreferences({read:getUserMusicPreferences,write:saveUserMusicPreferences});
 window.addEventListener('account:cleared',()=>preferences.reset());
-window.addEventListener('preferences:changed',event=>{if(event.detail?.uid)preferences.refresh(event.detail.uid);});
+window.addEventListener('preferences:changed',event=>{if(event.detail?.uid&&preferences.currentAccount()===event.detail.uid)preferences.refresh(event.detail.uid);});
 export default preferences;
