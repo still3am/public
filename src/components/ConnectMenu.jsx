@@ -12,8 +12,9 @@ export default function ConnectMenu({lounge,onClose}){
  const tv=useTV(),p=usePlayer(),[friends,setFriends]=useState(false),[switching,setSwitching]=useState(false),[scanning,setScanning]=useState(false);
  useEffect(()=>{p.audioOutput?.controller.refresh().catch(()=>{});},[p.audioOutput?.controller]);
  if(friends)return <LoungeHostModal lounge={lounge} onClose={()=>setFriends(false)}/>;
+ if(scanning)return <QRScannerModal onClose={()=>setScanning(false)} onTVPair={()=>{setFriends(false);onClose();}}/>;
  async function local(){setSwitching(true);try{await tv.disconnect(true);onClose();}finally{setSwitching(false);}}
- return <>{scanning&&<QRScannerModal onClose={()=>setScanning(false)} onTVPair={()=>{setFriends(false);onClose();}}/>}<Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="connect-devices"><DialogHeader><DialogTitle>Connect</DialogTitle><DialogDescription>Choose where your music plays.</DialogDescription></DialogHeader><ConnectNowPlaying/><h3 className="connect-section-label">Playback destination</h3>
+ return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="connect-devices"><DialogHeader><DialogTitle>Connect</DialogTitle><DialogDescription>Choose where your music plays.</DialogDescription></DialogHeader><ConnectNowPlaying/><h3 className="connect-section-label">Playback destination</h3>
   <button type="button" className="connect-device-row" data-selected={!tv.active||undefined} disabled={switching} onClick={()=>tv.active?local():onClose()}><Smartphone/><span>This device<small>{tv.active?'Switch playback here':'Current playback device'}</small></span>{!tv.active&&<span className="connect-device-check"><Check size={16}/></span>}</button>
   <section className="connect-tv-section" data-selected={tv.active||undefined}>
    <div className="connect-device-row"><Tv/><span>Public TV<small>{tv.active?(tv.connected?'Connected · active playback device':'Reconnecting…'):'Play through your TV browser'}</small></span>{tv.active&&<span className="connect-device-check"><Check size={16}/></span>}</div>
@@ -23,7 +24,7 @@ export default function ConnectMenu({lounge,onClose}){
   {p.audioOutput?.state.canChoose&&<button type="button" className="connect-device-row" disabled={tv.active||p.audioOutput.state.busy} onClick={()=>p.audioOutput.controller.choose()}><Speaker/><span>Audio output<small>{p.audioOutput.state.label}</small></span></button>}
   <button type="button" className="connect-device-row" onClick={()=>setFriends(true)}><UsersRound/><span>Connect with friends<small>Shared listening, invitations and queue</small></span></button>
   <p role="status" className="connect-device-status">{switching?'Switching devices…':tv.message||p.audioOutput?.state.error}</p>
- </DialogContent></Dialog></>;
+ </DialogContent></Dialog>;
 }
 export function ConnectEntry(){
  const tv=useTV(),lounge=useLoungeHost(),[open,setOpen]=useState(!!tv?.code||!!tv?.pairingRequested);
