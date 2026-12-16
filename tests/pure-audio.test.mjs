@@ -103,7 +103,7 @@ console.log("PASS adaptive PURE, legacy preference, backend tuning limits, and n
 const source=fs.readFileSync("src/context/PlayerContext.jsx","utf8"),ast=ts.createSourceFile("player.jsx",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
 let expression;const walk=n=>{if(ts.isVariableDeclaration(n)&&n.name.getText(ast)==="setPureEnabled")expression=n.initializer.arguments[0].getText(ast);ts.forEachChild(n,walk);};walk(ast);assert.ok(expression);
 function fixture(){
- const state={},env={isPlayingRef:{current:true},pureRef:{current:{...DEFAULT_PURE}},pureRequestRef:{current:0},pureRemoteRef:{current:false},pureGraphRef:{current:graph},audioCtxRef:{current:ctx},ensureGraph:()=>ctx,setPureError:v=>state.error=v,setPureState:v=>state.value=v};
+ const state={},env={nativeAudio:{current:false},isPlayingRef:{current:true},pureRef:{current:{...DEFAULT_PURE}},pureRequestRef:{current:0},pureRemoteRef:{current:false},pureGraphRef:{current:graph},audioCtxRef:{current:ctx},ensureGraph:()=>ctx,setPureError:v=>state.error=v,setPureState:v=>state.value=v};
  const change=new Function(...Object.keys(env),"return ("+expression+")")(...Object.values(env));return {state,env,change};
 }
 {
@@ -147,3 +147,14 @@ const schema = JSON.parse(fs.readFileSync("base44/entities/AppSetting.jsonc", "u
 assert.equal(schema.properties.pure_audio_tuning.properties.peak_control.maximum, 1);
 assert.deepEqual(schema.rls.update, { user_condition: { role: "admin" } });
 console.log("PASS PURE has one user switch, with tuning owned by the app's backend settings");
+
+{
+ const {env,state,change}=fixture();
+ env.nativeAudio.current=true;
+ let called=0;
+ env.ensureGraph=()=>{called++;return ctx};
+ assert.equal(await change(true),false);
+ assert.equal(called,0);
+ assert.match(state.error,/reliable playback/);
+ assert.equal(env.pureRef.current.enabled,false);
+}
