@@ -28,7 +28,7 @@ export default function QRScannerModal({ onClose }) {
       const pairing=parseTVPairing(decoded.trim());
       if(pairing){
         saveTVPairing(pairing);handledRef.current=true;onCloseRef.current?.();
-        nav('/?'+new URL(decoded.trim()).searchParams.toString());
+        nav('/?'+new URL(decoded.trim(),window.location.origin).searchParams.toString());
         window.dispatchEvent(new CustomEvent('public:tv-pair',{detail:pairing}));
         window.dispatchEvent(new Event('public:open-connect'));return;
       }

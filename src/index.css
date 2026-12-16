@@ -225,6 +225,7 @@ html.modal-open .mobile-tab-bar { display: none !important; }
  .player-flow-shade{background:linear-gradient(180deg,#00000008,#00000020 60%,#00000038);}
  .full-player-screen[data-hidden-palette]{background:hsl(var(--background))!important;color:hsl(var(--foreground));}
  .full-player-screen[data-hidden-palette] .player-flow-shade{display:none;}
+ .full-player-screen[data-hidden-palette] :is(button,a,p,h2,.public-playback-seek){color:inherit;}
  .full-player-screen[data-hidden-palette] .full-player-transport svg{fill:currentColor;}
  .full-player-screen[data-hidden-palette] :is(.full-player-artist,.player-dock-artist){color:hsl(var(--muted-foreground));}
  @media(prefers-reduced-motion:reduce){.full-player-actions .full-player-lyrics-toggle{transition:none;}}
