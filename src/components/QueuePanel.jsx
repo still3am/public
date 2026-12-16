@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import {
-  Radio, Loader2, X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
+  Blend, Loader2, X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
   SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
 import {useRef} from "react";
@@ -169,7 +169,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
         <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} onClick={() => p.setShuffle(!p.shuffle)}><Shuffle size={18} /></button>
         <button type="button" aria-label={p.repeat === "off" ? "Turn repeat on" : p.repeat === "all" ? "Repeat one song" : "Turn repeat off"} title={p.repeat === "off" ? "Repeat off" : p.repeat === "all" ? "Repeat all" : "Repeat one"} aria-pressed={p.repeat !== "off"} onClick={() => p.setRepeat(p.repeat === "off" ? "all" : p.repeat === "all" ? "one" : "off")}>{p.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
         <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}>{p.autoplayLoading?<Loader2 size={20} className="animate-spin"/>:<InfinityIcon size={22} strokeWidth={2}/>}</button>
-        <button type="button" onClick={similar.start} aria-label="Play Similar" title="Play Similar: add related songs after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={20} className="animate-spin"/>:<Radio size={20}/>}</button>
+        <button type="button" onClick={similar.start} aria-label="Mix" title="Mix: build a listening mix after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={20} className="animate-spin"/>:<Blend size={20}/>}</button>
       </div>
       {similar.message&&<p className="queue-discovery-status" role="status">{similar.message}</p>}
       <div className="queue-body flex-1 min-h-0 overflow-y-auto">
@@ -228,7 +228,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
                     <button type="button" {...grip} className="queue-drag-handle" aria-label={"Reorder " + tt.title} aria-keyshortcuts="ArrowUp ArrowDown Home End" disabled={displayUpcoming.length<2||p.device?.connected===false} title="Drag or use arrow keys to reorder"><GripVertical size={19} /></button>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
                     <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">
-                      <strong>{tt.title}</strong>{(tt._publicSimilar||tt._publicAutoplay)&&<small className="queue-recommendation-label">{tt._publicSimilar?"Play Similar":"Autoplay"}</small>}<span>{tt.artist || tt.uploader_name || "Unknown"}</span>
+                      <strong>{tt.title}</strong>{(tt._publicSimilar||tt._publicAutoplay)&&<small className="queue-recommendation-label">{tt._publicSimilar?"Mix":"Autoplay"}</small>}<span>{tt.artist || tt.uploader_name || "Unknown"}</span>
                     </button>
                     <span className="queue-track-duration">{Number.isFinite(tt.duration_seconds) && tt.duration_seconds > 0 ? formatTime(tt.duration_seconds) : "—"}</span>
                     <TrackOptionsMenu className="song-menu-reveal" openSignal={lp.signal} anchorRef={lp.ref} track={tt} size={16}

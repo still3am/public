@@ -18,8 +18,8 @@ export default function usePlaySimilar(p){
    const current=latest.current;if(current.currentTrack?.id!==seed.id)return;
    const ids=new Set(current.queue.map(t=>t.id)),keys=new Set(current.queue.map(recordingKey)),capacity=current.device?.kind==='tv'?Math.max(0,1000-current.queue.length):15,fresh=picks.filter(t=>!ids.has(t.id)&&!keys.has(recordingKey(t))).slice(0,capacity).map(t=>({...t,_publicSimilar:true}));
    if(fresh.length)current.addManyToQueue(fresh);
-   setState({loading:false,message:fresh.length?`${fresh.length} similar songs added after your queue.`:'No new matches right now. Your queue is unchanged.'});
-  }catch{if(token===request.current)setState({loading:false,message:'Couldn’t prepare similar music. Try again.'});}
+   setState({loading:false,message:fresh.length?`Mix ready · ${fresh.length} songs added after your queue.`:'No new matches right now. Your queue is unchanged.'});
+  }catch{if(token===request.current)setState({loading:false,message:'Couldn’t build your Mix. Try again.'});}
  }
  return {...state,start};
 }

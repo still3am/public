@@ -8,11 +8,14 @@
 .track-favorite-error{position:absolute;z-index:5;right:0;top:calc(100% + 8px);width:190px;padding:10px 12px;border:1px solid #ffffff30;border-radius:12px;background:#19191f;color:#fff;font-size:11px;line-height:1.5;text-align:left;box-shadow:0 6px 20px #0003}
 @media(prefers-reduced-motion:reduce){.track-favorite-button,.track-favorite-button:before{transition:none}}
 
-.track-feedback-button{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;border:0;background:transparent;color:inherit;padding:0}
-.track-feedback-button[data-visible=true],.track-feedback-button:focus-visible{position:relative;clip-path:none;width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
-.track-feedback-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.track-feedback-button[aria-pressed=true]{background:color-mix(in srgb,currentColor 10%,transparent)}
-.track-feedback-button:disabled{opacity:.45;cursor:default}
+/* Both glyphs occupy one stable touch target; only opacity and transform move. */
+.track-preference-glyph{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity 200ms ease,transform 260ms cubic-bezier(.22,1,.36,1);will-change:transform,opacity}
+.track-preference-heart{opacity:1;transform:translateY(0) rotate(0) scale(1)}
+.track-preference-thumb{opacity:0;transform:translateY(5px) rotate(18deg) scale(.72)}
+.track-favorite-button[data-thumb=true] .track-preference-heart{opacity:0;transform:translateY(-5px) rotate(-18deg) scale(.72)}
+.track-favorite-button[data-thumb=true] .track-preference-thumb{opacity:1;transform:translateY(0) rotate(0) scale(1)}
+.track-favorite-button[data-holding=true]{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){.track-preference-glyph{transition:none;transform:none!important;will-change:auto}}
 
 .recommend-less-education{z-index:240!important;width:240px;max-width:calc(100vw - 32px);border-radius:18px;padding:16px;font-size:13px;line-height:1.5}
 .recommend-less-education strong{font-size:14px}
