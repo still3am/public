@@ -34,6 +34,10 @@
     "review_note": {
       "type": "string",
       "maxLength": 1000
+    },
+    "submission_key": {
+      "type": "string",
+      "maxLength": 80
     }
   },
   "required": [
