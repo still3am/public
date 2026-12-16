@@ -326,6 +326,7 @@ export function PlayerProvider({ children }) {
     const next = { enabled: enabled === true };
     const request = ++pureRequestRef.current;
     setPureError("");
+    if(next.enabled&&nativeAudio.current){setPureError("Sound effects are paused for reliable playback.");return false;}
     if(next.enabled&&pureRemoteRef.current){setPureError("Switch playback to this device to use PURE.");return false;}
     // Saving a preference while idle must not depend on autoplay permission.
     // Both play/resume paths already initialize graphNeeded() from pureRef.
