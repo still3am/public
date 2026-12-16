@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
+import {recordingKey} from '../src/lib/recommendationTaste.js';
 function harness(path,env){
  const state=[],refs=[],effects=[];let si,ri,ei,pending=[];
  const hooks={useState(initial){const i=si++;if(!(i in state))state[i]=initial;return [state[i],v=>state[i]=typeof v==='function'?v(state[i]):v];},useRef(v){const i=ri++;return refs[i]??(refs[i]={current:v});},useCallback:f=>f,useEffect(fn,deps){const i=ei++,old=effects[i];if(!old||deps.some((x,j)=>x!==old.deps[j]))pending.push(()=>{old?.cleanup?.();effects[i]={deps,cleanup:fn()};});}};
@@ -11,7 +12,7 @@ function harness(path,env){
 }
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve};};
 let pending,uid='a';
-const render=harness('src/hooks/usePlaySimilar.js',{useAuth:()=>({user:{id:uid}}),buildAutoQueue:()=>pending.promise});
+const render=harness('src/hooks/usePlaySimilar.js',{recordingKey,useAuth:()=>({user:{id:uid}}),buildAutoQueue:()=>pending.promise});
 const current={id:'seed'},manual={id:'manual'};let p={queue:[current,manual],currentIndex:0,currentTrack:current,addManyToQueue:rows=>{p.queue.push(...rows);}};
 render(p);let result=render(p);pending=deferred();const request=result.start();
 const late={id:'late'};p={...p,queue:[current,manual,late]};render(p);pending.resolve([{id:'late'},{id:'new'}]);await request;
