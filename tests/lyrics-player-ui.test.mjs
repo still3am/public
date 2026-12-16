@@ -57,3 +57,10 @@ const focusLines=all(tree,n=>n.type==='button');
 assert.ok(focusLines.every(line=>line.props.style.filter===undefined));assert.equal(focusLines[0].props.style.opacity,1);
 assert.ok(focusLines[1].props.style.opacity<focusLines[0].props.style.opacity);
 console.log('PASS current lyrics remain highlighted without per-line blur');
+
+globalThis.__lyricsBrowsing=true;
+tree=View({...props,position:2,resolvedLyrics:{trackId:'new',record:{lines:[{text:'Current verse',start_time_ms:1000},{text:'Next verse',start_time_ms:5000}]}}});
+const follow=all(tree,n=>n.props?.className==='pm-lyric-follow')[0];
+assert.equal(follow.props['aria-label'],'Back to current line');assert.equal(contents(follow).trim(),'');assert.equal(follow.props.children.type,'list-start-icon');
+delete globalThis.__lyricsBrowsing;
+console.log('PASS icon-only return-to-current-line control preserves its accessible label');
