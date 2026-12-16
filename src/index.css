@@ -1114,3 +1114,11 @@ html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="c
 
 .queue-discovery-status{padding:0 16px 10px;margin:0;color:hsl(var(--muted-foreground));font-size:12px;line-height:1.5}
 .queue-playback-modes>button{min-height:44px;padding:8px;flex:1}
+
+.queue-panel .queue-list .queue-drag-handle{width:44px;min-width:44px;flex:0 0 44px;height:44px;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.queue-panel .queue-drag-handle svg{pointer-events:none}
+.queue-panel .queue-drag-handle:disabled{opacity:.35;cursor:default}
+.queue-panel .queue-list[data-sorting]{user-select:none;overflow-anchor:none}
+.queue-panel .queue-list .queue-upcoming-row[data-moving]{position:relative;z-index:3;background:hsl(var(--card))!important;box-shadow:0 6px 20px #0003;cursor:grabbing;transition:none!important}
+.queue-panel-embedded .queue-list .queue-upcoming-row[data-moving]{background:#252525!important;color:white}
+@media(prefers-reduced-motion:no-preference){.queue-list[data-sorting]>.queue-upcoming-row:not([data-moving]){transition:transform 125ms ease-out}}

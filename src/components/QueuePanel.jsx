@@ -7,7 +7,7 @@ import {
   Radio, Loader2, X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
   SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
-import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import {useRef} from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
 import { formatTime } from "@/lib/audio-utils";
@@ -21,13 +21,106 @@ function QueueCover({ url }) {
   return cover ? <img src={cover} alt="" className="w-full h-full object-cover" /> : <Music2 size={18} className="text-muted-foreground" />;
 }
 
-/** @param {any} props */
-function QueueMenuRow({ provided, dragging, children }) {
-  const lp = useLongPressMenu(dragging, { allowButtons: true });
-  return <div ref={(node) => {provided.innerRef(node);lp.ref.current = node;}} {...provided.draggableProps} {...lp.handlers}
-  onClickCapture={(event) => {if (lp.consumeLongPress()) {event.preventDefault();event.stopPropagation();}}}
-  style={{ ...provided.draggableProps.style, touchAction: dragging ? 'none' : 'pan-y' }}
-  className={'queue-upcoming-row song-menu-surface group flex items-center gap-3 px-2 py-2 rounded-xl transition ' + (dragging ? 'bg-accent ring-1 ring-border' : 'hover:bg-accent')}>{children(lp)}</div>;
+function QueueMenuRow({children}) {
+  const lp=useLongPressMenu(false,{allowButtons:true});
+  return <div ref={lp.ref} {...lp.handlers}
+    onClickCapture={event=>{if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
+    className="queue-upcoming-row song-menu-surface group flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-accent">
+    {children(lp)}
+  </div>;
+}
+
+// Keep the gesture on the grip. Moving elsewhere still scrolls the song list.
+function ReorderList({rows,onDragEnd,children}) {
+  const list=useRef(null), active=useRef(null), latest=useRef(onDragEnd);
+  latest.current=onDragEnd;
+  const [announcement,announce]=useState('');
+  function finish(cancel=false){
+    const d=active.current;
+    if(!d)return;
+    active.current=null;
+    cancelAnimationFrame(d.frame);
+    if(d.handle.hasPointerCapture(d.pointer))d.handle.releasePointerCapture(d.pointer);
+    for(const node of d.nodes){node.style.removeProperty('transform');node.removeAttribute('data-moving');}
+    d.container.removeAttribute('data-sorting');
+    if(!cancel&&d.from!==d.to)move(d.from,d.to,d.rows,false);
+  }
+  useEffect(()=>{
+    const cancel=()=>finish(true);
+    window.addEventListener('blur',cancel);
+    document.addEventListener('visibilitychange',cancel);
+    return ()=>{cancel();window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',cancel);};
+  },[]);
+  function move(from,to,snapshot,keyboard){
+    if(to<0||to>=snapshot.length||from===to)return;
+    const ok=latest.current({source:{index:from},destination:{index:to},rows:snapshot});
+    announce(ok ? (snapshot[from].trk.title||'Song')+' moved to position '+(to+1)+' of '+snapshot.length : 'Queue changed. Try moving the song again.');
+    if(ok&&keyboard)requestAnimationFrame(()=>list.current?.children[to]?.querySelector('.queue-drag-handle')?.focus());
+  }
+  function paint(d){
+    const delta=d.y-d.start+d.body.scrollTop-d.scroll;
+    const center=d.centers[d.from]+delta;
+    let to=d.from;
+    while(to+1<d.nodes.length&&center>=d.centers[to+1]-1)to++;
+    while(to>0&&center<=d.centers[to-1]+1)to--;
+    if(to!==d.to){
+      for(let i=Math.min(d.from,to,d.to);i<=Math.max(d.from,to,d.to);i++){
+        if(i===d.from)continue;
+        const shift=i>d.from&&i<=to?-d.pitch:i<d.from&&i>=to?d.pitch:0;
+        d.nodes[i].style.transform='translateY('+shift+'px)';
+      }
+      d.to=to;
+    }
+    d.nodes[d.from].style.transform='translateY('+Math.max(d.centers[0]-d.centers[d.from],Math.min(delta,d.centers.at(-1)-d.centers[d.from]))+'px)';
+  }
+  function tick(d){
+    if(active.current!==d)return;
+    const edge=d.y<d.top+44?d.y-d.top-44:Math.max(0,d.y-d.bottom+44);
+    const before=d.body.scrollTop;
+    if(edge)d.body.scrollTop+=Math.max(-12,Math.min(12,edge*.26));
+    paint(d);
+    d.frame=edge&&before!==d.body.scrollTop?requestAnimationFrame(()=>tick(d)):0;
+  }
+  function grip(pos){
+    return {
+      onPointerDown(e){
+        e.stopPropagation();
+        if(active.current||!e.isPrimary||e.button!==0||rows.length<2)return;
+        const handle=e.currentTarget,container=list.current,body=container.closest('.queue-body');
+        const nodes=Array.from(container.children);
+        const centers=nodes.map(node=>{const box=node.getBoundingClientRect();return box.top+box.height/2;});
+        const {top,bottom}=body.getBoundingClientRect();
+        handle.setPointerCapture(e.pointerId);
+        active.current={nodes,handle,container,body,rows,centers,top,bottom,pointer:e.pointerId,
+          start:e.clientY,y:e.clientY,scroll:body.scrollTop,from:pos,to:pos,frame:0,
+          pitch:nodes[pos].offsetHeight+parseFloat(getComputedStyle(nodes[pos]).marginBottom||0)};
+      },
+      onPointerMove(e){
+        const d=active.current;
+        if(!d||e.pointerId!==d.pointer)return;
+        d.y=e.clientY;
+        if(!d.container.dataset.sorting&&Math.abs(d.y-d.start)<3)return;
+        d.container.dataset.sorting='true';d.nodes[d.from].dataset.moving='true';
+        if(!d.frame)d.frame=requestAnimationFrame(()=>tick(d));
+      },
+      onPointerUp(e){
+        const d=active.current;
+        if(d&&e.pointerId===d.pointer){d.y=e.clientY;paint(d);finish();}
+      },
+      onPointerCancel:e=>{if(active.current?.pointer===e.pointerId)finish(true);},
+      onLostPointerCapture:e=>{if(active.current?.pointer===e.pointerId)finish(true);},
+      onKeyDown(e){
+        if(e.key==='Escape'&&active.current){e.stopPropagation();finish(true);return;}
+        if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+        e.preventDefault();e.stopPropagation();
+        move(pos,e.key==='Home'?0:e.key==='End'?rows.length-1:pos+(e.key==='ArrowUp'?-1:1),rows,true);
+      },
+      onContextMenu:e=>e.preventDefault()
+    };
+  }
+  const visible=active.current?.rows||rows;
+  return <><div ref={list} className="queue-list">{visible.map((row,pos)=>children(row,pos,visible,grip(pos)))}</div>
+    <span className="sr-only" role="status">{announcement}</span></>;
 }
 
 export default function QueuePanel({ open, onClose, embedded = false }) {
@@ -36,9 +129,9 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
   const similar=usePlaySimilar(p);
   const nav = useNavigate();
   const [showPicker, setShowPicker] = useState(false);
-  const [dragRows, setDragRows] = useState(null);
+
   useEffect(() => {
-    if (!open) {setShowPicker(false);setDragRows(null);}
+    if (!open) {setShowPicker(false);}
   }, [open]);
 
   const { upcoming, history } = useMemo(() => {
@@ -49,7 +142,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
     });
     return { upcoming, history };
   }, [p.queue, p.currentIndex]);
-  const displayUpcoming = dragRows || upcoming;
+
 
   if (!open) return null;
 
@@ -114,29 +207,25 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
           {upcoming.length > 0 && <div className="pm-queue-tools"><h3 className="pm-queue-summary">Up next · {upcoming.length} {upcoming.length === 1 ? "song" : "songs"}</h3>
             <button type="button" className="pm-queue-add" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true"/>Add music</button>
           </div>}
-          {!displayUpcoming.length ? <div className="queue-empty">
+          {!upcoming.length ? <div className="queue-empty">
             
             <strong>Nothing up next</strong>
             <p>Add songs from your library or use a song’s menu to play it next.</p>
             <button type="button" className="chrome-button" onClick={() => setShowPicker(true)}><Plus size={16} />Add music</button>
-          </div> : <DragDropContext
-          onDragStart={() => setDragRows(upcoming)}
-          onDragEnd={(res) => {
-            const rows = dragRows || upcoming;setDragRows(null);
-            if (!res.destination) return;
-            const source = rows[res.source.index], target = rows[res.destination.index];
-            if (!source || !target || source.i === target.i) return;
-            // Keep the occurrence, not just the song ID. Playback can advance mid-drag.
-            if (source.i <= p.currentIndex || target.i <= p.currentIndex) return;
-            if (p.queue[source.i] !== source.trk || p.queue[target.i] !== target.trk) return;
-            p.moveInQueue(source.i, target.i);
+          </div> : <ReorderList rows={upcoming} onDragEnd={res=>{
+            const rows=res.rows||upcoming;
+            if(!res.destination)return false;
+            const source=rows[res.source.index],target=rows[res.destination.index];
+            if(!source||!target||source.i===target.i||source.i<=p.currentIndex||target.i<=p.currentIndex)return false;
+            if(p.queue[source.i]?.id!==source.trk.id||p.queue[target.i]?.id!==target.trk.id)return false;
+            if(p.device?.connected===false)return false;
+            p.moveInQueue(source.i,target.i);
+            return true;
           }}>
-            <Droppable droppableId="queue">
-              {(dropProvided) => <div className="queue-list" ref={dropProvided.innerRef} {...dropProvided.droppableProps}>
-                {displayUpcoming.map(({ trk: tt, i }, pos) => <Draggable key={tt.id + "-" + i} draggableId={tt.id + "-" + i} index={pos}>{(dragProvided, snapshot) =>
-                <QueueMenuRow provided={dragProvided} dragging={snapshot.isDragging}>{(lp) => <>
+            {({trk:tt,i},pos,displayUpcoming,grip)=>(
+                <QueueMenuRow key={tt.id+'-'+i}>{lp=><>
                     {(tt._publicSimilar||tt._publicAutoplay)&&!(displayUpcoming[pos-1]?.trk._publicSimilar||displayUpcoming[pos-1]?.trk._publicAutoplay)&&<span className="queue-similar-boundary">Similar recommendations</span>}
-                    <div {...dragProvided.dragHandleProps} className="queue-drag-handle" aria-label={"Reorder " + tt.title} title="Drag to reorder"><GripVertical size={17} /></div>
+                    <button type="button" {...grip} className="queue-drag-handle" aria-label={"Reorder " + tt.title} aria-keyshortcuts="ArrowUp ArrowDown Home End" disabled={displayUpcoming.length<2||p.device?.connected===false} title="Drag or use arrow keys to reorder"><GripVertical size={19} /></button>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
                     <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">
                       <strong>{tt.title}</strong>{(tt._publicSimilar||tt._publicAutoplay)&&<small className="queue-recommendation-label">{tt._publicSimilar?"Play Similar":"Autoplay"}</small>}<span>{tt.artist || tt.uploader_name || "Unknown"}</span>
@@ -146,11 +235,8 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
                     buttonClassName="queue-track-menu"
                     items={[{ icon: Trash2, label: "Remove from queue", danger: true, onClick: () => p.removeFromQueue(i) }]} />
                   </>}</QueueMenuRow>
-                }</Draggable>)}
-                {dropProvided.placeholder}
-              </div>}
-            </Droppable>
-          </DragDropContext>}
+            )}
+          </ReorderList>}
         </section>
 
         {history.length > 0 && <details className="queue-history">
