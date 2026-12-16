@@ -1,3 +1,5 @@
+import {base44} from '@/api/base44Client';
+import {publicTrack} from '@/lib/tvProtocol';
 import {makeRecentTracker} from '@/lib/recentPlays';
 import {getRecommendationTaste,rememberSkip} from '@/lib/userGenres';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
@@ -82,6 +84,14 @@ export default function useTVController(local){
      connection.on('close',()=>{if(owner.connection===connection&&!owner.releasing)retry();});
      connection.on('data',data=>{
        if(live.current!==owner||owner.connection!==connection)return;
+       if(data?.type==='resolve-track'){
+         const ids=(snapshot.current?.queue||localRef.current.queue||[]).map(t=>t.id);
+         if(owner.releasing||!snapshot.current||typeof data.id!=='string'||!ids.includes(data.id)||typeof data.requestId!=='string'||data.requestId.length>100)return;
+         void base44.entities.Track.get(data.id).then(track=>{
+           if(live.current!==owner||owner.connection!==connection||owner.releasing)return;
+           connection.send({type:'resolved-track',requestId:data.requestId,track:{...publicTrack(track),audio_url:track.audio_url,_private_audio:!!track._private_audio}});
+         }).catch(()=>{if(connection.open)connection.send({type:'resolved-track',requestId:data.requestId,error:'This file is unavailable to the connected account.'});});return;
+       }
        if(data?.type==='confirm'){notice('Confirm '+data.pin+' on your TV.');return;}
        if(data?.type==='ready'&&data.v===TV_VERSION){
          clearTimeout(owner.timeout);owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();

@@ -387,7 +387,8 @@ export function PlayerProvider({ children }) {
   // connection.
   const resolveUrl = useCallback(async (track, side, valid=/** @type {()=>boolean} */ (()=>true)) => {
     let tvValidated=false;
-    if(track._tv_requires_approval){
+    if(typeof track._tv_resolve==='function'){const fresh=await withReadTimeout(track._tv_resolve(),12000);if(!valid())throw Error('Playback request was replaced');track=fresh;tvValidated=true;}
+    else if(track._tv_requires_approval){
       const fresh=await withReadTimeout(base44.entities.Track.get(track.id),12000);
       if(!valid()||!fresh?.is_published||fresh.approval_status!=='approved')throw Error('This song is unavailable on Public TV.');
       track=fresh;tvValidated=true;

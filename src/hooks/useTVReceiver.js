@@ -9,7 +9,13 @@ export default function useTVReceiver(player){
  const actions=useRef({}),settings=useRef(preferences);settings.current=preferences;
  useEffect(()=>{
    let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[],startupTimer,bootGeneration=0;
-   const cache=new Map();
+   const cache=new Map(),resolutions=new Map();
+   function clearPrivate(){cache.clear();for(const pending of resolutions.values()){clearTimeout(pending.timer);pending.reject(Error('TV authorization ended.'));}resolutions.clear();}
+   function resolveTrack(id){
+     if(!owner||!connection?.open)return Promise.reject(Error('Reconnect your account to play this file.'));
+     const requestId=crypto.randomUUID();return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{resolutions.delete(requestId);reject(Error('File authorization timed out. Reconnect and retry.'));},12000);resolutions.set(requestId,{resolve,reject,timer});connection.send({type:'resolve-track',id,requestId});});
+   }
+
    function report(extra={}){
      if(disposed||!connection?.open||!owner)return;
      connection.send({...playerSnapshot(latest.current,ack),duration:latest.current.duration||latest.current.currentTrack?.duration_seconds||0,timeline,...settings.current,...extra});
@@ -28,19 +34,14 @@ export default function useTVReceiver(player){
      if(!ids.length){old.clearQueue();return;}
      const requested=Math.floor(clamp(v.index,0,ids.length-1));
      const selectedId=ids[requested];
-     let selected=cache.get(selectedId);
-     if(!selected){
-       selected=await base44.entities.Track.get(selectedId);
-       if(!selected?.is_published||selected.approval_status!=='approved')throw Error('This song is unavailable on Public TV.');
-       cache.set(selectedId,selected);
-     }
+     const selected=await resolveTrack(selectedId);
      if(disposed||version!==generation)return;
      // Start the active song after one authorization read. The shared player
      // resolves upcoming audio on demand, so a long queue cannot delay handoff.
      const tracks=ids.map((id,index)=>{
-       if(id===selectedId)return {...selected,_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};
+       if(id===selectedId)return {...selected,_tv_resolve:()=>resolveTrack(id),_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};
        const metadata=v.tracks?.[index]?.id===id?publicTrack(v.tracks[index]):{id,title:'Loading song…'};
-       return {...metadata,_tv_requires_approval:true};
+       return {...metadata,_tv_resolve:()=>resolveTrack(id)};
      });
      old=latest.current;
      // The queue index identifies which occurrence of a repeated song is playing.
@@ -81,7 +82,7 @@ export default function useTVReceiver(player){
          case 'presentation':presentation(v);break;
          case 'lyricsRecord':if(v?.trackId===p.currentTrack?.id&&JSON.stringify(v).length<=200000){setLyricsRecord(v);}break;
          case 'release':{
-           generation++;p.pausePlayback();p.setRecommendationContext(null);p.setSwipeLevel(1);ack=data.seq;
+           generation++;clearPrivate();p.pausePlayback();p.clearQueue();p.setRecommendationContext(null);p.setSwipeLevel(1);ack=data.seq;
            report({released:true,isPlaying:false});owner=null;setPaired(false);setPin('');return;
          }
          default:throw Error('This TV does not support that control.');
@@ -94,7 +95,7 @@ export default function useTVReceiver(player){
      await new Promise(resolve=>setTimeout(resolve,0));
      ack=data.seq;report();
    }
-   function release(){generation++;latest.current.pausePlayback();latest.current.setRecommendationContext(null);report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
+   function release(){generation++;clearPrivate();latest.current.clearQueue();latest.current.pausePlayback();latest.current.setRecommendationContext(null);report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
    actions.current={accept(){if(!connection?.open)return;if(Date.now()>=pairExpiry){setError('Pairing code expired. Use the new code.');release();return;}owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
    const interval=setInterval(()=>{
      if(!owner){if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){setError('A new pairing code is ready.');rotate();}return;}
@@ -137,6 +138,10 @@ export default function useTVReceiver(player){
          }
          if(channel!==connection||!owner)return;
          approved=true;clearTimeout(timeout);lastBeat=Date.now();
+         if(data?.type==='resolved-track'){
+           const pending=resolutions.get(data.requestId);if(!pending)return;clearTimeout(pending.timer);resolutions.delete(data.requestId);
+           if(data.error||!data.track?.audio_url)pending.reject(Error(data.error||'No playable file available.'));else pending.resolve(data.track);return;
+         }
          if(data?.type==='heartbeat'){report();return;}
          if(data?.type==='command')chain=chain.then(()=>command(data,channel)).catch(()=>setError('TV playback could not update.'));
        });
@@ -154,7 +159,7 @@ export default function useTVReceiver(player){
    };
    const online=()=>{if(!owner&&startupTimer)boot();else if(peer?.disconnected){try{peer.reconnect();}catch{}}};
    window.addEventListener('online',online);boot();
-   return()=>{disposed=true;generation++;bootGeneration++;clearTimeout(startupTimer);window.removeEventListener('online',online);clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
+   return()=>{disposed=true;clearPrivate();latest.current.clearQueue();generation++;bootGeneration++;clearTimeout(startupTimer);window.removeEventListener('online',online);clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
  },[]);
  return {startup,retry:()=>actions.current.retry?.(),code,pairSession,expires,pin,paired,error,preferences,lyricsRecord,setPresentation:value=>actions.current.presentation?.(value),seek:value=>actions.current.seek?.(value),newCode:()=>actions.current.rotate?.(),accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
 }

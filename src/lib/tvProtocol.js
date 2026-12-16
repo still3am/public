@@ -6,8 +6,8 @@ export const MAX_TV_QUEUE=1000;
 export const number=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback;
 export const clamp=(value,min,max)=>Math.max(min,Math.min(max,number(value)));
 export const digits=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x%10).join('');
-// Only public display fields cross the data channel. The receiver resolves audio
-// under its own access rules and never accepts file URLs from the controller.
+// Display metadata crosses only the paired channel. Audio is resolved on demand
+// by the authenticated controller, scoped to its active queue.
 export function publicTrack(t){return t?{id:t.id,title:t.title,artist:t.artist,uploader_name:t.uploader_name,cover_art_url:t.cover_art_url,duration_seconds:t.duration_seconds,explicit:t.explicit,genre:t.genre,mood:t.mood,bpm:t.bpm,_publicAutoplay:!!t._publicAutoplay,_publicSimilar:!!t._publicSimilar}:null;}
 export function playerSnapshot(p,ack=0){return {type:'state',v:TV_VERSION,ack,loading:!!p.currentTrack&&(!p.duration||p.getPlaybackPosition(p.currentTrack.id)===null),queue:p.queue.slice(0,MAX_TV_QUEUE).map(publicTrack),currentIndex:p.currentIndex,isPlaying:p.isPlaying,position:p.getPlaybackPosition(p.currentTrack?.id)??p.position,duration:p.duration,volume:p.volume,muted:p.muted,autoPlayNext:p.autoPlayNext,autoplayLoading:!!p.autoplayLoading,repeat:p.repeat,shuffle:p.shuffle,sleepTimerEndsAt:p.sleepTimerEndsAt,playbackRate:p.playbackRate};}
 export function mediaIds(value){if(!Array.isArray(value)||value.length>MAX_TV_QUEUE||value.some(id=>typeof id!=='string'||!id||id.length>120))throw Error('This queue is too large or contains unavailable songs.');return value;}
