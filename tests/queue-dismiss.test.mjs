@@ -62,3 +62,17 @@ assert.deepEqual(added,[],'a past copy must not hide the upcoming copy');
 p.queue.pop();
 runNext(p,repeat,()=>{});
 assert.deepEqual(added,['repeat'],'history alone does not prevent a replay');
+
+// The receiver can refresh metadata mid-drag without changing the queue order.
+player.device={kind:'tv',connected:true};
+player.currentIndex=1;
+player.queue=[repeat,{id:'playing'},repeat,{id:'other'},repeat];
+const remoteDrop=findDrag(render(true));
+player.queue=player.queue.map(t=>({...t}));
+remoteDrop({source:{index:2},destination:{index:0}});
+assert.deepEqual(moves.at(-1),[4,2]);
+const count=moves.length;
+player.device.connected=false;
+remoteDrop({source:{index:1},destination:{index:0}});
+assert.equal(moves.length,count);
+console.log('PASS TV metadata refresh keeps repeat occurrence and disconnected drops are ignored');
