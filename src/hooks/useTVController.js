@@ -7,7 +7,7 @@ import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock
 let initialPair=null,initialError='';
 try{initialPair=captureTVPairing();}catch(error){initialError=error.message;}
 export default function useTVController(local){
- const {user}=useAuth();
+ const {user,isLoadingAuth}=useAuth();
  const appearance=usePlaybackAppearance();
  const appearanceRef=useRef(appearance);appearanceRef.current=appearance;
  const pending=useRef(initialPair||pendingTVPairing());
@@ -108,6 +108,7 @@ export default function useTVController(local){
    try{
      const {default:Peer}=await import('peerjs');if(live.current!==owner)return;
      owner.peer=new Peer();owner.peer.on('open',open);owner.peer.on('error',retry);
+     owner.retryNow=()=>{clearTimeout(owner.retry);owner.lostAt=Date.now();owner.reconnecting=true;setConnecting(true);notice('Reconnecting to Public TV…');open();};
      owner.timeout=setTimeout(()=>{if(live.current===owner&&!snapshot.current){finish(null);notice('Pairing expired. Try connecting again.');}},60000);
    }catch{finish(null);notice('This browser cannot connect to Public TV.');}
  }
@@ -140,6 +141,14 @@ export default function useTVController(local){
    presentation.current={...presentation.current,hiddenPalette:value.hiddenPalette,flow:value.enabled,flowRequested:value.wanted,theme:theme()};
    if(snapshot.current){send('presentation',presentation.current);update({...snapshot.current,position:remoteClock(snapshot.current),...presentation.current});}
  },[appearance.hiddenPalette,appearance.wanted,send,update]);
+ useEffect(()=>{
+   if(!isLoadingAuth&&pending.current?.code===code&&pending.current.expires>Date.now()&&!live.current&&!connecting)connect();
+ },[code,isLoadingAuth,user?.id]);
+ function reconnect(){
+   const owner=live.current;
+   if(owner?.retryNow){owner.retryNow();return;}
+   if(!owner)connect();
+ }
  const current=session?.queue[session.currentIndex];
  function optimistic(cmd,value,patch){if(send(cmd,value))update({...snapshot.current,position:remoteClock(snapshot.current),...patch});}
  function replace(tracks,index=0,time=0,playing=true,preserve=false){
@@ -183,5 +192,5 @@ export default function useTVController(local){
    if(!session||!current)return;
    try{navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:current.artist||current.uploader_name||'',artwork:current.cover_art_url?[{src:current.cover_art_url}]:[]});navigator.mediaSession.playbackState=session.isPlaying?'playing':'paused';if(session.duration>0)navigator.mediaSession.setPositionState({duration:session.duration,position:Math.min(session.duration,remoteClock(session)),playbackRate:session.playbackRate||1});}catch{}
  },[current?.id,session?.isPlaying,session?.position,session?.duration]);
- return {facade,code,setCode,connect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message,pairingRequested:!!pending.current||!!initialError};
+ return {facade,code,setCode,connect,reconnect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message,pairingRequested:!!pending.current||!!initialError};
 }
