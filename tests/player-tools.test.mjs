@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+import React from 'react';
+let states=[],refs=[],si=0,ri=0,effects=[],timer,focused=0,frames=[];
+globalThis.window=Object.assign(new EventTarget(),{innerWidth:390,innerHeight:844});globalThis.document={body:{},activeElement:null};
+globalThis.setTimeout=fn=>{timer=fn;return 1;};globalThis.clearTimeout=()=>{timer=null;};globalThis.requestAnimationFrame=fn=>frames.push(fn);
+const env={React,useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],value=>states[i]=typeof value==='function'?value(states[i]):value];},useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:fn=>effects.push(fn),createPortal:node=>node};
+const source=fs.readFileSync('src/components/PlayerTools.jsx','utf8').replace(/^import[^;]+;/gm,'');
+const js=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,module={exports:{}};
+new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));
+const all=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(child=>all(child,test))];
+const calls=[],actions=['lyrics','queue','connect','melody'].map(id=>({id,label:id,icon:'icon',onClick:e=>calls.push({id,target:e.currentTarget})}));
+const anchor={getBoundingClientRect:()=>({left:300,top:300,width:44,height:44}),closest:()=>document.body,focus:()=>focused++,setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){}};
+const render=()=>{si=ri=0;effects=[];const tree=module.exports.default({actions});refs[0].current=anchor;return tree;};
+const main=tree=>all(tree,n=>n.props.className==='player-tool-main')[0];
+let tree=render();assert.match(main(tree).props['aria-label'],/^lyrics/);
+const event={button:0,isPrimary:true,pointerId:1,clientX:322,clientY:322,currentTarget:anchor};
+main(tree).props.onPointerDown(event);timer();tree=render();assert.equal(all(tree,n=>n.props.role==='menuitem').length,3);
+const point=module.exports.toolFan(322,322,390,844).points[0];main(tree).props.onPointerUp({...event,clientX:point.x,clientY:point.y});main(tree).props.onClick(event);tree=render();assert.deepEqual(calls.map(c=>c.id),['queue']);assert.equal(calls[0].target,anchor);assert.match(main(tree).props['aria-label'],/^queue/);
+main(tree).props.onPointerDown(event);main(tree).props.onPointerUp(event);main(tree).props.onClick(event);assert.equal(calls.length,2,'tap invokes selected tool');
+main(tree).props.onKeyDown({key:'ArrowDown',preventDefault(){},stopPropagation(){}});tree=render();assert.equal(all(tree,n=>n.props.role==='menuitem').length,3);
+all(tree,n=>n.props.role==='menu')[0].props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}});tree=render();assert.equal(all(tree,n=>n.props.role==='menu').length,0);assert(focused>0);
+for(const width of [320,768,1440])for(const y of [0,400,900]){const fan=module.exports.toolFan(width-20,y,width,1000);assert(fan.points.every(p=>p.x>20&&p.x<width-20&&p.y>20&&p.y<980));}
+assert(!fs.readFileSync('src/components/FullScreenPlayer.jsx','utf8').includes('className="full-player-actions'));
+const css=fs.readFileSync('src/index.css','utf8');const inline=css.slice(css.indexOf('.queue-panel-embedded{'),css.indexOf('@media(max-width:380px){.queue-panel-embedded'));
+assert(!/color:(?:#fff|rgb\(255 255 255)/.test(inline),'queue text inherits light/dark player ink');
+console.log('PASS fan exposes other three tools, drag-release selects once, tap invokes selection, keyboard dismisses, bounds and queue contrast');

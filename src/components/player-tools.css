@@ -11,6 +11,7 @@
 .player-tool-origin{opacity:.65;pointer-events:none}
 .player-tool-choice{transform:translate(var(--tool-x),var(--tool-y));animation:playerToolFan .2s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--tool-delay)}
 .player-tool-choice[data-hover],.player-tool-choice:hover,.player-tool-choice:focus-visible{background:hsl(var(--foreground));color:hsl(var(--background))}
-.player-tool-choice span{position:absolute;right:54px;white-space:nowrap;font-size:11px;font-weight:600;background:hsl(var(--card));color:hsl(var(--foreground));padding:5px 8px;border-radius:8px;pointer-events:none}
+.player-tool-choice span{position:absolute;right:54px;white-space:nowrap;font-size:11px;font-weight:600;background:hsl(var(--card));color:hsl(var(--foreground));padding:5px 8px;border-radius:8px;pointer-events:none;opacity:0}
+.player-tool-choice:is(:hover,:focus-visible,[data-hover]) span{opacity:1}
 @keyframes playerToolFan{from{opacity:0;transform:translate(0,0) scale(.8)}to{opacity:1;transform:translate(var(--tool-x),var(--tool-y)) scale(1)}}
 @media(prefers-reduced-motion:reduce){.player-tool-choice{animation:none}}

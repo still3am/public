@@ -12,7 +12,7 @@ export default function PlayerTools({actions,className=''}){
  current.current={selectedAction,others,fan};
  function clear(){clearTimeout(gesture.current.timer);gesture.current.timer=null;}
  function close(focus=false){clear();setFan(null);setHover(-1);if(focus)anchor.current?.focus();}
- function activate(action,event){setSelected(action.id);close();action.onClick(event);}
+ function activate(action,event){setSelected(action.id);close(true);action.onClick({currentTarget:anchor.current,preventDefault:()=>event?.preventDefault?.(),stopPropagation:()=>event?.stopPropagation?.()});}
  function open(keyboard=false){
   const node=anchor.current;if(!node)return;
   const rect=node.getBoundingClientRect(),layout=toolFan(rect.left+rect.width/2,rect.top+rect.height/2,window.innerWidth,window.innerHeight);

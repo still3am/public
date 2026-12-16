@@ -4,6 +4,7 @@ import ts from 'typescript';
 const source=fs.readFileSync('src/components/FullScreenPlayer.jsx','utf8'),ast=ts.createSourceFile('player.jsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
 let action,visible;
 function visit(node){
+ if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='toggleQueue')action=node.initializer.getText(ast);
  if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='showingLyrics')visible=node.initializer.getText(ast);
  if(ts.isJsxOpeningElement(node)&&node.attributes.properties.some(p=>ts.isJsxAttribute(p)&&p.name.getText(ast)==='className'&&p.initializer?.text?.includes('full-player-queue-toggle'))){action=node.attributes.properties.find(p=>ts.isJsxAttribute(p)&&p.name.getText(ast)==='onClick').initializer.expression.getText(ast);}
  ts.forEachChild(node,visit);
