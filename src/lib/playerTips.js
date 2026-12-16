@@ -9,7 +9,7 @@ export const PLAYER_TIPS={
 const clean=ids=>PLAYER_TIP_IDS.filter(id=>Array.isArray(ids)&&ids.includes(id));
 export function createPlayerTips({read,write,storage}){
  let state={uid:null,ready:false,done:[]},generation=0,loading=null;
- const listeners=new Set(),jobs=new Map(),memory=new Map();const key=uid=>'public:player-tips:'+encodeURIComponent(uid);
+ const listeners=new Set(),jobs=new Map(),memory=new Map();const key=uid=>'public:offline:player-tips:'+encodeURIComponent(uid);
  const emit=()=>listeners.forEach(fn=>fn());
  function local(uid){if(memory.has(uid))return memory.get(uid);try{const v=JSON.parse(storage.getItem(key(uid))||'null');return {done:clean(v?.done),dirty:!!v?.dirty,reset:!!v?.reset,revision:v?.revision||0};}catch{return {done:[],dirty:false,reset:false,revision:0};}}
  function save(uid,value){memory.set(uid,value);try{storage.setItem(key(uid),JSON.stringify(value));}catch{/* Current session state still prevents repeated tips. */}}

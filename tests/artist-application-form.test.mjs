@@ -21,3 +21,5 @@ fields(tree).update('bio','My independent music is written, recorded and perform
 await submit(tree);tree=render();assert(fields(tree).errors.confirm);fields(tree).update('confirm',true);tree=render();await submit(tree);tree=render();assert.equal(all(tree,n=>n.type==='status').length,0);assert.equal(drafts.readArtistDraft('form-user').artist_name,'Form Artist');assert.equal(fields(tree).draft.confirm,true);
 mode='success';await submit(tree);tree=render();assert.equal(all(tree,n=>n.type==='status')[0].props.application.id,'saved-form');assert.equal(drafts.readArtistDraft('form-user').artist_name,'');assert.equal(creates,2);
 console.log('PASS actual artist form validates fields, normalizes links, retains failed entries, retries and shows success only after storage read-back');
+
+effects.forEach(effect=>effect?.cleanup?.());
