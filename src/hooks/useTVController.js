@@ -148,7 +148,7 @@ export default function useTVController(local){
  function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);replace(state.queue,state.currentIndex,remoteClock(snapshot.current),snapshot.current.isPlaying,true);}catch(e){notice(e.message);}}
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
-   tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flow',value),syncLyrics:value=>send('lyricsRecord',value)},
+   tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flowRequested',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
    resumePlayback:()=>optimistic('playing',true,{isPlaying:true}),pausePlayback:()=>optimistic('playing',false,{isPlaying:false}),
    seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value)),timeline:(snapshot.current.timeline||0)+1}),

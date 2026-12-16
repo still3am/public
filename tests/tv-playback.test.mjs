@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import {EventEmitter} from 'node:events';
 import * as protocol from '../src/lib/tvProtocol.js';
+import * as pairing from '../src/lib/tvPairing.js';
+import * as appearanceRules from '../src/lib/playbackAppearance.js';
+let useAppearance;
 
 // Execute the real controller and receiver hooks with a deterministic data
 // channel and player. All messages, acknowledgements and reconnects are real
@@ -45,11 +48,15 @@ class FakePeer extends EventEmitter {
 }
 globalThis.window=new EventTarget();globalThis.CustomEvent=class extends Event{constructor(name,init){super(name);this.detail=init?.detail;}};
 globalThis.location={hash:'',pathname:'/',search:'',host:'public.test',origin:'https://public.test'};globalThis.history={replaceState(){},state:null};
-globalThis.document={documentElement:{},querySelector:()=>null};globalThis.getComputedStyle=()=>({getPropertyValue:()=> '0 0% 8%'});
+let appliedPalette=null;
+const saved=new Map();globalThis.localStorage=globalThis.sessionStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)};
+globalThis.MutationObserver=class {observe(){}disconnect(){}};
+globalThis.document={documentElement:{getAttribute:()=>appliedPalette},querySelector:()=>null};globalThis.getComputedStyle=()=>({getPropertyValue:()=> '0 0% 8%'});
 const catalog=id=>({id,title:'Track '+id,artist:'Artist',audio_url:'https://audio.test/'+id,cover_art_url:'https://cover.test/'+id,duration_seconds:180,is_published:true,approval_status:'approved'});
 let fetchCount=0;
 const base44={entities:{Track:{get:async id=>{fetchCount++;if(id==='private')return {...catalog(id),is_published:false};return catalog(id);}}}};
-function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={...protocol,...React,FakePeer,base44,useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
+function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={...protocol,...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
+useAppearance=load('src/hooks/usePlaybackAppearance.js');
 const useController=load('src/hooks/useTVController.js'),useReceiver=load('src/hooks/useTVReceiver.js');
 function player(initial){let notify=()=>{};const p={queue:[],currentIndex:-1,position:0,duration:0,isPlaying:false,volume:.6,muted:false,repeat:'off',shuffle:false,playbackRate:1,sleepTimerEndsAt:null,...initial};
  Object.defineProperty(p,'currentTrack',{get:()=>p.queue[p.currentIndex]});
@@ -70,10 +77,16 @@ controller.result.facade.addToQueue(catalog('d'));await tick(100);assert.deepEqu
 controller.result.facade.tv.setLyrics(true);controller.result.facade.tv.setFlow(false);await tick(200);assert.equal(receiver.result.preferences.lyrics,true);assert.equal(receiver.result.preferences.flow,false);controller.result.facade.tv.syncLyrics({trackId:'b',record:{lines:[{start_time_ms:0,text:'One'},{start_time_ms:1000,text:'Two'}]}});await tick(100);assert.equal(receiver.result.lyricsRecord.record.lines.length,2);console.log('PASS lyrics and Flow toggles plus selected lyric records reach the receiver');
 // Reconnect the real hooks over a replacement channel using the private session token.
 const owner=[...peers.values()].find(p=>p.id.startsWith('phone-'));owner.channels.at(-1).close();await settle();assert.equal(controller.result.connected,false);await tick(2500);assert.equal(controller.result.connected,true);assert.equal(receiver.result.pin,'');assert.equal(controller.result.facade.currentTrack.id,'b');console.log('PASS reconnect resumes the existing session without another confirmation or duplicate queue transfer');
+appliedPalette='Black Cherry';window.dispatchEvent(new Event('public-theme-change'));await tick(200);
+assert.equal(controller.result.facade.flow.available,false);assert.equal(receiver.result.preferences.hiddenPalette,true);assert.equal(receiver.result.preferences.flow,false);
+appliedPalette=null;window.dispatchEvent(new Event('public-theme-change'));await tick(200);assert.equal(controller.result.facade.flow.available,true);assert.equal(receiver.result.preferences.hiddenPalette,false);
+receiver.result.setPresentation({lyrics:false,flowRequested:true});await tick(600);assert.equal(controller.result.facade.tv.lyrics,false);assert.equal(controller.result.facade.flow.enabled,true);
+receiver.result.seek(22);await tick(600);assert.ok(Math.abs(controller.result.facade.position-22)<.8);
+console.log('PASS active hidden palettes suppress Flow on both devices, restoration retains preference, and TV changes update the phone');
 const disconnect=controller.result.disconnect(true);await tick(100);await disconnect;await settle();assert.equal(tv.isPlaying,false);assert.equal(phone.external,null);assert.equal(phone.isPlaying,true);assert.equal(phone.currentTrack.id,'b');assert.equal(controller.result.active,false);console.log('PASS switching to this device waits for TV silence and restores queue and playback');
 // A lost controlling device cannot leave the TV playing indefinitely.
-await controller.result.connect();await settle();receiver.result.accept();await tick(1000);assert.equal(tv.isPlaying,true);receiver.result.release();await settle();assert.equal(controller.result.active,false);assert.equal(phone.isPlaying,false);
-await controller.result.connect();await settle();receiver.result.accept();await tick(1000);
+controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();receiver.result.accept();await tick(1000);assert.equal(tv.isPlaying,true);receiver.result.release();await settle();assert.equal(controller.result.active,false);assert.equal(phone.isPlaying,false);
+controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();receiver.result.accept();await tick(1000);
 const missingPhone=[...peers.values()].find(p=>p.id.startsWith('phone-'));missingPhone.channels.at(-1).close();await settle();controller.stop();await tick(protocol.TV_LEASE+1000);assert.equal(tv.isPlaying,false);receiver.stop();
 assert(!JSON.stringify(protocol.playerSnapshot(phone)).includes('audio_url'),'audio URLs never cross the control channel');assert.equal(protocol.remoteClock({position:10,duration:180,isPlaying:false,receivedAt:10},1010),10);assert.equal(protocol.remoteClock({position:10,duration:180,isPlaying:true,receivedAt:10},510),10.5);assert.throws(()=>protocol.mediaIds(['']),/unavailable/);assert.throws(()=>protocol.mediaIds(Array(1001).fill('a')),/large/);console.log('PASS disconnect cleanup, heartbeat silence lease and queue bounds');
 Date.now=realNow;
