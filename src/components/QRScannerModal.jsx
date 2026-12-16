@@ -1,3 +1,4 @@
+import {parseTVPairing,saveTVPairing} from '@/lib/tvPairing';
 import {BrandMark} from '@/components/Logo';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +24,15 @@ export default function QRScannerModal({ onClose }) {
       return;
     }
 
+    try {
+      const pairing=parseTVPairing(decoded.trim());
+      if(pairing){
+        saveTVPairing(pairing);handledRef.current=true;onCloseRef.current?.();
+        nav('/?'+new URL(decoded.trim()).searchParams.toString());
+        window.dispatchEvent(new CustomEvent('public:tv-pair',{detail:pairing}));
+        window.dispatchEvent(new Event('public:open-connect'));return;
+      }
+    }catch(error){setError(error.message);return;}
     const profile = pathname.match(/^\/profile\/([a-zA-Z0-9_-]+)\/?$/i);
     const connect = pathname.match(/^\/(?:connect|lounge)\/([A-Z2-9]{5})\/?$/i);
     if (profile) {
@@ -37,7 +47,7 @@ export default function QRScannerModal({ onClose }) {
       nav(`/connect/${connect[1].toUpperCase()}`);
       return;
     }
-    setError("That QR code isn’t a PUBLIC profile or Connect invite.");
+    setError("That QR code isn’t a Public profile, TV code, or Connect invite.");
   }, [nav]);
 
   useEffect(() => {

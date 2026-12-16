@@ -1,5 +1,6 @@
+import FlowIcon from './FlowIcon';
 import ConnectMenu from "./ConnectMenu";
-import {Waves, Tv} from "lucide-react";
+import {Tv} from "lucide-react";
 import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
 import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
 import { findLyricsCatalog } from '@/lib/lyricsCatalog';
@@ -253,10 +254,11 @@ export default function FullScreenPlayer({ onClose }) {
       if (showQueue) setShowQueue(false);
       else if (lyricsMode || showLyricsPanel) {setLyricsMode(false);setShowLyricsPanel(false);}
       else onClose?.();}}}
-    className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
+    data-hidden-palette={p.appearance?.hiddenPalette||undefined} className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
     ref={collapse.screen} style={{background:"#101116",transformOrigin:"top center"}}>
 
-      <MotionGradient colors={playerPalette} speed={.85} active className="absolute inset-0 z-0" />
+      {p.flow?.enabled!==false&&!p.appearance?.hiddenPalette&&<MotionGradient colors={playerPalette} speed={.65} active className="absolute inset-0 z-0" />}
+      <div aria-hidden="true" className="player-flow-shade absolute inset-0 pointer-events-none"/>
 
 
 
@@ -359,7 +361,7 @@ export default function FullScreenPlayer({ onClose }) {
           </div>
 
           <div className="full-player-actions flex items-center justify-center gap-6 shrink-0">
-            {p.tv && <button type="button" className="full-player-lyrics-toggle" aria-label={p.tv.flow?'Hide Flow on TV':'Show Flow on TV'} aria-pressed={p.tv.flow} onClick={()=>p.tv.setFlow(!p.tv.flow)}><Waves size={22}/></button>}
+            {p.flow?.available && <button type="button" className="full-player-lyrics-toggle full-player-flow-toggle" aria-label={p.flow.enabled?'Hide Flow':'Show Flow'} title="Flow" aria-pressed={p.flow.enabled} onClick={()=>p.flow.setEnabled(!p.flow.enabled)}><FlowIcon/></button>}
             <>
               <button type="button" onClick={() => { setShowQueue(false); setLyricsMode((value) => !value); }} aria-label={showingLyrics ? "Hide lyrics" : "Show lyrics"} aria-pressed={showingLyrics} className="full-player-lyrics-toggle full-player-lyrics-mobile">
                 <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
@@ -370,7 +372,7 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { setLyricsMode(false); setShowLyricsPanel(false); setShowQueue((value) => !value); }} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
                 <ListMusic size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { setShowQueue(false); setShowConnect(true); }} aria-label="Connect" title="Connect" className="full-player-lyrics-toggle full-player-connect-toggle">
+              <button type="button" onClick={() => { setShowQueue(false); setShowConnect(true); }} aria-label="Connect" title="Connect" aria-pressed={!!p.tv} className="full-player-lyrics-toggle full-player-connect-toggle">
                 <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={event => {
@@ -379,7 +381,7 @@ export default function FullScreenPlayer({ onClose }) {
                 setShowLyricsPanel(false);
                 if (melodyPanel?.docked) melodyPanel.toggle(event.currentTarget);
                 else setShowMelody(true);
-              }} aria-expanded={showMelody} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
+              }} aria-expanded={showMelody} aria-pressed={showMelody} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
                 <MelodyMark />
               </button>
             </>

@@ -164,7 +164,7 @@ export default function useTVController(local){
    clearQueue:()=>replace([],-1,0,false),setPlaybackRate:value=>send('rate',value),setSleepTimer:value=>send('sleep',value),
    acquireNotePreview:()=>{throw Error('Choose this device in Connect to preview audio here.');},
    getAnalyser:()=>null,enableAnalyser:()=>{},
- }:local;
+ }:{...local};
  facade.flow={available:appearance.available,enabled:session?session.flow&&!appearance.hiddenPalette:appearance.enabled,setEnabled:value=>{appearance.setEnabled(value);if(session)present('flowRequested',value);}};
  facade.appearance={hiddenPalette:appearance.hiddenPalette,theme:session?.theme};
  facadeRef.current=facade;
