@@ -53,6 +53,10 @@
       "type": "boolean",
       "default": true,
       "description": "Account preference for Flow; enabled when unset."
+    },
+    "recommend_less_explained": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [

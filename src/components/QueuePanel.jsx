@@ -75,14 +75,10 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
       <div className="queue-playback-modes" role="group" aria-label="Playback modes">
         <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} onClick={() => p.setShuffle(!p.shuffle)}><Shuffle size={18} /></button>
         <button type="button" aria-label={p.repeat === "off" ? "Turn repeat on" : p.repeat === "all" ? "Repeat one song" : "Turn repeat off"} title={p.repeat === "off" ? "Repeat off" : p.repeat === "all" ? "Repeat all" : "Repeat one"} aria-pressed={p.repeat !== "off"} onClick={() => p.setRepeat(p.repeat === "off" ? "all" : p.repeat === "all" ? "one" : "off")}>{p.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
-        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}>{p.autoplayLoading?<Loader2 size={20} className="animate-spin"/>:<InfinityIcon size={22} strokeWidth={2}/>}<span>Autoplay {p.autoPlayNext?"on":"off"}</span></button>
+        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}>{p.autoplayLoading?<Loader2 size={20} className="animate-spin"/>:<InfinityIcon size={22} strokeWidth={2}/>}</button>
+        <button type="button" onClick={similar.start} aria-label="Play Similar" title="Play Similar: add related songs after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={20} className="animate-spin"/>:<Radio size={20}/>}</button>
       </div>
-
-      <div className="queue-discovery">
-        <button type="button" onClick={similar.start} disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={19} className="animate-spin"/>:<Radio size={19}/>}<span>Play Similar</span></button>
-        <p>Related music after your queued songs. Autoplay keeps going when the queue ends.</p>
-        {similar.message&&<p role="status">{similar.message}</p>}
-      </div>
+      {similar.message&&<p className="queue-discovery-status" role="status">{similar.message}</p>}
       <div className="queue-body flex-1 min-h-0 overflow-y-auto">
         {!embedded && p.currentTrack && <section className="queue-current-section">
           <div className="queue-section-heading"><span>Now playing</span><span className="queue-live-dot" aria-hidden="true" /></div>

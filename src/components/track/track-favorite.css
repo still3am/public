@@ -13,3 +13,8 @@
 .track-feedback-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .track-feedback-button[aria-pressed=true]{background:color-mix(in srgb,currentColor 10%,transparent)}
 .track-feedback-button:disabled{opacity:.45;cursor:default}
+
+.recommend-less-education{z-index:240!important;width:240px;max-width:calc(100vw - 32px);border-radius:18px;padding:16px;font-size:13px;line-height:1.5}
+.recommend-less-education strong{font-size:14px}
+.recommend-less-education p{margin:6px 0 10px;color:hsl(var(--muted-foreground))}
+.recommend-less-education button{min-height:44px;padding:0 14px;border-radius:12px;background:hsl(var(--foreground));color:hsl(var(--background));font-weight:600}
