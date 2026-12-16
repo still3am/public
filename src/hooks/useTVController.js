@@ -1,17 +1,27 @@
+import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
+import {captureTVPairing,pendingTVPairing,clearTVPairing,pairingAttempt} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot} from '@/lib/tvProtocol';
 
-const initialCode=typeof location!=='undefined'?location.hash.match(/^#tv=(\d{10})$/)?.[1]||'':'';
-if(initialCode)history.replaceState(history.state,'',location.pathname+location.search);
+let initialPair=null,initialError='';
+try{initialPair=captureTVPairing();}catch(error){initialError=error.message;}
 export default function useTVController(local){
  const {user}=useAuth();
+ const appearance=usePlaybackAppearance();
+ const appearanceRef=useRef(appearance);appearanceRef.current=appearance;
+ const pending=useRef(initialPair||pendingTVPairing());
  const localRef=useRef(local);localRef.current=local;
- const [code,setCode]=useState(initialCode),[session,setSession]=useState(null),[message,setMessage]=useState(''),[connecting,setConnecting]=useState(false);
+ const [code,setCode]=useState(pending.current?.code||''),[session,setSession]=useState(null),[message,setMessage]=useState(initialError),[connecting,setConnecting]=useState(false);
  const live=useRef(null),snapshot=useRef(null),seq=useRef(0),lastSeen=useRef(0),facadeRef=useRef(null),disconnectWait=useRef(null);
  const presentation=useRef({lyrics:false,flow:true,motion:'flow',speed:.85,theme:null});
  const [,paint]=useState(0);
- const update=useCallback(s=>{snapshot.current={...s,receivedAt:performance.now()};setSession(snapshot.current);},[]);
+ const update=useCallback(s=>{
+   const old=snapshot.current,at=performance.now();
+   const same=old?.queue[old.currentIndex]?.id===s.queue[s.currentIndex]?.id;
+   if(same&&old.isPlaying&&s.isPlaying&&old.timeline===s.timeline&&Math.abs(remoteClock(old,at)-s.position)<.8)s={...s,position:Math.max(s.position,remoteClock(old,at))};
+   snapshot.current={...s,receivedAt:at};setSession(snapshot.current);
+ },[]);
  const notice=message=>{setMessage(message);window.dispatchEvent(new CustomEvent('player:device',{detail:message}));};
  const send=useCallback((cmd,value)=>{
    const connection=live.current?.connection;
@@ -44,14 +54,16 @@ export default function useTVController(local){
    notice(autoplay?'Playing on this device':'TV disconnected. Playback is paused.');
  },[finish,send]);
  async function connect(){
-   if(!/^\d{10}$/.test(code)){notice('Enter the 10-digit TV code.');return;}
+   if(!/^\d{6}$/.test(code)){notice('Enter the six-digit TV code.');return;}
+   const wait=pairingAttempt();if(wait){notice('Too many attempts. Try again in '+wait+' seconds.');return;}
+   if(pending.current?.code===code&&pending.current.expires<=Date.now()){clearTVPairing();pending.current=null;notice('This TV code has expired. Use the new code on your TV.');return;}
    if(live.current||connecting)return;
    setConnecting(true);notice('Connecting to Public TV…');
    const owner={token:crypto.randomUUID(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null};
    live.current=owner;
    function retry(){
      if(live.current!==owner)return;
-     if(!snapshot.current){finish(null);notice('TV unavailable. Check the code and try again.');return;}
+     if(!snapshot.current){finish(null);notice('TV code unavailable or expired. Check the current code on your TV.');return;}
      owner.reconnecting=true;update({...snapshot.current,isPlaying:false});notice('Reconnecting to Public TV…');
      owner.lostAt??=Date.now();
      if(Date.now()-owner.lostAt>TV_RECONNECT){notice('TV connection lost. Choose this device to continue.');return;}
@@ -61,7 +73,7 @@ export default function useTVController(local){
      if(live.current!==owner)return;
      if(owner.peer.disconnected){try{owner.peer.reconnect();}catch{};owner.retry=setTimeout(open,2000);return;}
      const connection=owner.peer.connect(TV_PREFIX+code,{reliable:true});owner.connection=connection;
-     connection.on('open',()=>connection.send({type:'hello',v:TV_VERSION,pin:digits(4),token:owner.token}));
+     connection.on('open',()=>connection.send({type:'hello',v:TV_VERSION,pin:digits(4),token:owner.token,session:pending.current?.code===code?pending.current.session:undefined}));
      connection.on('error',()=>{if(owner.connection===connection)retry();});
      connection.on('close',()=>{if(owner.connection===connection&&!owner.releasing)retry();});
      connection.on('data',data=>{
@@ -70,25 +82,25 @@ export default function useTVController(local){
        if(data?.type==='ready'&&data.v===TV_VERSION){
          clearTimeout(owner.timeout);owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
          if(data.resumed&&validState(data.state)){
-           seq.current=data.state.ack||0;update({...data.state,...presentation.current});
+           seq.current=data.state.ack||0;presentation.current={...presentation.current,...data.state.presentation};update({...data.state,...presentation.current});
          }else{
            const p=localRef.current;
            const state=playerSnapshot(p);state.duration=p.duration||p.currentTrack?.duration_seconds||0;
-           presentation.current.theme=theme();
+           presentation.current={...presentation.current,theme:theme(),hiddenPalette:appearanceRef.current.hiddenPalette,flow:appearanceRef.current.enabled,flowRequested:appearanceRef.current.wanted};
            const payload=replacePayload(p,presentation.current);
            localRef.current.setExternalPlayback(bridge.current);
            update({...state,...presentation.current});
            send('replace',payload);
          }
-         notice('Connected to Public TV');return;
+         clearTVPairing();pending.current=null;notice('Connected to Public TV');return;
        }
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
          if(data.released){owner.releasing=true;if(disconnectWait.current)disconnectWait.current(data);else {finish(data,false);notice('TV disconnected. Playback is paused.');}return;}
-         if(data.ack>=seq.current)update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});
+         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:data.flow!==false,flowRequested:data.flowRequested!==false};if(data.flowRequested!==undefined)appearanceRef.current.setEnabled(data.flowRequested);update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});}
          if(data.error)setMessage(data.error);
        }
-       if(data?.type==='error'){notice(data.message||'TV could not complete this action.');}
+       if(data?.type==='error'){notice(data.message||'TV could not complete this action.');if(!snapshot.current)finish(null);}
      });
    }
    try{
@@ -109,26 +121,36 @@ export default function useTVController(local){
  useEffect(()=>{const owner=live.current;if(owner&&owner.user!==undefined&&owner.user!==user?.id)disconnect(false);if(owner)owner.user=user?.id;},[user?.id,disconnect]);
  const present=useCallback((key,value)=>{
    presentation.current={...presentation.current,[key]:value};
-   if(send('presentation',presentation.current)&&snapshot.current)update({...snapshot.current,...presentation.current});
+   if(key==='flowRequested')presentation.current.flow=!!value&&!appearanceRef.current.hiddenPalette;
+   if(send('presentation',presentation.current)&&snapshot.current)update({...snapshot.current,position:remoteClock(snapshot.current),...presentation.current});
  },[send,update]);
  useEffect(()=>{
    const refresh=()=>{if(snapshot.current)present('theme',theme());};
    window.addEventListener('public-theme-change',refresh);
    return()=>window.removeEventListener('public-theme-change',refresh);
  },[present]);
+ useEffect(()=>{
+   const onPair=event=>{pending.current=event.detail;setCode(event.detail.code);};
+   window.addEventListener('public:tv-pair',onPair);return()=>window.removeEventListener('public:tv-pair',onPair);
+ },[]);
+ useEffect(()=>{
+   const value=appearanceRef.current;
+   presentation.current={...presentation.current,hiddenPalette:value.hiddenPalette,flow:value.enabled,flowRequested:value.wanted,theme:theme()};
+   if(snapshot.current){send('presentation',presentation.current);update({...snapshot.current,position:remoteClock(snapshot.current),...presentation.current});}
+ },[appearance.hiddenPalette,appearance.wanted,send,update]);
  const current=session?.queue[session.currentIndex];
- function optimistic(cmd,value,patch){if(send(cmd,value))update({...snapshot.current,...patch});}
- function replace(tracks,index=0,time=0,playing=true){
+ function optimistic(cmd,value,patch){if(send(cmd,value))update({...snapshot.current,position:remoteClock(snapshot.current),...patch});}
+ function replace(tracks,index=0,time=0,playing=true,preserve=false){
    const state={...snapshot.current,queue:tracks,currentIndex:tracks.length?Math.max(0,Math.min(tracks.length-1,index)):-1,position:time,isPlaying:playing,duration:tracks[index]?.duration_seconds||0};
-   try{const payload=replacePayload({...state,currentTrack:state.queue[state.currentIndex]},presentation.current);if(send('replace',payload))update(state);}catch(e){notice(e.message);}
+   try{const payload=replacePayload({...state,currentTrack:state.queue[state.currentIndex]},presentation.current);payload.preserve=preserve;if(send('replace',payload))update(state);}catch(e){notice(e.message);}
  }
- function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);replace(state.queue,state.currentIndex,remoteClock(snapshot.current),snapshot.current.isPlaying);}catch(e){notice(e.message);}}
+ function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);replace(state.queue,state.currentIndex,remoteClock(snapshot.current),snapshot.current.isPlaying,true);}catch(e){notice(e.message);}}
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
    tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flow',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
    resumePlayback:()=>optimistic('playing',true,{isPlaying:true}),pausePlayback:()=>optimistic('playing',false,{isPlaying:false}),
-   seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value))}),
+   seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value)),timeline:(snapshot.current.timeline||0)+1}),
    getPlaybackPosition:id=>snapshot.current?.queue[snapshot.current.currentIndex]?.id===id?remoteClock(snapshot.current):null,
    prev:()=>send('prev'),next:()=>send('next'),skipBy:value=>send('seek',remoteClock(snapshot.current)+value),
    setVolume:value=>optimistic('volume',value,{volume:value}),setMuted:value=>optimistic('muted',value,{muted:value}),prepareVolumeControl:()=>()=>{},setSwipeLevel:value=>send('duck',value),
@@ -143,6 +165,8 @@ export default function useTVController(local){
    acquireNotePreview:()=>{throw Error('Choose this device in Connect to preview audio here.');},
    getAnalyser:()=>null,enableAnalyser:()=>{},
  }:local;
+ facade.flow={available:appearance.available,enabled:session?session.flow&&!appearance.hiddenPalette:appearance.enabled,setEnabled:value=>{appearance.setEnabled(value);if(session)present('flowRequested',value);}};
+ facade.appearance={hiddenPalette:appearance.hiddenPalette,theme:session?.theme};
  facadeRef.current=facade;
  useEffect(()=>{
    if(!session)return;

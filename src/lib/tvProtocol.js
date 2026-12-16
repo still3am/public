@@ -1,5 +1,5 @@
-export const TV_VERSION=2;
-export const TV_PREFIX='publicmusic-tv-';
+export const TV_VERSION=3;
+export const TV_PREFIX='publicmusic-tv-v3-';
 export const TV_LEASE=8000;
 export const TV_RECONNECT=30000;
 export const MAX_TV_QUEUE=1000;
