@@ -1,4 +1,4 @@
-.player-tools{position:relative;display:inline-flex;flex:0 0 44px;align-self:center;color:inherit;touch-action:none}
+.player-tools{position:relative;display:inline-flex;flex:0 0 44px;align-self:center;color:inherit;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .player-tool-main,.player-tool-choice,.player-tool-origin{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);position:relative;cursor:pointer}
 .player-tool-main svg,.player-tool-choice svg,.player-tool-origin svg{width:21px;height:21px;stroke-width:1.8}
 .player-tool-dot{position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:0}

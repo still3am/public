@@ -57,6 +57,7 @@ export default function FullScreenPlayer({ onClose }) {
   const [showVolHint, setShowVolHint] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
+  const [selectedTool,setSelectedTool]=useState('lyrics');
   const [showConnect, setShowConnect] = useState(false);
   const melodyPanel = useMelodyPanel();
   const [mobileMelody, setShowMelody] = useState(false);
@@ -282,7 +283,7 @@ export default function FullScreenPlayer({ onClose }) {
 
           </button>}
         </div>
-        {(showingLyrics || showQueue)&&<div className="xl:hidden flex items-center gap-1 mr-2"><TrackFavoriteButton trackId={t.id}/><PlayerTools actions={toolActions}/></div>}
+        {(showingLyrics || showQueue)&&<div className="xl:hidden flex items-center gap-1 mr-2"><TrackFavoriteButton trackId={t.id}/><PlayerTools actions={toolActions} selected={selectedTool} onSelect={setSelectedTool}/></div>}
         <TrackOptionsMenu
           track={t}
           variant="icon"
@@ -348,7 +349,7 @@ export default function FullScreenPlayer({ onClose }) {
               </Link>
               <PureBadge className="mt-2" />
             </div>
-            <div className="flex items-center gap-1 shrink-0"><TrackFavoriteButton trackId={t.id}/><PlayerTools actions={toolActions}/></div>
+            <div className="flex items-center gap-1 shrink-0"><TrackFavoriteButton trackId={t.id}/><PlayerTools actions={toolActions} selected={selectedTool} onSelect={setSelectedTool}/></div>
           </div>
 
           <PlaybackSeekSlider key={t.id} position={p.position} duration={p.duration} onSeek={p.seek} overlay />

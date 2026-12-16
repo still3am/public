@@ -5,15 +5,17 @@ export function toolFan(x,y,width,height){
  const cx=Math.max(108,Math.min(width-30,x)),cy=Math.max(108,Math.min(height-108,y));
  return {x:cx,y:cy,points:[[-58,-58],[-82,0],[-58,58]].map(([dx,dy])=>({x:cx+dx,y:cy+dy}))};
 }
-export default function PlayerTools({actions,className=''}){
- const [selected,setSelected]=useState('lyrics'),[fan,setFan]=useState(null),[hover,setHover]=useState(-1);
+export default function PlayerTools({actions,className='',selected:controlledSelected,onSelect}){
+ const [localSelected,setSelected]=useState('lyrics'),[fan,setFan]=useState(null),[hover,setHover]=useState(-1);
  const anchor=useRef(null),buttons=useRef([]),gesture=useRef({}),current=useRef(null);
+ const selected=controlledSelected??localSelected;
  const selectedAction=actions.find(a=>a.id===selected)||actions[0],others=actions.filter(a=>a.id!==selectedAction.id);
  current.current={selectedAction,others,fan};
  function clear(){clearTimeout(gesture.current.timer);gesture.current.timer=null;}
  function close(focus=false){clear();setFan(null);setHover(-1);if(focus)anchor.current?.focus();}
- function activate(action,event){setSelected(action.id);close(true);action.onClick({currentTarget:anchor.current,preventDefault:()=>event?.preventDefault?.(),stopPropagation:()=>event?.stopPropagation?.()});}
+ function activate(action,event){setSelected(action.id);onSelect?.(action.id);close(true);action.onClick({currentTarget:anchor.current,preventDefault:()=>event?.preventDefault?.(),stopPropagation:()=>event?.stopPropagation?.()});}
  function open(keyboard=false){
+  if(current.current?.fan)return;
   const node=anchor.current;if(!node)return;
   const rect=node.getBoundingClientRect(),layout=toolFan(rect.left+rect.width/2,rect.top+rect.height/2,window.innerWidth,window.innerHeight);
   gesture.current.consumed=true;setFan({...layout,host:node.closest('[aria-label="Now playing"]')||document.body});
@@ -28,7 +30,7 @@ export default function PlayerTools({actions,className=''}){
    onPointerMove={e=>{const g=gesture.current;if(g.pointer!==e.pointerId)return;const f=current.current.fan;if(!f){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>12)clear();return;}setHover(f.points.findIndex(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<27));}}
    onPointerUp={e=>{clear();const f=current.current.fan;if(f){const index=f.points.findIndex(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<27);if(index>=0)activate(current.current.others[index],e);}if(e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
    onPointerCancel={()=>{gesture.current.consumed=true;close();}}
-   onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();e.stopPropagation();open(true);}else if(e.key==='Escape'&&fan){e.preventDefault();e.stopPropagation();close(true);}}}
+   onKeyDown={e=>{if(!fan&&(e.key==='Enter'||e.key===' '))gesture.current.consumed=false;if(e.key==='ArrowDown'||e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();e.stopPropagation();open(true);}else if(e.key==='Escape'&&fan){e.preventDefault();e.stopPropagation();close(true);}}}
    onClick={e=>{if(gesture.current.consumed){gesture.current.consumed=false;return;}activate(selectedAction,e);}}><Icon/><span className="player-tool-dot" aria-hidden="true"/></button>
   {fan&&createPortal(<div className="player-tool-overlay" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()}>
     <div className="player-tool-shade" onClick={()=>close(true)} aria-hidden="true"/>
