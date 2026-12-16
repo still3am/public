@@ -1,3 +1,4 @@
+import EditTrackModal from '@/components/EditTrackModal';
 import IncrementalList from "@/components/IncrementalList";
 import LoadError from '@/components/LoadError';
 import { useRef } from 'react';
@@ -34,6 +35,7 @@ export default function MyUploads() {
   const [selected, setSelected] = useState(() => new Set());
   const [showBulkPlaylist, setShowBulkPlaylist] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [editing,setEditing]=useState(null);
   const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[sort,setSort]=useState("newest");
   const visibleUploads=useMemo(()=>{
     const term=query.trim().toLowerCase();
@@ -189,7 +191,7 @@ export default function MyUploads() {
                 onToggleSelect={toggleSelect} />
               
                   {!editMode &&
-              <PublicSubmitButton track={t} onSubmitted={markSubmitted} />
+              <><button className="playlist-action text-xs mt-2" onClick={async()=>{if(!t.is_published){setEditing(t);return;}try{const {data}=await base44.functions.invoke("mediaLibrary",{action:"fork",id:t.id});if(data.error)throw Error(data.error);setEditing(data.track);load();}catch(e){toast({title:e.message,variant:"destructive"});}}}>{t.is_published?"Create private working copy":"Edit details"}</button><PublicSubmitButton track={t} onSubmitted={markSubmitted} /></>
               }
                 </div>
             }/>
@@ -197,6 +199,7 @@ export default function MyUploads() {
         }
       </PullToRefresh>
 
+      {editing&&<EditTrackModal track={editing} onClose={()=>setEditing(null)} onSaved={load} onDeleted={load}/>}
       {showBulkPlaylist &&
       <BulkAddToPlaylistSheet
         trackIds={selectedIds}

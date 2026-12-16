@@ -123,7 +123,7 @@ export default async function handleRequest(req) {
     const hydrate=async(track,sign=false)=>{
       const result={...track};delete result.audio_sha256;
       if(track.uploader_id!==user.id&&!isAdmin)delete result.upload_request_id;
-      if(track.audio_file_uri){result._private_audio=true;result.audio_url=sign?(await svc.integrations.Core.CreateFileSignedUrl({file_uri:track.audio_file_uri,expires_in:3600})).signed_url:'';}
+      if(track.audio_file_uri){result._private_audio=true;result.audio_url=sign?(await svc.integrations.Core.CreateFileSignedUrl({file_uri:track.audio_file_uri,expires_in:track.is_published?3600:120})).signed_url:'';}
       if(track.cover_file_uri)result.cover_art_url=(await svc.integrations.Core.CreateFileSignedUrl({file_uri:track.cover_file_uri,expires_in:track.is_published?3600:600})).signed_url;
       if(track.music_video_file_uri)result._has_music_video=true;
       if(track.uploader_id!==user.id&&!isAdmin){delete result.audio_file_uri;delete result.music_video_file_uri;delete result.cover_file_uri;}
@@ -274,7 +274,7 @@ export default async function handleRequest(req) {
         if(!owner)fail('Only the owner can invite collaborators');
         if(typeof memberId!=='string'||!memberId||memberId.length>100||typeof add!=='boolean')fail('Choose a collaborator',400);
         if(memberId===pl.creator_id)fail('The owner already has access',400);
-        if(add)await relation(memberId);
+        if(add){await relation(memberId);for(const tid of pl.track_ids||[]){const track=await requireTrack(tid,false);if(!(track.is_published&&track.approval_status==='approved'))fail('Remove private files before inviting collaborators.',422);}}
         if(add&&(collab?.member_ids||[]).length>=30&&!(collab?.member_ids||[]).includes(memberId))fail('This playlist already has 30 collaborators',400);
         if(!Array.isArray(pl.collaborator_ids))await handler.updateMany({id,collaborator_ids:{$exists:false}},{$set:{collaborator_ids:collab?.member_ids||[]}});
         await handler.updateMany({id},add?{$addToSet:{collaborator_ids:memberId}}:{$pull:{collaborator_ids:memberId}});
@@ -286,7 +286,7 @@ export default async function handleRequest(req) {
       const unique=[...new Set(ids)],current=pl.track_ids||[];
       const stillEditor=async()=>{if(!owner){const fresh=await refreshCollab();if(!(fresh?.member_ids||[]).includes(user.id))fail('Playlist editing access was removed',403);}};
       if(action==='playlistAdd'){
-        for(const tid of unique)if(!current.includes(tid))await requireTrack(tid,false);
+        for(const tid of unique)if(!current.includes(tid)){const track=await requireTrack(tid,false);if((pl.is_public||(collab?.member_ids||[]).length>0)&&!(track.is_published&&track.approval_status==='approved'))fail('Keep private files in a private playlist without collaborators.',422);}
         await stillEditor();
         await handler.updateMany({id},{$addToSet:{track_ids:{$each:unique}}});
         if(collab){
@@ -540,7 +540,7 @@ export default async function handleRequest(req) {
         } else {
           data={...pick(data,['name','code','is_active','is_playing','position_seconds','current_track_id','current_track','sync_anchor_at','join_approval_mode','skip_request_id','skip_requested_by','skip_requested_at']),...(kind==='create'?{host_id:user.id,host_name:user.display_name||user.full_name||''}:{})};
           if(data.join_approval_mode!==undefined&&!['manual','auto'].includes(data.join_approval_mode))fail('Choose manual or automatic guest approval',422);
-          if(data.current_track_id) data.current_track=JSON.stringify(await requireTrack(data.current_track_id,false));
+          if(data.current_track_id){const track=await requireTrack(data.current_track_id,false);if(!(track.is_published&&track.approval_status==='approved'))fail('Only catalog songs can be shared in Connect sessions.',422);data.current_track=JSON.stringify(track);}
           else if(data.current_track_id==='')data.current_track='';
           if(data.skip_request_id!==undefined&&(!Number.isSafeInteger(data.skip_request_id)||data.skip_request_id<0))fail('Invalid skip request',422);
         }
@@ -570,7 +570,7 @@ export default async function handleRequest(req) {
           data={position:input.position};
         } else if(kind==='create') {
           const track=await requireTrack(data.track_id,false);
-          if(track.uploader_id!==a.s.host_id&&!(track.is_published&&track.approval_status==='approved'))fail('Choose a published song the host can play',422);
+          if(!(track.is_published&&track.approval_status==='approved'))fail('Choose a published song the host can play',422);
           const rows=await all(handler,{session_id:a.s.id});
           const maxPosition=rows.reduce((max,row)=>Math.max(max,Number(row.position)||0),-1);
           data={session_id:a.s.id,track_id:track.id,track:JSON.stringify(track),added_by_id:user.id,added_by_name:user.display_name||user.full_name||'',position:maxPosition+1};
@@ -589,7 +589,7 @@ export default async function handleRequest(req) {
           // unpublished song is refused on its own and no AI call is spent.
           // Validation never needs a signed URL, so integration credits can
           // never stop an ordinary save.
-          for(const tid of data.track_ids||[])await requireTrack(tid,false);
+          for(const tid of data.track_ids||((data.is_public===true)?old?.track_ids:[])||[]){const track=await requireTrack(tid,false);if((data.is_public??old?.is_public)&&!(track.is_published&&track.approval_status==='approved'))fail('Private files can only be added to a private playlist.',422);}
           await moderate(svc,[data.name,data.description].filter(Boolean).join('\n'));
           if(kind==='create')data.creator_id=user.id;
         }
@@ -631,7 +631,7 @@ export default async function handleRequest(req) {
         if(isAdmin&&data.is_artist===true)fail('Administrators cannot enable Artist Mode',422);
         if(data.show_explicit===true && !(data.adult_confirmed===true || user.adult_confirmed===true)) fail('Confirm that you are 18 or older to show explicit content',422);
         await moderate(svc,[data.username,data.display_name,data.bio,data.status_message,data.top_tracks_label,data.location,data.pronouns].filter(Boolean).join('\n'));
-        for(const tid of [data.featured_track_id,...(data.top_track_ids||[])].filter(Boolean)) await requireTrack(tid);
+        for(const tid of [data.featured_track_id,...(data.top_track_ids||[])].filter(Boolean)){const track=await requireTrack(tid,false);if(!(track.is_published&&track.approval_status==='approved'))fail('Only approved catalog songs can appear on a public profile.',422);}
         const saved=await handler.update(id,data);
         const publicData={...pick(saved,["username","display_name","full_name","avatar_url","avatar_preset","avatar_video_url","avatar_gif_url","banner_video_url","banner_gif_url","banner_preset","banner_url","banner_mobile_url","banner_use_default","top_tracks_label","bio","location","pronouns","website","instagram","twitter","soundcloud","status_message","featured_track_id","profile_background_mode","profile_background_colors","profile_background_motion","profile_background_speed","top_track_ids","is_artist","creator_role"]),is_public_admin:isAdmin,user_id:saved.id,joined_at:saved.created_date||"",visible:!saved.is_blocked&&!saved.disabled};
         const mirrors=await svc.entities.PublicProfile.filter({user_id:saved.id},'-updated_date',1);

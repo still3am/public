@@ -1,3 +1,4 @@
+import {retainCatalogFile} from '../../shared/catalogStorage.ts';
 import {createClientFromRequest} from 'npm:@base44/sdk';
 
 const PUBLIC_ID='6a5676aa61ea8a51237aa4ef';
@@ -19,7 +20,7 @@ async function inventory(entities,id){
 const vaultScope='public-catalog-v1';
 const app='6a5676aa61ea8a51237aa4ee';
 const limitBytes=96*1024*1024;
-const mediaKinds={Track:['audio_file_uri','audio_url','music_video_file_uri','cover_art_url'],Album:['cover_art_url'],Playlist:['cover_art_url']};
+const mediaKinds={Track:['audio_file_uri','audio_url','music_video_file_uri','cover_file_uri','cover_art_url'],Album:['cover_art_url'],Playlist:['cover_art_url']};
 const ownerKey=name=>name==='Track'?'uploader_id':'creator_id';
 const isPrivate=field=>field.endsWith('_file_uri');
 const mediaType=field=>field.startsWith('audio')?'audio':field.startsWith('music_video')?'video':'image';
@@ -178,6 +179,19 @@ export async function deleteAccountData(b,u){
   }
   throw Error('Cleanup limit reached');
  };
+ // Preserve existing approved releases in place before collecting private deletions.
+ // If any copy cannot be verified, stop before deleting the account or references.
+ if(!protectedCatalog){
+  const releases=await collect(s,'Track',{uploader_id:id,is_published:true,approval_status:'approved'});
+  for(const track of releases){
+   const patch={};
+   for(const field of ['audio_file_uri','music_video_file_uri','cover_file_uri'])if(track[field])patch[field]=await retainCatalogFile(s.integrations.Core,track[field],track.title||'catalog-media');
+   await s.entities.Track.update(track.id,{...patch,uploader_id:CATALOG,uploader_name:'PUBLIC',platform_preserved:true});
+  }
+  // Published album IDs and playlist references remain stable.
+  await s.entities.Album.updateMany({creator_id:id,is_published:true},{$set:{creator_id:CATALOG}});
+ }
+ await s.entities.CatalogSubmission.updateMany({owner_id:id,status:'pending'},{$set:{status:'withdrawn',review_note:'Account removed before publication.'}});
  const [tracks,sessions]=await Promise.all([
   protectedCatalog?[]:collect(s,'Track',{uploader_id:id}),collect(s,'LoungeSession',{host_id:id})
  ]);

@@ -191,6 +191,8 @@ async function runSearch(query,scope="all") {
     $or: ["title", "artist"].map(field => contains(field, escapeRegex(token))),
   }));
 
+  const member=await base44.auth.me().catch(e=>{if((e.status??e.response?.status)===401)return null;throw e;});
+  const personal=member?await read(base44.entities.Track.filter({uploader_id:member.id,is_published:false,library_status:{$ne:'removed'},$or:[contains('title',pattern),contains('artist',pattern)]},{sort:'-created_date',limit:40})):null;
   const [trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
     read(
       base44.entities.Track.filter(
@@ -284,7 +286,7 @@ async function runSearch(query,scope="all") {
   );
 
   return {
-    tracks,
+    tracks:[...rows(personal?.value).map(t=>({...t,_personal:true})),...tracks],
     lyricMatchIds,
     artists,
     people: peopleRes.value?.data?.results || [],
