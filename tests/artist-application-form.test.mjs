@@ -23,3 +23,9 @@ mode='success';await submit(tree);tree=render();assert.equal(all(tree,n=>n.type=
 console.log('PASS actual artist form validates fields, normalizes links, retains failed entries, retries and shows success only after storage read-back');
 
 effects.forEach(effect=>effect?.cleanup?.());
+
+rows=[];states=[];refs=[];effects=[];render();await flush();tree=render();fields(tree).update('artist_name','New Artist');tree=render();await submit(tree);tree=render();
+fields(tree).update('bio','JUST LOVE DOING MUSIC.');fields(tree).update('music_url','N/A');tree=render();await submit(tree);tree=render();assert(fields(tree).errors.bio);assert(fields(tree).errors.music_url);
+all(tree,n=>n.type==='button'&&n.props.children==='Skip for now')[0].props.onClick();tree=render();assert.equal(fields(tree).step,2);assert.equal(fields(tree).draft.music_details_skipped,true);assert.equal(fields(tree).draft.bio,'JUST LOVE DOING MUSIC.');assert.equal(fields(tree).draft.music_url,'N/A');assert.equal(drafts.readArtistDraft('form-user').music_details_skipped,true);
+fields(tree).update('confirm',true);tree=render();await submit(tree);tree=render();assert.equal(all(tree,n=>n.type==='status')[0].props.application.status,'pending');assert.equal(rows[0].music_details_skipped,true);assert.equal(rows[0].music_url,'');assert.equal(rows[0].bio,'JUST LOVE DOING MUSIC.');effects.forEach(effect=>effect?.cleanup?.());
+console.log('PASS Skip for now preserves existing text, bypasses optional-field errors and submits to review with the skip recorded');
