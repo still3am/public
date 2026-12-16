@@ -9,10 +9,10 @@ export const PLAYER_TIPS={
 const clean=ids=>PLAYER_TIP_IDS.filter(id=>Array.isArray(ids)&&ids.includes(id));
 export function createPlayerTips({read,write,storage}){
  let state={uid:null,ready:false,done:[]},generation=0,loading=null;
- const listeners=new Set(),jobs=new Map();const key=uid=>'public:player-tips:'+encodeURIComponent(uid);
+ const listeners=new Set(),jobs=new Map(),memory=new Map();const key=uid=>'public:player-tips:'+encodeURIComponent(uid);
  const emit=()=>listeners.forEach(fn=>fn());
- function local(uid){try{const v=JSON.parse(storage.getItem(key(uid))||'null');return {done:clean(v?.done),dirty:!!v?.dirty,reset:!!v?.reset,revision:v?.revision||0};}catch{return {done:[],dirty:false,reset:false,revision:0};}}
- function save(uid,value){try{storage.setItem(key(uid),JSON.stringify(value));}catch{/* Current session state still prevents repeated tips. */}}
+ function local(uid){if(memory.has(uid))return memory.get(uid);try{const v=JSON.parse(storage.getItem(key(uid))||'null');return {done:clean(v?.done),dirty:!!v?.dirty,reset:!!v?.reset,revision:v?.revision||0};}catch{return {done:[],dirty:false,reset:false,revision:0};}}
+ function save(uid,value){memory.set(uid,value);try{storage.setItem(key(uid),JSON.stringify(value));}catch{/* Current session state still prevents repeated tips. */}}
  async function flush(uid){
   if(!uid||jobs.has(uid))return jobs.get(uid);const progress=local(uid);if(!progress.dirty)return;
   const job=(async()=>{try{
@@ -33,7 +33,7 @@ export function createPlayerTips({read,write,storage}){
    save(uid,{...draft,done});state={uid,ready:true,done};emit();flush(uid);
   }catch{if(request===generation){const draft=local(uid);state={uid,ready:true,done:draft.done};emit();}}finally{if(request===generation)loading=null;}})();return loading;
  }
- function complete(uid,id){if(state.uid!==uid||!uid)return;const previous=local(uid),done=clean([...state.done,...previous.done,...(id==='all'?PLAYER_TIP_IDS:[id])]);save(uid,{...previous,done,dirty:true,revision:previous.revision+1});state={uid,ready:true,done};emit();flush(uid);}
+ function complete(uid,id){if(state.uid!==uid||!uid||(id==='all'?state.done.length===PLAYER_TIP_IDS.length:state.done.includes(id)))return;const previous=local(uid),done=clean([...state.done,...previous.done,...(id==='all'?PLAYER_TIP_IDS:[id])]);save(uid,{...previous,done,dirty:true,revision:previous.revision+1});state={uid,ready:true,done};emit();flush(uid);}
  function replay(uid){if(!uid)return;generation++;loading=null;const old=local(uid);save(uid,{done:[],dirty:true,reset:true,revision:old.revision+1});try{storage.removeItem('public:recommend-less-explained:'+encodeURIComponent(uid));}catch{}state={uid,ready:true,done:[]};emit();flush(uid);}
  return {snapshot:()=>state,load,complete,replay,flush,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},reset(){generation++;loading=null;state={uid:null,ready:false,done:[]};emit();}};
 }

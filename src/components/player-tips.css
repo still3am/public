@@ -6,3 +6,6 @@
 [data-player-tip-active=true]{outline:1px dashed currentColor;outline-offset:4px}
 @keyframes playerTipEnter{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.player-tip{animation:none}}
+
+.full-player-screen .player-tip button:first-child{color:hsl(var(--background))!important}
+.full-player-screen .player-tip button:last-child{color:hsl(var(--muted-foreground))!important}

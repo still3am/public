@@ -31,11 +31,10 @@ button(tree).props.onPointerUp();await button(tree).props.onClick();tree=render(
 assert(writes.slice(before).every(w=>w.liked===false),'hold never likes the song');
 assert.equal(negative.at(-1).value,true);assert.equal(button(tree).props['data-thumb'],true);assert.equal(button(tree).props['aria-label'],'Undo recommend less');
 assert.equal(all(tree,n=>n.props.className==='track-feedback-button').length,0,'no extra preference button');
-assert.equal(all(tree,n=>n.type==='popover')[0].props.open,true,'first hold explains Recommend less');
-all(tree,n=>n.type==='content')[0].props.children[2].props.onClick();
+assert.equal(all(tree,n=>n.type==='popover').length,0,'education is coordinated outside the preference button');
 await button(tree).props.onClick();tree=render();assert.equal(negative.at(-1).value,false);assert.equal(button(tree).props['data-thumb'],false,'tap restores the heart');
 button(tree).props.onPointerDown({button:0,clientX:0,clientY:0});button(tree).props.onPointerMove({clientX:20,clientY:0});assert.equal(timers.size,0,'scroll cancels hold');
 button(tree).props.onKeyDown({key:'Enter',shiftKey:true,preventDefault(){}});await flush();tree=render();assert.equal(button(tree).props['data-thumb'],true,'keyboard can recommend less without an extra button');
-assert.equal(all(tree,n=>n.type==='popover')[0].props.open,false,'education does not repeat');
+assert.equal(all(tree,n=>n.type==='popover').length,0,'no competing hold popup');
 const css=fs.readFileSync('src/components/track/track-favorite.css','utf8');assert.match(css,/prefers-reduced-motion:reduce[^}]*track-preference-glyph/);
-console.log('PASS one button transitions heart/thumb, hold consumes like, tap undoes, keyboard feedback, education once and reduced-motion support');
+console.log('PASS one button transitions heart/thumb, hold consumes like, tap undoes, keyboard feedback, coordinated education and reduced-motion support');

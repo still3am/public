@@ -23,7 +23,7 @@ export function usePlayerCollapse(onClose){
     if(!node)return;
     if(reduced() || !node.animate || (!y && !collapse)){
       draw(0);
-      if(collapse)close.current();
+      if(collapse){window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"collapse"}));close.current();}
       return;
     }
     closing.current=collapse;
@@ -36,7 +36,7 @@ export function usePlayerCollapse(onClose){
     motion.current=animation;
     animation.onfinish=()=>{
       if(motion.current!==animation)return;
-      if(collapse)close.current();
+      if(collapse){window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"collapse"}));close.current();}
       else {animation.cancel();motion.current=null;}
     };
   }
