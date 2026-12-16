@@ -1,3 +1,4 @@
+import PlayerTools from '@/components/PlayerTools';
 import ConnectMenu from "./ConnectMenu";
 import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
 import { useMelodyPanel } from "@/components/melody/MelodyPanelProvider";
@@ -241,6 +242,13 @@ export default function FullScreenPlayer({ onClose }) {
     } catch {toast({ title: "Couldn’t share this song. Please try again.", variant: "destructive" });}
   }
 
+  const toggleQueue=()=>setShowQueue(value=>!value);
+  const toolActions=[
+    {id:'lyrics',label:'Lyrics',icon:MessageSquareText,active:showingLyrics||showLyricsPanel,onClick:()=>{setShowQueue(false);if(window.matchMedia('(min-width:1280px)').matches)setShowLyricsPanel(value=>!value);else setLyricsMode(value=>!value);}},
+    {id:'queue',label:'Queue',icon:ListMusic,active:showQueue,onClick:toggleQueue},
+    {id:'connect',label:'Connect',icon:UsersRound,active:!!p.tv,onClick:()=>{setShowQueue(false);setShowConnect(true);}},
+    {id:'melody',label:'MELODY',icon:MelodyMark,active:showMelody,onClick:event=>{setShowQueue(false);setLyricsMode(false);setShowLyricsPanel(false);if(melodyPanel?.docked)melodyPanel.toggle(event.currentTarget);else setShowMelody(true);}}
+  ];
   if (!t) return null;
 
   const volPct = (p.muted ? 0 : p.volume) * 100;
@@ -274,7 +282,7 @@ export default function FullScreenPlayer({ onClose }) {
 
           </button>}
         </div>
-        {(showingLyrics || showQueue)&&<TrackFavoriteButton trackId={t.id} className="xl:hidden mr-2"/>}
+        {(showingLyrics || showQueue)&&<div className="xl:hidden flex items-center gap-1 mr-2"><TrackFavoriteButton trackId={t.id}/><PlayerTools actions={toolActions}/></div>}
         <TrackOptionsMenu
           track={t}
           variant="icon"
@@ -340,7 +348,7 @@ export default function FullScreenPlayer({ onClose }) {
               </Link>
               <PureBadge className="mt-2" />
             </div>
-            <TrackFavoriteButton trackId={t.id}/>
+            <div className="flex items-center gap-1 shrink-0"><TrackFavoriteButton trackId={t.id}/><PlayerTools actions={toolActions}/></div>
           </div>
 
           <PlaybackSeekSlider key={t.id} position={p.position} duration={p.duration} onSeek={p.seek} overlay />
@@ -356,31 +364,7 @@ export default function FullScreenPlayer({ onClose }) {
             </button>
           </div>
 
-          <div className="full-player-actions flex items-center justify-center gap-6 shrink-0">
-            <>
-              <button type="button" onClick={() => { setShowQueue(false); setLyricsMode((value) => !value); }} aria-label={showingLyrics ? "Hide lyrics" : "Show lyrics"} aria-pressed={showingLyrics} className="full-player-lyrics-toggle full-player-lyrics-mobile">
-                <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => { setShowQueue(false); setShowLyricsPanel((value) => !value); }} aria-label={showLyricsPanel ? "Hide lyrics" : "Show lyrics"} aria-pressed={showLyricsPanel} className="full-player-lyrics-toggle full-player-lyrics-desktop">
-                <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => setShowQueue((value) => !value)} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
-                <ListMusic size={22} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => { setShowQueue(false); setShowConnect(true); }} aria-label="Connect" title="Connect" aria-pressed={!!p.tv} className="full-player-lyrics-toggle full-player-connect-toggle">
-                <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={event => {
-                setShowQueue(false);
-                setLyricsMode(false);
-                setShowLyricsPanel(false);
-                if (melodyPanel?.docked) melodyPanel.toggle(event.currentTarget);
-                else setShowMelody(true);
-              }} aria-expanded={showMelody} aria-pressed={showMelody} aria-label="Open MELODY" title="MELODY" className="full-player-lyrics-toggle full-player-melody-toggle">
-                <MelodyMark />
-              </button>
-            </>
-          </div>
+
         </div>
 
         {/* RIGHT (desktop): switchable queue or lyrics pane */}

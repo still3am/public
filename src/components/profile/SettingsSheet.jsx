@@ -124,7 +124,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      </div>
      <div>
       <SettingRow icon={Orbit} title="Flow" description={appearance.hiddenPalette?"Paused while your hidden palette is applied. Your choice stays saved.":"Moving colors across your player, artwork and connected TV."}>
-       <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowLoading||appearance.flowSaving} onChange={appearance.setFlow}/>
+       <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowSaving} showSpinner={false} onChange={appearance.setFlow}/>
       </SettingRow>
       {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<button type="button" className="ml-2 underline min-h-8" onClick={appearance.retryFlow}>Retry</button></div>}
      </div>

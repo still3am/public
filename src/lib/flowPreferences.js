@@ -19,9 +19,9 @@ export function createFlowPreferences({read,write}){
   return pending;
  }
  async function set(uid,enabled){
-  if(!uid||state.uid!==uid||state.saving||!state.ready)return;
-  const request=++version,previous=state.enabled;
-  state={...state,saving:true,error:''};emit();
+  if(!uid||state.saving)return;
+  const request=++version,previous=snapshot(uid).enabled;pending=null;
+  state={uid,enabled:!!enabled,ready:true,saving:true,error:''};emit();
   try{
    const saved=await write({flow_enabled:!!enabled},uid);
    if(request!==version)return;
