@@ -18,6 +18,19 @@ const DRAG_THRESHOLD = 12;
 const MOBILE_DOCK = "(max-width:767px)";
 const smoothStep = t => t*t*(3-2*t);
 
+// Sample a damped spring once per release. CSS runs it on the compositor.
+function recoilCurve(strength, velocity){
+  const damping=7.6-1.65*strength;
+  const frequency=9.2;
+  const samples=Array.from({length:49},(_,i)=>{
+    if(i===48)return 1;
+    const t=i/48;
+    const displacement=Math.cos(frequency*t)+(damping+velocity)/frequency*Math.sin(frequency*t);
+    return +(1-Math.exp(-damping*t)*displacement).toFixed(5);
+  });
+  return "linear("+samples.join(",")+")";
+}
+
 export default function PlayerBar(){
   const p=usePlayer(),{toast}=useToast(),{collapsed}=useSidebarCollapsed();
   const [fullOpen,setFullOpen]=useState(false),[queueOpen,setQueueOpen]=useState(false),[coverFailed,setCoverFailed]=useState(false),[dragY,setDragY]=useState(0);
@@ -97,10 +110,27 @@ export default function PlayerBar(){
     };
   },[setSwipeLevel,p.currentTrack?.id,p.isPlaying,p.muted]);
   const cancelGesture=()=>{
-    if(gesture.current?.moved)suppressClickUntil.current=Date.now()+250;
+    const pull=gesture.current;
+    let recovery=220;
+    if(pull?.moved){
+      const strength=Math.min(1,Math.abs(pull.dy || 0)/DISMISS_DISTANCE);
+      const speed=Math.min(1,Math.abs(pull.velocity || 0)/1.2) * (pull.velocity<0 ? 1 : .75)
+        * Math.exp(-(performance.now()-pull.time)/85);
+      const style=pull.dock.style;
+      const settle=Math.round(320+130*strength-48*speed);
+      style.setProperty("--recoil-time",settle+"ms");
+      // Recover gain around the first crossing, before the visual spring settles.
+      recovery=Math.round(settle*.53);
+      style.setProperty("--gain-return",recovery+"ms");
+      const direction=Math.sign(pull.velocity*pull.dy);
+      if(window.CSS?.supports("transition-timing-function","linear(0,1)")){
+        style.setProperty("--recoil-curve",recoilCurve(strength,4*speed*direction));
+      }
+    }
+    if(gesture.current?.moved)suppressClickUntil.current=Date.now()+350;
     gesture.current=null;
     setDragY(0);
-    recoverLevel(220);
+    recoverLevel(recovery);
   };
   const touchStart=event=>{
     if(exiting || !window.matchMedia(MOBILE_DOCK).matches)return;

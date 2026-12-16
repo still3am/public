@@ -103,7 +103,7 @@ export default function FullScreenPlayer({ onClose }) {
     return()=>{clearTimeout(timer);window.removeEventListener('online',retry);};
   },[lyricsAvailability.error,lyricsAvailability.trackId,t?.id,lyricsRevision]);
   const hasLyrics = lyricsAvailability.trackId === t?.id && lyricsAvailability.available;
-  const showingLyrics = lyricsMode;
+  const showingLyrics = lyricsMode && !showQueue;
   const [coverFailed, setCoverFailed] = useState(false);
 
   // Reset the broken-cover flag whenever the track (and thus its cover URL) changes.
@@ -366,7 +366,7 @@ export default function FullScreenPlayer({ onClose }) {
               <button type="button" onClick={() => { setShowQueue(false); setShowLyricsPanel((value) => !value); }} aria-label={showLyricsPanel ? "Hide lyrics" : "Show lyrics"} aria-pressed={showLyricsPanel} className="full-player-lyrics-toggle full-player-lyrics-desktop">
                 <MessageSquareText size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => { setLyricsMode(false); setShowLyricsPanel(false); setShowQueue((value) => !value); }} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
+              <button type="button" onClick={() => setShowQueue((value) => !value)} aria-label={showQueue ? "Hide queue" : "Show queue"} aria-pressed={showQueue} className="full-player-lyrics-toggle full-player-queue-toggle">
                 <ListMusic size={22} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => { setShowQueue(false); setShowConnect(true); }} aria-label="Connect" title="Connect" aria-pressed={!!p.tv} className="full-player-lyrics-toggle full-player-connect-toggle">

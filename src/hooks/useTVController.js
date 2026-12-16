@@ -2,7 +2,7 @@ import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
-import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot} from '@/lib/tvProtocol';
+import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot,mergeRemoteQueue} from '@/lib/tvProtocol';
 
 let initialPair=null,initialError='';
 try{initialPair=captureTVPairing();}catch(error){initialError=error.message;}
@@ -99,7 +99,7 @@ export default function useTVController(local){
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
          if(data.released){owner.releasing=true;if(disconnectWait.current)disconnectWait.current(data);else {finish(data,false);notice('TV disconnected. Playback is paused.');}return;}
-         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:data.flow!==false,flowRequested:data.flowRequested!==false};if(data.flowRequested!==undefined&&data.flowRequested!==appearanceRef.current.wanted)appearanceRef.current.setEnabled(data.flowRequested);update({...data,...presentation.current,queue:data.queue.map((t,i)=>({...((snapshot.current?.queue[i]?.id===t.id?snapshot.current.queue[i]:snapshot.current?.queue.find(old=>old.id===t.id))||{}),...t}))});}
+         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:data.flow!==false,flowRequested:data.flowRequested!==false};if(data.flowRequested!==undefined&&data.flowRequested!==appearanceRef.current.wanted)appearanceRef.current.setEnabled(data.flowRequested);update({...data,...presentation.current,queue:mergeRemoteQueue(snapshot.current?.queue,data.queue)});}
          if(data.error)setMessage(data.error);
        }
        if(data?.type==='error'){notice(data.message||'TV could not complete this action.');if(!snapshot.current)finish(null);}
@@ -149,6 +149,12 @@ export default function useTVController(local){
    if(owner?.retryNow){owner.retryNow();return;}
    if(!owner)connect();
  }
+ const remoteSwipeLevel=useCallback(value=>{
+   const owner=live.current;
+   if(!owner||owner.duck===value)return;
+   owner.duck=value;send('duck',value);
+ },[send]);
+ const remotePosition=useCallback(id=>snapshot.current?.queue[snapshot.current.currentIndex]?.id===id?remoteClock(snapshot.current):null,[]);
  const current=session?.queue[session.currentIndex];
  function optimistic(cmd,value,patch){if(send(cmd,value))update({...snapshot.current,position:remoteClock(snapshot.current),...patch});}
  function replace(tracks,index=0,time=0,playing=true,preserve=false){
@@ -164,9 +170,9 @@ export default function useTVController(local){
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
    resumePlayback:()=>optimistic('playing',true,{isPlaying:true}),pausePlayback:()=>optimistic('playing',false,{isPlaying:false}),
    seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value)),timeline:(snapshot.current.timeline||0)+1}),
-   getPlaybackPosition:id=>snapshot.current?.queue[snapshot.current.currentIndex]?.id===id?remoteClock(snapshot.current):null,
+   getPlaybackPosition:remotePosition,
    prev:()=>send('prev'),next:()=>send('next'),skipBy:value=>send('seek',remoteClock(snapshot.current)+value),
-   setVolume:value=>optimistic('volume',value,{volume:value}),setMuted:value=>optimistic('muted',value,{muted:value}),prepareVolumeControl:()=>()=>{},setSwipeLevel:value=>send('duck',value),
+   setVolume:value=>optimistic('volume',value,{volume:value}),setMuted:value=>optimistic('muted',value,{muted:value}),prepareVolumeControl:()=>()=>{},setSwipeLevel:remoteSwipeLevel,
    setRepeat:value=>{const v=typeof value==='function'?value(snapshot.current.repeat):value;optimistic('repeat',v,{repeat:v});},
    setShuffle:value=>{const v=typeof value==='function'?value(snapshot.current.shuffle):value;optimistic('shuffle',v,{shuffle:v});},
    playTrackAt:(tracks,index=0)=>replace(tracks,index),resumeTrack:(track,time=0,playing=true)=>replace([track],0,time,playing),

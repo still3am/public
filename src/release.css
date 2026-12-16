@@ -91,3 +91,7 @@
   .pm-settings-jumps {gap:4px}
   .pm-settings-jumps button {padding-inline:5px;font-size:.75rem}
 }
+
+/* Returning to the active lyric line has no entrance or press animation. */
+.pm-timed-lyrics .pm-lyric-follow,.pm-timed-lyrics .pm-lyric-follow:active,.pm-timed-lyrics .pm-lyric-follow>svg {animation:none!important;transition:none!important;scale:1!important;translate:none!important;}
+.pm-timed-lyrics .pm-lyric-follow:active{transform:translateX(-50%)!important;}

@@ -23,3 +23,14 @@ export function applyQueueEdit(s,cmd,v){
  if(queue.length>MAX_TV_QUEUE)throw Error('A TV queue supports up to 1,000 songs.');
  return {...s,queue,currentIndex:index};
 }
+
+// Clock packets do not change queue metadata. Preserve row identities so opening
+// and browsing a queue does not rebuild it on each TV progress update.
+export function mergeRemoteQueue(previous=[],incoming=[]){
+ const fields=['id','title','artist','uploader_name','cover_art_url','duration_seconds','explicit'];
+ const rows=incoming.map((track,index)=>{
+   const old=previous[index]?.id===track.id?previous[index]:previous.find(row=>row.id===track.id);
+   return old&&fields.every(key=>old[key]===track[key])?old:{...old,...track};
+ });
+ return rows.length===previous.length&&rows.every((row,index)=>row===previous[index])?previous:rows;
+}

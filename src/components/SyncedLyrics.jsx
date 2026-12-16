@@ -1,4 +1,4 @@
-import {LocateFixed} from 'lucide-react';
+import {ListStart} from 'lucide-react';
 import {findLyricIndex,prepareLyricTimeline} from '@/lib/lyricClock';
 import {useLyricClock} from '@/hooks/useLyricClock';
 import LyricInterlude from "@/components/LyricInterlude";
@@ -124,7 +124,7 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
   if (hasTimed) return (
     <div className="public-lyrics-view pm-timed-lyrics">
     {browsing && activeIdx >= 0 && <button type="button" className="pm-lyric-follow" aria-label="Back to current line" title="Back to current line"
-      onClick={() => {scrollRef.current?.focus({preventScroll:true});resumeLyrics();}}><LocateFixed size={21} strokeWidth={1.8} aria-hidden="true"/></button>}
+      onClick={() => {scrollRef.current?.focus({preventScroll:true});resumeLyrics();}}><ListStart size={21} strokeWidth={1.8} aria-hidden="true"/></button>}
     <div role="region" tabIndex={0} ref={scrollRef} onWheel={markUserScroll} onTouchStart={()=>{touching.current=true;markUserScroll();}} onTouchMove={markUserScroll}
       onTouchEnd={()=>{touching.current=false;markUserScroll();}} onTouchCancel={()=>{touching.current=false;markUserScroll();}}
       onKeyDown={(event) => {if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) markUserScroll();}}

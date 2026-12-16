@@ -29,7 +29,7 @@
   [data-pm-save=added] > svg,[data-pm-queue-item=added] svg.lucide-check {animation:pm-confirm 320ms ease-out}
   [data-pm-save=removed] > svg {animation:pm-release-icon var(--pm-enter)}
   .player-dock-art,.full-player-art > img {animation:pm-cover var(--pm-art)}
-  .queue-panel-embedded,.pm-timed-lyrics,.pm-lyric-follow,.mobile-search-expanded {animation:pm-arrive var(--pm-enter)}
+  .queue-panel-embedded,.pm-timed-lyrics,.mobile-search-expanded {animation:pm-arrive var(--pm-enter)}
   .pm-seek-time {animation:pm-release-icon 100ms ease-out}
   .public-playback-seek-track>i {transition:scale var(--pm-release),width 120ms,height 120ms}
   .public-playback-seek[data-dragging=true] .public-playback-seek-track>i {scale:1.12}
