@@ -38,8 +38,10 @@ void main(){
   else if(stop<4.) color=mix(u_d,u_count>4.5?u_e:u_a,blend);
   else color=mix(u_e,u_a,blend);
  }
- float light=.90+.10*sin(q.x*2.0+q.y*2.6+fold);
- color*=light;
+ float light=.93+.07*sin(q.x*2.0+q.y*2.6+fold);
+ float depth=smoothstep(.15,.95,length((p-.5)*vec2(.9,1.1)));
+ float sheen=pow(max(0.,1.-length(p-vec2(.32,.68))),3.);
+ color=color*light*(1.-.12*depth)+vec3(.025)*sheen;
  gl_FragColor=vec4(color,1.);
 }
 `;

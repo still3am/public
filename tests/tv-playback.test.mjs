@@ -5,7 +5,7 @@ import {EventEmitter} from 'node:events';
 import * as protocol from '../src/lib/tvProtocol.js';
 import * as pairing from '../src/lib/tvPairing.js';
 import * as appearanceRules from '../src/lib/playbackAppearance.js';
-let useAppearance;
+let useAppearance;const reservedCodes=[];
 
 // Execute the real controller and receiver hooks with a deterministic data
 // channel and player. All messages, acknowledgements and reconnects are real
@@ -41,9 +41,9 @@ class Channel extends EventEmitter {
  close(){if(!this.open)return;this.open=false;this.other.open=false;queueMicrotask(()=>{this.emit('close');this.other.emit('close');});}
 }
 class FakePeer extends EventEmitter {
- constructor(id='phone-'+(++serial)){super();this.id=id;this.channels=[];peers.set(id,this);queueMicrotask(()=>this.emit('open',id));}
+ constructor(id='phone-'+(++serial)){super();this.id=id;this.channels=[];if(peers.has(id)){queueMicrotask(()=>this.emit('error',{type:'unavailable-id'}));return;}peers.set(id,this);queueMicrotask(()=>this.emit('open',id));}
  connect(id){const a=new Channel(),b=new Channel();a.other=b;b.other=a;this.channels.push(a);queueMicrotask(()=>{const tv=peers.get(id);if(!tv){a.emit('error',Error('Missing peer'));return;}a.open=b.open=true;tv.channels.push(b);tv.emit('connection',b);a.emit('open');});return a;}
- destroy(){peers.delete(this.id);for(const c of this.channels)c.close();}
+ destroy(){if(peers.get(this.id)===this)peers.delete(this.id);for(const c of this.channels)c.close();}
  reconnect(){this.disconnected=false;this.emit('open',this.id);}
 }
 globalThis.window=new EventTarget();globalThis.CustomEvent=class extends Event{constructor(name,init){super(name);this.detail=init?.detail;}};
@@ -55,7 +55,7 @@ globalThis.document={documentElement:{getAttribute:()=>appliedPalette},querySele
 const catalog=id=>({id,title:'Track '+id,artist:'Artist',audio_url:'https://audio.test/'+id,cover_art_url:'https://cover.test/'+id,duration_seconds:180,is_published:true,approval_status:'approved'});
 let fetchCount=0;
 const base44={entities:{Track:{get:async id=>{fetchCount++;if(id==='private')return {...catalog(id),is_published:false};return catalog(id);}}}};
-function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={...protocol,...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
+function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={...protocol,digits:n=>n===6&&reservedCodes.length?reservedCodes.shift():protocol.digits(n),...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
 useAppearance=load('src/hooks/usePlaybackAppearance.js');
 const useController=load('src/hooks/useTVController.js'),useReceiver=load('src/hooks/useTVReceiver.js');
 function player(initial){let notify=()=>{};const p={queue:[],currentIndex:-1,position:0,duration:0,isPlaying:false,volume:.6,muted:false,repeat:'off',shuffle:false,playbackRate:1,sleepTimerEndsAt:null,...initial};
@@ -89,4 +89,11 @@ controller.result.setCode(receiver.result.code);await settle();await controller.
 controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();receiver.result.accept();await tick(1000);
 const missingPhone=[...peers.values()].find(p=>p.id.startsWith('phone-'));missingPhone.channels.at(-1).close();await settle();controller.stop();await tick(protocol.TV_LEASE+1000);assert.equal(tv.isPlaying,false);receiver.stop();
 assert(!JSON.stringify(protocol.playerSnapshot(phone)).includes('audio_url'),'audio URLs never cross the control channel');assert.equal(protocol.remoteClock({position:10,duration:180,isPlaying:false,receivedAt:10},1010),10);assert.equal(protocol.remoteClock({position:10,duration:180,isPlaying:true,receivedAt:10},510),10.5);assert.throws(()=>protocol.mediaIds(['']),/unavailable/);assert.throws(()=>protocol.mediaIds(Array(1001).fill('a')),/large/);console.log('PASS disconnect cleanup, heartbeat silence lease and queue bounds');
+reservedCodes.push('000123','000124');
+const reserved=new FakePeer(protocol.TV_PREFIX+'000123'),fresh=new Hooks(()=>useReceiver(player()));fresh.run();await settle();
+assert.equal(fresh.result.code,'000124','occupied signaling IDs are retried without reusing the active code');
+assert.match(fresh.result.code,/^\d{6}$/);
+const oldCode=fresh.result.code;await tick(pairing.PAIR_TTL+1000);assert.notEqual(fresh.result.code,oldCode,'unused pairing codes expire and rotate');
+fresh.stop();reserved.destroy();
+console.log('PASS six-digit leading zeros, signaling reservation collision recovery and unused-code expiry');
 Date.now=realNow;

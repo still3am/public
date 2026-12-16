@@ -28,7 +28,7 @@ export default function TV(){
  const {code,pin,paired,error,preferences,accept,release}=receiver;
  const cover=useCoverUrl(t?.cover_art_url),colors=useColorPalette(cover,true,5);
  return <main className="public-tv" style={preferences.theme} data-lyrics={paired&&(preferences.lyrics||queueOpen)||undefined} data-hidden-palette={preferences.hiddenPalette||undefined}>
-   {preferences.flow&&!preferences.hiddenPalette&&<MotionGradient colors={colors} speed={preferences.speed} motion={preferences.motion} active={p.isPlaying||!paired} className="public-tv-flow"/>}
+   {preferences.flow&&!preferences.hiddenPalette&&<MotionGradient colors={colors} speed={preferences.speed*.78} motion={preferences.motion} active={p.isPlaying||!paired} className="public-tv-flow"/>}
    <div className="public-tv-shade"/>
    <header><Logo width="clamp(140px,14vw,250px)"/><button type="button" onClick={paired?release:receiver.newCode}>{paired?'Disconnect':'New code'}</button></header>
    {paired?<>

@@ -25,7 +25,7 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
     targetKey=settings.current.key;
     target=flowChannels(palette);
    }
-   const blend=animate?1-Math.exp(-dt/1100):1;
+   const blend=animate?1-Math.exp(-dt/1800):1;
    current=current.map((c,i)=>c.map((v,j)=>v+(target[i][j]-v)*blend));
    if(animate)phase.current+=dt*.001*speed;
    const rect=bounds,scale=Math.min(1.25,window.devicePixelRatio||1,1100/Math.max(1,rect.width,rect.height));
