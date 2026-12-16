@@ -1,5 +1,5 @@
 import {BrandMark} from '@/components/Logo';
-import {useRef,useState} from 'react';
+import {useRef,useState,useEffect} from 'react';
 import {Expand,X,ChevronLeft,ChevronRight,Disc3} from 'lucide-react';
 import {Dialog,DialogTrigger,DialogContent,DialogTitle,DialogClose} from '@/components/ui/dialog';
 import {useCoverUrl} from '@/hooks/useCoverUrl';
@@ -9,6 +9,7 @@ import './sleeve.css';
 
 function Sleeve({item,nearby}) {
  const url=useCoverUrl(item.url),[failed,setFailed]=useState(false);
+ useEffect(()=>setFailed(false),[url]);
  return <div className="sleeve-image">{failed?<span role="status"><Disc3 size={40}/>Artwork unavailable</span>:url&&<Image draggable={false} src={url} fittingType="fit" loading={nearby?'eager':'lazy'} alt={item.title+' artwork'} className="w-full h-full" onError={()=>setFailed(true)}/>}</div>;
 }
 function SleeveThumb({item,index,count}) {
