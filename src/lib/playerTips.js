@@ -31,9 +31,17 @@ export function createPlayerTips({read,write,storage}){
    let legacy=false;try{legacy=storage.getItem('public:recommend-less-explained:'+encodeURIComponent(uid))==='true';}catch{}
    const done=draft.reset?draft.done:clean([...draft.done,...(p.player_tip_ids||[]),...(p.recommend_less_explained||legacy?['heart']:[])]);
    save(uid,{...draft,done});state={uid,ready:true,done};emit();flush(uid);
-  }catch{if(request===generation){const draft=local(uid);state={uid,ready:true,done:draft.done};emit();}}finally{if(request===generation)loading=null;}})();return loading;
+  }catch{if(request===generation){const draft=local(uid);state={uid,ready:draft.done.length>0||draft.dirty,done:draft.done};emit();}}finally{if(request===generation)loading=null;}})();return loading;
  }
  function complete(uid,id){if(state.uid!==uid||!uid||(id==='all'?state.done.length===PLAYER_TIP_IDS.length:state.done.includes(id)))return;const previous=local(uid),done=clean([...state.done,...previous.done,...(id==='all'?PLAYER_TIP_IDS:[id])]);save(uid,{...previous,done,dirty:true,revision:previous.revision+1});state={uid,ready:true,done};emit();flush(uid);}
  function replay(uid){if(!uid)return;generation++;loading=null;const old=local(uid);save(uid,{done:[],dirty:true,reset:true,revision:old.revision+1});try{storage.removeItem('public:recommend-less-explained:'+encodeURIComponent(uid));}catch{}state={uid,ready:true,done:[]};emit();flush(uid);}
  return {snapshot:()=>state,load,complete,replay,flush,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},reset(){generation++;loading=null;state={uid:null,ready:false,done:[]};emit();}};
+}
+
+export function playerTipPosition(rect,viewportWidth,viewportHeight,avoid){
+ const width=Math.min(296,viewportWidth-32),height=190;
+ const left=Math.max(16,Math.min(viewportWidth-width-16,rect.left+rect.width/2-width/2));
+ let top=rect.bottom+12+height<viewportHeight?rect.bottom+12:rect.top-height;
+ if(avoid&&top<avoid.bottom&&top+height>avoid.top)top=Math.min(rect.top-height,avoid.top-height-12);
+ return {left,top:Math.max(16,Math.min(viewportHeight-height-12,top)),width};
 }
