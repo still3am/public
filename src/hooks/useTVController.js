@@ -68,7 +68,7 @@ export default function useTVController(local){
      if(!snapshot.current){finish(null);notice('TV code unavailable or expired. Check the current code on your TV.');return;}
      owner.reconnecting=true;update({...snapshot.current,isPlaying:false});notice('Reconnecting to Public TV…');
      owner.lostAt??=Date.now();
-     if(Date.now()-owner.lostAt>TV_RECONNECT){notice('TV connection lost. Choose this device to continue.');return;}
+     if(Date.now()-owner.lostAt>TV_RECONNECT){finish({...snapshot.current,isPlaying:false},false);setCode('');notice('TV session expired. Scan the current TV code to reconnect.');return;}
      clearTimeout(owner.retry);owner.retry=setTimeout(open,2000);
    }
    function open(){

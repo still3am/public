@@ -34,14 +34,14 @@ globalThis.setInterval=(fn,ms)=>{const id=++nextTimer;timers.set(id,{fn,at:now+m
 globalThis.clearInterval=id=>timers.delete(id);Date.now=()=>now;
 const settle=async()=>{for(let i=0;i<30;i++){await Promise.resolve();const items=[...scheduled];scheduled.clear();for(const h of items)if(h.alive)h.run();}};
 const tick=async ms=>{const target=now+ms;for(let count=0;count<10000;count++){await settle();const due=[...timers].filter(([,v])=>v.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;now=due[1].at;timers.delete(due[0]);if(due[1].interval)timers.set(due[0],{...due[1],at:now+due[1].interval});due[1].fn();}now=target;await settle();};
-const peers=new Map();let serial=0;
+const peers=new Map();let serial=0,stallReceiver=false;
 class Channel extends EventEmitter {
  constructor(){super();this.open=false;}
  send(data){if(!this.open)throw Error('Channel closed');const packet=structuredClone(data);queueMicrotask(()=>{if(this.other.open)this.other.emit('data',packet);});}
  close(){if(!this.open)return;this.open=false;this.other.open=false;queueMicrotask(()=>{this.emit('close');this.other.emit('close');});}
 }
 class FakePeer extends EventEmitter {
- constructor(id='phone-'+(++serial)){super();this.id=id;this.channels=[];if(peers.has(id)){queueMicrotask(()=>this.emit('error',{type:'unavailable-id'}));return;}peers.set(id,this);queueMicrotask(()=>this.emit('open',id));}
+ constructor(id='phone-'+(++serial)){super();this.id=id;this.channels=[];if(peers.has(id)){queueMicrotask(()=>this.emit('error',{type:'unavailable-id'}));return;}peers.set(id,this);if(stallReceiver&&id.startsWith(protocol.TV_PREFIX)){stallReceiver=false;return;}queueMicrotask(()=>this.emit('open',id));}
  connect(id){const a=new Channel(),b=new Channel();a.other=b;b.other=a;this.channels.push(a);queueMicrotask(()=>{const tv=peers.get(id);if(!tv){a.emit('error',Error('Missing peer'));return;}a.open=b.open=true;tv.channels.push(b);tv.emit('connection',b);a.emit('open');});return a;}
  destroy(){if(peers.get(this.id)===this)peers.delete(this.id);for(const c of this.channels)c.close();}
  reconnect(){this.disconnected=false;this.emit('open',this.id);}
@@ -67,7 +67,7 @@ function player(initial){let notify=()=>{};const p={queue:[],currentIndex:-1,pos
 const phone=player({queue:[catalog('a'),catalog('b'),catalog('c')],currentIndex:1,position:72,duration:180,isPlaying:true}),tv=player();
 const receiver=new Hooks(()=>useReceiver(tv)),controller=new Hooks(()=>useController(phone));tv.bind(()=>receiver.schedule());phone.bind(()=>controller.schedule());receiver.run();controller.run();await settle();
 controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();assert.match(receiver.result.pin,/^\d{4}$/);assert.equal(tv.isPlaying,false,'pairing does not start audio');receiver.result.accept();await settle();await tick(1000);
-assert(phone.external,'local playback is locked during TV output');assert.equal(phone.isPlaying,false);assert.equal(tv.currentTrack.id,'b');assert.equal(tv.position,72);assert.equal(tv.isPlaying,true);assert.equal(controller.result.facade.currentTrack.id,'b');assert.equal(controller.result.facade.duration,180);assert.ok(Math.abs(controller.result.facade.position-72)<.1);assert.equal(controller.result.facade.queue.length,3);assert.equal(fetchCount,3);console.log('PASS connecting during playback automatically transfers full queue, index, clock and playback without duplicate local audio');
+assert(phone.external,'local playback is locked during TV output');assert.equal(phone.isPlaying,false);assert.equal(tv.currentTrack.id,'b');assert.equal(tv.position,72);assert.equal(tv.isPlaying,true);assert.equal(controller.result.facade.currentTrack.id,'b');assert.equal(controller.result.facade.duration,180);assert.ok(Math.abs(controller.result.facade.position-72)<.1);assert.equal(controller.result.facade.queue.length,3);assert.equal(fetchCount,1,'handoff resolves the current song without waiting for upcoming songs');console.log('PASS connecting during playback automatically transfers full queue, index, clock and playback without duplicate local audio');
 controller.result.facade.seek(120);await tick(100);assert.equal(tv.position,120);assert.ok(Math.abs(controller.result.facade.position-120)<.1);
 const channel=[...peers.values()].find(p=>p.id.startsWith('phone-')).channels.at(-1);channel.other.send({...protocol.playerSnapshot(tv,0),position:0});await settle();assert.ok(controller.result.facade.position>=120,'stale acknowledgements cannot reset the playback clock');
 controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,false);controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,true);
@@ -84,7 +84,7 @@ console.log('PASS repeated queue entries keep their index and removal starts the
 controller.result.facade.addToQueue(catalog('d'));await tick(100);assert.deepEqual(tv.queue.map(t=>t.id),['a','b','c','d']);controller.result.facade.moveInQueue(3,2);await tick(100);assert.deepEqual(tv.queue.map(t=>t.id),['a','b','d','c']);controller.result.facade.removeFromQueue(0);await tick(100);assert.equal(tv.currentTrack.id,'b');assert.equal(tv.currentIndex,0);assert.equal(controller.result.facade.currentTrack.id,'b');console.log('PASS adding, reordering and removing queue entries preserve active song identity');
 controller.result.facade.tv.setLyrics(true);controller.result.facade.tv.setFlow(false);await tick(200);assert.equal(receiver.result.preferences.lyrics,true);assert.equal(receiver.result.preferences.flow,false);controller.result.facade.tv.syncLyrics({trackId:'b',record:{lines:[{start_time_ms:0,text:'One'},{start_time_ms:1000,text:'Two'}]}});await tick(100);assert.equal(receiver.result.lyricsRecord.record.lines.length,2);console.log('PASS lyrics and Flow toggles plus selected lyric records reach the receiver');
 // Reconnect the real hooks over a replacement channel using the private session token.
-const owner=[...peers.values()].find(p=>p.id.startsWith('phone-'));owner.channels.at(-1).close();await settle();assert.equal(controller.result.connected,false);await tick(2500);assert.equal(controller.result.connected,true);assert.equal(receiver.result.pin,'');assert.equal(controller.result.facade.currentTrack.id,'b');console.log('PASS reconnect resumes the existing session without another confirmation or duplicate queue transfer');
+const owner=[...peers.values()].find(p=>p.id.startsWith('phone-'));owner.channels.at(-1).close();await settle();assert.equal(controller.result.connected,false);controller.result.reconnect();await tick(2500);assert.equal(controller.result.connected,true);assert.equal(receiver.result.pin,'');assert.equal(controller.result.facade.currentTrack.id,'b');console.log('PASS reconnect resumes the existing session without another confirmation or duplicate queue transfer');
 saved.set('public-hidden-palettes-found:listener','1');window.dispatchEvent(new Event('public-theme-change'));await tick(100);assert.equal(controller.result.facade.flow.available,true,'unlocking alone does not disable Flow');
 appliedPalette='Black Cherry';window.dispatchEvent(new Event('public-theme-change'));await tick(200);
 assert.equal(controller.result.facade.flow.available,false);assert.equal(receiver.result.preferences.hiddenPalette,true);assert.equal(receiver.result.preferences.flow,false);
@@ -106,4 +106,12 @@ assert.match(fresh.result.code,/^\d{6}$/);
 const oldCode=fresh.result.code;await tick(pairing.PAIR_TTL+1000);assert.notEqual(fresh.result.code,oldCode,'unused pairing codes expire and rotate');
 fresh.stop();reserved.destroy();
 console.log('PASS six-digit leading zeros, signaling reservation collision recovery and unused-code expiry');
+stallReceiver=true;const hungPlayer=player(),hanging=new Hooks(()=>useReceiver(hungPlayer));hungPlayer.bind(()=>hanging.schedule());hanging.run();await settle();
+assert.equal(hanging.result.code,'');await tick(12050);assert.equal(hanging.result.startup,'error');assert.match(hanging.result.error,/timed out/);
+hanging.result.retry();await settle();assert.equal(hanging.result.startup,'ready');assert.match(hanging.result.code,/^\d{6}$/);
+const scannerPlayer=player(),scanned=new Hooks(()=>useController(scannerPlayer));scannerPlayer.bind(()=>scanned.schedule());scanned.run();await settle();
+window.dispatchEvent(new CustomEvent('public:tv-pair',{detail:{code:hanging.result.code,session:hanging.result.pairSession,expires:hanging.result.expires}}));await settle();
+assert.match(hanging.result.pin,/^\d{4}$/,'a valid in-app scan starts pairing without manual code entry');hanging.result.accept();await tick(1000);assert.equal(scanned.result.connected,true);
+scanned.stop();hanging.stop();
+console.log('PASS startup timeout and retry, manual reconnect and automatic pairing after a scan');
 Date.now=realNow;
