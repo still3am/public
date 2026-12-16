@@ -31,7 +31,7 @@ export default function PlayerTools({actions,className='',selected:controlledSel
    onPointerUp={e=>{clear();const f=current.current.fan;if(f){const index=f.points.findIndex(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<27);if(index>=0)activate(current.current.others[index],e);}if(e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
    onPointerCancel={()=>{gesture.current.consumed=true;close();}}
    onKeyDown={e=>{if(!fan&&(e.key==='Enter'||e.key===' '))gesture.current.consumed=false;if(e.key==='ArrowDown'||e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();e.stopPropagation();open(true);}else if(e.key==='Escape'&&fan){e.preventDefault();e.stopPropagation();close(true);}}}
-   onClick={e=>{if(gesture.current.consumed){gesture.current.consumed=false;return;}activate(selectedAction,e);}}><Icon/><span className="player-tool-dot" aria-hidden="true"/></button>
+   onClick={e=>{if(gesture.current.consumed){gesture.current.consumed=false;return;}activate(selectedAction,e);}}><Icon/></button>
   {fan&&createPortal(<div className="player-tool-overlay" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()}>
     <div className="player-tool-shade" onClick={()=>close(true)} aria-hidden="true"/>
     <div className="player-tool-fan" role="menu" aria-label="Player tools" style={{left:fan.x,top:fan.y}} onKeyDown={e=>{
@@ -39,7 +39,7 @@ export default function PlayerTools({actions,className='',selected:controlledSel
      if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft','Home','End','Tab'].includes(e.key)){e.preventDefault();e.stopPropagation();const i=buttons.current.indexOf(document.activeElement),next=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowUp'||e.key==='ArrowLeft'||(e.key==='Tab'&&e.shiftKey)?2:1)+3)%3;buttons.current[next]?.focus();}
     }}>
      <span className="player-tool-origin" aria-hidden="true"><Icon/></span>
-     {others.map((a,i)=>{const Glyph=a.icon;return <button key={a.id} type="button" role="menuitem" ref={node=>buttons.current[i]=node} aria-label={a.label} data-hover={hover===i||undefined} data-active={a.active||undefined} className="player-tool-choice" style={{'--tool-x':(fan.points[i].x-fan.x)+'px','--tool-y':(fan.points[i].y-fan.y)+'px','--tool-delay':i*25+'ms'}} onClick={e=>activate(a,e)}><Glyph/><span>{a.label}</span></button>;})}
+     {others.map((a,i)=>{const Glyph=a.icon;return <button key={a.id} type="button" role="menuitem" ref={node=>buttons.current[i]=node} aria-label={a.label} data-hover={hover===i||undefined} data-active={a.active||undefined} className="player-tool-choice" style={{'--tool-x':(fan.points[i].x-fan.x)+'px','--tool-y':(fan.points[i].y-fan.y)+'px','--tool-delay':i*25+'ms'}} onClick={e=>activate(a,e)}><Glyph/><span className="player-tool-label">{a.label}</span></button>;})}
     </div>
   </div>,fan.host)}
  </span>;

@@ -1,3 +1,4 @@
+import './melody-mark.css';
 import MelodyFlow from "./MelodyFlow";
 
 export default function MelodyMark() {

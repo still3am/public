@@ -171,7 +171,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
         <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}>{p.autoplayLoading?<Loader2 size={20} className="animate-spin"/>:<InfinityIcon size={22} strokeWidth={2}/>}</button>
         <button type="button" onClick={similar.start} aria-label="Mix" title="Mix: build a listening mix after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={20} className="animate-spin"/>:<Blend size={20}/>}</button>
       </div>
-      {similar.message&&<p className="queue-discovery-status" role="status">{similar.message}</p>}
+      {similar.message&&<p className={similar.added>0?"sr-only":"queue-discovery-status"} role="status">{similar.message}</p>}
       <div className="queue-body flex-1 min-h-0 overflow-y-auto">
         {!embedded && p.currentTrack && <section className="queue-current-section">
           <div className="queue-section-heading"><span>Now playing</span><span className="queue-live-dot" aria-hidden="true" /></div>
