@@ -73,6 +73,14 @@ const channel=[...peers.values()].find(p=>p.id.startsWith('phone-')).channels.at
 controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,false);controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,true);
 controller.result.facade.next();await tick(100);assert.equal(controller.result.facade.currentTrack.id,'c');controller.result.facade.prev();await tick(100);assert.equal(controller.result.facade.currentTrack.id,'b');
 controller.result.facade.setShuffle(true);controller.result.facade.setRepeat('one');controller.result.facade.setVolume(.3);controller.result.facade.setMuted(true);await tick(400);assert.equal(tv.shuffle,true);assert.equal(tv.repeat,'one');assert.equal(tv.volume,.3);assert.equal(tv.muted,true);console.log('PASS shared transport forwards pause, play, seeking, next, previous, shuffle, repeat, volume and mute with acknowledged TV state');
+controller.result.facade.playTrackAt(['b','b','c'].map(id=>catalog(id)),1);await tick(300);
+controller.result.facade.seek(44);await tick(200);
+controller.result.facade.addToQueue(catalog('a'));await tick(300);
+assert.equal(tv.currentIndex,1);assert.equal(tv.position,44);
+controller.result.facade.removeFromQueue(1);await tick(300);
+assert.equal(tv.currentTrack.id,'c');assert.equal(tv.position,0);
+controller.result.facade.playTrackAt(['a','b','c'].map(id=>catalog(id)),1);await tick(300);
+console.log('PASS repeated queue entries keep their index and removal starts the successor at zero');
 controller.result.facade.addToQueue(catalog('d'));await tick(100);assert.deepEqual(tv.queue.map(t=>t.id),['a','b','c','d']);controller.result.facade.moveInQueue(3,2);await tick(100);assert.deepEqual(tv.queue.map(t=>t.id),['a','b','d','c']);controller.result.facade.removeFromQueue(0);await tick(100);assert.equal(tv.currentTrack.id,'b');assert.equal(tv.currentIndex,0);assert.equal(controller.result.facade.currentTrack.id,'b');console.log('PASS adding, reordering and removing queue entries preserve active song identity');
 controller.result.facade.tv.setLyrics(true);controller.result.facade.tv.setFlow(false);await tick(200);assert.equal(receiver.result.preferences.lyrics,true);assert.equal(receiver.result.preferences.flow,false);controller.result.facade.tv.syncLyrics({trackId:'b',record:{lines:[{start_time_ms:0,text:'One'},{start_time_ms:1000,text:'Two'}]}});await tick(100);assert.equal(receiver.result.lyricsRecord.record.lines.length,2);console.log('PASS lyrics and Flow toggles plus selected lyric records reach the receiver');
 // Reconnect the real hooks over a replacement channel using the private session token.

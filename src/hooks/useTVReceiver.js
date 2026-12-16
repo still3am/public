@@ -37,7 +37,8 @@ export default function useTVReceiver(player){
        if(disposed||version!==generation)return;tracks.push(...rows);
      }
      old=latest.current;
-     const retained=v.preserve?tracks.findIndex(t=>t.id===old.currentTrack?.id):-1;
+     // The queue index identifies which occurrence of a repeated song is playing.
+     const retained=v.preserve && tracks[v.index]?.id===old.currentTrack?.id ? v.index : -1;
      const index=retained>=0?retained:Math.floor(clamp(v.index,0,tracks.length-1));
      presentation(v.presentation);
      old.setRepeat(['off','one','all'].includes(v.repeat)?v.repeat:'off');old.setShuffle(!!v.shuffle);
@@ -46,7 +47,7 @@ export default function useTVReceiver(player){
      const same=old.currentTrack?.id===tracks[index].id;
      if(same&&old.currentIndex===index){
        old.setQueue(tracks);
-       if(Math.abs((old.getPlaybackPosition(old.currentTrack.id)||old.position)-time)>1)old.seek(time);
+       if(Math.abs((old.getPlaybackPosition(old.currentTrack.id)??old.position)-time)>1)old.seek(time);
        if(playing!==old.isPlaying)playing?old.resumePlayback():old.pausePlayback();
      }else old.restoreSession({queue:tracks,currentIndex:index,position:time,repeat:v.repeat,shuffle:!!v.shuffle},playing);
    }

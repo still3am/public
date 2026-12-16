@@ -18,7 +18,7 @@ export default function useTVController(local){
  const [,paint]=useState(0);
  const update=useCallback(s=>{
    const old=snapshot.current,at=performance.now();
-   const same=old?.queue[old.currentIndex]?.id===s.queue[s.currentIndex]?.id;
+   const same=old?.currentIndex===s.currentIndex&&old?.queue[old.currentIndex]?.id===s.queue[s.currentIndex]?.id;
    if(same&&s.loading&&old.position>0)s={...s,position:old.position};
    if(same&&old.isPlaying&&s.isPlaying&&old.timeline===s.timeline&&Math.abs(remoteClock(old,at)-s.position)<.8)s={...s,position:Math.max(s.position,remoteClock(old,at))};
    snapshot.current={...s,receivedAt:at};setSession(snapshot.current);
@@ -145,7 +145,9 @@ export default function useTVController(local){
    const state={...snapshot.current,queue:tracks,currentIndex:tracks.length?Math.max(0,Math.min(tracks.length-1,index)):-1,position:time,isPlaying:playing,duration:tracks[index]?.duration_seconds||0};
    try{const payload=replacePayload({...state,currentTrack:state.queue[state.currentIndex]},presentation.current);payload.preserve=preserve;if(send('replace',payload))update(state);}catch(e){notice(e.message);}
  }
- function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);replace(state.queue,state.currentIndex,remoteClock(snapshot.current),snapshot.current.isPlaying,true);}catch(e){notice(e.message);}}
+ function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);const old=snapshot.current;
+     const removedCurrent=cmd==='remove'&&value===old.currentIndex;
+     replace(state.queue,state.currentIndex,removedCurrent?0:remoteClock(old),old.isPlaying&&state.queue.length>0,!removedCurrent);}catch(e){notice(e.message);}}
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
    tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),setFlow:value=>present('flowRequested',value),syncLyrics:value=>send('lyricsRecord',value)},
@@ -158,7 +160,10 @@ export default function useTVController(local){
    setRepeat:value=>{const v=typeof value==='function'?value(snapshot.current.repeat):value;optimistic('repeat',v,{repeat:v});},
    setShuffle:value=>{const v=typeof value==='function'?value(snapshot.current.shuffle):value;optimistic('shuffle',v,{shuffle:v});},
    playTrackAt:(tracks,index=0)=>replace(tracks,index),resumeTrack:(track,time=0,playing=true)=>replace([track],0,time,playing),
-   setQueue:value=>{const queue=typeof value==='function'?value(snapshot.current.queue):value;const old=snapshot.current,idx=queue.findIndex(t=>t.id===old.queue[old.currentIndex]?.id);replace(queue,idx,remoteClock(old),old.isPlaying);},
+   setQueue:value=>{const queue=typeof value==='function'?value(snapshot.current.queue):value;const old=snapshot.current,current=old.queue[old.currentIndex];
+     const exact=queue.indexOf(current);
+     const idx=exact>=0?exact:queue[old.currentIndex]?.id===current?.id?old.currentIndex:queue.findIndex(t=>t.id===current?.id);
+     replace(queue,idx,idx<0?0:remoteClock(old),old.isPlaying&&queue.length>0,idx>=0);},
    setCurrentIndex:index=>send('index',typeof index==='function'?index(snapshot.current.currentIndex):index),playQueueItem:index=>send('index',index),
    addToQueue:t=>edit('add',[t]),addManyToQueue:tracks=>edit('add',tracks),addNextToQueue:t=>edit('addNext',[t]),removeFromQueue:index=>edit('remove',index),moveInQueue:(from,to)=>edit('move',{from,to}),
    syncLoungeQueue:tracks=>{const s=snapshot.current;replace([...s.queue.slice(0,s.currentIndex+1),...s.queue.slice(s.currentIndex+1).filter(t=>!t._loungeRowId),...tracks],s.currentIndex,remoteClock(s),s.isPlaying);},
