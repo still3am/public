@@ -32,3 +32,7 @@ export function pairingAttempt(now=Date.now(),storage=globalThis.sessionStorage)
  if(attempts.length>=5)return Math.max(1,Math.ceil((60000-(now-attempts[0]))/1000));
  attempts.push(now);try{storage?.setItem('public:tv-attempts',JSON.stringify(attempts));}catch{}return 0;
 }
+
+export function clearTVPairingURL(){
+ try{const url=new URL(location.href);if(!url.searchParams.has('tv'))return;for(const key of ['tv','tv_session','tv_expires'])url.searchParams.delete(key);history.replaceState(history.state,'',url.pathname+url.search+url.hash);}catch{}
+}

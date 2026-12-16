@@ -116,7 +116,7 @@ export default function useTVReceiver(player){
              helloAttempts.push(Date.now());
            }
            if(data.v!==TV_VERSION||typeof data.token!=='string'||data.token.length<20||data.token.length>100){channel.close();return;}
-           if(owner&&data.token!==owner){channel.send({type:'error',message:'This TV is already connected.'});channel.close();return;}
+           if(owner&&data.token!==owner){channel.send({type:'error',message:'This TV is already connected.'});setTimeout(()=>channel.close(),100);return;}
            if(connection?.open&&connection!==channel&&!owner){channel.close();return;}
            connection=channel;
            if(owner===data.token){approved=true;clearTimeout(timeout);lastBeat=Date.now();setError('');channel.send({type:'ready',v:TV_VERSION,resumed:true,state:{...playerSnapshot(latest.current,ack),...settings.current,presentation:settings.current,timeline}});return;}

@@ -81,7 +81,8 @@ appliedPalette='Black Cherry';window.dispatchEvent(new Event('public-theme-chang
 assert.equal(controller.result.facade.flow.available,false);assert.equal(receiver.result.preferences.hiddenPalette,true);assert.equal(receiver.result.preferences.flow,false);
 appliedPalette=null;window.dispatchEvent(new Event('public-theme-change'));await tick(200);assert.equal(controller.result.facade.flow.available,true);assert.equal(receiver.result.preferences.hiddenPalette,false);
 receiver.result.setPresentation({lyrics:false,flowRequested:true});await tick(600);assert.equal(controller.result.facade.tv.lyrics,false);assert.equal(controller.result.facade.flow.enabled,true);
-receiver.result.seek(22);await tick(600);assert.ok(Math.abs(controller.result.facade.position-22)<.8);
+tv.setVolume(.45);tv.setRepeat('all');tv.setShuffle(false);
+receiver.result.seek(22);await tick(600);assert.equal(controller.result.facade.volume,.45);assert.equal(controller.result.facade.repeat,'all');assert.equal(controller.result.facade.shuffle,false);assert.ok(Math.abs(controller.result.facade.position-22)<.8);
 console.log('PASS active hidden palettes suppress Flow on both devices, restoration retains preference, and TV changes update the phone');
 const disconnect=controller.result.disconnect(true);await tick(100);await disconnect;await settle();assert.equal(tv.isPlaying,false);assert.equal(phone.external,null);assert.equal(phone.isPlaying,true);assert.equal(phone.currentTrack.id,'b');assert.equal(controller.result.active,false);console.log('PASS switching to this device waits for TV silence and restores queue and playback');
 // A lost controlling device cannot leave the TV playing indefinitely.

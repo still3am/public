@@ -1,5 +1,5 @@
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
-import {captureTVPairing,pendingTVPairing,clearTVPairing,pairingAttempt} from '@/lib/tvPairing';
+import {captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot} from '@/lib/tvProtocol';
@@ -93,7 +93,7 @@ export default function useTVController(local){
            update({...state,...presentation.current});
            send('replace',payload);
          }
-         clearTVPairing();pending.current=null;notice('Connected to Public TV');return;
+         clearTVPairing();clearTVPairingURL();pending.current=null;notice('Connected to Public TV');return;
        }
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();

@@ -44,3 +44,8 @@
 .public-tv-queue li[aria-current=true]{background:hsl(var(--foreground)/.12);border-radius:12px}.public-tv-queue small{display:block;opacity:.65;font-size:.7em}
 .public-tv-flow{opacity:.72;transition:opacity .8s ease}.public-tv[data-hidden-palette] .public-tv-shade{background:transparent}
 @media(prefers-reduced-motion:reduce){.public-tv-flow{transition:none}}
+.public-tv-bottom{display:flex;align-items:center;justify-content:center;gap:4vw;flex-wrap:wrap}
+.public-tv-bottom .public-tv-actions{margin:1vh 0 0;flex:1;max-width:500px}
+.public-tv-volume{display:flex;align-items:center;gap:8px;width:clamp(140px,15vw,240px)}
+.public-tv .public-tv-volume>button{width:48px;min-width:48px;height:48px;border:0;background:transparent;padding:0;color:inherit}.public-tv-volume svg{width:22px;height:22px;stroke-width:1.8}.public-tv-volume input{max-width:none;width:100%;min-width:0}
+.public-tv:not([data-lyrics]) .public-tv-art{width:min(35vw,44vh)}
