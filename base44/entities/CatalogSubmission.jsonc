@@ -21,7 +21,19 @@
       "type": "object"
     },
     "retained_files": {
-      "type": "object"
+      "type": "object",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "catalog_track_id": {
       "type": "string"
@@ -29,6 +41,10 @@
     "review_note": {
       "type": "string",
       "maxLength": 1000
+    },
+    "review_lock": {
+      "type": "string",
+      "default": ""
     }
   },
   "required": [

@@ -1,3 +1,4 @@
+import {useAuth} from '@/lib/AuthContext';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { globalSearch,peekSearch } from "@/lib/globalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
@@ -14,8 +15,9 @@ const EMPTY = { tracks: [], artists: [], people: [], playlists: [] };
  * (pull to refresh) without waiting for another keystroke.
  */
 export function useGlobalSearch(query,scope="all") {
+  const uid=useAuth().user?.id||"";
   const term = query.trim();
-  const [results, setResults] = useState(()=>peekSearch(term,scope)||EMPTY);
+  const [results, setResults] = useState(()=>peekSearch(term,scope,uid)||EMPTY);
   const [searching, setSearching] = useState(false);
   const [failed, setFailed] = useState(false);
   const [peopleFailed,setPeopleFailed]=useState(false);
@@ -23,6 +25,7 @@ export function useGlobalSearch(query,scope="all") {
   const reqId = useRef(0);
   const forceFresh = useRef(false);
 
+  useEffect(()=>{setResults(EMPTY);reqId.current++;},[uid]);
   useUnpublishedSync((id) => {
     setResults((prev) => ({
       ...prev,
@@ -39,7 +42,7 @@ export function useGlobalSearch(query,scope="all") {
       return;
     }
 
-    const cached = peekSearch(term, scope);
+    const cached = peekSearch(term, scope,uid);
     setResults(cached || EMPTY);
     setFailed(false);
     setPeopleFailed(false);
@@ -50,7 +53,7 @@ export function useGlobalSearch(query,scope="all") {
     forceFresh.current = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await globalSearch(term, { fresh,scope });
+        const res = await globalSearch(term, { fresh,scope,uid });
         if (id === reqId.current) {
           setResults(res);
           setPeopleFailed(!!res.peopleFailed);
@@ -66,7 +69,7 @@ export function useGlobalSearch(query,scope="all") {
     }, DEBOUNCE_MS);
 
     return () => {clearTimeout(timer);if(reqId.current===id)reqId.current+=1;};
-  }, [term, nonce,scope]);
+  }, [term, nonce,scope,uid]);
 
   const refresh = useCallback(() => {
     forceFresh.current = true;

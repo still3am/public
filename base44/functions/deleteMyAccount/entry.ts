@@ -189,7 +189,9 @@ export async function deleteAccountData(b,u){
    await s.entities.Track.update(track.id,{...patch,uploader_id:CATALOG,uploader_name:'PUBLIC',platform_preserved:true});
   }
   // Published album IDs and playlist references remain stable.
-  await s.entities.Album.updateMany({creator_id:id,is_published:true},{$set:{creator_id:CATALOG}});
+  const albumIds=[...new Set(releases.map(t=>t.album_id).filter(Boolean))];
+  if(albumIds.length)await s.entities.Album.updateMany({creator_id:id,id:{$in:albumIds}},{$set:{creator_id:CATALOG}});
+  if(releases.length)await s.entities.Lyrics.updateMany({uploader_id:id,track_id:{$in:releases.map(t=>t.id)}},{$set:{uploader_id:CATALOG}});
  }
  await s.entities.CatalogSubmission.updateMany({owner_id:id,status:'pending'},{$set:{status:'withdrawn',review_note:'Account removed before publication.'}});
  const [tracks,sessions]=await Promise.all([
@@ -246,7 +248,8 @@ export async function deleteAccountData(b,u){
  await erase(s,'LoungeSession',{host_id:id});
  if(!protectedCatalog){
   await erase(s,'Playlist',{creator_id:id});
-  await erase(s,'Track',{uploader_id:id});
+  await erase(s,'Track',{uploader_id:id,is_published:{$ne:true}});
+  if((await collect(s,'Track',{uploader_id:id})).length)throw Error('Catalog changed. Retry account removal.');
   await erase(s,'Album',{creator_id:id});
  }else if(Object.values(await inventory(s.entities,id)).some(Boolean)){
   throw Error('Uploads changed during cleanup');

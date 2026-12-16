@@ -175,7 +175,7 @@ export async function searchPeople(q) {
   }
 }
 
-async function runSearch(query,scope="all") {
+async function runSearch(query,scope="all",uid="") {
   const Q = query.trim();
   if (!Q) return { tracks: [], artists: [], people: [], playlists: [], failed: false };
 
@@ -191,8 +191,7 @@ async function runSearch(query,scope="all") {
     $or: ["title", "artist"].map(field => contains(field, escapeRegex(token))),
   }));
 
-  const member=await base44.auth.me().catch(e=>{if((e.status??e.response?.status)===401)return null;throw e;});
-  const personal=member?await read(base44.entities.Track.filter({uploader_id:member.id,is_published:false,library_status:{$ne:'removed'},$or:[contains('title',pattern),contains('artist',pattern)]},{sort:'-created_date',limit:40})):null;
+  const personal=uid?await read(base44.entities.Track.filter({uploader_id:uid,is_published:false,library_status:{$ne:'removed'},$or:[contains('title',pattern),contains('artist',pattern)]},{sort:'-created_date',limit:40})):null;
   const [trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
     read(
       base44.entities.Track.filter(
@@ -307,7 +306,7 @@ window.addEventListener("catalog:invalidate",()=>recent.clear());
 window.addEventListener("lyrics:search-index-updated",()=>recent.clear());
 window.addEventListener("account:cleared",()=>recent.clear());
 
-export function globalSearch(query, { fresh = false,scope="all" } = {}) {
+export function globalSearch(query, { fresh = false,scope="all",uid="" } = {}) {
   const Q = query.trim();
   if (!Q)
     return Promise.resolve({
@@ -318,7 +317,7 @@ export function globalSearch(query, { fresh = false,scope="all" } = {}) {
       failed: false,
     });
 
-  const key=scope+"::"+Q;
+  const key=uid+"::"+scope+"::"+Q;
   const now = Date.now();
   for (const [term, entry] of recent) {
     if (now - entry.at > RECENT_TTL) recent.delete(term);
@@ -329,9 +328,9 @@ export function globalSearch(query, { fresh = false,scope="all" } = {}) {
     if (hit) return hit.promise;
   }
 
-  const promise = runSearch(Q,scope).then(result=>{if(result.failed||result.peopleFailed)recent.delete(key);return result;}).catch(error=>{recent.delete(key);throw error;});
+  const promise = runSearch(Q,scope,uid).then(result=>{if(result.failed||result.peopleFailed)recent.delete(key);return result;}).catch(error=>{recent.delete(key);throw error;});
   recent.set(key, { at: now, promise, result:null });
   promise.then(result=>{const entry=recent.get(key);if(entry?.promise===promise)entry.result=result;}).catch(()=>{});
   return promise;
 }
-export function peekSearch(query,scope="all"){const entry=recent.get(scope+"::"+query.trim());return entry&&Date.now()-entry.at<RECENT_TTL?entry.result:null;}
+export function peekSearch(query,scope="all",uid=""){const entry=recent.get(uid+"::"+scope+"::"+query.trim());return entry&&Date.now()-entry.at<RECENT_TTL?entry.result:null;}
