@@ -1,0 +1,22 @@
+import {useEffect,useRef,useState} from 'react';
+import {buildAutoQueue} from '@/lib/autoQueue';
+export default function usePlaySimilar(p){
+ const latest=useRef(p);latest.current=p;
+ const request=useRef(0),[state,setState]=useState({loading:false,message:''});
+ const key=p.currentTrack?.id+'|'+(p.device?.kind||'local');
+ useEffect(()=>{request.current++;setState({loading:false,message:''});return()=>{request.current++;};},[key]);
+ async function start(){
+  if(state.loading||!p.currentTrack)return;
+  const token=++request.current,seed=p.currentTrack;setState({loading:true,message:''});
+  try{
+   const picks=await buildAutoQueue(seed,p.queue.map(t=>t.id),15,[],{context:p.queue.slice(Math.max(0,p.currentIndex-4),p.currentIndex+1)});
+   if(token!==request.current)return;
+   // Re-read after preparation: preserve queue edits and playback progression.
+   const current=latest.current;if(current.currentTrack?.id!==seed.id)return;
+   const ids=new Set(current.queue.map(t=>t.id)),fresh=picks.filter(t=>!ids.has(t.id)).map(t=>({...t,_publicSimilar:true}));
+   if(fresh.length)current.addManyToQueue(fresh);
+   setState({loading:false,message:fresh.length?`${fresh.length} similar songs added after your queue.`:'No new matches right now. Your queue is unchanged.'});
+  }catch{if(token===request.current)setState({loading:false,message:'Couldn’t prepare similar music. Try again.'});}
+ }
+ return {...state,start};
+}
