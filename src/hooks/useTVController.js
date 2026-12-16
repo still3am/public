@@ -1,5 +1,5 @@
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
-import {captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
+import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot} from '@/lib/tvProtocol';
@@ -56,11 +56,12 @@ export default function useTVController(local){
  },[finish,send]);
  async function connect(){
    if(!/^\d{6}$/.test(code)){notice('Enter the six-digit TV code.');return;}
-   const wait=pairingAttempt();if(wait){notice('Too many attempts. Try again in '+wait+' seconds.');return;}
-   if(pending.current?.code===code&&pending.current.expires<=Date.now()){clearTVPairing();pending.current=null;notice('This TV code has expired. Use the new code on your TV.');return;}
    if(live.current||connecting)return;
+   const wait=pairingAttempt();if(wait){notice('Too many attempts. Try again in '+wait+' seconds.');return;}
+   if(pending.current?.code===code&&pending.current.expires<=Date.now()){clearTVPairing();clearTVPairingURL();initialPair=null;pending.current=null;notice('This TV code has expired. Use the new code on your TV.');return;}
+
    setConnecting(true);notice('Connecting to Public TV…');
-   const owner={token:crypto.randomUUID(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null};
+   const owner={token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null};
    live.current=owner;
    function retry(){
      if(live.current!==owner)return;
@@ -93,7 +94,7 @@ export default function useTVController(local){
            update({...state,...presentation.current});
            send('replace',payload);
          }
-         clearTVPairing();clearTVPairingURL();resetPairingAttempts();pending.current=null;notice('Connected to Public TV');return;
+         clearTVPairing();clearTVPairingURL();resetPairingAttempts();initialPair=null;initialError='';pending.current=null;notice('Connected to Public TV');return;
        }
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();

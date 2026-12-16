@@ -41,3 +41,9 @@ export function clearTVPairingURL(){
 }
 
 export function resetPairingAttempts(storage=pairStorage()){attempts=[];try{storage?.removeItem('public:tv-attempts');}catch{}}
+
+// Older TV browsers can provide Web Crypto without randomUUID.
+export function tvSessionId(source=globalThis.crypto){
+ if(typeof source.randomUUID==='function')return source.randomUUID();
+ return Array.from(source.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}

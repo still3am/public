@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {pairingURL,parseTVPairing,saveTVPairing,pendingTVPairing,captureTVPairing,clearTVPairing,pairingAttempt,PAIR_TTL} from '../src/lib/tvPairing.js';
+import {tvSessionId,pairingURL,parseTVPairing,saveTVPairing,pendingTVPairing,captureTVPairing,clearTVPairing,pairingAttempt,PAIR_TTL} from '../src/lib/tvPairing.js';
 import {hiddenPlaybackPalette} from '../src/lib/playbackAppearance.js';
 import fs from 'node:fs';
 import ts from 'typescript';
@@ -39,3 +39,7 @@ try {
  if(previousStorage)Object.defineProperty(globalThis,'sessionStorage',previousStorage);
  else delete globalThis.sessionStorage;
 }
+
+const fallback=tvSessionId({getRandomValues:bytes=>bytes.fill(10)});
+assert.equal(fallback,'0a'.repeat(16));
+assert.equal(parseTVPairing(pairingURL('https://publicmusic.base44.app',{...pair,session:fallback}),now).session,fallback);

@@ -1,4 +1,4 @@
-import {PAIR_TTL} from '@/lib/tvPairing';
+import {tvSessionId,PAIR_TTL} from '@/lib/tvPairing';
 import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,clamp} from '@/lib/tvProtocol';
@@ -99,9 +99,9 @@ export default function useTVReceiver(player){
      if(disposed||!PeerClass)return;
      const old=peer;peer=null;old?.destroy();connection=null;setPin('');
      const key=digits(6),candidate=new PeerClass(TV_PREFIX+key);peer=candidate;
-     pairNonce=crypto.randomUUID();pairExpiry=Date.now()+PAIR_TTL;
+     pairNonce=tvSessionId();pairExpiry=Date.now()+PAIR_TTL;
      setCode('');setPairSession(pairNonce);setExpires(pairExpiry);
-     candidate.on('open',()=>{if(peer===candidate)setCode(key);});
+     candidate.on('open',()=>{if(peer===candidate){setCode(key);setError('');}});
      candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){setError('Reconnecting…');try{candidate.reconnect();}catch{}}});
      candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(error.type==='unavailable-id'){rotate();return;}setError('Connection unavailable. Check your network and try again.');});
      candidate.on('connection',channel=>{

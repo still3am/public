@@ -5,6 +5,10 @@ import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {Button} from '@/components/ui/button';
 import {Link,useSearchParams} from 'react-router-dom';
+function validReceipt(value){
+ return typeof value?.id==='string'&&value.id.trim().length>0&&value.id.length<=200&&
+   typeof value.token==='string'&&value.token.trim().length>0&&value.token.length<=512;
+}
 export default function Support(){
  const {user}=useAuth(),uid=user?.id||'',storageKey='public:support-receipt'+(uid?':'+uid:'');
  const [params,setParams]=useSearchParams(),linked=params.get('ticket');
@@ -12,7 +16,7 @@ export default function Support(){
  const [requests,setRequests]=useState({uid:null,rows:[],cursor:null,more:false}),[listError,setListError]=useState(''),[listing,setListing]=useState(false);
  const receiptVersion=useRef(0),listVersion=useRef(0),sending=useRef(false),account=useRef(uid);account.current=uid;
  useEffect(()=>{setTicket(null);setError('');setBusy(false);setForm({subject:'',message:'',email:''});let restored=null;try{restored=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
- setReceipt(linked&&uid?{id:linked}:restored);return()=>{receiptVersion.current++;};},[storageKey,linked]);
+ setReceipt(linked&&uid?{id:linked}:validReceipt(restored)?restored:null);return()=>{receiptVersion.current++;};},[storageKey,linked]);
  async function loadRequests(more=false){if(!uid)return;const request=++listVersion.current;setListing(true);setListError('');try{
  const response=await withReadTimeout(base44.functions.invoke('safety',{action:'myTickets',...(more&&requests.cursor?{cursor:requests.cursor}:{})}));const data=response?.data;
  if(!Array.isArray(data?.tickets)||data.has_more&&!data.next_cursor)throw Error();
@@ -44,6 +48,6 @@ export default function Support(){
  <label className="block text-sm">Message<textarea required minLength={10} maxLength={5000} rows={6} value={form.message} onChange={event=>setForm({...form,message:event.target.value})} className="block w-full border rounded-xl p-3 bg-background"/></label>
  <Button disabled={busy} type="submit">{busy?'Sending…':'Send request'}</Button></form>}
  {uid&&<section className="rounded-2xl border p-4 space-y-3"><h2 className="font-semibold">Your requests</h2><p className="text-xs text-muted-foreground">Recover requests from any device signed into this account.</p>{requests.uid===uid&&requests.rows.map(row=><button key={row.id} className="block w-full text-left border rounded-xl p-3" onClick={()=>openRequest(row)}><strong className="block break-words">{row.subject}</strong><span className="text-xs text-muted-foreground">{row.status}</span></button>)}{listing&&<p role="status">Loading requests…</p>}{listError&&<p role="alert">{listError} <button type="button" className="underline min-h-11 px-2" onClick={()=>loadRequests()}>Retry</button></p>}{requests.uid===uid&&!requests.rows.length&&!listing&&!listError&&<p className="text-sm">No requests yet.</p>}{requests.uid===uid&&requests.more&&<Button variant="outline" disabled={listing} onClick={()=>loadRequests(true)}>Older requests</Button>}</section>}
- <label className="block text-sm">Open a saved private receipt<input type="file" accept="application/json" onChange={async event=>{const file=event.target.files?.[0];if(!file)return;event.target.value='';try{if(file.size>65536)throw Error();const value=JSON.parse(await file.text());if(typeof value.id!=='string'||!value.id||value.id.length>200||typeof value.token!=='string'||!value.token||value.token.length>512)throw Error();const saved={id:value.id,token:value.token};setParams({});setReceipt(saved);setError('');try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}catch{setError('That receipt is not valid.');}}}/></label>
+ <label className="block text-sm">Open a saved private receipt<input type="file" accept="application/json" onChange={async event=>{const file=event.target.files?.[0];if(!file)return;event.target.value='';try{if(file.size>65536)throw Error();const value=JSON.parse(await file.text());if(account.current!==uid)return;if(!validReceipt(value))throw Error();const saved={id:value.id,token:value.token};setParams({});setReceipt(saved);setError('');try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}catch{setError('That receipt is not valid.');}}}/></label>
  <div className="flex gap-4 text-sm"><Link to="/privacy" className="underline">Privacy</Link><Link to="/terms" className="underline">Community & terms</Link></div></div>;
 }
