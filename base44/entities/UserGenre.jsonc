@@ -48,6 +48,11 @@
     "autoplay_enabled": {
       "type": "boolean",
       "default": true
+    },
+    "flow_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Account preference for Flow; enabled when unset."
     }
   },
   "required": [

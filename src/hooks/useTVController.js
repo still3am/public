@@ -104,7 +104,7 @@ export default function useTVController(local){
          if(data.ack>=seq.current){
            const queue=mergeRemoteQueue(snapshot.current?.queue,data.queue);
            owner.trackRecent(queue[data.currentIndex],data.position,data.isPlaying&&!data.loading&&!data.error,user?.id);
-           presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:appearanceRef.current.enabled,flowRequested:true};update({...data,...presentation.current,queue});}
+           presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:appearanceRef.current.enabled,flowRequested:appearanceRef.current.wanted};update({...data,...presentation.current,queue});}
          if(data.error)setMessage(data.error);
        }
        if(data?.type==='error'){notice(data.message||'TV could not complete this action.');if(!snapshot.current)finish(null);}

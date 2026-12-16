@@ -1,9 +1,10 @@
+import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
-import { AudioLines, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, BarChart3, Loader2, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
+import { Orbit, AudioLines, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, BarChart3, Loader2, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
 import { reportActionError } from "@/lib/actionError";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/AuthContext";
@@ -33,6 +34,7 @@ function SettingGroup({ title, children }) {
 /** @param {any} props */
 export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const player = usePlayer();
+  const appearance=usePlaybackAppearance();
   const safety = useSafety(),{ user } = useAuth();
   const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
@@ -119,6 +121,12 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
        <SettingSwitch label="PURE" checked={player.pure?.enabled === true} onChange={player.setPureEnabled} />
       </SettingRow>
       {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
+     </div>
+     <div>
+      <SettingRow icon={Orbit} title="Flow" description={appearance.hiddenPalette?"Paused while your hidden palette is applied. Your choice stays saved.":"Moving colors across your player, artwork and connected TV."}>
+       <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowLoading||appearance.flowSaving} onChange={appearance.setFlow}/>
+      </SettingRow>
+      {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<button type="button" className="ml-2 underline min-h-8" onClick={appearance.retryFlow}>Retry</button></div>}
      </div>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
      <ThemeToggle accountId={user?.id} renderTrigger={(props, dark) => (
