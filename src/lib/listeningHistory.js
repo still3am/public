@@ -26,12 +26,12 @@ export function sampleListening(uid,track,position,playing){
  const now=Date.now();
  if(!uid||!track?.id){current=null;return;}
  if(!current||current.uid!==uid||current.track!==track.id||position+2<current.position){
-  current={uid,track:track.id,position,now,seconds:0,lastSave:now,key:globalThis.crypto?.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),start:new Date().toISOString()};return;
+  current={uid,track:track.id,position,now,seconds:0,lastSave:null,key:globalThis.crypto?.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),start:new Date().toISOString()};return;
  }
  const delta=position-current.position,elapsed=(now-current.now)/1000;
  if(playing&&delta>0&&delta<=8&&elapsed<=8)current.seconds+=Math.min(delta,elapsed);
  current.position=position;current.now=now;
- if(current.seconds<5||now-current.lastSave<10000&&playing)return;
+ if(current.seconds<5||current.lastSave!==null&&now-current.lastSave<10000&&playing)return;
  current.lastSave=now;
  const row={session_key:current.key,track_id:track.id,started_at:current.start,listened_seconds:Math.round(current.seconds),duration_seconds:Number.isFinite(Number(track.duration_seconds))?Math.max(0,Number(track.duration_seconds)):0};
  const rows=read(uid).filter(item=>item.session_key!==row.session_key);rows.push(row);save(uid,rows);

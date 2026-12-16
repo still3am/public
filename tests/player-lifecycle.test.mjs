@@ -1,3 +1,4 @@
+import {protectPlaybackRate} from '../src/lib/audioHandoff.js';
 import {withReadTimeout} from '../src/lib/readTimeout.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -184,7 +185,7 @@ for(const name of ['beginCrossfade','beginGapless']){
   const ref=current=>({current});
   let recovered=0,prepared=0;
   audio.duration=200;audio.currentTime=197;audio.ended=name==='beginGapless';
-  Object.assign(env,{commitAudioHandoff,transitionDuration,ensureGraph:()=>ctx,audioCtxRef:ref(ctx),
+  Object.assign(env,{protectPlaybackRate,requestedRate:ref(1),commitAudioHandoff,transitionDuration,ensureGraph:()=>ctx,audioCtxRef:ref(ctx),
    queueRef:ref([{id:'song'},{id:'next'}]),pendingHandoffRef:ref(null),transitionVersionRef:ref(0),
    crossfadingRef:ref(false),pureRemoteRef:ref(false),sideReadyRef:[ref(true),ref(true)],
    sideLoadedIdRef:[ref('song'),ref('next')],inactiveIdx:()=>1,els:()=>[audio,incoming],activeEl:()=>audio,

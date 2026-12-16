@@ -38,7 +38,7 @@ export default function useTVReceiver(player){
      // Start the active song after one authorization read. The shared player
      // resolves upcoming audio on demand, so a long queue cannot delay handoff.
      const tracks=ids.map((id,index)=>{
-       if(id===selectedId)return selected;
+       if(id===selectedId)return {...selected,_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};
        const metadata=v.tracks?.[index]?.id===id?publicTrack(v.tracks[index]):{id,title:'Loading song…'};
        return {...metadata,_tv_requires_approval:true};
      });
@@ -48,6 +48,7 @@ export default function useTVReceiver(player){
      const index=retained>=0?retained:Math.floor(clamp(v.index,0,tracks.length-1));
      presentation(v.presentation);
      old.setRepeat(['off','one','all'].includes(v.repeat)?v.repeat:'off');old.setShuffle(!!v.shuffle);
+     if(typeof v.autoPlayNext==='boolean')old.setAutoPlayNext(v.autoPlayNext);
      old.setVolume(clamp(v.volume,0,1));old.setMuted(!!v.muted);
      const playing=v.preserve&&retained>=0?old.isPlaying:!!v.playing,time=v.preserve?(retained>=0?(old.getPlaybackPosition(old.currentTrack.id)??old.position):0):clamp(v.time,0,tracks[index].duration_seconds||86400);
      const same=old.currentTrack?.id===tracks[index].id;
@@ -72,6 +73,8 @@ export default function useTVReceiver(player){
          case 'muted':p.setMuted(!!v);break;
          case 'repeat':if(['off','one','all'].includes(v))p.setRepeat(v);break;
          case 'shuffle':p.setShuffle(!!v);break;
+         case 'autoplay':p.setAutoPlayNext(!!v);break;
+         case 'recommendationContext':if(v&&typeof v==='object'&&JSON.stringify(v).length<100000)p.setRecommendationContext(v);break;
          case 'duck':p.setSwipeLevel(clamp(v,0,1));break;
          case 'rate':p.setPlaybackRate(clamp(v,.5,2));break;
          case 'sleep':p.setSleepTimer(clamp(v,0,1440));break;

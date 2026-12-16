@@ -1,3 +1,5 @@
+import {makeRecentTracker} from '@/lib/recentPlays';
+import {getUserMusicPreferences,rememberSkip} from '@/lib/userGenres';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -61,7 +63,7 @@ export default function useTVController(local){
    if(pending.current?.code===code&&pending.current.expires<=Date.now()){clearTVPairing();clearTVPairingURL();initialPair=null;pending.current=null;notice('This TV code has expired. Use the new code on your TV.');return;}
 
    setConnecting(true);notice('Connecting to Public TV…');
-   const owner={token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null};
+   const owner={trackRecent:makeRecentTracker(),token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null};
    live.current=owner;
    function retry(){
      if(live.current!==owner)return;
@@ -99,7 +101,10 @@ export default function useTVController(local){
        if(data?.type==='state'&&validState(data)){
          lastSeen.current=Date.now();
          if(data.released){owner.releasing=true;if(disconnectWait.current)disconnectWait.current(data);else {finish(data,false);notice('TV disconnected. Playback is paused.');}return;}
-         if(data.ack>=seq.current){presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:appearanceRef.current.enabled,flowRequested:true};update({...data,...presentation.current,queue:mergeRemoteQueue(snapshot.current?.queue,data.queue)});}
+         if(data.ack>=seq.current){
+           const queue=mergeRemoteQueue(snapshot.current?.queue,data.queue);
+           owner.trackRecent(queue[data.currentIndex],data.position,data.isPlaying&&!data.loading&&!data.error,user?.id);
+           presentation.current={...presentation.current,lyrics:!!data.lyrics,flow:appearanceRef.current.enabled,flowRequested:true};update({...data,...presentation.current,queue});}
          if(data.error)setMessage(data.error);
        }
        if(data?.type==='error'){notice(data.message||'TV could not complete this action.');if(!snapshot.current)finish(null);}
@@ -171,14 +176,22 @@ export default function useTVController(local){
  function edit(cmd,value){try{const state=applyQueueEdit(snapshot.current,cmd,value);const old=snapshot.current;
      const removedCurrent=cmd==='remove'&&value===old.currentIndex;
      replace(state.queue,state.currentIndex,removedCurrent?0:remoteClock(old),old.isPlaying&&state.queue.length>0,!removedCurrent);}catch(e){notice(e.message);}}
+ useEffect(()=>{
+   if(!session||!user?.id)return;
+   let alive=true;
+   const sync=()=>getUserMusicPreferences(user.id).then(p=>{if(alive){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);}}).catch(()=>notice('Recommendation preferences could not sync. Reconnect to retry.'));
+   sync();window.addEventListener('preferences:changed',sync);return()=>{alive=false;window.removeEventListener('preferences:changed',sync);};
+ },[!!session,user?.id,send]);
  const facade=session?{...local,pureSuspended:true,queue:session.queue,currentIndex:session.currentIndex,currentTrack:current||null,position:remoteClock(session),duration:session.duration,isPlaying:session.isPlaying,volume:session.volume,muted:session.muted,repeat:session.repeat,shuffle:session.shuffle,sleepTimerEndsAt:session.sleepTimerEndsAt,playbackRate:session.playbackRate,dismissed:false,
+   autoPlayNext:session.autoPlayNext??local.autoPlayNext,autoplayLoading:session.autoplayLoading||local.autoplayLoading,
+   setAutoPlayNext:value=>{const v=typeof value==='function'?value(snapshot.current.autoPlayNext):!!value;local.setAutoPlayNext(v);optimistic('autoplay',v,{autoPlayNext:v});},
    device:{kind:'tv',name:'Public TV',connected:!live.current?.reconnecting},
    tv:{lyrics:session.lyrics,flow:session.flow,setLyrics:value=>present('lyrics',value),syncLyrics:value=>send('lyricsRecord',value)},
    togglePlay:()=>optimistic('playing',!snapshot.current.isPlaying,{isPlaying:!snapshot.current.isPlaying}),
    resumePlayback:()=>optimistic('playing',true,{isPlaying:true}),pausePlayback:()=>optimistic('playing',false,{isPlaying:false}),
    seek:value=>optimistic('seek',value,{position:Math.max(0,Math.min(session.duration,value)),timeline:(snapshot.current.timeline||0)+1}),
    getPlaybackPosition:remotePosition,
-   prev:()=>send('prev'),next:()=>send('next'),skipBy:value=>send('seek',remoteClock(snapshot.current)+value),
+   prev:()=>send('prev'),next:()=>{if(current&&remoteClock(snapshot.current)<Math.min(30,(session.duration||180)*.3))rememberSkip(user?.id,current.id).catch(()=>{});send('next');},skipBy:value=>send('seek',remoteClock(snapshot.current)+value),
    setVolume:remoteVolume,setMuted:remoteMuted,prepareVolumeControl:()=>()=>{},setSwipeLevel:remoteSwipeLevel,
    setRepeat:value=>{const v=typeof value==='function'?value(snapshot.current.repeat):value;optimistic('repeat',v,{repeat:v});},
    setShuffle:value=>{const v=typeof value==='function'?value(snapshot.current.shuffle):value;optimistic('shuffle',v,{shuffle:v});},

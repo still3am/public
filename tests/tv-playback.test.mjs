@@ -55,7 +55,8 @@ globalThis.document={documentElement:{getAttribute:()=>appliedPalette},querySele
 const catalog=id=>({id,title:'Track '+id,artist:'Artist',audio_url:'https://audio.test/'+id,cover_art_url:'https://cover.test/'+id,duration_seconds:180,is_published:true,approval_status:'approved'});
 let fetchCount=0;
 const base44={entities:{Track:{get:async id=>{fetchCount++;if(id==='private')return {...catalog(id),is_published:false};return catalog(id);}}}};
-function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={...protocol,digits:n=>n===6&&reservedCodes.length?reservedCodes.shift():protocol.digits(n),...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
+const {makeRecentTracker,getRecentPlays}=await import('../src/lib/recentPlays.js');
+function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={makeRecentTracker,...protocol,digits:n=>n===6&&reservedCodes.length?reservedCodes.shift():protocol.digits(n),...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
 useAppearance=load('src/hooks/usePlaybackAppearance.js');
 const useController=load('src/hooks/useTVController.js'),useReceiver=load('src/hooks/useTVReceiver.js');
 function player(initial){let notify=()=>{};const p={queue:[],currentIndex:-1,position:0,duration:0,isPlaying:false,volume:.6,muted:false,repeat:'off',shuffle:false,playbackRate:1,sleepTimerEndsAt:null,...initial};
@@ -73,6 +74,8 @@ const stableVolume=controller.result.facade.setVolume,stableMuted=controller.res
 for(const volume of [.9,.8,.7]){controller.result.facade.setVolume(volume);await tick(32);assert.equal(controller.result.facade.setVolume,stableVolume);assert.equal(controller.result.facade.setMuted,stableMuted);}
 await tick(300);assert.equal(tv.volume,.7);assert.equal(controller.result.facade.volume,.7);
 console.log('PASS continuous TV volume changes preserve gesture callbacks and reach the receiver without reset');
+tv.position=72.5;await tick(600);tv.position=73;await tick(600);
+assert.equal(getRecentPlays()[0]?.id,'b','confirmed TV progress reaches the controlling device');
 controller.result.facade.seek(120);await tick(100);assert.equal(tv.position,120);assert.ok(Math.abs(controller.result.facade.position-120)<.1);
 const channel=[...peers.values()].find(p=>p.id.startsWith('phone-')).channels.at(-1);channel.other.send({...protocol.playerSnapshot(tv,0),position:0});await settle();assert.ok(controller.result.facade.position>=120,'stale acknowledgements cannot reset the playback clock');
 controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,false);controller.result.facade.togglePlay();await tick(100);assert.equal(tv.isPlaying,true);

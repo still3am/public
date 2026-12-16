@@ -46,7 +46,7 @@ export function buildHomeRecommendations(catalog, {
     addTaste(genreWeights, normalize(track.genre), points);
     addTaste(artistWeights, normalize(track.artist), points);
   };
-  const continueListening = new Map();
+  const continueListening = new Map(), lastPlayed = new Map();
   const pushRecent = (id, localTrack) => {
     const track = byId.get(id) || (localTrack?.is_published === false && localTrack.uploader_id === uid ? localTrack : null);
     if (track && appearsInReleaseFeeds(track) && !blockedIds.has(track.uploader_id) && !continueListening.has(id)) continueListening.set(id, track);
@@ -60,6 +60,7 @@ export function buildHomeRecommendations(catalog, {
 
     recent.forEach((track, index) => {
       pushRecent(track.id, track);
+      lastPlayed.set(track.id,track.played_at||Number.MAX_SAFE_INTEGER);
       addTrackTaste(byId.get(track.id) || continueListening.get(track.id), Math.max(2, 7 - Math.floor(index / 3)));
     });
     const perTrackSessions = new Map();
@@ -72,6 +73,7 @@ export function buildHomeRecommendations(catalog, {
       if (key) counted.add(key);
       const id = session.track_id;
       pushRecent(id);
+      lastPlayed.set(id,Math.max(lastPlayed.get(id)||0,Date.parse(session.started_at)||0));
       const count = perTrackSessions.get(id) || 0;
       if (count === 4) continue;
       perTrackSessions.set(id, count + 1);
@@ -127,7 +129,7 @@ export function buildHomeRecommendations(catalog, {
   return {
     catalog: [...byId.values()],
     recommendationCatalog: ranked.map(({ track }) => track),
-    recent: [...continueListening.values()].slice(0, 8),
+    recent: [...continueListening.values()].sort((a,b)=>lastPlayed.get(b.id)-lastPlayed.get(a.id)).slice(0, 8),
     genreList: genreList.map(({ name }) => name),
     byGenre: genreList.slice(0, 6).map(({ name, rows }) => ({
       genre: name, tracks: diverseTracks(rows, 8),

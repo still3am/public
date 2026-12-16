@@ -8,7 +8,7 @@ const MAX = 20;
 let memory = [], volatile=false;
 function slim(track) {
   if (!track || typeof track.id !== "string" || !track.id.trim()) return null;
-  const result = { id:track.id };
+  const result = { id:track.id, played_at:Number.isFinite(track.played_at)?track.played_at:0 };
   for (const key of ['title','artist','uploader_name','uploader_id','cover_art_url','audio_url','genre']) result[key]=typeof track[key]==='string'?track[key]:'';
   result._private_audio=track._private_audio===true;
   result.explicit=track.explicit===true;
@@ -29,6 +29,7 @@ export function getRecentPlays() {
 export function addRecentPlay(track) {
   const song=slim(track);
   if(!song)return getRecentPlays();
+  song.played_at=Date.now();
   memory=normalize([song,...getRecentPlays()]);
   try { localStorage.setItem(KEY,JSON.stringify(memory)); volatile=false; } catch {volatile=true;}
   window.dispatchEvent(new CustomEvent("recentplays:change"));
