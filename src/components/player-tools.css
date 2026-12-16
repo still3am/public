@@ -15,3 +15,6 @@
 .player-tool-choice:is(:hover,:focus-visible,[data-hover]) span{opacity:1}
 @keyframes playerToolFan{from{opacity:0;transform:translate(0,0) scale(.8)}to{opacity:1;transform:translate(var(--tool-x),var(--tool-y)) scale(1)}}
 @media(prefers-reduced-motion:reduce){.player-tool-choice{animation:none}}
+
+.full-player-screen .player-tool-choice:is(:hover,:focus-visible,[data-hover]){color:hsl(var(--background))!important}
+.player-tool-choice[data-active]::after{content:"";position:absolute;width:4px;height:4px;bottom:3px;border-radius:50%;background:currentColor}
