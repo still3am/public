@@ -119,7 +119,7 @@ function ReorderList({rows,onDragEnd,children}) {
     };
   }
   const visible=active.current?.rows||rows;
-  return <><div ref={list} className="queue-list">{visible.map((row,pos)=>children(row,pos,visible,grip(pos)))}</div>
+  return <><div ref={list} className="queue-list">{visible.map((row,pos)=>children(row,pos,visible,grip(pos),to=>move(pos,to,visible,false)))}</div>
     <span className="sr-only" role="status">{announcement}</span></>;
 }
 
@@ -218,11 +218,12 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
             const source=rows[res.source.index],target=rows[res.destination.index];
             if(!source||!target||source.i===target.i||source.i<=p.currentIndex||target.i<=p.currentIndex)return false;
             if(p.queue[source.i]?.id!==source.trk.id||p.queue[target.i]?.id!==target.trk.id)return false;
+            if(p.device?.kind!=='tv'&&(p.queue[source.i]!==source.trk||p.queue[target.i]!==target.trk))return false;
             if(p.device?.connected===false)return false;
             p.moveInQueue(source.i,target.i);
             return true;
           }}>
-            {({trk:tt,i},pos,displayUpcoming,grip)=>(
+            {({trk:tt,i},pos,displayUpcoming,grip,moveTo)=>(
                 <QueueMenuRow key={tt.id+'-'+i}>{lp=><>
                     {(tt._publicSimilar||tt._publicAutoplay)&&!(displayUpcoming[pos-1]?.trk._publicSimilar||displayUpcoming[pos-1]?.trk._publicAutoplay)&&<span className="queue-similar-boundary">Similar recommendations</span>}
                     <button type="button" {...grip} className="queue-drag-handle" aria-label={"Reorder " + tt.title} aria-keyshortcuts="ArrowUp ArrowDown Home End" disabled={displayUpcoming.length<2||p.device?.connected===false} title="Drag or use arrow keys to reorder"><GripVertical size={19} /></button>
@@ -233,7 +234,10 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
                     <span className="queue-track-duration">{Number.isFinite(tt.duration_seconds) && tt.duration_seconds > 0 ? formatTime(tt.duration_seconds) : "—"}</span>
                     <TrackOptionsMenu className="song-menu-reveal" openSignal={lp.signal} anchorRef={lp.ref} track={tt} size={16}
                     buttonClassName="queue-track-menu"
-                    items={[{ icon: Trash2, label: "Remove from queue", danger: true, onClick: () => p.removeFromQueue(i) }]} />
+                    items={[
+                      ...(pos>0&&p.device?.connected!==false?[{icon:ArrowUp,label:"Move up",onClick:()=>moveTo(pos-1)}]:[]),
+                      ...(pos<displayUpcoming.length-1&&p.device?.connected!==false?[{icon:ArrowDown,label:"Move down",onClick:()=>moveTo(pos+1)}]:[]),
+                      { icon: Trash2, label: "Remove from queue", danger: true, onClick: () => p.removeFromQueue(i) }]} />
                   </>}</QueueMenuRow>
             )}
           </ReorderList>}
