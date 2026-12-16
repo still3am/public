@@ -853,6 +853,7 @@ export function PlayerProvider({ children }) {
     };
     try {
       const userGenres = [];
+      await Promise.resolve();
       if(!valid())return false;
       if (advanceQueued()) return true;
       const key=track.id+'|'+queueRef.current.map(t=>t.id).join(',');

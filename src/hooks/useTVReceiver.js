@@ -94,7 +94,7 @@ export default function useTVReceiver(player){
      await new Promise(resolve=>setTimeout(resolve,0));
      ack=data.seq;report();
    }
-   function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
+   function release(){generation++;latest.current.pausePlayback();latest.current.setRecommendationContext(null);report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
    actions.current={accept(){if(!connection?.open)return;if(Date.now()>=pairExpiry){setError('Pairing code expired. Use the new code.');release();return;}owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
    const interval=setInterval(()=>{
      if(!owner){if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){setError('A new pairing code is ready.');rotate();}return;}

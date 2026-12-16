@@ -1,5 +1,5 @@
 import {makeRecentTracker} from '@/lib/recentPlays';
-import {getUserMusicPreferences,rememberSkip} from '@/lib/userGenres';
+import {getRecommendationTaste,rememberSkip} from '@/lib/userGenres';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -179,7 +179,7 @@ export default function useTVController(local){
  useEffect(()=>{
    if(!session||!user?.id)return;
    let alive=true;
-   const sync=()=>getUserMusicPreferences(user.id).then(p=>{if(alive){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);
+   const sync=()=>getRecommendationTaste(user.id).then(p=>{if(alive){send('recommendationContext',p);send('autoplay',p.autoplay_enabled);
     const s=snapshot.current;if(s){const hidden=new Set([...p.disliked_track_ids,...p.recent_skip_ids]),queue=s.queue.filter((t,i)=>i<=s.currentIndex||!(t._publicSimilar||t._publicAutoplay)||!hidden.has(t.id));if(queue.length!==s.queue.length)facadeRef.current.setQueue(queue);}}}).catch(()=>notice('Recommendation preferences could not sync. Reconnect to retry.'));
    sync();window.addEventListener('preferences:changed',sync);window.addEventListener('likes:changed',sync);return()=>{alive=false;window.removeEventListener('preferences:changed',sync);window.removeEventListener('likes:changed',sync);};
  },[!!session,user?.id,send]);

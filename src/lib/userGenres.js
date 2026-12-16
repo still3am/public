@@ -41,3 +41,14 @@ export function setDisliked(uid,id,value){return saveUserMusicPreferences(old=>(
 export function rememberSkip(uid,id){if(!uid||!id)return Promise.resolve();return saveUserMusicPreferences(old=>({recent_skip_ids:[id,...old.recent_skip_ids.filter(x=>x!==id)].slice(0,30)}),uid);}
 
 window.addEventListener('recommendation:changed',event=>{clearUserGenresCache();window.dispatchEvent(new CustomEvent('preferences:changed',{detail:event.detail}));});
+
+export async function getRecommendationTaste(uid){
+ const user=await base44.auth.me().catch(error=>{if((error?.status??error?.response?.status)===401)return null;throw error;});
+ if(uid&&user?.id!==uid)throw Error('Account changed. Try again.');
+ const preferences=await getUserMusicPreferences(user?.id);
+ if(!user)return preferences;
+ const page=await base44.entities.Like.filter({user_id:user.id},{limit:200,sort:'-created_date'});
+ if((await base44.auth.me())?.id!==user.id)throw Error('Account changed. Try again.');
+ const likes=rows(page).map(row=>row.track_id);
+ return {...preferences,favorite_track_ids:[...new Set([...preferences.favorite_track_ids,...likes])]};
+}
