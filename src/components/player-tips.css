@@ -1,0 +1,8 @@
+.player-tip{position:fixed;z-index:230;padding:15px 16px;border:1px solid hsl(var(--border));border-radius:18px;background:hsl(var(--card));color:hsl(var(--foreground));box-shadow:0 8px 30px #0002;line-height:1.5;animation:playerTipEnter .16s ease-out}
+.player-tip-eyebrow{display:block;font-size:9px;letter-spacing:.12em;color:hsl(var(--muted-foreground));margin-bottom:4px}
+.player-tip strong{display:block;font-size:14px}.player-tip p{font-size:12px;margin:5px 0 10px;color:hsl(var(--muted-foreground))}
+.player-tip>div{display:flex;align-items:center;gap:12px}.player-tip button{min-height:38px;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600}
+.player-tip button:first-child{background:hsl(var(--foreground));color:hsl(var(--background))}.player-tip button:last-child{color:hsl(var(--muted-foreground))}
+[data-player-tip-active=true]{outline:1px dashed currentColor;outline-offset:4px}
+@keyframes playerTipEnter{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.player-tip{animation:none}}

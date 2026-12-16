@@ -224,6 +224,7 @@ export default function FullScreenPlayer({ onClose }) {
     if (event.cancelable) event.preventDefault();
     const distance = drag.distance;
     drag.changed=true;
+    window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"volume"}));
     p.setVolume(clampVol(drag.start + (drag.startY - event.clientY) / distance));
     flashHint();
   };
@@ -271,7 +272,7 @@ export default function FullScreenPlayer({ onClose }) {
       {/* top bar */}
       <div
         {...collapse.handlers}
-        className="relative flex items-center justify-between px-5 md:px-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 shrink-0 touch-none">
+        data-player-tip="collapse" className="relative flex items-center justify-between px-5 md:px-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 shrink-0 touch-none">
         <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[calc(.5rem+env(safe-area-inset-top))] h-1 w-10 rounded-full bg-white/40 md:hidden" />
         <div className="flex-1 min-w-0 px-3">
           {(showingLyrics || showQueue) && <button type="button" onClick={() => { setLyricsMode(false); setShowQueue(false); }} aria-label="Return to artwork and playback controls" title="Show artwork" className="xl:hidden flex items-center gap-3 min-w-0 w-full text-left bg-transparent rounded-lg">
@@ -305,7 +306,7 @@ export default function FullScreenPlayer({ onClose }) {
               </div>
             }
               <div
-              ref={artwork} onPointerDown={onVolPointerDown}
+              data-player-tip="volume" ref={artwork} onPointerDown={onVolPointerDown}
               onPointerMove={onVolPointerMove}
               onPointerUp={onVolPointerEnd}
               onPointerCancel={cancelVolume}

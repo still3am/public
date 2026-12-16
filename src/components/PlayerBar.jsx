@@ -195,7 +195,7 @@ export default function PlayerBar(){
         setExiting(false);
       });
       return;
-    }else if(dy < -50)setFullOpen(true);
+    }else if(dy < -50){window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"expand"}));setFullOpen(true);}
     cancelGesture();
   };
   const toggleMute=()=>{
@@ -217,7 +217,7 @@ export default function PlayerBar(){
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>
       <div className="player-dock-mobile-progress" aria-hidden="true"><span style={{width:percent+"%"}}/></div>
       <div className="player-dock-layout">
-        <button type="button" className="player-dock-track" onClick={()=>setFullOpen(true)} aria-label="Open Now Playing" aria-haspopup="dialog" aria-expanded={fullOpen}>
+        <button type="button" className="player-dock-track" data-player-tip="expand" onClick={()=>{window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"expand"}));setFullOpen(true);}} aria-label="Open Now Playing" aria-haspopup="dialog" aria-expanded={fullOpen}>
           <span key={track.id} className="player-dock-art">{coverUrl&&!coverFailed?<img src={coverUrl} alt="" onError={()=>setCoverFailed(true)}/>:<ListMusic size={21}/>}</span>
           <span className="player-dock-meta">
             <span className="player-dock-title"><span><OverflowText text={track.title||"Untitled song"}/></span>{track.explicit&&<span className="player-dock-explicit" aria-label="Explicit">E</span>}<span className="player-dock-pure"><PureBadge compact/></span></span>

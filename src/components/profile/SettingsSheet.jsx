@@ -128,6 +128,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
       </SettingRow>
       {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<button type="button" className="ml-2 underline min-h-8" onClick={appearance.retryFlow}>Retry</button></div>}
      </div>
+     <SettingRow icon={Lightbulb} title="Replay player tips" description="Discover hold actions, gestures and hidden controls" onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
      <ThemeToggle accountId={user?.id} renderTrigger={(props, dark) => (
        <button {...props} role="switch" aria-label="Appearance" aria-checked={dark}

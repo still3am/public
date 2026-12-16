@@ -57,6 +57,21 @@
     "recommend_less_explained": {
       "type": "boolean",
       "default": false
+    },
+    "player_tip_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "expand",
+          "heart",
+          "tools",
+          "collapse",
+          "volume"
+        ]
+      },
+      "maxItems": 5,
+      "default": []
     }
   },
   "required": [

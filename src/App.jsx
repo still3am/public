@@ -1,3 +1,4 @@
+import PlayerTips from '@/components/PlayerTips';
 import {ConnectEntry} from "@/components/ConnectMenu";
 import TV,{TVProvider} from "@/components/TV"
 import {releasedRecapYear} from '@/lib/recapRelease';
@@ -162,7 +163,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <ErrorBoundary><GlobalStatus/><DialogFocusManager/><SafetyProvider><PlayerProvider><TVProvider><LoungeHostProvider><ConnectEntry/><OfflineSyncManager/><MusicRequestSync/>
+          <ErrorBoundary><GlobalStatus/><DialogFocusManager/><SafetyProvider><PlayerProvider><TVProvider><LoungeHostProvider><PlayerTips/><ConnectEntry/><OfflineSyncManager/><MusicRequestSync/>
             <LibraryProvider>
               <UploadProvider>
                 <AuthenticatedApp />

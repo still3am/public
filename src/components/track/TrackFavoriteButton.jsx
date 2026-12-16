@@ -1,12 +1,10 @@
-import {claimRecommendLessExplanation} from '@/lib/recommendLessEducation';
-import {Popover,PopoverAnchor,PopoverContent} from '@/components/ui/popover';
 import {useEffect,useRef,useState} from 'react';
 import {Heart,ThumbsDown} from 'lucide-react';
 import {useAuth} from '@/lib/AuthContext';
 import {base44} from '@/api/base44Client';
 import {readLikeState,setLikeState} from '@/lib/likeActions';
 import {withReadTimeout} from '@/lib/readTimeout';
-import {getUserMusicPreferences,saveUserMusicPreferences,setDisliked} from '@/lib/userGenres';
+import {getUserMusicPreferences,setDisliked} from '@/lib/userGenres';
 import './track-favorite.css';
 
 export default function TrackFavoriteButton({trackId,className=''}){
@@ -28,21 +26,14 @@ export default function TrackFavoriteButton({trackId,className=''}){
   return()=>{live=false;version++;window.removeEventListener('likes:changed',changed);window.removeEventListener('online',load);};
  },[key,uid,trackId,retry]);
  const [menu,setMenu]=useState(false),[disliked,setDislike]=useState(false),[feedbackBusy,setFeedbackBusy]=useState(false);
- const [education,setEducation]=useState(false),[holding,setHolding]=useState(false);
- const explained=useRef(false);
+ const [holding,setHolding]=useState(false);
  const press=useRef({timer:null,consumed:false,x:0,y:0});
  const cancelPress=()=>{clearTimeout(press.current.timer);press.current.timer=null;setHolding(false);};
- useEffect(()=>{let live=true;cancelPress();setMenu(false);setDislike(false);setFeedbackBusy(false);setEducation(false);explained.current=false;
-  const load=()=>{if(uid)getUserMusicPreferences(uid).then(p=>{if(live){setDislike(p.disliked_track_ids.includes(trackId));explained.current=p.recommend_less_explained===true;}}).catch(()=>{});};
+ useEffect(()=>{let live=true;cancelPress();setMenu(false);setDislike(false);setFeedbackBusy(false);
+  const load=()=>{if(uid)getUserMusicPreferences(uid).then(p=>{if(live){setDislike(p.disliked_track_ids.includes(trackId));}}).catch(()=>{});};
   load();window.addEventListener('preferences:changed',load);return()=>{live=false;cancelPress();window.removeEventListener('preferences:changed',load);};
  },[uid,trackId]);
- function explain(){
-  if(!claimRecommendLessExplanation(uid,explained.current))return false;
-  explained.current=true;setEducation(true);
-  saveUserMusicPreferences({recommend_less_explained:true},uid).catch(()=>{});
-  return true;
- }
- function reveal(){if(disliked||feedbackBusy||current.busy)return;explain();return feedback();}
+ function reveal(){if(disliked||feedbackBusy||current.busy)return;window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'heart'}));return feedback();}
  async function feedback(){
   if(!uid){base44.auth.redirectToLogin(window.location.href);return;}
   if(feedbackBusy||lock.current===key)return;setMenu(!disliked);setFeedbackBusy(true);const started=key;
@@ -69,8 +60,7 @@ export default function TrackFavoriteButton({trackId,className=''}){
  const thumb=disliked||menu;
  const label=thumb?(disliked?'Undo recommend less':'Saving recommend less'):uid&&!current.loading&&!current.ready?'Retry favorite status':current.liked?'Remove from favorites':'Add to favorites';
  return <span className={'track-favorite '+className}>
-  <Popover open={education} onOpenChange={setEducation}><PopoverAnchor asChild>
-  <button type="button" className="track-favorite-button" data-thumb={thumb} data-holding={holding} disabled={!trackId||current.loading||current.busy||feedbackBusy} aria-label={label} title={thumb?'Undo recommend less':label+' · Hold to recommend less'} aria-description="Tap the heart to like. Hold it or press Shift+Enter to recommend less. Tap the thumbs-down to undo." aria-keyshortcuts="Shift+Enter" aria-pressed={thumb?disliked:current.ready&&current.liked} aria-busy={current.loading||current.busy||feedbackBusy}
+  <button type="button" className="track-favorite-button" data-player-tip="heart" data-thumb={thumb} data-holding={holding} disabled={!trackId||current.loading||current.busy||feedbackBusy} aria-label={label} title={thumb?'Undo recommend less':label+' · Hold to recommend less'} aria-description="Tap the heart to like. Hold it or press Shift+Enter to recommend less. Tap the thumbs-down to undo." aria-keyshortcuts="Shift+Enter" aria-pressed={thumb?disliked:current.ready&&current.liked} aria-busy={current.loading||current.busy||feedbackBusy}
    onPointerDown={e=>{if(e.button!==0||e.isPrimary===false)return;cancelPress();setHolding(true);press.current={timer:null,consumed:false,x:e.clientX,y:e.clientY};press.current.timer=setTimeout(()=>{press.current.consumed=true;setHolding(false);reveal();},500);}}
    onPointerMove={e=>{if(Math.hypot(e.clientX-press.current.x,e.clientY-press.current.y)>10)cancelPress();}}
    onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress}
@@ -79,11 +69,7 @@ export default function TrackFavoriteButton({trackId,className=''}){
    onClick={()=>{cancelPress();if(press.current.consumed){press.current.consumed=false;return;}return disliked?feedback():toggle();}}>
     <span className="track-preference-glyph track-preference-heart" aria-hidden="true"><Heart size={20} strokeWidth={1.8} fill={current.liked?'currentColor':'none'}/></span>
     <span className="track-preference-glyph track-preference-thumb" aria-hidden="true"><ThumbsDown size={20} strokeWidth={1.8} fill={disliked?'currentColor':'none'}/></span>
-  </button></PopoverAnchor>
-   <PopoverContent side="top" align="end" className="recommend-less-education" aria-label="About Recommend less">
-    <strong>Recommend less</strong><p>Hold the heart to recommend less music like this. Tap the thumbs-down to undo. Your saved songs stay saved.</p>
-    <button type="button" onClick={()=>setEducation(false)}>Got it</button>
-   </PopoverContent></Popover>
+  </button>
   {current.error&&<span className="track-favorite-error" role="status">{current.error}</span>}
  </span>;
 }

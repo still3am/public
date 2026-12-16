@@ -18,6 +18,7 @@ export default function PlayerTools({actions,className='',selected:controlledSel
   if(current.current?.fan)return;
   const node=anchor.current;if(!node)return;
   const rect=node.getBoundingClientRect(),layout=toolFan(rect.left+rect.width/2,rect.top+rect.height/2,window.innerWidth,window.innerHeight);
+  window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"tools"}));
   gesture.current.consumed=true;setFan({...layout,host:node.closest('[aria-label="Now playing"]')||document.body});
   if(keyboard)requestAnimationFrame(()=>buttons.current[0]?.focus());
  }
@@ -25,7 +26,7 @@ export default function PlayerTools({actions,className='',selected:controlledSel
  useEffect(()=>{if(!fan)return;const cancel=()=>close();window.addEventListener('resize',cancel);window.addEventListener('blur',cancel);return()=>{window.removeEventListener('resize',cancel);window.removeEventListener('blur',cancel);};},[!!fan]);
  const Icon=selectedAction.icon;
  return <span className={'player-tools '+className} onTouchStart={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}>
-  <button type="button" ref={anchor} className="player-tool-main" aria-label={selectedAction.label+'. Hold for more player tools'} title={selectedAction.label+' · Hold for more'} aria-haspopup="menu" aria-expanded={!!fan} data-active={selectedAction.active||undefined} onContextMenu={e=>{e.preventDefault();open(true);}}
+  <button type="button" ref={anchor} className="player-tool-main" data-player-tip="tools" aria-label={selectedAction.label+'. Hold for more player tools'} title={selectedAction.label+' · Hold for more'} aria-haspopup="menu" aria-expanded={!!fan} data-active={selectedAction.active||undefined} onContextMenu={e=>{e.preventDefault();open(true);}}
    onPointerDown={e=>{if(e.button!==0||e.isPrimary===false)return;clear();gesture.current={x:e.clientX,y:e.clientY,pointer:e.pointerId,consumed:false};e.currentTarget.setPointerCapture?.(e.pointerId);gesture.current.timer=setTimeout(()=>open(),380);}}
    onPointerMove={e=>{const g=gesture.current;if(g.pointer!==e.pointerId)return;const f=current.current.fan;if(!f){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>12){clear();g.consumed=true;}return;}setHover(f.points.findIndex(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<27));}}
    onPointerUp={e=>{clear();const f=current.current.fan;if(f){const index=f.points.findIndex(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<27);if(index>=0)activate(current.current.others[index],e);}if(e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
