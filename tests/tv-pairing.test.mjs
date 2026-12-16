@@ -26,3 +26,16 @@ const env={handledRef:{get current(){return handled;},set current(value){handled
 const handle=new Function(...Object.keys(env),'return ('+callback+')')(...Object.values(env));handle(pairingURL('https://publicmusic.base44.app',pair));assert.equal(closed,1);assert.match(path,/^\/\?tv=000012/);assert.equal(events.find(e=>e.type==='public:tv-pair').detail.code,'000012');assert(events.some(e=>e.type==='public:open-connect'));
 handled=false;handle('https://publicmusic.base44.app/?tv=12');assert.match(error,/invalid/);clearTVPairing();
 console.log('PASS real scanner callback accepts TV URLs, opens Connect, preserves pairing and rejects invalid codes');
+
+values.set('public:tv-attempts','{}');
+assert.equal(pairingAttempt(now+130000,storage),0);
+const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+try {
+ Object.defineProperty(globalThis,'sessionStorage',{configurable:true,get(){throw Error('storage unavailable')}});
+ saveTVPairing(pair);assert.deepEqual(pendingTVPairing(undefined,now),pair);
+ for(let i=0;i<5;i++)assert.equal(pairingAttempt(now+210000+i),0);
+ assert.ok(pairingAttempt(now+210010)>0);
+} finally {
+ if(previousStorage)Object.defineProperty(globalThis,'sessionStorage',previousStorage);
+ else delete globalThis.sessionStorage;
+}
