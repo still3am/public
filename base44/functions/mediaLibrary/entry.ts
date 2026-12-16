@@ -8,16 +8,16 @@ export default async function(req){
   const b=createClientFromRequest(req),u=await b.auth.me().catch(e=>{if((e.status??e.response?.status)===401)return null;throw e;});
   if(!u)return Response.json({error:'Sign in required'},{status:401});
   if(u.disabled||u.is_blocked)return Response.json({error:'Account unavailable'},{status:403});
-  const s=b.asServiceRole,{action,id,note='',artist_id=''}=await req.json(),admin=u.role==='admin';
+  const s=b.asServiceRole,{action,id,note='',artist_id='',rights_confirmed=false}=await req.json(),admin=u.role==='admin';
   const fail=(text,status=403)=>{throw Object.assign(Error(text),{status});};
   const own=async()=>{const t=await s.entities.Track.get(id);if(t.uploader_id!==u.id)fail('Only your own private files can be submitted.');if(t.is_published)fail('Create a private working copy before submitting changes.',409);return t;};
-  const hydrate=async t=>{const copy={...t};for(const [field,url] of [['audio_file_uri','audio_url'],['cover_file_uri','cover_art_url']])if(t[field])copy[url]=(await s.integrations.Core.CreateFileSignedUrl({file_uri:t[field],expires_in:600})).signed_url;return copy;};
+  const hydrate=async t=>{const copy={...t};for(const [field,url] of [['audio_file_uri','audio_url'],['cover_file_uri','cover_art_url'],['music_video_file_uri','music_video_url']])if(t[field])copy[url]=(await s.integrations.Core.CreateFileSignedUrl({file_uri:t[field],expires_in:600})).signed_url;return copy;};
   if(action==='submissions'){
    if(!admin&&!id)return Response.json({items:rows(await b.entities.CatalogSubmission.filter({owner_id:u.id},'-created_date',500))});
    return Response.json({items:rows(await b.entities.CatalogSubmission.filter(id?{source_track_id:id,...(!admin?{owner_id:u.id}:{})}:{status:'pending'},'-created_date',500))});
   }
   if(action==='submit'){
-   const t=await own();if(!t.audio_file_uri||!t.title?.trim()||!t.artist?.trim()||!t.genre||!(t.cover_file_uri||t.cover_art_url)||!t.rights_confirmed)fail('Title, artist, genre, artwork and confirmed rights are required.',422);
+   const t=await own();if(rights_confirmed!==true)fail('Confirm publication rights.',422);if(!t.audio_file_uri||!t.title?.trim()||!t.artist?.trim()||!t.genre||!(t.cover_file_uri||t.cover_art_url)||!t.rights_confirmed)fail('Title, artist, genre, artwork and confirmed rights are required.',422);
    if(artist_id){const artist=await s.entities.Artist.get(artist_id);if(!artist?.name)fail('Choose an existing artist.',422);}
    const active=rows(await s.entities.CatalogSubmission.filter({owner_id:u.id,source_track_id:id,status:'pending'},'-created_date',1))[0];if(active)return Response.json({submission:active});
    const prior=rows(await s.entities.CatalogSubmission.filter({owner_id:u.id,source_track_id:id,status:'approved'},'-created_date',1))[0];
@@ -38,7 +38,9 @@ export default async function(req){
    else{
     let snapshot={...row.snapshot},retained={...(row.retained_files||{})};
     for(const field of ['audio_file_uri','cover_file_uri','music_video_file_uri'])if(snapshot[field]){if(!retained[field]){retained[field]=await retainCatalogFile(s.integrations.Core,snapshot[field],(snapshot.title||'catalog')+(field==='cover_file_uri'?'.jpg':snapshot.media_type==='video'?'.mp4':'.audio'));await s.entities.CatalogSubmission.update(id,{retained_files:retained});}snapshot[field]=retained[field];}
-    if(snapshot.artist_id){const artist=await s.entities.Artist.get(snapshot.artist_id);snapshot.artist=artist.name;}
+    if(artist_id)snapshot.artist_id=artist_id;
+    if(snapshot.artist_id){const artist=await s.entities.Artist.get(snapshot.artist_id);if(!artist?.name)fail('Choose a valid artist association.',422);snapshot.artist=artist.name;}
+    else {const matches=rows(await s.entities.Artist.filter({name:snapshot.artist},'-created_date',2));if(matches.length===1)snapshot.artist_id=matches[0].id;else if(matches.length>1)fail('Select the intended artist before approval.',422);}
     const patch={...snapshot,audio_url:'',uploader_id:'public-catalog-v1',uploader_name:'PUBLIC',is_published:true,approval_status:'approved',rights_confirmed:true,platform_preserved:true,catalog_submission_id:row.id,published_at:new Date().toISOString()};
     let track;
     if(row.catalog_track_id){const old=await s.entities.Track.get(row.catalog_track_id);if(old.uploader_id!=='public-catalog-v1')fail('Catalog ownership must be preserved before replacement.',409);track=await s.entities.Track.update(old.id,patch);}

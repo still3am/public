@@ -48,7 +48,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
   }
 
   useEffect(()=>{
-    if(!form.title.trim()||!form.artist.trim()||saving)return;
+    if(!track.is_published||!form.title.trim()||!form.artist.trim()||saving)return;
     if(form.genre!=='Other'&&form.album_name&&form.album_artist&&form.release_year)return;
     let cancelled=false;
     const timer=setTimeout(()=>{void findSongInfo({title:form.title,artist:form.artist,duration_seconds:track.duration_seconds,album_name:form.album_name},{includeAlbumGenres:true,includeCatalogGenre:true}).then(info=>{
@@ -76,8 +76,8 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
       const normalized={...form,title:form.title.trim(),artist:(form.artist||'').trim()};
       const payload=Object.fromEntries(Object.entries(normalized).filter(([key,value])=>value!==(key==='title'||key==='artist'?String(baseline.current[key]||'').trim():baseline.current[key])));
       if(cover){
-        if(artwork.current?.file!==cover){const result=await base44.integrations.Core.UploadFile({file:cover});if(!result?.file_url)throw Error('Artwork did not upload');artwork.current={file:cover,url:result.file_url};}
-        payload.cover_art_url=artwork.current.url;
+        if(artwork.current?.file!==cover){const result=await base44.integrations.Core.UploadPrivateFile({file:cover});if(!result?.file_uri)throw Error('Artwork did not upload');artwork.current={file:cover,url:result.file_uri};}
+        payload.cover_file_uri=artwork.current.url;
       }
       if(videoFile){
         if(videoUpload.current?.file!==videoFile){const uploaded=await base44.integrations.Core.UploadPrivateFile({file:videoFile});if(!uploaded?.file_uri)throw Error('Video did not upload');videoUpload.current={file:videoFile,uri:uploaded.file_uri};}

@@ -1,50 +1,13 @@
-import { useState } from "react";
-import { base44 } from "@/api/base44Client";
-import { useToast } from "@/components/ui/use-toast";
-import { Globe, Loader2 } from "lucide-react";
-import { awaitingFirstSubmit, publicSubmitBlockers } from "@/lib/publicSubmit";
-
-/** @param {any} props */
-export default function PublicSubmitButton({ track, onSubmitted }) {
-  const { toast } = useToast();
-  const [busy, setBusy] = useState(false);
-
-  if (!awaitingFirstSubmit(track)) return null;
-
-  const missing = publicSubmitBlockers(track);
-  if (missing.length > 0) {
-    return (
-      <p className="mt-2 px-1 text-[11px] leading-snug text-muted-foreground">
-        Needs {missing.join(", ")} to publish this song.
-      </p>
-    );
-  }
-
-  const submit = async () => {
-    setBusy(true);
-    try {
-      // A finished song goes live for everyone, whichever account uploaded it.
-      await base44.entities.Track.update(track.id, {
-        approval_status: "approved",
-        is_published: true,
-      });
-      toast({ title: `"${track.title}" is live on PUBLIC` });
-      onSubmitted?.([track.id]);
-    } catch {
-      toast({ title: "Couldn't publish that song", variant: "destructive" });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <button
-      onClick={submit}
-      disabled={busy}
-      className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-border text-xs font-bold hover:bg-accent active:scale-95 transition disabled:opacity-50"
-    >
-      {busy ? <Loader2 size={13} className="animate-spin" /> : <Globe size={13} />}
-      Upload to public
-    </button>
-  );
+import {useEffect,useRef,useState} from 'react';
+import {base44} from '@/api/base44Client';
+import {Globe,Loader2} from 'lucide-react';
+import {publicSubmitBlockers} from '@/lib/publicSubmit';
+export default function PublicSubmitButton({track,onSubmitted}){
+ const [row,setRow]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState(false),[artists,setArtists]=useState([]),[artistId,setArtistId]=useState(''),[rights,setRights]=useState(false);const lock=useRef(false),version=useRef(0);
+ useEffect(()=>{const v=++version.current;setRow(null);setError('');if(track.is_published)return;void base44.functions.invoke('mediaLibrary',{action:'submissions',id:track.id}).then(({data})=>{if(v===version.current){if(data.error)throw Error(data.error);setRow(data.items?.[0]||null);}}).catch(()=>{if(v===version.current)setError('Could not check publication status. Reopen this page to retry.');});return()=>{version.current++;};},[track.id]);
+ useEffect(()=>{if(!open)return;let cancelled=false;const pattern=String(track.artist||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');void base44.entities.Artist.filter({name:{$regex:pattern,$options:'i'}},'-updated_date',30).then(result=>{if(!cancelled)setArtists(Array.isArray(result)?result:result?.items||[]);}).catch(()=>{if(!cancelled)setError('Artist search failed. Retry before selecting an association.');});return()=>{cancelled=true;};},[open,track.artist]);
+ if(track.is_published)return <p className="text-xs text-muted-foreground mt-2">Shared catalog release · removal is managed by Admin.</p>;
+ const missing=publicSubmitBlockers(track);
+ async function act(action){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{const {data}=await base44.functions.invoke('mediaLibrary',{action,id:action==='submit'?track.id:row.id,artist_id:artistId,rights_confirmed:rights});if(data.error)throw Error(data.error);setRow(data.submission);setOpen(false);onSubmitted?.([track.id]);}catch(e){setError(e.response?.data?.error||e.message||'Request failed. Your private file is unchanged.');}finally{lock.current=false;setBusy(false);}}
+ return <section className="mt-2 text-xs space-y-2"><p className="text-muted-foreground">Private listening{row?` · Publication ${row.status}`:''}</p>{row?.review_note&&<p>{row.review_note}</p>}{row?.status==='approved'&&<p>Approved version is live. Private edits stay here until reviewed again.</p>}{error&&<p role="alert">{error}</p>}{row?.status==='pending'?<><p>Admin is reviewing a snapshot. You can keep listening and editing privately.</p><button className="playlist-action text-xs" disabled={busy} onClick={()=>act('withdraw')}>Withdraw request</button></>:<button className="playlist-action text-xs" disabled={busy||!!error} onClick={()=>setOpen(!open)}><Globe size={14}/>{row?'Submit revised version':'Request publication'}</button>}{open&&<div className="rounded-2xl border border-border p-3 space-y-3"><p>Admin approval is required before anyone else can discover or play this file. Uploading does not grant artist-page access.</p>{missing.length>0&&<p>Add {missing.join(', ')} using Edit details first.</p>}<label className="block">Intended artist page<select className="block w-full bg-background border border-border rounded-xl p-2 mt-1" value={artistId} onChange={e=>setArtistId(e.target.value)}><option value="">No existing page · review artist name</option>{artists.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label><label className="flex gap-2"><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>I have the rights to publish this media and artwork to Public.</label><button className="playlist-action text-xs" disabled={busy||!rights||missing.length>0} onClick={()=>act('submit')}>{busy?<Loader2 size={14} className="animate-spin"/>:null}Send for review</button></div>}</section>;
 }

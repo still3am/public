@@ -132,20 +132,12 @@ export default function MyUploads() {
 
   // Flip the card in place once a song is offered to the public, so its action
   // swaps to the sent-for-review state without reloading the page.
-  const markSubmitted = (ids) => {
-    setUploadData((prev) => prev.owner !== owner ? prev : { ...prev, rows:
-    (prev.rows || []).map((t) =>
-    ids.includes(t.id) ?
-    { ...t, approval_status: "approved", is_published: true } :
-    t
-    )
-    });
-  };
+  const markSubmitted = () => {};
 
   if (loadError&&uploads===null) return <LoadError onRetry={load} />;
   return (
     <div className="uploads-page max-w-5xl mx-auto pb-10">
-      <header className="page-intro"><h1>Your uploads</h1><p>Manage your music and finish songs waiting to go public.</p></header>
+      <header className="page-intro"><h1>Your uploads</h1><p>Private files are yours to play immediately. Publication is a separate Admin review.</p></header>
       <Link className="playlist-action mb-4" to="/unfinished-uploads">Unfinished uploads</Link>
       <Link
         to="/library"
@@ -168,7 +160,7 @@ export default function MyUploads() {
         onDelete={deleteUploads} />
       
 
-      <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}<select aria-label="Upload status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="pending">Pending review</option><option value="private">Private</option><option value="rejected">Needs changes</option></select><select aria-label="Sort uploads" value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
+      <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}<select aria-label="Upload status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="private">Private</option></select><select aria-label="Sort uploads" value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
       <PullToRefresh onRefresh={load}>
         {loadError && <LoadError message="Your uploads couldn’t refresh." onRetry={load} />}
         {uploads === null ?
@@ -179,7 +171,7 @@ export default function MyUploads() {
         <EmptyState
           icon={UploadIcon}
           title="Nothing uploaded yet"
-          description="Add a track to start your catalog." action={<Link to="/upload" className="pm-recovery">Upload music</Link>} /> :
+          description="Upload audio or video for private listening." action={<Link to="/upload" className="pm-recovery">Upload music</Link>} /> :
 
 
         <section>

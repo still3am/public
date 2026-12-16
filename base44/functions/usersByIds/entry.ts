@@ -90,13 +90,6 @@ export default async function handleRequest(req) {
       const target = await entities.User.get(body.user_id);
       if (!target || target.role === 'admin') return Response.json({ error: 'Administrators keep their existing role.' }, { status: 400 });
       const friendsFamily = body.creator_role === 'friends_family';
-      if (body.creator_role === 'artist') {
-        const result = await entities.ArtistApplication.filter({ user_id: target.id }, '-created_date', 100);
-        const applications = Array.isArray(result) ? result : result?.items || [];
-        if (!applications.some((application) => ['pending', 'approved'].includes(application.status))) {
-          return Response.json({ error: 'An artist application is required.' }, { status: 422 });
-        }
-      }
       // Friends & Family uses the existing non-admin creator permissions.
       const creatorRole = friendsFamily ? 'artist' : body.creator_role;
       const patch = { friends_family_badge: friendsFamily, creator_role: creatorRole, is_artist: creatorRole === 'artist' };

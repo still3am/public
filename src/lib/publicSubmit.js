@@ -5,14 +5,14 @@
 // Ones already sent for review, or pulled by an admin, are left alone.
 export function awaitingFirstSubmit(track) {
   if (!track || track.is_published) return false;
-  return track.approval_status !== "pending" && track.approval_status !== "rejected";
+  return true;
 }
 
 // The requirements the upload queue applies, returned as the words a person
 // needs to read: what to add before the song can go public.
 export function publicSubmitBlockers(track) {
   const missing = [];
-  if (!track?.cover_art_url) missing.push("cover art");
+  if (!(track?.cover_art_url||track?.cover_file_uri)) missing.push("cover art");
   if (!track?.artist?.trim()) missing.push("artist");
   if (!track?.genre) missing.push("genre");
   return missing;
