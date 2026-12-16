@@ -38,6 +38,10 @@
     "submission_key": {
       "type": "string",
       "maxLength": 80
+    },
+    "rights_confirmed": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [

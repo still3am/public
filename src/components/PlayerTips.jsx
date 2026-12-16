@@ -15,7 +15,7 @@ export default function PlayerTips(){
   return()=>{window.removeEventListener('public:player-tip-used',used);window.removeEventListener('public:player-tips-replay',replay);window.removeEventListener('online',online);window.removeEventListener('account:cleared',clear);};
  },[uid]);
  useEffect(()=>{
-  if(!uid||progress.uid!==uid||!progress.ready){setCandidate(null);return;}
+  if(!uid||progress.uid!==uid||!progress.ready||progress.done.length===PLAYER_TIP_IDS.length){setCandidate(null);return;}
   let frame=0;
   const scan=()=>{frame=0;setCandidate(old=>{const next=findPlayerTip(document,window,progress.done,undefined,old?.id);return old?.id===next?.id&&old?.node===next?.node&&old?.layout===next?.layout?old:next;});};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(scan);};

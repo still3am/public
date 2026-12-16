@@ -34,13 +34,13 @@ export function submitArtistApplication(client,uid,draft,key){
   if(previous)return previous;
   const attempts=applicationRows(await client.entities.ArtistApplication.filter({user_id:uid,submission_key:key},'-created_date',1));
   if(attempts[0])return attempts[0];
-  const data={user_id:uid,artist_name:draft.artist_name.trim(),genre:(draft.genre||'').trim(),bio:draft.bio.trim(),music_url:normalizeMusicLink(draft.music_url),status:'pending',submission_key:key};
+  const data={user_id:uid,artist_name:draft.artist_name.trim(),genre:(draft.genre||'').trim(),bio:draft.bio.trim(),music_url:normalizeMusicLink(draft.music_url),status:'pending',rights_confirmed:true,submission_key:key};
   await owner();let created,failure;
   try{created=await client.entities.ArtistApplication.create(data);}catch(error){failure=error;}
   await owner();
   let saved;
   try{saved=created?.id?await client.entities.ArtistApplication.get(created.id):applicationRows(await client.entities.ArtistApplication.filter({user_id:uid,submission_key:key},'-created_date',1))[0];}catch(error){throw failure||error;}
-  if(!saved?.id||saved.user_id!==uid||saved.submission_key!==key||!['artist_name','bio','music_url','genre'].every(field=>(saved[field]||'')===data[field])||!['pending','approved','rejected'].includes(saved.status))throw failure||Error('Submission was not confirmed. Retry to check its status before sending again.');
+  if(!saved?.id||saved.user_id!==uid||saved.submission_key!==key||saved.rights_confirmed!==true||!['artist_name','bio','music_url','genre'].every(field=>(saved[field]||'')===data[field])||!['pending','approved','rejected'].includes(saved.status))throw failure||Error('Submission was not confirmed. Retry to check its status before sending again.');
   await owner();return saved;
  };
  const job=(globalThis.navigator?.locks?.request?globalThis.navigator.locks.request('public-artist-application:'+uid,send):send());
