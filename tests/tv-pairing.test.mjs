@@ -22,9 +22,10 @@ console.log('PASS correct environment pairing URLs, leading zeros, login persist
 const source=fs.readFileSync('src/components/QRScannerModal.jsx','utf8'),ast=ts.createSourceFile('scanner.jsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);let callback;
 function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='handle')callback=node.initializer.arguments[0].getText(ast);ts.forEachChild(node,visit);}visit(ast);
 let handled=false,closed=0,path='',error='',events=[];
-const env={handledRef:{get current(){return handled;},set current(value){handled=value;}},onCloseRef:{current:()=>closed++},nav:value=>path=value,setError:value=>error=value,parseTVPairing,saveTVPairing,window:{location:{origin:'https://publicmusic.base44.app'},dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},Event:class{constructor(type){this.type=type;}}};
-const handle=new Function(...Object.keys(env),'return ('+callback+')')(...Object.values(env));handle(pairingURL('https://publicmusic.base44.app',pair));assert.equal(closed,1);assert.match(path,/^\/\?tv=000012/);assert.equal(events.find(e=>e.type==='public:tv-pair').detail.code,'000012');assert(events.some(e=>e.type==='public:open-connect'));
-handled=false;handle('https://publicmusic.base44.app/?tv=12');assert.match(error,/invalid/);clearTVPairing();
+let pairCallbacks=0;
+const env={onTVPairRef:{current:()=>pairCallbacks++},handledRef:{get current(){return handled;},set current(value){handled=value;}},onCloseRef:{current:()=>closed++},nav:value=>path=value,setError:value=>error=value,parseTVPairing,saveTVPairing,window:{location:{origin:'https://publicmusic.base44.app'},dispatchEvent:e=>events.push(e)},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},Event:class{constructor(type){this.type=type;}}};
+const handle=new Function(...Object.keys(env),'return ('+callback+')')(...Object.values(env));handle(pairingURL('https://publicmusic.base44.app',pair));assert.equal(closed,1);assert.equal(pairCallbacks,1);assert.match(path,/^\/\?tv=000012/);assert.equal(events.find(e=>e.type==='public:tv-pair').detail.code,'000012');assert(events.some(e=>e.type==='public:open-connect'));
+handled=false;handle('https://publicmusic.base44.app/?tv=12');assert.match(error,/invalid/);assert.equal(pairCallbacks,1);clearTVPairing();
 console.log('PASS real scanner callback accepts TV URLs, opens Connect, preserves pairing and rejects invalid codes');
 
 values.set('public:tv-attempts','{}');
