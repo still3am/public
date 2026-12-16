@@ -11,6 +11,16 @@ import '@/public-song-cards.css'
 import '@/release.css'
 import '@/motion.css'
 
+// Text inputs can match :focus-visible even after a tap. Keep keyboard cues by default.
+const pointerFocus=()=>document.documentElement.setAttribute('data-pm-pointer','');
+const keyFocus=e=>{if(e.key==='Tab'||e.key==='Escape'||e.key.startsWith('Arrow'))document.documentElement.removeAttribute('data-pm-pointer');};
+document.addEventListener('pointerdown',pointerFocus,true);
+document.addEventListener('keydown',keyFocus,true);
+if(import.meta.hot)import.meta.hot.dispose(()=>{
+  document.removeEventListener('pointerdown',pointerFocus,true);
+  document.removeEventListener('keydown',keyFocus,true);
+});
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <App />
 )

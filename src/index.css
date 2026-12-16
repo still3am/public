@@ -1100,9 +1100,20 @@ html:not(.dark) .profile-page .profile-identity,html:not(.dark) .profile-page .p
 .queue-library-picker .text-muted-foreground{color:rgb(255 255 255/.68)!important;}
 @media(max-width:767px){.queue-library-picker{border-radius:22px;}.queue-library-picker>div:first-child{padding-inline:16px!important;}.queue-library-picker>div:nth-child(2){padding-inline:16px;}.queue-library-picker>.flex-1{padding-inline:10px;}}
 
-/* Text entry uses its existing field border and caret without a nested ring. */
-html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"]),textarea,[contenteditable="true"]):is(:focus,:focus-visible){
- outline:none!important;box-shadow:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important;
+/* Keep native editing, selection, and the caret. Use the field edge instead of nested rings. */
+html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset]),textarea,[contenteditable=true]):focus {
+  --tw-ring-shadow:0 0 #0000!important;
+  --tw-ring-offset-shadow:0 0 #0000!important;
+  border-color:currentColor;
+  border-color:color-mix(in srgb,currentColor 45%,transparent);
+  box-shadow:inset 0 -1px 0 color-mix(in srgb,currentColor 40%,transparent)!important;
+  outline:2px solid currentColor!important;
+  outline-offset:2px;
+}
+@media (forced-colors:none){
+  html[data-pm-pointer] body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset]),textarea,[contenteditable=true]):focus {
+    outline:none!important;
+  }
 }
 .queue-playback-modes button{min-height:44px;min-width:44px;gap:7px;display:inline-flex;align-items:center;justify-content:center}
 .queue-playback-modes button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}

@@ -26,9 +26,19 @@
 .pm-retry {display:flex;flex-wrap:wrap;gap:12px;align-items:center;max-width:42rem;margin:24px auto;padding:16px;border-radius:16px;background:hsl(var(--card));border:1px solid hsl(var(--border))}
 .pm-retry p {flex:1 1 14rem}
 .pm-retry button {margin-inline-start:auto}
-:is(.public-app,[role=dialog],[role=menu]) :is(a,button,input,select,textarea,[tabindex]):focus-visible {
-  outline:2px solid hsl(var(--foreground));outline-offset:2px;
-  box-shadow:0 0 0 2px hsl(var(--background));
+/* Programmatic reading targets keep focus and announcements, without control chrome. */
+:is(.public-app,[role=dialog],[role=menu],[role=alertdialog]) :is(a[href],button,select,[role=button],[role=menuitem],[tabindex]:not([tabindex="-1"])):focus-visible {
+  outline:2px solid currentColor;
+  outline-offset:2px;
+}
+body :is(h1,h2,h3,h4,h5,h6,main,section,[role=heading],[role=dialog],[role=alertdialog])[tabindex="-1"]:not([contenteditable=true],[role=button],[role=link]):focus {
+  outline:none;
+  --tw-ring-shadow:0 0 #0000;
+  --tw-ring-offset-shadow:0 0 #0000;
+}
+body :is(button,a[href],[role=button],[role=menuitem],select):focus:not(:focus-visible) {
+  --tw-ring-shadow:0 0 #0000;
+  --tw-ring-offset-shadow:0 0 #0000;
 }
 @media(max-width:380px){
   .public-app .pm-filters {flex-wrap:wrap;gap:2px;padding:4px 8px}
