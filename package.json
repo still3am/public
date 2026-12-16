@@ -26,7 +26,8 @@
     "test:moments": "node tests/moments.test.mjs && node tests/moments-ui.test.mjs && node tests/moments-playback.test.mjs",
     "test:music": "node tests/focused-discovery.test.mjs && node tests/lyrics-cache-isolation.test.mjs && node tests/player-sound.test.mjs && node tests/sound-analysis.test.mjs",
     "test:tv": "node tests/tv-pairing.test.mjs && node tests/tv-playback.test.mjs && node tests/player-queue-view.test.mjs",
-    "test:discovery": "node tests/track-favorite-button.test.mjs && node tests/preference-storage.test.mjs && node tests/player-discovery.test.mjs && node tests/similar-ranking.test.mjs && node tests/like-actions.test.mjs && node tests/home-recommendations.test.mjs"
+    "test:discovery": "node tests/track-favorite-button.test.mjs && node tests/preference-storage.test.mjs && node tests/player-discovery.test.mjs && node tests/similar-ranking.test.mjs && node tests/like-actions.test.mjs && node tests/home-recommendations.test.mjs",
+    "test:profile": "node tests/profile-render.test.mjs && node tests/profile-upgrades.test.mjs && node tests/profile-motion.test.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.67",
