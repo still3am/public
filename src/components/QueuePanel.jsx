@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import {
-  Blend, Loader2, X, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
+  Blend, Loader2, X, ArrowUp, ArrowDown, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
   SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
 import {useRef} from "react";
