@@ -46,6 +46,7 @@ export const usePlayer = () => useContext(PlayerContext);
 export function PlayerProvider({ children }) {
   const externalPlaybackRef = useRef(null);
   const { user } = useAuth();
+  const nativeAudio=useRef(false);nativeAudio.current=user?.audio_playback_mode==="native";
   const offlineAccountRef=useRef(user?.id);offlineAccountRef.current=user?.id;
   const {blocked}=useSafety();const blockedRef=useRef(blocked);blockedRef.current=blocked;
   // Two audio elements enable a REAL overlapping crossfade: while one track
@@ -226,6 +227,7 @@ export function PlayerProvider({ children }) {
   // --- Web Audio graph (created once, on first play) ---
   const ensureGraph = useCallback(() => {
     configurePlaybackSession();
+    if(nativeAudio.current)return null;
     if (audioCtxRef.current) return audioCtxRef.current;
     const failPure=()=>{if(pureRef.current.enabled){const off={...pureRef.current,enabled:false};pureRef.current=off;setPureState(off);setPureError("PURE could not start in this browser. Tap the switch to try again.");}};
     try {
@@ -275,6 +277,7 @@ export function PlayerProvider({ children }) {
   // AudioContext, while a plain media element keeps playing on an installed
   // (Home-Screen) PWA. Transitions/visualizer opt back in via ensureGraph().
   const graphNeeded = useCallback(() => {
+    if(nativeAudio.current)return false;
     const s = getTransitionSettings();
     if((pureRef.current.enabled||soundActive(soundRef.current))&&!pureRemoteRef.current)return true;
     if (isTransitionActive(s)||(isIOSDevice()&&volumeRef.current<1)) return true;
@@ -302,6 +305,7 @@ export function PlayerProvider({ children }) {
   const setSound=useCallback(async value=>{
     const request=++soundRequest.current;
     const next=normalizeSound(value);
+    if(nativeAudio.current&&soundActive(next)){setSoundError("Sound effects are paused for reliable playback.");return;}
     setSoundError('');
     if(pureRemoteRef.current&&soundActive(next)){setSoundError('Switch playback to this device to adjust sound.');return;}
     if(soundActive(next)){
@@ -525,7 +529,7 @@ export function PlayerProvider({ children }) {
   // Real crossfade: start the next track on the inactive element and ramp the
   // two gains across one another, then promote the inactive element to active.
   const beginCrossfade = useCallback(async(targetIndex,cf,remaining)=>{
-    if(crossfadingRef.current||pureRemoteRef.current)return false;
+    if(nativeAudio.current||crossfadingRef.current||pureRemoteRef.current)return false;
     const oldSide=activeIdxRef.current,side=inactiveIdx(),el=els()[side],track=queueRef.current[targetIndex];
     if(!el||!track)return false;
     if(sideLoadedIdRef[side].current!==track.id||!sideReadyRef[side].current){if(preloadedTargetRef.current!==targetIndex){preloadedTargetRef.current=targetIndex;preloadSide(targetIndex);}return false;}
@@ -770,7 +774,7 @@ export function PlayerProvider({ children }) {
         else if (repeatRef.current === "all" && qi.length) n = 0;
       }
       if (n == null || !qi[n]) return; // queue ends here — let the ended handler auto-radio
-      if (gapless||shouldUseGapless(s)) {
+      if (nativeAudio.current||gapless||shouldUseGapless(s)) {
         const side = inactiveIdx();
         if (remaining <= 6 && sideLoadedIdRef[side].current !== qi[n].id) {
           preloadedTargetRef.current = n;
@@ -952,7 +956,7 @@ export function PlayerProvider({ children }) {
       }
       const n = nextIndex();
       if (n !== -1) {
-        if (shouldUseGapless(getTransitionSettings())) {
+        if (nativeAudio.current||shouldUseGapless(getTransitionSettings())) {
           const target = queueRef.current[n];
           const switched = await beginGapless(n);
           if (token !== loadTokenRef.current || switched || queueRef.current[n]?.id !== target?.id) return;
@@ -1185,7 +1189,7 @@ export function PlayerProvider({ children }) {
         target &&
         sideLoadedIdRef[side].current === target.id &&
         sideReadyRef[side].current;
-      if (isTransitionActive(s) && ready && !activeEl()?.paused) {
+      if (!nativeAudio.current && isTransitionActive(s) && ready && !activeEl()?.paused) {
         const a = activeEl();
         const remaining =
           a && a.duration && isFinite(a.duration)
@@ -1587,7 +1591,8 @@ export function PlayerProvider({ children }) {
     dismissed,
     audioOutput,
     sound,soundError,setSound,
-    pure, pureError, setPureEnabled, pureSuspended: pureRemote,
+    nativeAudioMode:nativeAudio.current,
+    pure:nativeAudio.current?{...pure,enabled:false}:pure, pureError, setPureEnabled, pureSuspended: pureRemote,
   };
 
   return (

@@ -115,10 +115,11 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
    </header>
    <div ref={groups} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
     <SettingGroup title="Listening & appearance">
+     {player.nativeAudioMode&&<p className="px-4 text-xs text-muted-foreground" role="status">Standard audio is enabled for playback reliability. Sound effects and overlapping transitions are paused. On iPhone, use your device volume controls.</p>}
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title={<>Finish setting up <BrandMark/></>} description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <div>
       <SettingRow icon={AudioLines} title="PURE" description={player.pureSuspended && player.pure?.enabled ? "Paused while casting" : "Automatically tunes your sound as you listen."}>
-       <SettingSwitch label="PURE" checked={player.pure?.enabled === true} onChange={player.setPureEnabled} />
+       <SettingSwitch label="PURE" checked={player.pure?.enabled === true} busy={player.nativeAudioMode} onChange={player.setPureEnabled} />
       </SettingRow>
       {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
      </div>
