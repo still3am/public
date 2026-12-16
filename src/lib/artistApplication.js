@@ -9,9 +9,9 @@ export function validateArtistApplication(value){
  if(!value.artist_name?.trim()||value.artist_name.trim().length<2)errors.artist_name='Enter an artist name with at least 2 characters.';
  else if(value.artist_name.trim().length>100)errors.artist_name='Keep your artist name under 101 characters.';
  if((value.genre||'').trim().length>100)errors.genre='Keep the genre under 101 characters.';
- if((value.bio||'').trim().length<30)errors.bio='Tell us about your music in at least 30 characters.';
+ if(value.music_details_skipped!==true&&(value.bio||'').trim().length<30)errors.bio='Tell us about your music in at least 30 characters.';
  else if(value.bio.trim().length>2000)errors.bio='Keep your introduction under 2,001 characters.';
- if(!normalizeMusicLink(value.music_url)||value.music_url.trim().length>1000)errors.music_url='Enter a valid HTTPS link to your music or official artist page.';
+ if(value.music_details_skipped!==true&&(!normalizeMusicLink(value.music_url)||value.music_url.trim().length>1000))errors.music_url='Enter a valid HTTPS link to your music or official artist page.';
  if(value.confirm!==true)errors.confirm='Confirm that you represent this artist before submitting.';
  return errors;
 }
@@ -34,7 +34,7 @@ export function submitArtistApplication(client,uid,draft,key){
   if(previous)return previous;
   const attempts=applicationRows(await client.entities.ArtistApplication.filter({user_id:uid,submission_key:key},'-created_date',1));
   if(attempts[0])return attempts[0];
-  const data={user_id:uid,artist_name:draft.artist_name.trim(),genre:(draft.genre||'').trim(),bio:draft.bio.trim(),music_url:normalizeMusicLink(draft.music_url),status:'pending',rights_confirmed:true,submission_key:key};
+  const data={user_id:uid,artist_name:draft.artist_name.trim(),genre:(draft.genre||'').trim(),bio:draft.bio.trim(),music_url:normalizeMusicLink(draft.music_url),status:'pending',rights_confirmed:true,music_details_skipped:draft.music_details_skipped===true,submission_key:key};
   await owner();let created,failure;
   try{created=await client.entities.ArtistApplication.create(data);}catch(error){failure=error;}
   await owner();

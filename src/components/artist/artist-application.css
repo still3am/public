@@ -6,3 +6,6 @@
 .artist-review-note{padding:14px;border:1px solid hsl(var(--border));border-radius:14px;margin-bottom:18px;font-size:13px;line-height:1.6}
 .artist-status{display:grid;gap:12px}
 .artist-status>p{line-height:1.6;font-size:14px}
+
+.artist-step-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:480px){.artist-step-actions{gap:6px}.artist-step-actions .upload-back{font-size:12px;padding-inline:8px}}

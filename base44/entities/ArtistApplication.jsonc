@@ -42,6 +42,10 @@
     "rights_confirmed": {
       "type": "boolean",
       "default": false
+    },
+    "music_details_skipped": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [
