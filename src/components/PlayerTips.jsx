@@ -1,3 +1,4 @@
+import {findPlayerTip} from '@/lib/playerTipContext';
 import {useEffect,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {PLAYER_TIP_IDS} from '@/lib/playerTips';
@@ -16,9 +17,7 @@ export default function PlayerTips(){
  useEffect(()=>{
   if(!uid||progress.uid!==uid||!progress.ready){setCandidate(null);return;}
   let frame=0;
-  const scan=()=>{frame=0;const shown=node=>node&&node.getClientRects().length&&node.getBoundingClientRect().bottom>0&&node.getBoundingClientRect().top<window.innerHeight&&getComputedStyle(node).visibility!=='hidden';const full=document.querySelector('[aria-label="Now playing"]');
-   const blocked=document.hidden||document.activeElement?.matches?.('input,textarea,select,[contenteditable=true]')||document.querySelector('.player-tool-overlay')||Array.from(document.querySelectorAll('[role=menu]')).some(shown)||Array.from(document.querySelectorAll('[role=dialog][aria-modal=true]')).some(node=>shown(node)&&node!==full);
-   let next=null;if(!blocked)for(const id of PLAYER_TIP_IDS){if(progress.done.includes(id))continue;const node=Array.from(document.querySelectorAll('[data-player-tip="'+id+'"]')).find(n=>shown(n)&&(!shown(full)||full.contains(n)));if(node){const rect=node.getBoundingClientRect();next={id,node,layout:[window.innerWidth,window.innerHeight,rect.top,rect.left,rect.width,rect.height].join("|")};break;}}
+  const scan=()=>{frame=0;const next=findPlayerTip(document,window,progress.done);
    setCandidate(old=>old?.id===next?.id&&old?.node===next?.node&&old?.layout===next?.layout?old:next);
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(scan);};
