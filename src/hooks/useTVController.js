@@ -204,7 +204,7 @@ export default function useTVController(local){
    setCurrentIndex:index=>send('index',typeof index==='function'?index(snapshot.current.currentIndex):index),playQueueItem:index=>send('index',index),
    addToQueue:t=>edit('add',[t]),addManyToQueue:tracks=>edit('add',tracks),addNextToQueue:t=>edit('addNext',[t]),removeFromQueue:index=>edit('remove',index),moveInQueue:(from,to)=>edit('move',{from,to}),
    syncLoungeQueue:tracks=>{const s=snapshot.current;replace([...s.queue.slice(0,s.currentIndex+1),...s.queue.slice(s.currentIndex+1).filter(t=>!t._loungeRowId),...tracks],s.currentIndex,remoteClock(s),s.isPlaying);},
-   clearQueue:()=>replace([],-1,0,false),setPlaybackRate:value=>send('rate',value),setSleepTimer:value=>send('sleep',value),
+   clearQueue:()=>replace([],-1,0,false),setPlaybackRate:()=>send('rate',1),setSleepTimer:value=>send('sleep',value),
    acquireNotePreview:()=>{throw Error('Choose this device in Connect to preview audio here.');},
    getAnalyser:()=>null,enableAnalyser:()=>{},
  }:{...local};

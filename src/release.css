@@ -92,8 +92,8 @@ body :is(button,a[href],[role=button],[role=menuitem],select):focus:not(:focus-v
 }
 .pm-privacy-retry {margin-inline-start:8px}
 .profile-settings-groups {scroll-padding-top:16px}
-.profile-settings-panel :is(h3,button,a):focus-visible {outline:2px solid currentColor;outline-offset:-3px}
-.profile-settings-panel h3:focus-visible {padding-block:6px;border-radius:10px;color:hsl(var(--foreground))}
+.profile-settings-panel :is(button,a):focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+
 @media(hover:hover){.pm-settings-jumps button:hover,.pm-privacy-retry:hover {background:hsl(var(--foreground));color:hsl(var(--background))}}
 @media(prefers-reduced-motion:reduce){.profile-settings-panel,.profile-settings-panel [role=switch] span {animation:none!important;transition:none!important}}
 

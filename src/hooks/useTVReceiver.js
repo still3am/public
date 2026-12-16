@@ -76,7 +76,7 @@ export default function useTVReceiver(player){
          case 'autoplay':p.setAutoPlayNext(!!v);break;
          case 'recommendationContext':if(v&&typeof v==='object'&&JSON.stringify(v).length<100000)p.setRecommendationContext(v);break;
          case 'duck':p.setSwipeLevel(clamp(v,0,1));break;
-         case 'rate':p.setPlaybackRate(clamp(v,.5,2));break;
+         case 'rate':p.setPlaybackRate(1);break; // Legacy controllers cannot retime music.
          case 'sleep':p.setSleepTimer(clamp(v,0,1440));break;
          case 'presentation':presentation(v);break;
          case 'lyricsRecord':if(v?.trackId===p.currentTrack?.id&&JSON.stringify(v).length<=200000){setLyricsRecord(v);}break;

@@ -1,3 +1,4 @@
+import {createMusicGuard} from '@/lib/musicIntegrity';
 import {makeRecentTracker} from '@/lib/recentPlays';
 import {startSoundAnalysis} from '@/lib/soundAnalysis';
 import {DEFAULT_SOUND,normalizeSound,readSound,soundActive,createSoundGraph} from '@/lib/playerSound';
@@ -197,7 +198,7 @@ export function PlayerProvider({ children }) {
   // the user cleared the queue — "I don't want to listen" ≠ "I'm idle".
   const [dismissed, setDismissed] = useState(false);
   const requestedRate=useRef(1);
-  const [playbackRate, setPlaybackRateState] = useState(1);
+  const playbackRate=1;
   const sleepTimerRef = useRef(null);
   const [sleepTimerEndsAt, setSleepTimerEndsAt] = useState(null);
 
@@ -649,11 +650,18 @@ export function PlayerProvider({ children }) {
     } catch {}
   }, []);
 
+  const musicGuard=useRef(null);
+  if(!musicGuard.current)musicGuard.current=createMusicGuard({
+    elements:els,active:activeEl,overlap:()=>crossfadingRef.current,
+    remote:()=>!!externalPlaybackRef.current,preview:()=>!!notePreviewRef.current,
+    context:()=>audioCtxRef.current
+  });
+  useEffect(()=>musicGuard.current.install(),[]);
+
   // --- listeners (attached once to both elements) ---
   useEffect(() => {
     const cleanups = els().map((a) => {
       if (!a) return () => {};
-      const protectRate=()=>protectPlaybackRate(a,requestedRate.current);
       const onTime = () => {
         if (a === activeEl()) handleTimeRef.current(a);
       };
@@ -673,7 +681,7 @@ export function PlayerProvider({ children }) {
         }
       };
       const onPlay = () => {
-        if (a === activeEl()) {
+        if (a === activeEl() && !a.paused && !externalPlaybackRef.current && !notePreviewRef.current) {
           configurePlaybackSession();
           setIsPlaying(true);
           syncPositionState(a);
@@ -711,9 +719,6 @@ export function PlayerProvider({ children }) {
         setIsPlaying(false);window.dispatchEvent(new CustomEvent('player:error',{detail:'This track could not load. Check your connection or choose another song.'}));
       };
       a.addEventListener('error',onError);
-      a.addEventListener("ratechange",protectRate);
-        a.addEventListener("loadedmetadata",protectRate);
-        a.addEventListener("playing",protectRate);
         a.addEventListener("timeupdate", onTime);
       a.addEventListener("durationchange", onDur);
       a.addEventListener("loadedmetadata", onDur);
@@ -722,9 +727,6 @@ export function PlayerProvider({ children }) {
       a.addEventListener("ended", onEnded);
       return () => {
         a.removeEventListener('error',onError);
-        a.removeEventListener("ratechange",protectRate);
-        a.removeEventListener("loadedmetadata",protectRate);
-        a.removeEventListener("playing",protectRate);
         a.removeEventListener("timeupdate", onTime);
         a.removeEventListener("durationchange", onDur);
         a.removeEventListener("loadedmetadata", onDur);
@@ -1244,10 +1246,9 @@ export function PlayerProvider({ children }) {
     return bars;
   }, []);
 
-  const setPlaybackRate = useCallback((r) => {
-    requestedRate.current=protectPlaybackRate(null,r);
-    setPlaybackRateState(requestedRate.current);
-    els().forEach(a=>protectPlaybackRate(a,requestedRate.current));
+  // Music has no speed control. Legacy clients can only restore original speed.
+  const setPlaybackRate = useCallback(() => {
+    els().forEach(a=>protectPlaybackRate(a,1));
   }, []);
 
   const skipBy=useCallback(delta=>{
@@ -1422,12 +1423,12 @@ export function PlayerProvider({ children }) {
   // the foreground, re-arm the context and resume the track if it was playing.
   useEffect(() => {
     const onVis = () => {
-      if(externalPlaybackRef.current||document.visibilityState!=="visible"||!isPlayingRef.current)return;
+      if(externalPlaybackRef.current||notePreviewRef.current||document.visibilityState!=="visible"||!isPlayingRef.current)return;
       configurePlaybackSession();
       const ctx=audioCtxRef.current;
       if(ctx&&(ctx.state==="suspended"||ctx.state==="interrupted"))ctx.resume().catch(()=>{});
       const a = activeEl();
-      if (a && a.paused) {
+      if (a && a.paused && !a.ended && !a.error && a.src && sideLoadedIdRef[activeIdxRef.current].current===queueRef.current[currentIndexRef.current]?.id) {
         if (!crossfadingRef.current) setGainImmediate(activeIdxRef.current, 1);
         a.play().then(() => setIsPlaying(true)).catch(() => {});
       }
@@ -1571,6 +1572,7 @@ export function PlayerProvider({ children }) {
     getBars,
     playbackRate,
     setPlaybackRate,
+    getAudioDiagnostics:musicGuard.current.read,
     skipBy,
     addToQueue,
     addNextToQueue,
