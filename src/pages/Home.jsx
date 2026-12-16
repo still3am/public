@@ -193,9 +193,10 @@ function HomeFeed({ user }) {
       load();
     };
     const updateRecent = () => {
-      setRecent(getRecentPlays());
+      setRecent(uid ? getRecentPlays() : []);
       setDay(Math.floor(Date.now() / 86400000));
     };
+    updateRecent();
     window.addEventListener("follows:changed", updateFollows);
     window.addEventListener("recentplays:change", updateRecent);
     return () => {

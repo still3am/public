@@ -1,9 +1,10 @@
+import {makeRecentTracker} from '@/lib/recentPlays';
 import {startSoundAnalysis} from '@/lib/soundAnalysis';
 import {DEFAULT_SOUND,normalizeSound,readSound,soundActive,createSoundGraph} from '@/lib/playerSound';
 import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {sampleListening} from "@/lib/listeningHistory";
-import {commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
+import {protectPlaybackRate,commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
 import {DEFAULT_PURE,readPure,createPureGraph} from "@/lib/pureAudio";
 import {readAppSetting} from "@/lib/appSettings";
 import {useAudioOutput} from "@/hooks/useAudioOutput";
@@ -186,6 +187,7 @@ export function PlayerProvider({ children }) {
   // Prevents ResumePlaybackBanner from auto-resuming a remote track right after
   // the user cleared the queue — "I don't want to listen" ≠ "I'm idle".
   const [dismissed, setDismissed] = useState(false);
+  const requestedRate=useRef(1);
   const [playbackRate, setPlaybackRateState] = useState(1);
   const sleepTimerRef = useRef(null);
   const [sleepTimerEndsAt, setSleepTimerEndsAt] = useState(null);
@@ -396,7 +398,7 @@ export function PlayerProvider({ children }) {
       if (!el) return;
       el.volume = volumeGainRef.current?1:volumeRef.current*swipeLevel.current*(voiceDucks.current.size?0.2:1);
       el.muted = muted;
-      el.playbackRate = playbackRate;
+      protectPlaybackRate(el,requestedRate.current);
     },
     [volume, muted, playbackRate]
   );
@@ -524,6 +526,7 @@ export function PlayerProvider({ children }) {
     try{if(ctx.state==='suspended'||ctx.state==='interrupted')await ctx.resume();}catch{if(valid()){pendingHandoffRef.current=null;crossfadingRef.current=false;}return false;}
     if(!valid())return false;
     const outgoing=els()[oldSide];
+    protectPlaybackRate(outgoing,requestedRate.current);
     let fd=transitionDuration(cf,remaining,el.duration,outgoing?.playbackRate||1);
     if(!fd){pendingHandoffRef.current=null;crossfadingRef.current=false;return false;}
     setGainImmediate(side,0);mirrorPlayback(el);
@@ -641,6 +644,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const cleanups = els().map((a) => {
       if (!a) return () => {};
+      const protectRate=()=>protectPlaybackRate(a,requestedRate.current);
       const onTime = () => {
         if (a === activeEl()) handleTimeRef.current(a);
       };
@@ -698,7 +702,10 @@ export function PlayerProvider({ children }) {
         setIsPlaying(false);window.dispatchEvent(new CustomEvent('player:error',{detail:'This track could not load. Check your connection or choose another song.'}));
       };
       a.addEventListener('error',onError);
-      a.addEventListener("timeupdate", onTime);
+      a.addEventListener("ratechange",protectRate);
+        a.addEventListener("loadedmetadata",protectRate);
+        a.addEventListener("playing",protectRate);
+        a.addEventListener("timeupdate", onTime);
       a.addEventListener("durationchange", onDur);
       a.addEventListener("loadedmetadata", onDur);
       a.addEventListener("play", onPlay);
@@ -706,6 +713,9 @@ export function PlayerProvider({ children }) {
       a.addEventListener("ended", onEnded);
       return () => {
         a.removeEventListener('error',onError);
+        a.removeEventListener("ratechange",protectRate);
+        a.removeEventListener("loadedmetadata",protectRate);
+        a.removeEventListener("playing",protectRate);
         a.removeEventListener("timeupdate", onTime);
         a.removeEventListener("durationchange", onDur);
         a.removeEventListener("loadedmetadata", onDur);
@@ -719,11 +729,18 @@ export function PlayerProvider({ children }) {
 
   useEffect(()=>{const t=queueRef.current[currentIndexRef.current];if(t&&blocked.has(t.uploader_id)){loadTokenRef.current++;cancelCrossfade();els().forEach(a=>a?.pause());setIsPlaying(false);window.dispatchEvent(new CustomEvent('player:error',{detail:'Playback stopped because this uploader is blocked.'}));}},[blocked,cancelCrossfade]);
 
+  const recentTracker=useRef(null);
+  if(!recentTracker.current)recentTracker.current=makeRecentTracker();
   // timeupdate logic (reads latest via ref)
   useEffect(() => {
     handleTimeRef.current = (a) => {
       const cur = a.currentTime || 0;
-      sampleListening(offlineAccountRef.current,queueRef.current[currentIndexRef.current],cur,!a.paused);
+      const track=queueRef.current[currentIndexRef.current];
+      if(track?.id===sideLoadedIdRef[activeIdxRef.current].current && !externalPlaybackRef.current && !notePreviewRef.current){
+        const playing=!a.paused&&!a.seeking&&!a.ended;
+        recentTracker.current(track,cur,playing,offlineAccountRef.current);
+        sampleListening(offlineAccountRef.current,track,cur,playing);
+      }
       setPosition(cur);
       syncPositionState(a);
       const s = getTransitionSettings();
@@ -770,28 +787,6 @@ export function PlayerProvider({ children }) {
     playAttemptRef.current.set(track.id,Date.now());
     countedRef.current.add(track.id);
     base44.functions.invoke("registerPlay", { track_id: track.id }).catch(() => {countedRef.current.delete(track.id);});
-    try {
-      const KEY = "public:recently_played";
-      const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-      const s = {
-        id: track.id,
-        title: track.title,
-        artist: track.artist,
-        uploader_name: track.uploader_name,
-        uploader_id: track.uploader_id,
-        cover_art_url: track.cover_art_url,
-        audio_url: track.audio_url,
-        _private_audio:!!track._private_audio,
-        duration_seconds: track.duration_seconds,
-        genre: track.genre,
-        explicit: track.explicit,
-        is_published: true,
-        hide_from_release_feeds: track.hide_from_release_feeds === true,
-      };
-      const next = [s, ...v.filter((t) => t.id !== s.id)].slice(0, 20);
-      localStorage.setItem(KEY, JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent("recentplays:change"));
-    } catch {}
   }, []);
 
   useEffect(() => {
@@ -949,7 +944,7 @@ export function PlayerProvider({ children }) {
     els().forEach((a) => a && (a.muted = muted));
   }, [muted]);
   useEffect(() => {
-    els().forEach((a) => a && (a.playbackRate = playbackRate));
+    els().forEach(a=>protectPlaybackRate(a,requestedRate.current));
   }, [playbackRate]);
 
   const playTrackAt = useCallback((tracks, index = 0) => {
@@ -1209,8 +1204,9 @@ export function PlayerProvider({ children }) {
   }, []);
 
   const setPlaybackRate = useCallback((r) => {
-    setPlaybackRateState(r);
-    els().forEach((a) => a && (a.playbackRate = r));
+    requestedRate.current=protectPlaybackRate(null,r);
+    setPlaybackRateState(requestedRate.current);
+    els().forEach(a=>protectPlaybackRate(a,requestedRate.current));
   }, []);
 
   const skipBy=useCallback(delta=>{

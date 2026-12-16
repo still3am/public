@@ -26,7 +26,7 @@ export function sampleListening(uid,track,position,playing){
  const now=Date.now();
  if(!uid||!track?.id){current=null;return;}
  if(!current||current.uid!==uid||current.track!==track.id||position+2<current.position){
-  current={uid,track:track.id,position,now,seconds:0,lastSave:now,key:crypto.randomUUID(),start:new Date().toISOString()};return;
+  current={uid,track:track.id,position,now,seconds:0,lastSave:now,key:globalThis.crypto?.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),start:new Date().toISOString()};return;
  }
  const delta=position-current.position,elapsed=(now-current.now)/1000;
  if(playing&&delta>0&&delta<=8&&elapsed<=8)current.seconds+=Math.min(delta,elapsed);

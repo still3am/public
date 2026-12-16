@@ -14,7 +14,8 @@ export const CROSSFADE_MIN = 1;
 export const CROSSFADE_MAX = 12;
 
 const DEFAULTS = {
-  mode: TRANSITION_MODES.CROSSFADE,
+  // Finish each song at its own pitch before starting the next unless overlap was explicitly chosen.
+  mode: TRANSITION_MODES.GAPLESS,
   crossfadeSeconds: 4,
 };
 
