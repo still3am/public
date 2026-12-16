@@ -42,7 +42,7 @@ export default function useTVReceiver(player){
      presentation(v.presentation);
      old.setRepeat(['off','one','all'].includes(v.repeat)?v.repeat:'off');old.setShuffle(!!v.shuffle);
      old.setVolume(clamp(v.volume,0,1));old.setMuted(!!v.muted);
-     const playing=v.preserve&&retained>=0?old.isPlaying:!!v.playing,time=v.preserve&&retained>=0?(old.getPlaybackPosition(old.currentTrack.id)??old.position):clamp(v.time,0,tracks[index].duration_seconds||86400);
+     const playing=v.preserve&&retained>=0?old.isPlaying:!!v.playing,time=v.preserve?(retained>=0?(old.getPlaybackPosition(old.currentTrack.id)??old.position):0):clamp(v.time,0,tracks[index].duration_seconds||86400);
      const same=old.currentTrack?.id===tracks[index].id;
      if(same&&old.currentIndex===index){
        old.setQueue(tracks);
@@ -111,9 +111,9 @@ export default function useTVReceiver(player){
          if(data?.type==='hello'){
            if(owner!==data.token){
              helloAttempts=helloAttempts.filter(at=>Date.now()-at<60000);
-             const invalid=Date.now()>=pairExpiry||data.session&&data.session!==pairNonce;
-             if(invalid||helloAttempts.length>=10){channel.send({type:'error',message:invalid?'TV pairing code expired or invalid. Use the current code.':'Too many pairing attempts. Wait a minute.'});setTimeout(()=>channel.close(),100);return;}
-             helloAttempts.push(Date.now());
+             const invalid=Date.now()>=pairExpiry||data.session&&data.session!==pairNonce,limited=helloAttempts.length>=10;
+             if(!limited)helloAttempts.push(Date.now());
+             if(invalid||limited){channel.send({type:'error',message:invalid?'TV pairing code expired or invalid. Use the current code.':'Too many pairing attempts. Wait a minute.'});setTimeout(()=>channel.close(),100);return;}
            }
            if(data.v!==TV_VERSION||typeof data.token!=='string'||data.token.length<20||data.token.length>100){channel.close();return;}
            if(owner&&data.token!==owner){channel.send({type:'error',message:'This TV is already connected.'});setTimeout(()=>channel.close(),100);return;}

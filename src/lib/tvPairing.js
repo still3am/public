@@ -36,3 +36,5 @@ export function pairingAttempt(now=Date.now(),storage=globalThis.sessionStorage)
 export function clearTVPairingURL(){
  try{const url=new URL(location.href);if(!url.searchParams.has('tv'))return;for(const key of ['tv','tv_session','tv_expires'])url.searchParams.delete(key);history.replaceState(history.state,'',url.pathname+url.search+url.hash);}catch{}
 }
+
+export function resetPairingAttempts(storage=globalThis.sessionStorage){attempts=[];try{storage?.removeItem('public:tv-attempts');}catch{}}
