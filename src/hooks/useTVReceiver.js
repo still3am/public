@@ -1,28 +1,30 @@
+import {PAIR_TTL} from '@/lib/tvPairing';
 import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,clamp} from '@/lib/tvProtocol';
 
 export default function useTVReceiver(player){
  const latest=useRef(player);latest.current=player;
- const [code,setCode]=useState(''),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
+ const [code,setCode]=useState(''),[pairSession,setPairSession]=useState(''),[expires,setExpires]=useState(0),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
  const actions=useRef({}),settings=useRef(preferences);settings.current=preferences;
  useEffect(()=>{
-   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false;
+   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[];
    const cache=new Map();
    function report(extra={}){
      if(disposed||!connection?.open||!owner)return;
-     connection.send({...playerSnapshot(latest.current,ack),duration:latest.current.duration||latest.current.currentTrack?.duration_seconds||0,...settings.current,...extra});
+     connection.send({...playerSnapshot(latest.current,ack),duration:latest.current.duration||latest.current.currentTrack?.duration_seconds||0,timeline,...settings.current,...extra});
    }
    function presentation(v){
      if(!v||typeof v!=='object')return;
      const theme={};for(const key of ['background','foreground','card','muted','muted-foreground','border','ring']){
        const value=v.theme?.[key];if(typeof value==='string'&&/^[-+\d.%\s]+$/.test(value)&&value.length<60)theme['--'+key]=value;
      }
-     const next={lyrics:!!v.lyrics,flow:v.flow!==false,motion:v.motion==='still'?'still':'flow',speed:clamp(v.speed||.85,.35,1.6),theme};
+     const hiddenPalette=!!v.hiddenPalette,flowRequested=v.flowRequested===undefined?v.flow!==false:!!v.flowRequested;
+     const next={lyrics:!!v.lyrics,hiddenPalette,flowRequested,flow:flowRequested&&!hiddenPalette,motion:v.motion==='still'?'still':'flow',speed:clamp(v.speed||.85,.35,1.6),theme};
      settings.current=next;setPreferences(next);
    }
    async function replace(v,version){
-     const ids=mediaIds(v?.ids),old=latest.current;
+     const ids=mediaIds(v?.ids);let old=latest.current;
      if(!ids.length){old.clearQueue();return;}
      const tracks=[];
      // Bounded batches preserve duplicate queue entries and avoid a request burst.
@@ -34,11 +36,13 @@ export default function useTVReceiver(player){
        }));
        if(disposed||version!==generation)return;tracks.push(...rows);
      }
-     const index=Math.floor(clamp(v.index,0,tracks.length-1));
+     old=latest.current;
+     const retained=v.preserve?tracks.findIndex(t=>t.id===old.currentTrack?.id):-1;
+     const index=retained>=0?retained:Math.floor(clamp(v.index,0,tracks.length-1));
      presentation(v.presentation);
      old.setRepeat(['off','one','all'].includes(v.repeat)?v.repeat:'off');old.setShuffle(!!v.shuffle);
      old.setVolume(clamp(v.volume,0,1));old.setMuted(!!v.muted);
-     const playing=!!v.playing,time=clamp(v.time,0,tracks[index].duration_seconds||86400);
+     const playing=v.preserve&&retained>=0?old.isPlaying:!!v.playing,time=v.preserve&&retained>=0?(old.getPlaybackPosition(old.currentTrack.id)??old.position):clamp(v.time,0,tracks[index].duration_seconds||86400);
      const same=old.currentTrack?.id===tracks[index].id;
      if(same&&old.currentIndex===index){
        old.setQueue(tracks);
@@ -53,7 +57,7 @@ export default function useTVReceiver(player){
        switch(data.cmd){
          case 'replace': await replace(v,generation);break;
          case 'playing': if(v)p.resumePlayback();else p.pausePlayback();break;
-         case 'seek':p.seek(clamp(v,0,p.duration||p.currentTrack?.duration_seconds||0));break;
+         case 'seek':timeline++;p.seek(clamp(v,0,p.duration||p.currentTrack?.duration_seconds||0));break;
          case 'prev':p.prev();break;
          case 'next':p.next();break;
          case 'index':if(Number.isInteger(v)&&v>=0&&v<p.queue.length)p.playQueueItem(v);break;
@@ -80,33 +84,42 @@ export default function useTVReceiver(player){
      await new Promise(resolve=>setTimeout(resolve,40));
      ack=data.seq;report();
    }
-   function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>old?.close(),100);setPaired(false);setPin('');setError('');}
-   actions.current={accept(){if(!connection?.open)return;owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release};
+   function release(){generation++;latest.current.pausePlayback();report({released:true,isPlaying:false});owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
+   actions.current={accept(){if(!connection?.open)return;if(Date.now()>=pairExpiry){setError('Pairing code expired. Use the new code.');release();return;}owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
    const interval=setInterval(()=>{
-     if(!owner)return;
+     if(!owner){if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){setError('A new pairing code is ready.');rotate();}return;}
      if(Date.now()-lastBeat>TV_LEASE&&!leasePaused){generation++;latest.current.pausePlayback();leasePaused=true;setError('Connection interrupted. Playback paused.');}
      if(Date.now()-lastBeat>TV_RECONNECT){release();return;}
      report();
    },500);
    const playerError=e=>{setError(e.detail);report({error:e.detail});};
    window.addEventListener('player:error',playerError);
-   import('peerjs').then(({default:Peer})=>{
-     if(disposed)return;
-     const key=digits(10);peer=new Peer(TV_PREFIX+key);
-     peer.on('open',()=>setCode(key));
-     peer.on('disconnected',()=>{if(!disposed){setError('Reconnecting…');try{peer.reconnect();}catch{}}});
-     peer.on('error',()=>setError('Connection unavailable. Check your network and try again.'));
-     peer.on('connection',channel=>{
+   function rotate(){
+     if(disposed||!PeerClass)return;
+     const old=peer;peer=null;old?.destroy();connection=null;setPin('');
+     const key=digits(6),candidate=new PeerClass(TV_PREFIX+key);peer=candidate;
+     pairNonce=crypto.randomUUID();pairExpiry=Date.now()+PAIR_TTL;
+     setCode('');setPairSession(pairNonce);setExpires(pairExpiry);
+     candidate.on('open',()=>{if(peer===candidate)setCode(key);});
+     candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){setError('Reconnecting…');try{candidate.reconnect();}catch{}}});
+     candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(error.type==='unavailable-id'){rotate();return;}setError('Connection unavailable. Check your network and try again.');});
+     candidate.on('connection',channel=>{
        let approved=false,timeout=setTimeout(()=>{if(!approved)channel.close();},60000);
        channel.on('close',()=>{clearTimeout(timeout);if(channel===connection&&!owner){setPin('');connection=null;}});
        channel.on('data',data=>{
          if(disposed)return;
          if(data?.type==='hello'){
+           if(owner!==data.token){
+             helloAttempts=helloAttempts.filter(at=>Date.now()-at<60000);
+             const invalid=Date.now()>=pairExpiry||data.session&&data.session!==pairNonce;
+             if(invalid||helloAttempts.length>=10){channel.send({type:'error',message:invalid?'TV pairing code expired or invalid. Use the current code.':'Too many pairing attempts. Wait a minute.'});setTimeout(()=>channel.close(),100);return;}
+             helloAttempts.push(Date.now());
+           }
            if(data.v!==TV_VERSION||typeof data.token!=='string'||data.token.length<20||data.token.length>100){channel.close();return;}
            if(owner&&data.token!==owner){channel.send({type:'error',message:'This TV is already connected.'});channel.close();return;}
            if(connection?.open&&connection!==channel&&!owner){channel.close();return;}
            connection=channel;
-           if(owner===data.token){approved=true;clearTimeout(timeout);lastBeat=Date.now();setError('');channel.send({type:'ready',v:TV_VERSION,resumed:true,state:{...playerSnapshot(latest.current,ack),...settings.current}});return;}
+           if(owner===data.token){approved=true;clearTimeout(timeout);lastBeat=Date.now();setError('');channel.send({type:'ready',v:TV_VERSION,resumed:true,state:{...playerSnapshot(latest.current,ack),...settings.current,presentation:settings.current,timeline}});return;}
            if(!/^\d{4}$/.test(data.pin)){channel.close();return;}
            actions.current.pendingToken=data.token;setPin(data.pin);channel.send({type:'confirm',pin:data.pin});return;
          }
@@ -116,8 +129,9 @@ export default function useTVReceiver(player){
          if(data?.type==='command')chain=chain.then(()=>command(data,channel)).catch(()=>setError('TV playback could not update.'));
        });
      });
-   }).catch(()=>setError('This browser cannot connect. Use a browser with WebRTC support.'));
+   }
+   import('peerjs').then(({default:Peer})=>{if(!disposed){PeerClass=Peer;rotate();}}).catch(()=>setError('This browser cannot connect. Use a browser with WebRTC support.'));
    return()=>{disposed=true;generation++;clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
  },[]);
- return {code,pin,paired,error,preferences,lyricsRecord,accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
+ return {code,pairSession,expires,pin,paired,error,preferences,lyricsRecord,setPresentation:value=>actions.current.presentation?.(value),seek:value=>actions.current.seek?.(value),newCode:()=>actions.current.rotate?.(),accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
 }
