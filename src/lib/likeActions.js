@@ -1,3 +1,4 @@
+import {setDisliked} from "@/lib/userGenres";
 // Account-scoped like state. Native Like RLS permits only the signed-in owner.
 const jobs = new Map();
 const key = uid => "public:offline:likes:" + encodeURIComponent(uid);
@@ -32,6 +33,7 @@ export function setLikeState(client,uid,id,liked) {
   }
   const initial=cache(uid)[id];
   await owner(client,uid);
+  if(liked)await setDisliked(uid,id,false);
   const query={user_id:uid,track_id:id};
   const read=async()=>rows(await client.entities.Like.filter(query,"-created_date",100));
   const before=await read();

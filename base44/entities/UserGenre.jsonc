@@ -29,6 +29,25 @@
       },
       "maxItems": 5,
       "default": []
+    },
+    "disliked_track_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "recent_skip_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 30,
+      "default": []
+    },
+    "autoplay_enabled": {
+      "type": "boolean",
+      "default": true
     }
   },
   "required": [
