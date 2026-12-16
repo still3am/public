@@ -9,6 +9,7 @@ const source=fs.readFileSync('src/components/track/TrackFavoriteButton.jsx','utf
 const code=ts.transpileModule('const {React,useState,useRef,useEffect,useAuth,Heart,ThumbsDown,Undo2,Popover,PopoverAnchor,PopoverContent,base44,readLikeState,setLikeState,withReadTimeout,getUserMusicPreferences,setDisliked}=globalThis.__favoriteHarness;'+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:Favorite}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 function render(trackId='song'){stateIndex=0;refIndex=0;effects=[];return Favorite({trackId});}
+const getFeedback=tree=>React.Children.toArray(tree.props.children).find(n=>n.props.className==='track-feedback-button');
 const button=tree=>React.Children.toArray(tree.props.children).find(n=>n.type==='button');
 let tree=render();assert.equal(button(tree).props.disabled,true);effects[0]();effects[1]();await new Promise(resolve=>setImmediate(resolve));
 tree=render();assert.equal(button(tree).props['aria-pressed'],true);assert.equal(button(tree).props['aria-label'],'Remove from favorites');
@@ -26,12 +27,12 @@ button(tree).props.onPointerDown({button:0,clientX:0,clientY:0});
 for(const fn of timers.values())fn();
 button(tree).props.onPointerUp();await button(tree).props.onClick();
 assert.equal(writes.length,before,'long press consumes the subsequent click');
-tree=render();const popup=React.Children.toArray(tree.props.children).find(n=>n.type==='popover');assert.equal(popup.props.open,true);
+tree=render();assert.equal(getFeedback(tree).props['data-visible'],true);assert(!React.Children.toArray(tree.props.children).some(n=>n.type==='popover'),'no recommendation pop-up');
 button(tree).props.onPointerDown({button:0,clientX:0,clientY:0});button(tree).props.onPointerMove({clientX:20,clientY:0});assert.equal(timers.size,0,'scrolling cancels a hold');
-button(tree).props.onKeyDown({key:'ArrowDown',preventDefault(){}});tree=render();assert.equal(React.Children.toArray(tree.props.children).find(n=>n.type==='popover').props.open,true,'keyboard opens preferences');
+button(tree).props.onKeyDown({key:'ArrowDown',preventDefault(){}});tree=render();assert.equal(getFeedback(tree).props['data-visible'],true,'keyboard reveals inline recommendation action');
 console.log('PASS hold consumes like, scroll cancels hold and keyboard opens recommendation preferences');
 
-const getFeedback=tree=>React.Children.toArray(React.Children.toArray(tree.props.children).find(n=>n.type==='popover').props.children).find(n=>n.type==='content').props.children[0];
+
 await getFeedback(tree).props.onClick();tree=render();assert.match(button(tree).props['aria-label'],/Recommend less/);assert.equal(negative.at(-1).value,true);
 await getFeedback(tree).props.onClick();tree=render();assert.equal(negative.at(-1).value,false);assert(!button(tree).props['aria-label'].includes('Recommend less'));
 console.log('PASS Recommend less clears the heart and remains undoable without touching saved music');

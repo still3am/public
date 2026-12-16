@@ -5,6 +5,7 @@ import pluginReactHooks from "eslint-plugin-react-hooks";
 import pluginUnusedImports from "eslint-plugin-unused-imports";
 
 export default [
+  {files:["src/pages/Profile.jsx"],rules:{"no-undef":"error"}},
   {plugins:{"react-hooks":pluginReactHooks}},
   {
     files: [
