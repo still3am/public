@@ -124,3 +124,27 @@
 @media(max-height:430px){
  .moment-story-composer[data-stage=edit] .moment-story-tools{grid-auto-flow:column;gap:3px}
 }
+
+/* Compact, consistent tools float on the canvas; visual choices are shown before committing. */
+.moment-story-composer[data-stage=edit] .moment-story-tools{
+ gap:4px;padding:4px;border-radius:29px;background:#141417ad;backdrop-filter:blur(12px);
+}
+.moment-story-composer[data-stage=edit] .moment-story-tools button{background:transparent;box-shadow:none}
+.moment-story-composer[data-stage=edit] .moment-story-tools button:is([aria-pressed=true],[aria-expanded=true]){background:#f4f4f5;color:#17171a}
+.moment-story-composer[data-stage=edit] .moment-story-tools .moment-flow-button{align-content:center;gap:1px;font-size:9px;font-weight:700}
+.moment-style-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.moment-style-options>button{
+ display:grid;place-items:center;align-content:center;min-height:65px;gap:5px;padding:5px;
+ border-radius:13px;background:hsl(var(--background));font-size:11px;color:hsl(var(--foreground));
+}
+.moment-style-options>button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.moment-style-options button>span{font-size:20px;line-height:1.05;font-weight:750}
+.moment-style-options button[data-look=classic]>span{font-family:Georgia,serif;font-weight:600;font-style:italic}
+.moment-style-options button[data-look=minimal]>span{font-weight:400;letter-spacing:.04em}
+.moment-layout-glyph{display:grid;width:24px;height:27px;gap:2px;grid-template-columns:repeat(2,1fr)}
+.moment-layout-glyph i{border-radius:2px;background:currentColor;opacity:.6}
+.moment-style-options button[data-layout=grid] i:last-child,.moment-style-options button[data-layout=hero] i:first-child{grid-column:1/-1}
+.moment-style-options button[data-layout=stack] .moment-layout-glyph{grid-template-columns:1fr}
+@media(max-height:470px){
+ .moment-story-composer[data-stage=edit] .moment-story-tools{grid-auto-flow:column;gap:2px;max-width:calc(100% - var(--moment-edge-right) - var(--moment-edge-left));overflow:auto}
+}
