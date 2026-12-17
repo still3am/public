@@ -1,3 +1,5 @@
+import {useLongPressMenu} from '@/hooks/useLongPressMenu';
+import TrackOptionsMenu from '@/components/track/TrackOptionsMenu';
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
@@ -105,9 +107,10 @@ function Shelf({ id = undefined, title, children }) {
   </section>;
 }
 
-function CoverCard({ to, source, title, artist, onPlay = undefined, playing = false, wide = false }) {
+function CoverCard({ track=undefined,to, source, title, artist, onPlay = undefined, playing = false, wide = false }) {
   const PlaybackIcon = playing ? Pause : Play;
-  return <div className={`genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
+  const lp=useLongPressMenu(!track,{allowButtons:true});
+  return <div ref={lp.ref} {...lp.handlers} onClickCapture={e=>{if(e.currentTarget.contains(e.target)&&lp.consumeLongPress()){e.preventDefault();e.stopPropagation();}}} className={`song-menu-surface genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
     <Link to={to} className="genre-card-link" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
       <div className="relative">
         <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full object-cover`} />
@@ -116,8 +119,9 @@ function CoverCard({ to, source, title, artist, onPlay = undefined, playing = fa
       <span className={`mt-2 block truncate font-semibold ${wide ? "text-base md:text-lg" : "text-sm"}`}>{title}</span>
       <span className="block truncate text-xs text-muted-foreground">{artist}</span>
     </Link>
+    {track&&<TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options"/>}
     {onPlay && <button type="button" onClick={onPlay} aria-label={`${playing ? "Pause" : "Play"} ${title}`}
-      className="genre-play-reveal absolute right-2 top-2 grid size-10 aspect-square shrink-0 place-items-center rounded-full bg-black/65 text-white backdrop-blur hover:bg-black/85">
+      className="genre-play-reveal absolute left-2 top-2 grid size-10 aspect-square shrink-0 place-items-center rounded-full bg-black/65 text-white backdrop-blur hover:bg-black/85">
       <PlaybackIcon size={15} fill="currentColor" />
     </button>}
   </div>;
@@ -147,7 +151,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
   }, [tracks]);
   const songCard = (track, queue, index) => {
     const current = player.currentTrack?.id === track.id;
-    return <CoverCard key={track.id} to={`/track/${track.id}`} source={track.cover_art_url}
+    return <CoverCard key={track.id} track={track} to={`/track/${track.id}`} source={track.cover_art_url}
       title={track.title} artist={track.artist} playing={current && player.isPlaying}
       onPlay={() => current ? player.togglePlay() : player.playTrackAt(queue, index)} />;
   };
@@ -180,7 +184,7 @@ export default function GenreBrowse({ genre, tracks, mixes }) {
     </Shelf>}
 
     {videos.length > 0 && <Shelf id="genre-videos" title="Music videos">
-      {videos.map(({ track, artwork }) => <CoverCard key={track.id} to={`/track/${track.id}#music-video`}
+      {videos.map(({ track, artwork }) => <CoverCard key={track.id} track={track} to={`/track/${track.id}#music-video`}
         source={artwork} title={track.title} artist={track.artist} wide />)}
     </Shelf>}
 

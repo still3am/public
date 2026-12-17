@@ -151,13 +151,14 @@ export default function TrackOptionsMenu({
     <div className={`relative shrink-0 ${className}`} onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
+        title={track.title?`Options for ${track.title}`:"Song options"}
         data-song-menu-trigger
         style={{"--song-menu-default-size":appearance==="glass"?"44px":"36px"}}
         ref={btnRef}
         onPointerDown={(event) => event.stopPropagation()}
         onTouchStart={(event) => event.stopPropagation()}
         onClick={toggleOpen}
-        className={appearance === "glass" ? `player-menu-glass ${buttonClassName || ""}` : buttonClassName || "p-2 rounded-full hover:bg-accent"}
+        className={(appearance === "glass" ? `player-menu-glass ${buttonClassName || ""}` : buttonClassName || "p-2 rounded-full hover:bg-accent") + (anchorRef && appearance!=="glass" ? " song-card-options-button" : "")}
         aria-label="Track options"
         aria-haspopup="dialog"
         aria-expanded={open}

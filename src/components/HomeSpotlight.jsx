@@ -1,3 +1,5 @@
+import {useLongPressMenu} from '@/hooks/useLongPressMenu';
+import TrackOptionsMenu from '@/components/track/TrackOptionsMenu';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Play, Pause, ChevronLeft, ChevronRight, Music } from 'lucide-react';
@@ -7,14 +9,16 @@ import './home-spotlight.css';
 
 function DiscoveryCover({ track, offset, selected, playing, onChoose, repositioning }) {
   const cover = useCoverUrl(track.cover_art_url);
+  const lp=useLongPressMenu(!selected,{allowButtons:true});
   const distance = Math.abs(offset);
   const style = { zIndex: 10 - distance, '--offset': offset, '--distance': distance, '--cover-scale': 1 - distance * .07 };
-  return <li className={'home-discovery-cover' + (selected ? ' is-selected' : '') + (repositioning ? ' is-repositioning' : '')} style={style}>
-  <button type="button" className="home-discovery-art" onClick={onChoose} aria-label={(selected && playing ? 'Pause ' : 'Play ') + track.title + ' by ' + (track.artist || 'Unknown artist')} aria-current={selected ? 'true' : undefined}>
+  return <li ref={lp.ref} {...lp.handlers} className={'song-menu-surface home-discovery-cover' + (selected ? ' is-selected' : '') + (repositioning ? ' is-repositioning' : '')} style={style}>
+  <button type="button" className="home-discovery-art" onClick={e=>{if(lp.consumeLongPress()){e.preventDefault();return;}onChoose();}} aria-label={(selected && playing ? 'Pause ' : 'Play ') + track.title + ' by ' + (track.artist || 'Unknown artist')} aria-current={selected ? 'true' : undefined}>
    {cover ? <Image src={cover} alt="" fittingType="fill" className="w-full h-full" /> : <Music size={48} />}
    <span className="home-discovery-play" aria-hidden="true">{selected && playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</span>
   </button>
-  <div className="home-discovery-label"><Link to={'/track/' + track.id} tabIndex={selected ? 0 : -1}>{track.title}</Link><p>{track.artist || track.uploader_name || 'PUBLIC artist'}</p></div>
+  {selected&&<TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options"/>}
+  <div className="home-discovery-label"><Link to={'/track/' + track.id} tabIndex={selected ? 0 : -1} onClick={e=>{if(lp.consumeLongPress())e.preventDefault();}}>{track.title}</Link><p>{track.artist || track.uploader_name || 'PUBLIC artist'}</p></div>
  </li>;
 }
 

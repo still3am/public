@@ -1,8 +1,8 @@
 import TrackOptionsMenu from "@/components/track/TrackOptionsMenu";
 
 /**
- * Options menu button for cards: hidden on phones (opened by long-press via the
- * `lp` handle from useLongPressMenu), shown on desktop only while the parent
+ * Options menu button for cards: revealed on touch or hover (also opened by the
+ * `lp` handle from useLongPressMenu), shown on desktop while the parent
  * `.group` is hovered. The parent card must have the `group` class.
  */
 /** @param {any} props */

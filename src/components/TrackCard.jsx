@@ -1,4 +1,3 @@
-import {useTouchSongMenu} from '@/hooks/useTouchSongMenu';
 import OverflowText from "@/components/OverflowText";
 import {useLongPressMenu} from "@/hooks/useLongPressMenu";
 import { Play, Pause, Check, Music2 } from "lucide-react";
@@ -15,7 +14,6 @@ export default function TrackCard({ track, selectable = false, selected = false,
   const isPlayingNow = isCurrent && p.isPlaying;
   const coverUrl = useCoverUrl(track.cover_art_url);
   const lp = useLongPressMenu(selectable, {allowButtons:true});
-  useTouchSongMenu(lp.ref,selectable,track.id);
   const menuUsed=()=>window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'song-menu'}));
   const handlePlay = event => {
     event.stopPropagation();

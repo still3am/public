@@ -1,3 +1,4 @@
+import {useTouchSongMenu} from './useTouchSongMenu';
 import { useRef, useState, useEffect } from "react";
 
 /**
@@ -12,6 +13,7 @@ export function useLongPressMenu(disabled = false, { allowButtons = false, allow
   const fired = useRef(false);
   const [signal, setSignal] = useState(0);
   const origin=useRef(null);
+  useTouchSongMenu(ref,disabled);
 
   const cancel=()=>{clearTimeout(timer.current);origin.current=null;};
   useEffect(()=>{cancel();fired.current=false;if(disabled)setSignal(0);return cancel;},[disabled]);
@@ -39,6 +41,7 @@ export function useLongPressMenu(disabled = false, { allowButtons = false, allow
     signal,
     consumeLongPress,
     handlers: {
+      'data-player-tip':disabled?undefined:'song-menu',
       onPointerDown: start,
       onPointerUp: cancel,
       onPointerMove:event=>{const start=origin.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10)cancel();},
