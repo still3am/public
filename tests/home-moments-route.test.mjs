@@ -42,3 +42,8 @@ const notesSource=fs.readFileSync('src/components/profile/PublicNotes.jsx','utf8
 assert.match(notesSource,/<ReelOverlay actionsLabel="Note actions"/);
 assert.match(notesSource,/<MomentFormatArt post=/);
 console.log('PASS shared presentation and switcher across entries, pages and creators');
+
+assert.doesNotMatch(moments,/reels-update-switcher/,'no arrow box');
+assert.match(moments,/onTouchEnd=\{endEdgeGesture\}/);
+assert.match(moments,/onDiscuss=\{\(\)=>/);
+assert.match(notesSource,/active=\{active\} animate=\{!!note.track\}/,'song Note Flow moves while visible');
