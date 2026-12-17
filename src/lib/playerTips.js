@@ -39,8 +39,8 @@ export function createPlayerTips({read,write,storage}){
  return {snapshot:()=>state,load,complete,replay,flush,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},reset(){generation++;loading=null;state={uid:null,ready:false,done:[]};emit();}};
 }
 
-export function playerTipPosition(rect,viewportWidth,viewportHeight,avoid){
- const width=Math.min(296,viewportWidth-32),height=190;
+export function playerTipPosition(rect,viewportWidth,viewportHeight,avoid,height=190){
+ const width=Math.min(296,viewportWidth-32);
  const left=Math.max(16,Math.min(viewportWidth-width-16,rect.left+rect.width/2-width/2));
  let top=rect.bottom+12+height<viewportHeight?rect.bottom+12:rect.top-height;
  if(avoid&&top<avoid.bottom&&top+height>avoid.top)top=Math.min(rect.top-height,avoid.top-height-12);
