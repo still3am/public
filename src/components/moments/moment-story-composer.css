@@ -21,7 +21,6 @@
 .moment-story-audience :is(span,small){font-size:12px;color:hsl(var(--muted-foreground))}
 .moment-story-composer .moment-story-footer{border:0;padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
 .moment-story-composer .moment-story-footer .moment-primary{flex:0 1 460px;display:flex;justify-content:center;min-height:48px}
-@media(min-width:850px){.moment-story-composer[data-stage=edit] .moment-compose-workspace{grid-template-columns:minmax(0,390px) minmax(0,400px);justify-content:center;align-items:start;gap:28px}.moment-story-composer[data-stage=edit] .moment-story-preview .moment-media{width:auto;max-width:100%;height:min(66dvh,640px);margin-inline:auto}}
 .moment-story-composer[data-stage=review] .moment-story-preview{width:min(100%,230px)}
 .moment-story-composer[data-stage=review] .moment-story-preview .moment-media{max-height:35dvh}
 
@@ -32,10 +31,8 @@
 .moment-story-caption-sheet>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .moment-story-caption-sheet small{font-size:11px;color:#ffffffa6;font-variant-numeric:tabular-nums}
 .moment-story-caption-sheet button{min-height:44px;padding-inline:20px;border-radius:999px;background:#fff;color:#111;font-size:13px;font-weight:650}
-/* Fit a 9:16 preview between the mobile header and footer without hiding its lower controls. */
+/* Separate review screen keeps a compact preview. */
 .moment-story-composer .moment-story-header h2{font-size:clamp(21px,4vw,26px);letter-spacing:-.035em}
-.moment-story-composer .moment-story-preview{width:min(100%,390px,max(155px,calc((100dvh - 160px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * .5625)))}
-.moment-story-composer[data-stage=edit] .moment-story-preview .moment-media{width:100%;height:auto}
 .moment-story-composer[data-stage=review] .moment-story-preview{width:min(100%,210px,19.6875dvh)}
 .moment-story-composer[data-stage=review] .moment-story-preview .moment-media{max-height:none}
 .moment-story-composer .moment-create-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:6px}
@@ -67,3 +64,63 @@
  .moment-story-composer .moment-create-tiles>button{min-height:90px;padding-inline:4px}
 }
 @media(max-height:570px){.moment-story-tools{gap:0}}
+
+
+/* The edit canvas is the viewport. Navigation and tools float above it, not in layout rows. */
+.moment-story-composer[data-stage=edit]{
+ --moment-edge-top:calc(10px + env(safe-area-inset-top,0px));
+ --moment-edge-right:calc(10px + env(safe-area-inset-right,0px));
+ --moment-edge-left:calc(10px + env(safe-area-inset-left,0px));
+ --moment-edge-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+ grid-template-rows:minmax(0,1fr);
+}
+.moment-story-composer[data-stage=edit] .moment-compose-workspace{
+ position:relative;display:block;padding:0;gap:0;overflow:hidden;width:100%;height:100%;
+}
+.moment-story-composer[data-stage=edit] .moment-story-preview{
+ position:absolute;inset:0;display:block;margin:0;width:100%;height:100%;overflow:hidden;
+}
+.moment-story-composer[data-stage=edit] .moment-story-preview :is(.moment-media-wrap,.moment-media,.moment-upload-zone){
+ position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;border-radius:0;
+}
+.moment-story-composer[data-stage=edit] .moment-media-wrap>.moment-inline-message{
+ position:absolute;z-index:4;left:var(--moment-edge-left);bottom:calc(var(--moment-edge-bottom) + 54px);
+ max-width:min(65vw,330px);background:#141417df;color:white;border-radius:12px;margin:0;
+}
+.moment-story-composer[data-stage=edit] .moment-format-cover{width:min(63vw,46dvh,380px)}
+.moment-story-composer[data-stage=edit] .moment-format-lyrics{
+ width:min(100%,720px);margin-inline:auto;
+ padding:calc(var(--moment-edge-top) + 62px) calc(var(--moment-edge-right) + 53px) 64px calc(var(--moment-edge-left) + 9px);
+ max-height:100%;overflow:auto;font-size:clamp(19px,5vw,46px);
+}
+.moment-story-composer[data-stage=edit] .moment-canvas-back{
+ position:absolute;top:var(--moment-edge-top);left:var(--moment-edge-left);z-index:7;background:#171719d9;color:#fff;
+}
+.moment-story-composer[data-stage=edit] .moment-canvas-next{
+ position:absolute;top:var(--moment-edge-top);right:var(--moment-edge-right);z-index:7;min-height:44px;background:#fff;color:#111;
+}
+.moment-story-composer[data-stage=edit] .moment-canvas-next:disabled{background:#202023e6;color:#dedee2;opacity:1}
+.moment-story-composer[data-stage=edit] .moment-story-tools{top:calc(var(--moment-edge-top) + 54px);right:var(--moment-edge-right)}
+.moment-story-composer[data-stage=edit] .moment-story-tools button[aria-expanded=true]{background:#fff;color:#111}
+.moment-story-composer[data-stage=edit] .moment-media-play{left:var(--moment-edge-left);bottom:var(--moment-edge-bottom)}
+.moment-story-composer[data-stage=edit] .moment-draft-photos{left:var(--moment-edge-left);top:calc(var(--moment-edge-top) + 54px)}
+.moment-story-composer[data-stage=edit] .moment-story-canvas-caption{
+ bottom:var(--moment-edge-bottom);left:var(--moment-edge-left);right:auto;max-width:min(66%,380px);
+}
+.moment-story-composer[data-stage=edit] .moment-story-canvas-caption[data-transport=true]{left:calc(var(--moment-edge-left) + 50px)}
+.moment-story-composer[data-stage=edit] .moment-story-caption-sheet{
+ inset:auto var(--moment-edge-right) var(--moment-edge-bottom) auto;width:min(calc(100% - var(--moment-edge-left) - var(--moment-edge-right)),420px);
+}
+.moment-story-composer[data-stage=edit] .moment-story-edit-fields{
+ position:absolute;z-index:7;inset:auto var(--moment-edge-right) calc(var(--moment-edge-bottom) + 53px) auto;
+ width:min(calc(100% - var(--moment-edge-left) - var(--moment-edge-right)),420px);
+ max-height:min(54dvh,480px);overflow:auto;overscroll-behavior:contain;border-radius:18px;
+ background:hsl(var(--background));box-shadow:0 10px 40px #0005;
+}
+.moment-panel-done{
+ min-width:44px;min-height:44px;padding-inline:11px;border-radius:99px;background:hsl(var(--foreground));color:hsl(var(--background));font-size:12px;font-weight:650;
+}
+.moment-lyric-controls textarea{font-size:16px}
+@media(max-height:430px){
+ .moment-story-composer[data-stage=edit] .moment-story-tools{grid-auto-flow:column;gap:3px}
+}
