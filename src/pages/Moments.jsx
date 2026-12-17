@@ -157,10 +157,11 @@ export function MomentsExperience() {
   const unified=recentOnly&&params.get('updates')==='1';
   const openNote=unified&&params.get('kind')==='note';
   const startId=unified?params.get('start')||'':'';
-  const mergedTab=!id&&!authorFilter&&!trackFilter&&scope!=='discover';
+  const mergedTab=!id&&!authorFilter&&!trackFilter;
+  const discoverNotes=mergedTab&&scope==='discover';
   const sharedNote=unified?params.get('note')||'':'';
-  const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':'',sharedNote});
-  const feedNotes=(unified||mergedTab?homeNotes.people:[]).filter(row=>row.note&&!safety.blocked.has(row.user_id)&&(unified?row.user_id===authorFilter:scope==='mine'?row.user_id===user?.id:row.user_id!==user?.id));
+  const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':'',sharedNote,discover:discoverNotes});
+  const feedNotes=(unified||mergedTab?homeNotes.people:[]).filter(row=>row.note&&!safety.blocked.has(row.user_id)&&(unified?row.user_id===authorFilter:scope==='mine'?row.user_id===user?.id:discoverNotes||row.user_id!==user?.id));
   const noteOwner=unified?feedNotes[0]:null;
 
   const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
@@ -232,7 +233,7 @@ export function MomentsExperience() {
   const [now,setNow]=useState(Date.now);
   const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
-  const waitingForNotes=(openNote||mergedTab)&&homeNotes.loading;
+  const waitingForNotes=(openNote||(mergedTab&&!discoverNotes))&&homeNotes.loading;
   const feedPosts=waitingForNotes?[]:visiblePosts;
   const entries=mergeUpdateReels(feedPosts,waitingForNotes?[]:feedNotes,{author:authorFilter,openNote});
   const reelCount=entries.length;
@@ -424,12 +425,13 @@ export function MomentsExperience() {
             </Link>}
           </>}/>
       </article>;})}
-      {!loading && !waitingForNotes && !more && !reelCount && !error && !(mergedTab&&homeNotes.failed) && <section className="reels-state">
+      {!loading && !waitingForNotes && !homeNotes.loading && !more && !reelCount && !error && !(mergedTab&&homeNotes.failed) && <section className="reels-state">
         <Music2 size={34} /><h2>{openNote?(!user?.id&&sharedNote?'Sign in to see this Note.':homeNotes.failed?'Couldn’t open this Note.':'This Note isn’t available.'):authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
-        <p>{openNote?(homeNotes.failed?'Try again to load the Note.':'Notes expire after 24 hours and can be removed by the person who posted them.'):authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
+        <p>{openNote?(homeNotes.failed?'Try again to load the Note.':'Notes expire after 24 hours and can be removed by the person who posted them.'):authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their Notes and Moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
         {openNote ? (!user?.id&&sharedNote?<Link className="moment-primary" to={'/login?returnTo='+encodeURIComponent('/moments?'+params.toString())}>Sign in</Link>:homeNotes.failed?<button type="button" className="moment-primary" onClick={homeNotes.retry}>Try again</button>:<Link to="/" className="moment-primary">Back to Home</Link>) : <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>}
       </section>}
       {(loading||waitingForNotes) && <p className={reelCount ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
+      {discoverNotes&&homeNotes.loading&&!loading&&!reelCount&&<p className="reels-state" role="status">Finding Notes…</p>}
       {mergedTab&&homeNotes.failed&&<div className={reelCount?'reels-footer':'reels-state'} role="status"><p>Couldn’t load Notes. Moments are still available.</p><button type="button" onClick={homeNotes.retry}>Retry Notes</button></div>}
       {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(more && offset > 0)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />

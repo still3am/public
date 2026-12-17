@@ -155,30 +155,36 @@ export default async function handleRequest(req) {
     };
     if(entity==='PublicNote'){
 
-      if(action==='homeNotes'){
+      if(action==='homeNotes'||action==='discoverNotes'){
+        const discover=action==='discoverNotes';
         const asRows=page=>Array.isArray(page)?page:page?.items||[];
-        const now=Date.now(),includeInactive=args[0]?.includeInactive===true;
-        const only=args[0]?.onlyAuthor||'',sharedNote=args[0]?.sharedNote||'';
+        const now=Date.now(),future={$gt:new Date(now).toISOString()},includeInactive=!discover&&args[0]?.includeInactive===true;
+        const only=discover?'':args[0]?.onlyAuthor||'',sharedNote=discover?'':args[0]?.sharedNote||'';
         if(only&&(typeof only!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(only)))fail('Invalid profile',400);
         if(sharedNote&&(!only||typeof sharedNote!=='string'||sharedNote.length>350))fail('Invalid Note link',400);
-        const [following,blocks]=await Promise.all([
-          sharedNote||only===user.id?[]:only?svc.entities.Follow.filter({follower_id:user.id,following_id:only},'-created_date',1).then(asRows):all(svc.entities.Follow,{follower_id:user.id}),
+        const [following,blocks,discoverText,discoverSong]=await Promise.all([
+          discover||sharedNote||only===user.id?[]:only?svc.entities.Follow.filter({follower_id:user.id,following_id:only},'-created_date',1).then(asRows):all(svc.entities.Follow,{follower_id:user.id}),
           all(svc.entities.Block,{$or:[{user_id:user.id},{blocked_user_id:user.id}]}),
+          discover?handler.filter({expires_at:future},'-updated_date',100).then(asRows):[],
+          discover?svc.entities.PublicProfile.filter({visible:true,profile_private:{$ne:true},'public_song_note.mode':'song','public_song_note.expires_at':future},'-updated_date',100).then(asRows):[],
         ]);
         const blocked=new Set(blocks.map(row=>row.user_id===user.id?row.blocked_user_id:row.user_id));
-        const owners=[...new Set([user.id,...(sharedNote?[only]:[]),...following.map(row=>row.following_id)])].filter(id=>id&&(!only||id===only)&&!blocked.has(id));
+        const owners=[...new Set(discover?[...discoverText,...discoverSong].map(row=>row.user_id):[user.id,...(sharedNote?[only]:[]),...following.map(row=>row.following_id)])].filter(id=>id&&(!only||id===only)&&!blocked.has(id));
         const candidates=[];
+        const discoverSongIds=new Set(discoverSong.map(profile=>profile.user_id));
         for(let start=0;start<owners.length;start+=100){
           const group=owners.slice(start,start+100);
+          const songProfiles=discoverSong.filter(profile=>group.includes(profile.user_id));
+          const remaining=discover?group.filter(id=>!discoverSongIds.has(id)):group;
           const [profiles,serverNotes]=await Promise.all([
-            svc.entities.PublicProfile.filter({user_id:{$in:group},visible:true},'-updated_date',250),
-            svc.entities.PublicNote.filter({user_id:{$in:group},expires_at:{$gt:new Date(now).toISOString()}},'-updated_date',250),
+            remaining.length?svc.entities.PublicProfile.filter({user_id:{$in:remaining},visible:true,...(discover?{profile_private:{$ne:true}}:{})},'-updated_date',250):[],
+            discover?discoverText.filter(note=>group.includes(note.user_id)):svc.entities.PublicNote.filter({user_id:{$in:group},expires_at:future},'-updated_date',250),
           ]);
           const newest=new Map();
           for(const note of asRows(serverNotes))if(!newest.has(note.user_id))newest.set(note.user_id,note);
           const profileIds=new Set();
-          for(const profile of asRows(profiles)){
-            if(profileIds.has(profile.user_id))continue;
+          for(const profile of [...songProfiles,...asRows(profiles)]){
+            if(profileIds.has(profile.user_id)||profile.visible!==true||(discover&&profile.profile_private===true))continue;
             profileIds.add(profile.user_id);
             const state=profile.public_song_note;
             let note;
@@ -192,9 +198,9 @@ export default async function handleRequest(req) {
             if(sharedNote?active&&JSON.stringify([active.id,active.expires_at])===sharedNote:active||includeInactive)candidates.push({profile,note:active});
           }
         }
-        candidates.sort((a,b)=>Number(b.profile.user_id===user.id)-Number(a.profile.user_id===user.id)||(Date.parse(b.note?.expires_at)||0)-(Date.parse(a.note?.expires_at)||0)||String(a.profile.username||a.profile.display_name||a.profile.user_id).localeCompare(String(b.profile.username||b.profile.display_name||b.profile.user_id)));
-        const result=[],trackCache=new Map();
-        for(let cursor=0;cursor<candidates.length&&(includeInactive||result.length<40);cursor+=100){
+        candidates.sort((a,b)=>(discover?0:Number(b.profile.user_id===user.id)-Number(a.profile.user_id===user.id))||(Date.parse(b.note?.expires_at)||0)-(Date.parse(a.note?.expires_at)||0)||String(a.profile.username||a.profile.display_name||a.profile.user_id).localeCompare(String(b.profile.username||b.profile.display_name||b.profile.user_id)));
+        const result=[],trackCache=new Map(),limit=discover?24:40;
+        for(let cursor=0;cursor<candidates.length&&(includeInactive||result.length<limit);cursor+=100){
           const batch=candidates.slice(cursor,cursor+100);
           const accounts=new Map(asRows(await svc.entities.User.filter({id:{$in:batch.map(({profile})=>profile.user_id)}},'-created_date',100,0,['id','disabled','is_blocked','role','creator_role','friends_family_badge','profile_background_mode','profile_background_colors','profile_background_motion','profile_background_speed','featured_track_id'])).map(account=>[account.id,account]));
           const checked=[];
@@ -208,7 +214,7 @@ export default async function handleRequest(req) {
                   const song=await requireTrack(note.track_id,false);
                   return song.is_published===true&&song.approval_status==='approved'
                     ?pick(song,['id','title','artist','uploader_name','uploader_id','cover_art_url','duration_seconds','audio_url','_private_audio']):null;
-                }catch(error){if([403,404].includes(error.status??error.response?.status))return null;throw error;}
+                }catch(error){if([403,404].includes(error.status??error.response?.status)||/Interaction is unavailable because a user is blocked/.test(error.message||''))return null;throw error;}
               })());
               track=await trackCache.get(note.track_id);
             }
@@ -223,7 +229,7 @@ export default async function handleRequest(req) {
           })));
           result.push(...checked.filter(Boolean));
         }
-        return Response.json({result:includeInactive?result:result.slice(0,40)});
+        return Response.json({result:includeInactive?result:result.slice(0,limit)});
       }
 
       if(['noteReactions','reactNote'].includes(action)){
