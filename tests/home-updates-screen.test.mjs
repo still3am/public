@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+import * as React from 'react';
+import {updateSwipeDirection} from '../src/lib/homeUpdates.js';
+globalThis.__updatesScreenTest={React,updateSwipeDirection};
+const shim=`const {React,updateSwipeDirection}=globalThis.__updatesScreenTest;
+const fakeBody={},document={body:fakeBody};
+const createPortal=(tree,root)=>({tree,root}),useRef=()=>({current:null}),useLayoutEffect=()=>{};
+const Blank=()=>null,Link=Blank,Avatar=Blank,BrandMark=Blank,Suspense=Blank,ChevronLeft=Blank,ChevronRight=Blank,X=Blank;
+const lazy=cb=>cb.toString().includes('HomeMomentStage')?function Moment(){}:function Note(){};
+`;
+const filename='src/components/moments/HomeUpdatesScreen.jsx';
+const source=fs.readFileSync(filename,'utf8').replace(/^import[^;]+;/gm,'');
+const js=ts.transpileModule(shim+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const {default:View}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const find=(tree,fn)=>!tree||typeof tree!=='object'?[]:[...(fn(tree)?[tree]:[]),...React.Children.toArray(tree.props?.children).flatMap(x=>find(x,fn))];
+const entries=[{kind:'moment',key:'a',userId:'one',postId:'one-photo',author:{display_name:'One'}},{kind:'note',key:'b',userId:'one',note:{id:'one-note'},author:{display_name:'One'}},{kind:'moment',key:'c',userId:'two',postId:'two-photo',author:{display_name:'Two'}}];
+const steps=[],selected=[];let closed=0;
+const callbacks={onStep:i=>steps.push(i),onSelect:i=>selected.push(i),onClose:()=>closed++};
+const {tree,root}=View({entry:entries[1],entries,current:1,user:{id:'one'},...callbacks});
+assert.ok(root,'viewer is portaled outside the hidden Home chrome');
+assert.equal(tree.type,'main');
+assert.equal(find(tree,n=>n.type?.name==='Note')[0].props.homeNote.id,'one-note');
+assert.equal(find(tree,n=>n.type?.name==='Moment').length,0);
+find(tree,n=>n.props?.['aria-label']==='Show moment 1')[0].props.onClick();
+assert.deepEqual(selected,['a']);
+const key=(k,inside=true,control=false)=>({key:k,target:{closest:()=>control},currentTarget:{contains:()=>inside},preventDefault(){}});
+tree.props.onKeyDown(key('ArrowRight'));
+tree.props.onKeyDown(key('ArrowLeft',true,true)); // no stealing scrubber arrows
+tree.props.onKeyDown(key('Escape',false)); // nested portals handle their own Escape
+tree.props.onKeyDown(key('Escape'));
+assert.equal(closed,1);
+assert.deepEqual(steps,[1]);
+const story=find(tree,n=>n.type==='article')[0];
+const touch=(x,y)=>({identifier:1,clientX:x,clientY:y});
+story.props.onTouchStart({touches:[touch(180,100)],target:{closest:()=>false}});
+story.props.onTouchEnd({changedTouches:[touch(100,103)]});
+story.props.onTouchStart({touches:[touch(180,100)],target:{closest:()=>true}}); // multi-photo carousel or control owns swipes
+story.props.onTouchEnd({changedTouches:[touch(100,103)]});
+assert.deepEqual(steps,[1,1]);
+assert.equal(updateSwipeDirection({x:100,y:0},{clientX:160,clientY:80}),0,'vertical scroll is not a story swipe');
+const css=fs.readFileSync('src/components/moments/home-updates-screen.css','utf8');
+assert.match(css,/position:fixed;inset:0/);
+assert.match(css,/100dvh/);
+assert.match(css,/@media\(min-width:760px\)/);
+assert.match(fs.readFileSync('src/App.jsx','utf8'),/path="\/updates\/:personId"/);
+console.log('PASS full-screen route, shared story segments, keyboard, swipe, responsive breakpoints and media control isolation');
