@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {requestPublicNote} from '@/lib/publicNoteActions';
 import {withReadTimeout} from '@/lib/readTimeout';
@@ -13,6 +13,8 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
  const [items,setItems]=useState(()=>({identity,rows:sharedRows(userId,author)||[]}));
  const rows=items.identity===identity?items.rows:[];
  const [now,setNow]=useState(Date.now);
+ const [failedFor,setFailedFor]=useState(null);
+ const retry=useRef(null);
  const [loadedFor,setLoadedFor]=useState(()=>sharedRows(userId,author)?identity:null);
  useEffect(()=>{
   if(!userId||!enabled)return;
@@ -20,8 +22,9 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
   const update=next=>setItems({identity,rows:next});
   const refresh=async(force=false)=>{
    const warm=!force&&sharedRows(userId,author);
-   if(warm){update(warm);setNow(Date.now());setLoadedFor(identity);return;}
+   if(warm){update(warm);setNow(Date.now());setFailedFor(null);setLoadedFor(identity);return;}
    const current=++version;
+   setFailedFor(null);
    try{
     const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true,...(author?{onlyAuthor:author}:{})}]),10000);
     if(active&&current===version&&Array.isArray(rows)){
@@ -31,7 +34,10 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
      setNow(Date.now());
     }
    }catch(error){
-    if(active&&current===version&&[401,403].includes(error?.response?.status??error?.status))update([]);
+    if(active&&current===version){
+     const status=error?.response?.status??error?.status;
+     if([401,403].includes(status))update([]);else setFailedFor(identity);
+    }
    }finally{
     if(active&&current===version)setLoadedFor(identity);
    }
@@ -51,6 +57,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
    }
    changed();
   };
+  retry.current=()=>{setLoadedFor(null);void refresh(true);};
   refresh();
   const interval=setInterval(visible,60000);
   window.addEventListener('follows:changed',follow);
@@ -58,7 +65,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
   window.addEventListener('online',visible);
   document.addEventListener('visibilitychange',visible);
   return()=>{
-   active=false;clearInterval(interval);
+   active=false;retry.current=null;clearInterval(interval);
    window.removeEventListener('follows:changed',follow);
    window.removeEventListener('public-notes:changed',edited);
    window.removeEventListener('online',visible);
@@ -71,5 +78,5 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
   const timeout=setTimeout(()=>setNow(Date.now()),Math.max(1,deadline-Date.now()+10));
   return()=>clearTimeout(timeout);
  },[rows,now]);
- return {people:userId?rows.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==identity};
+ return {people:userId?rows.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==identity,failed:!!identity&&failedFor===identity,retry:()=>retry.current?.()};
 }

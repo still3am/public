@@ -17,7 +17,7 @@ const {requestPublicNote,savePublicNote,publicNoteError}=globalThis.__noteAction
 const React=globalThis.__React,useState=globalThis.__state,useEffect=()=>{},useRef=initial=>({current:initial});
 const publicNoteDatabase=undefined;
 const base44={functions:{invoke:(...args)=>globalThis.__api(...args)}},useAuth=()=>({user:globalThis.__user}),useNotePreview=()=>({trackId:globalThis.__player.currentTrack?.id,playing:globalThis.__player.isPlaying,pause:()=>globalThis.__noteCalls.push("pause"),stop:()=>globalThis.__noteCalls.push("stop"),play:(track,ensure,selection)=>(globalThis.__noteSelection=selection,ensure&&globalThis.__player.currentTrack?.id===track.id&&globalThis.__player.isPlaying?undefined:globalThis.__player.currentTrack?.id===track.id?globalThis.__player.togglePlay():globalThis.__player.playTrackAt([track]))}),useCoverUrl=x=>x,useCoverPalette=()=>({colors:[]});
-const Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
+const Link="link",Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
 const Music2=()=>null,ImageIcon=Music2,RotateCcw=Music2,Plus=Music2,Play=Music2,Pause=Music2,Loader2=Music2;
 `;
 const code=ts.transpileModule(stubs+fs.readFileSync("src/components/profile/PublicNotes.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -147,3 +147,19 @@ assert.equal(find(tree,n=>n.props?.className==="note-studio-bubble-flow").length
 globalThis.__user=null;
 assert.equal(render([note,false,""]),null,"signed-out session does not leak a previously loaded note");
 console.log("PASS PUBLIC Notes playback, expiry, failed-save draft preservation, confirmed posting and session isolation");
+index=0;values=[];
+const songReel=Component({profileId:"friend",isOwn:false,presentation:"moment-reel",homeNote:{...note,appearance:"cover_flow"},reelAuthor:{display_name:"Friend"}});
+assert.equal(songReel.props.className,"note-reel");
+assert.equal(songReel.props['data-content'],"song");
+assert.equal(find(songReel,n=>n.props.className==="note-reel-art").length,1);
+assert.equal(find(songReel,n=>n.props.className==="public-note-card").length,0,"the reel does not embed the profile card");
+assert.equal(find(songReel,n=>n.type==="grade"||n.type==="gradient")[0].props.motion,"flow");
+assert.equal(find(songReel,n=>n.type==="note-reactions")[0].props.canReact,true);
+assert.equal(find(songReel,n=>n.props.className==="note-reel-play").length,1);
+index=0;values=[];
+const textReel=Component({profileId:"me",isOwn:true,presentation:"moment-reel",homeNote:{...note,track:null,track_id:"",caption:"Just a thought",emoji:"🎧"},reelAuthor:{display_name:"Me"},onEdit:()=>{}});
+assert.equal(textReel.props['data-content'],"text");
+assert.equal(find(textReel,n=>n.type==="p")[0].props.children,"Just a thought");
+assert.equal(find(textReel,n=>n.props.className==="note-reel-play").length,0);
+assert.equal(find(textReel,n=>n.props.className==="note-reel-edit").length,1);
+console.log("PASS full-page Note media, Cover Flow, reactions, text layout, and owner edit");
