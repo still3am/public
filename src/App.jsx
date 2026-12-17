@@ -107,6 +107,7 @@ const AuthenticatedApp = () => {
       <Route element={<Layout />}>
         {/* Public browsing — no login required */}
         <Route path="/" element={<Home />} />
+        <Route path="/updates/:personId" element={null} />
         <Route path="/search" element={<Search />} />
         <Route path="/moments" element={<Moments />} />
         <Route path="/moments/:id" element={<Moments />} />

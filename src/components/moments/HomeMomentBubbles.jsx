@@ -1,6 +1,6 @@
-import {lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react';
-import {Link,useNavigate} from 'react-router-dom';
-import {Plus,ChevronLeft,ChevronRight,Loader2,RefreshCw,MessageCircle,Disc3,UserRound,X} from 'lucide-react';
+import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {Link,useLocation,useMatch,useNavigate} from 'react-router-dom';
+import {Plus,ChevronRight,Loader2,RefreshCw,MessageCircle,Disc3} from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import ScrollShelf from '@/components/ScrollShelf';
 import {usePlayer} from '@/context/PlayerContext';
@@ -13,16 +13,19 @@ import './home-moment-stage.css';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {useHomeNotes} from '@/hooks/useHomeNotes';
 import './home-moment-bubbles.css';
-const HomeMomentStage=lazy(()=>import('./HomeMomentStage'));
+const HomeUpdatesScreen=lazy(()=>import('./HomeUpdatesScreen'));
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
 const MomentComposer=lazy(()=>import('./MomentComposer'));
 const label=author=>author?.username||author?.display_name||author?.full_name||'PUBLIC listener';
 export default function HomeMomentBubbles({user}){
  const uid=user?.id,nav=useNavigate(),player=usePlayer(),{blocked}=useSafety();
- const followed=useHomeNotes(uid).filter(row=>!blocked.has(row.user_id));
+ const route=useMatch('/updates/:personId'),location=useLocation();
+ const personId=route?.params.personId;
+ const following=useHomeNotes(uid);
+ const followed=following.people.filter(row=>!blocked.has(row.user_id));
  const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
  const [deck,setDeck]=useState([]),[selected,setSelected]=useState(''),[muted,setMuted]=useState(false);
- const lastTrigger=useRef(null),plusButton=useRef(null),stageTitle=useRef(null);
+ const lastTrigger=useRef(null),plusButton=useRef(null),screenPerson=useRef(null),wasOpen=useRef(false);
  const version=useRef(0),alive=useRef(true);
  const load=useCallback(async()=>{const request=++version.current;try{const result=await withReadTimeout(momentsApi('bubbles'),12000);if(alive.current&&request===version.current){setItems(result.items);setError('');setNow(Date.now());}}catch(e){if(alive.current&&request===version.current)setError(momentError(e));}finally{if(alive.current&&request===version.current)setLoading(false);}},[uid,blocked]);
  useEffect(()=>{alive.current=true;load();const refresh=()=>{if(!document.hidden)load();};const follow=event=>{if(event.detail?.uid&&event.detail.uid!==uid)return;if(event.detail?.following===false)setItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));refresh();};const timer=setInterval(refresh,60000);window.addEventListener('moments:changed',refresh);window.addEventListener('follows:changed',follow);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);return()=>{alive.current=false;version.current++;clearInterval(timer);window.removeEventListener('moments:changed',refresh);window.removeEventListener('follows:changed',follow);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);};},[uid,load]);
@@ -38,24 +41,40 @@ export default function HomeMomentBubbles({user}){
  const available=deck.map(key=>currentEntries.get(key)).filter(Boolean);
  const current=available.findIndex(entry=>entry.key===selected);
  const shown=available[current];
- const personUpdates=shown?available.filter(entry=>entry.userId===shown.userId):[];
+ const waiting=loading||following.loading;
+ const viewing=Boolean(personId);
+ const focusReturn=()=>globalThis.requestAnimationFrame?.(()=>{if(lastTrigger.current?.isConnected)lastTrigger.current.focus({preventScroll:true});});
+ useLayoutEffect(()=>{
+  if(!viewing&&wasOpen.current)focusReturn();
+  wasOpen.current=viewing;
+ },[viewing]);
  useEffect(()=>{
-  if(!selected||current>=0)return;
+  if(!personId){screenPerson.current=null;if(selected)setSelected('');if(deck.length)setDeck([]);return;}
+  if(screenPerson.current===personId)return;
+  const next=homeUpdateDeck(people,personId);
+  if(!next.start)return;
+  // Let the Note and Moment reads finish before choosing the first update on a direct visit.
+  if(waiting&&!next.entries.some(entry=>entry.userId===personId&&entry.kind==='moment'&&!entry.seen))return;
+  screenPerson.current=personId;setDeck(next.entries.map(entry=>entry.key));setSelected(next.start);
+ },[personId,people,waiting,deck,selected]);
+ useEffect(()=>{
+  if(!personId||!selected||current>=0)return;
   const removed=deck.indexOf(selected);
   const remaining=new Set(available.map(entry=>entry.key));
   setSelected(deck.slice(removed+1).find(key=>remaining.has(key))||deck.slice(0,removed).reverse().find(key=>remaining.has(key))||'');
- },[selected,current,deck,available]);
+ },[personId,selected,current,deck,available]);
  function open(person,event){
   const next=homeUpdateDeck(people,person.user_id);
   if(!next.start)return;
-  lastTrigger.current=event?.currentTarget||null;setDeck(next.entries.map(entry=>entry.key));setSelected(next.start);
-  globalThis.requestAnimationFrame?.(()=>stageTitle.current?.focus({preventScroll:true}));
+  lastTrigger.current=event?.currentTarget||null;screenPerson.current=person.user_id;setDeck(next.entries.map(entry=>entry.key));setSelected(next.start);
+  nav('/updates/'+encodeURIComponent(person.user_id),{state:{fromUpdatesRail:true}});
  }
  function step(direction){const next=available[current+direction];if(next)setSelected(next.key);}
- function close(){setSelected('');globalThis.requestAnimationFrame?.(()=>lastTrigger.current?.focus({preventScroll:true}));}
+ function close(){if(location.state?.fromUpdatesRail)nav(-1);else nav('/',{replace:true});}
  function create(mode='choose'){
   if(!uid){nav('/login?returnTo=%2F');return;}
-  setSelected('');setComposer(mode);
+  if(viewing)close();
+  setComposer(mode);
  }
  function finishCompose(){setComposer('');globalThis.requestAnimationFrame?.(()=>plusButton.current?.focus({preventScroll:true}));}
  function avatar(person,owner=false){
@@ -75,22 +94,9 @@ export default function HomeMomentBubbles({user}){
   {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  {loading&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
- {shown&&<section className="home-moment-stage home-update-stage" aria-label="Selected update" onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented&&event.currentTarget.contains(event.target)){event.stopPropagation();close();}}}>
-  <header className="home-stage-header"><div><h3 ref={stageTitle} tabIndex={-1}>{label(shown.author)}</h3><span>{shown.kind==='note'?'Note':'Moment'}</span></div><button type="button" onClick={close} aria-label="Close update"><X size={19}/></button></header>
-  {personUpdates.length>1&&<div className="home-update-index" aria-label="Updates from this person">
-   <button type="button" aria-pressed={shown.kind==='moment'} onClick={()=>setSelected(personUpdates.find(entry=>entry.kind==='moment').key)} hidden={!personUpdates.some(entry=>entry.kind==='moment')}>Moments</button>
-   <button type="button" aria-pressed={shown.kind==='note'} onClick={()=>setSelected(personUpdates.find(entry=>entry.kind==='note').key)} hidden={!personUpdates.some(entry=>entry.kind==='note')}>Note</button>
-  </div>}
-  <Suspense fallback={<p className="home-stage-feedback" role="status">Opening update…</p>}>
-   {shown.kind==='note'?<PublicNotes key={shown.key} profileId={shown.userId} isOwn={shown.userId===uid} presentation="home-inline" homeNote={shown.note} onEdit={()=>create('note')}/>:<HomeMomentStage key={shown.key} id={shown.postId} user={user} muted={muted} onToggleMute={()=>setMuted(value=>!value)}/>}
-  </Suspense>
-  <nav className="home-stage-actions home-update-navigation" aria-label="Browse updates">
-   <button type="button" onClick={()=>step(-1)} disabled={current===0} aria-label="Previous update"><ChevronLeft size={20}/></button>
-   <output aria-live="polite">{current+1} of {available.length}</output>
-   <Link to={`/profile/${encodeURIComponent(shown.userId)}`} aria-label="View author’s profile"><UserRound size={17}/></Link>
-   <button type="button" onClick={()=>step(1)} disabled={current===available.length-1} aria-label="Next update"><ChevronRight size={20}/></button>
-  </nav>
- </section>}
+ {viewing&&<Suspense fallback={<div className="public-updates-screen public-updates-loading"><button type="button" onClick={close}>Back to Home</button><p role="status">Opening updates…</p></div>}>
+  <HomeUpdatesScreen entry={shown} entries={available} current={current} loading={waiting} user={user} muted={muted} onToggleMute={()=>setMuted(value=>!value)} onClose={close} onStep={step} onSelect={setSelected} onEdit={()=>create('note')}/>
+ </Suspense>}
  {composer==='choose'&&<Dialog open onOpenChange={open=>{if(!open)finishCompose();}}><DialogContent className="home-update-chooser" onCloseAutoFocus={event=>event.preventDefault()}><DialogHeader><DialogTitle>Share an update</DialogTitle><DialogDescription>Start with a Note or make a Moment.</DialogDescription></DialogHeader>
   <button type="button" onClick={()=>setComposer('note')}><MessageCircle size={20}/><span><strong>{own?.note?'Edit your Note':'Note'}</strong><small>A thought or a song for 24 hours</small></span><ChevronRight size={17}/></button>
   <button type="button" onClick={()=>{player.pausePlayback?.();setComposer('moment');}}><Disc3 size={20}/><span><strong>Moment</strong><small>Share artwork, lyrics, photos or video with a song</small></span><ChevronRight size={17}/></button>

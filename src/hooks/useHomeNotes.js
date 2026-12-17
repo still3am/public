@@ -6,6 +6,7 @@ import {withReadTimeout} from '@/lib/readTimeout';
 export function useHomeNotes(userId){
  const [items,setItems]=useState([]);
  const [now,setNow]=useState(Date.now);
+ const [loadedFor,setLoadedFor]=useState(null);
  useEffect(()=>{
   if(!userId)return;
   let active=true,version=0;
@@ -19,6 +20,8 @@ export function useHomeNotes(userId){
     }
    }catch(error){
     if(active&&current===version&&[401,403].includes(error?.response?.status??error?.status))setItems([]);
+   }finally{
+    if(active&&current===version)setLoadedFor(userId);
    }
   };
   const visible=()=>{if(!document.hidden)refresh();};
@@ -55,5 +58,5 @@ export function useHomeNotes(userId){
   const timeout=setTimeout(()=>setNow(Date.now()),Math.max(1,deadline-Date.now()+10));
   return()=>clearTimeout(timeout);
  },[items,now]);
- return userId?items.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[];
+ return {people:userId?items.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==userId};
 }

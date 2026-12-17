@@ -1,8 +1,8 @@
 import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
-import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { Outlet, useLocation, useMatch } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import DesktopHeader from "@/components/DesktopHeader";
@@ -39,6 +39,14 @@ const TABS = [
 
 export default function Layout() {
   const location = useLocation();
+  const updatesRoute = Boolean(useMatch("/updates/:personId"));
+  const chrome = useRef(null);
+  useLayoutEffect(()=>{
+    const element=chrome.current;
+    if(!updatesRoute||!element)return;
+    element.inert=true;
+    return()=>{element.inert=false;};
+  },[updatesRoute]);
   const reducedMotion=useReducedMotion();
   const artworkPage = /^\/(?:track\/[^/]+|album\/[^/]+|playlist\/[^/]+|mix\/[^/]+|recap\/[^/]+(?:\/[^/]+)?|records\/[^/]+|artist|profile(?:\/[^/]+)?)\/?$/.test(location.pathname);
   const { user } = useAuth();
@@ -113,7 +121,7 @@ export default function Layout() {
   useScrollRestore();
   useContentClearance(currentTrack?.id,location.pathname);
 
-  const match = TABS.find((t) => t.path === location.pathname);
+  const match = TABS.find((t) => t.path === (updatesRoute ? "/" : location.pathname));
   const activeTab = match && (!match.requiresAuth || user) ? match : null;
 
   // Tabs opened at least once stay in the tree from here on.
@@ -122,7 +130,7 @@ export default function Layout() {
 
   return (
     <MelodyPanelProvider>
-    <div onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
+    <div ref={chrome} data-updates-route={updatesRoute||undefined} onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
       <div aria-hidden="true" className="public-status-bar-shield" />
       <a href="#main-content" className="public-skip-link">Skip to content</a>
       <Sidebar />
