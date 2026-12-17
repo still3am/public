@@ -7,7 +7,7 @@
 .moment-bubble-item>span:last-child{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;text-align:center;color:hsl(var(--muted-foreground));line-height:1.5}
 .moment-bubble-ring{position:relative;display:grid;place-items:center;width:74px;height:74px;padding:4px;border:1px solid hsl(var(--border));border-radius:50%;transition:border-color .2s,transform .2s;background:hsl(var(--background))}
 .moment-bubble[data-unseen=true] .moment-bubble-ring{border:2px solid transparent;background:linear-gradient(hsl(var(--background)),hsl(var(--background))) padding-box,conic-gradient(from 25deg,hsl(var(--foreground)),hsl(var(--foreground)/.25),hsl(var(--foreground))) border-box}
-.moment-bubble[data-unseen=true]>span:last-child{color:hsl(var(--foreground));font-weight:600}
+.moment-bubble-item[data-unseen=true]>span:last-child{color:hsl(var(--foreground));font-weight:600}
 .moment-bubble-own-art{position:relative}.moment-bubble-add{position:absolute;right:-2px;bottom:0;display:grid;place-items:center;width:26px;height:26px;min-width:26px;min-height:26px;background:hsl(var(--foreground));color:hsl(var(--background));border:3px solid hsl(var(--background));border-radius:50%}.moment-bubble-add::after{content:'';position:absolute;inset:-9px;border-radius:50%}
 .moment-bubble-clock{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:20px;height:20px;border:2px solid hsl(var(--background));border-radius:50%;background:hsl(var(--foreground));color:hsl(var(--background))}
 .moment-bubble:active .moment-bubble-ring{transform:scale(.96)}
@@ -22,3 +22,15 @@
 
 .home-moment-bubbles .moment-bubble-add:focus-visible{border-radius:50%}
 @media(max-width:767px){.moment-bubble-rail{padding-block:6px 13px}}
+
+/* Keep avatars level; the speech bubble is a separate, independently tappable control. */
+.moment-bubble-rail.has-profile-notes{padding-top:14px}
+.has-profile-notes .moment-bubble-item{position:relative;flex-basis:116px;max-width:116px;padding-top:63px}
+.has-profile-notes .moment-bubble-skeleton{margin-top:63px}
+.moment-profile-note{position:absolute;z-index:2;inset:0 0 auto;height:58px;display:flex;align-items:flex-end;justify-content:center}
+.moment-profile-note>.public-notes.public-notes-on-avatar{width:100%;margin:0;max-width:none}
+.moment-profile-note .public-note-avatar-bubble{min-height:44px;padding:6px 8px}
+.moment-profile-note .public-note-avatar-bubble::after{left:calc(50% - 5px)}
+.moment-profile-note .public-note-avatar-bubble>.public-note-song-content{gap:6px}
+.moment-profile-note .public-note-mini-cover{width:24px;height:24px;flex:0 0 24px}
+.moment-profile-note .public-note-avatar-bubble>.public-note-emoji-badge{left:0;top:-11px;font-size:21px;width:22px;height:22px}

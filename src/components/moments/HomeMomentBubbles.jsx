@@ -10,12 +10,15 @@ import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeMomentDeck} from '@/lib/momentFormats';
 import './home-moment-stage.css';
 import {withReadTimeout} from '@/lib/readTimeout';
+import {useHomeNotes} from '@/hooks/useHomeNotes';
 import './home-moment-bubbles.css';
 const HomeMomentStage=lazy(()=>import('./HomeMomentStage'));
+const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
 const MomentComposer=lazy(()=>import('./MomentComposer'));
 const label=author=>author?.username||author?.display_name||'PUBLIC listener';
 export default function HomeMomentBubbles({user}){
  const uid=user?.id,nav=useNavigate(),player=usePlayer(),{blocked}=useSafety();
+ const notes=useHomeNotes(uid);
  const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[composer,setComposer]=useState(false),[now,setNow]=useState(Date.now);
  const [deck,setDeck]=useState([]),[selected,setSelected]=useState(''),[muted,setMuted]=useState(false);
  const lastTrigger=useRef(null);
@@ -25,6 +28,9 @@ export default function HomeMomentBubbles({user}){
  useEffect(()=>{const seen=e=>{if(e.detail?.viewer_id!==uid)return;setItems(old=>old.map(person=>({...person,posts:person.posts.map(post=>post.id===e.detail.post_id?{...post,seen:true}:post)})));};window.addEventListener('moments:seen',seen);return()=>window.removeEventListener('moments:seen',seen);},[uid]);
  useEffect(()=>{const next=nextMomentDeadline(items.flatMap(person=>person.posts),now);if(!Number.isFinite(next))return;const timer=setTimeout(()=>setNow(Date.now()),Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>clearTimeout(timer);},[items,now]);
  const people=recentMomentPeople(items.filter(item=>!blocked.has(item.user_id)&&(item.user_id===uid||item.is_following===true)),uid,now),own=people.find(item=>item.user_id===uid),others=people.filter(item=>item.user_id!==uid);
+ const noteByUser=new Map(notes.filter(row=>!blocked.has(row.user_id)).map(row=>[row.user_id,row]));
+ const momentUsers=new Set(others.map(person=>person.user_id));
+ const shelfPeople=[...others,...[...noteByUser.values()].filter(row=>row.user_id!==uid&&!momentUsers.has(row.user_id)).map(row=>({...row,posts:[]}))];
  const visibleIds=new Set(people.flatMap(person=>person.posts.map(post=>post.id))),available=deck.filter(post=>visibleIds.has(post.id));
  const current=available.findIndex(post=>post.id===selected);
  function open(person,event){
@@ -37,9 +43,23 @@ export default function HomeMomentBubbles({user}){
  function close(){setSelected('');globalThis.requestAnimationFrame?.(()=>lastTrigger.current?.focus({preventScroll:true}));}
  function create(){if(!uid){nav('/login?returnTo='+encodeURIComponent('/moments?create=1&lifetime=24h'));return;}player.pausePlayback?.();setSelected('');setComposer(true);}
  return <section className="home-moment-bubbles" aria-labelledby="home-moments-title"><header><h2 id="home-moments-title"><Link to="/moments">Latest Moments<ChevronRight size={17}/></Link></h2></header>
- <ScrollShelf className="moment-bubble-rail" label="Recent Moments from people you follow" dragScroll>
-  <div className="moment-bubble-item moment-bubble-own"><div className="moment-bubble-own-art"><button type="button" className="moment-bubble" aria-pressed={own ? current>=0&&available[current]?.user_id===uid : undefined} data-unseen={!!own?.has_unseen} aria-label={own?'View your recent Moments':'Post your first Moment'} onClick={event=>own?open(own,event):create()}><span className="moment-bubble-ring"><Avatar user={user||{display_name:'You'}} size={62} showBadge={false} active={false}/></span></button><button type="button" className="moment-bubble-add" onClick={create} aria-label="Post a new Moment"><Plus size={15}/></button></div><span>Your Moment</span></div>
-  {loading&&!people.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):others.map((person,index)=><button key={person.user_id} type="button" className="moment-bubble-item moment-bubble" aria-pressed={current>=0&&available[current]?.user_id===person.user_id} data-unseen={person.has_unseen} style={{'--bubble-delay':Math.min(index,5)*25+'ms'}} aria-label={`${label(person.author)}${person.has_unseen?', new Moments':', viewed Moments'}${person.has_temporary?', includes a 24-hour Moment':''}`} onClick={event=>open(person,event)}><span className="moment-bubble-ring"><Avatar user={person.author} size={62} showBadge={false} active={false}/>{person.has_temporary&&<span className="moment-bubble-clock"><Clock3 size={11}/></span>}</span><span>{label(person.author)}</span></button>)}
+ <ScrollShelf className={"moment-bubble-rail"+(noteByUser.size?" has-profile-notes":"")} label="Recent Moments and Notes from people you follow" dragScroll>
+  <div className="moment-bubble-item moment-bubble-own">
+   {noteByUser.has(uid)&&<div className="moment-profile-note"><Suspense fallback={null}><PublicNotes profileId={uid} isOwn homeNote={noteByUser.get(uid).note} onView={()=>setSelected('')}/></Suspense></div>}
+   <div className="moment-bubble-own-art"><button type="button" className="moment-bubble" aria-pressed={own ? current>=0&&available[current]?.user_id===uid : undefined} data-unseen={!!own?.has_unseen} aria-label={own?'View your recent Moments':'Post your first Moment'} onClick={event=>own?open(own,event):create()}><span className="moment-bubble-ring"><Avatar user={user||{display_name:'You'}} size={62} showBadge={false} active={false}/></span></button><button type="button" className="moment-bubble-add" onClick={create} aria-label="Post a new Moment"><Plus size={15}/></button></div>
+   <span>Your Moment</span>
+  </div>
+  {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=>{
+   const note=noteByUser.get(person.user_id)?.note;
+   const hasMoment=person.posts.length>0;
+   const art=<span className="moment-bubble-ring"><Avatar user={person.author} size={62} showBadge={false} active={false}/>{person.has_temporary&&<span className="moment-bubble-clock"><Clock3 size={11}/></span>}</span>;
+   return <div key={person.user_id} className="moment-bubble-item" data-unseen={person.has_unseen||undefined} style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>
+    {note&&<div className="moment-profile-note"><Suspense fallback={null}><PublicNotes profileId={person.user_id} isOwn={false} homeNote={note} onView={()=>setSelected('')}/></Suspense></div>}
+    {hasMoment?<button type="button" className="moment-bubble" aria-pressed={current>=0&&available[current]?.user_id===person.user_id} data-unseen={person.has_unseen} aria-label={`${label(person.author)}${person.has_unseen?', new Moments':', viewed Moments'}${person.has_temporary?', includes a 24-hour Moment':''}`} onClick={event=>open(person,event)}>{art}</button>
+      :<Link className="moment-bubble" to={`/profile/${encodeURIComponent(person.user_id)}`} aria-label={`View ${label(person.author)}’s profile`}>{art}</Link>}
+    <span>{label(person.author)}</span>
+   </div>;
+  })}
  </ScrollShelf>
  {loading&&<span className="sr-only" role="status">Loading recent Moments</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
  {current>=0&&<Suspense fallback={<p className="home-stage-feedback" role="status">Opening Moment…</p>}><HomeMomentStage key={selected} id={selected} user={user} onClose={close} onStep={step} hasPrevious={current>0} hasNext={current<available.length-1} muted={muted} onToggleMute={()=>setMuted(value=>!value)}/></Suspense>}
