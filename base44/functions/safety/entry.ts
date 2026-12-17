@@ -85,7 +85,7 @@ export default async function handleRequest(req) {
    const record=await (['user','moment','moment_comment'].includes(d.target_type)?s:b).entities[map[d.target_type]].get(d.target_id);
    if(['moment','moment_comment'].includes(d.target_type)){
     const parent=d.target_type==='moment'?record:await s.entities.Moment.get(record.moment_id);
-    if(record.status!=='published'||parent.status!=='published')err('Content unavailable',404);
+    if(record.status!=='published'||parent.status!=='published'||parent.lifetime==='24h'&&(!parent.expires_at||Date.parse(parent.expires_at)<=Date.now()))err('Content unavailable',404);
     const related=await s.entities.Block.filter({$or:[{user_id:u.id,blocked_user_id:{$in:[record.user_id,parent.user_id]}},{blocked_user_id:u.id,user_id:{$in:[record.user_id,parent.user_id]}}]},'-created_date',1);
     if(related.length)err('Content unavailable',404);
    }

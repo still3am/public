@@ -27,14 +27,18 @@
       "type": "string",
       "enum": [
         "published",
-        "deleted"
+        "deleted",
+        "expired"
       ],
       "default": "published"
     },
     "request_id": {
       "type": "string"
     },
-    "artist_promotion": {"type":"boolean","default":false},
+    "artist_promotion": {
+      "type": "boolean",
+      "default": false
+    },
     "rights_confirmed": {
       "type": "boolean"
     },
@@ -69,6 +73,10 @@
           "track_id": {
             "type": "string",
             "description": "Optional song for this photo; defaults to the Moment song."
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Protected upload reference for temporary Moments. Never returned to viewers."
           }
         },
         "required": [
@@ -92,6 +100,18 @@
       "type": "string",
       "maxLength": 45,
       "description": "Fictional byline for staff-created sample Moments."
+    },
+    "lifetime": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "24h"
+      ],
+      "default": "keep"
+    },
+    "expires_at": {
+      "type": "string",
+      "description": "Server assigned expiry for a 24-hour Moment. Empty on regular posts."
     }
   },
   "required": [
