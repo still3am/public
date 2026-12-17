@@ -2,7 +2,7 @@ import {useQuery} from '@tanstack/react-query';
 import {base44} from '@/api/base44Client';
 import Avatar from '@/components/Avatar';
 import ProfileBadge from '@/components/profile/AdminProfileBadge';
-import {usePlaybackAppearance} from '@/context/PlaybackAppearanceContext';
+import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {useCoverUrl} from '@/hooks/useCoverUrl';
 import {reelBadgeAppearance} from '@/lib/reelBadgeAppearance';
