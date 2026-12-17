@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync('src/hooks/useSongMenuPreview.js','utf8').replace(/^import[^;]+;/gm,'').replaceAll('export ','');
+const {attachSongMenuPreview}=Function(source+';return {attachSongMenuPreview};')();
+let observer,callback,delay,disconnected=false;const attrs=new Map(),events=new Map(),timers=new Map();let next=0;
+const node={setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),addEventListener:(k,v)=>events.set(k,v),removeEventListener:k=>events.delete(k)};
+const view={IntersectionObserver:class{constructor(cb){callback=cb;observer=this;}observe(target){assert.equal(target,node);}disconnect(){disconnected=true;}},setTimeout(fn,ms){delay=ms;timers.set(++next,fn);return next;},clearTimeout:id=>timers.delete(id)};
+const cleanup=attachSongMenuPreview(node,view);
+assert.equal(attrs.size,0,'offscreen cards do not flash controls');callback([{isIntersecting:false}]);assert.equal(attrs.size,0);
+callback([{isIntersecting:true}]);assert.ok(observer);assert.equal(disconnected,true);assert.equal(attrs.get('data-song-menu-preview'),'true');assert.equal(delay,3500);
+const fade=[...timers.values()][0];timers.clear();fade();assert.equal(attrs.size,0);
+events.get('pointerdown')({pointerType:'mouse'});assert.equal(attrs.size,0);
+events.get('pointerdown')({pointerType:'touch'});assert.equal(attrs.size,1);
+events.get('pointerdown')({pointerType:'touch'});assert.equal(timers.size,1,'touch extends the timer without accumulating work');
+cleanup();assert.equal(timers.size,0);assert.equal(events.size,0);assert.equal(attrs.size,0);
+console.log('PASS viewport reveal, fade, touch rediscovery, mouse behavior and cleanup');

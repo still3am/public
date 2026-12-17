@@ -17,3 +17,5 @@ for(const width of [320,768,1440])for(const height of [568,844,1000]){
  assert(position.left>=16&&position.left+position.width<=width-16);assert(position.top>=16);assert(position.top+190<height-160,'tip leaves transport buttons available');
 }
 console.log('PASS one relevant visible tip, fullscreen/mini isolation, typing/modal/menu interruption, returning users and mobile/tablet/desktop placement');
+
+full=null;modal=[];anchors['song-menu']=[node('song-menu')];assert.equal(find(['expand','heart','tools','collapse','volume']).id,'song-menu');assert.equal(find(PLAYER_TIP_IDS),null);

@@ -20,3 +20,5 @@ const brokenStorage={getItem(){throw Error('Unavailable');},setItem(){throw Erro
 const noStorage=createPlayerTips({read,write,storage:brokenStorage});await noStorage.load('private');noStorage.complete('private','expand');await wait();assert(data.get('private').player_tip_ids.includes('expand'));
 let release;const delayed=createPlayerTips({read:uid=>uid==='slow'?new Promise(resolve=>release=resolve):Promise.resolve({}),write,storage});const old=delayed.load('slow');await delayed.load('fast');release({player_tip_ids:PLAYER_TIP_IDS});await old;assert.deepEqual(delayed.snapshot().done,[]);assert.equal(delayed.snapshot().uid,'fast');
 console.log('PASS new/returning accounts, cross-device dismissal, legacy education, skip/replay, offline retry, storage failure and stale account loads');
+
+await tips.load('cards');tips.complete('cards','song-menu');await wait();const cardsOnAnotherDevice=make();await cardsOnAnotherDevice.load('cards');assert(cardsOnAnotherDevice.snapshot().done.includes('song-menu'));
