@@ -34,8 +34,12 @@ const css=fs.readFileSync('src/components/moments/moments.css','utf8');assert.do
 // On mobile, opening comments keeps the reel in place and mounts a dismissible dialog.
 globalThis.window={matchMedia:()=>({matches:true})};
 reset([[sample],false]);tree=render(Moments);
-nodes(tree,n=>n.type==='button'&&n.props['aria-expanded']===false)[0].props.onClick();
+nodes(tree,n=>n.type==='button'&&n.props.id==='discussion-trigger-moment')[0].props.onClick();
 tree=render(Moments);
+const shareAvatar=nodes(tree,n=>n.props?.['aria-label']==='Your updates')[0];
+assert.equal(shareAvatar.props['aria-keyshortcuts'],'Shift+F10');
+assert.equal(typeof shareAvatar.props.onPointerDown,'function');
+assert.equal(nodes(tree,n=>n.props?.['aria-label']==='Share a Note or Moment').length,0);
 assert.equal(nodes(tree,n=>n.props?.className?.split(' ').includes('moment-comments-sheet')).length,1);
 const commentsDialog=nodes(tree,n=>n.props?.open===true&&typeof n.props?.onOpenChange==='function')[0];
 commentsDialog.props.onOpenChange(false);
