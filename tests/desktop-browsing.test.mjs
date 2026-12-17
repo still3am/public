@@ -34,7 +34,7 @@ const calls=[];
 globalThis.__collectionCalls=calls;
 globalThis.__collectionPlayer={queue:items.slice(0,2),currentTrack:items[1],isPlaying:true,togglePlay:()=>calls.push("toggle"),setShuffle:value=>calls.push(["shuffle",value]),playTrackAt:(queue,index)=>calls.push(["play",queue,index])};
 const spotlight=await load("src/components/CollectionSpotlight.jsx",`
-const React=globalThis.__React,usePlayer=()=>globalThis.__collectionPlayer,useCoverUrl=()=>null;
+const TrackOptionsMenu='song-menu',useLongPressMenu=()=>({ref:{current:null},handlers:{},signal:0,consumeLongPress:()=>false});const React=globalThis.__React,usePlayer=()=>globalThis.__collectionPlayer,useCoverUrl=()=>null;
 const Play=()=>null,Pause=Play,Shuffle=Play,Music2=Play,Link="a";
 `);
 const collection=items.slice(0,2);

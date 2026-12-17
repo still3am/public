@@ -82,7 +82,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     const stage = stageRef.current;if (!stage || queue.length < 2) return;
     const pointer = (touch, event) => ({ pointerId: touch.identifier, pointerType: 'touch', button: 0, isPrimary: true, clientX: touch.clientX, clientY: touch.clientY, currentTarget: stage, cancelable: event.cancelable, preventDefault: () => event.preventDefault() });
     const cancel = () => {const start = gesture.current;if (start) touchHandlers.current?.end({pointerId: start.id, clientX: start.x, clientY: start.y}, true);};
-    const onStart = (event) => {if (event.touches.length !== 1) {cancel();return;}touchHandlers.current?.start(pointer(event.touches[0], event));};
+    const onStart = (event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.touches.length !== 1) {cancel();return;}touchHandlers.current?.start(pointer(event.touches[0], event));};
     const onMove = (event) => {
       if (event.touches.length !== 1) {cancel();return;}
       const touch = Array.from(event.touches).find((item) => item.identifier === gesture.current?.id);
@@ -126,7 +126,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     const flick = Math.abs(velocity) > .45 && distance > 18;
     if (distance >= Math.max(30, step * .22) || flick) {const count = Math.min(3, Math.max(1, Math.round(distance / step)));move((dx < 0 ? 1 : -1) * count);}
   };
-  const beginGesture = (event) => {if (event.isPrimary === false || event.button !== 0) return;clearTimeout(wheelState.current.timer);paintDrag(0);suppressClickUntil.current = 0;gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: '', sampleX: event.clientX, sampleTime: Date.now(), step: coverStep() };};
+  const beginGesture = (event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.isPrimary === false || event.button !== 0) return;clearTimeout(wheelState.current.timer);paintDrag(0);suppressClickUntil.current = 0;gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: '', sampleX: event.clientX, sampleTime: Date.now(), step: coverStep() };};
   const updateGesture = (event) => {const start = gesture.current;if (!start || start.id !== event.pointerId) return;const dx = Math.abs(event.clientX - start.x),dy = Math.abs(event.clientY - start.y);if (!start.axis && Math.max(dx, dy) > 10) {if (dx > dy * 1.25) {start.axis = 'horizontal';if (event.pointerType !== 'touch') event.currentTarget.setPointerCapture?.(event.pointerId);} else if (dy > dx * 1.25) start.axis = 'vertical';}if (start.axis === 'horizontal') {if (event.cancelable) event.preventDefault();const step = start.step;paintDrag(Math.max(-step * 2.5, Math.min(step * 2.5, event.clientX - start.x)), step);if (Date.now() - start.sampleTime > 80) {start.sampleX = event.clientX;start.sampleTime = Date.now();}}};
   touchHandlers.current = { start: beginGesture, move: updateGesture, end: finishGesture };
   const visible = queue.map((item,index)=>{
@@ -142,7 +142,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     onPointerMove={(event) => {if (event.pointerType !== 'touch') updateGesture(event);}}
     onPointerUp={(event) => {if (event.pointerType !== 'touch') finishGesture(event);}} onPointerCancel={(event) => {if (event.pointerType !== 'touch') finishGesture(event, true);}} onLostPointerCapture={(event) => {if (event.pointerType !== 'touch' && event.target === event.currentTarget && gesture.current?.id === event.pointerId) {gesture.current = null;paintDrag(0);}}}
     onClickCapture={(event) => {if (event.detail !== 0 && Date.now() < suppressClickUntil.current) {event.preventDefault();event.stopPropagation();}}}
-    onDragStart={(event) => event.preventDefault()} onKeyDown={(event) => {if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault();move(event.key === 'ArrowLeft' ? -1 : 1);}}}>
+    onDragStart={(event) => event.preventDefault()} onKeyDown={(event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault();move(event.key === 'ArrowLeft' ? -1 : 1);}}}>
    <ol className="home-discovery-covers">{visible.map(({ item, index, offset, repositioning }) => {
     if (!renderCover) return <DiscoveryCover key={item.id} track={item} offset={offset} repositioning={repositioning} selected={index === active} playing={currentTrackId === item.id && isPlaying} onChoose={() => {setSelectedId(item.id);onSelect(queue, index);}} />;
     const distance = Math.abs(offset);
