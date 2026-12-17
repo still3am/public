@@ -9,7 +9,7 @@ import './home-spotlight.css';
 
 function DiscoveryCover({ track, offset, selected, playing, onChoose, repositioning }) {
   const cover = useCoverUrl(track.cover_art_url);
-  const lp=useLongPressMenu(!selected,{allowButtons:true});
+  const lp=useLongPressMenu(false,{allowButtons:true});
   const distance = Math.abs(offset);
   const style = { zIndex: 10 - distance, '--offset': offset, '--distance': distance, '--cover-scale': 1 - distance * .07 };
   return <li ref={lp.ref} {...lp.handlers} className={'song-menu-surface home-discovery-cover' + (selected ? ' is-selected' : '') + (repositioning ? ' is-repositioning' : '')} style={style}>
@@ -17,7 +17,7 @@ function DiscoveryCover({ track, offset, selected, playing, onChoose, reposition
    {cover ? <Image src={cover} alt="" fittingType="fill" className="w-full h-full" /> : <Music size={48} />}
    <span className="home-discovery-play" aria-hidden="true">{selected && playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</span>
   </button>
-  {selected&&<TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options"/>}
+  <TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options"/>
   <div className="home-discovery-label"><Link to={'/track/' + track.id} tabIndex={selected ? 0 : -1} onClick={e=>{if(lp.consumeLongPress())e.preventDefault();}}>{track.title}</Link><p>{track.artist || track.uploader_name || 'PUBLIC artist'}</p></div>
  </li>;
 }

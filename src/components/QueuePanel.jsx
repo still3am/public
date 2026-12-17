@@ -24,7 +24,7 @@ function QueueCover({ url }) {
 function QueueMenuRow({children}) {
   const lp=useLongPressMenu(false,{allowButtons:true});
   return <div ref={lp.ref} {...lp.handlers}
-    onClickCapture={event=>{if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
+    onClickCapture={event=>{if(!event.currentTarget.contains(event.target instanceof Node?event.target:null))return;if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
     className="queue-upcoming-row song-menu-surface group flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-accent">
     {children(lp)}
   </div>;

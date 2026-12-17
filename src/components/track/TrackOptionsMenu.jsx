@@ -127,6 +127,7 @@ export default function TrackOptionsMenu({
   if (!track) return null;
 
   const toggleOpen = (e) => {
+    e.preventDefault();
     e.stopPropagation();
     if (open) return setOpen(false);
     if(anchorRef?.current?.getAttribute('data-player-tip')==='song-menu')window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'song-menu'}));
