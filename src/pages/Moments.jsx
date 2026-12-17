@@ -17,6 +17,7 @@ import { shareLink } from '@/lib/shareLink';
 import Avatar from '@/components/Avatar';
 import LibraryButton from '@/components/LibraryButton';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import ReelOverlay from '@/components/moments/ReelOverlay';
 import MomentMedia from '@/components/moments/MomentMedia';
 import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
 import MomentComposer from '@/components/moments/MomentComposer';
@@ -321,9 +322,7 @@ export function MomentsExperience() {
         const post=entry.post;
         return <article key={entry.key} className="reel">
         <MomentMedia post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
-        <div className="reel-shade" aria-hidden="true" />
-        <div className="reel-overlay">
-          <div className="reel-info">
+        <ReelOverlay actionsLabel="Moment actions" info={<>
             <div className="reel-creator">
             {post.lifetime==='24h'&&<span className="moment-expiry-label">24-hour Moment</span>}
               <div className="reel-author-details">
@@ -342,8 +341,7 @@ export function MomentsExperience() {
               <small className="text-xs">Artist promotion</small>
             </>}
             {post.caption && <ReelCaption text={post.caption} />}
-          </div>
-          <div className="reel-actions" role="group" aria-label="Moment actions">
+          </>} actions={<>
             <button type="button" aria-pressed={post.liked} disabled={busy === post.id} onClick={() => like(post)} aria-label={post.liked ? 'Unlike moment' : 'Like moment'}><Heart size={26} fill={post.liked ? 'currentColor' : 'none'} /><span>{post.like_count || 0}</span></button>
             <button type="button" id={'discussion-trigger-' + post.id} aria-label="Comments" aria-expanded={comments.has(post.id)} onClick={() => {setActive(null);setComments((old) => new Set(old).add(post.id));}}><MessageCircle size={25} /></button>
             <button type="button" disabled={busy === post.id} onClick={() => share(post)} aria-label="Share moment"><Share2 size={24} /></button>
@@ -371,8 +369,7 @@ export function MomentsExperience() {
             {post.track && <Link className="reel-track-art" to={'/track/' + post.track.id} aria-label={'Open ' + post.track.title + (post.track.artist ? ' by ' + post.track.artist : '')} title={post.track.title}>
               <SongArtwork url={post.track.cover_art_url} />
             </Link>}
-          </div>
-        </div>
+          </>}/>
       </article>;})}
       {!loading && !waitingForNotes && !more && !reelCount && !error && <section className="reels-state">
         <Music2 size={34} /><h2>{openNote?(homeNotes.failed?'Couldn’t open this Note.':'This Note isn’t available.'):authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>

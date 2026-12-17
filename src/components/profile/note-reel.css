@@ -1,29 +1,14 @@
-/* The Note is the entire reel, not a dialog card inside the feed. */
-.reel-public-note{background:#101013}
-.note-reel{position:absolute;inset:0;isolation:isolate;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;color:#fff;padding:calc(65px + env(safe-area-inset-top,0px)) clamp(15px,4.5vw,28px) calc(20px + var(--reel-bottom,0px))}
-.note-reel-backdrop,.note-reel-backdrop>*,.note-reel-shade{position:absolute;inset:0;pointer-events:none}
-.note-reel-backdrop{z-index:-2;background:radial-gradient(ellipse at 72% 17%,color-mix(in srgb,hsl(var(--ring)) 30%,#202226),transparent 59%),linear-gradient(160deg,#212129,#15151c 54%,#101016)}
-.note-reel-backdrop>*{width:100%;height:100%;border-radius:0}
-.note-reel-shade{z-index:-1;background:linear-gradient(180deg,#0009,transparent 31%,#0003 58%,#000e 100%)}
-.note-reel-center{min-height:0;min-width:0;display:grid;place-items:center;container-type:size;padding:6px 0 10px}
-.note-reel-art{display:grid;place-items:center;width:min(82%,350px);width:min(82cqw,86cqh,350px);aspect-ratio:1;border-radius:clamp(12px,4vw,25px);background:#222;box-shadow:0 21px 60px #0009;overflow:hidden}
-.note-reel-art img{width:100%;height:100%;object-fit:contain}
-.note-reel-message{width:min(100%,440px);max-height:100%;overflow:auto;padding:4px 4px 8px;text-align:center;text-shadow:0 2px 20px #0007}
-.note-reel-message p{font-size:clamp(24px,8.4cqw,45px);font-weight:700;line-height:1.18;letter-spacing:-.035em;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
-.note-reel-emoji{display:block;margin-bottom:clamp(8px,3cqh,24px);font-size:clamp(27px,10cqw,54px);line-height:1}
-.note-reel-footer{display:grid;gap:8px;min-width:0}
-.note-reel-track,.note-reel-byline,.note-reel-author{display:flex;align-items:center;gap:10px;min-width:0}
-.note-reel-track,.note-reel-byline{justify-content:space-between}
-.note-reel-track>div,.note-reel-author>span{display:grid;min-width:0;gap:2px}
-.note-reel-track strong,.note-reel-author strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.note-reel-track strong{font-size:clamp(20px,5.4vw,31px);line-height:1.16;letter-spacing:-.03em}
-.note-reel-track span,.note-reel-author small,.note-reel-error{font-size:12px;color:#fffC}
-.note-reel-track span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.note-reel-play{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#101010;background:#fff}
-.note-reel-play:disabled{opacity:.6}
-.note-reel-caption{font-size:14px;line-height:1.38;white-space:pre-wrap;overflow-wrap:anywhere}
-.note-reel-author{color:#fff;text-shadow:0 1px 6px #000a}
-.note-reel-byline .note-viewer-corner-reactions{margin-left:auto;flex-shrink:0}
-.note-reel-byline .note-viewer-react-trigger,.note-reel-edit{color:#fff;background:#181818b8;border:1px solid #fff5;border-radius:999px;min-height:44px;min-width:44px}
-.note-reel-edit{flex-shrink:0;padding:0 12px;font-size:12px}
-@media(max-height:535px){.note-reel{padding-top:calc(53px + env(safe-area-inset-top,0px));padding-bottom:calc(11px + var(--reel-bottom,0px))}.note-reel-footer{gap:5px}.note-reel-play{width:44px;height:44px}.note-reel-message p{font-size:clamp(20px,6.7cqw,34px)}}
+.note-reel{position:absolute;inset:0;color:#fff}
+.public-reels .note-reel > .moment-media-wrap{position:absolute;inset:0}
+.moment-format-art[data-format=text-note]{background:radial-gradient(ellipse at 74% 13%,color-mix(in srgb,hsl(var(--ring)) 26%,#22232b),transparent 64%),#17171d}
+.moment-format-art[data-format=text-note] .moment-format-note{align-self:center;padding:14px min(12vw,65px) 85px;max-width:460px;text-align:center;line-height:1.16;text-wrap:pretty}
+.moment-format-note-emoji{font-size:clamp(26px,7vw,44px);margin-bottom:10px}
+.note-reel .reel-note-caption{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none;margin-top:5px}
+.note-reel .reel-note-type{align-self:center;flex:none;white-space:nowrap}
+.note-reel .reel-note-error{color:#fff;font-size:11px;margin-top:4px}
+.note-reel .reel-actions .note-viewer-corner-reactions{display:grid;justify-items:center;gap:3px}
+.note-reel .reel-actions .note-viewer-react-trigger{background:none;border:0;box-shadow:none;width:44px;height:44px;color:#fff}
+.note-reel .reel-actions .note-viewer-react-trigger svg{width:24px;height:24px}
+.note-reel .reel-actions .note-viewer-corner-reactions>span{font-size:14px}
+.note-reel .reel-actions .note-reel-play:disabled{opacity:.5}
+.note-reel .reel-actions .note-reel-edit{font-size:12px}

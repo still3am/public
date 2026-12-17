@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import "./public-notes.css";
 import "./notes-studio.css";
 import "./note-reel.css";
+import MomentFormatArt from '@/components/moments/MomentFormatArt';
+import ReelOverlay from '@/components/moments/ReelOverlay';
 import { base44, publicNoteDatabase } from "@/api/base44Client";
 import { requestPublicNote, savePublicNote, publicNoteError } from "@/lib/publicNoteActions";
 import { useAuth } from "@/lib/AuthContext";
@@ -157,29 +159,28 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       </div>);
   if(reel&&valid){
     const author=reelAuthor?.display_name||reelAuthor?.username||reelAuthor?.full_name||"PUBLIC listener";
+    const credit=note.track?[note.track.artist||note.track.uploader_name,note.track.title].filter(Boolean).join(" · "):"";
+    const caption=note.track?[note.emoji,note.caption].filter(Boolean).join(" "):"";
     return <div className="note-reel" data-content={note.track?"song":"text"} aria-label="PUBLIC Note">
-      <div className="note-reel-backdrop" aria-hidden="true">
-        {note.track&&<MotionGradient colors={flowColors} motion={note.appearance==="cover_flow"?"flow":"still"} active={active}/>}
-      </div>
-      <div className="note-reel-shade" aria-hidden="true" />
-      <div className="note-reel-center">
-        {note.track?<div className="note-reel-art"><Cover url={note.track.cover_art_url}/></div>:
-          <div className="note-reel-message">{note.emoji&&<span className="note-reel-emoji" aria-label={"Note emoji "+note.emoji}>{note.emoji}</span>}<p>{note.caption}</p></div>}
-      </div>
-      <div className="note-reel-footer">
-        {note.track&&<div className="note-reel-track">
-          <div><strong>{note.track.title}</strong><span>{note.track.artist||note.track.uploader_name||"PUBLIC artist"}</span></div>
-          <button type="button" className="note-reel-play" disabled={!active||preview.loading} aria-label={(playing?"Pause ":"Play ")+note.track.title} onClick={()=>playNote()}>{preview.loading?<Loader2 size={21} className="animate-spin"/>:playing?<Pause size={24} fill="currentColor"/>:<Play size={24} fill="currentColor"/>}</button>
-        </div>}
-        {note.track&&note.caption&&<p className="note-reel-caption">{note.emoji&&<span>{note.emoji} </span>}{note.caption}</p>}
-        {note.track&&!note.caption&&note.emoji&&<p className="note-reel-caption">{note.emoji}</p>}
-        {(playbackError||preview.error)&&<p className="note-reel-error" role="alert">{playbackError||preview.error}</p>}
-        <div className="note-reel-byline">
-          <Link className="note-reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={38} showBadge={false} active={false}/><span><strong>{author}</strong><small>24-hour Note</small></span></Link>
-          {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit note</button>}
-          <NoteReactions corner compact key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
+      <div className="moment-media-wrap"><div className="moment-media">
+        <MomentFormatArt post={{...note,moment_style:note.track?"artwork":"text-note"}} active={active&&playing} animate={note.appearance==="cover_flow"} emoji={note.emoji}/>
+      </div></div>
+      <ReelOverlay actionsLabel="Note actions" info={<>
+        <div className="reel-creator">
+          <div className="reel-author-details">
+            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={42} active={false}/><span className="reel-author-name">{author}</span></Link>
+            <div className="reel-music-credit-slot">{note.track&&<Link className="reel-music-credit" to={'/track/'+encodeURIComponent(note.track.id)} title={credit}><Music2 size={13} aria-hidden="true"/><span>{credit}</span></Link>}</div>
+          </div>
+          <span className="moment-expiry-label reel-note-type">Note · 24h</span>
         </div>
-      </div>
+        {caption&&<p className="reel-caption reel-note-caption">{caption}</p>}
+        {(playbackError||preview.error)&&<p className="reel-note-error" role="alert">{playbackError||preview.error}</p>}
+      </>} actions={<>
+        {note.track&&<button type="button" className="note-reel-play" disabled={!active||preview.loading} aria-label={(playing?"Pause ":"Play ")+note.track.title} onClick={()=>playNote()}>{preview.loading?<Loader2 size={21} className="animate-spin"/>:playing?<Pause size={23} fill="currentColor"/>:<Play size={23} fill="currentColor"/>}</button>}
+        <NoteReactions corner compact key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
+        {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit</button>}
+        {note.track&&<Link className="reel-track-art" to={'/track/'+encodeURIComponent(note.track.id)} aria-label={'Open '+note.track.title}><Cover url={note.track.cover_art_url}/></Link>}
+      </>}/>
     </div>;
   }
   return <div className={"public-notes " + (inline ? "public-notes-at-home" : composeOnly ? "public-notes-home-composer" : presentation === "popup" ? "public-notes-in-popup" : "public-notes-on-avatar") + (!valid ? " public-notes-empty" : "")} aria-label="PUBLIC Notes">
