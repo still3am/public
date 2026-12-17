@@ -10,7 +10,7 @@ import ArtistRegistration from '@/pages/ArtistRegistration';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useParams } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -61,6 +61,11 @@ import MyUploads from '@/pages/MyUploads';
 import UnfinishedUploads from '@/pages/UnfinishedUploads';
 import Lounge from '@/pages/Lounge';
 
+function LegacyUpdatesRoute(){
+  const {personId}=useParams();
+  return <Navigate replace to={'/moments?'+new URLSearchParams({author:personId,recent:'1',updates:'1'}).toString()}/>;
+}
+
 const AuthenticatedApp = () => {
   const { user, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
   useRecapNotification(user);
@@ -107,7 +112,7 @@ const AuthenticatedApp = () => {
       <Route element={<Layout />}>
         {/* Public browsing — no login required */}
         <Route path="/" element={<Home />} />
-        <Route path="/updates/:personId" element={null} />
+        <Route path="/updates/:personId" element={<LegacyUpdatesRoute />} />
         <Route path="/search" element={<Search />} />
         <Route path="/moments" element={<Moments />} />
         <Route path="/moments/:id" element={<Moments />} />

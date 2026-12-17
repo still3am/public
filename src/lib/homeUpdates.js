@@ -1,23 +1,16 @@
-const id=(kind,value)=>kind+':'+value;
-
-export function homeUpdateEntries(person){
- if(!person)return [];
- const common={userId:person.user_id,author:person.author};
- return [
-  ...person.posts.map(post=>({...common,key:id('moment',post.id),kind:'moment',postId:post.id,seen:post.seen})),
-  ...(person.note?[{...common,key:id('note',JSON.stringify([person.note.id,person.note.expires_at])),kind:'note',note:person.note}]:[]),
- ];
+export function homeUpdatesPath(person,people){
+ if(!person?.user_id)return null;
+ const post=person.posts.find(item=>!item.seen)||person.posts[0];
+ if(!post&&!person.note)return null;
+ const ids=[person.user_id,...people.filter(item=>item.user_id!==person.user_id&&(item.posts.length||item.note)).map(item=>item.user_id)].slice(0,40);
+ const params=new URLSearchParams({author:person.user_id,recent:'1',people:ids.join(','),updates:'1'});
+ if(post)params.set('start',post.id);
+ else params.set('kind','note');
+ return '/moments?'+params.toString();
 }
 
-export function homeUpdateDeck(people,personId){
- const index=people.findIndex(person=>person.user_id===personId);
- if(index<0)return {entries:[],start:null};
- const entries=[...people.slice(index),...people.slice(0,index)].flatMap(homeUpdateEntries);
- const own=entries.filter(entry=>entry.userId===personId);
- return {entries,start:(own.find(entry=>entry.kind==='moment'&&!entry.seen)||own[0])?.key??null};
-}
-
-export function updateSwipeDirection(start,finish){
- const dx=finish.clientX-start.x,dy=finish.clientY-start.y;
- return Math.abs(dx)>=52&&Math.abs(dx)>Math.abs(dy)*1.35?(dx<0?1:-1):0;
+export function selectedMomentFirst(items,id){
+ if(!id)return items;
+ const index=items.findIndex(item=>item.id===id);
+ return index>0?[items[index],...items.slice(0,index),...items.slice(index+1)]:items;
 }
