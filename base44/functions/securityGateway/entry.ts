@@ -107,6 +107,7 @@ async function searchPublicUsers(svc,raw) {
   return users.map(u=>({id:u.id,username:u.username||'',display_name:u.display_name||u.full_name||'',avatar_url:u.avatar_url||''}));
 }
 export default async function handleRequest(req) {
+  let noteReactionStage='';
   try {
     const base44=createClientFromRequest(req),svc=base44.asServiceRole;
     const caller=await base44.auth.me().catch(()=>null);
@@ -225,6 +226,7 @@ export default async function handleRequest(req) {
       }
 
       if(['noteReactions','reactNote'].includes(action)){
+        noteReactionStage='verify note';
         const [owner,key,emoji]=args;
         if(typeof owner!=='string'||!owner||owner.length>100||typeof key!=='string'||key.length>350)fail('Invalid note',400);
         await relation(owner);
@@ -240,7 +242,14 @@ export default async function handleRequest(req) {
         }
         if(!note||Date.parse(note.expires_at)<=Date.now())fail('This note has expired or was removed',404);
         if(JSON.stringify([note.id,note.expires_at])!==key)fail('This note changed. Reopen it to react.',409);
-        if(note.track_id){try{const track=await requireTrack(note.track_id,false);if(!(track.is_published&&track.approval_status==='approved'))fail('Song unavailable',404);}catch(e){if(![403,404].includes(e.status)||!note.caption?.trim())throw e;}}
+        noteReactionStage='verify song';
+        if(note.track_id){
+          try{
+            const track=await svc.entities.Track.get(note.track_id);
+            if(!track?.is_published||track.approval_status!=='approved')fail('Song unavailable',404);
+            if(track.uploader_id&&track.uploader_id!==user.id&&track.uploader_id!=='public-catalog-v1')await relation(track.uploader_id);
+          }catch(e){if(![403,404].includes(Number(e.status??e.response?.status))||!note.caption?.trim())throw e;}
+        }
         else if(!note.caption?.trim())fail('Note unavailable',404);
         // Use the SDK's sort/limit/skip signature; an options object here is interpreted as a sort value.
         const reactionRows=async(table,query)=>{
@@ -253,6 +262,7 @@ export default async function handleRequest(req) {
           }
           fail('Too many reactions to load. Please retry later.',503);
         };
+        noteReactionStage='write reaction';
         const reactions=svc.entities.NoteReaction,scope={profile_id:owner,note_key:key};
         if(action==='reactNote'){
           if(owner===user.id)fail('React to another person’s note',403);
@@ -265,9 +275,13 @@ export default async function handleRequest(req) {
             else await reactions.create(data);
           }
         }
-        const rows=await reactionRows(reactions,scope),blocks=await reactionRows(svc.entities.Block,{$or:[{user_id:user.id},{blocked_user_id:user.id}]});
+        noteReactionStage='read reactions';
+        const rows=await reactionRows(reactions,scope);
+        noteReactionStage='read blocks';
+        const blocks=rows.length?await reactionRows(svc.entities.Block,{$or:[{user_id:user.id},{blocked_user_id:user.id}]}):[];
         const blockedIds=new Set(blocks.map(b=>b.user_id===user.id?b.blocked_user_id:b.user_id));
         const ids=[...new Set(rows.map(r=>r.user_id))].filter(id=>!blockedIds.has(id));
+        noteReactionStage='check reactors';
         const allowed=new Set();
         for(let start=0;start<ids.length;start+=200){
           const batch=ids.slice(start,start+200);
@@ -819,7 +833,7 @@ export default async function handleRequest(req) {
       result=[];for(const r of rows) result.push(await writeOne('delete',r.id,{}));
     } else fail('Unsupported action',400);
     return Response.json({result});
-  } catch(e) {const code=Number(e.status??e.response?.status??e.statusCode);const status=Number.isInteger(code)&&code>=400&&code<=599?code:500;return Response.json({error:e.message||'Request failed'},{status});}
+  } catch(e) {const code=Number(e.status??e.response?.status??e.statusCode);const status=Number.isInteger(code)&&code>=400&&code<=599?code:500;if(noteReactionStage&&![403,404,409,422].includes(status)){const detail=String(e.response?.data?.message??e.message??'');const reason=/not available for the User entity/i.test(detail)?'user filter unsupported':/not found|does not exist/i.test(detail)?'missing record or entity':/sort|limit|skip|filter/i.test(detail)?'query rejected':/credits/i.test(detail)?'service limit':'other';console.warn('note reaction request failed',noteReactionStage,status,reason);}return Response.json({error:e.message||'Request failed'},{status});}
 }
 // Register the HTTP handler in Base44’s Deno runtime.
 if (typeof Deno !== "undefined") Deno.serve(handleRequest);
