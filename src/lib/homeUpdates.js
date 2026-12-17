@@ -51,3 +51,5 @@ export function reconcileReelIndex(previous, next, activeIndex){
  }
  return 0;
 }
+
+export const noteMomentPath=(owner,note)=>'/moments?'+new URLSearchParams({author:owner,recent:'1',updates:'1',kind:'note',note:JSON.stringify([note.id,note.expires_at])});

@@ -1,3 +1,4 @@
+import {noteMomentPath} from '../src/lib/homeUpdates.js';
 import {FREE_SOCIAL_CAPTIONS,isFreeSocialCaption} from '../base44/shared/freeSocialCaption.js';
 import './brand-fixture.mjs';
 import assert from "node:assert/strict";
@@ -22,7 +23,8 @@ const base44={functions:{invoke:(...args)=>globalThis.__api(...args)}},useAuth=(
 const ReelPlayback="reel-playback",ReelDiscussion="reel-discussion",ReelShare="reel-share",ReelMenu="reel-menu",ReelSongOptions="reel-song-options",MomentFormatArt="moment-format-art",ReelOverlay=({info,actions})=>React.createElement(React.Fragment,null,info,actions);const Link="link",Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
 const Music2=()=>null,ImageIcon=Music2,RotateCcw=Music2,Plus=Music2,Play=Music2,Pause=Music2,Loader2=Music2,MessageCircle=Music2,Share2=Music2,MoreHorizontal=Music2,Flag=Music2,UserRound=Music2;
 `;
-const code=ts.transpileModule(stubs+fs.readFileSync("src/components/profile/PublicNotes.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+globalThis.__testNoteMomentPath=noteMomentPath;
+const code=ts.transpileModule(stubs+'const noteMomentPath=globalThis.__testNoteMomentPath;'+fs.readFileSync("src/components/profile/PublicNotes.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Component=(await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"))).default;
 const find=(node,test)=>!node||typeof node!=="object"?[]:[...(test(node)?[node]:[]),...React.Children.toArray(node.props?.children).flatMap(child=>find(child,test))];
 const note={id:"n",track_id:"song",expires_at:new Date(Date.now()+86400000).toISOString(),caption:"On repeat",track:{id:"song",title:"A song",artist:"Artist"}};
@@ -170,3 +172,10 @@ assert.equal(find(textReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.pro
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[2].type,'reel-discussion');
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[3].type,'reel-share');
 console.log("PASS full-page Note media, Cover Flow, reactions, text layout, and owner edit");
+
+const target=new URL(noteMomentPath('friend',{id:'note/1',expires_at:'2026-12-18T23:00:00Z'}),'https://example.test');
+assert.equal(target.pathname,'/moments');
+assert.equal(target.searchParams.get('kind'),'note');
+assert.equal(target.searchParams.get('author'),'friend');
+assert.deepEqual(JSON.parse(target.searchParams.get('note')),['note/1','2026-12-18T23:00:00Z']);
+delete globalThis.__testNoteMomentPath;

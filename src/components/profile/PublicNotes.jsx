@@ -1,5 +1,6 @@
 import {BrandMark} from '@/components/Logo';
 import { Link } from "react-router-dom";
+import {noteMomentPath} from "@/lib/homeUpdates";
 import ReelAvatar from '@/components/moments/ReelAvatar';
 import Avatar from "@/components/Avatar";
 import OverflowText from "@/components/OverflowText";
@@ -208,7 +209,10 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     {composeOnly&&!editing&&(loading||error)&&<Dialog open onOpenChange={open=>{if(!open)closeEditor();}}><DialogContent><DialogHeader><DialogTitle>Your note</DialogTitle><DialogDescription>{error||"Checking for your current note…"}</DialogDescription></DialogHeader>{error&&<button type="button" className="underline min-h-11" onClick={load}>Retry</button>}</DialogContent></Dialog>}
     {viewing && valid && <Dialog open onOpenChange={setViewing}><DialogContent className="public-note-dialog public-note-viewer"><DialogHeader><DialogTitle><BrandMark/> Note</DialogTitle><DialogDescription>{Date.parse(note.expires_at)-now<3600000 ? Math.max(1,Math.ceil((Date.parse(note.expires_at)-now)/60000))+"m left" : Math.ceil((Date.parse(note.expires_at)-now)/3600000)+"h left"}</DialogDescription></DialogHeader>
       {noteBody}
-      {isOwn && <footer className="note-viewer-footer"><button type="button" className="public-note-post" onClick={open}>Edit note</button></footer>}
+      <footer className="note-viewer-footer flex flex-wrap gap-2">
+        <Link className="public-note-cancel inline-flex min-h-11 items-center" to={noteMomentPath(profileId,note)} onClick={()=>preview.stop()}>Open in Moments</Link>
+        {isOwn&&<button type="button" className="public-note-post" onClick={open}>Edit note</button>}
+      </footer>
     </DialogContent></Dialog>}
     {editing && <Dialog open={!picker} onOpenChange={value => { if (!value && !busy && !picker) closeEditor(); }}><DialogContent className="public-note-dialog public-note-composer public-note-studio" onOpenAutoFocus={event=>{event.preventDefault();event.target?.querySelector?.(":scope > button:last-child")?.focus();}} onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
       <DialogHeader className="note-studio-heading"><DialogTitle>Your note</DialogTitle><DialogDescription>Visible for 24 hours.</DialogDescription></DialogHeader>
@@ -221,7 +225,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
             <textarea id="public-note-caption" maxLength={80} rows={2} placeholder="What’s on your mind?" value={caption} disabled={busy} aria-describedby="public-note-caption-count" onChange={e=>setCaption(e.target.value)} onKeyDown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();save();}}}/>
             <span id="public-note-caption-count" className="note-studio-count">{caption.length}/80</span>
           </div>
-          <div className="note-free-captions"><span>Post without integration credits</span><div role="group" aria-label="Ready-to-post Notes">{FREE_SOCIAL_CAPTIONS.map(text=><button key={text} type="button" disabled={busy} aria-pressed={caption===text} onClick={()=>setCaption(text)}>{text}</button>)}</div><small>{caption.trim()&&!isFreeSocialCaption(caption.trim())?"Custom text is sent through content review. A song by itself or a quick Note skips paid review.":"Choose a quick Note or share an existing song to skip paid review."}</small></div>
+          <div className="note-free-captions"><span>Quick Notes</span><div role="group" aria-label="Ready-to-post Notes">{FREE_SOCIAL_CAPTIONS.map(text=><button key={text} type="button" disabled={busy} aria-pressed={caption===text} onClick={()=>setCaption(text)}>{text}</button>)}</div><small>{caption.trim()&&!isFreeSocialCaption(caption.trim())?"Custom text is sent through content review. A song by itself or a quick Note skips paid review.":"Choose a quick Note or share an existing song to skip paid review."}</small></div>
           <Avatar user={user} size={88} active={active && !picker}/>
           <div className="note-studio-tools">
             <button type="button" disabled={busy} onClick={()=>{preview.stop();setPicker(true);}} aria-label={draft?"Change note song":"Add a song"}><Music2 size={17}/><span>{draft?"Change song":"Add music"}</span></button>
@@ -237,7 +241,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
           <details className="note-studio-style"><summary>Bubble style <span>{appearance==="cover_flow"?"Cover Flow":"Classic"}</span></summary><div className="public-note-appearance" role="group" aria-label="Song note appearance"><button type="button" disabled={busy} aria-pressed={appearance==="classic"} onClick={()=>setAppearance("classic")}>Classic</button><button type="button" disabled={busy} aria-pressed={appearance==="cover_flow"} onClick={()=>setAppearance("cover_flow")}>Cover Flow</button></div><div className={"public-note-avatar-bubble public-note-preview"+(appearance==="cover_flow"?" is-flow":"")} style={appearance==="cover_flow"?{color:bubbleInk(draftFlowColors),"--note-tail":draftFlowColors[0],"--note-shadow":bubbleInk(draftFlowColors)==="#ffffff"?"#000b":"#fffb"}:undefined}>{appearance==="cover_flow"&&<MotionGradient className="public-note-bubble-flow" colors={draftFlowColors} motion="flow" active={active&&editing&&!picker}/>}<SongNoteContent track={draft} caption={caption}/></div></details>
         </section>}
         {error&&<p role="alert" className="public-note-error">{error}</p>}
-        {draft&&!!caption.trim()&&(!isFreeSocialCaption(caption.trim())||error.includes("service limit"))&&<button type="button" disabled={busy} className="note-studio-song-only" onClick={()=>save(false,true)}>Share song only · no credits</button>}
+        {draft&&!!caption.trim()&&(!isFreeSocialCaption(caption.trim())||error.includes("service limit"))&&<button type="button" disabled={busy} className="note-studio-song-only" onClick={()=>save(false,true)}>Share song only</button>}
       </div>
       <div className="public-note-composer-actions">{valid?<button type="button" className="public-note-remove" disabled={busy} onClick={()=>save(true)}>Remove note</button>:<button type="button" className="public-note-cancel" disabled={busy} onClick={closeEditor}>Cancel</button>}<button type="button" className="public-note-post" disabled={busy||(!draft&&!caption.trim())} onClick={()=>save()}>{busy?<Loader2 size={18} className="animate-spin"/>:valid?"Update note":"Share note"}</button></div>
     </DialogContent></Dialog>}
