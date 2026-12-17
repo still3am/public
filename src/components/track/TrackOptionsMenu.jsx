@@ -115,6 +115,7 @@ export default function TrackOptionsMenu({
     const rect = (anchorRef?.current || btnRef.current)?.getBoundingClientRect();
     if (rect) place(rect);
     setOpen(true);
+    if(anchorRef?.current?.getAttribute('data-player-tip')==='song-menu')window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'song-menu'}));
   }, [openSignal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(()=>{
@@ -128,6 +129,7 @@ export default function TrackOptionsMenu({
   const toggleOpen = (e) => {
     e.stopPropagation();
     if (open) return setOpen(false);
+    if(anchorRef?.current?.getAttribute('data-player-tip')==='song-menu')window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'song-menu'}));
     place(btnRef.current.getBoundingClientRect());
     setOpen(true);
   };

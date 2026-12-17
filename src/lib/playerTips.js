@@ -1,5 +1,6 @@
-export const PLAYER_TIP_IDS=['expand','heart','tools','collapse','volume'];
+export const PLAYER_TIP_IDS=['expand','heart','tools','collapse','volume','song-menu'];
 export const PLAYER_TIPS={
+ 'song-menu':{title:'More from every song',touch:'Press and hold a song card for its menu. You can also tap the ••• button while it’s visible.',desktop:'Use the ••• button on a song card for its menu. It appears on hover, or when you Tab to it. Press Enter to open.'},
  expand:{title:'Open your player',touch:'Tap the song or swipe up on the mini-player to expand it.',desktop:'Click the song in the mini-player to open Now Playing.'},
  heart:{title:'Tune your recommendations',touch:'Hold the heart to recommend less. It becomes a thumbs-down; tap it to undo. Saved music stays saved.',desktop:'Hold the heart or press Shift+Enter to recommend less. Click the thumbs-down to undo.'},
  tools:{title:'Your player tools',touch:'Hold this button to reveal Lyrics, Queue, Connect and Melody. Slide to an icon and release, or tap an icon.',desktop:'Hold or right-click this button to reveal your tools. With keyboard focus, press Arrow Down to open the menu.'},

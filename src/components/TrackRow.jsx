@@ -1,3 +1,4 @@
+import {useSongMenuPreview} from '@/hooks/useSongMenuPreview';
 import OverflowText from "@/components/OverflowText";
 import {useLongPressMenu} from '@/hooks/useLongPressMenu';
 import { Play, Pause } from "lucide-react";
@@ -23,6 +24,7 @@ export default function TrackRow({
 }) {
   const p = usePlayer();
   const lp=useLongPressMenu(false,{allowButtons:true});
+  useSongMenuPreview(lp.ref,false,track.id);
   const play=()=>{
     const list=queue?.length?queue:[track];
     const position=Number.isInteger(queueIndex)&&list[queueIndex]?.id===track.id?queueIndex:list.findIndex(row=>row.id===track.id);
@@ -33,7 +35,7 @@ export default function TrackRow({
 
   return (
     <div
-      ref={lp.ref} {...lp.handlers} onClickCapture={event=>{if(!event.currentTarget.contains(event.target instanceof Node ? event.target : null))return;if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
+      data-player-tip="song-menu" ref={lp.ref} {...lp.handlers} onClickCapture={event=>{if(!event.currentTarget.contains(event.target instanceof Node ? event.target : null))return;if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
       className={`song-row song-menu-surface group ${genreShelf ? "genre-song-card genre-top-song" : ""} flex items-center gap-3 sm:gap-4 px-2.5 sm:px-3 py-3 rounded-xl hover:bg-foreground/[0.04] transition ${compactRelease ? "release-compact-row" : ""}`}
       onDoubleClick={event=>{if(event.target instanceof Element&&event.target.closest("a,button,input,select,textarea"))return;play();}}
     >

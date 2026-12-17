@@ -67,10 +67,11 @@
           "heart",
           "tools",
           "collapse",
-          "volume"
+          "volume",
+          "song-menu"
         ]
       },
-      "maxItems": 5,
+      "maxItems": 6,
       "default": []
     }
   },

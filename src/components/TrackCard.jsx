@@ -1,3 +1,4 @@
+import {useSongMenuPreview} from '@/hooks/useSongMenuPreview';
 import OverflowText from "@/components/OverflowText";
 import {useLongPressMenu} from "@/hooks/useLongPressMenu";
 import { Play, Pause, Check, Music2 } from "lucide-react";
@@ -14,6 +15,8 @@ export default function TrackCard({ track, selectable = false, selected = false,
   const isPlayingNow = isCurrent && p.isPlaying;
   const coverUrl = useCoverUrl(track.cover_art_url);
   const lp = useLongPressMenu(selectable, {allowButtons:true});
+  useSongMenuPreview(lp.ref,selectable,track.id);
+  const menuUsed=()=>window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'song-menu'}));
   const handlePlay = event => {
     event.stopPropagation();
     if (lp.consumeLongPress()) return;
@@ -28,7 +31,7 @@ export default function TrackCard({ track, selectable = false, selected = false,
     role={selectable ? "checkbox" : "group"} tabIndex={selectable ? 0 : undefined}
     aria-checked={selectable ? selected : undefined}
     aria-label={selectable ? `Select ${track.title || "song"}` : undefined}
-    data-current={isCurrent} data-selected={selectable && selected}
+    data-player-tip={selectable?undefined:"song-menu"} data-current={isCurrent} data-selected={selectable && selected}
     onKeyDown={event => {if (selectable && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {event.preventDefault();onToggleSelect?.(track);}}}
     onClick={selectable ? () => onToggleSelect?.(track) : handlePlay}
     className="music-card public-song-card song-menu-surface group">
@@ -41,7 +44,7 @@ export default function TrackCard({ track, selectable = false, selected = false,
         <button type="button" className="public-song-play" onClick={handlePlay} aria-label={`${isPlayingNow ? "Pause" : "Play"} ${track.title || "song"}`}>
           {isPlayingNow ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
         </button>
-        <div className="public-song-menu" onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
+        <div className="public-song-menu" onClick={event => {event.stopPropagation();menuUsed();}} onPointerDown={event => event.stopPropagation()}>
           <TrackOptionsMenu track={track} size={18} openSignal={lp.signal} anchorRef={lp.ref} buttonClassName="public-song-menu-button" />
         </div>
       </>}
