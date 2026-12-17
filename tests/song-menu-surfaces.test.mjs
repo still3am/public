@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
 import * as React from 'react';
+globalThis.Node=class {};
 let fired=false,plays=0;
 const deps={React,useLongPressMenu:()=>({ref:{current:null},handlers:{'data-player-tip':'song-menu'},signal:2,consumeLongPress:()=>fired}),useCoverUrl:()=>'',usePlayer:()=>({queue:[],currentTrack:null,isPlaying:false,playTrackAt:()=>plays++,setShuffle(){}}),useRef:current=>({current}),useState:initial=>[initial,()=>{}],Link:'a',TrackOptionsMenu:'song-menu',HoverTrackMenu:'hover-menu',Image:'img',Music:'music',Music2:'music',Pause:'pause',Play:'play',Shuffle:'shuffle',ChevronRight:'right',BrandCopy:'brand'};
 globalThis.__songSurfaces=deps;
