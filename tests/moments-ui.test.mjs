@@ -26,8 +26,7 @@ reset([[],false]);assert.match(renderToStaticMarkup(render(Moments)),/Every mome
 globalThis.__test.query='song=a%26b&other=ignore';
 reset([[],false,true]);user=null;tree=render(Moments);
 assert.doesNotMatch(renderToStaticMarkup(tree), /Every moment starts somewhere/);
-const byline=nodes(tree,n=>n.props.className==='reel-byline')[0];
-assert.equal(byline.props.children[1].props.variant,'uploader','checkmark is in the username row, not the avatar flex layout');
+
 nodes(tree,n=>n.type==='button'&&text(n)==='Following')[0].props.onClick();
 assert.equal(new URL(navigations[0],'https://example.org').searchParams.get('returnTo'),'/moments?view=following&song=a%26b');
 globalThis.__test.query='';user={id:'me'};
@@ -36,6 +35,8 @@ const css=fs.readFileSync('src/components/moments/moments.css','utf8');assert.do
 // On mobile, opening comments keeps the reel in place and mounts a dismissible dialog.
 globalThis.window={matchMedia:()=>({matches:true})};
 reset([[sample],false]);tree=render(Moments);
+const byline=nodes(tree,n=>n.props.className==='reel-byline')[0];
+assert.equal(byline.props.children[1].props.variant,'uploader','checkmark is in the username row, not the avatar flex layout');
 nodes(tree,n=>n.type==='button'&&n.props.id==='discussion-trigger-moment')[0].props.onClick();
 tree=render(Moments);
 const shareAvatar=nodes(tree,n=>n.props?.['aria-label']==='Your updates')[0];

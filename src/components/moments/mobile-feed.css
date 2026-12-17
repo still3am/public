@@ -176,7 +176,7 @@
 }
 .reel-author > .reel-byline { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: visible; }
 .reel-byline .reel-author-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reel-byline > .moment-compact-badge { order: 0; flex-shrink: 0; }
+.reel-author .reel-byline > .moment-compact-badge { order: 0; flex-shrink: 0; }
 .reel-author-details:has(.reel-music-credit) .reel-author > .reel-byline {
   translate: 0 -7px;
 }
