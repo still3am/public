@@ -12,7 +12,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, card = false, reelControls = false }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, card = false, reelControls = false }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
@@ -41,7 +41,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const slideTrack = slide?.track && slide.track.id !== post.track?.id ? slide.track : null;
   const currentTrack = slideTrack || post.track;
   const source = loadedSong?.id === currentTrack?.id ? loadedSong?.url || '' : '';
-  const isGif = /\.gif(?:[?#]|$)/i.test(photoUrl || '');
+  const isGif = slide?.file?.type==='image/gif'|| /\.gif(?:[?#]|$)/i.test(photoUrl || '');
   const showPhotoBackdrop = !pausedGif && !!photoUrl && (widePhoto === photoUrl || photoSizes.current.get(photoUrl) === true);
   const isVideo = post.media?.[0]?.type === 'video',start = slideTrack ? 0 : Number(post.clip_start) || 0,length = slideTrack ? Math.min(30,Number(slideTrack.duration_seconds)||30) : Number(post.clip_duration) || 30;
   const playerRef = useRef(player);playerRef.current = player;
@@ -107,7 +107,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   useEffect(() => {stop();onActive(false);photoRequest.current++;desiredPhoto.current=0;setHeldPhoto(null);setIndex(0);if (audio.current) audio.current.currentTime = start;if (video.current) video.current.currentTime = 0;updateProgress(0);}, [post.clip_start, post.clip_duration]);
   useEffect(() => {if (player.isPlaying) {stop();onActive(false);}}, [player.isPlaying]);
   useEffect(() => {const hide = () => {if (document.hidden) {stop();onActive(false);}};document.addEventListener('visibilitychange', hide);return () => document.removeEventListener('visibilitychange', hide);}, []);
-  useEffect(() => {if (audio.current) {audio.current.volume = Number(post.music_volume ?? .8);audio.current.muted = muted;}if (video.current) {video.current.volume = Number(post.original_volume ?? 0);video.current.muted = muted || Number(post.original_volume ?? 0) === 0;}}, [muted, post.music_volume, post.original_volume]);
+  useEffect(() => {if (audio.current) {audio.current.volume = Number(post.music_volume ?? .8);audio.current.muted = muted || Number(post.music_volume ?? .8) === 0;}if (video.current) {video.current.volume = Number(post.original_volume ?? 0);video.current.muted = muted || Number(post.original_volume ?? 0) === 0;}}, [muted, post.music_volume, post.original_volume]);
   useEffect(() => {
     if ((!draftPreview || active) && !manuallyPaused.current && inView && source && !player.isPlaying && !document.hidden && (draftPreview || !document.querySelector('[role="dialog"][data-state="open"]'))) startPlayback();
   }, [inView, source, currentTrack?.id]);
@@ -316,9 +316,9 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
 
    {isGif && <canvas ref={still} className={showPhotoBackdrop || widePhoto === photoUrl ? 'moment-gif-still is-wide' : 'moment-gif-still'} hidden={!pausedGif} aria-hidden="true" />}
    {!draftPreview && !cardUI && <button type="button" className="moment-tap-surface" onClick={tapSurface} aria-label={needsTap ? 'Tap to start playback' : 'Toggle playback controls'} />}
-   {!cardUI&&!reelControls&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
+   {((!cardUI&&!reelControls)||(draftPreview&&draftPlayback))&&(currentTrack?.id||isVideo)&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
    {!draftPreview && !cardUI && !reelControls && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
-   {!isVideo && post.media.length > 1 && <div className="moment-photo-controls hidden"><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
+   {!isVideo && post.media.length > 1 && <div className={'moment-photo-controls'+(draftPreview&&draftPlayback?' moment-draft-photos':' hidden')}><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
    <div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>
    <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {setError('This song preview could not load.');end();}} />
   </div>

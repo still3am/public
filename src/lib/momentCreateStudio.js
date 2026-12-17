@@ -1,5 +1,5 @@
 export const MOMENT_PHOTOS=['image/jpeg','image/png','image/webp','image/gif'];
-export const MOMENT_MEDIA=[...MOMENT_PHOTOS,'video/mp4','video/quicktime','video/webm'].join(',');
+export const MOMENT_MEDIA='image/*,video/mp4,video/quicktime,video/webm';
 export const MOMENT_PREVIEW_SECONDS=15;
 export const isMomentSoundtrack=track=>Boolean(track?.id&&!track._private_audio&&track.is_published===true&&track.approval_status==='approved'&&(!Number(track.duration_seconds)||Number(track.duration_seconds)>=3));
 export function collageCells(count,size=1080,height=1350,gap=8){
@@ -18,6 +18,23 @@ async function decodePhoto(file){
   if(!img.naturalWidth||!img.naturalHeight)throw Error('A photo could not be read.');
   return img;
  }finally{URL.revokeObjectURL(url);}
+}
+// Safari can decode many iPhone HEIC photos; convert before uploading so other devices can view them.
+export async function prepareMomentPhoto(file){
+ try{
+  const image=await decodePhoto(file),canvas=document.createElement('canvas');
+  const scale=Math.min(1,2048/Math.max(image.naturalWidth,image.naturalHeight));
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  const context=canvas.getContext('2d',{alpha:false});
+  if(!context)throw Error('Conversion unavailable');
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));
+  if(!blob||!blob.size||blob.size>10*1024*1024)throw Error('Conversion unavailable');
+  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+ }catch{
+  throw Error('This browser couldn’t open that HEIC photo. Choose a JPEG or PNG copy.');
+ }
 }
 export async function makeMomentCollage(files){
  const cells=collageCells(files.length),canvas=document.createElement('canvas');
