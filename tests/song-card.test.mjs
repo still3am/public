@@ -8,7 +8,7 @@ globalThis.__cardPlayer={currentTrack:null,isPlaying:false,togglePlay:()=>global
 globalThis.__cardLongPress=false;
 const source=fs.readFileSync('src/components/TrackCard.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const stubs=`const React=globalThis.__cardReact,Link="a",Image="img",Play="play",Pause="pause",Check="check",Music2="music",TrackOptionsMenu="menu",OverflowText="overflow-text";
-const usePlayer=()=>globalThis.__cardPlayer,useCoverUrl=value=>value,useLongPressMenu=()=>({ref:null,handlers:{},signal:0,consumeLongPress:()=>globalThis.__cardLongPress});\n`;
+const useTouchSongMenu=()=>{};const usePlayer=()=>globalThis.__cardPlayer,useCoverUrl=value=>value,useLongPressMenu=()=>({ref:null,handlers:{},signal:0,consumeLongPress:()=>globalThis.__cardLongPress});\n`;
 const output=ts.transpileModule(stubs+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:TrackCard}=await import('data:text/javascript;base64,'+Buffer.from(output).toString('base64'));
 const all=(node,test)=>!node||typeof node!=='object'?[]:[...(test(node)?[node]:[]),...React.Children.toArray(node.props?.children).flatMap(child=>all(child,test))];

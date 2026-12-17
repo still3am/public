@@ -35,3 +35,6 @@
 @media(prefers-reduced-motion:reduce){.public-song-playing>i{animation:none}.public-app .public-song-card :is(.public-song-play,.public-song-menu,.public-song-art-shade){transition:none}}
 
 
+@media(any-pointer:coarse){
+ .public-app .public-song-card[data-song-menu-touch=true] .public-song-menu{opacity:1;pointer-events:auto}
+}

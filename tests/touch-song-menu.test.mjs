@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync('src/hooks/useTouchSongMenu.js','utf8').replace(/^import[^;]+;/gm,'').replaceAll('export ','');
+const attach=Function(source+';return attachTouchSongMenu;')();
+const attrs=new Map(),handlers=new Map(),timers=new Map();let scroll,next=0;
+const node={setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),addEventListener:(n,f)=>handlers.set(n,f),removeEventListener:n=>handlers.delete(n)};
+const view={setTimeout:(f,ms)=>{assert.equal(ms,2800);timers.set(++next,f);return next;},clearTimeout:n=>timers.delete(n),addEventListener:(n,f)=>scroll=f,removeEventListener:()=>scroll=null};
+const clear=attach(node,view),down=(type='touch')=>handlers.get('pointerdown')({pointerType:type,clientX:10,clientY:10});
+assert.equal(attrs.size,0);down('mouse');assert.equal(attrs.size,0);down();assert.equal(attrs.size,1);
+handlers.get('pointerup')();assert.equal(timers.size,1);const fade=[...timers.values()][0];fade();assert.equal(attrs.size,0);
+down();handlers.get('pointermove')({clientX:11,clientY:50});assert.equal(attrs.size,0,'scrolling cancels reveal');handlers.get('pointerup')();assert.equal(timers.size,0);
+down();scroll();assert.equal(attrs.size,0);down('pen');handlers.get('pointercancel')();assert.equal(attrs.size,0);
+down();handlers.get('pointerup')();clear();assert.equal(timers.size,0);assert.equal(handlers.size,0);assert.equal(scroll,null);
+console.log('PASS deliberate mobile contact, fade after release, scroll/cancel, mouse isolation and cleanup');

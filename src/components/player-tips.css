@@ -12,3 +12,7 @@
 
 /* Song menu guidance leaves artwork free of outlines. */
 .song-menu-surface[data-player-tip-active=true]{outline:none}
+.public-app .song-menu-surface[data-song-menu-touch=true] .song-menu-reveal{opacity:1;pointer-events:auto}
+.player-tip .song-tip-demo{display:flex;gap:10px;align-items:center;margin-bottom:10px;font-size:11px;color:hsl(var(--muted-foreground))}
+.song-tip-demo>span:first-child,.song-tip-demo-menu{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:hsl(var(--foreground)/.07);color:hsl(var(--foreground))}
+.player-tip .song-tip-demo-menu{margin-left:auto}
