@@ -4,6 +4,14 @@ import {requestPublicNote} from '@/lib/publicNoteActions';
 import {withReadTimeout} from '@/lib/readTimeout';
 
 let homeSnapshot=null;
+const pendingNotes=new Map();
+function readNotesOnce(identity,options){
+ if(pendingNotes.has(identity))return pendingNotes.get(identity);
+ const request=withReadTimeout(requestPublicNote(base44,'homeNotes',[options]),10000)
+  .finally(()=>pendingNotes.delete(identity));
+ pendingNotes.set(identity,request);
+ return request;
+}
 const sharedRows=(viewer,author)=>!!viewer&&homeSnapshot?.viewer===viewer&&Date.now()-homeSnapshot.at<55000
  ? (author?homeSnapshot.rows.filter(row=>row.user_id===author):homeSnapshot.rows)
  : null;
@@ -26,7 +34,8 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
    const current=++version;
    setFailedFor(null);
    try{
-    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true,...(author?{onlyAuthor:author}:{}) ,...(sharedNote?{sharedNote}:{})}]),10000);
+    const rows=await (force?withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true,...(author?{onlyAuthor:author}:{}),...(sharedNote?{sharedNote}:{})}]),10000):readNotesOnce(identity,{includeInactive:true,...(author?{onlyAuthor:author}:{}),...(sharedNote?{sharedNote}:{})}));
+    if(!Array.isArray(rows))throw Error('Notes returned an incomplete response.');
     if(active&&current===version&&Array.isArray(rows)){
      const valid=rows.filter(row=>row?.user_id&&row.author);
      if(!author)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
@@ -57,7 +66,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
    }
    changed();
   };
-  retry.current=()=>{setLoadedFor(null);void refresh(true);};
+  retry.current=()=>{if(!rows.length)setLoadedFor(null);void refresh(true);};
   refresh();
   const interval=setInterval(visible,60000);
   window.addEventListener('follows:changed',follow);

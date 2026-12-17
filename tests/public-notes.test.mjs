@@ -9,13 +9,13 @@ const matches=(r,q)=>Object.entries(q||{}).every(([k,v])=>{
  if(v&&typeof v==='object'){if('$in'in v)return Array.isArray(value)?value.some(x=>v.$in.includes(x)):v.$in.includes(value);if('$nin'in v)return !v.$nin.includes(value);if('$ne'in v)return value!==v.$ne;if('$gte'in v)return value>=v.$gte;if('$gt'in v)return value>v.$gt;}
  return value===v;
 });
-let db={},writes=[],user={id:'owner',role:'user',is_blocked:false},deleted=false,failCleanup=false;
+let db={},writes=[],rejectUserList=false,user={id:'owner',role:'user',is_blocked:false},deleted=false,failCleanup=false;
 const reset=()=>{
  db={Track:[{id:'private',uploader_id:'owner',approval_status:'private',is_published:false,rights_confirmed:true,artist:'Artist',genre:'Pop',cover_art_url:'https://example.test/cover',explicit:false},{id:'public',uploader_id:'owner',approval_status:'approved',is_published:true,rights_confirmed:true,artist:'Artist',genre:'Pop',cover_art_url:'https://example.test/cover',title:'Old',explicit:false},{id:'explicit',uploader_id:'other',approval_status:'approved',is_published:true,explicit:true},{id:'foreign',uploader_id:'other',approval_status:'approved',is_published:true,explicit:false}],
  User:[{id:'owner',is_blocked:false},{id:'other',is_blocked:false}],LoungeSession:[{id:'room',host_id:'other',is_active:true},{id:'owned-room',host_id:'owner',is_active:true}],LoungeMember:[{id:'other-room-member',session_id:'room',user_id:'third',status:'pending'}],Notification:[{id:'note',user_id:'owner',actor_id:'other',comment:'Original',read:false}],Playlist:[{id:'other-playlist',creator_id:'other'}],Block:[]};writes=[];deleted=false;failCleanup=false;user={id:'owner',role:'user',is_blocked:false};
  const handlers=new Proxy({},{get:(_,name)=>({
   async get(id){const row=(db[name]||[]).find(r=>r.id===id);if(!row)throw Error('Not found');return clone(row);},
-  async filter(q,opts){const rows=clone((db[name]||[]).filter(r=>matches(r,q)));return opts&&typeof opts==='object'?{items:rows,has_more:false}:rows;},
+  async filter(q,opts){if(rejectUserList&&name==='User')throw Object.assign(Error('Not available for the User entity'),{status:400});const rows=clone((db[name]||[]).filter(r=>matches(r,q)));return opts&&typeof opts==='object'?{items:rows,has_more:false}:rows;},
   async list(){return clone(db[name]||[]);},
   async create(data){const row={id:name+'-'+Date.now(),...clone(data)};(db[name]??=[]).push(row);writes.push([name,'create']);return clone(row);},
   async update(id,data){const r=(db[name]||[]).find(r=>r.id===id);if(!r)throw Error('Not found');Object.assign(r,clone(data));writes.push([name,'update']);return clone(r);},
@@ -103,7 +103,9 @@ assert.equal(db.NoteReaction.length,0,'reaction can be removed');
 assert.equal((await call('reactNote',['owner',reactionKey,'arbitrary text'])).status,422);
 await call('reactNote',['owner',reactionKey,'😂']);
 user={id:'owner',role:'user'};
-assert.equal((await call('noteReactions',['owner',reactionKey])).data.result.counts[0].emoji,'😂','note owner sees persisted visitor reactions');
+rejectUserList=true;
+assert.equal((await call('noteReactions',['owner',reactionKey])).data.result.counts[0].emoji,'😂','reaction summaries recover when the platform rejects bulk User reads');
+rejectUserList=false;
 assert.equal((await call('reactNote',['owner',reactionKey,'🔥'])).status,403,'self reactions are disallowed');
 db.Block=[{user_id:'owner',blocked_user_id:'other'}];
 assert.equal((await call('noteReactions',['owner',reactionKey])).data.result.total,0,'owner does not see blocked reactors');

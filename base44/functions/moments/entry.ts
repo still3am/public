@@ -84,6 +84,17 @@ export async function momentsAction(b,u,d){
   }
  }
  async function track(id){if(trackCache.has(id))return trackCache.get(id);const t=await s.entities.Track.get(id).catch(e=>{if((e.status||e.response?.status)===404)return null;throw e;});const result=t&&t.is_published===true&&t.approval_status==='approved'&&!blocked.has(t.uploader_id)&&(t.uploader_id==='public-catalog-v1'||await person(t.uploader_id))?{id:t.id,title:t.title,artist:t.artist||t.uploader_name||'',uploader_id:t.uploader_id,cover_art_url:t.cover_art_url||'',duration_seconds:t.duration_seconds||0}:null;trackCache.set(id,result);return result;}
+ async function warmFeedTracks(posts){
+  const ids=[...new Set(posts.flatMap(p=>[p.track_id,...(p.media||[]).map(item=>item.track_id)]).filter(id=>typeof id==='string'&&id))];
+  if(!ids.length)return;
+  const songs=rows(await s.entities.Track.filter({id:{$in:ids},is_published:true,approval_status:'approved'},'-created_date',ids.length));
+  await people(songs.map(song=>song.uploader_id).filter(id=>id!=='public-catalog-v1'));
+  for(const id of ids)trackCache.set(id,null);
+  for(const song of songs){
+   if(!song.is_published||song.approval_status!=='approved'||blocked.has(song.uploader_id)||(song.uploader_id!=='public-catalog-v1'&&!profileCache.get(song.uploader_id)))continue;
+   trackCache.set(song.id,{id:song.id,title:song.title,artist:song.artist||song.uploader_name||'',uploader_id:song.uploader_id,cover_art_url:song.cover_art_url||'',duration_seconds:song.duration_seconds||0});
+  }
+ }
  async function post(id){if(typeof id!=='string'||id.length>100)fail('Moment unavailable.',404);const p=await s.entities.Moment.get(id).catch(e=>{if((e.status||e.response?.status)===404)fail('Moment unavailable.',404);throw e;});if(p.status!=='published'||momentExpired(p)||!await person(p.user_id))fail('Moment unavailable.',404);return p;}
  async function present(p){if(momentExpired(p))return null;const owner=await person(p.user_id);if(!owner)return null;const sample=typeof p.sample_author_name==='string'&&p.sample_author_name.trim()&&/^public-moments-demo-feed-/.test(p.request_id||'');const author=sample?{user_id:owner.user_id,display_name:p.sample_author_name.trim().slice(0,45)+' · Demo',avatar_url:'',is_artist:false,friends_family_badge:false,profile_badge:null}:owner;const song=await track(p.track_id);const media=await Promise.all((p.media||[]).map(async raw=>{const {file_uri,...item}=raw;if(file_uri){const seconds=p.lifetime==='24h'?Math.max(1,Math.min(3600,Math.floor((Date.parse(p.expires_at)-Date.now())/1000))):600;item.url=(await s.integrations.Core.CreateFileSignedUrl({file_uri,expires_in:seconds})).signed_url;}const selected=item.type==='image'&&item.track_id&&item.track_id!==p.track_id?await track(item.track_id):null;return selected?{...item,track:selected}:item;}));return {id:p.id,user_id:p.user_id,caption:p.caption,moment_style:p.moment_style||'media',lyric_excerpt:p.moment_style==='lyrics'&&song?p.lyric_excerpt||'':'',artist_promotion:p.artist_promotion===true,media,photo_autoplay:p.photo_autoplay||'normal',track_id:p.track_id,clip_start:p.clip_start,clip_duration:p.clip_duration,music_volume:p.music_volume,original_volume:p.original_volume,created_date:p.created_date,lifetime:p.lifetime||'keep',expires_at:p.expires_at||'',server_time:new Date().toISOString(),author:{...author,moment_badge:author.friends_family_badge?'friends_family':author.profile_badge},track:song,...reactionState(p),can_delete:admin||u?.id===p.user_id};}
  function reactionState(p){
@@ -116,7 +127,7 @@ export async function momentsAction(b,u,d){
   if(d.scope==='author'){if(typeof d.user_id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(d.user_id)||blocked.has(d.user_id)||!await person(d.user_id))fail('Moments unavailable.',404);query.user_id=d.user_id;}
   if(d.recent===true)query.created_date={$gte:new Date(Date.now()-86400000).toISOString()};
   if(d.track_id)query.track_id=String(d.track_id).slice(0,100);
-  const offset=Math.max(0,Math.min(100000,Math.floor(Number(d.offset)||0)));const page=rows(await s.entities.Moment.filter(query,'-created_date',13,offset));const items=[];await people(page.slice(0,12).map(p=>p.user_id));for(const p of page.slice(0,12)){const value=await present(p);if(value)items.push(value);}return {items,next_offset:offset+Math.min(12,page.length),has_more:page.length>12};
+  const offset=Math.max(0,Math.min(100000,Math.floor(Number(d.offset)||0)));const page=rows(await s.entities.Moment.filter(query,'-created_date',13,offset));const items=[];const visiblePage=page.slice(0,12);await people(visiblePage.map(p=>p.user_id));await warmFeedTracks(visiblePage.filter(p=>profileCache.get(p.user_id)));for(const p of visiblePage){const value=await present(p);if(value)items.push(value);}return {items,next_offset:offset+Math.min(12,page.length),has_more:page.length>12};
  }
  if(d.action==='get'){return {post:await present(await post(d.id))};}
  if(d.action==='publish'){

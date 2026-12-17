@@ -104,6 +104,7 @@ export async function momentsApi(action,data={}){
 }
 export const momentError = (error) => {
  const message = error?.response?.data?.error || error?.message;
+ if(statusOf(error)===429||/rate limit exceeded/i.test(String(message||'')))return 'PUBLIC is busy right now. Wait a few seconds, then try again.';
  if (Number(error?.status ?? error?.response?.status) === 402 ||
      /Not available for the User entity/i.test(String(message || ''))) {
   return 'Moments is temporarily unavailable. Please try again later.';
