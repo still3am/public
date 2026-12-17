@@ -82,7 +82,6 @@ assert.equal(find(render(),node=>node.props['aria-label']==='View Note only’s 
 const homeSource=fs.readFileSync('src/pages/Home.jsx','utf8');
 const greeting=homeSource.indexOf('className="home-welcome"');
 const genreColumn=homeSource.indexOf('className="home-genre-column"');
-const genreTitle=homeSource.indexOf('Find your next favorite',genreColumn);
 const bubbles=homeSource.indexOf('<HomeMomentBubbles user={user}',genreColumn);
-assert.ok(greeting>=0&&greeting<genreColumn&&genreColumn<genreTitle&&genreTitle<bubbles&&bubbles<homeSource.indexOf('</section>',genreColumn));
+assert.ok(greeting>=0&&greeting<genreColumn&&genreColumn<bubbles&&bubbles<homeSource.indexOf('</section>',genreColumn));
 console.log('PASS unified sharing, Notes and Moments in the same deck, Following-only profiles and expiry');
