@@ -156,8 +156,8 @@ export function MomentsExperience() {
   const authorFilter=id?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';
   const unified=recentOnly&&params.get('updates')==='1';
   const openNote=unified&&params.get('kind')==='note';
-  const startId=unified?params.get('start')||'':'';
   const mergedTab=!id&&!authorFilter&&!trackFilter;
+  const rawStart=params.get('start')||'',startId=(unified||mergedTab)&&/^[A-Za-z0-9_-]{1,100}$/.test(rawStart)?rawStart:'';
   const discoverNotes=mergedTab&&scope==='discover';
   const sharedNote=unified?params.get('note')||'':'';
   const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':'',sharedNote,discover:discoverNotes});
@@ -184,12 +184,12 @@ export function MomentsExperience() {
     const version=append?generation.current:++generation.current;
     loadLock.current=true;setLoading(true);setError('');
     try{
-      const result=openNote?{items:[]}:id?await momentsApi('get',{id}):await momentsApi('feed',{scope:authorFilter?'author':scope,user_id:authorFilter,recent:recentOnly,track_id:trackFilter,offset:append?offset:0});
+      const result=openNote?{items:[]}:id?await momentsApi('get',{id}):await momentsApi('feed',{scope:authorFilter?'author':scope,user_id:authorFilter,recent:recentOnly,track_id:trackFilter,offset:append?offset:0,...(!append&&startId?{start_id:startId}:{})});
       if(!live.current||version!==generation.current)return;
       if(id&&!result.post?.id)throw new Error('This moment is unavailable.');
       let items=id?[result.post]:result.items;
       if(!append&&startId){
-        if(!items.some(post=>post.id===startId)){
+        if(authorFilter&&!items.some(post=>post.id===startId)){
           try{
             const {post}=await momentsApi('get',{id:startId});
             if(post?.user_id===authorFilter&&momentAvailable(post)&&(post._recent_until??Date.parse(post.created_date)+86400000)>Date.now())items=[post,...items];
@@ -235,8 +235,23 @@ export function MomentsExperience() {
   const viewed=useRef(new Set());
   const waitingForNotes=(openNote||(mergedTab&&!discoverNotes))&&homeNotes.loading;
   const feedPosts=waitingForNotes?[]:visiblePosts;
-  const entries=mergeUpdateReels(feedPosts,waitingForNotes?[]:feedNotes,{author:authorFilter,openNote});
-  const reelCount=entries.length;
+  const entries=mergeUpdateReels(feedPosts,waitingForNotes?[]:feedNotes,{author:authorFilter,openNote,startId});
+  const reelCount=entries.length,hasReels=reelCount>0;
+  const [chromeVisible,setChromeVisible]=useState(true);
+  const chromeTimer=useRef(null),chromeHeader=useRef(null),chromeBack=useRef(null);
+  const chromeHidden=hasReels&&!chromeVisible;
+  function revealChrome(){
+    setChromeVisible(true);
+    clearTimeout(chromeTimer.current);
+    if(hasReels)chromeTimer.current=setTimeout(()=>{
+      const focused=document.activeElement;
+      if(focused?.matches(':focus-visible')&&(chromeHeader.current?.contains(focused)||chromeBack.current===focused))return;
+      setChromeVisible(false);
+    },2600);
+  }
+  useEffect(()=>{
+    revealChrome();return()=>clearTimeout(chromeTimer.current);
+  },[scope,id,authorFilter,startId,hasReels]);
   const currentReel=Math.min(reelIndex,Math.max(0,reelCount-1));
   const noteActive=entries[currentReel]?.kind==='note';
   useEffect(()=>{if(noteActive)setActive(null);},[noteActive,currentReel]);
@@ -277,7 +292,11 @@ export function MomentsExperience() {
 
   function updateReelIndex() {
     const list = feed.current;
-    if (list?.clientHeight) setReelIndex(Math.round(list.scrollTop / list.clientHeight));
+    if(list?.clientHeight){
+      const index=Math.round(list.scrollTop/list.clientHeight);
+      if(index!==reelIndex&&hasReels){clearTimeout(chromeTimer.current);setChromeVisible(false);}
+      setReelIndex(index);
+    }
   }
 
   function scrollToReel(index){
@@ -354,12 +373,13 @@ export function MomentsExperience() {
       </Suspense>}
     </article>;
   }
-  return <div className="public-reels">
-    <button type="button" className="reels-back" aria-label="Back" title="Back"
+  return <div className="public-reels" data-moments-idle={chromeHidden||undefined}>
+    {chromeHidden&&<button type="button" className="reels-reveal-chrome" aria-label="Show Moments controls" onClick={revealChrome}><span aria-hidden="true"/></button>}
+    <button ref={chromeBack} type="button" className="reels-back" inert={chromeHidden||undefined} onBlur={revealChrome} aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
       <ArrowLeft size={22} aria-hidden="true" />
     </button>
-    <header className="reels-header">
+    <header className="reels-header" ref={chromeHeader} inert={chromeHidden||undefined} onPointerEnter={event=>{if(event.pointerType==='mouse')clearTimeout(chromeTimer.current);}} onPointerLeave={event=>{if(event.pointerType==='mouse')revealChrome();}} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))revealChrome();}}>
       <h1 className="sr-only">Moments</h1>
       <nav className={"reels-tabs"+(authorFilter||id?" is-context":"")} aria-label="Moments feed">
         {authorFilter?<><Link to={user?.id?"/moments?view=following":"/moments"}>Moments</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :

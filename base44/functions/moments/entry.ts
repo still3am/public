@@ -128,7 +128,12 @@ export async function momentsAction(b,u,d){
   if(d.scope==='author'){if(typeof d.user_id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(d.user_id)||blocked.has(d.user_id)||!await person(d.user_id))fail('Moments unavailable.',404);query.user_id=d.user_id;}
   if(d.recent===true)query.created_date={$gte:new Date(Date.now()-86400000).toISOString()};
   if(d.track_id)query.track_id=String(d.track_id).slice(0,100);
-  const offset=Math.max(0,Math.min(100000,Math.floor(Number(d.offset)||0)));const page=rows(await s.entities.Moment.filter(query,'-created_date',13,offset));const items=[];const visiblePage=page.slice(0,12);await people(visiblePage.map(p=>p.user_id));await warmFeedTracks(visiblePage.filter(p=>profileCache.get(p.user_id)));for(const p of visiblePage){const value=await present(p);if(value)items.push(value);}return {items,next_offset:offset+Math.min(12,page.length),has_more:page.length>12};
+  const offset=Math.max(0,Math.min(100000,Math.floor(Number(d.offset)||0)));const page=rows(await s.entities.Moment.filter(query,'-created_date',13,offset));const items=[];let visiblePage=page.slice(0,12);
+  if(!offset&&typeof d.start_id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(d.start_id)){
+   const anchor=visiblePage.find(p=>p.id===d.start_id)||(rows(await s.entities.Moment.filter({...query,id:d.start_id},'-created_date',1))[0]);
+   if(anchor)visiblePage=[anchor,...visiblePage.filter(p=>p.id!==anchor.id)];
+  }
+  await people(visiblePage.map(p=>p.user_id));await warmFeedTracks(visiblePage.filter(p=>profileCache.get(p.user_id)));for(const p of visiblePage){const value=await present(p);if(value)items.push(value);}return {items,next_offset:offset+Math.min(12,page.length),has_more:page.length>12};
  }
  if(d.action==='get'){return {post:await present(await post(d.id))};}
  if(d.action==='publish'){

@@ -42,7 +42,7 @@ export default function HomeMomentBubbles({user}){
   }
  },[pathname]);
  function open(person,event){
-  const path=homeUpdatesPath(person,people);
+  const path=homeUpdatesPath(person,people,uid);
   if(!path)return;
   lastTrigger.current=event?.currentTarget||null;nav(path);
  }
