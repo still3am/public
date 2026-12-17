@@ -717,3 +717,17 @@
  }
  .moments-route .public-reels .reel-overlay { column-gap:14px; bottom:calc(18px + var(--reel-bottom)); }
 }
+
+/* A profile Note is a native Moments reel when arriving from Home. */
+.public-reels .reel-public-note{background:hsl(var(--background));color:hsl(var(--foreground))}
+.reel-public-note-content{position:absolute;inset:0;display:grid;place-items:center;padding:72px 30px 120px;overflow:auto}
+.reel-public-note-content>.public-notes-at-home{width:min(100%,510px)}
+.reel-public-note-content .note-viewer-scroll{padding:0}
+.reel-public-note-content .public-note-card{display:grid;grid-template-columns:minmax(0,1fr) auto;background:hsl(var(--card)/.8);gap:12px;color:hsl(var(--card-foreground));padding:13px}
+.reel-public-note-content .public-note-art{grid-column:1/-1;width:100%;height:auto;min-height:165px;aspect-ratio:1.7;border-radius:17px;align-self:stretch}
+.reel-public-note-content .public-note-cover{width:min(48%,148px);height:auto;aspect-ratio:1;border-radius:14px}
+.reel-public-note-content .public-note-card:not(:has(.public-note-art)){display:block;min-height:110px;padding:40px 20px 20px}
+.reel-public-note-content .public-note-card:not(:has(.public-note-art)) .public-note-bubble{font-size:clamp(20px,4vw,28px);border:0;background:transparent;padding:0}
+.reel-public-note-content .public-note-bubble{margin:0;overflow-wrap:anywhere}
+.reel-public-note-content .note-viewer-footer{padding:8px 0 0;border:0}
+@media(max-height:650px){.reel-public-note-content{padding:58px 20px 122px}.reel-public-note-content .public-note-art{min-height:120px;aspect-ratio:2.2}}

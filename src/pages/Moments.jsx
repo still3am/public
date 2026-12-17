@@ -1,7 +1,7 @@
 import {momentAvailable,momentPeopleParam,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Plus, Heart, MessageCircle, Share2, Music2, MoreHorizontal, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, ChevronDown, Send, UserRound, Disc3, Bookmark, Clapperboard, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -9,6 +9,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { useSafety } from '@/context/SafetyContext';
 import { usePlayer } from '@/context/PlayerContext';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
+import { useHomeNotes } from '@/hooks/useHomeNotes';
+import { selectedMomentFirst } from '@/lib/homeUpdates';
 import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
@@ -20,6 +22,7 @@ import MomentComposer from '@/components/moments/MomentComposer';
 import { momentsApi, momentError } from '@/lib/momentsApi';
 import '@/components/moments/moments.css';
 import '@/components/moments/mobile-feed.css';
+const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
 const name = (p) => p?.display_name || p?.username || 'PUBLIC listener';
 function SongArtwork({ url }) {
   const fixed = useCoverUrl(url);
@@ -145,6 +148,12 @@ export function MomentsExperience() {
   const scope = !id && ['mine', 'following'].includes(view) ? view : 'discover';
   const trackFilter = id ? '' : params.get('song') || '';
   const authorFilter=id?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';
+  const unified=recentOnly&&params.get('updates')==='1';
+  const openNote=unified&&params.get('kind')==='note';
+  const startId=unified?params.get('start')||'':'';
+  const homeNotes=useHomeNotes(unified?user?.id:undefined);
+  const noteOwner=unified&&!safety.blocked.has(authorFilter)?homeNotes.people.find(row=>row.user_id===authorFilter&&row.note):null;
+  
   const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
   const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
@@ -159,8 +168,31 @@ export function MomentsExperience() {
     const path = id ? '/moments/' + encodeURIComponent(id) : '/moments' + (query.size ? '?' + query : '');
     nav('/login?returnTo=' + encodeURIComponent(path));
   };
-  const load = useCallback(async (append = false) => {if (append && loadLock.current) return;const version = append ? generation.current : ++generation.current;loadLock.current = true;setLoading(true);setError('');try {const result = id ? await momentsApi('get', { id }) : await momentsApi('feed', { scope:authorFilter?'author':scope,user_id:authorFilter,recent:recentOnly,track_id: trackFilter, offset: append ? offset : 0 });if (!live.current || version !== generation.current) return;if (id && !result.post?.id) throw new Error('This moment is unavailable.');const items = id ? [result.post] : result.items;setPosts((old) => append ? [...old, ...items.filter((x) => !old.some((y) => x.id === y.id))] : items);setMore(!!result.has_more);setOffset(result.next_offset || 0);} catch (e) {if (live.current && version === generation.current) setError(momentError(e));} finally {if (version === generation.current) {loadLock.current = false;if (live.current) setLoading(false);}}}, [id, scope, trackFilter, offset,authorFilter,recentOnly]);
-  useEffect(() => {setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,user?.id, safety.blocked]);
+  const load = useCallback(async (append = false) => {
+    if (append && loadLock.current) return;
+    const version=append?generation.current:++generation.current;
+    loadLock.current=true;setLoading(true);setError('');
+    try{
+      const result=id?await momentsApi('get',{id}):await momentsApi('feed',{scope:authorFilter?'author':scope,user_id:authorFilter,recent:recentOnly,track_id:trackFilter,offset:append?offset:0});
+      if(!live.current||version!==generation.current)return;
+      if(id&&!result.post?.id)throw new Error('This moment is unavailable.');
+      let items=id?[result.post]:result.items;
+      if(!append&&startId){
+        if(!items.some(post=>post.id===startId)){
+          try{
+            const {post}=await momentsApi('get',{id:startId});
+            if(post?.user_id===authorFilter&&momentAvailable(post)&&(post._recent_until??Date.parse(post.created_date)+86400000)>Date.now())items=[post,...items];
+          }catch{/* The rest of this person's available Moments can still open. */}
+        }
+        items=selectedMomentFirst(items,startId);
+      }
+      if(!live.current||version!==generation.current)return;
+      setPosts(old=>append?[...old,...items.filter(item=>!old.some(previous=>previous.id===item.id))]:items);
+      setMore(!!result.has_more);setOffset(result.next_offset||0);
+    }catch(e){if(live.current&&version===generation.current)setError(momentError(e));}
+    finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
+  },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId]);
+  useEffect(() => {setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
   useEffect(() => {const version = ++followingVersion.current;setFollowing(new Set());if (!user) return;readAllPages((opts) => base44.entities.Follow.filter({ follower_id: user.id }, { sort: '-created_date', ...opts })).then((rows) => {if (live.current && version === followingVersion.current) setFollowing(new Set(rows.map((r) => r.following_id)));}).catch(() => {});}, [user?.id]);
   useEffect(() => {if (composer || report) setActive(null);}, [composer, report]);
   useEffect(() => {const el = sentinel.current;if (!el || !more || loading || error || typeof IntersectionObserver === 'undefined') return;const observer = new IntersectionObserver((entries) => {if (entries[0]?.isIntersecting) load(true);}, { root: feed.current, rootMargin: '300px' });observer.observe(el);return () => observer.disconnect();}, [more, loading, error, load]);
@@ -173,10 +205,13 @@ export function MomentsExperience() {
   function share(p) {action(p.id, async () => {const result = await shareLink({ title: 'A moment on PUBLIC', text: p.caption || 'Life sounds better together.', url: window.location.origin + '/moments/' + encodeURIComponent(p.id) });if (result === 'copied') setNotice('Moment link copied.');});}
   const [reelIndex, setReelIndex] = useState(0);
   const [momentsMuted, setMomentsMuted] = useState(false);
+  const [editingHomeNote,setEditingHomeNote]=useState(false);
   const [now,setNow]=useState(Date.now);
   const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
-  const currentReel = Math.min(reelIndex, Math.max(0, visiblePosts.length - 1));
+  const feedPosts=openNote&&homeNotes.loading?[]:visiblePosts;
+  const reelCount=feedPosts.length+Number(Boolean(noteOwner));
+  const currentReel = Math.min(reelIndex, Math.max(0, reelCount - 1));
   const viewingPost=visiblePosts.find(post=>post.id===active);
   useEffect(()=>{viewed.current.clear();},[user?.id]);
   useEffect(()=>{setNow(Date.now());},[posts]);
@@ -184,7 +219,7 @@ export function MomentsExperience() {
   useEffect(()=>{const refresh=()=>{if(!document.hidden)setNow(Date.now());};document.addEventListener('visibilitychange',refresh);const next=nextMomentDeadline(posts);let timer;if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};},[posts,now]);
   useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');feed.current?.scrollTo({top:0,behavior:'auto'});setReelIndex(0);}},[visiblePosts.length,active]);
   useEffect(()=>{if(params.get('create')==='1'&&user?.id){player.pausePlayback?.();setComposer(true);const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true});}},[user?.id,params.get('create')]);
-  function movePerson(nextId){if(!nextId)return;const next=new URLSearchParams({author:nextId,recent:'1',people:people.join(',')});setParams(next,{replace:true});}
+  function movePerson(nextId){if(!nextId)return;const next=new URLSearchParams({author:nextId,recent:'1',people:people.join(',')});if(unified)next.set('updates','1');setParams(next,{replace:true});}
 
 
   useEffect(() => {
@@ -210,7 +245,7 @@ export function MomentsExperience() {
     const list = feed.current;
     if (!list?.clientHeight) return;
     const index = Math.round(list.scrollTop / list.clientHeight);
-    const next = Math.max(0, Math.min(visiblePosts.length - 1, index + direction));
+    const next = Math.max(0, Math.min(reelCount - 1, index + direction));
     if (next === index){if(authorFilter&&!more)movePerson(direction>0?nextPerson:previousPerson);return;}
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     list.scrollTo({ top: next * list.clientHeight, behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -230,6 +265,12 @@ export function MomentsExperience() {
       return next;
     });
   }
+  const noteReel=noteOwner&&<article key={'note:'+noteOwner.note.id} className="reel reel-public-note" aria-label={'Note by '+name(noteOwner.author)}>
+    <div className="reel-public-note-content"><Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
+      <PublicNotes profileId={authorFilter} isOwn={user?.id===authorFilter} presentation="home-inline" homeNote={noteOwner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
+    </Suspense></div>
+    <div className="reel-overlay"><div className="reel-info"><span className="moment-expiry-label">24-hour Note</span><Link to={'/profile/'+encodeURIComponent(authorFilter)} className="reel-author"><Avatar user={noteOwner.author} size={42}/><span className="reel-author-name">{name(noteOwner.author)}</span></Link></div></div>
+  </article>;
   return <div className="public-reels">
     <button type="button" className="reels-back" aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
@@ -238,7 +279,7 @@ export function MomentsExperience() {
     <header className="reels-header">
       <h1 className="sr-only">Moments</h1>
       <nav className="reels-tabs" aria-label="Moments feed">
-        {authorFilter?<><Link to="/">Home</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
+        {authorFilter?<><Link to="/">Home</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
         [['discover', 'Discover'], ['following', 'Following'], ['mine', 'My moments']].map(([tab, label]) =>
         <button key={tab} type="button" aria-pressed={scope === tab} onClick={() => {
           if (tab !== 'discover' && !user) {login(tab);return;}
@@ -250,7 +291,8 @@ export function MomentsExperience() {
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
     <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onScroll={updateReelIndex} onKeyDown={handleFeedKeys}>
-      {visiblePosts.map((post) => <article key={post.id} className="reel">
+      {(openNote||!feedPosts.length)&&noteReel}
+      {feedPosts.map((post,index) => <Fragment key={post.id}><article className="reel">
         <MomentMedia post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
         <div className="reel-shade" aria-hidden="true" />
         <div className="reel-overlay">
@@ -304,22 +346,22 @@ export function MomentsExperience() {
             </Link>}
           </div>
         </div>
-      </article>)}
-      {!loading && !more && !visiblePosts.length && !error && <section className="reels-state">
+      </article>{!openNote&&index===0&&noteReel}</Fragment>)}
+      {!loading && !(openNote&&homeNotes.loading) && !more && !reelCount && !error && <section className="reels-state">
         <Music2 size={34} /><h2>{authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
         <p>{authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
         <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>
       </section>}
-      {loading && <p className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
+      {(loading||openNote&&homeNotes.loading) && <p className={reelCount ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
       {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(more && offset > 0)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>
-    {visiblePosts.length > 1 && <span className="sr-only" role="status" aria-atomic="true">Moment {Math.min(currentReel+1,visiblePosts.length)} of {visiblePosts.length}</span>}
-    {(visiblePosts.length > 1||nextPerson||previousPerson) && <nav className="reels-stepper" aria-label="Browse Moments">
+    {reelCount > 1 && <span className="sr-only" role="status" aria-atomic="true">Moment {Math.min(currentReel+1,reelCount)} of {reelCount}</span>}
+    {(reelCount > 1||nextPerson||previousPerson) && <nav className="reels-stepper" aria-label="Browse Moments">
       <button type="button" aria-label={currentReel===0&&previousPerson?"Previous person's Moments":"Previous moment"} title="Previous moment" disabled={currentReel === 0&&!previousPerson} onClick={() => moveReel(-1)}><ChevronUp size={22} /></button>
       
-      <button type="button" aria-label={currentReel>=visiblePosts.length-1&&nextPerson?"Next person's Moments":"Next moment"} title="Next moment" disabled={currentReel >= visiblePosts.length - 1&&!nextPerson} onClick={() => moveReel(1)}><ChevronDown size={22} /></button>
+      <button type="button" aria-label={currentReel>=reelCount-1&&nextPerson?"Next person's Moments":"Next moment"} title="Next moment" disabled={currentReel >= reelCount - 1&&!nextPerson} onClick={() => moveReel(1)}><ChevronDown size={22} /></button>
     </nav>}
     {visiblePosts.filter((post) => comments.has(post.id)).map((post) => <Dialog key={post.id} open onOpenChange={(open) => {if (!open) dismissComments(post.id);}}>
       <DialogContent showClose={false} className={'moment-discussion-dialog ' + (mobile ? 'moment-comments-sheet' : 'reels-comments')} onOpenAutoFocus={(event) => {
@@ -344,6 +386,7 @@ export function MomentsExperience() {
         </div>
       </DialogContent>
     </Dialog>)}
+  {editingHomeNote&&<Suspense fallback={null}><PublicNotes profileId={authorFilter} isOwn presentation="home-compose" onComposerClose={()=>setEditingHomeNote(false)}/></Suspense>}
   {composer && <MomentComposer defaultLifetime={params.get('lifetime')==='24h'?'24h':'keep'} seedTrack={seed} artistId={user?.creator_role==="artist"?user.id:undefined} onClose={() => setComposer(false)} onPublished={(post) => {setComposer(false);setNotice('Your moment is live.');if (id || scope === 'following' || trackFilter) {nav('/moments?view=mine');} else {setPosts((old) => [post, ...old.filter((x) => x.id !== post.id)]);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);}}} />}{report && <ReportMoment target={report} onClose={() => setReport(null)} />}
  </div>;
 }
