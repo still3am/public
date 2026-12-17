@@ -64,7 +64,8 @@ export default function HomeMomentBubbles({user}){
   const status=hasMoment&&note?'Note + Moment':hasMoment?'Moment':note?'Note':'';
   const summary=note?.caption?.trim()||note?.track?.title||status;
   const art=<><span className="moment-bubble-ring"><Avatar user={owner?user||{display_name:'You'}:person.author} size={62} showBadge={false} active={false} loading={owner?undefined:'lazy'}/>{note&&<span className="home-update-note-badge" aria-hidden="true">{note.emoji||<MessageCircle size={11}/>}</span>}</span><span className="home-update-label">{name}</span>{hasUpdate&&<span className="home-update-caption" aria-hidden="true">{summary}</span>}</>;
-  if(hasUpdate||owner)return <button type="button" className="moment-bubble home-update-avatar" aria-pressed={hasUpdate?shown?.userId===person.user_id:undefined} data-unseen={person?.has_unseen||undefined} aria-label={hasUpdate?`${name}, ${status}${person.has_unseen?', new Moment':''}`: 'Share a Note or Moment'} onClick={event=>hasUpdate?open(person,event):create()}>{art}</button>;
+  if(owner&&!hasUpdate&&uid)return <Link className="moment-bubble home-update-avatar" to={`/profile/${encodeURIComponent(uid)}`} aria-label="View your profile">{art}</Link>;
+  if(hasUpdate||owner)return <button type="button" className="moment-bubble home-update-avatar" aria-pressed={hasUpdate?shown?.userId===person.user_id:undefined} data-unseen={person?.has_unseen||undefined} aria-label={hasUpdate?`${name}, ${status}${person.has_unseen?', new Moment':''}`: 'Sign in to share'} onClick={event=>hasUpdate?open(person,event):create()}>{art}</button>;
   return <Link className="moment-bubble home-update-avatar" to={`/profile/${encodeURIComponent(person.user_id)}`} aria-label={`View ${name}’s profile`}>{art}</Link>;
  }
  return <section className="home-moment-bubbles home-updates" aria-labelledby="home-moments-title">
