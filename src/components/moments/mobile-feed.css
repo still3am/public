@@ -695,10 +695,7 @@
  position:relative; min-height:44px; padding-inline:10px; color:#ffffffc4;
  border-radius:0; font-weight:500; font-size:12px; text-shadow:0 1px 5px #0008;
 }
-.public-reels .reels-tabs > button[aria-pressed=true] { color:#fff; background:transparent; font-weight:750; }
-.public-reels .reels-tabs > button[aria-pressed=true]::after {
- content:""; position:absolute; inset:auto 12px 5px; height:2px; border-radius:99px; background:#fff;
-}
+.public-reels .reels-tabs > button[aria-pressed=true] { color:#fff; background:#ffffff1a; font-weight:750; border-radius:99px; }
 .public-reels .reels-tabs > :is(button,a):focus-visible { border-radius:12px; outline-offset:-3px; }
 .public-reels .reel-actions { gap:7px; }
 .public-reels .reel-actions > button, .public-reels .reel-menu > summary { min-height:46px; }
