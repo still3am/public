@@ -20,7 +20,7 @@ const composer=fs.readFileSync('src/components/moments/MomentComposer.jsx','utf8
 const picker=fs.readFileSync('src/components/profile/TrackPickerSheet.jsx','utf8');
 assert.match(composer,/onCollage=\{\(\)=>collageInput\.current\?\.click\(\)\}/);
 assert.match(composer,/capture="environment"/);
-assert.match(composer,/lifetime==='24h'\?'UploadPrivateFile':'UploadFile'/);
+assert.match(composer,/temporary\?'UploadPrivateFile':'UploadFile'/);
 assert.match(picker,/mode:"clip",clip_start:0,clip_length:MOMENT_PREVIEW_SECONDS/);
 assert.match(picker,/onClick=\{\(\)=>select\(audition\)\}/);
 console.log('PASS collage layout, eligible music, camera and collage entry points, preview limit, and 24-hour upload routing');
