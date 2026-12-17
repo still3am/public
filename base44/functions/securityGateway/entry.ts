@@ -138,6 +138,71 @@ export default async function handleRequest(req) {
     };
     if(entity==='PublicNote'){
 
+      if(action==='homeNotes'){
+        const asRows=page=>Array.isArray(page)?page:page?.items||[];
+        const now=Date.now();
+        const [following,blocks]=await Promise.all([
+          all(svc.entities.Follow,{follower_id:user.id}),
+          all(svc.entities.Block,{$or:[{user_id:user.id},{blocked_user_id:user.id}]}),
+        ]);
+        const blocked=new Set(blocks.map(row=>row.user_id===user.id?row.blocked_user_id:row.user_id));
+        const owners=[...new Set([user.id,...following.map(row=>row.following_id)])].filter(id=>id&&!blocked.has(id));
+        const candidates=[];
+        for(let start=0;start<owners.length;start+=100){
+          const group=owners.slice(start,start+100);
+          const [profiles,serverNotes]=await Promise.all([
+            svc.entities.PublicProfile.filter({user_id:{$in:group},visible:true},'-updated_date',250),
+            svc.entities.PublicNote.filter({user_id:{$in:group},expires_at:{$gt:new Date(now).toISOString()}},'-updated_date',250),
+          ]);
+          const newest=new Map();
+          for(const note of asRows(serverNotes))if(!newest.has(note.user_id))newest.set(note.user_id,note);
+          const profileIds=new Set();
+          for(const profile of asRows(profiles)){
+            if(profileIds.has(profile.user_id))continue;
+            profileIds.add(profile.user_id);
+            const state=profile.public_song_note;
+            let note;
+            if(state?.mode==='song'){
+              const until=Math.min(Date.parse(state.expires_at),Date.parse(profile.updated_date||profile.created_date)+86400000);
+              if(!state.track_id||!Number.isFinite(until)||until<=now)continue;
+              note={...pick(state,['track_id','appearance','emoji','playback_mode','clip_start','clip_length']),id:'native:'+profile.id,caption:'',expires_at:new Date(until).toISOString()};
+            }else if(!state||state.mode==='server'){
+              note=newest.get(profile.user_id);
+            }
+            if(note&&Date.parse(note.expires_at)>now)candidates.push({profile,note});
+          }
+        }
+        candidates.sort((a,b)=>Number(b.profile.user_id===user.id)-Number(a.profile.user_id===user.id)||Date.parse(b.note.expires_at)-Date.parse(a.note.expires_at));
+        const result=[],trackCache=new Map();
+        for(let cursor=0;cursor<candidates.length&&result.length<40;cursor+=20){
+          const batch=candidates.slice(cursor,cursor+20);
+          const accounts=new Map(asRows(await svc.entities.User.filter({id:{$in:batch.map(({profile})=>profile.user_id)}},'-created_date',20,0,['id','disabled','is_blocked'])).map(account=>[account.id,account]));
+          const checked=await Promise.all(batch.map(async({profile,note})=>{
+            const account=accounts.get(profile.user_id);
+            if(!account||account.disabled||account.is_blocked)return null;
+            let track=null;
+            if(note.track_id){
+              if(!trackCache.has(note.track_id))trackCache.set(note.track_id,(async()=>{
+                try{
+                  const song=await requireTrack(note.track_id,false);
+                  return song.is_published===true&&song.approval_status==='approved'
+                    ?pick(song,['id','title','artist','uploader_name','uploader_id','cover_art_url','duration_seconds','audio_url','_private_audio']):null;
+                }catch(error){if([403,404].includes(error.status??error.response?.status))return null;throw error;}
+              })());
+              track=await trackCache.get(note.track_id);
+            }
+            if(!track&&!note.caption?.trim())return null;
+            return {
+              user_id:profile.user_id,
+              author:pick(profile,['user_id','display_name','full_name','username','avatar_url','avatar_preset','avatar_video_url','avatar_gif_url']),
+              note:{...pick(note,['id','caption','expires_at','appearance','emoji','playback_mode','clip_start','clip_length']),user_id:profile.user_id,track_id:track?.id||'',track},
+            };
+          }));
+          result.push(...checked.filter(Boolean));
+        }
+        return Response.json({result:result.slice(0,40)});
+      }
+
       if(['noteReactions','reactNote'].includes(action)){
         const [owner,key,emoji]=args;
         if(typeof owner!=='string'||!owner||owner.length>100||typeof key!=='string'||key.length>350)fail('Invalid note',400);

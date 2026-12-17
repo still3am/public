@@ -34,9 +34,11 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined }) {
   const { user } = useAuth();
-  const [note, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  const note = homeNote === undefined ? loadedNote : homeNote;
+  const fromHome = homeNote !== undefined;
   const [editing, setEditing] = useState(false), [picker, setPicker] = useState(false), [draft, setDraft] = useState(null), [caption, setCaption] = useState("");
   const [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
   const [viewing, setViewing] = useState(false);
@@ -67,6 +69,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     finally { if (alive.current && current === version.current) setLoading(false); }
   }
   useEffect(() => {
+    if (fromHome) return;
     load();
     if (!active) return;
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -75,7 +78,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     document.addEventListener("visibilitychange", refresh);
     return () => { version.current++; clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileId, user?.id, active]);
+  }, [profileId, user?.id, active, fromHome]);
   useEffect(() => {
     if (!active || !valid) setViewing(false);
     if (!active) { setEditing(false); setPicker(false); }
@@ -117,6 +120,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       const saved = remove ? await request("removeNote", [profileId]) : await savePublicNote(base44, profileId, { emoji, track_id: draft?.id || "", caption: songOnly ? "" : caption, appearance: draft ? appearance : "classic",playback_mode:"full" }, publicNoteDatabase);
       if (!remove && (!saved?.id || (saved.track_id ? !saved.track : !saved.caption?.trim()) || !saved.expires_at)) throw Error("Note not confirmed");
       if (alive.current) { setNote(remove ? null : saved); setNow(Date.now()); setEditing(false); }
+      window.dispatchEvent(new CustomEvent("public-notes:changed", { detail: { userId: profileId, note: remove ? null : saved } }));
     } catch (e) {
       if (alive.current) setError(publicNoteError(e, remove));
     } finally { lock.current = false; if (alive.current) { setBusy(false); setLoading(false); } }
@@ -135,7 +139,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       {note.track && note.appearance === "cover_flow" && <MotionGradient className="public-note-bubble-flow" colors={flowColors} active={active && !viewing && !editing} />}
       {note.emoji && <span className="public-note-emoji-badge" aria-hidden="true">{note.emoji}</span>}
       {note.track ? <SongNoteContent track={note.track} caption={note.caption} /> : <span className="public-note-text-only">{note.caption}</span>}
-    </button> : isOwn && presentation !== "popup" ? <button type="button" className="public-note-create-dot" disabled={busy || loading} aria-label="Add a PUBLIC Note" onClick={open}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} />}</button> : null}
+    </button> : isOwn && !fromHome && presentation !== "popup" ? <button type="button" className="public-note-create-dot" disabled={busy || loading} aria-label="Add a PUBLIC Note" onClick={open}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} />}</button> : null}
     {viewing && valid && <Dialog open onOpenChange={setViewing}><DialogContent className="public-note-dialog public-note-viewer"><DialogHeader><DialogTitle><BrandMark/> Note</DialogTitle><DialogDescription>{Date.parse(note.expires_at)-now<3600000 ? Math.max(1,Math.ceil((Date.parse(note.expires_at)-now)/60000))+"m left" : Math.ceil((Date.parse(note.expires_at)-now)/3600000)+"h left"}</DialogDescription></DialogHeader>
       <div className="note-viewer-scroll">
       <div className="note-viewer-card-frame">
