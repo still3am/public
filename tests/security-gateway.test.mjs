@@ -27,7 +27,7 @@ const reset=()=>{
  for(const [key,val]of Object.entries(ops.$pull||{})){r[key]=(r[key]||[]).filter(x=>val&&typeof val==='object'&&'$in'in val?!val.$in.includes(x):x!==val);}
 }return {};},async count(q){return (db[name]||[]).filter(r=>matches(r,q)).length;}
  })});
- globalThis.__client={auth:{me:async()=>user?clone(user):null},entities:handlers,asServiceRole:{entities:handlers,integrations:{Core:{InvokeLLM:async()=>({allowed:true,reason:''}),CreateFileSignedUrl:async({file_uri})=>({signed_url:"https://signed.example.test/"+file_uri})}}}};
+ globalThis.__client={integrations:{Core:{CreateFileSignedUrl:async()=>({signed_url:'https://signed.example.test/audio'})}},auth:{me:async()=>user?clone(user):null},entities:handlers,asServiceRole:{entities:handlers,integrations:{Core:{InvokeLLM:async()=>({allowed:true,reason:''}),CreateFileSignedUrl:async({file_uri})=>({signed_url:"https://signed.example.test/"+file_uri})}}}};
 };
 const load=async path=>{
  let code=fs.readFileSync(new URL('../'+path,import.meta.url),'utf8').replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,"const createClientFromRequest=()=>globalThis.__client;");
@@ -35,6 +35,8 @@ const load=async path=>{
  code=ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
  return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default;
 };
+const platformFetch=globalThis.fetch;
+globalThis.fetch=async(url,options)=>options?.headers?.Range?new Response('x',{status:206,headers:{'content-range':'bytes 0-0/500'}}):platformFetch(url,options);
 const gateway=await load('base44/functions/securityGateway/entry.ts');
 const deletion=await load('base44/functions/deleteMyAccount/entry.ts');
 const invoke=async(fn,body)=>{const r=await fn(new Request('https://example.test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));return {status:r.status,data:await r.json()};};
@@ -102,10 +104,10 @@ await check('Public follow-back never creates a self follow',async()=>{
 await check('anonymous mutation rejected',async()=>{user=null;assert.equal((await invoke(gateway,{entity:'Track',action:'create',args:[{}]})).status,401);});
 await check('incomplete owner publication rejected',async()=>{const r=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',rights_confirmed:true,is_published:true,approval_status:'approved'}]});assert.equal(r.status,422);assert.equal(writes.length,0);});
 await check('missing rights rejected before write',async()=>{assert.equal((await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song'}]})).status,422);assert.equal(writes.length,0);});
-await check('complete owner upload is live for everyone',async()=>{const r=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',audio_url:'https://example.test/audio',rights_confirmed:true,artist:'A',genre:'Pop',cover_art_url:'https://example.test/cover'}]});assert.equal(r.status,200);assert.equal(r.data.result.approval_status,'approved');assert.equal(r.data.result.is_published,true);assert.equal(r.data.result.uploader_id,'owner');});
+await check('complete owner upload remains private',async()=>{const r=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',audio_file_uri:'private/test.mp3',rights_confirmed:true,artist:'A',genre:'Pop',cover_art_url:'https://example.test/cover'}]});assert.equal(r.status,200);assert.equal(r.data.result.approval_status,'private');assert.equal(r.data.result.is_published,false);assert.equal(r.data.result.uploader_id,'owner');});
 await check('track uploads normalize file tags on the backend', async () => {
  const response = await invoke(gateway, { entity: 'Track', action: 'create', args: [{
-  title: 'Recording', artist: 'Artist', genre: 'Pop', audio_url: 'https://example.test/audio',
+  title: 'Recording', artist: 'Artist', genre: 'Pop', audio_file_uri: 'private/test.mp3',
   rights_confirmed: true, cover_art_url: 'https://example.test/cover',
   recording_tags: { bpm: 122.23, genres: ['Dance', 'Dance', '<script>'], isrcs: ['us-abc-24-00001'] },
   catalog_metadata: { isrc: 'forged' }, bpm: 999,
@@ -115,8 +117,8 @@ await check('track uploads normalize file tags on the backend', async () => {
  assert.equal(response.data.result.bpm, 122.2);
  assert.equal(response.data.result.genre, 'Pop');
 });
-await check('published edit stays live',async()=>{const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{title:'New'}]});assert.equal(r.status,200);assert.equal(r.data.result.is_published,true);assert.equal(r.data.result.approval_status,'approved');});
-await check('manual owner lyrics stay live without AI',async()=>{globalThis.__client.asServiceRole.integrations.Core.InvokeLLM=async()=>{throw Error('AI unavailable');};const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{lyrics_text:'First line\\nSecond line'}]});assert.equal(r.status,200);assert.equal(r.data.result.lyrics_text,'First line\\nSecond line');assert.equal(r.data.result.approval_status,'approved');assert.equal(r.data.result.is_published,true);});
+await check('published edits require a new review',async()=>{const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{title:'New'}]});assert.equal(r.status,409);assert.equal(db.Track[1].title,'Old');assert.equal(db.Track[1].is_published,true);});
+await check('published lyrics cannot be replaced directly',async()=>{globalThis.__client.asServiceRole.integrations.Core.InvokeLLM=async()=>{throw Error('AI unavailable');};const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{lyrics_text:'First line\\nSecond line'}]});assert.equal(r.status,409);assert.equal(db.Track[1].title,'Old');assert.equal(db.Track[1].is_published,true);});
 await check('manual lyrics cannot modify another owners song',async()=>{const r=await invoke(gateway,{entity:'Track',action:'update',args:['foreign',{lyrics_text:'New'}]});assert.equal(r.status,403);assert.equal(writes.length,0);});
 await check('manual lyrics reject malformed or oversized text',async()=>{for(const lyrics_text of [42,null,'x'.repeat(100001)]){const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{lyrics_text}]});assert.equal(r.status,422);assert.equal(writes.length,0);}});
 await check('mixed lyrics and metadata keep moderation',async()=>{globalThis.__client.asServiceRole.integrations.Core.InvokeLLM=async()=>{throw Error('AI unavailable');};const r=await invoke(gateway,{entity:'Track',action:'update',args:['public',{lyrics_text:'New',title:'Changed'}]});assert.notEqual(r.status,200);assert.equal(writes.length,0);});
@@ -157,17 +159,17 @@ await check('approved creators can create catalog-only tracks that remain public
  const verification=await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'a'.repeat(64),hide_from_release_feeds:true}]});
  assert.equal(verification.data.result.supports_hidden_release_feeds,true);
  const response=await invoke(gateway,{entity:'Track',action:'create',args:[{
-  title:'Catalog track',artist:'Artist',genre:'Pop',cover_art_url:'https://example.test/cover',audio_url:'https://example.test/audio',
+  title:'Catalog track',artist:'Artist',genre:'Pop',cover_art_url:'https://example.test/cover',audio_file_uri:'private/test.mp3',
   rights_confirmed:true,hide_from_release_feeds:true,
  }]});
  assert.equal(response.status,200);
  const track=response.data.result;
  assert.equal(track.hide_from_release_feeds,true);
- assert.equal(track.is_published,true);
+ assert.equal(track.is_published,false);
  user=null;
  const publicTrack=await invoke(gateway,{entity:'Track',action:'read',args:['get',track.id]});
- assert.equal(publicTrack.status,200);
- assert.equal(publicTrack.data.result.hide_from_release_feeds,true);
+ assert.equal(publicTrack.status,404);
+ assert.equal(db.Track.find(t=>t.id===track.id).hide_from_release_feeds,true);
 });
 await check('anonymous checksum lookup rejected',async()=>{user=null;assert.equal((await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'a'.repeat(64)}]})).status,401);});
 await check('invalid checksum rejected',async()=>{assert.equal((await invoke(gateway,{entity:'Track',action:'checkDuplicate',args:[{audio_sha256:'bad'}]})).status,400);});
@@ -217,7 +219,7 @@ console.log(JSON.stringify({passed,total:passed,environment:'isolated mocked SDK
 let backendFiles=0,syntaxErrors=0;
 for(const name of fs.readdirSync(new URL('../base44/functions/',import.meta.url))){const path=new URL('../base44/functions/'+name+'/entry.ts',import.meta.url);if(!fs.existsSync(path))continue;backendFiles++;const r=ts.transpileModule(fs.readFileSync(path,'utf8'),{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}});syntaxErrors+=(r.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length;}
 assert.equal(syntaxErrors,0);console.log(JSON.stringify({backend_files:backendFiles,syntax_errors:syntaxErrors}));
-await check('listeners and legacy artist toggles cannot create music',async()=>{db.User[0].creator_role='listener';db.User[0].is_artist=true;const result=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',rights_confirmed:true}]});assert.equal(result.status,403);assert.equal(writes.length,0);});
+await check('listeners must supply a protected file',async()=>{db.User[0].creator_role='listener';db.User[0].is_artist=true;const result=await invoke(gateway,{entity:'Track',action:'create',args:[{title:'Song',rights_confirmed:true}]});assert.equal(result.status,422);assert.equal(writes.length,0);});
 await check('creator access cannot be self-assigned through profile updates',async()=>{for(const patch of [{is_artist:true},{creator_role:'artist'},{creator_role:'uploader'}]){const result=await invoke(gateway,{entity:'User',action:'update',args:['owner',patch]});assert.equal(result.status,403);}assert.equal(writes.length,0);});
 
 await check('regular and suspended admin callers cannot delete another account',async()=>{
