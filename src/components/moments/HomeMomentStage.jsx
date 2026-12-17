@@ -43,7 +43,7 @@ export default function HomeMomentStage({id,user,onClose,onStep,hasPrevious,hasN
     <button type="button" onClick={()=>onStep(-1)} disabled={!hasPrevious} aria-label="Previous Moment"><ChevronLeft size={20}/></button>
     <button type="button" onClick={like} disabled={busy} aria-label={post.liked?'Unlike Moment':'Like Moment'} aria-pressed={Boolean(post.liked)}><Heart size={20} fill={post.liked?'currentColor':'none'}/>{post.like_count>0&&<small>{post.like_count}</small>}</button>
     <button type="button" aria-label="Comments" aria-expanded={comments} onClick={()=>{setActive(false);setComments(true);}}><MessageCircle size={20}/></button>
-    <Link to={post.author?.username?'/u/'+encodeURIComponent(post.author.username):'/moments?author='+encodeURIComponent(post.user_id)} aria-label={post.author?.username?'View creator profile':'View creator Moments'}><UserRound size={20}/></Link>
+    <Link to={'/profile/'+encodeURIComponent(post.user_id)} aria-label={'View creator profile'}><UserRound size={20}/></Link>
     <button type="button" aria-label="Report Moment" onClick={()=>{if(requireUser()){setActive(false);setReport({type:'moment',id});}}}><Flag size={16}/></button>
     <button type="button" onClick={()=>onStep(1)} disabled={!hasNext} aria-label="Next Moment"><ChevronRight size={20}/></button>
    </div>{notice&&<p className="home-stage-feedback" role="status">{notice}</p>}

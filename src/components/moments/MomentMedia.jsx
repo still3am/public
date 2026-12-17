@@ -13,7 +13,6 @@ import { usePlayer } from '@/context/PlayerContext';
 // the app or starting the regular player releases both audio and video.
 export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, card = false }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
- const [cardTime,setCardTime]=useState(0);
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
   const audio = useRef(null),video = useRef(null),box = useRef(null),progressBar = useRef(null),player = usePlayer(),alive = useRef(true),request = useRef(0);
@@ -33,6 +32,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const [heldPhoto, setHeldPhoto] = useState(null);
   const [expired,setExpired]=useState(false);
   const expires=post.lifetime==='24h'?(post._expires_local_at??Date.parse(post.expires_at)):Infinity;
+  const [cardTime,setCardTime]=useState(0);
   const visiblePhoto = useRef(null);
   const photoCount = post.media?.length || 0;
   const slide = post.media?.[index];
@@ -241,7 +241,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   }
   function startSwipe(event) {
     const point = event.touches[0];
-    if (isVideo || post.media.length < 2 || event.touches.length !== 1 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-media-mute')) {touch.current = null;return;}
+    if (isVideo || post.media.length < 2 || event.touches.length !== 1 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-media-mute, .moment-card-transport')) {touch.current = null;return;}
     touch.current = { x: point.clientX, y: point.clientY, time: performance.now() };setTouching(true);
   }
   function finishSwipe(event) {
@@ -254,7 +254,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     lastSwipe.current = Date.now();movePhoto(x < 0 ? 1 : -1);
   }
   function mouseDown(event) {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || isVideo || photoCount < 2 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-media-mute')) return;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || isVideo || photoCount < 2 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-media-mute, .moment-card-transport')) return;
     mouse.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
   }
   function mouseMove(event) {
@@ -297,7 +297,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
   return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} onPointerDown={mouseDown} onPointerMove={mouseMove} onPointerUp={mouseEnd} onPointerCancel={mouseEnd} onLostPointerCapture={mouseEnd} onPointerLeave={(event) => { if (!mouse.current?.dragging) mouseEnd(event); }} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
-   {visualFormat ? <MomentFormatArt post={post} active={active}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
+   {visualFormat ? <MomentFormatArt post={post} active={active} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
     ...(heldPhoto?.url && heldPhoto.url !== photoUrl ? [{ ...heldPhoto, held: true }] : []),
    ].map(({ url, held, wide }) => <img key={url} ref={held ? null : photo} draggable={false}
@@ -322,7 +322,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     <div className="moment-card-track"><span><strong>{currentTrack?.title||'Choose a song'}</strong><small>{currentTrack?.artist||'PUBLIC'}</small></span>
     <button type="button" onClick={play} disabled={loading||!source&&!isVideo} aria-label={active?'Pause moment':'Play moment'}>{loading?<Loader2 size={18} className="animate-spin"/>:active?<Pause size={18}/>:<Play size={18} fill="currentColor"/>}</button>
     {!draftPreview&&onToggleMute&&<button type="button" onClick={onToggleMute} aria-label={muted?'Unmute moment':'Mute moment'}>{muted?<VolumeX size={17}/>:<Volume2 size={17}/>}</button>}</div>
-    <input aria-label="Moment clip position" type="range" min="0" max="1" step=".01" value={cardTime} disabled={!source} onChange={event=>{const fraction=Number(event.target.value);if(audio.current)audio.current.currentTime=start+fraction*Math.max(.1,length-.08);updateProgress(fraction);}}/>
+    <input aria-label="Moment clip position" type="range" min="0" max="1" step=".01" value={cardTime} disabled={!source} onChange={event=>{const fraction=Number(event.target.value);if(audio.current)audio.current.currentTime=start+fraction*Math.max(.1,length-.08);if(video.current&&Number.isFinite(video.current.duration))video.current.currentTime=Math.min(fraction*length,Math.max(0,video.current.duration-.08));updateProgress(fraction);}}/>
    </div>}
    <div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>
    <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {setError('This song preview could not load.');end();}} />

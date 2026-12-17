@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {MOMENT_FORMATS,homeMomentDeck,momentDraftReady} from '../src/lib/momentFormats.js';
+assert.deepEqual(MOMENT_FORMATS.map(x=>x.id),['artwork','lyrics','media']);
+const base={track:{id:'song'},rights:true,files:0,excerpt:''};
+assert.equal(momentDraftReady({...base,style:'artwork'}),true);
+assert.equal(momentDraftReady({...base,style:'media'}),false);
+assert.equal(momentDraftReady({...base,style:'media',files:2}),true);
+assert.equal(momentDraftReady({...base,style:'lyrics',excerpt:'Original line'}),true);
+assert.equal(momentDraftReady({...base,style:'lyrics',excerpt:'a\nb\nc\nd\ne'}),false);
+assert.equal(momentDraftReady({...base,style:'artwork',rights:false}),false);
+const people=[{user_id:'a',posts:[{id:'a1'}]},{user_id:'b',posts:[{id:'b1'},{id:'b2'}]}];
+assert.deepEqual(homeMomentDeck(people,'b').map(x=>[x.id,x.user_id]),[['b1','b'],['b2','b'],['a1','a']]);
+assert.deepEqual(homeMomentDeck(people,'unknown'),[]);
+console.log('PASS format-specific publish requirements and cross-person Home deck');
