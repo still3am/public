@@ -50,7 +50,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   if(track)setLyricPicker(true);else{lyricFromSong.current=true;openMusic();}
  }
  function setFormat(id){
-  setPreview(false);setError('');setStyle(id);setStage('edit');
+  setPreview(false);setError('');setRights(false);setStyle(id);setStage('edit');
   if(id==='lyrics')pickLyrics();
   else if(id==='artwork'&&!track)openMusic();
  }
@@ -64,7 +64,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const ready=momentDraftReady({style,track,rights,files:media.length,excerpt});
  const canPromote=Boolean(artistId&&track?.uploader_id===artistId);
  async function publish(){
-  if(lock.current||!ready)return;lock.current=true;setBusy(true);setPreview(false);setError('');
+  if(lock.current||!ready||stage!=='review')return;lock.current=true;setBusy(true);setPreview(false);setError('');
   try{const uploaded=[];for(let i=0;i<(style==='media'?media.length:0);i++){setProgress(`Uploading ${i+1} of ${media.length}…`);const m=media[i];let saved=uploadCache.current.get(m.file);if(!saved||(lifetime==='24h'&&!saved.file_uri)||(lifetime==='keep'&&!saved.url)){const temporary=lifetime==='24h';const r=await base44.integrations.Core[temporary?'UploadPrivateFile':'UploadFile']({file:m.file});if(temporary?!r?.file_uri:!r?.file_url)throw Error('Your upload was not confirmed. Please retry.');saved=temporary?{file_uri:r.file_uri}:{url:r.file_url};uploadCache.current.set(m.file,saved);}uploaded.push({...saved,type:m.type,size:m.size,duration:m.duration,...(m.track?.id?{track_id:m.track.id}:{})});}
    setProgress('Publishing your moment…');const result=await momentsApi('publish',{lifetime,media:uploaded,caption,moment_style:style,lyric_excerpt:style==='lyrics'?excerpt:'',artist_promotion:canPromote&&promotion,photo_autoplay:photoAutoplay,track_id:track.id,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume,rights_confirmed:rights,request_id:requestId.current});if(!result.post?.id)throw Error('Your post was not confirmed. Please retry.');if(live.current){window.dispatchEvent(new CustomEvent('moments:changed',{detail:{type:'published',post:result.post}}));onPublished(result.post);}
   }catch(e){if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current){setBusy(false);setProgress('');}}
