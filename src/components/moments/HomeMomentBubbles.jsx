@@ -21,13 +21,25 @@ export default function HomeMomentBubbles({user}){
  const {pathname}=useLocation();
  const following=useHomeNotes(uid,{active:pathname==='/'});
  const followed=following.people.filter(row=>!blocked.has(row.user_id));
- const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
+ const [snapshot,setSnapshot]=useState(null),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
+ const shelf=snapshot?.viewer===uid?snapshot:null;
+ const items=shelf?.items||[],error=shelf?.error||'',loading=!!uid&&(!shelf||shelf.loading);
+ const updateItems=useCallback(map=>setSnapshot(old=>old?.viewer===uid?{...old,items:map(old.items)}:old),[uid]);
  const lastTrigger=useRef(null),ownButton=useRef(null),hold=useRef(null),held=useRef(false);
  useEffect(()=>()=>hold.current?.cancel(),[uid,pathname]);
  const version=useRef(0),alive=useRef(true);
- const load=useCallback(async()=>{const request=++version.current;try{const result=await withReadTimeout(momentsApi('bubbles'),12000);if(alive.current&&request===version.current){setItems(result.items);setError('');setNow(Date.now());}}catch(e){if(alive.current&&request===version.current)setError(momentError(e));}finally{if(alive.current&&request===version.current)setLoading(false);}},[uid,blocked]);
- useEffect(()=>{if(pathname!=='/')return;alive.current=true;load();const refresh=()=>{if(!document.hidden)load();};const follow=event=>{if(event.detail?.uid&&event.detail.uid!==uid)return;if(event.detail?.following===false)setItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));refresh();};const timer=setInterval(refresh,60000);window.addEventListener('moments:changed',refresh);window.addEventListener('follows:changed',follow);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);return()=>{alive.current=false;version.current++;clearInterval(timer);window.removeEventListener('moments:changed',refresh);window.removeEventListener('follows:changed',follow);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);};},[uid,load,pathname]);
- useEffect(()=>{const seen=e=>{if(e.detail?.viewer_id!==uid)return;setItems(old=>old.map(person=>({...person,posts:person.posts.map(post=>post.id===e.detail.post_id?{...post,seen:true}:post)})));};window.addEventListener('moments:seen',seen);return()=>window.removeEventListener('moments:seen',seen);},[uid]);
+ const load=useCallback(async()=>{
+  if(!uid)return;
+  const request=++version.current;setSnapshot(old=>({viewer:uid,items:old?.viewer===uid?old.items:[],loading:true,error:''}));
+  try{
+   const result=await withReadTimeout(momentsApi('bubbles'),10000);
+   if(alive.current&&request===version.current){setSnapshot({viewer:uid,items:result.items,loading:false,error:''});setNow(Date.now());}
+  }catch(e){
+   if(alive.current&&request===version.current)setSnapshot(old=>({viewer:uid,items:old?.viewer===uid?old.items:[],loading:false,error:momentError(e)}));
+  }
+ },[uid]);
+ useEffect(()=>{if(pathname!=='/'||!uid)return;alive.current=true;load();const refresh=()=>{if(!document.hidden)load();};const follow=event=>{if(event.detail?.uid&&event.detail.uid!==uid)return;if(event.detail?.following===false)updateItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));refresh();};const timer=setInterval(refresh,60000);window.addEventListener('moments:changed',refresh);window.addEventListener('follows:changed',follow);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);return()=>{alive.current=false;version.current++;clearInterval(timer);window.removeEventListener('moments:changed',refresh);window.removeEventListener('follows:changed',follow);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);};},[uid,load,pathname,updateItems]);
+ useEffect(()=>{const seen=e=>{if(e.detail?.viewer_id!==uid)return;updateItems(old=>old.map(person=>({...person,posts:person.posts.map(post=>post.id===e.detail.post_id?{...post,seen:true}:post)})));};window.addEventListener('moments:seen',seen);return()=>window.removeEventListener('moments:seen',seen);},[uid,updateItems]);
  useEffect(()=>{const next=nextMomentDeadline(items.flatMap(person=>person.posts),now);if(!Number.isFinite(next))return;const timer=setTimeout(()=>setNow(Date.now()),Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>clearTimeout(timer);},[items,now]);
  const moments=recentMomentPeople(items.filter(item=>!blocked.has(item.user_id)&&(item.user_id===uid||item.is_following===true)),uid,now);
  const followedById=new Map(followed.map(row=>[row.user_id,row]));
@@ -35,6 +47,7 @@ export default function HomeMomentBubbles({user}){
  const known=new Set(people.map(row=>row.user_id));
  people.push(...followed.filter(row=>!known.has(row.user_id)).map(row=>({...row,author:row.user_id===uid?user:row.author,posts:[]})));
  const own=people.find(row=>row.user_id===uid),shelfPeople=people.filter(row=>row.user_id!==uid);
+ const waiting=loading||!!uid&&following.loading;
  useLayoutEffect(()=>{
   if(pathname==='/'&&lastTrigger.current){
    const target=lastTrigger.current;lastTrigger.current=null;
@@ -81,10 +94,10 @@ export default function HomeMomentBubbles({user}){
  <header><h2 id="home-moments-title">Latest updates</h2><Link to={uid?"/moments?view=following":"/moments"}>Moments<ChevronRight size={14}/></Link></header>
  <ScrollShelf className="moment-bubble-rail" label="Notes and Moments from people you follow" dragScroll>
   <div className="moment-bubble-item moment-bubble-own">{avatar(own,true)}</div>
-  {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
+  {waiting&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  <span id="home-updates-share-help" className="sr-only">Press and hold, right-click, or press Shift+F10 for Note and Moment posting options.</span>
- {loading&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
+ {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}{following.failed&&<p className="moment-bubble-message" role="status">Couldn’t refresh Notes.<button type="button" onClick={following.retry}><RefreshCw size={13}/>Retry</button></p>}
  {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} onClose={finishCompose} onChoose={mode=>{if(mode==='moment')player.pausePlayback?.();setComposer(mode);}}/>}
  {composer&&composer!=='choose'&&<Suspense fallback={<div className="moment-bubble-message" role="status"><Loader2 size={16}/>Opening composer…<button onClick={finishCompose}>Cancel</button></div>}>
   {composer==='note'?<PublicNotes profileId={uid} isOwn presentation="home-compose" onComposerClose={finishCompose}/>:<MomentComposer defaultLifetime="24h" artistId={user?.creator_role==='artist'?uid:undefined} onClose={finishCompose} onPublished={()=>{finishCompose();load();}}/>}

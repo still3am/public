@@ -5,7 +5,7 @@ import * as React from 'react';
 import {homeUpdatesPath} from '../src/lib/homeUpdates.js';
 const state=[],refs=[],nav=[],notes=[],route={params:null,state:null};let si=0,ri=0,pendingHold;
 const now=Date.now(),author=(id,is_following=true)=>({user_id:id,is_following,has_unseen:true,author:{display_name:id},posts:[{id:id+'-post',seen:false}]});
-state[0]=[author('stranger',false),author('friend'),author('another'),author('me',false)];state[1]=false;state[4]=now;
+state[0]={viewer:'me',items:[author('stranger',false),author('friend'),author('another'),author('me',false)],loading:false,error:''};state[2]=now;
 const useState=initial=>{const i=si++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v;}];};
 const useRef=initial=>{const i=ri++;refs[i]??={current:initial};return refs[i];};
 globalThis.__pmHomeTest={React,useState,useRef,homeUpdatesPath,nav,notes,route,startReactionPress:(_event,fire)=>{pendingHold=fire;return {cancel(){pendingHold=null;},move(event){if(event.clientX>10)pendingHold=null;}};}};
@@ -22,7 +22,7 @@ const source=fs.readFileSync('src/components/moments/HomeMomentBubbles.jsx','utf
 const js=ts.transpileModule(shim+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:Home}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 const find=(tree,test)=>!tree||typeof tree!=='object'?[]:[...(test(tree)?[tree]:[]),...React.Children.toArray(tree.props?.children).flatMap(c=>find(c,test))];
-function render(){si=0;ri=0;return Home({user:{id:'me'}});}
+function render(user={id:'me'}){si=0;ri=0;return Home({user});}
 const button=(tree,label)=>find(tree,node=>node.type==='button'&&node.props['aria-label']===label)[0];
 const stub=(tree,name)=>find(tree,node=>node.type?.name===name)[0];
 const press=(node)=>node.props.onClick({currentTarget:{focus(){}}});
@@ -84,4 +84,7 @@ const greeting=homeSource.indexOf('className="home-welcome"');
 const genreColumn=homeSource.indexOf('className="home-genre-column"');
 const bubbles=homeSource.indexOf('<HomeMomentBubbles user={user}',genreColumn);
 assert.ok(greeting>=0&&greeting<genreColumn&&genreColumn<bubbles&&bubbles<homeSource.indexOf('</section>',genreColumn));
+notes.splice(0);
+assert.equal(button(render({id:'guest-turned-listener'}),'friend, Moment, new Moment'),undefined,'an old account’s Moments bubbles never flash after switching accounts');
+assert.equal(button(render(null),'friend, Moment, new Moment'),undefined,'signed-out visitors do not see previous private Following bubbles');
 console.log('PASS unified sharing, Notes and Moments in the same deck, Following-only profiles and expiry');

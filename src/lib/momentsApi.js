@@ -23,19 +23,24 @@ async function readAdminMoments(action, data, originalError) {
  const blocks = await readAll(Block, { $or: [{ user_id: user.id }, { blocked_user_id: user.id }] });
  const blocked = new Set(blocks.map(row => row.user_id === user.id ? row.blocked_user_id : row.user_id));
  const query = { status: 'published',$or:[{lifetime:{$ne:'24h'}},{expires_at:{$gt:new Date().toISOString()}}] };
- if(data.scope==='author')query.user_id=data.user_id;
+ const scope=action==='get'?data.feed_scope:data.scope;
+ if(scope==='author')query.user_id=data.user_id;
  if(data.recent)query.created_date={$gte:new Date(Date.now()-86400000).toISOString()};
  const offset = action === 'get' ? 0 : Math.max(0, Math.min(100000, Math.floor(Number(data.offset) || 0)));
  if (action === 'get') query.id = data.id;
- if (data.scope === 'mine') query.user_id = user.id;
- if (data.scope === 'following') {
+ if (scope === 'mine') query.user_id = user.id;
+ if (scope === 'following') {
   const follows = await readAll(Follow, { follower_id: user.id });
   query.user_id = { $in: follows.map(row => row.following_id).filter(id => !blocked.has(id)) };
  }
  if (query.user_id === undefined && blocked.size) query.user_id = { $nin: [...blocked] };
  if (data.track_id) query.track_id = String(data.track_id).slice(0, 100);
  const page = rows(await Moment.filter(query, '-created_date', 13, offset));
- const posts = page.slice(0, 12).filter(post => !blocked.has(post.user_id));
+ const posts = page.slice(0,12).filter(post=>!blocked.has(post.user_id));
+ if(action==='feed'&&offset===0&&typeof data.start_id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(data.start_id)&&!posts.some(post=>post.id===data.start_id)){
+  const anchored=rows(await Moment.filter({...query,id:data.start_id},'-created_date',1))[0];
+  if(anchored&&!blocked.has(anchored.user_id)&&anchored.lifetime!=='24h')posts.unshift(anchored);
+ }
  const authorIds = [...new Set(posts.map(post => post.user_id))];
  const songIds = [...new Set(posts.flatMap(post => [post.track_id, ...(post.media || []).map(item => item.track_id)]).filter(Boolean))];
  const tracks = songIds.length ? await readAll(Track, { id: { $in: songIds }, is_published: true, approval_status: 'approved' }) : [];
@@ -50,7 +55,7 @@ async function readAdminMoments(action, data, originalError) {
  const items = posts.filter(post => people.has(post.user_id)).map(post => {
   const profile = people.get(post.user_id);
   const badge = profile.is_public_admin ? 'admin' : profile.is_artist || profile.creator_role === 'artist' ? 'artist' : profile.creator_role === 'uploader' ? 'uploader' : null;
-  if(post.lifetime==='24h')throw originalError;
+  if(post.lifetime==='24h'||(post.media||[]).some(item=>item.file_uri))throw originalError;
   const demo = post.sample_author_name?.trim() && /^public-moments-demo-feed-/.test(post.request_id || '');
   const author = demo ? {
    user_id: profile.user_id, display_name: post.sample_author_name.trim().slice(0, 45) + ' · Demo', avatar_url: '',
@@ -67,6 +72,8 @@ async function readAdminMoments(action, data, originalError) {
   };
   return {
    id: post.id, user_id: post.user_id, caption: post.caption, moment_style: post.moment_style || 'media', lyric_excerpt: post.moment_style === 'lyrics' && songs.has(post.track_id) ? post.lyric_excerpt || '' : '', artist_promotion: post.artist_promotion === true,
+   ...(typeof post.flow_enabled==='boolean'?{flow_enabled:post.flow_enabled}:{}),
+   ...(post.moment_style==='lyrics'&&['bold','classic','minimal'].includes(post.lyric_style)?{lyric_style:post.lyric_style}:{}),
    lifetime:post.lifetime||'keep',expires_at:post.expires_at||'',server_time:new Date().toISOString(),track_id: post.track_id, track: songs.get(post.track_id) || null, author, created_date: post.created_date,
    media: (post.media || []).map(item => {
     const track = item.type === 'image' && item.track_id !== post.track_id && songs.get(item.track_id);
