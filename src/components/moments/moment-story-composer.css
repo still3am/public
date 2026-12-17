@@ -26,3 +26,9 @@
 .moment-story-composer[data-stage=review] .moment-story-preview .moment-media{max-height:35dvh}
 
 .moment-story-canvas-caption{position:absolute;inset:auto 60px 10px 10px;z-index:5;min-height:44px;max-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0 12px;border-radius:12px;color:#fff;background:#151518a6;font-size:13px;backdrop-filter:blur(12px)}
+.moment-story-caption-sheet{position:absolute;inset:auto 0 0;z-index:8;display:grid;gap:8px;padding:12px;border-radius:16px;color:#fff;background:#101013d9;backdrop-filter:blur(18px)}
+.moment-story-caption-sheet textarea{width:100%;min-height:84px;max-height:34dvh;padding:10px 12px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff14;color:#fff;font-size:16px;line-height:1.45;resize:none}
+.moment-story-caption-sheet textarea::placeholder{color:#ffffff8c}
+.moment-story-caption-sheet>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.moment-story-caption-sheet small{font-size:11px;color:#ffffffa6;font-variant-numeric:tabular-nums}
+.moment-story-caption-sheet button{min-height:44px;padding-inline:20px;border-radius:999px;background:#fff;color:#111;font-size:13px;font-weight:650}
