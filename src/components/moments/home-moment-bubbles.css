@@ -33,23 +33,7 @@
 .home-updates .moment-bubble-add{right:5px;top:48px;bottom:auto;z-index:3}
 .home-update-note-badge{position:absolute;display:grid;place-items:center;right:-2px;top:-1px;width:22px;height:22px;border:2px solid hsl(var(--background));border-radius:50%;font-size:12px;background:hsl(var(--foreground));color:hsl(var(--background))}
 .home-updates>header>a{font-weight:600}
-.home-update-stage{padding:10px;border:1px solid hsl(var(--border)/.65);background:hsl(var(--card)/.75)}
-.home-update-stage .home-stage-header h3{font-weight:650;font-size:14px;overflow-wrap:anywhere}
-.home-update-stage .home-stage-header h3:focus{outline:none}
-.home-update-index{display:flex;gap:8px;padding-inline:5px}
-.home-update-index>button{font-size:12px;padding:0 13px;min-height:44px;border-radius:999px;border:1px solid hsl(var(--border))}
-.home-update-index>button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
-.home-update-navigation>output{display:grid;place-items:center;font-size:11px;padding:0 4px;min-width:48px}
-.home-update-stage .public-notes-at-home .note-viewer-scroll{overflow:visible;max-height:none}
-.home-update-stage .public-notes-at-home .public-note-card{margin:0}
 .home-update-chooser>button:not(:last-child){display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;text-align:left;min-height:69px;padding:10px 14px;border:1px solid hsl(var(--border));border-radius:17px}
 .home-update-chooser>button:not(:last-child):hover{background:hsl(var(--muted))}
 .home-update-chooser>button>span{display:grid;gap:4px}.home-update-chooser>button small{color:hsl(var(--muted-foreground));line-height:1.25}
 
-.home-update-stage .public-notes-at-home .note-viewer-scroll{padding:0}
-.home-update-stage .public-notes-at-home .public-note-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px;border-radius:22px}
-.home-update-stage .public-notes-at-home .public-note-art{grid-column:1/-1;width:100%;height:auto;min-height:160px;aspect-ratio:2/1;border-radius:16px}
-.home-update-stage .public-notes-at-home .public-note-cover{width:clamp(88px,26vw,132px);height:auto;aspect-ratio:1}
-.home-update-stage .public-notes-at-home .public-note-card:not(:has(.public-note-art)){grid-template-columns:minmax(0,1fr);min-height:135px;padding-top:48px}
-.home-update-stage .public-notes-at-home .public-note-bubble{margin:0;padding:0;border:0;background:transparent;font-size:clamp(15px,4vw,19px)}
-.home-update-stage .public-notes-at-home .note-viewer-footer{padding:8px 0 0;border:0}

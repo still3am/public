@@ -13,7 +13,7 @@ import './home-moment-stage.css';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {useHomeNotes} from '@/hooks/useHomeNotes';
 import './home-moment-bubbles.css';
-const HomeUpdatesScreen=lazy(()=>import('./HomeUpdatesScreen'));
+import HomeUpdatesScreen from './HomeUpdatesScreen';
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
 const MomentComposer=lazy(()=>import('./MomentComposer'));
 const label=author=>author?.username||author?.display_name||author?.full_name||'PUBLIC listener';
@@ -94,9 +94,7 @@ export default function HomeMomentBubbles({user}){
   {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  {loading&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
- {viewing&&<Suspense fallback={<div className="public-updates-screen public-updates-loading"><button type="button" onClick={close}>Back to Home</button><p role="status">Opening updates…</p></div>}>
-  <HomeUpdatesScreen entry={shown} entries={available} current={current} loading={waiting} user={user} muted={muted} onToggleMute={()=>setMuted(value=>!value)} onClose={close} onStep={step} onSelect={setSelected} onEdit={()=>create('note')}/>
- </Suspense>}
+ {viewing&&<HomeUpdatesScreen entry={shown} entries={available} current={current} loading={waiting} user={user} muted={muted} onToggleMute={()=>setMuted(value=>!value)} onClose={close} onStep={step} onSelect={setSelected} onEdit={()=>create('note')}/>}
  {composer==='choose'&&<Dialog open onOpenChange={open=>{if(!open)finishCompose();}}><DialogContent className="home-update-chooser" onCloseAutoFocus={event=>event.preventDefault()}><DialogHeader><DialogTitle>Share an update</DialogTitle><DialogDescription>Start with a Note or make a Moment.</DialogDescription></DialogHeader>
   <button type="button" onClick={()=>setComposer('note')}><MessageCircle size={20}/><span><strong>{own?.note?'Edit your Note':'Note'}</strong><small>A thought or a song for 24 hours</small></span><ChevronRight size={17}/></button>
   <button type="button" onClick={()=>{player.pausePlayback?.();setComposer('moment');}}><Disc3 size={20}/><span><strong>Moment</strong><small>Share artwork, lyrics, photos or video with a song</small></span><ChevronRight size={17}/></button>
