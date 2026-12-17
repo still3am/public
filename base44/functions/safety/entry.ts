@@ -1,3 +1,4 @@
+import {readNoteScope} from '../../shared/noteScope.js';
 import { createClientFromRequest } from 'npm:@base44/sdk';
 const err=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -84,7 +85,9 @@ export default async function handleRequest(req) {
    if(reason.length<3||reason.length>2000)err('Explain the issue in 3–2000 characters');
    const record=await (['user','moment','moment_comment'].includes(d.target_type)?s:b).entities[map[d.target_type]].get(d.target_id);
    if(['moment','moment_comment'].includes(d.target_type)){
-    const parent=d.target_type==='moment'?record:await s.entities.Moment.get(record.moment_id);
+    const noteParent=record.note_owner&&record.note_key?await readNoteScope(s,record.note_owner,record.note_key):null;
+    if(record.note_owner&&(!noteParent||noteParent.id!==record.moment_id))err('Content unavailable',404);
+    const parent=d.target_type==='moment'?record:noteParent?{...noteParent,status:'published',lifetime:'24h'}:await s.entities.Moment.get(record.moment_id);
     if(record.status!=='published'||parent.status!=='published'||parent.lifetime==='24h'&&(!parent.expires_at||Date.parse(parent.expires_at)<=Date.now()))err('Content unavailable',404);
     const related=await s.entities.Block.filter({$or:[{user_id:u.id,blocked_user_id:{$in:[record.user_id,parent.user_id]}},{blocked_user_id:u.id,user_id:{$in:[record.user_id,parent.user_id]}}]},'-created_date',1);
     if(related.length)err('Content unavailable',404);

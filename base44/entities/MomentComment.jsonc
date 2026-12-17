@@ -8,6 +8,9 @@
     "user_id": {
       "type": "string"
     },
+    "note_owner": {"type":"string"},
+    "note_key": {"type":"string"},
+    "note_expires_at": {"type":"string","format":"date-time"},
     "gif_id": {"type":"string"},
     "body": {
       "type": "string"

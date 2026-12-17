@@ -1,3 +1,5 @@
+import {readNoteScope} from '../../shared/noteScope.js';
+import {isFreeSocialCaption} from '../../shared/freeSocialCaption.js';
 import {createClientFromRequest} from 'npm:@base44/sdk';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const rows=r=>Array.isArray(r)?r:r?.items||[];
@@ -135,10 +137,18 @@ export async function momentsAction(b,u,d){
   const volumes=[Number(d.music_volume),Number(d.original_volume)];if(volumes.some(v=>!Number.isFinite(v)||v<0||v>1))fail('Check the audio levels.');
   const photoAutoplay=d.photo_autoplay??'normal';
   if(!['fast','normal','slow','off'].includes(photoAutoplay))fail('Choose a photo autoplay speed.');
-  await moderate(s,[caption,lyric].filter(Boolean).join('\n'));const p=await s.entities.Moment.create({user_id:u.id,lifetime,expires_at:lifetime==='24h'?new Date(Date.now()+86400000).toISOString():'',caption,moment_style:style,lyric_excerpt:lyric,artist_promotion:d.artist_promotion===true,photo_autoplay:video||media.length<2?'normal':photoAutoplay,media:media.map(m=>({...(m.file_uri?{url:'',file_uri:m.file_uri}:{url:m.url}),type:m.type,size:m.size,duration:m.duration||0,...(m.track_id?{track_id:m.track_id}:{})})),track_id:song.id,clip_start:start,clip_duration:duration,music_volume:volumes[0],original_volume:video?volumes[1]:0,rights_confirmed:true,status:'published',liker_ids:[],request_id:d.request_id});return {post:await present(p)};
+  await moderate(s,[isFreeSocialCaption(caption)?'':caption,lyric].filter(Boolean).join('\n'));const p=await s.entities.Moment.create({user_id:u.id,lifetime,expires_at:lifetime==='24h'?new Date(Date.now()+86400000).toISOString():'',caption,moment_style:style,lyric_excerpt:lyric,artist_promotion:d.artist_promotion===true,photo_autoplay:video||media.length<2?'normal':photoAutoplay,media:media.map(m=>({...(m.file_uri?{url:'',file_uri:m.file_uri}:{url:m.url}),type:m.type,size:m.size,duration:m.duration||0,...(m.track_id?{track_id:m.track_id}:{})})),track_id:song.id,clip_start:start,clip_duration:duration,music_volume:volumes[0],original_volume:video?volumes[1]:0,rights_confirmed:true,status:'published',liker_ids:[],request_id:d.request_id});return {post:await present(p)};
  }
  if(!['comments','replies'].includes(d.action))auth();
- const p=await post(d.id);
+ let noteContext=null;
+ if(d.note_owner!==undefined||d.note_key!==undefined){
+  auth();
+  if(!['comments','replies','comment','delete_comment'].includes(d.action))fail('Unsupported Note action.');
+  if(!await person(d.note_owner))fail('Note unavailable.',404);
+  noteContext=await readNoteScope(s,d.note_owner,d.note_key);
+  if(!noteContext||(!noteContext.caption?.trim()&&(!noteContext.track_id||!await track(noteContext.track_id))))fail('Note unavailable.',404);
+ }
+ const p=noteContext||await post(d.id);
  if(d.action==='seen'){const prior=rows(await s.entities.MomentView.filter({user_id:u.id,moment_id:p.id},'-created_date',1));if(!prior.length)await s.entities.MomentView.create({user_id:u.id,moment_id:p.id});return {success:true};}
  if(d.action==='share_people'){
   const people=[];
@@ -216,14 +226,14 @@ export async function momentsAction(b,u,d){
   return finish(true);
  }
 
- if(d.action==='comment'){if(!await person(u.id))fail('Finish setting up your public profile before commenting.',422);const parent=d.parent_id===undefined?null:await rootComment(d.parent_id);const body=text(d.body||'',1000);const gif=d.gif_id||'';if(gif&&(typeof gif!=='string'||!/^[a-zA-Z0-9]{1,64}$/.test(gif)))fail('Choose a valid GIF.');if(!body&&!gif)fail('Write a comment or choose a GIF.');if(!/^[a-zA-Z0-9-]{8,100}$/.test(d.request_id||''))fail('Please retry your comment.');const prior=rows(await s.entities.MomentComment.filter({user_id:u.id,request_id:d.request_id},'-created_date',1))[0];if(!prior){await rate(s.entities.MomentComment,'user_id',20);await moderate(s,body);if(gif){
+ if(d.action==='comment'){if(!await person(u.id))fail('Finish setting up your public profile before commenting.',422);const parent=d.parent_id===undefined?null:await rootComment(d.parent_id);const body=text(d.body||'',1000);const gif=d.gif_id||'';if(gif&&(typeof gif!=='string'||!/^[a-zA-Z0-9]{1,64}$/.test(gif)))fail('Choose a valid GIF.');if(!body&&!gif)fail('Write a comment or choose a GIF.');if(!/^[a-zA-Z0-9-]{8,100}$/.test(d.request_id||''))fail('Please retry your comment.');const prior=rows(await s.entities.MomentComment.filter({user_id:u.id,moment_id:p.id,request_id:d.request_id},'-created_date',1))[0];if(!prior){await rate(s.entities.MomentComment,'user_id',20);await moderate(s,body);if(gif){
  const key=Deno.env.get('GIPHY_API_KEY');
  if(!key)fail('GIF comments are currently unavailable.',503);
  const response=await fetch('https://api.giphy.com/v1/gifs/'+gif+'?'+new URLSearchParams({api_key:key}),{signal:AbortSignal.timeout(5000)});
  if(!response.ok)fail('Could not verify this GIF. Try again.',503);
  const {data}=await response.json();
  if(data?.id!==gif||data?.rating!=='g')fail('Choose a different GIF.',422);
- }await s.entities.MomentComment.create({moment_id:p.id,user_id:u.id,body,...(gif?{gif_id:gif}:{}),parent_id:parent?.id||'',status:'published',request_id:d.request_id});}return {success:true};}
+ }await s.entities.MomentComment.create({moment_id:p.id,...(noteContext?{note_owner:noteContext.user_id,note_key:d.note_key,note_expires_at:noteContext.expires_at}:{}),user_id:u.id,body,...(gif?{gif_id:gif}:{}),parent_id:parent?.id||'',status:'published',request_id:d.request_id});}return {success:true};}
  if(d.action==='delete_comment'){const c=await s.entities.MomentComment.get(d.comment_id);if(c.moment_id!==p.id||(!admin&&c.user_id!==u.id&&p.user_id!==u.id))fail('Comment access denied.',403);await s.entities.MomentComment.update(c.id,{status:'deleted',body:'',gif_id:''});return {success:true};}
  fail('Unknown Moments action.');
 }

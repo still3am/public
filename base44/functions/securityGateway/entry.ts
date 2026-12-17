@@ -1,3 +1,4 @@
+import {isFreeSocialCaption} from '../../shared/freeSocialCaption.js';
 import { createClientFromRequest } from 'npm:@base44/sdk';
 const ADMIN = 'admin';
 const PUBLIC_ACCOUNT_ID = '6a5676aa61ea8a51237aa4ef';
@@ -308,7 +309,7 @@ export default async function handleRequest(req) {
         const previous=(Array.isArray(rows)?rows:rows?.items||[])[0];
         // Existing catalog audio/artwork is never sent to an integration.
         // Only a new, non-empty caption needs a content review.
-        if(caption&&caption!==previous?.caption)await moderate(svc,caption);
+        if(caption&&caption!==previous?.caption&&!isFreeSocialCaption(caption)&&!NOTE_EMOJIS.includes(caption))await moderate(svc,caption);
         const playback_mode=track?(input.playback_mode??'full'):'full',clip_start=playback_mode==='clip'?input.clip_start:0,clip_length=playback_mode==='clip'?input.clip_length:30;
         if(!['full','clip'].includes(playback_mode)||!Number.isFinite(clip_start)||clip_start<0||clip_start>86400||!Number.isFinite(clip_length)||clip_length<1||clip_length>60||(playback_mode==='clip'&&Number(track?.duration_seconds)>0&&clip_start+clip_length>Number(track.duration_seconds)+.1))fail('Choose a valid part of the song',422);
         const data={user_id:user.id,track_id:track?.id||'',caption,emoji,playback_mode,clip_start,clip_length,appearance:track?appearance:'classic',expires_at:new Date(Date.now()+24*60*60*1000).toISOString()};
