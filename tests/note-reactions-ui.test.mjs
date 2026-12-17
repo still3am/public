@@ -10,7 +10,7 @@ const stubs=`
 const React=globalThis.__react,useState=globalThis.__noteState,useRef=value=>({current:value}),useEffect=()=>{};
 const useAuth=()=>({user:{id:'viewer'}}),base44={},requestPublicNote=(...args)=>globalThis.__noteRequest(...args);
 const NoteEmojiPicker="emoji-picker",SmilePlus="smile",Loader2="spinner";
-const Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
+const ReelHeart="reel-heart",PopoverAnchor="popover-anchor",Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
 `;
 const source=fs.readFileSync('src/components/profile/NoteReactions.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const code=ts.transpileModule(stubs+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -42,3 +42,9 @@ find(tree,n=>n.props?.['aria-label']==='More reaction emojis')[0].props.onClick(
 assert.equal(state[5],false,'opening the full picker closes the compact tray');
 assert.equal(state[4],true,'the full picker opens separately');
 console.log('PASS compact Note reactions and explicit More picker');
+
+state=[confirmed,false,false,'',false,false];slot=0;
+tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true,reel:true});
+const heart=find(tree,n=>n.type==='reel-heart')[0];
+assert.equal(heart.props.count,0,'emoji reactions are kept separate from the heart count');
+assert.equal(heart.props.liked,false);

@@ -73,3 +73,16 @@ store.Track[0].is_published=true;
 await call(me,{action:'delete',id:lyrics.id});
 assert.equal(store.Moment.find(post=>post.id===lyrics.id).lyric_excerpt,'');
 console.log('PASS all three styles, no phantom uploads, excerpt limits, moderation, revoked tracks and cleanup');
+
+reset();store.Report=[];store.NoteReaction=[];
+actor={...other,role:'user'};
+const future=new Date(Date.now()+120000).toISOString();
+store.PublicNote=[{id:'report-note',user_id:'me',caption:'A favorite',expires_at:future}];
+const noteKey=JSON.stringify(['report-note',future]);
+assert.equal((await safetyCall({action:'report',target_type:'note',target_id:'me',note_key:'stale',reason:'Report this content'})).status,404);
+assert.equal((await safetyCall({action:'report',target_type:'note',target_id:'me',note_key:noteKey,reason:'Report this content'})).status,200);
+assert.equal(store.Report[0].note_key,noteKey);
+actor={id:'reviewer',role:'admin'};
+assert.equal((await safetyCall({action:'moderate',id:store.Report[0].id,remove:true})).status,200);
+assert.equal(store.PublicNote.length,0);
+console.log('PASS exact-version Note report and moderator removal');

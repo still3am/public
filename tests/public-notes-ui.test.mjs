@@ -18,7 +18,7 @@ const {requestPublicNote,savePublicNote,publicNoteError,FREE_SOCIAL_CAPTIONS,isF
 const React=globalThis.__React,useState=globalThis.__state,useEffect=()=>{},useRef=initial=>({current:initial});
 const publicNoteDatabase=undefined;
 const base44={functions:{invoke:(...args)=>globalThis.__api(...args)}},useAuth=()=>({user:globalThis.__user}),useNotePreview=()=>({trackId:globalThis.__player.currentTrack?.id,playing:globalThis.__player.isPlaying,pause:()=>globalThis.__noteCalls.push("pause"),stop:()=>globalThis.__noteCalls.push("stop"),play:(track,ensure,selection)=>(globalThis.__noteSelection=selection,ensure&&globalThis.__player.currentTrack?.id===track.id&&globalThis.__player.isPlaying?undefined:globalThis.__player.currentTrack?.id===track.id?globalThis.__player.togglePlay():globalThis.__player.playTrackAt([track]))}),useCoverUrl=x=>x,useCoverPalette=()=>({colors:[]});
-const MomentFormatArt="moment-format-art",ReelOverlay=({info,actions})=>React.createElement(React.Fragment,null,info,actions);const Link="link",Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
+const ReelPlayback="reel-playback",ReelDiscussion="reel-discussion",ReelShare="reel-share",ReelMenu="reel-menu",ReelSongOptions="reel-song-options",MomentFormatArt="moment-format-art",ReelOverlay=({info,actions})=>React.createElement(React.Fragment,null,info,actions);const Link="link",Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
 const Music2=()=>null,ImageIcon=Music2,RotateCcw=Music2,Plus=Music2,Play=Music2,Pause=Music2,Loader2=Music2,MessageCircle=Music2,Share2=Music2,MoreHorizontal=Music2,Flag=Music2,UserRound=Music2;
 `;
 const code=ts.transpileModule(stubs+fs.readFileSync("src/components/profile/PublicNotes.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -156,13 +156,13 @@ assert.equal(find(songReel,n=>n.type==="moment-format-art")[0].props.post.moment
 assert.equal(find(songReel,n=>n.props.className==="public-note-card").length,0,"the reel does not embed the profile card");
 assert.equal(find(songReel,n=>n.type==="moment-format-art")[0].props.animate,true);
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[1].props.canReact,true);
-assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[0].props.className,"note-reel-play");
+assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[0].type,"reel-playback");
 globalThis.__user={id:"me"};index=0;values=[];
 const textReel=Component({profileId:"me",isOwn:true,presentation:"moment-reel",homeNote:{...note,track:null,track_id:"",caption:"Just a thought",emoji:"🎧"},reelAuthor:{display_name:"Me"},onEdit:()=>{}});
 assert.equal(textReel.props['data-content'],"text");
 assert.equal(find(textReel,n=>n.type==="moment-format-art")[0].props.post.caption,"Just a thought");
 assert.equal(find(textReel,n=>n.props.className==="note-reel-play").length,0);
-assert.equal(find(textReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[4].props.className,"reel-menu");
-assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[2].props['aria-label'],'Comments');
-assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[3].props['aria-label'],'Share note');
+assert.equal(find(textReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[4].type,"reel-menu");
+assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[2].type,'reel-discussion');
+assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[3].type,'reel-share');
 console.log("PASS full-page Note media, Cover Flow, reactions, text layout, and owner edit");
