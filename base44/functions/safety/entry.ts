@@ -102,7 +102,7 @@ export default async function handleRequest(req) {
     const map={track:'Track',comment:'ProfileComment',annotation:'TrackAnnotation',suggestion:'Suggestion',notification:'Notification',artist:'Artist',moment:'Moment',moment_comment:'MomentComment'};
     const name=map[r.target_type||'track'],id=r.target_id||r.track_id;
     if(name==='Track')await s.entities.Track.update(id,{is_published:false,approval_status:'rejected'});
-    else if(name==='Moment')await s.entities.Moment.update(id,{status:'deleted',caption:'',media:[],liker_ids:[]});
+    else if(name==='Moment')await s.entities.Moment.update(id,{status:'deleted',caption:'',lyric_excerpt:'',media:[],liker_ids:[]});
     else if(name==='MomentComment')await s.entities.MomentComment.update(id,{status:'deleted',body:''});
     else if(name)await s.entities[name].delete(id);
     else err('Use account suspension for user reports');
