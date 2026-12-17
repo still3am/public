@@ -235,8 +235,7 @@ export function MomentsExperience() {
   const [editingHomeNote,setEditingHomeNote]=useState(false);
   const [shareChooser,setShareChooser]=useState(false);
   const [noteDiscussion,setNoteDiscussion]=useState(null);
-  const shareTrigger=useRef(null),shareHold=useRef(null),shareHeld=useRef(false);
-  useEffect(()=>()=>shareHold.current?.cancel(),[user?.id,id,scope,authorFilter]);
+  const shareTrigger=useRef(null);
   const [now,setNow]=useState(Date.now);
   const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
@@ -246,7 +245,7 @@ export function MomentsExperience() {
   const reelCount=entries.length,hasReels=reelCount>0;
   const [chromeVisible,setChromeVisible]=useState(true);
   const chromeTimer=useRef(null),chromeHeader=useRef(null),chromeBack=useRef(null);
-  const chromeHidden=hasReels&&!chromeVisible;
+  const chromeHidden=hasReels&&!chromeVisible&&!shareChooser;
   function revealChrome(){
     setChromeVisible(true);
     clearTimeout(chromeTimer.current);
@@ -361,14 +360,12 @@ export function MomentsExperience() {
       return next;
     });
   }
-  function cancelShareHold(){shareHold.current?.cancel();shareHold.current=null;}
-  function holdShareChooser(suppressTap=false){cancelShareHold();shareHeld.current=suppressTap;openShareChooser();}
   function openShareChooser(){
     if(!user?.id){login();return;}
-    setActive(null);setShareChooser(true);
+    clearTimeout(chromeTimer.current);setChromeVisible(true);setActive(null);setShareChooser(true);
   }
   function closeShareChooser(){
-    setShareChooser(false);globalThis.requestAnimationFrame?.(()=>shareTrigger.current?.focus({preventScroll:true}));
+    setShareChooser(false);revealChrome();globalThis.requestAnimationFrame?.(()=>shareTrigger.current?.focus({preventScroll:true}));
   }
   function renderNote(owner,index,key){
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
@@ -396,6 +393,7 @@ export function MomentsExperience() {
           const next=new URLSearchParams();next.set('view',tab);if(trackFilter)next.set('song',trackFilter);setParams(next,{replace:true});
         }}>{label}</button>)}
       </nav>
+      <button ref={shareTrigger} type="button" className="moment-primary reels-share-add" aria-label="Share a Note or Moment" aria-haspopup="dialog" aria-expanded={shareChooser} onClick={openShareChooser}><Plus size={22} aria-hidden="true"/></button>
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}

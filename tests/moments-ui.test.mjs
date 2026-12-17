@@ -35,6 +35,11 @@ const css=fs.readFileSync('src/components/moments/moments.css','utf8');assert.do
 // On mobile, opening comments keeps the reel in place and mounts a dismissible dialog.
 globalThis.window={matchMedia:()=>({matches:true})};
 reset([[sample],false]);tree=render(Moments);
+const plus=nodes(tree,n=>n.props['aria-label']==='Share a Note or Moment')[0];
+assert.equal(typeof plus.props.onClick,'function');
+plus.props.onClick();
+assert.equal(nodes(render(Moments),n=>n.props['aria-label']==='Share a Note or Moment')[0].props['aria-expanded'],true);
+reset([[sample],false]);tree=render(Moments);
 const byline=nodes(tree,n=>n.props.className==='reel-byline')[0];
 assert.equal(byline.props.children.props.children,'Creator');
 assert.equal(nodes(tree,n=>n.props.person?.moment_badge==='uploader').length,1,'the reel avatar owns the source badge');
