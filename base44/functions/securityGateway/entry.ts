@@ -68,6 +68,21 @@ async function all(handler, query, fields) {
   }
   fail('Collection too large for this request',503);
 }
+async function aggregateRows(handler, query, spec) {
+  const groupBy=typeof spec.groupBy==='string'?spec.groupBy:'';
+  const sums=Array.isArray(spec.sum)?spec.sum.filter(name=>typeof name==='string'):[];
+  const fields=[...new Set(['id',groupBy,...sums].filter(Boolean))];
+  const rows=await all(handler,query,fields);
+  const groups=new Map();
+  for(const row of rows){
+    const key=groupBy?String(row?.[groupBy]??''):'';
+    const entry=groups.get(key)||{count:0,sums:Object.fromEntries(sums.map(name=>[name,0]))};
+    entry.count++;
+    for(const name of sums) entry.sums[name]+=Number(row?.[name])||0;
+    groups.set(key,entry);
+  }
+  return {rows:[...groups].map(([key,entry])=>({...(groupBy?{[groupBy]:key}:{}),count:entry.count,...Object.fromEntries(sums.map(name=>['sum_'+name,entry.sums[name]]))}))};
+}
 async function searchPublicUsers(svc,raw) {
   const q=String(raw||'').trim().replace(/^@/,'').slice(0,100);
   if(q.length<2)return [];

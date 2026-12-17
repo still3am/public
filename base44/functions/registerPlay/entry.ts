@@ -1,8 +1,9 @@
 import {createClientFromRequest} from 'npm:@base44/sdk';
 export default async function handleRequest(req){
  try{
-  const b=createClientFromRequest(req),u=await b.auth.me();
-  if(!u||u.is_blocked||u.disabled)return Response.json({error:'Account unavailable'},{status:403});
+  const b=createClientFromRequest(req),u=await b.auth.me().catch(()=>null);
+  if(!u)return Response.json({ok:true,counted:false});
+  if(u.is_blocked||u.disabled)return Response.json({error:'Account unavailable'},{status:403});
   const {track_id}=await req.json(),s=b.asServiceRole;
   const t=await b.entities.Track.get(track_id);
   if(!t)return Response.json({error:'Track unavailable'},{status:404});

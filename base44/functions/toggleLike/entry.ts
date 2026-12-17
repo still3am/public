@@ -1,5 +1,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk';
 
+// Counts every like on a track by paging the service-role read, because the
+// service client does not expose count for this entity.
+async function countLikes(base44, track_id) {
+  let total = 0, cursor;
+  for (let page = 0; page < 40; page++) {
+    const result = await base44.asServiceRole.entities.Like.filter({ track_id }, { limit: 500, ...(cursor ? { cursor } : {}) });
+    if (Array.isArray(result)) return total + result.length;
+    total += result?.items?.length || 0;
+    if (!result?.has_more || !result.next_cursor) return total;
+    cursor = result.next_cursor;
+  }
+  return total;
+}
+
 export default async function handleRequest(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -29,7 +43,7 @@ export default async function handleRequest(req) {
       await Promise.all(existing.map((l) => base44.asServiceRole.entities.Like.delete(l.id)));
     }
 
-    const like_count = await base44.asServiceRole.entities.Like.count({ track_id });
+    const like_count = await countLikes(base44, track_id);
     await base44.asServiceRole.entities.Track.update(track_id, { like_count });
 
     return Response.json({ liked, like_count });
