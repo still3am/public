@@ -147,7 +147,7 @@ assert.equal(find(tree,n=>n.props?.className==="note-studio-bubble-flow").length
 globalThis.__user=null;
 assert.equal(render([note,false,""]),null,"signed-out session does not leak a previously loaded note");
 console.log("PASS PUBLIC Notes playback, expiry, failed-save draft preservation, confirmed posting and session isolation");
-index=0;values=[];
+globalThis.__user={id:"me"};index=0;values=[];
 const songReel=Component({profileId:"friend",isOwn:false,presentation:"moment-reel",homeNote:{...note,appearance:"cover_flow"},reelAuthor:{display_name:"Friend"}});
 assert.equal(songReel.props.className,"note-reel");
 assert.equal(songReel.props['data-content'],"song");
@@ -156,7 +156,7 @@ assert.equal(find(songReel,n=>n.props.className==="public-note-card").length,0,"
 assert.equal(find(songReel,n=>n.type==="grade"||n.type==="gradient")[0].props.motion,"flow");
 assert.equal(find(songReel,n=>n.type==="note-reactions")[0].props.canReact,true);
 assert.equal(find(songReel,n=>n.props.className==="note-reel-play").length,1);
-index=0;values=[];
+globalThis.__user={id:"me"};index=0;values=[];
 const textReel=Component({profileId:"me",isOwn:true,presentation:"moment-reel",homeNote:{...note,track:null,track_id:"",caption:"Just a thought",emoji:"🎧"},reelAuthor:{display_name:"Me"},onEdit:()=>{}});
 assert.equal(textReel.props['data-content'],"text");
 assert.equal(find(textReel,n=>n.type==="p")[0].props.children,"Just a thought");
