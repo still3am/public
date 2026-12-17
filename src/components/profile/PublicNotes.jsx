@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import "./public-notes.css";
 import "./notes-studio.css";
 import "./note-reel.css";
+import { FREE_SOCIAL_CAPTIONS, isFreeSocialCaption } from "../../../base44/shared/freeSocialCaption.js";
 import MomentFormatArt from '@/components/moments/MomentFormatArt';
 import ReelOverlay from '@/components/moments/ReelOverlay';
 import { base44, publicNoteDatabase } from "@/api/base44Client";
@@ -19,7 +20,7 @@ import NoteEmojiPicker from "./NoteEmojiPicker";
 import NoteReactions from "./NoteReactions";
 import TrackPickerSheet from "@/components/profile/TrackPickerSheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Image as ImageIcon, Music2, RotateCcw, Plus, Play, Pause, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Music2, RotateCcw, Plus, Play, Pause, Loader2, MessageCircle, Share2, MoreHorizontal, Flag, UserRound } from "lucide-react";
 
 async function request(action, args) {
   return requestPublicNote(base44, action, args, publicNoteDatabase);
@@ -38,7 +39,7 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
@@ -48,7 +49,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   const [editing, setEditing] = useState(false), [picker, setPicker] = useState(false), [draft, setDraft] = useState(null), [caption, setCaption] = useState("");
   const [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
   const [viewing, setViewing] = useState(false);
-  const [appearance, setAppearance] = useState("classic");
+  const [appearance, setAppearance] = useState("cover_flow");
   const [playbackError, setPlaybackError] = useState("");
   const [emoji,setEmoji]=useState(""),[emojiOpen,setEmojiOpen]=useState(false);
   const [draftPlaybackError,setDraftPlaybackError]=useState("");
@@ -118,7 +119,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     catch{if(alive.current)setDraftPlaybackError("Couldn’t preview this song. Try again.");}
     finally{playLock.current=false;}
   }
-  function open() { setDraftPlaybackError(""); setEmoji(valid ? note.emoji || "" : ""); setEmojiOpen(false); setViewing(false); setDraft(valid ? note.track : null); setCaption(valid ? note.caption || "" : ""); setAppearance(valid ? note.appearance || "classic" : "classic"); setError(""); setEditing(true); }
+  function open() { setDraftPlaybackError(""); setEmoji(valid ? note.emoji || "" : ""); setEmojiOpen(false); setViewing(false); setDraft(valid ? note.track : null); setCaption(valid ? note.caption || "" : ""); setAppearance(valid && note.track ? note.appearance || "cover_flow" : "cover_flow"); setError(""); setEditing(true); }
   const opened=useRef(false);
   useEffect(()=>{
     if(composeOnly&&!loading&&!error&&!opened.current){opened.current=true;open();}
@@ -163,7 +164,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     const caption=note.track?[note.emoji,note.caption].filter(Boolean).join(" "):"";
     return <div className="note-reel" data-content={note.track?"song":"text"} aria-label="PUBLIC Note">
       <div className="moment-media-wrap"><div className="moment-media">
-        <MomentFormatArt post={{...note,moment_style:note.track?"artwork":"text-note"}} active={active&&playing} animate={note.appearance==="cover_flow"} emoji={note.emoji}/>
+        <MomentFormatArt post={{...note,moment_style:note.track?"artwork":"text-note"}} active={active} animate={!!note.track} emoji={note.emoji}/>
       </div></div>
       <ReelOverlay actionsLabel="Note actions" info={<>
         <div className="reel-creator">
@@ -178,7 +179,16 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       </>} actions={<>
         {note.track&&<button type="button" className="note-reel-play" disabled={!active||preview.loading} aria-label={(playing?"Pause ":"Play ")+note.track.title} onClick={()=>playNote()}>{preview.loading?<Loader2 size={21} className="animate-spin"/>:playing?<Pause size={23} fill="currentColor"/>:<Play size={23} fill="currentColor"/>}</button>}
         <NoteReactions corner compact key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
-        {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit</button>}
+        {onDiscuss&&<button type="button" aria-label="Comments" onClick={onDiscuss}><MessageCircle size={25}/></button>}
+        {onShare&&<button type="button" aria-label="Share note" onClick={onShare}><Share2 size={24}/></button>}
+        <details className="reel-menu" onKeyDown={event=>{if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}}}>
+          <summary aria-label="More note options"><MoreHorizontal size={25}/></summary>
+          <div><Link to={'/profile/'+encodeURIComponent(profileId)}><UserRound size={17}/>View profile</Link>
+            {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit note</button>}
+            {!isOwn&&onReport&&<button type="button" onClick={onReport}><Flag size={16}/>Report creator</button>}
+            {!isOwn&&onBlock&&<button type="button" onClick={onBlock}>Block creator</button>}
+          </div>
+        </details>
         {note.track&&<Link className="reel-track-art" to={'/track/'+encodeURIComponent(note.track.id)} aria-label={'Open '+note.track.title}><Cover url={note.track.cover_art_url}/></Link>}
       </>}/>
     </div>;
@@ -209,6 +219,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
             <textarea id="public-note-caption" maxLength={80} rows={2} placeholder="What’s on your mind?" value={caption} disabled={busy} aria-describedby="public-note-caption-count" onChange={e=>setCaption(e.target.value)} onKeyDown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();save();}}}/>
             <span id="public-note-caption-count" className="note-studio-count">{caption.length}/80</span>
           </div>
+          <div className="note-free-captions"><span>Post without integration credits</span><div role="group" aria-label="Ready-to-post Notes">{FREE_SOCIAL_CAPTIONS.map(text=><button key={text} type="button" disabled={busy} aria-pressed={caption===text} onClick={()=>setCaption(text)}>{text}</button>)}</div><small>{caption.trim()&&!isFreeSocialCaption(caption.trim())?"Custom text is sent through content review. A song by itself or a quick Note skips paid review.":"Choose a quick Note or share an existing song to skip paid review."}</small></div>
           <Avatar user={user} size={88} active={active && !picker}/>
           <div className="note-studio-tools">
             <button type="button" disabled={busy} onClick={()=>{preview.stop();setPicker(true);}} aria-label={draft?"Change note song":"Add a song"}><Music2 size={17}/><span>{draft?"Change song":"Add music"}</span></button>
@@ -224,7 +235,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
           <details className="note-studio-style"><summary>Bubble style <span>{appearance==="cover_flow"?"Cover Flow":"Classic"}</span></summary><div className="public-note-appearance" role="group" aria-label="Song note appearance"><button type="button" disabled={busy} aria-pressed={appearance==="classic"} onClick={()=>setAppearance("classic")}>Classic</button><button type="button" disabled={busy} aria-pressed={appearance==="cover_flow"} onClick={()=>setAppearance("cover_flow")}>Cover Flow</button></div><div className={"public-note-avatar-bubble public-note-preview"+(appearance==="cover_flow"?" is-flow":"")} style={appearance==="cover_flow"?{color:bubbleInk(draftFlowColors),"--note-tail":draftFlowColors[0],"--note-shadow":bubbleInk(draftFlowColors)==="#ffffff"?"#000b":"#fffb"}:undefined}>{appearance==="cover_flow"&&<MotionGradient className="public-note-bubble-flow" colors={draftFlowColors} motion="flow" active={active&&editing&&!picker}/>}<SongNoteContent track={draft} caption={caption}/></div></details>
         </section>}
         {error&&<p role="alert" className="public-note-error">{error}</p>}
-        {error.includes("service limit")&&draft&&<button type="button" disabled={busy} className="note-studio-song-only" onClick={()=>save(false,true)}>Share just the song</button>}
+        {draft&&!!caption.trim()&&(!isFreeSocialCaption(caption.trim())||error.includes("service limit"))&&<button type="button" disabled={busy} className="note-studio-song-only" onClick={()=>save(false,true)}>Share song only · no credits</button>}
       </div>
       <div className="public-note-composer-actions">{valid?<button type="button" className="public-note-remove" disabled={busy} onClick={()=>save(true)}>Remove note</button>:<button type="button" className="public-note-cancel" disabled={busy} onClick={closeEditor}>Cancel</button>}<button type="button" className="public-note-post" disabled={busy||(!draft&&!caption.trim())} onClick={()=>save()}>{busy?<Loader2 size={18} className="animate-spin"/>:valid?"Update note":"Share note"}</button></div>
     </DialogContent></Dialog>}

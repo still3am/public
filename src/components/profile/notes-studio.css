@@ -128,3 +128,8 @@
 .public-note-viewer .public-note-art>.public-note-flow{border-radius:inherit;overflow:hidden}
 .public-note-art>.note-viewer-corner{top:-10px;left:-9px;max-width:none}
 .note-studio-stage>.public-badged-avatar>.moment-compact-badge{right:2px;bottom:2px;z-index:2}
+.note-free-captions{width:100%;display:grid;gap:5px;text-align:left;padding:7px 0;font-size:12px}
+.note-free-captions>div,.moment-free-captions{display:flex;flex-wrap:wrap;gap:5px}
+.note-free-captions button,.moment-free-captions button{min-height:36px;border:1px solid hsl(var(--border));border-radius:999px;padding:0 8px;font-size:11px}
+.note-free-captions button[aria-pressed=true],.moment-free-captions button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.note-free-captions small,.moment-credit-hint{font-size:11px;color:hsl(var(--muted-foreground))}

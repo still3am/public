@@ -723,15 +723,3 @@
 .public-reels .reels-tabs.is-context{align-items:center;min-width:0;max-width:100%;overflow:hidden}
 .public-reels .reels-tabs.is-context>a{flex:none}
 .public-reels .reels-tabs.is-context .moment-person-title{min-width:0;padding-inline:6px 10px;line-height:1.35;flex:1}
-
-/* Both entry types use the same visible controls; normal vertical swipes still work. */
-.reels-update-switcher{z-index:8}
-.reels-update-switcher>output{font-size:10px;line-height:1;font-variant-numeric:tabular-nums}
-@media(max-width:1023px){
- .public-reels .reels-update-switcher{position:absolute;top:calc(59px + env(safe-area-inset-top,0px));right:var(--reel-gutter);display:flex;align-items:center;gap:2px;padding:1px 3px;border:1px solid #ffffff30;border-radius:999px;background:#141414bd;color:white;backdrop-filter:blur(12px)}
- .public-reels .reels-update-switcher>button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
- .public-reels .reels-update-switcher>button:disabled{opacity:.38}
- .public-reels .reels-update-switcher>output{min-width:25px;text-align:center}
- /* Reels may already have a mute control near the header. Keep it clear of the switcher. */
- .public-reels:has(.reels-update-switcher) .reel .moment-media-mute{top:calc(114px + env(safe-area-inset-top,0px))}
-}

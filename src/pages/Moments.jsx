@@ -64,7 +64,7 @@ export function MomentComments({ post, onReport, mobile = true }) {
   const [showEmojis, setShowEmojis] = useState(false);
   const addEmoji = (emoji) => setBody((value) => value.length + emoji.length <= 1000 ? value + emoji : value);
   const commentVersion = useRef(0);
-  const load = async (more = false) => {const version = ++commentVersion.current;setLoading(true);setError('');try {const result = await momentsApi('comments', { id: post.id, offset: more ? page.offset : 0 });if (!live.current || version !== commentVersion.current) return;setRows((old) => more ? [...old, ...result.items.filter((x) => !old.some((y) => y.id === x.id))] : result.items);setPage({ offset: result.next_offset, more: result.has_more });} catch (e) {if (live.current && version === commentVersion.current) setError(momentError(e));} finally {if (live.current && version === commentVersion.current) setLoading(false);}};
+  const load = async (more = false) => {const version = ++commentVersion.current;setLoading(true);setError('');try {const result = await momentsApi('comments', { id: post.id,...post.discussion, offset: more ? page.offset : 0 });if (!live.current || version !== commentVersion.current) return;setRows((old) => more ? [...old, ...result.items.filter((x) => !old.some((y) => y.id === x.id))] : result.items);setPage({ offset: result.next_offset, more: result.has_more });} catch (e) {if (live.current && version === commentVersion.current) setError(momentError(e));} finally {if (live.current && version === commentVersion.current) setLoading(false);}};
   useEffect(() => {live.current = true;if (user) load();else setLoading(false);return () => {live.current = false;};}, [post.id, user?.id]);
   useEffect(() => {
     const sheet = section.current?.closest('.moment-comments-sheet');
@@ -83,9 +83,9 @@ export function MomentComments({ post, onReport, mobile = true }) {
       viewport.removeEventListener('scroll', fitViewport);
     };
   }, []);
-  async function submit(e) {e.preventDefault();if (!user) {nav('/login?returnTo=' + encodeURIComponent('/moments/' + post.id));return;}if (lock.current || (!body.trim() && !gif)) return;lock.current = true;setBusy(true);setError('');try {await momentsApi('comment', { id: post.id, body, ...(gif?{gif_id:gif}:{}), ...(reply?{parent_id:reply.parent}:{}), request_id: token.current });if (live.current) {setBody('');setGif('');setShowGifs(false);setReply(null);token.current = crypto.randomUUID();if(reply)setUpdatedThread({id:reply.parent});else await load();}} catch (e) {if (live.current) setError(momentError(e));} finally {lock.current = false;if (live.current) setBusy(false);}}
-  async function remove(c) {if (lock.current) return;lock.current = true;setBusy(true);try {await momentsApi('delete_comment', { id: post.id, comment_id: c.id });setRows((old) => old.filter((x) => x.id !== c.id));setActiveCommentId(null);} catch (e) {setError(momentError(e));} finally {lock.current = false;setBusy(false);}}
-  return <section ref={section} className="discussion-comments" aria-label="Moment comments" onClick={(event)=>{if(event.target instanceof Element && !event.target.closest('.discussion-comment'))setActiveCommentId(null);}}>
+  async function submit(e) {e.preventDefault();if (!user) {nav('/login?returnTo=' + encodeURIComponent('/moments/' + post.id));return;}if (lock.current || (!body.trim() && !gif)) return;lock.current = true;setBusy(true);setError('');try {await momentsApi('comment', { id: post.id,...post.discussion, body, ...(gif?{gif_id:gif}:{}), ...(reply?{parent_id:reply.parent}:{}), request_id: token.current });if (live.current) {setBody('');setGif('');setShowGifs(false);setReply(null);token.current = crypto.randomUUID();if(reply)setUpdatedThread({id:reply.parent});else await load();}} catch (e) {if (live.current) setError(momentError(e));} finally {lock.current = false;if (live.current) setBusy(false);}}
+  async function remove(c) {if (lock.current) return;lock.current = true;setBusy(true);try {await momentsApi('delete_comment', { id: post.id,...post.discussion, comment_id: c.id });setRows((old) => old.filter((x) => x.id !== c.id));setActiveCommentId(null);} catch (e) {setError(momentError(e));} finally {lock.current = false;setBusy(false);}}
+  return <section ref={section} className="discussion-comments" aria-label={post.discussion?"Note comments":"Moment comments"} onClick={(event)=>{if(event.target instanceof Element && !event.target.closest('.discussion-comment'))setActiveCommentId(null);}}>
     <div className="discussion-list" aria-busy={loading}>
       {!user && <p className="discussion-empty"><Link to={'/login?returnTo=' + encodeURIComponent('/moments/' + post.id)}>Sign in to join the conversation.</Link></p>}
       {user && !rows.length && !loading && !error && <p className="discussion-empty">Be the first to comment.</p>}
@@ -103,7 +103,7 @@ export function MomentComments({ post, onReport, mobile = true }) {
             {comment.body&&<p>{comment.body}</p>}
             <MomentGif id={comment.gif_id}/>
             <button type="button" className="moment-thread-action" disabled={busy} onClick={()=>chooseReply(comment)}>Reply</button>
-            <MomentThread moment={post.id} parent={comment.id} hasReplies={comment.has_replies} updated={updatedThread?.id===comment.id?updatedThread:null} onReply={child=>chooseReply(child,comment.id)} onReport={onReport}/>
+            <MomentThread moment={post.id} discussion={post.discussion} parent={comment.id} hasReplies={comment.has_replies} updated={updatedThread?.id===comment.id?updatedThread:null} onReply={child=>chooseReply(child,comment.id)} onReport={onReport}/>
           </div>
           {comment.can_delete ?
           activeCommentId===comment.id && <button type="button" className="comment-delete-action" disabled={busy} aria-label="Delete comment" onClick={(event) => {event.stopPropagation();remove(comment);}}><X size={18} /></button> :
@@ -160,7 +160,7 @@ export function MomentsExperience() {
 
   const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
   const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
-  const requestedReel=useRef(null);
+  const requestedReel=useRef(null),edgeGesture=useRef(null),edgeLock=useRef(false);
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {const mq = window.matchMedia('(max-width: 767px)');const update = () => setMobile(mq.matches);update();mq.addEventListener('change', update);return () => mq.removeEventListener('change', update);}, []);
@@ -197,7 +197,7 @@ export function MomentsExperience() {
     }catch(e){if(live.current&&version===generation.current)setError(momentError(e));}
     finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
   },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote]);
-  useEffect(() => {requestedReel.current=null;setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
+  useEffect(() => {requestedReel.current=null;edgeLock.current=false;setNoteDiscussion(null);setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
   useEffect(()=>{
     const version=++followingVersion.current;setFollowing(new Set());
     if(!user?.id)return;
@@ -220,6 +220,7 @@ export function MomentsExperience() {
   const [momentsMuted, setMomentsMuted] = useState(false);
   const [editingHomeNote,setEditingHomeNote]=useState(false);
   const [shareChooser,setShareChooser]=useState(false);
+  const [noteDiscussion,setNoteDiscussion]=useState(null);
   const shareTrigger=useRef(null);
   const [now,setNow]=useState(Date.now);
   const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
@@ -239,7 +240,8 @@ export function MomentsExperience() {
   useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');feed.current?.scrollTo({top:0,behavior:'auto'});setReelIndex(0);}},[visiblePosts.length,active]);
   useEffect(()=>{if(params.get('create')==='1'&&user?.id){player.pausePlayback?.();setComposer(true);const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true});}},[user?.id,params.get('create')]);
   function movePerson(nextId){
-    if(!nextId)return;
+    if(!nextId||edgeLock.current)return;
+    edgeLock.current=true;
     const next=new URLSearchParams({author:nextId,recent:'1',people:people.join(',')});
     if(unified){
       next.set('updates','1');
@@ -298,6 +300,25 @@ export function MomentsExperience() {
       event.preventDefault();moveReel(['ArrowUp','ArrowLeft'].includes(event.key)?-1:1);
     }
   }
+  function edgeDirection(direction){
+    const list=feed.current;
+    if(!list||edgeLock.current)return;
+    if(direction<0&&list.scrollTop<4&&previousPerson)movePerson(previousPerson);
+    if(direction>0&&list.scrollHeight-list.scrollTop-list.clientHeight<5&&!loading){
+      if(more)moveReel(1);else if(nextPerson)movePerson(nextPerson);
+    }
+  }
+  function startEdgeGesture(event){
+    if(event.touches.length!==1||event.target.closest?.('button,a,input,textarea,summary,[role="dialog"],.reel-caption-wrap'))return;
+    const point=event.touches[0];edgeGesture.current={x:point.clientX,y:point.clientY};
+  }
+  function endEdgeGesture(event){
+    const start=edgeGesture.current;edgeGesture.current=null;
+    const point=event.changedTouches[0];
+    if(!start||!point)return;
+    const dx=point.clientX-start.x,dy=point.clientY-start.y;
+    if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.35)edgeDirection(dy<0?1:-1);
+  }
   function dismissComments(postId) {
     setComments((old) => {
       const next = new Set(old);
@@ -315,7 +336,10 @@ export function MomentsExperience() {
   function renderNote(owner,index,key){
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} active={currentReel===index&&!editingHomeNote&&!shareChooser&&!composer} homeNote={owner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+          const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+'/moments?'+new URLSearchParams({author:owner.user_id,recent:'1',updates:'1',kind:'note'}).toString()});
+          if(result==='copied')setNotice('Note link copied.');
+        })} onReport={()=>setReport({type:'user',id:owner.user_id})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
       </Suspense>}
     </article>;
   }
@@ -338,7 +362,7 @@ export function MomentsExperience() {
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
-    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onScroll={updateReelIndex} onKeyDown={handleFeedKeys}>
+    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={event=>{if(!event.ctrlKey&&Math.abs(event.deltaY)>25&&Math.abs(event.deltaY)>Math.abs(event.deltaX))edgeDirection(event.deltaY>0?1:-1);}}>
       {entries.map((entry,index)=>{
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
         const post=entry.post;
@@ -404,11 +428,14 @@ export function MomentsExperience() {
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>
     {reelCount > 1 && <span className="sr-only" role="status" aria-atomic="true">Update {Math.min(currentReel+1,reelCount)} of {reelCount}</span>}
-    {(reelCount>1||more||nextPerson||previousPerson)&&<nav className="reels-stepper reels-update-switcher" aria-label="Browse Moments">
-      <button type="button" aria-label="Previous update" title="Previous update" disabled={currentReel===0&&!previousPerson} onClick={()=>moveReel(-1)}><ChevronUp size={19}/></button>
-      <output aria-hidden="true">{reelCount?currentReel+1:0}/{reelCount}{more?'+':''}</output>
-      <button type="button" aria-label="Next update" title="Next update" disabled={currentReel>=reelCount-1&&(!more&&!nextPerson||loading)} onClick={()=>moveReel(1)}><ChevronDown size={19}/></button>
-    </nav>}
+    {noteDiscussion&&<Dialog open onOpenChange={open=>{if(!open)setNoteDiscussion(null);}}>
+      <DialogContent showClose={false} className={'moment-discussion-dialog '+(mobile?'moment-comments-sheet':'reels-comments')}>
+        <div className="reels-discussion-panel">
+          <DialogHeader className="discussion-header"><DialogTitle>Comments</DialogTitle><DialogDescription className="sr-only">Comments on this Note.</DialogDescription><DialogClose className="moment-gif-close moment-comments-close" aria-label="Close comments"><X size={18}/></DialogClose></DialogHeader>
+          <MomentComments mobile={mobile} post={{id:noteDiscussion.note.id,discussion:{note_owner:noteDiscussion.user_id,note_key:JSON.stringify([noteDiscussion.note.id,noteDiscussion.note.expires_at])}}} onReport={target=>{setNoteDiscussion(null);setReport(target);}}/>
+        </div>
+      </DialogContent>
+    </Dialog>}
     {visiblePosts.filter((post) => comments.has(post.id)).map((post) => <Dialog key={post.id} open onOpenChange={(open) => {if (!open) dismissComments(post.id);}}>
       <DialogContent showClose={false} className={'moment-discussion-dialog ' + (mobile ? 'moment-comments-sheet' : 'reels-comments')} onOpenAutoFocus={(event) => {
         event.preventDefault();

@@ -5,7 +5,7 @@ import {momentsApi,momentError} from '@/lib/momentsApi';
 import {MomentGif} from './MomentGifPicker';
 import './moment-tools.css';
 
-export function MomentThread({moment,parent,hasReplies,updated,onReply,onReport}){
+export function MomentThread({moment,discussion,parent,hasReplies,updated,onReply,onReport}){
  const [open,setOpen]=useState(false),[items,setItems]=useState([]),[next,setNext]=useState(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState('');
  const [loaded,setLoaded]=useState(false);
@@ -15,7 +15,7 @@ export function MomentThread({moment,parent,hasReplies,updated,onReply,onReport}
   const version=++sequence.current;
   setLoading(true);setError('');
   try{
-   const result=await momentsApi('replies',{id:moment,parent_id:parent,offset});
+   const result=await momentsApi('replies',{id:moment,...discussion,parent_id:parent,offset});
    if(sequence.current!==version)return;
    setItems(old=>offset?[...old,...result.items.filter(item=>!old.some(row=>row.id===item.id))]:result.items);
    setNext(result.has_more?result.next_offset:null);
@@ -26,7 +26,7 @@ export function MomentThread({moment,parent,hasReplies,updated,onReply,onReport}
  useEffect(()=>{if(updated){setOpen(true);load();}},[updated]);
  async function remove(item){
   setError('');
-  try{await momentsApi('delete_comment',{id:moment,comment_id:item.id});await load();}
+  try{await momentsApi('delete_comment',{id:moment,...discussion,comment_id:item.id});await load();}
   catch(error){setError(momentError(error));}
  }
  if(!(loaded ? items.length || next!==null : hasReplies) && !(open && (loading || error)))return null;
