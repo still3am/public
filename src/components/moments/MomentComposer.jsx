@@ -19,7 +19,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const [photoPicker,setPhotoPicker]=useState(null);
  const [photoAutoplay,setPhotoAutoplay]=useState('normal');
  const [lifetime,setLifetime]=useState(defaultLifetime==='24h'?'24h':'keep');
- const input=useRef(null),cameraInput=useRef(null),collageInput=useRef(null),musicButton=useRef(null),live=useRef(true),mediaRef=useRef([]),lock=useRef(false),uploadCache=useRef(new Map()),requestId=useRef(crypto.randomUUID());const player=usePlayer();
+ const input=useRef(null),cameraInput=useRef(null),collageInput=useRef(null),musicButton=useRef(null),pickerReturn=useRef(null),live=useRef(true),mediaRef=useRef([]),lock=useRef(false),uploadCache=useRef(new Map()),requestId=useRef(crypto.randomUUID());const player=usePlayer();
  useEffect(()=>{live.current=true;return()=>{live.current=false;mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));};},[]);
  useEffect(()=>{mediaRef.current=media;},[media]);
  const video=media[0]?.type==='video',maxDuration=Math.max(3,Math.min(60,track?.duration_seconds||60,video?media[0].duration:60));
@@ -32,7 +32,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   if(selected.some(f=>f.size>(isVideo?100:10)*1024*1024)){setError(isVideo?'Choose a video under 100 MB.':'Choose photos under 10 MB each.');return;}
   lock.current=true;setBusy(true);let next=[];
   try{if(collage)selected=[await makeMomentCollage(selected)];for(const file of selected){const url=URL.createObjectURL(file);next.push({file,url,size:file.size,type:isVideo?'video':'image',duration:0});if(isVideo){const length=await new Promise((resolve,reject)=>{const el=document.createElement('video'),timer=setTimeout(()=>{el.removeAttribute('src');reject(Error('Video details could not load. Try an MP4 video.'));},15000);el.preload='metadata';el.onloadedmetadata=()=>{clearTimeout(timer);resolve(el.duration);el.removeAttribute('src');el.load();};el.onerror=()=>{clearTimeout(timer);reject(Error('This browser cannot read that video. Try an MP4 video.'));};el.src=url;});if(!Number.isFinite(length)||length<3||length>60.25)throw Error('Choose a video between 3 and 60 seconds.');next[0].duration=length;}}
-   if(!live.current){next.forEach(m=>URL.revokeObjectURL(m.url));return;}mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));setMedia(next);requestId.current=crypto.randomUUID();uploadCache.current.clear();
+   if(!live.current){next.forEach(m=>URL.revokeObjectURL(m.url));return;}mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));mediaRef.current=next;setMedia(next);requestId.current=crypto.randomUUID();uploadCache.current.clear();
   }catch(e){next.forEach(m=>URL.revokeObjectURL(m.url));if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current)setBusy(false);}
  }
  const [promotion,setPromotion]=useState(false);
@@ -43,15 +43,15 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    setProgress('Publishing your moment…');const result=await momentsApi('publish',{lifetime,media:uploaded,caption,artist_promotion:canPromote&&promotion,photo_autoplay:photoAutoplay,track_id:track.id,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume,rights_confirmed:rights,request_id:requestId.current});if(!result.post?.id)throw Error('Your post was not confirmed. Please retry.');if(live.current){window.dispatchEvent(new CustomEvent('moments:changed',{detail:{type:'published',post:result.post}}));onPublished(result.post);}
   }catch(e){if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current){setBusy(false);setProgress('');}}
  }
- const openMusic=()=>{setPreview(false);player.pausePlayback?.();setPhotoPicker(null);setPicker(true);};
- const closeMusic=()=>{setPhotoPicker(null);setPicker(false);requestAnimationFrame(()=>musicButton.current?.focus());};
+ const openMusic=()=>{pickerReturn.current=globalThis.document?.activeElement;setPreview(false);player.pausePlayback?.();setPhotoPicker(null);setPicker(true);};
+ const closeMusic=()=>{setPhotoPicker(null);setPicker(false);globalThis.requestAnimationFrame?.(()=>{const target=pickerReturn.current?.isConnected?pickerReturn.current:musicButton.current;target?.focus({preventScroll:true});});};
  const draft={id:'draft-'+(media[0]?.url||'')+(track?.id||''),caption,media,track,photo_autoplay:photoAutoplay,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume};
  return <><Dialog open onOpenChange={open=>{if(!open&&!busy&&!picker)onClose();}}><DialogContent className="moment-composer moment-create-studio" onEscapeKeyDown={e=>{if(busy||picker)e.preventDefault();}} onPointerDownOutside={e=>{if(busy||picker)e.preventDefault();}}><DialogHeader><p className="moments-eyebrow">YOUR LIFE. YOUR SOUND.</p><DialogTitle>Add to Moment</DialogTitle><DialogDescription>A little of your world, with a song that says it.</DialogDescription></DialogHeader>
   <div className="moment-compose-workspace"><MomentCreateChoices media={media} track={track} busy={busy} onBrowse={()=>input.current?.click()} onCamera={()=>cameraInput.current?.click()} onCollage={()=>collageInput.current?.click()} onMusic={openMusic}/><section className="moment-compose-media" aria-label="Moment photos or video"><div className="moment-compose-step"><span>01</span>Your moment</div>
   <input ref={input} type="file" className="hidden" accept={MOMENT_MEDIA} multiple disabled={busy} onChange={e=>{choose(e.target.files||[]);e.target.value='';}}/>
   <input ref={cameraInput} type="file" className="hidden" accept="image/*" capture="environment" disabled={busy} onChange={e=>{choose(e.target.files||[]);e.target.value='';}}/>
   <input ref={collageInput} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={e=>{choose(e.target.files||[],true);e.target.value='';}}/>
-  {!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><Camera size={32}/><strong>Add photos or a video</strong><span>Up to 6 photos, or a video up to 60 seconds</span></button>:<><MomentMedia key={draft.id} post={draft} active={preview} onActive={setPreview} draftPreview/><div className="moment-composer-media-actions"><button type="button" disabled={busy} onClick={()=>input.current?.click()}>Change media</button><button type="button" disabled={busy} onClick={()=>{setPreview(false);media.forEach(m=>URL.revokeObjectURL(m.url));setMedia([]);}}><Trash2 size={15}/>Remove</button></div></>}
+  {!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><Camera size={32}/><strong>Add photos or a video</strong><span>Up to 6 photos, or a video up to 60 seconds</span></button>:<><MomentMedia key={draft.id} post={draft} active={preview} onActive={setPreview} draftPreview/><div className="moment-composer-media-actions"><button type="button" disabled={busy} onClick={()=>input.current?.click()}>Change media</button><button type="button" disabled={busy} onClick={()=>{setPreview(false);media.forEach(m=>URL.revokeObjectURL(m.url));mediaRef.current=[];setMedia([]);}}><Trash2 size={15}/>Remove</button></div></>}
   </section><section className="moment-compose-fields" aria-label="Moment soundtrack and caption"><div className="moment-compose-step"><span>02</span>Your soundtrack</div>
   <button type="button" ref={musicButton} className="moment-song-choice" disabled={busy} onClick={openMusic}><Music2 size={22}/><span><strong>{track?.title||'Choose your song'}</strong><small>{track?.artist||'Find a song on PUBLIC'}</small></span><Plus size={18}/></button>
   {media.length>1&&<label className="moment-caption-label">
@@ -64,7 +64,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   {media.length>1&&<details className="moment-sound-options"><summary>Photo songs<span>Optional</span></summary><div className="moment-photo-songs">
     {media.map((item,index)=><div key={item.url}>
       <img src={item.url} alt="" />
-      <button type="button" disabled={busy} onClick={()=>{setPreview(false);setPhotoPicker(index);setPicker(true);}}>
+      <button type="button" disabled={busy} onClick={(event)=>{pickerReturn.current=event.currentTarget;setPreview(false);player.pausePlayback?.();setPhotoPicker(index);setPicker(true);}}>
         <strong>Photo {index+1}</strong><span>{item.track?.title||'Use the Moment song'}</span>
       </button>
       {item.track&&<button type="button" disabled={busy} aria-label={'Use Moment song for photo '+(index+1)} onClick={()=>{setPreview(false);setMedia(old=>old.map((row,i)=>i===index?{...row,track:null}:row));}}>Reset</button>}
@@ -77,7 +77,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   {canPromote&&<label className="moment-rights"><input type="checkbox" checked={promotion} disabled={busy} onChange={event=>setPromotion(event.target.checked)}/><span>Post as an artist promotion with a Play button</span></label>}
   <label className="moment-rights"><input type="checkbox" checked={rights} disabled={busy} onChange={e=>setRights(e.target.checked)}/><span>I can share this media and any original audio. My moment will be public.</span></label>
   {error&&<p className="moment-inline-message" role="alert">{error}</p>}
-  </section></div><footer className="moment-composer-footer"><button type="button" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="moment-primary" disabled={busy||!media.length||!track||!rights} onClick={publish}>{busy?<Loader2 size={17} className="animate-spin"/>:<Plus size={17}/>} {busy?progress:'Post moment'}</button></footer>
+  </section></div><footer className="moment-composer-footer"><button type="button" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="moment-primary" disabled={busy||!media.length||!track||!rights} onClick={publish}>{busy?<Loader2 size={17} className="animate-spin"/>:<Plus size={17}/>} {busy?(progress||'Preparing…'):'Post moment'}</button></footer>
  </DialogContent></Dialog>
   {picker&&<TrackPickerSheet momentMode title="Find your soundtrack." description="Choose a song from PUBLIC to bring your moment to life." className="moment-track-picker" selectedIds={photoPicker===null?(track?[track.id]:[]):(media[photoPicker]?.track?[media[photoPicker].track.id]:[])} onClose={closeMusic} onToggle={async(id,song)=>{if(Number(song.duration_seconds)>0&&Number(song.duration_seconds)<3)throw Error("Choose a song longer than three seconds.");setError("");if(photoPicker===null){setTrack(song);setStart(0);}else{setMedia(old=>old.map((item,i)=>i===photoPicker?{...item,track:song}:item));}closeMusic();}}/>}
  </>;
