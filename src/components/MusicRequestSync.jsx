@@ -5,7 +5,7 @@ import {musicRequestAction} from '@/lib/musicRequests';
 import {base44} from '@/api/base44Client';
 import {coalesce} from '@/lib/coalesce';
 export default function MusicRequestSync(){
- const {user}=useAuth(),allowed=canUploadMusic(user);
+ const {user}=useAuth(),allowed=canUploadMusic(user)&&(user.role==='admin'||['artist','uploader'].includes(user.creator_role));
  useEffect(()=>{
   if(!allowed)return;let stopped=false,running=false,again=false;
   const refresh=coalesce(async()=>{if(stopped||!navigator.onLine)return;if(running){again=true;return;}running=true;try{const result=await musicRequestAction('reconcile');if(!stopped&&result.matched>0)window.dispatchEvent(new Event('music-requests:changed'));}catch{/* Music Requests shows retryable errors; publishing remains independent. */}finally{running=false;if(again&&!stopped){again=false;refresh();}}},5000);

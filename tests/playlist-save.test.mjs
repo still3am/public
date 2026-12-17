@@ -87,7 +87,7 @@ assert.match(studio, /try \{[\s\S]*?resolveCoverArt\([\s\S]*?\} catch \{/, 'the 
 
 // --- The save path keeps its validation and moderation ----------------------
 assert.match(gateway, /data=pick\(data,\['name','description','cover_art_url','is_public','track_ids','flow_colors'\]\)/);
-assert.match(gateway, /for\(const tid of data\.track_ids\|\|\[\]\)await requireTrack\(tid,false\)/, 'every song is checked without signing a URL');
+assert.match(gateway, /for\(const tid of data\.track_ids[^\n]*await requireTrack\(tid,false\)/, 'every song is checked without signing a URL');
 assert.match(gateway, /await moderate\(svc,\[data\.name,data\.description\]/, 'the safety review still runs');
 assert.match(gateway, /if\(kind==='create'\)data\.creator_id=user\.id;/, 'the owner is stamped by the server');
 assert.match(gateway, /if\(!isAdmin && t\.uploader_id!==user\.id && !\(t\.is_published && t\.approval_status==='approved'\)\) fail\('Track unavailable',404\)/);

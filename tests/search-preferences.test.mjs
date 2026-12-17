@@ -13,7 +13,7 @@ globalThis.__hooks={
 const events=new EventTarget();
 globalThis.window={addEventListener:(...a)=>events.addEventListener(...a),removeEventListener:(...a)=>events.removeEventListener(...a)};
 globalThis.__globalSearch=()=>new Promise(resolve=>searches.push(resolve));
-let source=readFileSync('src/hooks/useGlobalSearch.js','utf8')
+let source=readFileSync('src/hooks/useGlobalSearch.js','utf8').replace(/import .*useAuth.*?;/,'const useAuth=()=>({user:null});')
  .replace(/import \{ useCallback, useEffect, useRef, useState \}[^;]*;/,'const {useCallback,useEffect,useRef,useState}=globalThis.__hooks;')
  .replace(/import \{ globalSearch,peekSearch \}[^;]*;/,'const globalSearch=globalThis.__globalSearch,peekSearch=()=>null;')
  .replace(/import \{ useUnpublishedSync \}[^;]*;/,'const useUnpublishedSync=()=>{};');

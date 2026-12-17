@@ -18,7 +18,7 @@ function requestLinkType(value) {
 }
 /** @param {{embedded?:boolean}} props */
 export default function MusicRequests({ embedded = false }) {
-  const { user } = useAuth(),[params, setParams] = useSearchParams(),uid = user?.id,creator = canUploadMusic(user),requestedKey = /^[0-9a-f]{64}$/.test(params.get('request') || '') ? params.get('request') : '';
+  const { user } = useAuth(),[params, setParams] = useSearchParams(),uid = user?.id,creator = canUploadMusic(user)&&(user.role==='admin'||['artist','uploader'].includes(user.creator_role)),requestedKey = /^[0-9a-f]{64}$/.test(params.get('request') || '') ? params.get('request') : '';
   const [state, setState] = useState({ uid: null, rows: [], loading: true, error: '' }),[query, setQuery] = useState(''),[view, setView] = useState(requestedKey ? 'all' : ['following', 'available', 'all'].includes(params.get('view')) ? params.get('view') : 'open'),[sort, setSort] = useState('wanted'),[limit, setLimit] = useState(30);
   const [showForm, setShowForm] = useState(!!params.get('title')),[title, setTitle] = useState(params.get('title') || ''),[artist, setArtist] = useState(''),[source, setSource] = useState(''),[artwork, setArtwork] = useState('');
   const [kind, setKind] = useState('song'),[preview, setPreview] = useState(null),[previewSource, setPreviewSource] = useState('');

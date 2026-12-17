@@ -37,7 +37,7 @@ reset();await assert.rejects(base44.auth.updateMe({show_explicit:'true'}),/Inval
 reset();user.disabled=true;await assert.rejects(base44.auth.updateMe({show_explicit:true,adult_confirmed:true}),/unavailable/);assert.equal(updates,0);
 reset();await assert.rejects(base44.auth.updateMe({bio:'changed'}),/unavailable/);assert.equal(gatewayCalls,1,'text changes must retain gateway moderation');
 
-const sheet=read('src/components/profile/SettingsSheet.jsx');assert.ok(!sheet.includes('title="Artist Mode"'));assert.ok(sheet.includes('/artist-registration'));
+const sheet=read('src/components/profile/SettingsSheet.jsx');assert.ok(!sheet.includes('title="Artist Mode"'));assert.ok(!sheet.includes('/artist-registration'));
 const schema=JSON.parse(read('base44/entities/User.jsonc')),publicSchema=JSON.parse(read('base44/entities/PublicProfile.jsonc'));
 for(const item of [schema,publicSchema]){assert.deepEqual(item.properties.is_artist.rls.write,{user_condition:{role:'admin'}});assert.deepEqual(item.properties.creator_role.rls.write,{user_condition:{role:'admin'}});}
 assert.equal(schema.properties.show_explicit.rls.write,true);assert.equal(schema.properties.adult_confirmed.rls.write,true);

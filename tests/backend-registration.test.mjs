@@ -14,7 +14,7 @@ for(const name of fs.readdirSync(new URL('../base44/functions/',import.meta.url)
  if(!fs.existsSync(path))continue;
  let source=fs.readFileSync(path,'utf8').replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,'const createClientFromRequest=()=>globalThis.__registrationClient;');
  source=source.replace("import { secrets } from 'base44:runtime';", 'const secrets={get:()=>undefined};');
- const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+ const code=ts.transpileModule(source.replace(/import .*retainCatalogFile.*?;/,()=>fs.readFileSync('base44/shared/catalogStorage.ts','utf8')),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
  registered=undefined;
  const module=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
  // Keep legacy registration visible without treating it as a verified runtime export.
