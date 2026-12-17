@@ -120,7 +120,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       const saved = remove ? await request("removeNote", [profileId]) : await savePublicNote(base44, profileId, { emoji, track_id: draft?.id || "", caption: songOnly ? "" : caption, appearance: draft ? appearance : "classic",playback_mode:"full" }, publicNoteDatabase);
       if (!remove && (!saved?.id || (saved.track_id ? !saved.track : !saved.caption?.trim()) || !saved.expires_at)) throw Error("Note not confirmed");
       if (alive.current) { setNote(remove ? null : saved); setNow(Date.now()); setEditing(false); }
-      window.dispatchEvent(new CustomEvent("public-notes:changed", { detail: { userId: profileId, note: remove ? null : saved } }));
+      if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("public-notes:changed", { detail: { userId: profileId, note: remove ? null : saved } }));
     } catch (e) {
       if (alive.current) setError(publicNoteError(e, remove));
     } finally { lock.current = false; if (alive.current) { setBusy(false); setLoading(false); } }
