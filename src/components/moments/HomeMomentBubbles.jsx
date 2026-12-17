@@ -1,6 +1,6 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {Plus,ChevronRight,Loader2,RefreshCw,MessageCircle} from 'lucide-react';
+import {ChevronRight,Loader2,RefreshCw,MessageCircle} from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import ScrollShelf from '@/components/ScrollShelf';
 import {usePlayer} from '@/context/PlayerContext';
@@ -8,6 +8,7 @@ import {useSafety} from '@/context/SafetyContext';
 import {momentsApi,momentError} from '@/lib/momentsApi';
 import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeUpdatesPath} from '@/lib/homeUpdates';
+import {startReactionPress} from '@/lib/reactionPress';
 import ShareUpdateChooser from './ShareUpdateChooser';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {useHomeNotes} from '@/hooks/useHomeNotes';
@@ -21,7 +22,8 @@ export default function HomeMomentBubbles({user}){
  const following=useHomeNotes(uid,{active:pathname==='/'});
  const followed=following.people.filter(row=>!blocked.has(row.user_id));
  const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
- const lastTrigger=useRef(null),plusButton=useRef(null);
+ const lastTrigger=useRef(null),ownButton=useRef(null),hold=useRef(null),held=useRef(false);
+ useEffect(()=>()=>hold.current?.cancel(),[uid,pathname]);
  const version=useRef(0),alive=useRef(true);
  const load=useCallback(async()=>{const request=++version.current;try{const result=await withReadTimeout(momentsApi('bubbles'),12000);if(alive.current&&request===version.current){setItems(result.items);setError('');setNow(Date.now());}}catch(e){if(alive.current&&request===version.current)setError(momentError(e));}finally{if(alive.current&&request===version.current)setLoading(false);}},[uid,blocked]);
  useEffect(()=>{if(pathname!=='/')return;alive.current=true;load();const refresh=()=>{if(!document.hidden)load();};const follow=event=>{if(event.detail?.uid&&event.detail.uid!==uid)return;if(event.detail?.following===false)setItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));refresh();};const timer=setInterval(refresh,60000);window.addEventListener('moments:changed',refresh);window.addEventListener('follows:changed',follow);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);return()=>{alive.current=false;version.current++;clearInterval(timer);window.removeEventListener('moments:changed',refresh);window.removeEventListener('follows:changed',follow);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);};},[uid,load,pathname]);
@@ -48,7 +50,15 @@ export default function HomeMomentBubbles({user}){
   if(!uid){nav('/login?returnTo=%2F');return;}
   setComposer(mode);
  }
- function finishCompose(){setComposer('');globalThis.requestAnimationFrame?.(()=>plusButton.current?.focus({preventScroll:true}));}
+ function finishCompose(){setComposer('');globalThis.requestAnimationFrame?.(()=>ownButton.current?.focus({preventScroll:true}));}
+ function cancelHold(){hold.current?.cancel();hold.current=null;}
+ function openOptions(suppressTap=false){cancelHold();held.current=suppressTap;create();}
+ function ownTap(event,person,hasUpdate){
+  if(event.detail!==0&&held.current){held.current=false;return;}
+  if(hasUpdate)open(person,event);
+  else if(uid)nav('/profile/'+encodeURIComponent(uid));
+  else create();
+ }
  function avatar(person,owner=false){
   const hasMoment=!!person?.posts.length, note=person?.note, hasUpdate=hasMoment||!!note;
   const name=owner?'Your updates':label(person.author);
