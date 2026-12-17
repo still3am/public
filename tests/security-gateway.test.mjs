@@ -31,6 +31,7 @@ const reset=()=>{
 };
 const load=async path=>{
  let code=fs.readFileSync(new URL('../'+path,import.meta.url),'utf8').replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,"const createClientFromRequest=()=>globalThis.__client;");
+ code=code.replace(/import .*retainCatalogFile.*?;/,()=>fs.readFileSync('base44/shared/catalogStorage.ts','utf8'));
  code=ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
  return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default;
 };
