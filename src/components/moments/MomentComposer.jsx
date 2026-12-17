@@ -1,3 +1,5 @@
+import './moments.css';
+import './moment-lifetime.css';
 import {useEffect,useRef,useState} from 'react';
 import {Camera,Music2,Plus,Trash2,Loader2} from 'lucide-react';
 import {base44} from '@/api/base44Client';

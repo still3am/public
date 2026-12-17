@@ -1,0 +1,22 @@
+.home-moment-bubbles{padding:2px 0 20px;margin:0 0 20px;min-width:0;border-bottom:1px solid hsl(var(--border)/.55)}
+.home-moment-bubbles>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.home-moment-bubbles h2{display:flex;align-items:baseline;gap:12px;font-size:16px;font-weight:700;letter-spacing:-.025em}.home-moment-bubbles h2>span{font-size:11px;font-weight:400;color:hsl(var(--muted-foreground));letter-spacing:0}
+.home-moment-bubbles>header>a{display:flex;gap:3px;align-items:center;font-size:11px;color:hsl(var(--muted-foreground));min-height:44px}
+.moment-bubble-rail{display:flex;align-items:flex-start;gap:17px;overflow-x:auto;overflow-y:hidden;padding:5px 3px 9px;scroll-snap-type:x proximity;scroll-padding-inline:3px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.moment-bubble-rail::-webkit-scrollbar{display:none}
+.moment-bubble-item{flex:0 0 78px;min-width:0;max-width:78px;display:flex;flex-direction:column;align-items:center;gap:9px;scroll-snap-align:start;animation:momentBubbleEnter .24s ease-out both;animation-delay:var(--bubble-delay,0s);touch-action:manipulation}
+.moment-bubble-item>span:last-child{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;text-align:center;color:hsl(var(--muted-foreground));line-height:1.5}
+.moment-bubble-ring{position:relative;display:grid;place-items:center;width:74px;height:74px;padding:4px;border:1px solid hsl(var(--border));border-radius:50%;transition:border-color .2s,transform .2s;background:hsl(var(--background))}
+.moment-bubble[data-unseen=true] .moment-bubble-ring{border:2px solid transparent;background:linear-gradient(hsl(var(--background)),hsl(var(--background))) padding-box,conic-gradient(from 25deg,hsl(var(--foreground)),hsl(var(--foreground)/.25),hsl(var(--foreground))) border-box}
+.moment-bubble[data-unseen=true]>span:last-child{color:hsl(var(--foreground));font-weight:600}
+.moment-bubble-own-art{position:relative}.moment-bubble-add{position:absolute;right:-2px;bottom:0;display:grid;place-items:center;width:26px;height:26px;min-width:26px;min-height:26px;background:hsl(var(--foreground));color:hsl(var(--background));border:3px solid hsl(var(--background));border-radius:50%}.moment-bubble-add::after{content:'';position:absolute;inset:-9px;border-radius:50%}
+.moment-bubble-clock{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:20px;height:20px;border:2px solid hsl(var(--background));border-radius:50%;background:hsl(var(--foreground));color:hsl(var(--background))}
+.moment-bubble:active .moment-bubble-ring{transform:scale(.96)}
+.moment-bubble-empty{flex:0 0 240px;align-self:center;display:grid;gap:5px;padding-left:5px;font-size:12px}.moment-bubble-empty>span{font-size:11px;color:hsl(var(--muted-foreground));line-height:1.5}.moment-bubble-empty>button{display:flex;align-items:center;gap:5px;width:fit-content;min-height:32px;font-size:11px;font-weight:600}
+.moment-bubble-skeleton{width:74px;height:74px;border-radius:50%;flex:none;background:hsl(var(--foreground)/.05);animation:momentBubblePulse 1.5s ease-in-out infinite}
+.moment-bubble-message{display:flex;align-items:center;gap:9px;font-size:11px;color:hsl(var(--muted-foreground));min-height:36px}.moment-bubble-message>button{display:inline-flex;align-items:center;gap:4px;min-height:36px;text-decoration:underline}
+.home-moment-bubbles :is(button,a):focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px;border-radius:12px}
+@media(hover:hover){.moment-bubble:hover .moment-bubble-ring{transform:translateY(-2px);border-color:hsl(var(--foreground)/.65)}}
+@media(max-width:767px){.home-moment-bubbles{margin-top:-2px;margin-bottom:16px;padding-bottom:13px}.moment-bubble-rail{gap:12px;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}.home-moment-bubbles h2>span{display:none}}
+@keyframes momentBubbleEnter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes momentBubblePulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.moment-bubble-item,.moment-bubble-skeleton{animation:none}.moment-bubble-ring{transition:none}}

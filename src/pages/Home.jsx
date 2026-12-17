@@ -1,3 +1,4 @@
+import HomeMomentBubbles from '@/components/moments/HomeMomentBubbles';
 import {BrandCopy} from '@/components/Logo';
 import MusicHeading from "../components/MusicHeading";
 import ListeningRecap from '@/components/home/ListeningRecap';
@@ -102,7 +103,7 @@ function Skeleton() {
 
 export default function Home() {
   const { user } = useAuth();
-  return <HomeFeed key={user?.id ?? "guest"} user={user} />;
+  return <><HomeMomentBubbles key={user?.id??"guest"} user={user}/><HomeFeed key={user?.id ?? "guest"} user={user} /></>;
 }
 
 function HomeFeed({ user }) {
