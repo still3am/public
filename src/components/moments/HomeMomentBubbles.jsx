@@ -32,7 +32,7 @@ export default function HomeMomentBubbles({user}){
  const followedById=new Map(followed.map(row=>[row.user_id,row]));
  const people=moments.map(row=>({...row,note:followedById.get(row.user_id)?.note}));
  const known=new Set(people.map(row=>row.user_id));
- people.push(...followed.filter(row=>!known.has(row.user_id)).map(row=>({...row,posts:[]})));
+ people.push(...followed.filter(row=>!known.has(row.user_id)).map(row=>({...row,author:row.user_id===uid?user:row.author,posts:[]})));
  const own=people.find(row=>row.user_id===uid),shelfPeople=people.filter(row=>row.user_id!==uid);
  const currentEntries=new Map(people.flatMap(homeUpdateEntries).map(entry=>[entry.key,entry]));
  const available=deck.map(key=>currentEntries.get(key)).filter(Boolean);
@@ -74,7 +74,7 @@ export default function HomeMomentBubbles({user}){
   {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  {loading&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
- {shown&&<section className="home-moment-stage home-update-stage" aria-label="Selected update" onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();close();}}}>
+ {shown&&<section className="home-moment-stage home-update-stage" aria-label="Selected update" onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented&&event.currentTarget.contains(event.target)){event.stopPropagation();close();}}}>
   <header className="home-stage-header"><div><h3 ref={stageTitle} tabIndex={-1}>{label(shown.author)}</h3><span>{shown.kind==='note'?'Note':'Moment'}</span></div><button type="button" onClick={close} aria-label="Close update"><X size={19}/></button></header>
   {personUpdates.length>1&&<div className="home-update-index" aria-label="Updates from this person">
    <button type="button" aria-pressed={shown.kind==='moment'} onClick={()=>setSelected(personUpdates.find(entry=>entry.kind==='moment').key)} hidden={!personUpdates.some(entry=>entry.kind==='moment')}>Moments</button>
