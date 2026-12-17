@@ -131,7 +131,6 @@
 }
 .moment-story-composer[data-stage=edit] .moment-story-tools button{background:transparent;box-shadow:none}
 .moment-story-composer[data-stage=edit] .moment-story-tools button:is([aria-pressed=true],[aria-expanded=true]){background:#f4f4f5;color:#17171a}
-.moment-story-composer[data-stage=edit] .moment-story-tools .moment-flow-button{align-content:center;gap:1px;font-size:9px;font-weight:700}
 .moment-style-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .moment-style-options>button{
  display:grid;place-items:center;align-content:center;min-height:65px;gap:5px;padding:5px;

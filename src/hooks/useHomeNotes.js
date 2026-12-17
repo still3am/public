@@ -62,9 +62,9 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
    changed();
   };
   const edited=event=>{
-   if(!discover&&event.detail?.userId===userId){
+   if(!discover&&!sharedNote&&(!author||author===userId)&&event.detail?.userId===userId){
     const note=event.detail.note;
-    setItems(old=>({...old,rows:note?[{user_id:userId,author:old.rows.find(row=>row.user_id===userId)?.author||{user_id:userId},note},...old.rows.filter(row=>row.user_id!==userId)]:old.rows.map(row=>row.user_id===userId?{...row,note:null}:row)}));
+    setItems(old=>{const rows=old.identity===identity?old.rows:[];return {identity,rows:note?[{user_id:userId,author:rows.find(row=>row.user_id===userId)?.author||{user_id:userId},note},...rows.filter(row=>row.user_id!==userId)]:rows.map(row=>row.user_id===userId?{...row,note:null}:row)};});
     setNow(Date.now());
    }
    changed();

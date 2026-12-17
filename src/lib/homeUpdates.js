@@ -35,3 +35,19 @@ export function moveInUpdateFeed(index,direction,count,{more=false,nextPerson=nu
  const person=direction>0?nextPerson:previousPerson;
  return person?{kind:'person',person}:{kind:'end'};
 }
+
+
+// Keep the visible reel when an independent read inserts items above it.
+export function reconcileReelIndex(previous, next, activeIndex){
+ const index=Math.max(0,Math.min(previous.length-1,activeIndex));
+ const current=previous[index];
+ if(!current)return 0;
+ const positions=new Map(next.map((entry,i)=>[entry.key,i]));
+ if(positions.has(current.key))return positions.get(current.key);
+ for(let distance=1;distance<previous.length;distance++){
+  const after=previous[index+distance],before=previous[index-distance];
+  if(after&&positions.has(after.key))return positions.get(after.key);
+  if(before&&positions.has(before.key))return positions.get(before.key);
+ }
+ return 0;
+}

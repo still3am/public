@@ -157,7 +157,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
       <button type="button" aria-label="Caption" title="Caption" disabled={busy} onClick={focusCaption}>Aa</button>
       <button type="button" ref={musicButton} aria-label="Choose music" title="Music" disabled={busy} onClick={openMusic}><Music2 size={20}/></button>
       <button type="button" aria-label="Choose lyrics" title="Lyrics" disabled={busy} aria-expanded={panel==='lyrics'} onClick={event=>{if(style==='lyrics')openPanel('lyrics',event);else pickLyrics(event);}}><Quote size={20}/></button>
-      <button type="button" className="moment-flow-button" aria-label="Flow" title={flow?'Turn Flow off':'Turn Flow on'} aria-pressed={flow} disabled={busy} onClick={()=>setFlow(value=>!value)}><Waves size={19}/><span aria-hidden="true">Flow</span></button>
+      <button type="button" className="moment-flow-button" aria-label="Flow" title={flow?'Turn Flow off':'Turn Flow on'} aria-pressed={flow} disabled={busy} onClick={()=>setFlow(value=>!value)}><Waves size={21} aria-hidden="true"/></button>
       <button type="button" aria-label="Media options" title="Media" disabled={busy} aria-expanded={panel==='media'} onClick={event=>openPanel('media',event)}><ImageIcon size={19}/></button>
       {track&&<button type="button" aria-label="Sound options" title="Sound" disabled={busy} aria-expanded={panel==='sound'} onClick={event=>openPanel('sound',event)}><SlidersHorizontal size={19}/></button>}
     </div></>}
