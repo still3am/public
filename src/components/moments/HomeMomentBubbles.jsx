@@ -1,6 +1,6 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {ChevronRight,Loader2,RefreshCw,MessageCircle} from 'lucide-react';
+import {ChevronRight,Loader2,RefreshCw,MessageCircle,Plus} from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import ScrollShelf from '@/components/ScrollShelf';
 import {usePlayer} from '@/context/PlayerContext';
@@ -73,7 +73,7 @@ export default function HomeMomentBubbles({user}){
  return <section className="home-moment-bubbles home-updates" aria-labelledby="home-moments-title">
  <header><h2 id="home-moments-title">Latest updates</h2><Link to={uid?"/moments?view=following":"/moments"}>Moments<ChevronRight size={14}/></Link></header>
  <ScrollShelf className="moment-bubble-rail" label="Notes and Moments from people you follow" dragScroll>
-  <div className="moment-bubble-item moment-bubble-own"><div className="moment-bubble-own-art">{avatar(own,true)}<button ref={plusButton} type="button" className="moment-bubble-add" onClick={()=>create()} aria-label="Share a Note or Moment"><Plus size={15}/></button></div></div>
+  <div className="moment-bubble-item moment-bubble-own"><div className="moment-bubble-own-art">{avatar(own,true)}<button type="button" className="moment-bubble-add" onClick={()=>create()} aria-label="Share a Note or Moment"><Plus size={15}/></button></div></div>
   {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  {loading&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
