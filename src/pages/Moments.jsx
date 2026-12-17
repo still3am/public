@@ -4,7 +4,7 @@ import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker
 import { MomentThread } from '@/components/moments/MomentReplies';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { UserRound, Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink } from 'lucide-react';
+import { Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useSafety } from '@/context/SafetyContext';
@@ -369,14 +369,6 @@ export function MomentsExperience() {
           const next=new URLSearchParams();next.set('view',tab);if(trackFilter)next.set('song',trackFilter);setParams(next,{replace:true});
         }}>{label}</button>)}
       </nav>
-      <button ref={shareTrigger} type="button" className="moment-primary reels-own-avatar" aria-label="Your updates" aria-haspopup="dialog" aria-expanded={shareChooser} aria-keyshortcuts="Shift+F10" title="Hold for Note and Moment options"
-        onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;cancelShareHold();shareHeld.current=false;shareHold.current=startReactionPress(event,()=>holdShareChooser(true));}}
-        onPointerMove={event=>shareHold.current?.move(event)} onPointerUp={cancelShareHold} onPointerCancel={cancelShareHold} onPointerLeave={cancelShareHold} onBlur={cancelShareHold}
-        onContextMenu={event=>{event.preventDefault();if(!shareHeld.current||event.button===2)holdShareChooser(true);}}
-        onKeyDown={event=>{if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();holdShareChooser();}}}
-        onClick={event=>{if(event.detail!==0&&shareHeld.current){shareHeld.current=false;return;}if(!user)login('mine');else if(scope!=='mine'||authorFilter||id||trackFilter)nav('/moments?view=mine');else openShareChooser();}}>
-        {user?<Avatar user={user} size={30} active={false} showBadge={false}/>:<UserRound size={20} aria-hidden="true"/>}
-      </button>
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
