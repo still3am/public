@@ -34,11 +34,13 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
   const fromHome = homeNote !== undefined;
+  const inline = presentation === "home-inline", composeOnly = presentation === "home-compose";
+  const showAvatar = !inline && !composeOnly;
   const [editing, setEditing] = useState(false), [picker, setPicker] = useState(false), [draft, setDraft] = useState(null), [caption, setCaption] = useState("");
   const [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
   const [viewing, setViewing] = useState(false);
@@ -46,7 +48,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   const [playbackError, setPlaybackError] = useState("");
   const [emoji,setEmoji]=useState(""),[emojiOpen,setEmojiOpen]=useState(false);
   const [draftPlaybackError,setDraftPlaybackError]=useState("");
-  const preview=useNotePreview({active:active&&(viewing||editing)&&(!viewing||!!(note&&Date.parse(note.expires_at)>now)),accountId:user?.id,scope:profileId});
+  const preview=useNotePreview({active:active&&(viewing||inline||editing)&&(!(viewing||inline)||!!(note&&Date.parse(note.expires_at)>now)),accountId:user?.id,scope:profileId});
   const emojiTrigger = useRef(null);
   const editingRef = useRef(false), playLock = useRef(false), noteRef = useRef(null);
   editingRef.current = editing; noteRef.current = note;
@@ -113,6 +115,13 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     finally{playLock.current=false;}
   }
   function open() { setDraftPlaybackError(""); setEmoji(valid ? note.emoji || "" : ""); setEmojiOpen(false); setViewing(false); setDraft(valid ? note.track : null); setCaption(valid ? note.caption || "" : ""); setAppearance(valid ? note.appearance || "classic" : "classic"); setError(""); setEditing(true); }
+  const opened=useRef(false);
+  useEffect(()=>{
+    if(composeOnly&&!loading&&!error&&!opened.current){opened.current=true;open();}
+    // Opening a fresh Home composer waits once for the canonical profile Note.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[composeOnly,loading,error]);
+  function closeEditor(){setEditing(false);setPicker(false);if(composeOnly)onComposerClose?.();}
   async function save(remove = false, songOnly = false) {
     if (lock.current || !isOwn || !user?.id || user.id !== profileId || (!remove && !draft && !caption.trim())) return;
     lock.current = true; version.current++; setBusy(true); setError("");
@@ -121,6 +130,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       if (!remove && (!saved?.id || (saved.track_id ? !saved.track : !saved.caption?.trim()) || !saved.expires_at)) throw Error("Note not confirmed");
       if (alive.current) { setNote(remove ? null : saved); setNow(Date.now()); setEditing(false); }
       if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("public-notes:changed", { detail: { userId: profileId, note: remove ? null : saved } }));
+      if(composeOnly)onComposerClose?.();
     } catch (e) {
       if (alive.current) setError(publicNoteError(e, remove));
     } finally { lock.current = false; if (alive.current) { setBusy(false); setLoading(false); } }
@@ -129,33 +139,36 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   const playing = valid && preview.trackId === note.track_id && preview.playing;
   const viewerCorner = valid && (<div className="note-viewer-corner">
         {note.emoji&&<span className="note-viewer-corner-emoji" aria-label={"Note emoji "+note.emoji}>{note.emoji}</span>}
-        <NoteReactions corner key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active && viewing}/>
+        <NoteReactions corner key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active && (viewing || inline)}/>
       </div>);
-  return <div className={"public-notes " + (presentation === "popup" ? "public-notes-in-popup" : "public-notes-on-avatar") + (!valid ? " public-notes-empty" : "")} aria-label="PUBLIC Notes">
-    {presentation === "popup" && valid && <p className="public-note-popup-label"><BrandMark/> Note</p>}
-    {presentation === "popup" && loading && user?.id && <p className="public-note-popup-status" role="status">Loading note…</p>}
-    {presentation === "popup" && error && !editing && <p className="public-note-error" role="alert">{error} <button type="button" className="underline" onClick={load}>Retry</button></p>}
-    {valid ? <button type="button" className={"public-note-avatar-bubble" + (note.track && note.appearance === "cover_flow" ? " is-flow" : "")} style={note.track && note.appearance === "cover_flow" ? {color:bubbleInk(flowColors),"--note-tail":flowColors[0],"--note-shadow":bubbleInk(flowColors)==="#ffffff"?"#000b":"#fffb"} : undefined} aria-label={"View PUBLIC Note: " + (note.emoji ? note.emoji+" " : "") + (note.track ? note.track.title + " by " + (note.track.artist || note.track.uploader_name || "PUBLIC artist") + (note.caption ? ". "+note.caption : "") : note.caption)} onClick={viewNote}>
-      {note.track && note.appearance === "cover_flow" && <MotionGradient className="public-note-bubble-flow" colors={flowColors} active={active && !viewing && !editing} />}
-      {note.emoji && <span className="public-note-emoji-badge" aria-hidden="true">{note.emoji}</span>}
-      {note.track ? <SongNoteContent track={note.track} caption={note.caption} /> : <span className="public-note-text-only">{note.caption}</span>}
-    </button> : isOwn && !fromHome && presentation !== "popup" ? <button type="button" className="public-note-create-dot" disabled={busy || loading} aria-label="Add a PUBLIC Note" onClick={open}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} />}</button> : null}
-    {viewing && valid && <Dialog open onOpenChange={setViewing}><DialogContent className="public-note-dialog public-note-viewer"><DialogHeader><DialogTitle><BrandMark/> Note</DialogTitle><DialogDescription>{Date.parse(note.expires_at)-now<3600000 ? Math.max(1,Math.ceil((Date.parse(note.expires_at)-now)/60000))+"m left" : Math.ceil((Date.parse(note.expires_at)-now)/3600000)+"h left"}</DialogDescription></DialogHeader>
-      <div className="note-viewer-scroll">
+  const noteBody=valid&&(<div className="note-viewer-scroll">
       <div className="note-viewer-card-frame">
       {!note.track&&viewerCorner}
       <div className="public-note-card">
-        {note.track && <div className="public-note-art"><MotionGradient className="public-note-flow" colors={flowColors} motion={note.appearance === "cover_flow" ? "flow" : "still"} active={active && viewing} /><div className="public-note-cover"><Cover url={note.track.cover_art_url} /></div>{viewerCorner}</div>}
+        {note.track && <div className="public-note-art"><MotionGradient className="public-note-flow" colors={flowColors} motion={note.appearance === "cover_flow" ? "flow" : "still"} active={active && (viewing || inline)} /><div className="public-note-cover"><Cover url={note.track.cover_art_url} /></div>{viewerCorner}</div>}
         <div className="public-note-copy">{note.caption && <div className="public-note-bubble">{note.caption}</div>}{note.track && <><strong>{note.track.title}</strong><span>{note.track.artist || note.track.uploader_name}</span></>}</div>
         {note.track && <button type="button" className="public-note-play" aria-label={(playing ? "Pause " : "Play ") + note.track.title} onClick={() => playNote()}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>}
       </div>
 
       </div>
       {(playbackError||preview.error) && <p className="public-note-error" role="alert">{playbackError||preview.error}</p>}
-      </div>
+      </div>);
+  return <div className={"public-notes " + (inline ? "public-notes-at-home" : composeOnly ? "public-notes-home-composer" : presentation === "popup" ? "public-notes-in-popup" : "public-notes-on-avatar") + (!valid ? " public-notes-empty" : "")} aria-label="PUBLIC Notes">
+    {presentation === "popup" && valid && <p className="public-note-popup-label"><BrandMark/> Note</p>}
+    {presentation === "popup" && loading && user?.id && <p className="public-note-popup-status" role="status">Loading note…</p>}
+    {presentation === "popup" && error && !editing && <p className="public-note-error" role="alert">{error} <button type="button" className="underline" onClick={load}>Retry</button></p>}
+    {showAvatar && (valid ? <button type="button" className={"public-note-avatar-bubble" + (note.track && note.appearance === "cover_flow" ? " is-flow" : "")} style={note.track && note.appearance === "cover_flow" ? {color:bubbleInk(flowColors),"--note-tail":flowColors[0],"--note-shadow":bubbleInk(flowColors)==="#ffffff"?"#000b":"#fffb"} : undefined} aria-label={"View PUBLIC Note: " + (note.emoji ? note.emoji+" " : "") + (note.track ? note.track.title + " by " + (note.track.artist || note.track.uploader_name || "PUBLIC artist") + (note.caption ? ". "+note.caption : "") : note.caption)} onClick={viewNote}>
+      {note.track && note.appearance === "cover_flow" && <MotionGradient className="public-note-bubble-flow" colors={flowColors} active={active && !viewing && !editing} />}
+      {note.emoji && <span className="public-note-emoji-badge" aria-hidden="true">{note.emoji}</span>}
+      {note.track ? <SongNoteContent track={note.track} caption={note.caption} /> : <span className="public-note-text-only">{note.caption}</span>}
+    </button> : isOwn && !fromHome && presentation !== "popup" ? <button type="button" className="public-note-create-dot" disabled={busy || loading} aria-label="Add a PUBLIC Note" onClick={open}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} />}</button> : null)}
+    {inline&&valid&&<>{noteBody}{isOwn&&onEdit&&<footer className="note-viewer-footer"><button type="button" className="public-note-post" onClick={onEdit}>Edit note</button></footer>}</>}
+    {composeOnly&&!editing&&(loading||error)&&<Dialog open onOpenChange={open=>{if(!open)closeEditor();}}><DialogContent><DialogHeader><DialogTitle>Your note</DialogTitle><DialogDescription>{error||"Checking for your current note…"}</DialogDescription></DialogHeader>{error&&<button type="button" className="underline min-h-11" onClick={load}>Retry</button>}</DialogContent></Dialog>}
+    {viewing && valid && <Dialog open onOpenChange={setViewing}><DialogContent className="public-note-dialog public-note-viewer"><DialogHeader><DialogTitle><BrandMark/> Note</DialogTitle><DialogDescription>{Date.parse(note.expires_at)-now<3600000 ? Math.max(1,Math.ceil((Date.parse(note.expires_at)-now)/60000))+"m left" : Math.ceil((Date.parse(note.expires_at)-now)/3600000)+"h left"}</DialogDescription></DialogHeader>
+      {noteBody}
       {isOwn && <footer className="note-viewer-footer"><button type="button" className="public-note-post" onClick={open}>Edit note</button></footer>}
     </DialogContent></Dialog>}
-    {editing && <Dialog open={!picker} onOpenChange={value => { if (!value && !busy && !picker) { setEditing(false); setPicker(false); } }}><DialogContent className="public-note-dialog public-note-composer public-note-studio" onOpenAutoFocus={event=>{event.preventDefault();event.target?.querySelector?.(":scope > button:last-child")?.focus();}} onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
+    {editing && <Dialog open={!picker} onOpenChange={value => { if (!value && !busy && !picker) closeEditor(); }}><DialogContent className="public-note-dialog public-note-composer public-note-studio" onOpenAutoFocus={event=>{event.preventDefault();event.target?.querySelector?.(":scope > button:last-child")?.focus();}} onEscapeKeyDown={event=>{if(busy)event.preventDefault();}} onInteractOutside={event=>{if(busy)event.preventDefault();}}>
       <DialogHeader className="note-studio-heading"><DialogTitle>Your note</DialogTitle><DialogDescription>Visible for 24 hours.</DialogDescription></DialogHeader>
       <div className="note-studio-scroll">
         <div className="note-studio-stage">
@@ -183,7 +196,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
         {error&&<p role="alert" className="public-note-error">{error}</p>}
         {error.includes("service limit")&&draft&&<button type="button" disabled={busy} className="note-studio-song-only" onClick={()=>save(false,true)}>Share just the song</button>}
       </div>
-      <div className="public-note-composer-actions">{valid?<button type="button" className="public-note-remove" disabled={busy} onClick={()=>save(true)}>Remove note</button>:<button type="button" className="public-note-cancel" disabled={busy} onClick={()=>setEditing(false)}>Cancel</button>}<button type="button" className="public-note-post" disabled={busy||(!draft&&!caption.trim())} onClick={()=>save()}>{busy?<Loader2 size={18} className="animate-spin"/>:valid?"Update note":"Share note"}</button></div>
+      <div className="public-note-composer-actions">{valid?<button type="button" className="public-note-remove" disabled={busy} onClick={()=>save(true)}>Remove note</button>:<button type="button" className="public-note-cancel" disabled={busy} onClick={closeEditor}>Cancel</button>}<button type="button" className="public-note-post" disabled={busy||(!draft&&!caption.trim())} onClick={()=>save()}>{busy?<Loader2 size={18} className="animate-spin"/>:valid?"Update note":"Share note"}</button></div>
     </DialogContent></Dialog>}
     {editing && picker && <TrackPickerSheet title="Choose your note’s song" description="Choose a song to share in your note." className="note-studio-picker" tracks={userTracks.filter(track => track.is_published && track.approval_status === "approved")} selectedIds={draft ? [draft.id] : []} onToggle={(_id, track) => { preview.stop();setDraft(track); setDraftPlaybackError(""); setPicker(false); }} onClose={() => setPicker(false)} />}
   </div>;
