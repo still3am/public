@@ -1,6 +1,6 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {ChevronRight,Loader2,RefreshCw,MessageCircle,Plus} from 'lucide-react';
+import {ChevronRight,Loader2,RefreshCw,MessageCircle} from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import ScrollShelf from '@/components/ScrollShelf';
 import {usePlayer} from '@/context/PlayerContext';
@@ -66,16 +66,24 @@ export default function HomeMomentBubbles({user}){
   const summary=note?.caption?.trim()||note?.track?.title||status;
   const bubbleAuthor=owner?user||{display_name:'You'}:person.author;
   const art=<><span className="moment-bubble-ring"><Avatar user={bubbleAuthor} size={62} active={false} loading={owner?undefined:'lazy'}/>{note&&<span className="home-update-note-badge" data-emoji={note.emoji?true:undefined} aria-hidden="true">{note.emoji||<MessageCircle size={11}/>}</span>}</span><span className="home-update-label">{name}</span>{hasUpdate&&<span className="home-update-caption" aria-hidden="true">{summary}</span>}</>;
-  if(owner&&!hasUpdate&&uid)return <Link className="moment-bubble home-update-avatar" to={`/profile/${encodeURIComponent(uid)}`} aria-label="View your profile">{art}</Link>;
-  if(hasUpdate||owner)return <button type="button" className="moment-bubble home-update-avatar" data-unseen={person?.has_unseen||undefined} aria-label={hasUpdate?`${name}, ${status}${person.has_unseen?', new Moment':''}`: 'Sign in to share'} onClick={event=>hasUpdate?open(person,event):create()}>{art}</button>;
+  const updateLabel=hasUpdate?name+', '+status+(person.has_unseen?', new Moment':''):undefined;
+  if(owner)return <button ref={ownButton} type="button" className="moment-bubble home-update-avatar home-update-owner" data-unseen={person?.has_unseen||undefined}
+   aria-label={updateLabel||(uid?'Your updates, view your profile':'Your updates, sign in to share')} aria-haspopup="dialog" aria-expanded={composer==='choose'} aria-keyshortcuts="Shift+F10" aria-describedby="home-updates-share-help"
+   onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;cancelHold();held.current=false;hold.current=startReactionPress(event,()=>openOptions(true));}}
+   onPointerMove={event=>hold.current?.move(event)} onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold} onBlur={cancelHold}
+   onContextMenu={event=>{event.preventDefault();if(!held.current||event.button===2)openOptions(true);}}
+   onKeyDown={event=>{if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();openOptions();}}}
+   onClick={event=>ownTap(event,person,hasUpdate)}>{art}</button>;
+  if(hasUpdate)return <button type="button" className="moment-bubble home-update-avatar" data-unseen={person.has_unseen||undefined} aria-label={updateLabel} onClick={event=>open(person,event)}>{art}</button>;
   return <Link className="moment-bubble home-update-avatar" to={`/profile/${encodeURIComponent(person.user_id)}`} aria-label={`View ${name}’s profile`}>{art}</Link>;
  }
  return <section className="home-moment-bubbles home-updates" aria-labelledby="home-moments-title">
  <header><h2 id="home-moments-title">Latest updates</h2><Link to={uid?"/moments?view=following":"/moments"}>Moments<ChevronRight size={14}/></Link></header>
  <ScrollShelf className="moment-bubble-rail" label="Notes and Moments from people you follow" dragScroll>
-  <div className="moment-bubble-item moment-bubble-own"><div className="moment-bubble-own-art">{avatar(own,true)}<button type="button" className="moment-bubble-add" onClick={()=>create()} aria-label="Share a Note or Moment"><Plus size={15}/></button></div></div>
+  <div className="moment-bubble-item moment-bubble-own">{avatar(own,true)}</div>
   {loading&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
+ <span id="home-updates-share-help" className="sr-only">Press and hold, right-click, or press Shift+F10 for Note and Moment posting options.</span>
  {loading&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}
  {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} onClose={finishCompose} onChoose={mode=>{if(mode==='moment')player.pausePlayback?.();setComposer(mode);}}/>}
  {composer&&composer!=='choose'&&<Suspense fallback={<div className="moment-bubble-message" role="status"><Loader2 size={16}/>Opening composer…<button onClick={finishCompose}>Cancel</button></div>}>
