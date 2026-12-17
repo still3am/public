@@ -1,11 +1,11 @@
-import {FREE_SOCIAL_CAPTIONS,isFreeSocialCaption} from '../../../base44/shared/freeSocialCaption.js';
+import {isFreeSocialCaption} from '../../../base44/shared/freeSocialCaption.js';
 import './moments.css';
 import './moment-lifetime.css';
 import './moment-create-studio.css';
 import './moment-format.css';
 import './moment-story-composer.css';
 import {useEffect,useRef,useState} from 'react';
-import {Camera,ImageIcon,LayoutGrid,Music2,Loader2,Quote} from 'lucide-react';
+import {Camera,ImageIcon,LayoutGrid,Music2,Loader2,Quote,SlidersHorizontal,Plus,Disc3} from 'lucide-react';
 import {base44} from '@/api/base44Client';
 import {usePlayer} from '@/context/PlayerContext';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -13,8 +13,10 @@ import LyricSharePicker from '@/components/LyricSharePicker';
 import {MOMENT_LYRIC_LIMIT,momentLyricSelection} from '@/lib/momentLyricSelection';
 import TrackPickerSheet from '@/components/profile/TrackPickerSheet';
 import {MOMENT_FORMATS,momentDraftReady} from '@/lib/momentFormats';
-import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA} from '@/lib/momentCreateStudio';
+import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto} from '@/lib/momentCreateStudio';
 import MomentMedia from './MomentMedia';
+import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
+const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 import {momentsApi,momentError} from '@/lib/momentsApi';
 export default function MomentComposer({seedTrack,onClose,onPublished,artistId,defaultLifetime="keep"}){
  const [media,setMedia]=useState([]),[track,setTrack]=useState(seedTrack||null),[caption,setCaption]=useState(''),[start,setStart]=useState(0),[duration,setDuration]=useState(15),[musicVolume,setMusicVolume]=useState(.8),[originalVolume,setOriginalVolume]=useState(0),[rights,setRights]=useState(false),[picker,setPicker]=useState(false),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[preview,setPreview]=useState(false);
@@ -25,29 +27,35 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const input=useRef(null),cameraInput=useRef(null),collageInput=useRef(null),musicButton=useRef(null),pickerReturn=useRef(null),live=useRef(true),mediaRef=useRef([]),lock=useRef(false),uploadCache=useRef(new Map()),requestId=useRef(crypto.randomUUID());const player=usePlayer();
  useEffect(()=>{live.current=true;return()=>{live.current=false;mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));};},[]);
  useEffect(()=>{mediaRef.current=media;},[media]);
- const video=media[0]?.type==='video',maxDuration=Math.max(3,Math.min(60,track?.duration_seconds||60,style==='media'&&video?media[0].duration:60));
- useEffect(()=>{setDuration(v=>Math.min(v,maxDuration));setStart(v=>Math.min(v,Math.max(0,(track?.duration_seconds||3600)-Math.min(duration,maxDuration))));},[maxDuration,track?.id,duration]);
- async function choose(files,collage=false){
+ const video=media[0]?.type==='video',songLength=Math.max(3,Number(track?.duration_seconds)||60);
+ const maxDuration=Math.max(3,Math.floor(Math.min(60,songLength,style==='media'&&video?media[0].duration:60)*10)/10), maxStart=Math.max(0,Math.floor((songLength-duration)*10)/10);
+ useEffect(()=>{setDuration(v=>Math.min(v,maxDuration));setStart(v=>Math.min(v,Math.max(0,songLength-Math.min(duration,maxDuration))));},[maxDuration,songLength,track?.id,duration]);
+ async function choose(files,collage=false,editNow=stage==='edit'){
   if(lock.current)return;setError('');setPreview(false);let selected=[...files];if(!selected.length)return;
   const isVideo=selected[0].type.startsWith('video/');
-  if(collage&&(selected.length<2||selected.length>6||selected.some(file=>!MOMENT_PHOTOS.includes(file.type)||file.type==='image/gif'))){setError('Choose 2–6 JPG, PNG or WebP photos for a collage.');return;}
-  if(selected.length>6||(isVideo&&selected.length!==1)||selected.some(f=>isVideo?!['video/mp4','video/quicktime','video/webm'].includes(f.type):!MOMENT_PHOTOS.includes(f.type))){setError('Choose one MP4, MOV or WebM video, or up to six JPG, PNG, WebP or GIF photos.');return;}
+  const heic=f=>/^image\/hei[cf](?:-sequence)?$/i.test(f.type)||(!f.type&&/\.hei[cf]$/i.test(f.name));
+  const photo=f=>MOMENT_PHOTOS.includes(f.type)||heic(f);
+  if(collage&&(selected.length<2||selected.length>6||selected.some(file=>!photo(file)||file.type==='image/gif'))){setError('Choose 2–6 JPEG, HEIC, PNG or WebP photos for a collage.');return;}
+  if(selected.length>6||(isVideo&&selected.length!==1)||selected.some(f=>isVideo?!['video/mp4','video/quicktime','video/webm'].includes(f.type):!photo(f))){setError('Choose one MP4, MOV or WebM video, or up to six JPEG, HEIC, PNG, WebP or GIF photos.');return;}
   if(selected.some(f=>f.size>(isVideo?100:10)*1024*1024)){setError(isVideo?'Choose a video under 100 MB.':'Choose photos under 10 MB each.');return;}
   lock.current=true;setBusy(true);let next=[];
-  try{if(collage)selected=[await makeMomentCollage(selected)];for(const file of selected){const url=URL.createObjectURL(file);next.push({file,url,size:file.size,type:isVideo?'video':'image',duration:0});if(isVideo){const length=await new Promise((resolve,reject)=>{const el=document.createElement('video'),timer=setTimeout(()=>{el.removeAttribute('src');reject(Error('Video details could not load. Try an MP4 video.'));},15000);el.preload='metadata';el.onloadedmetadata=()=>{clearTimeout(timer);resolve(el.duration);el.removeAttribute('src');el.load();};el.onerror=()=>{clearTimeout(timer);reject(Error('This browser cannot read that video. Try an MP4 video.'));};el.src=url;});if(!Number.isFinite(length)||length<3||length>60.25)throw Error('Choose a video between 3 and 60 seconds.');next[0].duration=length;}}
-   if(!live.current){next.forEach(m=>URL.revokeObjectURL(m.url));return;}mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));mediaRef.current=next;setMedia(next);setStyle('media');setStage('edit');setRights(false);requestId.current=crypto.randomUUID();uploadCache.current.clear();
+  try{for(let i=0;i<selected.length;i++){if(heic(selected[i]))selected[i]=await prepareMomentPhoto(selected[i]);if(!live.current)return;}if(collage)selected=[await makeMomentCollage(selected)];for(const file of selected){const url=URL.createObjectURL(file);next.push({file,url,size:file.size,type:isVideo?'video':'image',duration:0});if(isVideo){const length=await new Promise((resolve,reject)=>{const el=document.createElement('video'),timer=setTimeout(()=>{el.removeAttribute('src');reject(Error('Video details could not load. Try an MP4 video.'));},15000);el.preload='metadata';el.onloadedmetadata=()=>{clearTimeout(timer);resolve(el.duration);el.removeAttribute('src');el.load();};el.onerror=()=>{clearTimeout(timer);reject(Error('This browser cannot read that video. Try an MP4 video.'));};el.src=url;});if(!Number.isFinite(length)||length<3||length>60.25)throw Error('Choose a video between 3 and 60 seconds.');next[0].duration=length;}}
+   if(!live.current){next.forEach(m=>URL.revokeObjectURL(m.url));return;}mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));mediaRef.current=next;setMedia(next);setStyle('media');setStage(editNow?'edit':'library');setPanel('');setMusicVolume(.8);setOriginalVolume(0);setRights(false);requestId.current=crypto.randomUUID();uploadCache.current.clear();
   }catch(e){next.forEach(m=>URL.revokeObjectURL(m.url));if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current)setBusy(false);}
  }
  const [promotion,setPromotion]=useState(false);
  const [stage,setStage]=useState(seedTrack?'edit':'library'),[lyricPicker,setLyricPicker]=useState(false),[captionOpen,setCaptionOpen]=useState(false);
  const lyricFromSong=useRef(false),lyricReturn=useRef(null);
+ const [panel,setPanel]=useState('');
+ const workspace=useRef(null),captionTrigger=useRef(null),captionField=useRef(null);
  function closeLyrics(){setLyricPicker(false);globalThis.requestAnimationFrame?.(()=>lyricReturn.current?.focus({preventScroll:true}));}
  function pickLyrics(event){
-  lyricReturn.current=event?.currentTarget||null;setStyle('lyrics');setPreview(false);setStage('edit');
+  lyricReturn.current=event?.currentTarget||null;setStyle('lyrics');setPanel('');if(musicVolume===0)setMusicVolume(.8);setOriginalVolume(0);setPreview(false);setStage('edit');
   if(track)setLyricPicker(true);else{lyricFromSong.current=true;openMusic();}
  }
  function setFormat(id){
-  setPreview(false);setError('');setRights(false);setStyle(id);setStage('edit');
+  setPreview(false);setError('');setRights(false);setStyle(id);setStage('edit');setPanel('');
+  if(id!=='media'){if(musicVolume===0)setMusicVolume(.8);setOriginalVolume(0);}
   if(id==='lyrics')pickLyrics();
   else if(id==='artwork'&&!track)openMusic();
  }
@@ -69,37 +77,85 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const openMusic=()=>{pickerReturn.current=globalThis.document?.activeElement;setPreview(false);player.pausePlayback?.();setPhotoPicker(null);setPicker(true);};
  const closeMusic=()=>{lyricFromSong.current=false;setPhotoPicker(null);setPicker(false);globalThis.requestAnimationFrame?.(()=>{const target=pickerReturn.current?.isConnected?pickerReturn.current:musicButton.current;target?.focus({preventScroll:true});});};
  const draft={id:'draft-'+style+(media[0]?.url||'')+(track?.id||''),caption,media:style==='media'?media:[],track,moment_style:style,lyric_excerpt:excerpt,photo_autoplay:photoAutoplay,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume};
- const focusCaption=()=>{setCaptionOpen(true);globalThis.requestAnimationFrame?.(()=>document.getElementById('moment-story-caption')?.focus());};
+ const focusCaption=event=>{captionTrigger.current=event.currentTarget;setCaptionOpen(true);};
+ const closeCaption=()=>{setCaptionOpen(false);captionTrigger.current?.focus({preventScroll:true});};
+ useEffect(()=>{if(captionOpen)captionField.current?.focus({preventScroll:true});},[captionOpen]);
+ useEffect(()=>{if(workspace.current)workspace.current.scrollTop=0;},[stage]);
+ const openPanel=name=>{
+  const next=panel===name?'':name;setPanel(next);setCaptionOpen(false);
+  if(next)globalThis.requestAnimationFrame?.(()=>document.getElementById('moment-edit-options')?.scrollIntoView({block:'nearest'}));
+ };
+ const changeLength=value=>{setPreview(false);setDuration(value);setStart(old=>Math.min(old,Math.max(0,Math.floor((songLength-value)*10)/10)));};
+ const removeMedia=index=>{
+  const next=mediaRef.current.filter((item,i)=>{if(i!==index)return true;URL.revokeObjectURL(item.url);uploadCache.current.delete(item.file);return false;});
+  mediaRef.current=next;setMedia(next);setRights(false);setError('');requestId.current=crypto.randomUUID();
+ };
  const canReview=momentDraftReady({style,track,rights:true,files:media.length,excerpt});
  return <><Dialog open onOpenChange={open=>{if(!open&&!busy&&!picker&&!lyricPicker)onClose();}}>
- <DialogContent showClose={false} className="moment-composer moment-create-studio moment-composer-redesign moment-story-composer" data-stage={stage} onEscapeKeyDown={e=>{if(busy||picker||lyricPicker)e.preventDefault();}} onPointerDownOutside={e=>e.preventDefault()}>
-  <DialogHeader className="moment-story-header"><button type="button" className="moment-story-back" aria-label={stage==='library'?'Close composer':'Back'} disabled={busy} onClick={()=>{setPreview(false);if(stage==='library')onClose();else setStage(stage==='review'?'edit':'library');}}>{stage==='library'?'×':'‹'}</button><DialogTitle>{stage==='library'?'New Moment':stage==='edit'?'Edit Moment':'Share Moment'}</DialogTitle><DialogDescription className="sr-only">Choose media, preview your Moment, then review before posting.</DialogDescription></DialogHeader>
-  <div className="moment-compose-workspace">
+ <DialogContent showClose={false} className="moment-composer moment-create-studio moment-composer-redesign moment-story-composer" data-stage={stage} onEscapeKeyDown={e=>{if(busy||picker||lyricPicker||captionOpen){e.preventDefault();if(captionOpen&&!busy&&!picker&&!lyricPicker)closeCaption();}}} onPointerDownOutside={e=>e.preventDefault()}>
+  <DialogHeader className="moment-story-header"><button type="button" className="moment-story-back" aria-label={stage==='library'?'Close composer':'Back'} disabled={busy} onClick={()=>{setPreview(false);setCaptionOpen(false);setPanel('');setError('');if(stage==='library')onClose();else setStage(stage==='review'?'edit':'library');}}>{stage==='library'?'×':'‹'}</button><DialogTitle>{stage==='library'?'New Moment':stage==='edit'?'Edit Moment':'Share Moment'}</DialogTitle><DialogDescription className="sr-only">Choose media, preview your Moment, then review before posting.</DialogDescription></DialogHeader>
+  <div className="moment-compose-workspace" ref={workspace}>
    <input ref={input} type="file" className="hidden" accept={MOMENT_MEDIA} multiple disabled={busy} onChange={e=>{choose(e.target.files||[]);e.target.value='';}}/>
-   <input ref={cameraInput} type="file" className="hidden" accept="image/*" capture="environment" disabled={busy} onChange={e=>{choose(e.target.files||[]);e.target.value='';}}/>
-   <input ref={collageInput} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={e=>{choose(e.target.files||[],true);e.target.value='';}}/>
+   <input ref={cameraInput} type="file" className="hidden" accept="image/*" capture="environment" disabled={busy} onChange={e=>{choose(e.target.files||[],false,true);e.target.value='';}}/>
+   <input ref={collageInput} type="file" className="hidden" accept="image/*" multiple disabled={busy} onChange={e=>{choose(e.target.files||[],true);e.target.value='';}}/>
    {stage==='library'?<section className="moment-create-start" aria-label="Choose what to post">
     <div className="moment-create-tiles">{MOMENT_FORMATS.filter(({id})=>id!=='media').map(({id,hint})=>{const Icon=id==='lyrics'?Quote:Music2;return <button key={id} type="button" disabled={busy} onClick={()=>setFormat(id)}><Icon size={23}/><strong>{id==='lyrics'?'Lyrics':'Music'}</strong><small>{hint}</small></button>})}
     <button type="button" disabled={busy} onClick={()=>collageInput.current?.click()}><LayoutGrid size={23}/><strong>Collage</strong><small>Combine photos</small></button></div>
-    <div className="moment-gallery-header"><div><strong>Photos &amp; videos</strong><span>Only files you select appear here.</span></div><button type="button" disabled={busy} onClick={()=>input.current?.click()}>Select media</button></div>
-    <div className="moment-create-grid"><button type="button" disabled={busy} onClick={()=>cameraInput.current?.click()}><Camera size={25}/>Camera</button><button type="button" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={25}/>Browse files</button>
-    {media.map((item,i)=><button key={item.url} className="moment-create-thumbnail" type="button" aria-label={'Preview selected media '+(i+1)} onClick={()=>{setStyle('media');setStage('edit');}}>{item.type==='image'?<img src={item.url} alt=""/>:<video src={item.url} muted preload="metadata"/>}</button>)}</div>
+    <div className="moment-gallery-header"><div><strong>Photos &amp; videos</strong><span>{media.length?`${media.length} selected · only visible to you`:'Choose from your device’s photo library.'}</span></div>{media.length>0&&<button type="button" disabled={busy} onClick={()=>input.current?.click()}>Change selection</button>}</div>
+    {!media.length&&<p className="moment-library-privacy">PUBLIC only sees the items you pick. They aren’t uploaded until you share.</p>}
+    {busy&&<p className="moment-inline-message" role="status">Getting your media ready…</p>}
+    <div className="moment-create-grid">
+     <button type="button" disabled={busy} onClick={()=>cameraInput.current?.click()}><Camera size={23}/>Camera</button>
+     {!media.length&&<button className="moment-library-pick" type="button" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={23}/>Choose photos or video</button>}
+     {media.map((item,i)=><div key={item.url} className="moment-create-thumbnail">
+      {item.type==='image'?<img src={item.url} alt={`Selected photo ${i+1}`}/>:<video src={item.url+'#t=0.1'} muted playsInline preload="metadata" aria-label="Selected video"/>}
+      <span aria-hidden="true">{i+1}</span><button type="button" aria-label={item.type==='video'?'Remove video':`Remove photo ${i+1}`} disabled={busy} onClick={()=>removeMedia(i)}>×</button>
+     </div>)}
+    </div>
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>:<>
    <section className="moment-compose-media moment-story-preview" aria-label="Moment preview">
-    {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview card/>}
+    {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview draftPlayback={stage==='edit'} card/>}
     {stage==='edit'&&<div className="moment-story-tools" aria-label="Edit Moment">
-      <button type="button" aria-label="Caption" title="Caption" onClick={focusCaption}>Aa</button>
-      <button type="button" ref={musicButton} aria-label="Choose music" title="Music" onClick={openMusic}><Music2 size={20}/></button>
-      <button type="button" aria-label="Choose lyrics" title="Lyrics" onClick={pickLyrics}><Quote size={20}/></button>
+      <button type="button" aria-label="Caption" title="Caption" disabled={busy} onClick={focusCaption}>Aa</button>
+      <button type="button" ref={musicButton} aria-label="Choose music" title="Music" disabled={busy} onClick={openMusic}><Music2 size={20}/></button>
+      <button type="button" aria-label="Choose lyrics" title="Lyrics" disabled={busy} onClick={pickLyrics}><Quote size={20}/></button>
+      <button type="button" aria-label="Media options" title="Media" disabled={busy} aria-expanded={panel==='media'} onClick={()=>openPanel('media')}><ImageIcon size={19}/></button>
+      {track&&<button type="button" aria-label="Sound options" title="Sound" disabled={busy} aria-expanded={panel==='sound'} onClick={()=>openPanel('sound')}><SlidersHorizontal size={19}/></button>}
     </div>}
-    {stage==='edit'&&<button type="button" className="moment-story-canvas-caption" aria-label="Edit caption" onClick={focusCaption}>{caption.trim()||'Add a caption…'}</button>}
+    {stage==='edit'&&<button type="button" className="moment-story-canvas-caption" data-transport={Boolean(track||video)} aria-label="Edit caption" disabled={busy} onClick={focusCaption}>{caption.trim()||'Add a caption…'}</button>}
     {stage==='edit'&&captionOpen&&<div className="moment-story-caption-sheet">
-      <textarea id="moment-story-caption" maxLength={1000} rows={3} value={caption} disabled={busy} placeholder="Say something about this Moment…" onChange={e=>setCaption(e.target.value)}/>
-      <div><small>{caption.length} / 1,000</small><button type="button" onClick={()=>setCaptionOpen(false)}>Done</button></div>
+      <textarea ref={captionField} aria-label="Moment caption" maxLength={1000} rows={3} value={caption} disabled={busy} placeholder="Say something about this Moment…" onChange={e=>setCaption(e.target.value)}/>
+      <div><small>{caption.length} / 1,000</small><button type="button" onClick={closeCaption}>Done</button></div>
     </div>}
    </section>
-   {stage==='edit'&&error&&<p className="moment-inline-message" role="alert">{error}</p>}
+   {stage==='edit'&&<section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
+    {!track&&<button type="button" className="moment-song-choice" disabled={busy} onClick={openMusic}><Music2 size={20}/><span><strong>Choose a song</strong><small>Add a PUBLIC soundtrack to continue</small></span><Plus size={17}/></button>}
+    {style==='lyrics'&&<div className="moment-lyric-controls">
+     <button type="button" className="moment-story-action" disabled={busy} onClick={pickLyrics}><Quote size={17}/>{excerpt?'Change selected lyrics':'Pick from song lyrics'}</button>
+     <details><summary>Use your own excerpt</summary><label className="moment-caption-label"><span className="sr-only">Lyric excerpt</span><textarea rows={3} maxLength={MOMENT_LYRIC_LIMIT} value={excerpt} disabled={busy} placeholder="Up to four lines you have permission to share" onChange={event=>{setExcerpt(event.target.value);setRights(false);}}/><small>{excerpt.length} / {MOMENT_LYRIC_LIMIT}</small></label></details>
+    </div>}
+    {panel==='sound'&&track&&<div className="moment-quick-panel" id="moment-edit-options">
+     <div className="moment-quick-heading"><strong>Song clip</strong><span>{time(start)}–{time(start+duration)} · {Number(duration.toFixed(1))}s</span></div>
+     <label className="moment-clip-start">Start in song<input type="range" min="0" max={maxStart} step=".1" value={Math.min(start,maxStart)} disabled={busy||maxStart===0} aria-valuetext={time(start)} onChange={event=>{setPreview(false);setStart(Number(event.target.value));}}/></label>
+     <div className="moment-clip-presets" role="group" aria-label="Clip length">{[...new Set([10,15,30,60].map(value=>Math.min(value,maxDuration)))].map(value=><button type="button" key={value} aria-pressed={duration===value} disabled={busy} onClick={()=>changeLength(value)}>{value}s</button>)}</div>
+     {style==='media'&&video&&<div className="moment-sound-modes" role="group" aria-label="Video sound">{[['Music',.8,0],['Original',0,1],['Both',.8,.8]].map(([label,music,original])=><button type="button" key={label} disabled={busy} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>{setMusicVolume(music);setOriginalVolume(original);}}>{label}</button>)}</div>}
+    </div>}
+    {panel==='media'&&<div className="moment-quick-panel" id="moment-edit-options">
+     <div className="moment-quick-heading"><strong>Moment media</strong></div>
+     <div className="moment-media-tools">
+      <button type="button" disabled={busy} onClick={()=>setFormat('artwork')}><Disc3 size={15}/>Artwork</button>
+      <button type="button" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={15}/>{media.length?'Replace media':'Photo or video'}</button>
+      <button type="button" disabled={busy} onClick={()=>collageInput.current?.click()}><LayoutGrid size={15}/>Collage</button>
+      {style!=='media'&&media.length>0&&<button type="button" disabled={busy} onClick={()=>setFormat('media')}>Use selected media</button>}
+     </div>
+     {style==='media'&&media.length>1&&<>
+      <label className="moment-caption-label">Photo autoplay<select className="min-h-11 rounded-lg border bg-background px-3 text-sm" value={photoAutoplay} disabled={busy} onChange={e=>setPhotoAutoplay(e.target.value)}>{PHOTO_AUTOPLAY.map(({id,label})=><option key={id} value={id}>{label}</option>)}</select></label>
+      <details className="moment-sound-options"><summary>Music for each photo<span>Optional</span></summary><div className="moment-photo-songs">{media.map((item,index)=><div key={item.url}><img src={item.url} alt=""/><button type="button" disabled={busy} onClick={event=>{pickerReturn.current=event.currentTarget;setPreview(false);player.pausePlayback?.();setPhotoPicker(index);setPicker(true);}}><strong>Photo {index+1}</strong><span>{item.track?.title||'Use the Moment song'}</span></button>{item.track&&<button type="button" disabled={busy} onClick={()=>{setPreview(false);setMedia(old=>old.map((row,i)=>i===index?{...row,track:null}:row));}}>Reset</button>}</div>)}</div></details>
+     </>}
+    </div>}
+    {error&&<p className="moment-inline-message" role="alert">{error}</p>}
+   </section>}
    {stage==='review'&&<section className="moment-compose-fields moment-story-review" aria-label="Review your Moment">
     <p className="moment-story-audience"><span>Posting to</span><strong>PUBLIC Moments</strong><small>This Moment will be public.</small></p>
     <p className="moment-credit-hint">{style==='artwork'&&(!caption.trim()||isFreeSocialCaption(caption.trim()))?'Reuses the song and artwork. No new upload or AI review; publishing can still use Base44 integration credits.':style==='media'?'Uploading new media and publishing may use Base44 integration credits.':'Lyrics and custom captions go through content review, which can use Base44 integration credits.'}</p>
@@ -109,7 +165,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>}</>}
   </div>
-  {stage!=='library'&&<footer className="moment-composer-footer moment-story-footer">{stage==='edit'?<button type="button" className="moment-primary" disabled={busy||!canReview} onClick={()=>{setPreview(false);setError('');setStage('review');}}>Review &amp; share</button>:<button type="button" className="moment-primary" disabled={busy||!ready} onClick={publish}>{busy?<Loader2 size={17} className="animate-spin"/>:null} {busy?(progress||'Preparing…'):'Share Moment'}</button>}</footer>}
+  {(stage!=='library'||media.length>0)&&<footer className="moment-composer-footer moment-story-footer">{stage==='library'?<button type="button" className="moment-primary" disabled={busy} onClick={()=>setFormat('media')}>Edit Moment</button>:stage==='edit'?<button type="button" className="moment-primary" disabled={busy||!canReview} onClick={()=>{setPreview(false);setCaptionOpen(false);setPanel('');setError('');setStage('review');}}>Review &amp; share</button>:<button type="button" className="moment-primary" disabled={busy||!ready} onClick={publish}>{busy?<Loader2 size={17} className="animate-spin"/>:null} {busy?(progress||'Preparing…'):'Share Moment'}</button>}</footer>}
  </DialogContent></Dialog>
  {picker&&<TrackPickerSheet momentMode title="Find your soundtrack." description="Choose a song from PUBLIC to bring your Moment to life." className="moment-track-picker" selectedIds={photoPicker===null?(track?[track.id]:[]):(media[photoPicker]?.track?[media[photoPicker].track.id]:[])} onClose={closeMusic} onToggle={async(id,song)=>{if(Number(song.duration_seconds)>0&&Number(song.duration_seconds)<3)throw Error("Choose a song longer than three seconds.");setError("");const chooseLyrics=photoPicker===null&&lyricFromSong.current;if(photoPicker===null){if(track?.id!==song.id){setExcerpt('');setRights(false);setStart(0);}setTrack(song);}else{setMedia(old=>old.map((item,i)=>i===photoPicker?{...item,track:song}:item));}closeMusic();if(chooseLyrics)setLyricPicker(true);}}/>}
  {lyricPicker&&track&&<LyricSharePicker key={track.id} track={track} moment maxChars={MOMENT_LYRIC_LIMIT} onClose={closeLyrics} onSelect={applyLyrics}/>}</>;
