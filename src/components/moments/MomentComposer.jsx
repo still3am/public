@@ -72,6 +72,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const openMusic=()=>{pickerReturn.current=globalThis.document?.activeElement;setPreview(false);player.pausePlayback?.();setPhotoPicker(null);setPicker(true);};
  const closeMusic=()=>{lyricFromSong.current=false;setPhotoPicker(null);setPicker(false);globalThis.requestAnimationFrame?.(()=>{const target=pickerReturn.current?.isConnected?pickerReturn.current:musicButton.current;target?.focus({preventScroll:true});});};
  const draft={id:'draft-'+style+(media[0]?.url||'')+(track?.id||''),caption,media:style==='media'?media:[],track,moment_style:style,lyric_excerpt:excerpt,photo_autoplay:photoAutoplay,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume};
+ const focusCaption=()=>globalThis.requestAnimationFrame?.(()=>document.getElementById('moment-story-caption')?.focus());
  const canReview=momentDraftReady({style,track,rights:true,files:media.length,excerpt});
  return <><Dialog open onOpenChange={open=>{if(!open&&!busy&&!picker&&!lyricPicker)onClose();}}>
  <DialogContent showClose={false} className="moment-composer moment-create-studio moment-composer-redesign moment-story-composer" data-stage={stage} onEscapeKeyDown={e=>{if(busy||picker||lyricPicker)e.preventDefault();}} onPointerDownOutside={e=>e.preventDefault()}>
@@ -91,11 +92,12 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    <section className="moment-compose-media moment-story-preview" aria-label="Moment preview">
     {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview card/>}
     {stage==='edit'&&<div className="moment-story-tools" aria-label="Edit Moment">
-      <button type="button" aria-label="Caption" title="Caption" onClick={()=>globalThis.requestAnimationFrame?.(()=>document.getElementById('moment-story-caption')?.focus())}>Aa</button>
+      <button type="button" aria-label="Caption" title="Caption" onClick={focusCaption}>Aa</button>
       <button type="button" aria-label="Choose music" title="Music" onClick={openMusic}><Music2 size={20}/></button>
       <button type="button" aria-label="Choose lyrics" title="Lyrics" onClick={pickLyrics}><Quote size={20}/></button>
       <button type="button" aria-label="Media and layout" title="Media and layout" aria-pressed={panel==='media'} onClick={()=>setPanel(panel==='media'?'':'media')}><LayoutGrid size={20}/></button>
     </div>}
+    {stage==='edit'&&<button type="button" className="moment-story-canvas-caption" aria-label="Edit caption" onClick={focusCaption}>{caption.trim()||'Add a caption…'}</button>}
    </section>
    <section className="moment-compose-fields moment-story-edit-fields" aria-label="Soundtrack and posting options" hidden={stage!=='edit'}>
     <button type="button" ref={musicButton} className="moment-song-choice" disabled={busy} onClick={openMusic}><Music2 size={22}/><span><strong>{track?.title||'Choose a song'}</strong><small>{track?.artist||'Browse music on PUBLIC'}</small></span><Plus size={18}/></button>

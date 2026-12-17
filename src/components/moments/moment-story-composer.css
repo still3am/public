@@ -24,3 +24,5 @@
 @media(min-width:850px){.moment-story-composer[data-stage=edit] .moment-compose-workspace{grid-template-columns:minmax(0,390px) minmax(0,400px);justify-content:center;align-items:start;gap:28px}.moment-story-composer[data-stage=edit] .moment-story-preview .moment-media{width:auto;max-width:100%;height:min(66dvh,640px);margin-inline:auto}}
 .moment-story-composer[data-stage=review] .moment-story-preview{width:min(100%,230px)}
 .moment-story-composer[data-stage=review] .moment-story-preview .moment-media{max-height:35dvh}
+
+.moment-story-canvas-caption{position:absolute;inset:auto 60px 10px 10px;z-index:5;min-height:44px;max-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0 12px;border-radius:12px;color:#fff;background:#151518a6;font-size:13px;backdrop-filter:blur(12px)}
