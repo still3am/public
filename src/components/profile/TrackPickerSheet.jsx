@@ -8,7 +8,6 @@ import {Image} from "@/components/ui/image";
 import {ArrowRight,Check,Search,Loader2,Music2,Pause,Play,X} from "lucide-react";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {useNotePreview} from "@/hooks/useNotePreview";
-import ArtworkFlow from "@/components/ArtworkFlow";
 import {isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from "@/lib/momentCreateStudio";
 const noTracks=[];
 function Cover({url}){
@@ -53,7 +52,6 @@ export default function TrackPickerSheet({title,description="",className="",sele
  <div ref={scroll} className="profile-picker-list" aria-busy={!!selecting}>{!filtered.length?<div className="text-center py-10 text-sm text-muted-foreground">{loading?"Finding your music…":loadError?"Retry to load PUBLIC music.":query?"No matching songs. Try another artist or title.":scope==="library"?"Songs you save to your library will appear here.":scope==="own"?"Your published uploads will appear here.":"No published songs are available yet."}</div>:filtered.slice(0,limit).map(track=>{const selected=selectedIds.includes(track.id),canSelect=max===1||selected||selectedIds.length<max;return <button key={track.id} disabled={!!selecting||!canSelect} aria-pressed={momentMode?audition?.id===track.id:selected} onClick={()=>momentMode?hear(track):select(track)} className={`profile-picker-row ${selected?"selected":""}`} data-previewing={momentMode&&audition?.id===track.id||undefined}><div className="profile-picker-cover"><Cover url={track.cover_art_url}/></div><div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{track.title}</p><p className="text-xs text-muted-foreground truncate mt-0.5">{track.artist||track.uploader_name||"Unknown"}</p></div>{selecting===track.id?<Loader2 size={18} className="animate-spin"/>:selected?<Check size={18}/>:momentMode?(preview.trackId===track.id&&preview.playing?<Pause size={17}/>:<Play size={17}/>):null}</button>;})}<div ref={sentinel}/>{limit<filtered.length&&<button className="playlist-action mx-auto mt-3 flex" onClick={()=>setLimit(n=>n+50)}>Show more songs</button>}</div>
 
  {momentMode&&audition&&<div className="moment-music-transport" aria-label="Soundtrack preview">
-  {audition.cover_art_url&&<ArtworkFlow url={audition.cover_art_url} active={preview.playing}/>}
   <span className="profile-picker-cover"><Cover url={audition.cover_art_url}/></span>
   <span className="moment-music-transport-title"><strong>{audition.title}</strong><small>{audition.artist||audition.uploader_name||"Unknown"}</small></span>
   <button type="button" onClick={()=>hear(audition)} disabled={preview.loading} aria-label={preview.playing?"Pause preview":"Play preview"}>
