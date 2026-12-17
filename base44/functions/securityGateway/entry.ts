@@ -270,8 +270,22 @@ export default async function handleRequest(req) {
         const ids=[...new Set(rows.map(r=>r.user_id))].filter(id=>!blockedIds.has(id));
         const allowed=new Set();
         for(let start=0;start<ids.length;start+=200){
-          const page=await svc.entities.User.filter({id:{$in:ids.slice(start,start+200)}},'-created_date',200,0,['id','is_blocked','disabled']);
-          for(const actor of Array.isArray(page)?page:page?.items||[])if(!actor.is_blocked&&!actor.disabled)allowed.add(actor.id);
+          const batch=ids.slice(start,start+200);
+          let users=[];
+          try{
+            const page=await svc.entities.User.filter({id:{$in:batch}},'-created_date',200,0,['id','is_blocked','disabled']);
+            users=Array.isArray(page)?page:page?.items||[];
+          }catch{/* Some Base44 environments do not support filtering User by id lists. */}
+          const found=new Set(users.map(actor=>actor.id));
+          const missing=batch.filter(id=>!found.has(id));
+          for(let offset=0;offset<missing.length;offset+=8){
+            const recovered=await Promise.all(missing.slice(offset,offset+8).map(async id=>{
+              try{return id===user.id?user:await svc.entities.User.get(id);}
+              catch(error){if([403,404].includes(Number(error?.status??error?.response?.status)))return null;throw error;}
+            }));
+            users.push(...recovered.filter(Boolean));
+          }
+          for(const actor of users)if(!actor.is_blocked&&!actor.disabled)allowed.add(actor.id);
         }
         const latest=new Map();
         rows.sort((a,b)=>String(b.reacted_at||b.updated_date||'').localeCompare(String(a.reacted_at||a.updated_date||''))||String(b.id).localeCompare(String(a.id)));

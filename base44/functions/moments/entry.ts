@@ -85,7 +85,14 @@ export async function momentsAction(b,u,d){
  }
  async function track(id){if(trackCache.has(id))return trackCache.get(id);const t=await s.entities.Track.get(id).catch(e=>{if((e.status||e.response?.status)===404)return null;throw e;});const result=t&&t.is_published===true&&t.approval_status==='approved'&&!blocked.has(t.uploader_id)&&(t.uploader_id==='public-catalog-v1'||await person(t.uploader_id))?{id:t.id,title:t.title,artist:t.artist||t.uploader_name||'',uploader_id:t.uploader_id,cover_art_url:t.cover_art_url||'',duration_seconds:t.duration_seconds||0}:null;trackCache.set(id,result);return result;}
  async function post(id){if(typeof id!=='string'||id.length>100)fail('Moment unavailable.',404);const p=await s.entities.Moment.get(id).catch(e=>{if((e.status||e.response?.status)===404)fail('Moment unavailable.',404);throw e;});if(p.status!=='published'||momentExpired(p)||!await person(p.user_id))fail('Moment unavailable.',404);return p;}
- async function present(p){if(momentExpired(p))return null;const owner=await person(p.user_id);if(!owner)return null;const sample=typeof p.sample_author_name==='string'&&p.sample_author_name.trim()&&/^public-moments-demo-feed-/.test(p.request_id||'');const author=sample?{user_id:owner.user_id,display_name:p.sample_author_name.trim().slice(0,45)+' · Demo',avatar_url:'',is_artist:false,friends_family_badge:false,profile_badge:null}:owner;const song=await track(p.track_id);const media=await Promise.all((p.media||[]).map(async raw=>{const {file_uri,...item}=raw;if(file_uri){const seconds=p.lifetime==='24h'?Math.max(1,Math.min(3600,Math.floor((Date.parse(p.expires_at)-Date.now())/1000))):600;item.url=(await s.integrations.Core.CreateFileSignedUrl({file_uri,expires_in:seconds})).signed_url;}const selected=item.type==='image'&&item.track_id&&item.track_id!==p.track_id?await track(item.track_id):null;return selected?{...item,track:selected}:item;}));return {id:p.id,user_id:p.user_id,caption:p.caption,moment_style:p.moment_style||'media',lyric_excerpt:p.moment_style==='lyrics'&&song?p.lyric_excerpt||'':'',artist_promotion:p.artist_promotion===true,media,photo_autoplay:p.photo_autoplay||'normal',track_id:p.track_id,clip_start:p.clip_start,clip_duration:p.clip_duration,music_volume:p.music_volume,original_volume:p.original_volume,created_date:p.created_date,lifetime:p.lifetime||'keep',expires_at:p.expires_at||'',server_time:new Date().toISOString(),author:{...author,moment_badge:author.friends_family_badge?'friends_family':author.profile_badge},track:song,liked:!!u&&(p.liker_ids||[]).includes(u.id),like_count:(p.liker_ids||[]).length,can_delete:admin||u?.id===p.user_id};}
+ async function present(p){if(momentExpired(p))return null;const owner=await person(p.user_id);if(!owner)return null;const sample=typeof p.sample_author_name==='string'&&p.sample_author_name.trim()&&/^public-moments-demo-feed-/.test(p.request_id||'');const author=sample?{user_id:owner.user_id,display_name:p.sample_author_name.trim().slice(0,45)+' · Demo',avatar_url:'',is_artist:false,friends_family_badge:false,profile_badge:null}:owner;const song=await track(p.track_id);const media=await Promise.all((p.media||[]).map(async raw=>{const {file_uri,...item}=raw;if(file_uri){const seconds=p.lifetime==='24h'?Math.max(1,Math.min(3600,Math.floor((Date.parse(p.expires_at)-Date.now())/1000))):600;item.url=(await s.integrations.Core.CreateFileSignedUrl({file_uri,expires_in:seconds})).signed_url;}const selected=item.type==='image'&&item.track_id&&item.track_id!==p.track_id?await track(item.track_id):null;return selected?{...item,track:selected}:item;}));return {id:p.id,user_id:p.user_id,caption:p.caption,moment_style:p.moment_style||'media',lyric_excerpt:p.moment_style==='lyrics'&&song?p.lyric_excerpt||'':'',artist_promotion:p.artist_promotion===true,media,photo_autoplay:p.photo_autoplay||'normal',track_id:p.track_id,clip_start:p.clip_start,clip_duration:p.clip_duration,music_volume:p.music_volume,original_volume:p.original_volume,created_date:p.created_date,lifetime:p.lifetime||'keep',expires_at:p.expires_at||'',server_time:new Date().toISOString(),author:{...author,moment_badge:author.friends_family_badge?'friends_family':author.profile_badge},track:song,...reactionState(p),can_delete:admin||u?.id===p.user_id};}
+ function reactionState(p){
+  const selections=new Map((p.liker_ids||[]).filter(id=>!blocked.has(id)).map(id=>[id,'❤️']));
+  for(const {user_id,emoji} of p.emoji_reactions||[])if(!blocked.has(user_id)&&emoji)selections.set(user_id,emoji);
+  const counts=new Map();for(const emoji of selections.values())counts.set(emoji,(counts.get(emoji)||0)+1);
+  const mine=u?selections.get(u.id)||'':'';
+  return {liked:mine==='❤️',like_count:counts.get('❤️')||0,reactions:{mine,total:selections.size,counts:[...counts].map(([emoji,count])=>({emoji,count}))}};
+ }
  const rate=async(entity,field,max)=>{if(rows(await entity.filter({[field]:u.id,created_date:{$gte:new Date(Date.now()-60000).toISOString()}},'-created_date',max)).length>=max)fail('Give it a moment, then try again.',429);};
 
  if(d.action==='bubbles'){
@@ -173,8 +180,26 @@ export async function momentsAction(b,u,d){
   if(!saved?.id)fail('Could not confirm delivery. Try again.',503);
   return {success:true};
  }
- if(d.action==='like'){if(typeof d.liked!=='boolean')fail('Choose a like state.');await s.entities.Moment.updateMany({id:p.id,status:'published'},d.liked?{$addToSet:{liker_ids:u.id}}:{$pull:{liker_ids:u.id}});const saved=await post(p.id);return {liked:saved.liker_ids?.includes(u.id)||false,like_count:saved.liker_ids?.length||0};}
- if(d.action==='delete'){if(p.user_id!==u.id&&!admin)fail('Only the creator can delete this Moment.',403);await s.entities.Moment.update(p.id,{status:'deleted',media:[],caption:'',lyric_excerpt:'',liker_ids:[]});await s.entities.MomentComment.deleteMany({moment_id:p.id});await s.entities.MomentView.deleteMany({moment_id:p.id});return {success:true};}
+ if(d.action==='like'||d.action==='react'){
+  if(d.action==='like'&&typeof d.liked!=='boolean')fail('Choose a like state.');
+  const wanted=d.action==='like'?(d.liked?'❤️':''):d.emoji;
+  if(typeof wanted!=='string'||wanted.length>80||(wanted&&(!emojiOnly(wanted)||[...new Intl.Segmenter().segment(wanted)].length!==1||!wanted.trim())))fail('Choose one emoji from the picker.',422);
+  if(d.action==='react'&&p.user_id===u.id)fail('React to someone else’s Moment.',403);
+  let current=p;
+  for(let attempt=0;attempt<5;attempt++){
+   const before=reactionState(current);
+   if(before.reactions.mine===wanted)return before;
+   const custom=(current.emoji_reactions||[]).filter(row=>row.user_id!==u.id);
+   if(wanted&&wanted!=='❤️')custom.push({user_id:u.id,emoji:wanted});
+   const revision=globalThis.crypto.randomUUID();
+   const gate={id:p.id,status:'published',...activeMoments(),...(current.reaction_revision?{reaction_revision:current.reaction_revision}:{reaction_revision:{$exists:false}})};
+   await s.entities.Moment.updateMany(gate,{$set:{emoji_reactions:custom,reaction_revision:revision},...(wanted==='❤️'?{$addToSet:{liker_ids:u.id}}:{$pull:{liker_ids:u.id}})});
+   current=await post(p.id);
+   if(current.reaction_revision===revision||reactionState(current).reactions.mine===wanted)return reactionState(current);
+  }
+  fail('Reactions changed. Please try again.',409);
+ }
+ if(d.action==='delete'){if(p.user_id!==u.id&&!admin)fail('Only the creator can delete this Moment.',403);await s.entities.Moment.update(p.id,{status:'deleted',media:[],caption:'',lyric_excerpt:'',liker_ids:[],emoji_reactions:[]});await s.entities.MomentComment.deleteMany({moment_id:p.id});await s.entities.MomentView.deleteMany({moment_id:p.id});return {success:true};}
  async function rootComment(id){
   if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id))fail('Comment unavailable.',404);
   const row=await s.entities.MomentComment.get(id).catch(e=>{if((e.status||e.response?.status)===404)fail('Comment unavailable.',404);throw e;});

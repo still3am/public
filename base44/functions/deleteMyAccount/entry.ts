@@ -224,6 +224,7 @@ export async function deleteAccountData(b,u){
  const moments=await collect(s,'Moment',{user_id:id});
  for(let offset=0;offset<moments.length;offset+=100)await erase(s,'MomentComment',{moment_id:{$in:moments.slice(offset,offset+100).map(p=>p.id)}});
  await s.entities.Moment.updateMany({liker_ids:{$in:[id]}},{$pull:{liker_ids:id}});
+ await s.entities.Moment.updateMany({'emoji_reactions.user_id':id},{$pull:{emoji_reactions:{user_id:id}},$set:{reaction_revision:globalThis.crypto.randomUUID()}});
  await s.entities.PlaylistCollaboration.updateMany({member_ids:{$in:[id]}},{$pull:{member_ids:id}});
  const queries={
   MelodyVoiceProfile:{user_id:id},ArtistApplication:{user_id:id},RecommendationDismissal:{user_id:id},ListeningSession:{created_by_id:id},PurePreset:{created_by_id:id},ArtistSubscription:{created_by_id:id},PlaylistCollaboration:{owner_id:id},

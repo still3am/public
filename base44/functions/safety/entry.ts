@@ -124,7 +124,7 @@ export default async function handleRequest(req) {
       await s.entities.NoteReaction.deleteMany({profile_id:note.user_id,note_key:r.note_key});
      }
     }else if(name==='Track')await s.entities.Track.update(id,{is_published:false,approval_status:'rejected'});
-    else if(name==='Moment')await s.entities.Moment.update(id,{status:'deleted',caption:'',lyric_excerpt:'',media:[],liker_ids:[]});
+    else if(name==='Moment')await s.entities.Moment.update(id,{status:'deleted',caption:'',lyric_excerpt:'',media:[],liker_ids:[],emoji_reactions:[]});
     else if(name==='MomentComment')await s.entities.MomentComment.update(id,{status:'deleted',body:''});
     else if(name)await s.entities[name].delete(id);
     else err('Use account suspension for user reports');

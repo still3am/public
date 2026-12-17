@@ -49,6 +49,19 @@
       },
       "default": []
     },
+    "emoji_reactions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "user_id": {"type": "string"},
+          "emoji": {"type": "string", "maxLength": 80}
+        },
+        "required": ["user_id", "emoji"]
+      },
+      "default": []
+    },
+    "reaction_revision": {"type": "string"},
     "media": {
       "type": "array",
       "items": {
