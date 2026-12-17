@@ -46,5 +46,7 @@ console.log('PASS compact Note reactions and explicit More picker');
 state=[confirmed,false,false,'',false,false];slot=0;
 tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true,reel:true});
 const heart=find(tree,n=>n.type==='reel-heart')[0];
-assert.equal(heart.props.count,0,'emoji reactions are kept separate from the heart count');
+assert.equal(heart.props.count,1,'the reel count includes emoji reactions');
+assert.equal(heart.props.reaction,'🔥');
+assert.equal(typeof heart.props.onHold,'function');
 assert.equal(heart.props.liked,false);

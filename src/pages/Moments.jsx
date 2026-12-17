@@ -67,7 +67,7 @@ export function MomentComments({ post, onReport, mobile = true }) {
   const addEmoji = (emoji) => setBody((value) => value.length + emoji.length <= 1000 ? value + emoji : value);
   const commentVersion = useRef(0);
   const load = async (more = false) => {const version = ++commentVersion.current;setLoading(true);setError('');try {const result = await momentsApi('comments', { id: post.id,...post.discussion, offset: more ? page.offset : 0 });if (!live.current || version !== commentVersion.current) return;setRows((old) => more ? [...old, ...result.items.filter((x) => !old.some((y) => y.id === x.id))] : result.items);setPage({ offset: result.next_offset, more: result.has_more });} catch (e) {if (live.current && version === commentVersion.current) setError(momentError(e));} finally {if (live.current && version === commentVersion.current) setLoading(false);}};
-  useEffect(() => {live.current = true;if (user) load();else setLoading(false);return () => {live.current = false;commentVersion.current++;};}, [post.id,post.discussion?.note_key,user?.id]);
+  useEffect(() => {live.current = true;setRows([]);setPage({offset:0,more:false});if (user) load();else setLoading(false);return () => {live.current = false;commentVersion.current++;};}, [post.id,post.discussion?.note_key,user?.id]);
   useEffect(() => {
     const sheet = section.current?.closest('.moment-comments-sheet');
     const viewport = window.visualViewport;

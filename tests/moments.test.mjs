@@ -5,7 +5,7 @@ const code=socialImports+fs.readFileSync('base44/functions/moments/entry.ts','ut
 const {momentsAction}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 let store,seq,allowed=true;
 const clone=x=>structuredClone(x);
-function matches(row,q){return Object.entries(q).every(([k,v])=>{if(k==='$or')return v.some(x=>matches(row,x));if(k==='$and')return v.every(x=>matches(row,x));const actual=row[k];if(v&&typeof v==='object'&&!Array.isArray(v))return Object.entries(v).every(([op,w])=>op==='$in'?(Array.isArray(actual)?actual.some(x=>w.includes(x)):w.includes(actual)):op==='$nin'?!w.includes(actual):op==='$gte'?actual>=w:op==='$gt'?actual>w:op==='$lte'?actual<=w:op==='$ne'?actual!==w:false);return actual===v;});}
+function matches(row,q){return Object.entries(q).every(([k,v])=>{if(k==='$or')return v.some(x=>matches(row,x));if(k==='$and')return v.every(x=>matches(row,x));const actual=row[k];if(v&&typeof v==='object'&&!Array.isArray(v))return Object.entries(v).every(([op,w])=>op==='$exists'?(actual!==undefined)===w:op==='$in'?(Array.isArray(actual)?actual.some(x=>w.includes(x)):w.includes(actual)):op==='$nin'?!w.includes(actual):op==='$gte'?actual>=w:op==='$gt'?actual>w:op==='$lte'?actual<=w:op==='$ne'?actual!==w:false);return actual===v;});}
 function entity(name){return {get:async id=>{const r=store[name].find(r=>r.id===id);if(!r)throw Object.assign(Error('Not found'),{status:404});return clone(r);},filter:async(q={},sort='-created_date',limit=500,skip=0)=>{assert.notEqual(name,'User','Base44 does not support bulk User queries');if(typeof sort==='object'){limit=sort.limit||500;skip=0;}return clone(store[name].filter(r=>matches(r,q)).sort((a,b)=>String(b.created_date).localeCompare(String(a.created_date))).slice(skip,skip+limit));},create:async data=>{const r={...clone(data),id:name+'-'+(++seq),created_date:new Date().toISOString()};store[name].push(r);return clone(r);},update:async(id,data)=>{const r=store[name].find(r=>r.id===id);if(!r)throw Error('missing');Object.assign(r,clone(data));return clone(r);},updateMany:async(q,patch)=>{for(const r of store[name].filter(r=>matches(r,q)))for(const [op,values]of Object.entries(patch))for(const [key,value]of Object.entries(values)){if(op==='$addToSet')r[key]=[...new Set([...(r[key]||[]),value])];if(op==='$pull')r[key]=(r[key]||[]).filter(x=>x!==value);if(op==='$set')r[key]=value;}return {success:true};},deleteMany:async q=>{store[name]=store[name].filter(r=>!matches(r,q));return {success:true};}};}
 function reset(){seq=0;allowed=true;store={User:[{id:'me'},{id:'artist'},{id:'other'},{id:'third'}],PublicProfile:['me','artist','other','third'].map(user_id=>({id:'p-'+user_id,user_id,visible:true,display_name:user_id})),Track:[{id:'song',uploader_id:'artist',is_published:true,approval_status:'approved',title:'Song',artist:'Artist',duration_seconds:120,audio_url:'PRIVATE_AUDIO',audio_file_uri:'SECRET'}],Block:[],Follow:[],Moment:[],MomentComment:[],MomentView:[]};}
 const s={entities:new Proxy({},{get:(_,n)=>entity(n)}),integrations:{Core:{InvokeLLM:async()=>({allowed,reason:'Rejected text'})}}};const b={asServiceRole:s};const me={id:'me',role:'admin'},other={id:'other',role:'admin'};
@@ -18,7 +18,25 @@ const request=input(),created=(await call(me,request)).post;assert.equal(store.M
 await call(me,request);assert.equal(store.Moment.length,1,'retry reuses the confirmed post');
 assert.equal((await call(me,{action:'feed'})).items.length,1);assert.equal((await call(other,{action:'feed',scope:'mine'})).items.length,0);
 await call(other,{action:'like',id:created.id,liked:true});await call(other,{action:'like',id:created.id,liked:true});assert.equal((await call(other,{action:'get',id:created.id})).post.like_count,1);await call(other,{action:'like',id:created.id,liked:false});assert.equal(store.Moment[0].liker_ids.length,0);
-await rejects({...other,role:'user'},{action:'delete',id:created.id},403);
+await call(other,{action:'like',id:created.id,liked:true});
+const reacted=await call(other,{action:'react',id:created.id,emoji:'🔥',user_id:'third'});
+assert.deepEqual(reacted.reactions,{mine:'🔥',total:1,counts:[{emoji:'🔥',count:1}]});
+assert.equal(reacted.like_count,0,'replacing a legacy heart with an emoji counts once');
+assert.equal(store.Moment[0].emoji_reactions[0].user_id,'other');
+await Promise.all([call(other,{action:'react',id:created.id,emoji:'😂'}),call({id:'third'},{action:'react',id:created.id,emoji:'👏'})]);
+const aggregate=(await call(other,{action:'get',id:created.id})).post;
+assert.equal(aggregate.reactions.mine,'😂');
+assert.equal(aggregate.reactions.total,2,'concurrent reactions do not overwrite each other');
+assert.equal(aggregate.emoji_reactions,undefined,'other reactors are not exposed');
+await rejects(other,{action:'react',id:created.id,emoji:'❤️🔥'},422);
+await rejects(other,{action:'react',id:created.id,emoji:'arbitrary'},422);
+await rejects(me,{action:'react',id:created.id,emoji:'❤️'},403);
+await rejects(null,{action:'react',id:created.id,emoji:'❤️'},401);
+store.Block.push({user_id:'third',blocked_user_id:'other'});
+assert.equal((await call(other,{action:'get',id:created.id})).post.reactions.total,1);
+store.Block=[];
+assert.equal((await call(other,{action:'react',id:created.id,emoji:''})).reactions.mine,'');
+await rejects({...other,role:'user'},{action:'delete' ,id:created.id},403);
 await call(other,{action:'comment',id:created.id,body:'Love this',request_id:'comment-request-1'});await call(other,{action:'comment',id:created.id,body:'Love this',request_id:'comment-request-1'});assert.equal(store.MomentComment.length,1);
 assert.equal((await call(me,{action:'comments',id:created.id})).items[0].author.user_id,'other');await rejects({id:'third'},{action:'delete_comment',id:created.id,comment_id:store.MomentComment[0].id},403);
 await call(me,{action:'delete_comment',id:created.id,comment_id:store.MomentComment[0].id});assert.equal((await call(me,{action:'comments',id:created.id})).items.length,0);
