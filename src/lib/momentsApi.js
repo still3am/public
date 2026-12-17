@@ -59,6 +59,7 @@ async function readAdminMoments(action, data, originalError) {
    display_name: profile.display_name?.trim() || profile.username?.trim() || profile.full_name?.trim() || 'PUBLIC listener',
    username: profile.username, avatar_url: profile.avatar_url, avatar_preset: profile.avatar_preset,
    avatar_video_url: profile.avatar_video_url, avatar_gif_url: profile.avatar_gif_url,
+   profile_background_mode: profile.profile_background_mode, featured_track_id: profile.featured_track_id,
    profile_background_colors: profile.profile_background_colors, profile_background_speed: profile.profile_background_speed,
    profile_background_motion: profile.profile_background_motion, is_artist: badge === 'artist',
    friends_family_badge: profile.friends_family_badge, profile_badge: badge,
