@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const source=fs.readFileSync("base44/functions/securityGateway/entry.ts","utf8").replace(/import \{ createClientFromRequest \} from 'npm:@base44\/sdk';/,"const createClientFromRequest=()=>client;").replace("export default async function handleRequest","async function handleRequest");
+const resolveSocialImports=code=>code.replace(/from '(?:\.\.\/){2}shared\/(freeSocialCaption|noteScope)\.js'/g,(_,module)=>'from '+JSON.stringify(new URL('../base44/shared/'+module+'.js',import.meta.url).href));
+const source=resolveSocialImports(fs.readFileSync("base44/functions/securityGateway/entry.ts","utf8")).replace(/import \{ createClientFromRequest \} from 'npm:@base44\/sdk';/,"const createClientFromRequest=()=>client;").replace("export default async function handleRequest","async function handleRequest");
 const copy=value=>structuredClone(value);
 function fixture(uid="owner"){
  const playlist={id:"p",creator_id:"owner",name:"Together",is_public:false,track_ids:["a"]};

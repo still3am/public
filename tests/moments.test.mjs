@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const code=fs.readFileSync('base44/functions/moments/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
+const socialImports='import {readNoteScope} from '+JSON.stringify(new URL('../base44/shared/noteScope.js',import.meta.url).href)+'; import {isFreeSocialCaption} from '+JSON.stringify(new URL('../base44/shared/freeSocialCaption.js',import.meta.url).href)+';\n';
+const code=socialImports+fs.readFileSync('base44/functions/moments/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
 const {momentsAction}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 let store,seq,allowed=true;
 const clone=x=>structuredClone(x);
@@ -33,7 +34,7 @@ console.log('PASS Moments publishing, authenticated ownership, media/audio bound
 
 store.Report=[];let actor={...me,role:'user'};
 globalThis.__momentSafety={auth:{me:async()=>actor},asServiceRole:s,entities:s.entities};
-const safetySource=fs.readFileSync('base44/functions/safety/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
+const safetySource=socialImports+fs.readFileSync('base44/functions/safety/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
 const safety=(await import('data:text/javascript;base64,'+Buffer.from('const createClientFromRequest=()=>globalThis.__momentSafety;'+safetySource).toString('base64'))).default;
 const safetyCall=async data=>{const response=await safety(new Request('https://test.invalid/safety',{method:'POST',body:JSON.stringify(data)}));return {status:response.status,data:await response.json()};};
 let result=await safetyCall({action:'report',target_type:'moment',target_id:'post-0',reason:'Unsafe content'});assert.equal(result.status,200);assert.equal(store.Report[0].target_type,'moment');

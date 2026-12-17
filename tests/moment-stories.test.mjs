@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const code=fs.readFileSync('base44/functions/moments/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
+const socialImports='import {readNoteScope} from '+JSON.stringify(new URL('../base44/shared/noteScope.js',import.meta.url).href)+'; import {isFreeSocialCaption} from '+JSON.stringify(new URL('../base44/shared/freeSocialCaption.js',import.meta.url).href)+';\n';
+const code=socialImports+fs.readFileSync('base44/functions/moments/entry.ts','utf8').replace(/^import[^;]+;/gm,'');
 const {momentsAction}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 let store,seq,allowed=true;
 const clone=x=>structuredClone(x);

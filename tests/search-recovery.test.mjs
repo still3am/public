@@ -46,7 +46,8 @@ const legacy=await handler(new Request('https://example.test',{method:'POST',bod
 assert.equal((await legacy.json()).results[0].display_name,'3AM');
 globalThis.__usersMock.asServiceRole.entities.User.filter=originalDirectoryFilter;
 
-source=read('base44/functions/securityGateway/entry.ts').replace(/import \{ createClientFromRequest \}[^;]*;/,'const createClientFromRequest=()=>globalThis.__usersMock;');
+const resolveSocialImports=code=>code.replace(/from '(?:\.\.\/){2}shared\/(freeSocialCaption|noteScope)\.js'/g,(_,module)=>'from '+JSON.stringify(new URL('../base44/shared/'+module+'.js',import.meta.url).href));
+source=resolveSocialImports(read('base44/functions/securityGateway/entry.ts')).replace(/import \{ createClientFromRequest \}[^;]*;/,'const createClientFromRequest=()=>globalThis.__usersMock;');
 const gateway=(await importSource(source)).default;
 const gatewayResponse=await gateway(new Request('https://example.test',{method:'POST',body:JSON.stringify({entity:'User',action:'searchPublic',args:['Denzel']})}));
 assert.equal(gatewayResponse.status,200);assert.equal((await gatewayResponse.json()).result[0].display_name,'3AM');
