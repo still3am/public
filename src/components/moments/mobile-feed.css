@@ -723,3 +723,7 @@
 .public-reels .reels-tabs.is-context{align-items:center;min-width:0;max-width:100%;overflow:hidden}
 .public-reels .reels-tabs.is-context>a{flex:none}
 .public-reels .reels-tabs.is-context .moment-person-title{min-width:0;padding-inline:6px 10px;line-height:1.35;flex:1}
+
+@media(min-width:768px){
+ .reels-comments.moment-note-discussion:has(.reels-discussion-panel){display:block;width:min(calc(100% - 32px),490px);max-width:490px}
+}

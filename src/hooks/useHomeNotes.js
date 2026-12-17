@@ -8,25 +8,25 @@ const sharedRows=(viewer,author)=>!!viewer&&homeSnapshot?.viewer===viewer&&Date.
  ? (author?homeSnapshot.rows.filter(row=>row.user_id===author):homeSnapshot.rows)
  : null;
 
-export function useHomeNotes(userId,{author='',active:enabled=true}={}){
- const identity=userId?userId+":"+author:null;
- const [items,setItems]=useState(()=>({identity,rows:sharedRows(userId,author)||[]}));
+export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''}={}){
+ const identity=userId?userId+":"+author+":"+sharedNote:null;
+ const [items,setItems]=useState(()=>({identity,rows:(!sharedNote&&sharedRows(userId,author))||[]}));
  const rows=items.identity===identity?items.rows:[];
  const [now,setNow]=useState(Date.now);
  const [failedFor,setFailedFor]=useState(null);
  const retry=useRef(null);
- const [loadedFor,setLoadedFor]=useState(()=>sharedRows(userId,author)?identity:null);
+ const [loadedFor,setLoadedFor]=useState(()=>!sharedNote&&sharedRows(userId,author)?identity:null);
  useEffect(()=>{
   if(!userId||!enabled)return;
   let active=true,version=0;
   const update=next=>setItems({identity,rows:next});
   const refresh=async(force=false)=>{
-   const warm=!force&&sharedRows(userId,author);
+   const warm=!force&&!sharedNote&&sharedRows(userId,author);
    if(warm){update(warm);setNow(Date.now());setFailedFor(null);setLoadedFor(identity);return;}
    const current=++version;
    setFailedFor(null);
    try{
-    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true,...(author?{onlyAuthor:author}:{})}]),10000);
+    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true,...(author?{onlyAuthor:author}:{}) ,...(sharedNote?{sharedNote}:{})}]),10000);
     if(active&&current===version&&Array.isArray(rows)){
      const valid=rows.filter(row=>row?.user_id&&row.author);
      if(!author)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
@@ -71,7 +71,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true}={}){
    window.removeEventListener('online',visible);
    document.removeEventListener('visibilitychange',visible);
   };
- },[userId,author,enabled,identity]);
+ },[userId,author,enabled,identity,sharedNote]);
  useEffect(()=>{
   const deadline=Math.min(Infinity,...rows.map(row=>Date.parse(row.note?.expires_at)).filter(time=>time>now));
   if(!Number.isFinite(deadline))return;

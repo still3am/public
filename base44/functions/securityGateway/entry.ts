@@ -157,14 +157,15 @@ export default async function handleRequest(req) {
       if(action==='homeNotes'){
         const asRows=page=>Array.isArray(page)?page:page?.items||[];
         const now=Date.now(),includeInactive=args[0]?.includeInactive===true;
-        const only=args[0]?.onlyAuthor||'';
+        const only=args[0]?.onlyAuthor||'',sharedNote=args[0]?.sharedNote||'';
         if(only&&(typeof only!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(only)))fail('Invalid profile',400);
+        if(sharedNote&&(!only||typeof sharedNote!=='string'||sharedNote.length>350))fail('Invalid Note link',400);
         const [following,blocks]=await Promise.all([
-          only===user.id?[]:only?svc.entities.Follow.filter({follower_id:user.id,following_id:only},'-created_date',1).then(asRows):all(svc.entities.Follow,{follower_id:user.id}),
+          sharedNote||only===user.id?[]:only?svc.entities.Follow.filter({follower_id:user.id,following_id:only},'-created_date',1).then(asRows):all(svc.entities.Follow,{follower_id:user.id}),
           all(svc.entities.Block,{$or:[{user_id:user.id},{blocked_user_id:user.id}]}),
         ]);
         const blocked=new Set(blocks.map(row=>row.user_id===user.id?row.blocked_user_id:row.user_id));
-        const owners=[...new Set([user.id,...following.map(row=>row.following_id)])].filter(id=>id&&(!only||id===only)&&!blocked.has(id));
+        const owners=[...new Set([user.id,...(sharedNote?[only]:[]),...following.map(row=>row.following_id)])].filter(id=>id&&(!only||id===only)&&!blocked.has(id));
         const candidates=[];
         for(let start=0;start<owners.length;start+=100){
           const group=owners.slice(start,start+100);
@@ -187,7 +188,7 @@ export default async function handleRequest(req) {
               note=newest.get(profile.user_id);
             }
             const active=note&&Date.parse(note.expires_at)>now?note:null;
-            if(active||includeInactive)candidates.push({profile,note:active});
+            if(sharedNote?active&&JSON.stringify([active.id,active.expires_at])===sharedNote:active||includeInactive)candidates.push({profile,note:active});
           }
         }
         candidates.sort((a,b)=>Number(b.profile.user_id===user.id)-Number(a.profile.user_id===user.id)||(Date.parse(b.note?.expires_at)||0)-(Date.parse(a.note?.expires_at)||0)||String(a.profile.username||a.profile.display_name||a.profile.user_id).localeCompare(String(b.profile.username||b.profile.display_name||b.profile.user_id)));

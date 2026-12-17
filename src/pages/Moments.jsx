@@ -3,7 +3,7 @@ import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker
 import { MomentThread } from '@/components/moments/MomentReplies';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Heart, MessageCircle, Share2, Music2, MoreHorizontal, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, ChevronDown, Send, UserRound, Disc3, Bookmark, Clapperboard, ExternalLink } from 'lucide-react';
+import { Plus, Heart, MessageCircle, Share2, Music2, MoreHorizontal, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, UserRound, Disc3, Bookmark, Clapperboard, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useSafety } from '@/context/SafetyContext';
@@ -154,7 +154,8 @@ export function MomentsExperience() {
   const openNote=unified&&params.get('kind')==='note';
   const startId=unified?params.get('start')||'':'';
   const mergedTab=!id&&!authorFilter&&!trackFilter&&scope!=='discover';
-  const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':''});
+  const sharedNote=unified?params.get('note')||'':'';
+  const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':'',sharedNote});
   const feedNotes=(unified||mergedTab?homeNotes.people:[]).filter(row=>row.note&&!safety.blocked.has(row.user_id)&&(unified?row.user_id===authorFilter:scope==='mine'?row.user_id===user?.id:row.user_id!==user?.id));
   const noteOwner=unified?feedNotes[0]:null;
 
@@ -309,6 +310,7 @@ export function MomentsExperience() {
     }
   }
   function startEdgeGesture(event){
+    edgeGesture.current=null;
     if(event.touches.length!==1||event.target.closest?.('button,a,input,textarea,summary,[role="dialog"],.reel-caption-wrap'))return;
     const point=event.touches[0];edgeGesture.current={x:point.clientX,y:point.clientY};
   }
@@ -337,7 +339,7 @@ export function MomentsExperience() {
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
         <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
-          const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+'/moments?'+new URLSearchParams({author:owner.user_id,recent:'1',updates:'1',kind:'note'}).toString()});
+          const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+'/moments?'+new URLSearchParams({author:owner.user_id,recent:'1',updates:'1',kind:'note',note:JSON.stringify([owner.note.id,owner.note.expires_at])}).toString()});
           if(result==='copied')setNotice('Note link copied.');
         })} onReport={()=>setReport({type:'user',id:owner.user_id})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
       </Suspense>}
@@ -429,7 +431,7 @@ export function MomentsExperience() {
     </div>
     {reelCount > 1 && <span className="sr-only" role="status" aria-atomic="true">Update {Math.min(currentReel+1,reelCount)} of {reelCount}</span>}
     {noteDiscussion&&<Dialog open onOpenChange={open=>{if(!open)setNoteDiscussion(null);}}>
-      <DialogContent showClose={false} className={'moment-discussion-dialog '+(mobile?'moment-comments-sheet':'reels-comments')}>
+      <DialogContent showClose={false} className={'moment-discussion-dialog moment-note-discussion '+(mobile?'moment-comments-sheet':'reels-comments')}>
         <div className="reels-discussion-panel">
           <DialogHeader className="discussion-header"><DialogTitle>Comments</DialogTitle><DialogDescription className="sr-only">Comments on this Note.</DialogDescription><DialogClose className="moment-gif-close moment-comments-close" aria-label="Close comments"><X size={18}/></DialogClose></DialogHeader>
           <MomentComments mobile={mobile} post={{id:noteDiscussion.note.id,discussion:{note_owner:noteDiscussion.user_id,note_key:JSON.stringify([noteDiscussion.note.id,noteDiscussion.note.expires_at])}}} onReport={target=>{setNoteDiscussion(null);setReport(target);}}/>
