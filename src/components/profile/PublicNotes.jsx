@@ -43,7 +43,7 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, muted = false, onMute = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, selected = active, muted = false, onMute = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
@@ -64,6 +64,11 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   editingRef.current = editing; noteRef.current = note;
   const version = useRef(0), lock = useRef(false), alive = useRef(true);
   const cover = useCoverUrl(note?.track?.cover_art_url), { colors } = useCoverPalette(cover);
+  const [autoplayBlocked,setAutoplayBlocked]=useState(false);
+  const noteRun=useRef(0),autoState=useRef({key:null,manualPause:false});
+  const playbackRef=useRef(null);
+  const noteKey=note?.track?.id?[profileId,note.id,note.expires_at,note.track.id].join(':'):null;
+  playbackRef.current={preview,note,active,selected,noteKey};
   const draftCover = useCoverUrl(draft?.cover_art_url), { colors: draftColors } = useCoverPalette(draftCover);
   const valid = note && Date.parse(note.expires_at) > now;
   const flowColors = colors.length ? colors : ["#111111","#eeeeee","#555555"];
@@ -103,15 +108,45 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     const timer = setTimeout(() => setNow(Date.now()), Math.min(remaining + 20, 2147483647));
     return () => clearTimeout(timer);
   }, [active, note?.expires_at]);
-  async function playNote(ensurePlaying = false) {
-    if (!valid || Date.parse(note.expires_at)<=Date.now() || !note.track || playLock.current) return;
-    const trackId = note.track.id;
-    if(ensurePlaying && preview.trackId === trackId && preview.playing)return;
-    playLock.current = true; setPlaybackError("");
-    try { await preview.play(note.track,ensurePlaying,{playback_mode:"full"}); }
-    catch { if (alive.current && noteRef.current?.track_id === trackId) setPlaybackError("Couldn’t play this song. Check your connection and try again."); }
-    finally { playLock.current = false; }
+  async function playNote(ensurePlaying = false,automatic = false) {
+    const current=playbackRef.current;
+    if(!current?.note?.track||Date.parse(current.note.expires_at)<=Date.now()||reel&&(!current.active||!current.selected))return;
+    const track=current.note.track;
+    if(ensurePlaying&&current.preview.trackId===track.id&&current.preview.playing)return;
+    if(reel&&!automatic){
+      autoState.current={key:current.noteKey,manualPause:current.preview.trackId===track.id&&current.preview.playing};
+    }
+    const request=++noteRun.current;
+    const matching=()=>alive.current&&request===noteRun.current&&playbackRef.current.noteKey===current.noteKey&&(!reel||playbackRef.current.active);
+    setPlaybackError('');setAutoplayBlocked(false);
+    try{await current.preview.play(track,ensurePlaying,{playback_mode:'full',...(reel?{keepBlocked:true}:{})});}
+    catch(error){
+      if(!matching())return;
+      if(reel&&error?.name==='NotAllowedError')setAutoplayBlocked(true);
+      else setPlaybackError('Couldn’t play this song. Check your connection and try again.');
+    }
   }
+  useEffect(()=>{
+    if(!reel)return;
+    if(!selected||autoState.current.key!==noteKey)autoState.current={key:noteKey,manualPause:false};
+    if(!active||!selected||!noteKey||!user?.id||!valid)return;
+    let live=true;
+    function playVisible(){
+      if(!live||document.hidden||autoState.current.manualPause)return;
+      void playNote(true,true);
+    }
+    function visibility(){
+      if(document.hidden){noteRun.current++;playbackRef.current.preview.stop();}
+      else playVisible();
+    }
+    playVisible();
+    document.addEventListener('visibilitychange',visibility);
+    return ()=>{
+      live=false;noteRun.current++;
+      document.removeEventListener('visibilitychange',visibility);
+      playbackRef.current.preview.stop();
+    };
+  },[reel,active,selected,noteKey,user?.id,!!valid]);
   async function viewNote() {
     if(!valid || Date.parse(note.expires_at)<=Date.now())return;
     onView?.();setPlaybackError("");setViewing(true);
@@ -179,6 +214,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
           </div>
         </div>
         {caption&&<p className="reel-caption reel-note-caption">{caption}</p>}
+        {autoplayBlocked&&active&&!playing&&<button type="button" className="reel-note-tap" onClick={()=>playNote(true)}><Play size={15} aria-hidden="true"/>Tap to play</button>}
         {(playbackError||preview.error)&&<p className="reel-note-error" role="alert">{playbackError||preview.error}</p>}
       </>} actions={<>
         {note.track&&<ReelPlayback playing={playing} loading={preview.loading} disabled={!active} muted={muted} onToggle={()=>playNote()} onMute={onMute}/>}

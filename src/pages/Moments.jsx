@@ -386,7 +386,7 @@ export function MomentsExperience() {
   function renderNote(owner,index,key){
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} selected={currentReel===index} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
           const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+noteMomentPath(owner.user_id,owner.note)});
           if(result==='copied')setNotice('Note link copied.');
         })} onReport={()=>setReport({type:'note',id:owner.user_id,noteKey:JSON.stringify([owner.note.id,owner.note.expires_at])})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
