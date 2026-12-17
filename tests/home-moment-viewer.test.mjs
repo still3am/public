@@ -15,6 +15,7 @@ const useHomeNotes=()=>({people:notes,loading:false});
 const usePlayer=()=>({}),useSafety=()=>({blocked:new Set()});
 const nextMomentDeadline=()=>Infinity,recentMomentPeople=items=>items;
 const Blank=()=>null,Link=Blank,Avatar=Blank,Plus=Blank,ChevronLeft=Blank,ChevronRight=Blank,Loader2=Blank,RefreshCw=Blank,MessageCircle=Blank,Disc3=Blank,UserRound=Blank,X=Blank,Dialog=Blank,DialogContent=Blank,DialogHeader=Blank,DialogTitle=Blank,DialogDescription=Blank;
+function ShareUpdateChooser(){}
 const ScrollShelf=Blank,Suspense=Blank,lazy=fn=>fn.toString().includes('HomeMomentStage')?function StageStub(){}:fn.toString().includes('PublicNotes')?function NoteStub(){}:function ComposerStub(){};
 `;
 const source=fs.readFileSync('src/components/moments/HomeMomentBubbles.jsx','utf8').replace(/^import[^;]+;/gm,'');
@@ -23,7 +24,6 @@ const {default:Home}=await import('data:text/javascript;base64,'+Buffer.from(js)
 const find=(tree,test)=>!tree||typeof tree!=='object'?[]:[...(test(tree)?[tree]:[]),...React.Children.toArray(tree.props?.children).flatMap(c=>find(c,test))];
 function render(){si=0;ri=0;return Home({user:{id:'me'}});}
 const button=(tree,label)=>find(tree,node=>node.type==='button'&&node.props['aria-label']===label)[0];
-const byText=(tree,text)=>find(tree,node=>node.type==='button'&&find(node,child=>child.type==='strong'&&child.props.children===text).length)[0];
 const stub=(tree,name)=>find(tree,node=>node.type?.name===name)[0];
 const press=(node)=>node.props.onClick({currentTarget:{focus(){}}});
 const caption={id:'text-note',caption:'Hello',expires_at:new Date(now+30000).toISOString()};
@@ -36,11 +36,11 @@ assert.equal(stub(tree,'NoteStub'),undefined,'closed cards do not mount audio or
 const add=button(tree,'Share a Note or Moment');
 assert.equal(add.props.className,'moment-bubble-add');
 press(add);
-press(byText(render(),'Note'));
+stub(render(),'ShareUpdateChooser').props.onChoose('note');
 assert.equal(stub(render(),'NoteStub').props.presentation,'home-compose');
 stub(render(),'NoteStub').props.onComposerClose();
 press(button(render(),'Share a Note or Moment'));
-press(byText(render(),'Moment'));
+stub(render(),'ShareUpdateChooser').props.onChoose('moment');
 assert.equal(stub(render(),'ComposerStub').props.defaultLifetime,'24h');
 stub(render(),'ComposerStub').props.onClose();
 press(button(render(),'friend, Note + Moment, new Moment'));

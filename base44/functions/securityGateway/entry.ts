@@ -57,10 +57,10 @@ async function moderate(svc, text) {
   if(typeof result==='string'){try{result=JSON.parse(result);}catch{fail('Safety review is unavailable. Please retry.',503);}}
   if (result?.allowed !== true) fail(result?.reason || 'This content could not be cleared for posting',422);
 }
-async function all(handler, query) {
+async function all(handler, query, fields) {
   let out=[],cursor;
   for(let n=0;n<100;n++) {
-    const page=await handler.filter(query,{limit:500,...(cursor?{cursor}:{})});
+    const page=await handler.filter(query,{limit:500,...(fields?{fields}:{}),...(cursor?{cursor}:{})});
     if(Array.isArray(page)) return [...out,...page];
     out.push(...(page?.items||[]));
     if(!page?.has_more || !page.next_cursor) return out;
@@ -420,8 +420,12 @@ export default async function handleRequest(req) {
         const publicRule={is_published:true,approval_status:'approved',...(hidden.length?{uploader_id:{$nin:hidden}}:{})};
         const access=isAdmin?{}:user.id?{$or:[publicRule,{uploader_id:user.id}]}:publicRule;
         const q=method==='filter'||method==='count'?(params[0]||{}):method==='aggregate'?(params[0]?.query||{}):{};
-        const query={$and:[q,access]};
-        const result=method==='count'?await handler.count(query):method==='aggregate'?await handler.aggregate({...params[0],query}):await handler.filter(query,...(method==='filter'?params.slice(1):params));
+        const parts=[q,access].filter(part=>part&&Object.keys(part).length);
+        const query=parts.length===1?parts[0]:parts.length?{$and:parts}:{};
+        // Track carries field-level read rules, so the entity API refuses to aggregate it.
+        // Totals are summed here from the same filtered rows instead.
+        if(method==='aggregate') return Response.json({result:await aggregateRows(handler,query,params[0]||{})});
+        const result=method==='count'?await handler.count(query):await handler.filter(query,...(method==='filter'?params.slice(1):params));
         if(method==='filter'||method==='list'){
           if(Array.isArray(result))return Response.json({result:await Promise.all(result.map(t=>hydrate(t)))});
           return Response.json({result:{...result,items:await Promise.all((result.items||[]).map(t=>hydrate(t)))}});
