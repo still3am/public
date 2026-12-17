@@ -1,3 +1,4 @@
+import {withMomentClock} from './momentStories';
 import {base44} from '@/api/base44Client';
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
 const rows = (result) => Array.isArray(result) ? result : result.items;
@@ -21,7 +22,9 @@ async function readAdminMoments(action, data, originalError) {
  const { Block, Follow, Moment, PublicProfile, Track } = base44.entities;
  const blocks = await readAll(Block, { $or: [{ user_id: user.id }, { blocked_user_id: user.id }] });
  const blocked = new Set(blocks.map(row => row.user_id === user.id ? row.blocked_user_id : row.user_id));
- const query = { status: 'published' };
+ const query = { status: 'published',$or:[{lifetime:{$ne:'24h'}},{expires_at:{$gt:new Date().toISOString()}}] };
+ if(data.scope==='author')query.user_id=data.user_id;
+ if(data.recent)query.created_date={$gte:new Date(Date.now()-86400000).toISOString()};
  const offset = action === 'get' ? 0 : Math.max(0, Math.min(100000, Math.floor(Number(data.offset) || 0)));
  if (action === 'get') query.id = data.id;
  if (data.scope === 'mine') query.user_id = user.id;
@@ -47,6 +50,7 @@ async function readAdminMoments(action, data, originalError) {
  const items = posts.filter(post => people.has(post.user_id)).map(post => {
   const profile = people.get(post.user_id);
   const badge = profile.is_public_admin ? 'admin' : profile.is_artist || profile.creator_role === 'artist' ? 'artist' : profile.creator_role === 'uploader' ? 'uploader' : null;
+  if(post.lifetime==='24h')throw originalError;
   const demo = post.sample_author_name?.trim() && /^public-moments-demo-feed-/.test(post.request_id || '');
   const author = demo ? {
    user_id: profile.user_id, display_name: post.sample_author_name.trim().slice(0, 45) + ' · Demo', avatar_url: '',
@@ -62,7 +66,7 @@ async function readAdminMoments(action, data, originalError) {
   };
   return {
    id: post.id, user_id: post.user_id, caption: post.caption, artist_promotion: post.artist_promotion === true,
-   track_id: post.track_id, track: songs.get(post.track_id) || null, author, created_date: post.created_date,
+   lifetime:post.lifetime||'keep',expires_at:post.expires_at||'',server_time:new Date().toISOString(),track_id: post.track_id, track: songs.get(post.track_id) || null, author, created_date: post.created_date,
    media: (post.media || []).map(item => {
     const track = item.type === 'image' && item.track_id !== post.track_id && songs.get(item.track_id);
     return track ? { ...item, track } : item;
@@ -88,10 +92,14 @@ export async function momentsApi(action,data={}){
  });
  if(!response?.data||response.data.error)throw Error(response?.data?.error||'Moments could not finish this request.');
  const result=response.data,post=value=>value&&typeof value.id==='string'&&typeof value.user_id==='string';
- const valid=action==='feed'?Array.isArray(result.items)&&result.items.every(post):
+ const valid=action==='bubbles'?Array.isArray(result.items)&&result.items.every(item=>typeof item.user_id==='string'&&item.author&&Array.isArray(item.posts)&&item.posts.every(value=>typeof value?.id==='string'&&typeof value.created_date==='string')):
+  action==='feed'?Array.isArray(result.items)&&result.items.every(post):
   action==='get'||action==='publish'?post(result.post):
   action==='comments'?Array.isArray(result.items)&&result.items.every(row=>row&&typeof row.id==='string'&&typeof row.author?.user_id==='string'):true;
  if(!valid)throw Error('Moments returned an incomplete response. Please retry.');
+ if(['get','publish'].includes(action))result.post=withMomentClock(result.post);
+ if(action==='feed')result.items=result.items.map(value=>withMomentClock(value));
+ if(action==='bubbles')result.items=result.items.map(item=>({...item,posts:item.posts.map(value=>withMomentClock(value,result.server_time))}));
  return result;
 }
 export const momentError = (error) => {

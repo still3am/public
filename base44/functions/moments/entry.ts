@@ -62,7 +62,7 @@ export async function momentsAction(b,u,d){
   const usersById=new Map(userRows.map(row=>[row.id,row]));
   for(const id of unique){
    const profile=byId.get(id),user=usersById.get(id);
-   if(!profile){profileCache.set(id,null);continue;}
+   if(!profile||user?.disabled||user?.is_blocked){profileCache.set(id,null);continue;}
    const current=user||profile;
    const colors=Array.isArray(current.profile_background_colors)?current.profile_background_colors.filter(color=>typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color)).slice(0,5):[];
    const isAdmin=user?user.role==='admin':profile.is_public_admin===true;
