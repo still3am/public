@@ -179,6 +179,7 @@ export function MomentsExperience() {
   const currentReel = Math.min(reelIndex, Math.max(0, visiblePosts.length - 1));
   const viewingPost=visiblePosts.find(post=>post.id===active);
   useEffect(()=>{viewed.current.clear();},[user?.id]);
+  useEffect(()=>{setNow(Date.now());},[posts]);
   useEffect(()=>{if(!viewingPost||!user?.id||viewed.current.has(viewingPost.id))return;const timer=setTimeout(()=>{const viewer=user.id,postId=viewingPost.id;viewed.current.add(postId);momentsApi('seen',{id:postId}).then(()=>window.dispatchEvent(new CustomEvent('moments:seen',{detail:{viewer_id:viewer,post_id:postId}}))).catch(()=>viewed.current.delete(postId));},1000);return()=>clearTimeout(timer);},[viewingPost?.id,user?.id]);
   useEffect(()=>{const refresh=()=>{if(!document.hidden)setNow(Date.now());};document.addEventListener('visibilitychange',refresh);const next=nextMomentDeadline(posts);let timer;if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};},[posts,now]);
   useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');feed.current?.scrollTo({top:0,behavior:'auto'});setReelIndex(0);}},[visiblePosts.length,active]);
@@ -305,8 +306,8 @@ export function MomentsExperience() {
         </div>
       </article>)}
       {!loading && !more && !visiblePosts.length && !error && <section className="reels-state">
-        <Music2 size={34} /><h2>{scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
-        <p>{scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
+        <Music2 size={34} /><h2>{authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
+        <p>{authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
         <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>
       </section>}
       {loading && <p className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}

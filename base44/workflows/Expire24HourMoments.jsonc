@@ -1,0 +1,49 @@
+{
+  "name": "Expire 24-hour Moments",
+  "description": "Removes only new Moments explicitly posted for 24 hours after their deadline. Feed and media authorization also enforce expiry independently.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Moment",
+      "events": [
+        "create"
+      ]
+    },
+    "condition": "${ .trigger.data.lifetime == \"24h\" and .trigger.data.status == \"published\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "expire_24_hour_moments",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "keep_for_a_day": {
+          "wait": "P1D",
+          "then": "expire_moment",
+          "x-base44": {
+            "title": "Keep Moment for 24 hours"
+          }
+        }
+      },
+      {
+        "expire_moment": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "expireMoment",
+            "args": {
+              "moment_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Remove expired Moment",
+            "description": "Clear media, comments and viewed records"
+          }
+        }
+      }
+    ]
+  }
+}

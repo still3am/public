@@ -40,7 +40,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const isVideo = post.media?.[0]?.type === 'video',start = slideTrack ? 0 : Number(post.clip_start) || 0,length = slideTrack ? Math.min(30,Number(slideTrack.duration_seconds)||30) : Number(post.clip_duration) || 30;
   const playerRef = useRef(player);playerRef.current = player;
   const stop = () => {request.current++;audio.current?.pause();video.current?.pause();};
-  useEffect(()=>{let timer;const check=()=>{if(expires<=Date.now()||Number.isNaN(expires)){stop();manuallyPaused.current=true;setExpired(true);onActive(false);}else if(Number.isFinite(expires))timer=setTimeout(check,Math.min(2147483647,Math.max(1,expires-Date.now())));};check();document.addEventListener('visibilitychange',check);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check);};},[expires,post.id]);
+  useEffect(()=>{let timer;const check=()=>{clearTimeout(timer);if(expires<=Date.now()||Number.isNaN(expires)){stop();manuallyPaused.current=true;setExpired(true);onActive(false);}else if(Number.isFinite(expires))timer=setTimeout(check,Math.min(2147483647,Math.max(1,expires-Date.now())));};check();document.addEventListener('visibilitychange',check);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check);};},[expires,post.id]);
   useEffect(() => {alive.current = true;return () => {alive.current = false;photoRequest.current++;clearTimeout(hideTimer.current);stop();};}, []);
   useEffect(() => {
     const node = box.current;
@@ -141,7 +141,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     try {
       const a = audio.current,v = video.current;if (a && source) {if (a.currentTime < start || a.currentTime >= start + length) a.currentTime = start;}
       const promises = [];if (v) promises.push(v.play());if (a && source) promises.push(a.play());await Promise.all(promises);
-      if (!alive.current) {a?.pause();v?.pause();}
+      if (!alive.current||expires<=Date.now()) {a?.pause();v?.pause();onActive(false);}
     } catch (e) {if (version !== request.current || !alive.current) return;stop();onActive(false);setNeedsTap(true);if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') setError('Could not start playback. Tap play to retry.');}
   }
   function updateProgress(fraction) {
