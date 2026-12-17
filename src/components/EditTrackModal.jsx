@@ -1,3 +1,5 @@
+import {inspectMedia,MEDIA_ACCEPT} from '@/hooks/useUploadQueue';
+import {hashAudioFile} from '@/lib/duplicateCheck';
 import {findSongInfo} from '@/lib/songInfo';
 import {missingMetadataPatch} from '@/lib/editMetadata';
 import MusicVideoPicker from "@/components/upload/MusicVideoPicker";
@@ -25,6 +27,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
   const [cover, setCover] = useState(null);
   const [videoFile,setVideoFile]=useState(null),[videoRemoved,setVideoRemoved]=useState(false),[videoRights,setVideoRights]=useState(false);
   const videoUpload=useRef(null);
+  const [replacement,setReplacement]=useState(null),[permission,setPermission]=useState(false),replacementUpload=useRef(null);
   const [youtubeId,setYoutubeId]=useState(track.music_video_youtube_id||"");
   const [coverPreview, setCoverPreview] = useState(track.cover_art_url || "");
   const [saving, setSaving] = useState(false);
@@ -70,11 +73,24 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
   }
 
   async function save() {
-    if (!form.title.trim()||writeLock.current||(videoFile&&!videoRights)) return;
+    if ((replacement&&!permission)||!form.title.trim()||writeLock.current||(videoFile&&!videoRights)) return;
     writeLock.current=true;setSaving(true);
     try {
       const normalized={...form,title:form.title.trim(),artist:(form.artist||'').trim()};
       const payload=Object.fromEntries(Object.entries(normalized).filter(([key,value])=>value!==(key==='title'||key==='artist'?String(baseline.current[key]||'').trim():baseline.current[key])));
+      if(replacement){
+        if(replacementUpload.current?.file!==replacement){
+          const meta=await inspectMedia(replacement),hash=await hashAudioFile(replacement);
+          if(!alive.current)return;
+          const result=await base44.integrations.Core.UploadPrivateFile({file:replacement});
+          if(!result?.file_uri)throw Error('Replacement failed. Please retry.');
+          replacementUpload.current={file:replacement,uri:result.file_uri,meta,hash};
+        }
+        const {uri,meta,hash}=replacementUpload.current;
+        Object.assign(payload,meta,{audio_file_uri:uri,audio_sha256:hash,rights_confirmed:true});
+        if(meta.media_type==='video')Object.assign(payload,{music_video_file_uri:uri,video_rights_confirmed:true});
+        else if(track.media_type==='video')payload.music_video_file_uri='';
+      }
       if(cover){
         if(artwork.current?.file!==cover){const result=await base44.integrations.Core.UploadPrivateFile({file:cover});if(!result?.file_uri)throw Error('Artwork did not upload');artwork.current={file:cover,url:result.file_uri};}
         payload.cover_file_uri=artwork.current.url;
@@ -172,7 +188,8 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
             className="w-full"
           />
 
-          <MusicVideoPicker file={videoFile} existing={!videoRemoved&&!!(track.music_video_file_uri||track._has_music_video)} disabled={saving||deleting} onChange={file=>{setVideoFile(file);setVideoRights(false);}} onRemoveExisting={()=>setVideoRemoved(true)} />
+          {!track.is_published&&<section className="rounded-xl border border-border p-3 space-y-2 text-sm"><label className="block font-semibold">Replace private file<input type="file" className="block w-full mt-2 text-xs" accept={MEDIA_ACCEPT} disabled={saving||deleting} onChange={e=>{setReplacement(e.target.files?.[0]||null);setPermission(false);setVideoFile(null);setVideoRemoved(false);}}/></label><p className="text-xs text-muted-foreground">Up to 100 MB. Pending and approved versions stay unchanged. Submit this version separately for review.</p>{replacement&&<label className="flex gap-2"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)}/>I have permission to store this file.</label>}</section>}
+          {!replacement&&track.media_type!=='video'&&<MusicVideoPicker file={videoFile} existing={!videoRemoved&&!!(track.music_video_file_uri||track._has_music_video)} disabled={saving||deleting} onChange={file=>{setVideoFile(file);setVideoRights(false);}} onRemoveExisting={()=>setVideoRemoved(true)} />
           <MusicVideoSearch value={youtubeId} onChange={setYoutubeId} title={form.title} artist={form.artist} durationSeconds={track.duration_seconds||0} disabled={saving||deleting} />
           {videoFile&&<label className="flex items-start gap-2 text-xs leading-relaxed"><input type="checkbox" checked={videoRights} onChange={event=>setVideoRights(event.target.checked)} disabled={saving||deleting}/>I own or have permission to distribute this video.</label>}
           <textarea
@@ -229,7 +246,7 @@ export default function EditTrackModal({ track, onClose, onSaved, onDeleted }) {
               </button>
               <button
                 onClick={save}
-                disabled={saving||deleting||!form.title.trim()||(!!videoFile&&!videoRights)}
+                disabled={saving||deleting||!!replacement&&!permission||!form.title.trim()||(!!videoFile&&!videoRights)}
                 className="px-4 py-2 rounded-full bg-foreground text-background text-sm font-semibold flex items-center gap-2 disabled:opacity-40"
               >
                 {saving ? (

@@ -47,7 +47,7 @@ export default async function(req){
    if(action==='reject'){if(!String(note).trim())fail('Add a rejection reason.',422);await s.entities.CatalogSubmission.update(id,{status:'rejected',review_note:String(note).trim().slice(0,1000)});}
    else{
     let snapshot={...row.snapshot},retained={...(row.retained_files||{})};
-    for(const field of ['audio_file_uri','cover_file_uri','music_video_file_uri'])if(snapshot[field]){if(!retained[field]){retained[field]=await retainCatalogFile(s.integrations.Core,snapshot[field],(snapshot.title||'catalog')+(field==='cover_file_uri'?'.jpg':snapshot.media_type==='video'?'.mp4':'.audio'));await s.entities.CatalogSubmission.update(id,{retained_files:retained});}snapshot[field]=retained[field];}
+    for(const field of ['audio_file_uri','cover_file_uri','music_video_file_uri'])if(snapshot[field]){if(field==='music_video_file_uri'&&snapshot[field]===row.snapshot.audio_file_uri)retained[field]=retained.audio_file_uri;if(!retained[field]){retained[field]=await retainCatalogFile(s.integrations.Core,snapshot[field],(snapshot.title||'catalog')+(field==='cover_file_uri'?'.jpg':snapshot.media_type==='video'?'.mp4':'.audio'));await s.entities.CatalogSubmission.update(id,{retained_files:retained});}snapshot[field]=retained[field];}
     if(artist_id)snapshot.artist_id=artist_id;
     if(snapshot.artist_id){const artist=await s.entities.Artist.get(snapshot.artist_id);if(!artist?.name)fail('Choose a valid artist association.',422);snapshot.artist=artist.name;}
     else {const matches=rows(await s.entities.Artist.filter({name:snapshot.artist},'-created_date',2));if(matches.length===1)snapshot.artist_id=matches[0].id;else if(matches.length>1)fail('Select the intended artist before approval.',422);}

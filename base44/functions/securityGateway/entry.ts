@@ -492,6 +492,10 @@ export default async function handleRequest(req) {
             data.bpm = Math.round(tags.bpm * 10) / 10;
           }
         } else if (recordingChanged) {
+          if(input.audio_file_uri){
+            if(input.rights_confirmed!==true||!(/^[a-f0-9]{64}$/.test(input.audio_sha256||'')))fail('Confirm rights and checksum for the replacement file.',422);
+            data.audio_sha256=input.audio_sha256;
+          }
           data.catalog_metadata = {};
           if (old?.bpm) data.bpm = 0;
         }
