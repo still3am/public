@@ -23,12 +23,14 @@ const {default:Home}=await import('data:text/javascript;base64,'+Buffer.from(js)
 const find=(tree,test)=>!tree||typeof tree!=='object'?[]:[...(test(tree)?[tree]:[]),...React.Children.toArray(tree.props?.children).flatMap(c=>find(c,test))];
 function render(){si=0;ri=0;return Home({user:{id:'me'}});}
 const caption={id:'text-note',caption:'Hello',expires_at:new Date(now+30000).toISOString()};
-notes.push({user_id:'friend',author:{display_name:'Friend'},note:caption},{user_id:'only-note',author:{display_name:'Note only'},note:{...caption,id:'another-note'}});
+notes.push({user_id:'friend',author:{display_name:'Friend'},note:caption},{user_id:'only-note',author:{display_name:'Note only'},note:{...caption,id:'another-note'}},{user_id:'no-posts',author:{display_name:'No posts'},note:null});
 let tree=render();
 const visibleNotes=find(tree,node=>node.type?.name==='NoteStub');
 assert.deepEqual(visibleNotes.map(node=>node.props.profileId),['friend','only-note']);
 assert.equal(visibleNotes[0].props.homeNote,caption,'shared profile view receives note');
 assert.equal(find(tree,node=>node.props['aria-label']==='View Note only’s profile')[0].props.to,'/profile/only-note');
+assert.equal(find(tree,node=>node.props['aria-label']==='View No posts’s profile')[0].props.to,'/profile/no-posts');
+assert.equal(find(tree,node=>node.props['aria-label']==='View friend’s profile').length,0,'a Moment author with a Note does not get a second bubble');
 assert.equal(find(tree,node=>node.type==='button'&&node.props['aria-label']?.includes('Note only')).length,0,'note-only authors do not get a fake Moment');
 const friend=find(tree,node=>node.type==='button'&&node.props['aria-label']==='friend, new Moments')[0];
 assert.ok(friend);
@@ -55,4 +57,8 @@ const genreColumn=homeSource.indexOf('className="home-genre-column"');
 const genreTitle=homeSource.indexOf('Find your next favorite',genreColumn);
 const bubbles=homeSource.indexOf('<HomeMomentBubbles user={user}',genreColumn);
 assert.ok(greeting>=0&&greeting<genreColumn&&genreColumn<genreTitle&&genreTitle<bubbles&&bubbles<homeSource.indexOf('</section>',genreColumn));
-console.log('PASS Home layout, avatar create, Following-only bubbles, stepping and expiry');
+notes[1].note=null;
+tree=render();
+assert.equal(find(tree,node=>node.type?.name==='NoteStub'&&node.props.profileId==='only-note').length,0);
+assert.equal(find(tree,node=>node.props['aria-label']==='View Note only’s profile').length,1,'avatar stays when Note expires');
+console.log('PASS Following avatars without posts, profile links, existing Moments and Note expiry');

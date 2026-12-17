@@ -15,7 +15,7 @@ import './home-moment-bubbles.css';
 const HomeMomentStage=lazy(()=>import('./HomeMomentStage'));
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
 const MomentComposer=lazy(()=>import('./MomentComposer'));
-const label=author=>author?.username||author?.display_name||'PUBLIC listener';
+const label=author=>author?.username||author?.display_name||author?.full_name||'PUBLIC listener';
 export default function HomeMomentBubbles({user}){
  const uid=user?.id,nav=useNavigate(),player=usePlayer(),{blocked}=useSafety();
  const followed=useHomeNotes(uid).filter(row=>!blocked.has(row.user_id));
