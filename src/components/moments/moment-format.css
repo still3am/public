@@ -23,3 +23,8 @@
 @media(prefers-reduced-motion:reduce){.moment-format-cover{animation:none}.moment-type-selector button{transition:none}}
 
 .moment-format-lyrics[data-compact=true]{font-size:clamp(17px,4.3vw,31px)}
+
+/* Reel Flow is an explicit part of the media, not the full player's skin. */
+.moment-format-art .reel-art-flow{position:absolute;inset:-1px;z-index:-1;opacity:1}
+.moment-format-art:has(.reel-art-flow) .moment-format-shade{z-index:0;background:linear-gradient(180deg,#08080b24,transparent 36%,transparent 66%,#08080b54)}
+.moment-format-art:has(.reel-art-flow) :is(.moment-format-cover,.moment-format-lyrics,.moment-format-disc){position:relative;z-index:1}

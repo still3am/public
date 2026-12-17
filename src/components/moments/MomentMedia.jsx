@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
 import { Play, Music2, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import {ReelPlayback} from './ReelActions';
 import MomentFormatArt from './MomentFormatArt';
 import './moment-format.css';
 import { base44 } from '@/api/base44Client';
@@ -11,7 +12,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, card = false }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, card = false, reelControls = false }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
@@ -21,6 +22,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const mouse = useRef(null), manuallyPaused = useRef(false), songUrls = useRef(new Map());
   const [artHost, setArtHost] = useState(null);
   const [creditHost, setCreditHost] = useState(null);
+  const [playbackHost,setPlaybackHost]=useState(null);
   const autoRequest = useRef(null);
   const photoLoads = useRef(new Map()), photoRequest = useRef(0), desiredPhoto = useRef(0), currentPhoto = useRef(0);
   currentPhoto.current = index;
@@ -52,6 +54,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     const reel = node.closest('.reel');
     setArtHost(reel?.querySelector('.reel-actions') || null);
     setCreditHost(reel?.querySelector('.reel-music-credit-slot') || null);
+    setPlaybackHost(reel?.querySelector('.reel-playback-slot')||null);
     const observer = new IntersectionObserver((entries) => {
       const visible = (entries[0]?.intersectionRatio ?? 0) >= .6;
       setInView(visible);
@@ -295,7 +298,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
   return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} onPointerDown={mouseDown} onPointerMove={mouseMove} onPointerUp={mouseEnd} onPointerCancel={mouseEnd} onLostPointerCapture={mouseEnd} onPointerLeave={(event) => { if (!mouse.current?.dragging) mouseEnd(event); }} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
-   {visualFormat ? <MomentFormatArt post={post} active={active} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
+   {visualFormat ? <MomentFormatArt post={post} active={draftPreview?active:inView} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
     ...(heldPhoto?.url && heldPhoto.url !== photoUrl ? [{ ...heldPhoto, held: true }] : []),
    ].map(({ url, held, wide }) => <img key={url} ref={held ? null : photo} draggable={false}
@@ -313,12 +316,13 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
 
    {isGif && <canvas ref={still} className={showPhotoBackdrop || widePhoto === photoUrl ? 'moment-gif-still is-wide' : 'moment-gif-still'} hidden={!pausedGif} aria-hidden="true" />}
    {!draftPreview && !cardUI && <button type="button" className="moment-tap-surface" onClick={tapSurface} aria-label={needsTap ? 'Tap to start playback' : 'Toggle playback controls'} />}
-   {!cardUI&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
-   {!draftPreview && !cardUI && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
+   {!cardUI&&!reelControls&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
+   {!draftPreview && !cardUI && !reelControls && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
    {!isVideo && post.media.length > 1 && <div className="moment-photo-controls hidden"><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
    <div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>
    <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {setError('This song preview could not load.');end();}} />
   </div>
+  {reelControls&&!draftPreview&&playbackHost&&createPortal(<ReelPlayback playing={active} loading={loading} disabled={!source&&!isVideo} muted={muted} onToggle={play} onMute={onToggleMute}/>,playbackHost)}
   {currentTrack?.title && creditHost && !draftPreview && createPortal(<TrackCredit track={currentTrack} />, creditHost)}
   {slideTrack && artHost && !draftPreview && createPortal(<SlideTrackArtwork track={slideTrack} />, artHost)}
   {error && <p className="moment-inline-message" role="status">{error}</p>}
