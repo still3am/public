@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {collageCells,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
+import {collageCells,makeMomentCollage,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
 const approved={id:'approved',is_published:true,approval_status:'approved',duration_seconds:30};
 assert.equal(isMomentSoundtrack(approved),true);
 for(const patch of [{is_published:false},{approval_status:'pending'},{_private_audio:true},{duration_seconds:2},{id:''}])assert.equal(isMomentSoundtrack({...approved,...patch}),false);
@@ -23,4 +23,16 @@ assert.match(composer,/capture="environment"/);
 assert.match(composer,/temporary\?'UploadPrivateFile':'UploadFile'/);
 assert.match(picker,/mode:"clip",clip_start:0,clip_length:MOMENT_PREVIEW_SECONDS/);
 assert.match(picker,/onClick=\{\(\)=>select\(audition\)\}/);
+// Run the collage compositor with synthetic inputs; no device media is read.
+const calls=[];
+globalThis.document={createElement:()=>({
+ getContext:()=>({fillRect(){},drawImage:(_image,...coords)=>calls.push(coords)}),
+ toBlob: callback=>callback(new Blob(['synthetic collage'],{type:'image/jpeg'}))
+})};
+globalThis.Image=class {naturalWidth=400;naturalHeight=800;decode(){return Promise.resolve();}};
+const photos=Array.from({length:3},(_,i)=>new File(['fixture'],'photo-'+i+'.jpg',{type:'image/jpeg'}));
+const mosaic=await makeMomentCollage(photos);
+assert.equal(mosaic.type,'image/jpeg');assert.equal(mosaic.name,'moment-collage.jpg');assert.equal(calls.length,3);
+assert.deepEqual(calls.at(-1).slice(-4),[0,683,1080,667]);
+delete globalThis.document;delete globalThis.Image;
 console.log('PASS collage layout, eligible music, camera and collage entry points, preview limit, and 24-hour upload routing');
