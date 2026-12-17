@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {withMomentClock,momentAvailable,recentMomentPeople,momentPeopleParam,nextMomentDeadline,MOMENT_DAY} from '../src/lib/momentStories.js';
+const server=Date.parse('2026-12-17T12:00:00Z'),client=server+MOMENT_DAY*3;
+const post=withMomentClock({id:'new',created_date:new Date(server-1000).toISOString(),expires_at:new Date(server+5000).toISOString(),lifetime:'24h'},new Date(server).toISOString(),client);
+assert.equal(post._expires_local_at,client+5000);assert.equal(momentAvailable(post,client+4999),true);assert.equal(momentAvailable(post,client+5000),false);assert.equal(nextMomentDeadline([post],client),client+5000);
+assert.equal(momentAvailable({...post,expires_at:'',_expires_local_at:0},client),false);
+const regular=withMomentClock({id:'kept',lifetime:'keep',created_date:new Date(server-MOMENT_DAY-1).toISOString()},new Date(server).toISOString(),client);
+assert.equal(momentAvailable(regular,client),true);assert.equal(recentMomentPeople([{user_id:'u',posts:[regular]}],'me',client).length,0,'old regular posts leave bubbles but stay playable');
+const sample=(id,seen=false)=>({...post,id,seen});
+const groups=[{user_id:'public',posts:[sample('a')]},{user_id:'friend',is_following:true,posts:[sample('b',true)]},{user_id:'me',posts:[sample('c')]}];
+assert.deepEqual(recentMomentPeople(groups,'me',client).map(g=>g.user_id),['me','friend','public']);assert.equal(recentMomentPeople(groups,'me',client)[1].has_unseen,false);
+assert.deepEqual(momentPeopleParam('u,u,<script>,friend,../../private'),['u','friend']);assert.equal(momentPeopleParam(Array.from({length:50},(_,i)=>'u'+i).join(',')).length,40);
+console.log('PASS device clock correction, exact expiry boundary, 24-hour bubble window, grouped seen ordering and bounded viewer navigation');

@@ -38,7 +38,7 @@ assert.equal(nodes(tree,n=>n.props?.className?.split(' ').includes('moment-comme
 const commentsDialog=nodes(tree,n=>n.props?.open===true&&typeof n.props?.onOpenChange==='function')[0];
 commentsDialog.props.onOpenChange(false);
 assert.equal(states[9].size,0,'dismissing mobile comments leaves no open comment state');
-delete globalThis.window;
+globalThis.window={dispatchEvent(){}};
 const composerPrelude="const MomentWaveform=()=>null,PHOTO_AUTOPLAY=[];"+common.replace(',MomentComposer=Blank','');
 const {default:Composer}=await load('src/components/moments/MomentComposer.jsx',composerPrelude);
 reset();let completed=null,closed=0;const props={onClose:()=>closed++,onPublished:p=>completed=p};stateIndex=0;refIndex=0;tree=Composer(props);let submit=nodes(tree,n=>n.type==='button'&&n.props.className==='moment-primary')[0];assert.equal(submit.props.disabled,true,'posting requires media, song and rights');
