@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {homeUpdatesPath,mergeUpdateReels,selectedMomentFirst} from '../src/lib/homeUpdates.js';
+import {homeUpdatesPath,mergeUpdateReels,moveInUpdateFeed,selectedMomentFirst} from '../src/lib/homeUpdates.js';
 const person=(user_id,posts=[],note=null)=>({user_id,posts,note});
 const current=person('owner',[{id:'seen',seen:true},{id:'unseen',seen:false}],{id:'note'});
 const next=person('another',[],{id:'another-note'});
@@ -30,3 +30,15 @@ assert.deepEqual(mergeUpdateReels(existing,samePerson,{author:'owner'}).map(reel
 assert.deepEqual(mergeUpdateReels(existing,samePerson,{author:'owner',openNote:true}).map(reel=>reel.kind),['note','moment','moment']);
 assert.match(moments,/mergedTab[\s\S]*scope!=='discover'/);
 assert.doesNotMatch(fs.readFileSync('src/components/moments/moments-chrome.css','utf8'),/data-moments-idle/);
+
+assert.equal(getParams(homeUpdatesPath(current,people)).get('notePeople'),'another');
+assert.deepEqual(moveInUpdateFeed(0,1,2),{kind:'scroll',index:1});
+assert.deepEqual(moveInUpdateFeed(1,1,2,{more:true,nextPerson:'friend'}),{kind:'load',index:2});
+assert.deepEqual(moveInUpdateFeed(1,1,2,{nextPerson:'friend'}),{kind:'person',person:'friend'});
+assert.deepEqual(moveInUpdateFeed(0,-1,2,{previousPerson:'friend'}),{kind:'person',person:'friend'});
+assert.deepEqual(moveInUpdateFeed(0,-1,2),{kind:'end'});
+assert.match(moments,/<ReelOverlay actionsLabel="Moment actions"/);
+const notesSource=fs.readFileSync('src/components/profile/PublicNotes.jsx','utf8');
+assert.match(notesSource,/<ReelOverlay actionsLabel="Note actions"/);
+assert.match(notesSource,/<MomentFormatArt post=/);
+console.log('PASS shared presentation and switcher across entries, pages and creators');
