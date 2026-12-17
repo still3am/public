@@ -199,9 +199,17 @@ export function MomentsExperience() {
       if(!live.current||version!==generation.current)return;
       setPosts(old=>append?[...old,...items.filter(item=>!old.some(previous=>previous.id===item.id))]:items);
       setMore(!!result.has_more);setOffset(result.next_offset||0);
-    }catch(e){if(live.current&&version===generation.current)setError(momentError(e));}
+    }catch(e){
+      if(!append&&startId&&mergedTab&&live.current&&version===generation.current){
+        try{
+          const {post}=await momentsApi('get',{id:startId,feed_scope:scope});
+          if(post?.id===startId&&live.current&&version===generation.current)setPosts([post]);
+        }catch{/* Keep the feed error and let the viewer retry. */}
+      }
+      if(live.current&&version===generation.current)setError(momentError(e));
+    }
     finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
-  },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote]);
+  },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote,mergedTab]);
   useEffect(() => {requestedReel.current=null;edgeLock.current=false;setNoteDiscussion(null);setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
   useEffect(()=>{
     const version=++followingVersion.current;setFollowing(new Set());
@@ -374,11 +382,11 @@ export function MomentsExperience() {
   }
   return <div className="public-reels" data-moments-idle={chromeHidden||undefined}>
     {chromeHidden&&<button type="button" className="reels-reveal-chrome" aria-label="Show Moments controls" onClick={revealChrome}><span aria-hidden="true"/></button>}
-    <button ref={chromeBack} type="button" className="reels-back" inert={chromeHidden||undefined} onBlur={revealChrome} aria-label="Back" title="Back"
+    <button ref={chromeBack} type="button" className="reels-back" inert={chromeHidden?'':undefined} onBlur={revealChrome} aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
       <ArrowLeft size={22} aria-hidden="true" />
     </button>
-    <header className="reels-header" ref={chromeHeader} inert={chromeHidden||undefined} onPointerEnter={event=>{if(event.pointerType==='mouse')clearTimeout(chromeTimer.current);}} onPointerLeave={event=>{if(event.pointerType==='mouse')revealChrome();}} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))revealChrome();}}>
+    <header className="reels-header" ref={chromeHeader} inert={chromeHidden?'':undefined} onPointerEnter={event=>{if(event.pointerType==='mouse')clearTimeout(chromeTimer.current);}} onPointerLeave={event=>{if(event.pointerType==='mouse')revealChrome();}} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))revealChrome();}}>
       <h1 className="sr-only">Moments</h1>
       <nav className={"reels-tabs"+(authorFilter||id?" is-context":"")} aria-label="Moments feed">
         {authorFilter?<><Link to={user?.id?"/moments?view=following":"/moments"}>Moments</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :

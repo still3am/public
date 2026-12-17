@@ -114,3 +114,6 @@ assert.equal(anchored.next_offset,12,'anchor does not shift pagination');
 assert.equal((await call(other,{action:'feed',scope:'following',start_id:'anchor-14'})).items.some(post=>post.id==='anchor-14'),false,'anchor cannot bypass Following');
 assert.equal((await call(other,{action:'feed',scope:'following',offset:12,start_id:'anchor-0'})).items.some(post=>post.id==='anchor-0'),false,'next pages do not re-insert the initial post');
 console.log('PASS Home anchors preserve tab permissions and feed pagination');
+assert.equal((await call(other,{action:'get',id:'anchor-15',feed_scope:'following'})).post.id,'anchor-15');
+await rejects(other,{action:'get',id:'anchor-14',feed_scope:'following'},404);
+await rejects(other,{action:'get',id:'anchor-15',feed_scope:'mine'},404);

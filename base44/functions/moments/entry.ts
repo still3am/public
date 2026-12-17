@@ -135,7 +135,15 @@ export async function momentsAction(b,u,d){
   }
   await people(visiblePage.map(p=>p.user_id));await warmFeedTracks(visiblePage.filter(p=>profileCache.get(p.user_id)));for(const p of visiblePage){const value=await present(p);if(value)items.push(value);}return {items,next_offset:offset+Math.min(12,page.length),has_more:page.length>12};
  }
- if(d.action==='get'){return {post:await present(await post(d.id))};}
+ if(d.action==='get'){
+  const selected=await post(d.id);
+  if(d.feed_scope==='mine'||d.feed_scope==='following'){
+   auth();
+   if(d.feed_scope==='mine'&&selected.user_id!==u.id)fail('Moment unavailable.',404);
+   if(d.feed_scope==='following'&&!rows(await s.entities.Follow.filter({follower_id:u.id,following_id:selected.user_id},'-created_date',1)).length)fail('Moment unavailable.',404);
+  }
+  return {post:await present(selected)};
+ }
  if(d.action==='publish'){
   auth();if(!await person(u.id))fail('Finish setting up your public profile before posting.',422);if(!/^[a-zA-Z0-9-]{8,100}$/.test(d.request_id||''))fail('Reopen the composer and try again.');
   const existing=rows(await s.entities.Moment.filter({user_id:u.id,request_id:d.request_id},'-created_date',1))[0];if(existing)return {post:await present(await post(existing.id))};
