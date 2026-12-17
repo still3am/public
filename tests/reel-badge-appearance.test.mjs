@@ -9,7 +9,7 @@ assert.equal(reelBadgeAppearance({...mine,profile_background_motion:'still'},[],
 assert.equal(reelBadgeAppearance(mine,[],false,true).motion,'still');
 assert.equal(reelBadgeAppearance(mine,[],true,false).active,false);
 const css=fs.readFileSync('src/components/moments/mobile-feed.css','utf8');
-assert.match(css,/\.reel-author \.reel-portrait > \.moment-compact-badge\{position:absolute/);
+assert.match(css,/\.public-reels \.reel-author \.reel-portrait > \.profile-admin-badge\.moment-compact-badge\{position:absolute/);
 const reel=fs.readFileSync('src/components/moments/ReelAvatar.jsx','utf8');
 assert.match(reel,/<span className="reel-portrait">[\s\S]*<Avatar[\s\S]*<AdminBadge/);
 console.log('PASS official avatar checkmark honors custom and artwork palettes, speed, Flow settings and visibility');

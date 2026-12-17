@@ -741,6 +741,6 @@
 .reels-own-avatar{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
 .reel-author > .reel-portrait{position:relative;display:inline-flex;overflow:visible;flex:none}
-.reel-author .reel-portrait > .moment-compact-badge{position:absolute;inset:auto -3px -2px auto;width:19px;height:19px;border-radius:50%;background:#121212;color:#fff;z-index:2}
+.public-reels .reel-author .reel-portrait > .profile-admin-badge.moment-compact-badge{position:absolute;inset:auto -3px -2px auto;width:19px;height:19px;border-radius:50%;background:#121212;color:#fff;z-index:2}
 .reel-author .reel-portrait > .moment-compact-badge svg{width:16px;height:16px}
 .reel-portrait-emoji{position:absolute;inset-inline-start:-2px;top:-5px;font-size:17px;line-height:1;transform:rotate(-14deg);filter:drop-shadow(0 2px 2px #0007);pointer-events:none;z-index:2}
