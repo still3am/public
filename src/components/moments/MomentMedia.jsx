@@ -26,6 +26,8 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const [pausedGif, setPausedGif] = useState(false);
   const [widePhoto, setWidePhoto] = useState('');
   const [heldPhoto, setHeldPhoto] = useState(null);
+  const [expired,setExpired]=useState(false);
+  const expires=post.lifetime==='24h'?(post._expires_local_at??Date.parse(post.expires_at)):Infinity;
   const visiblePhoto = useRef(null);
   const photoCount = post.media?.length || 0;
   const slide = post.media?.[index];
@@ -38,6 +40,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const isVideo = post.media?.[0]?.type === 'video',start = slideTrack ? 0 : Number(post.clip_start) || 0,length = slideTrack ? Math.min(30,Number(slideTrack.duration_seconds)||30) : Number(post.clip_duration) || 30;
   const playerRef = useRef(player);playerRef.current = player;
   const stop = () => {request.current++;audio.current?.pause();video.current?.pause();};
+  useEffect(()=>{let timer;const check=()=>{if(expires<=Date.now()||Number.isNaN(expires)){stop();manuallyPaused.current=true;setExpired(true);onActive(false);}else if(Number.isFinite(expires))timer=setTimeout(check,Math.min(2147483647,Math.max(1,expires-Date.now())));};check();document.addEventListener('visibilitychange',check);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check);};},[expires,post.id]);
   useEffect(() => {alive.current = true;return () => {alive.current = false;photoRequest.current++;clearTimeout(hideTimer.current);stop();};}, []);
   useEffect(() => {
     const node = box.current;
@@ -132,6 +135,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     startPlayback();
   }
   async function startPlayback() {
+    if(expired||expires<=Date.now()||Number.isNaN(expires)){stop();onActive(false);return;}
     if (!source && !isVideo) {setError('The music is still loading. Please try again.');return;}
     setPausedGif(false);setError('');setNeedsTap(false);playerRef.current.pausePlayback?.();onActive(true);const version = ++request.current;
     try {
@@ -284,6 +288,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     surface.addEventListener('wheel', onWheel, { passive: false });
     return () => surface.removeEventListener('wheel', onWheel);
   }, [isVideo, photoCount]);
+  if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
   return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} onPointerDown={mouseDown} onPointerMove={mouseMove} onPointerUp={mouseEnd} onPointerCancel={mouseEnd} onLostPointerCapture={mouseEnd} onPointerLeave={(event) => { if (!mouse.current?.dragging) mouseEnd(event); }} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
    {isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
