@@ -23,14 +23,25 @@
 .home-moment-bubbles .moment-bubble-add:focus-visible{border-radius:50%}
 @media(max-width:767px){.moment-bubble-rail{padding-block:6px 13px}}
 
-/* Keep avatars level; the speech bubble is a separate, independently tappable control. */
-.moment-bubble-rail.has-profile-notes{padding-top:14px}
-.has-profile-notes .moment-bubble-item{position:relative;flex-basis:116px;max-width:116px;padding-top:63px}
-.has-profile-notes .moment-bubble-skeleton{margin-top:63px}
-.moment-profile-note{position:absolute;z-index:2;inset:0 0 auto;height:58px;display:flex;align-items:flex-end;justify-content:center}
-.moment-profile-note>.public-notes.public-notes-on-avatar{width:100%;margin:0;max-width:none}
-.moment-profile-note .public-note-avatar-bubble{min-height:44px;padding:6px 8px}
-.moment-profile-note .public-note-avatar-bubble::after{left:calc(50% - 5px)}
-.moment-profile-note .public-note-avatar-bubble>.public-note-song-content{gap:6px}
-.moment-profile-note .public-note-mini-cover{width:24px;height:24px;flex:0 0 24px}
-.moment-profile-note .public-note-avatar-bubble>.public-note-emoji-badge{left:0;top:-11px;font-size:21px;width:22px;height:22px}
+
+/* One hit target per person; the Note badge and summary aren't separate buttons. */
+.home-updates .moment-bubble-item{flex-basis:90px;max-width:90px}
+.home-update-avatar{display:grid;align-content:start;justify-items:center;gap:5px;width:90px;min-width:0;text-align:center}
+.home-update-label,.home-update-caption{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-inline:2px}
+.home-update-label{font-size:11px;font-weight:650;line-height:1.45}
+.home-update-caption{font-size:10px;line-height:1.4;color:hsl(var(--muted-foreground))}
+.home-updates .moment-bubble-add{right:5px;top:48px;bottom:auto;z-index:3}
+.home-update-note-badge{position:absolute;display:grid;place-items:center;right:-2px;top:-1px;width:22px;height:22px;border:2px solid hsl(var(--background));border-radius:50%;font-size:12px;background:hsl(var(--foreground));color:hsl(var(--background))}
+.home-updates>header>a{font-weight:600}
+.home-update-stage{padding:10px;border:1px solid hsl(var(--border)/.65);background:hsl(var(--card)/.75)}
+.home-update-stage .home-stage-header h3{font-weight:650;font-size:14px;overflow-wrap:anywhere}
+.home-update-stage .home-stage-header h3:focus{outline:none}
+.home-update-index{display:flex;gap:8px;padding-inline:5px}
+.home-update-index>button{font-size:12px;padding:0 13px;min-height:44px;border-radius:999px;border:1px solid hsl(var(--border))}
+.home-update-index>button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.home-update-navigation>output{display:grid;place-items:center;font-size:11px;padding:0 4px;min-width:48px}
+.home-update-stage .public-notes-at-home .note-viewer-scroll{overflow:visible;max-height:none}
+.home-update-stage .public-notes-at-home .public-note-card{margin:0}
+.home-update-chooser>button:not(:last-child){display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;text-align:left;min-height:69px;padding:10px 14px;border:1px solid hsl(var(--border));border-radius:17px}
+.home-update-chooser>button:not(:last-child):hover{background:hsl(var(--muted))}
+.home-update-chooser>button>span{display:grid;gap:4px}.home-update-chooser>button small{color:hsl(var(--muted-foreground));line-height:1.25}
