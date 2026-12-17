@@ -12,9 +12,9 @@ export function useHomeNotes(userId){
   const refresh=async()=>{
    const current=++version;
    try{
-    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[]),10000);
+    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true}]),10000);
     if(active&&current===version&&Array.isArray(rows)){
-     setItems(rows.filter(row=>row?.user_id&&row.author&&row.note?.id&&Number.isFinite(Date.parse(row.note.expires_at))));
+     setItems(rows.filter(row=>row?.user_id&&row.author));
      setNow(Date.now());
     }
    }catch(error){
@@ -23,8 +23,8 @@ export function useHomeNotes(userId){
   };
   const visible=()=>{if(!document.hidden)refresh();};
   const follow=event=>{
-   if(event.detail?.uid!==userId)return;
-   if(!event.detail.following)setItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));
+   if(event.detail?.uid&&event.detail.uid!==userId)return;
+   if(event.detail?.following===false)setItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));
    visible();
   };
   const edited=event=>{
@@ -50,10 +50,10 @@ export function useHomeNotes(userId){
   };
  },[userId]);
  useEffect(()=>{
-  const deadline=Math.min(Infinity,...items.map(row=>Date.parse(row.note.expires_at)).filter(time=>time>now));
+  const deadline=Math.min(Infinity,...items.map(row=>Date.parse(row.note?.expires_at)).filter(time=>time>now));
   if(!Number.isFinite(deadline))return;
   const timeout=setTimeout(()=>setNow(Date.now()),Math.max(1,deadline-Date.now()+10));
   return()=>clearTimeout(timeout);
  },[items,now]);
- return userId?items.filter(row=>Date.parse(row.note.expires_at)>now):[];
+ return userId?items.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[];
 }
