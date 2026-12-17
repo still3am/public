@@ -50,3 +50,12 @@ assert.equal(heart.props.count,1,'the reel count includes emoji reactions');
 assert.equal(heart.props.reaction,'🔥');
 assert.equal(typeof heart.props.onHold,'function');
 assert.equal(heart.props.liked,false);
+
+state=[{counts:[],mine:'',total:0},false,false,'Couldn’t load reactions.',false,true];slot=0;
+tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true,reel:true});
+assert.equal(find(tree,n=>n.type==='reel-heart')[0].props.count,'–','a failed load does not show a false zero');
+assert.equal(find(tree,n=>n.props?.className==='note-reaction-retry-icon').length,0);
+const failedTray=find(tree,n=>n.props?.['aria-label']==='Quick note reactions')[0];
+assert.equal(find(failedTray,n=>n.type==='button'&&n.props.children==='Retry').length,1);
+assert.equal(find(failedTray,n=>n.props?.['aria-label']==='React ❤️').length,0,'wait for confirmed reaction state before submitting');
+console.log('PASS failed Note reactions retry in the tray without covering artwork');
