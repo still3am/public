@@ -385,7 +385,7 @@ export function MomentsExperience() {
   function renderNote(owner,index,key){
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
           const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+noteMomentPath(owner.user_id,owner.note)});
           if(result==='copied')setNotice('Note link copied.');
         })} onReport={()=>setReport({type:'note',id:owner.user_id,noteKey:JSON.stringify([owner.note.id,owner.note.expires_at])})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
@@ -417,7 +417,7 @@ export function MomentsExperience() {
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
         const post=entry.post;
         return <article key={entry.key} className="reel">
-        <MomentMedia reelControls post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
+        <MomentMedia reelControls viewerForeground={index===currentReel&&!composer&&!report&&!shareChooser&&!comments.size&&!noteDiscussion&&!editingHomeNote} post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
         <ReelOverlay actionsLabel="Moment actions" info={<>
             <div className="reel-creator">
             {post.lifetime==='24h'&&<span className="moment-expiry-label">24-hour Moment</span>}

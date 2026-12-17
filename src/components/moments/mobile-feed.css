@@ -748,3 +748,22 @@
 .public-reels .reels-reveal-chrome{position:absolute;inset-block-start:0;inset-inline:0;margin-inline:auto;z-index:9;width:min(100%,168px);height:calc(44px + env(safe-area-inset-top,0px));display:flex;justify-content:center;align-items:flex-start;padding-top:calc(8px + env(safe-area-inset-top,0px));background:transparent;touch-action:manipulation}
 .public-reels .reels-reveal-chrome span{display:block;width:30px;height:3px;border-radius:999px;background:#fffa;box-shadow:0 1px 3px #0009}
 @media(prefers-reduced-motion:reduce){.public-reels .reels-header,.public-reels .reels-back{transition:none}}
+
+/* Story controls belong to the photo sequence; the surrounding feed still scrolls vertically. */
+.public-reels .moment-story-segments{
+ position:absolute;z-index:4;inset:calc(65px + env(safe-area-inset-top,0px)) 18px auto;
+ display:flex;gap:4px;padding:4px;border-radius:99px;background:#0a0a0a75;pointer-events:none;
+}
+.public-reels .moment-story-segments>span{flex:1;height:3px;border-radius:3px;background:#ffffff50;overflow:hidden}
+.moment-story-segments i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+.moment-story-segments [data-slide-state=past] i{transform:scaleX(1)}
+.public-reels .moment-story-edge{
+ position:absolute;z-index:3;top:23%;bottom:27%;width:clamp(44px,20%,92px);display:grid;place-items:center;
+ color:#fff;background:transparent;touch-action:pan-y pinch-zoom;
+}
+.public-reels .moment-story-edge[data-step="-1"]{left:0}
+.public-reels .moment-story-edge[data-step="1"]{right:0}
+.public-reels .moment-story-edge:disabled{visibility:hidden;pointer-events:none}
+.public-reels .moment-story-edge svg{opacity:0;padding:6px;width:34px;height:34px;border-radius:50%;background:#121212bd}
+.public-reels .moment-story-edge:focus-visible svg{opacity:1}
+@media(hover:hover){.public-reels .moment-story-edge:hover svg{opacity:1}}

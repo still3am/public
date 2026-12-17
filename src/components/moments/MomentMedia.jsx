@@ -14,7 +14,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, draftMotion = true, card = false, reelControls = false }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, draftMotion = true, card = false, reelControls = false, viewerForeground = true }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
@@ -35,6 +35,8 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const [widePhoto, setWidePhoto] = useState('');
   const [heldPhoto, setHeldPhoto] = useState(null);
   const [expired,setExpired]=useState(false);
+  const [holding,setHolding]=useState(false),[photoError,setPhotoError]=useState('');
+  const photoProgress=useRef(null),slideClock=useRef(null),holdPress=useRef(null),skipTap=useRef(false);
   const expires=post.lifetime==='24h'?(post._expires_local_at??Date.parse(post.expires_at)):Infinity;
   const visiblePhoto = useRef(null);
   const photoCount = post.media?.length || 0;
@@ -42,16 +44,17 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const photoUrl = slide?.url;
   const slideTrack = slide?.track && slide.track.id !== post.track?.id ? slide.track : null;
   const currentTrack = slideTrack || post.track;
-  const flowActive=inView&&(!draftPreview||draftMotion);
+  const flowActive=inView&&viewerForeground&&!holding&&(!draftPreview||draftMotion);
   const mediaFlowSource=slide?.type==='image'?photoUrl:currentTrack?.cover_art_url;
   const source = loadedSong?.id === currentTrack?.id ? loadedSong?.url || '' : '';
   const isGif = slide?.file?.type==='image/gif'|| /\.gif(?:[?#]|$)/i.test(photoUrl || '');
   const showPhotoBackdrop = !pausedGif && !!photoUrl && (widePhoto === photoUrl || photoSizes.current.get(photoUrl) === true);
-  const isVideo = post.media?.[0]?.type === 'video',start = slideTrack ? 0 : Number(post.clip_start) || 0,length = slideTrack ? Math.min(30,Number(slideTrack.duration_seconds)||30) : Number(post.clip_duration) || 30;
+  const isVideo = post.media?.[0]?.type === 'video',isStory=reelControls&&!draftPreview&&photoCount>1&&post.media[0]?.type==='image',start = slideTrack ? 0 : Number(post.clip_start) || 0,length = slideTrack ? Math.min(30,Number(slideTrack.duration_seconds)||30) : Number(post.clip_duration) || 30;
   const playerRef = useRef(player);playerRef.current = player;
+  const holdContext=useRef(null);holdContext.current={active,inView,viewerForeground,expires,playerPlaying:player.isPlaying};
   const stop = () => {request.current++;audio.current?.pause();video.current?.pause();};
   useEffect(()=>{let timer;const check=()=>{clearTimeout(timer);if(expires<=Date.now()||Number.isNaN(expires)){stop();manuallyPaused.current=true;setExpired(true);onActive(false);}else if(Number.isFinite(expires))timer=setTimeout(check,Math.min(2147483647,Math.max(1,expires-Date.now())));};check();document.addEventListener('visibilitychange',check);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check);};},[expires,post.id]);
-  useEffect(() => {alive.current = true;return () => {alive.current = false;photoRequest.current++;clearTimeout(hideTimer.current);stop();};}, []);
+  useEffect(() => {alive.current = true;return () => {alive.current = false;photoRequest.current++;clearTimeout(hideTimer.current);clearTimeout(holdPress.current?.timer);holdPress.current=null;stop();};}, []);
   useEffect(() => {
     const node = box.current;
     if (!node) return;
@@ -63,6 +66,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
       const visible = (entries[0]?.intersectionRatio ?? 0) >= .6;
       setInView(visible);
       if (!visible) {
+        finishHold(null,false);
         manuallyPaused.current = false;
         photoRequest.current++;
         desiredPhoto.current = currentPhoto.current;
@@ -78,7 +82,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     return () => { observer.disconnect(); stop(); };
   }, [post.id]);
   useEffect(() => {
-    if (!inView || !currentTrack?.id) return;
+    if (!inView || !viewerForeground || !currentTrack?.id) return;
     const id = currentTrack.id;
     const cached = songUrls.current.get(id);
     let cancelled = false;
@@ -99,29 +103,32 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
         if (!cancelled) setLoadedSong({ id, url: track.audio_url });
       } catch {
         if (!cancelled) {
-          setError('This photo’s song could not load.');
+          setLoadedSong({id,url:''});
+          if(!isVideo)setError('This photo’s song could not load.');
           onActive(false);
         }
       } finally { if (!cancelled) setLoading(false); }
     }
     load();
     return () => { cancelled = true; };
-  }, [inView, currentTrack?.id, currentTrack?.audio_url]);
+  }, [inView, viewerForeground, currentTrack?.id, currentTrack?.audio_url]);
   useEffect(() => {if (!active) stop();}, [active]);
+  useEffect(()=>{if(!viewerForeground){finishHold(null,false);stop();onActive(false);}},[viewerForeground]);
   useEffect(() => {stop();onActive(false);photoRequest.current++;desiredPhoto.current=0;setHeldPhoto(null);setIndex(0);if (audio.current) audio.current.currentTime = start;if (video.current) video.current.currentTime = 0;updateProgress(0);}, [post.clip_start, post.clip_duration]);
   useEffect(() => {if (player.isPlaying) {stop();onActive(false);}}, [player.isPlaying]);
-  useEffect(() => {const hide = () => {if (document.hidden) {stop();onActive(false);}};document.addEventListener('visibilitychange', hide);return () => document.removeEventListener('visibilitychange', hide);}, []);
+  useEffect(() => {const hide = () => {if (document.hidden) {finishHold(null,false);stop();onActive(false);}};document.addEventListener('visibilitychange', hide);return () => document.removeEventListener('visibilitychange', hide);}, []);
   useEffect(() => {if (audio.current) {audio.current.volume = Number(post.music_volume ?? .8);audio.current.muted = muted || Number(post.music_volume ?? .8) === 0;}if (video.current) {video.current.volume = Number(post.original_volume ?? 0);video.current.muted = muted || Number(post.original_volume ?? 0) === 0;}}, [muted, post.music_volume, post.original_volume]);
   useEffect(() => {
-    if ((!draftPreview || active) && !manuallyPaused.current && inView && source && !player.isPlaying && !document.hidden && (draftPreview || !document.querySelector('[role="dialog"][data-state="open"]'))) startPlayback();
-  }, [inView, source, currentTrack?.id]);
+    const ready=source||(isVideo&&(!currentTrack?.id||loadedSong?.id===currentTrack.id));
+    if ((!draftPreview || active) && !manuallyPaused.current && inView && viewerForeground && !holding && ready && !player.isPlaying && !document.hidden && (draftPreview || !document.querySelector('[role="dialog"][data-state="open"]'))) startPlayback();
+  }, [inView, source, currentTrack?.id, loadedSong?.id, viewerForeground]);
   function revealControls() {
     clearTimeout(hideTimer.current);
     setControls(true);
     hideTimer.current = setTimeout(() => setControls(false), 3200);
   }
-  function tapSurface() {
-    if (Date.now() - lastSwipe.current < 350) return;
+  function tapSurface(event) {
+    if (skipStoryTap(event)) return;
     if (needsTap && source) {startPlayback();return;}
     if (controls) {clearTimeout(hideTimer.current);setControls(false);} else revealControls();
   }
@@ -145,7 +152,8 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     manuallyPaused.current = false;
     startPlayback();
   }
-  async function startPlayback() {
+  async function startPlayback(resumeHold=false) {
+    if(!viewerForeground||(holding&&!resumeHold))return;
     if(expired||expires<=Date.now()||Number.isNaN(expires)){stop();onActive(false);return;}
     if (!source && !isVideo) {setError('The music is still loading. Please try again.');return;}
     setPausedGif(false);setError('');setNeedsTap(false);playerRef.current.pausePlayback?.();onActive(true);const version = ++request.current;
@@ -157,6 +165,34 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   }
   function updateProgress(fraction) {
     if (progressBar.current) progressBar.current.style.transform = 'scaleX(' + Math.max(0, Math.min(1, fraction || 0)) + ')';
+  }
+  const skipStoryTap=event=>event?.detail!==0&&(skipTap.current||Date.now()-lastSwipe.current<350);
+  function beginHold(event){
+    if(!reelControls||draftPreview||!event.isPrimary||event.button!==0||event.target.closest?.('a,input,textarea,summary,button:not(.moment-story-edge):not(.moment-tap-surface)'))return;
+    skipTap.current=false;
+    clearTimeout(holdPress.current?.timer);
+    const hold={id:event.pointerId,x:event.clientX,y:event.clientY,engaged:false,resume:false};
+    holdPress.current=hold;
+    hold.timer=setTimeout(()=>{
+      const state=holdContext.current;
+      if(holdPress.current!==hold||!state.inView||!state.viewerForeground||!(state.expires>Date.now())||document.hidden)return;
+      hold.engaged=true;hold.resume=state.active;skipTap.current=true;setHolding(true);
+      if(state.active)stop();
+    },280);
+  }
+  function moveHold(event){
+    const hold=holdPress.current;
+    if(hold?.id===event.pointerId&&!hold.engaged&&Math.hypot(event.clientX-hold.x,event.clientY-hold.y)>11)finishHold(event,false);
+  }
+  function finishHold(event,resume=true){
+    const hold=holdPress.current;
+    if(!hold||(event&&hold.id!==event.pointerId))return;
+    holdPress.current=null;clearTimeout(hold.timer);
+    if(!hold.engaged)return;
+    setHolding(false);
+    const state=holdContext.current;
+    if(resume&&hold.resume&&state.active&&state.inView&&state.viewerForeground&&state.expires>Date.now()&&!state.playerPlaying&&!document.hidden&&!document.querySelector('[role="dialog"][data-state="open"]'))startPlayback(true);
+    else if(hold.resume&&state.active)onActive(false);
   }
   function preparePhoto(url) {
     if (!url) return Promise.resolve(false);
@@ -189,6 +225,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
 
   async function showPhoto(next, step, automatic = false) {
     const request = ++photoRequest.current;
+    setPhotoError('');
     autoRequest.current = automatic ? request : null;
     desiredPhoto.current = next;
     const count = post.media.length;
@@ -201,34 +238,48 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
         setPhotoChanged(true);
         setHeldPhoto(visiblePhoto.current);
         setPausedGif(false);
+        slideClock.current=null;
         setIndex(next);
         return;
       }
       if (request !== photoRequest.current || !alive.current) return;
-      next = (next + 1) % count;
+      next++;
+      if(next>=count)break;
     }
-    if (request === photoRequest.current) desiredPhoto.current = currentPhoto.current;
+    if (request === photoRequest.current){desiredPhoto.current=currentPhoto.current;autoRequest.current=null;if(!automatic)setPhotoError('Couldn’t load that photo. Try again.');}
   }
 
+  const slideIdentity=post.media?.[index]?.url;
   useEffect(() => {
-    if (isVideo || photoCount < 2 || !inView || (!active && !needsTap) || touching || document.hidden || !delay) return;
-    const timer = setTimeout(() => {
-      if (document.hidden || (document.querySelector('[role="dialog"][data-state="open"]') && !draftPreview)) return;
-      showPhoto((currentPhoto.current + 1) % photoCount, 1, true);
-    }, delay);
-    return () => {
-      clearTimeout(timer);
-      if (autoRequest.current === photoRequest.current) {
-        photoRequest.current++;
-        desiredPhoto.current = currentPhoto.current;
-        autoRequest.current = null;
+    if(!slideClock.current||slideClock.current.entry!==slideIdentity||slideClock.current.delay!==delay)slideClock.current={entry:slideIdentity,delay,elapsed:0};
+    const clock=slideClock.current;
+    const draw=fraction=>{if(photoProgress.current)photoProgress.current.style.transform='scaleX('+Math.max(0,Math.min(1,fraction))+')';};
+    draw(!delay||index===photoCount-1?1:clock.elapsed/delay);
+    if(isVideo||photoCount<2||index>=photoCount-1||!inView||!viewerForeground||(!active&&!needsTap)||touching||holding||document.hidden||!delay)return;
+    const started=performance.now(),before=clock.elapsed;
+    let frame=0,finished=false;
+    function paint(now){
+      draw((before+now-started)/delay);
+      frame=requestAnimationFrame(paint);
+    }
+    if(isStory&&typeof requestAnimationFrame==='function')frame=requestAnimationFrame(paint);
+    const timer=setTimeout(()=>{
+      finished=true;clock.elapsed=delay;if(frame)cancelAnimationFrame(frame);draw(1);
+      if(document.hidden||(document.querySelector('[role="dialog"][data-state="open"]')&&!draftPreview))return;
+      showPhoto(currentPhoto.current+1,1,true);
+    },Math.max(0,delay-before));
+    return ()=>{
+      clearTimeout(timer);if(frame)cancelAnimationFrame(frame);
+      if(!finished)clock.elapsed=Math.min(delay,before+performance.now()-started);
+      if(autoRequest.current===photoRequest.current){
+        photoRequest.current++;desiredPhoto.current=currentPhoto.current;autoRequest.current=null;
       }
     };
-  }, [active, needsTap, inView, isVideo, photoCount, touching, index, draftPreview, delay]);
+  },[active,needsTap,inView,viewerForeground,isVideo,isStory,photoCount,touching,holding,index,draftPreview,delay,slideIdentity]);
 
   useEffect(() => {
     if (isVideo || !inView || photoCount < 2) return;
-    const neighbors = new Set([(index + 1) % photoCount, (index - 1 + photoCount) % photoCount]);
+    const neighbors = [index + 1,index - 1].filter(position=>position>=0&&position<photoCount);
     for (const position of neighbors) preparePhoto(post.media[position]?.url);
   }, [post.media, photoCount, inView, isVideo, index]);
   function tick() {
@@ -300,7 +351,12 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     return () => surface.removeEventListener('wheel', onWheel);
   }, [isVideo, photoCount]);
   if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
-  return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} onPointerDown={mouseDown} onPointerMove={mouseMove} onPointerUp={mouseEnd} onPointerCancel={mouseEnd} onLostPointerCapture={mouseEnd} onPointerLeave={(event) => { if (!mouse.current?.dragging) mouseEnd(event); }} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
+  return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} data-moment-held={holding||undefined}
+  onPointerDown={event=>{beginHold(event);mouseDown(event);}} onPointerMove={event=>{moveHold(event);mouseMove(event);}}
+  onPointerUp={event=>{finishHold(event);mouseEnd(event);}}
+  onPointerCancel={event=>{finishHold(event);mouseEnd(event);}}
+  onLostPointerCapture={event=>{finishHold(event);mouseEnd(event);}}
+  onPointerLeave={event=>{if(!mouse.current?.dragging){finishHold(event);mouseEnd(event);}}} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
    {visualFormat ? <MomentFormatArt post={post} active={flowActive} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
@@ -326,13 +382,20 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
    {((!cardUI&&!reelControls)||(draftPreview&&draftPlayback))&&(currentTrack?.id||isVideo)&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
    {!draftPreview && !cardUI && !reelControls && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
    {!isVideo && post.media.length > 1 && <div className={'moment-photo-controls'+(draftPreview&&draftPlayback?' moment-draft-photos':' hidden')}><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
-   <div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>
+   {isStory&&<>
+     <div className="moment-story-segments" role="img" aria-label={`Photo ${index+1} of ${photoCount}`}>
+       {post.media.map((_,position)=><span key={position} data-slide-state={position<index?'past':position===index?'current':'next'}><i ref={position===index?photoProgress:null}/></span>)}
+     </div>
+     {[-1,1].map(step=><button key={step} type="button" className="moment-story-edge" data-step={step} aria-label={step<0?'Previous photo':'Next photo'}
+       disabled={step<0?index===0:index===photoCount-1} onClick={event=>{if(!skipStoryTap(event))movePhoto(step);}}>{step<0?<ChevronLeft size={22}/>:<ChevronRight size={22}/>}</button>)}
+   </>}
+   {!isStory&&<div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>}
    <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {setError('This song preview could not load.');end();}} />
   </div>
   {reelControls&&!draftPreview&&playbackHost&&createPortal(<ReelPlayback playing={active} loading={loading} disabled={!source&&!isVideo} muted={muted} onToggle={play} onMute={onToggleMute}/>,playbackHost)}
   {currentTrack?.title && creditHost && !draftPreview && createPortal(<TrackCredit track={currentTrack} />, creditHost)}
   {slideTrack && artHost && !draftPreview && createPortal(<SlideTrackArtwork track={slideTrack} />, artHost)}
-  {error && <p className="moment-inline-message" role="status">{error}</p>}
+  {(photoError||error)&&<p className="moment-inline-message" role="status">{photoError||error}</p>}
  </div>;
 }
 function TrackCredit({ track }) {
