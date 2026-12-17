@@ -4,7 +4,7 @@ import ts from 'typescript';
 import * as React from 'react';
 import {homeMomentDeck} from '../src/lib/momentFormats.js';
 const state=[],refs=[],nav=[];let si=0,ri=0;
-const now=Date.now(),author=(id)=>({user_id:id,author:{display_name:id},posts:[{id:id+'-post',seen:false}]});
+const now=Date.now(),author=(id)=>({user_id:id,has_unseen:true,author:{display_name:id},posts:[{id:id+'-post',seen:false}]});
 state[0]=[author('friend'),author('another')];state[1]=false;state[4]=now;
 const useState=initial=>{const i=si++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v;}];};
 const useRef=initial=>{const i=ri++;refs[i]??={current:initial};return refs[i];};
