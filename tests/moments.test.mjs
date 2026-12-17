@@ -104,3 +104,13 @@ actor={id:'reviewer',role:'admin'};
 assert.equal((await safetyCall({action:'moderate',id:store.Report[0].id,remove:true})).status,200);
 assert.equal(store.PublicNote.length,0);
 console.log('PASS exact-version Note report and moderator removal');
+
+reset();
+for(let i=0;i<16;i++)store.Moment.push({id:'anchor-'+i,user_id:i===14?'artist':'me',status:'published',media:[],track_id:'song',created_date:new Date(Date.now()-i*1000).toISOString(),liker_ids:[]});
+store.Follow.push({follower_id:'other',following_id:'me'});
+const anchored=await call(other,{action:'feed',scope:'following',start_id:'anchor-15'});
+assert.equal(anchored.items[0].id,'anchor-15','selected Home post can open from beyond the first page');
+assert.equal(anchored.next_offset,12,'anchor does not shift pagination');
+assert.equal((await call(other,{action:'feed',scope:'following',start_id:'anchor-14'})).items.some(post=>post.id==='anchor-14'),false,'anchor cannot bypass Following');
+assert.equal((await call(other,{action:'feed',scope:'following',offset:12,start_id:'anchor-0'})).items.some(post=>post.id==='anchor-0'),false,'next pages do not re-insert the initial post');
+console.log('PASS Home anchors preserve tab permissions and feed pagination');

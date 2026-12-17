@@ -1,4 +1,3 @@
-import {startReactionPress} from '@/lib/reactionPress';
 import {momentAvailable,momentPeopleParam,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
