@@ -124,3 +124,27 @@ assert.equal((await call('noteReactions',['owner',reactionKey])).status,404,'rem
 const reactionSchema=JSON.parse(fs.readFileSync('base44/entities/NoteReaction.jsonc','utf8'));
 for(const rule of Object.values(reactionSchema.rls))assert.equal(rule.user_condition.role,'admin','direct SDK cannot forge other users reactions');
 console.log('PASS persisted note reactions: identity, idempotent changes, removal, owner counts, blocked users, replacement, expiry, native song notes and RLS');
+
+reset();
+const future=new Date(Date.now()+3600000).toISOString(),past=new Date(Date.now()-3600000).toISOString();
+const names=['owner','other','stranger','hidden','blocked','expired','native','removed','suspended','private-track'];
+db.User=names.map(id=>({id,disabled:id==='suspended'}));
+db.Follow=names.filter(id=>!['owner','stranger'].includes(id)).map(id=>({follower_id:'owner',following_id:id}));
+db.Block=[{user_id:'blocked',blocked_user_id:'owner'}];
+db.PublicProfile=names.map(id=>({id:'profile-'+id,user_id:id,visible:id!=='hidden',username:id,created_date:new Date().toISOString(),
+ ...(id==='native'?{public_song_note:{mode:'song',track_id:'public',appearance:'cover_flow',emoji:'🎶',expires_at:future}}:{}),
+ ...(id==='removed'?{public_song_note:{mode:'none'}}:{})}));
+db.PublicNote=names.map(id=>({id:'note-'+id,user_id:id,caption:id==='private-track'?'':id,track_id:id==='private-track'?'private':'',expires_at:id==='expired'?past:future}));
+const summary=await call('homeNotes',[['stranger']]);
+assert.equal(summary.status,200);
+assert.deepEqual(summary.data.result.map(row=>row.user_id).sort(),['native','other','owner']);
+assert.equal(summary.data.result[0].user_id,'owner');
+assert.equal(summary.data.result.find(row=>row.user_id==='other').note.caption,'other');
+const native=summary.data.result.find(row=>row.user_id==='native').note;
+assert.equal(native.id,'native:profile-native');assert.equal(native.track.title,'Old');
+assert.equal(native.caption,'','native song hides previous text record');
+assert.equal(native.appearance,'cover_flow');
+assert.equal((await call('noteReactions',['native',JSON.stringify([native.id,native.expires_at])])).status,200,'Home uses the same reaction identity as profile');
+assert.equal(writes.length,0,'Home feed is read-only');
+user=null;assert.equal((await call('homeNotes')).status,401);
+console.log('PASS Home Note discovery: own and followed only, native and text, blocked/hidden/expired/private excluded');
