@@ -10,7 +10,7 @@ import { useSafety } from '@/context/SafetyContext';
 import { usePlayer } from '@/context/PlayerContext';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
 import { useHomeNotes } from '@/hooks/useHomeNotes';
-import { mergeUpdateReels, selectedMomentFirst } from '@/lib/homeUpdates';
+import { mergeUpdateReels, moveInUpdateFeed, selectedMomentFirst } from '@/lib/homeUpdates';
 import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
@@ -160,6 +160,7 @@ export function MomentsExperience() {
 
   const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
   const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
+  const requestedReel=useRef(null);
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {const mq = window.matchMedia('(max-width: 767px)');const update = () => setMobile(mq.matches);update();mq.addEventListener('change', update);return () => mq.removeEventListener('change', update);}, []);
@@ -196,7 +197,7 @@ export function MomentsExperience() {
     }catch(e){if(live.current&&version===generation.current)setError(momentError(e));}
     finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
   },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote]);
-  useEffect(() => {setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
+  useEffect(() => {requestedReel.current=null;setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
   useEffect(()=>{
     const version=++followingVersion.current;setFollowing(new Set());
     if(!user?.id)return;
@@ -237,7 +238,17 @@ export function MomentsExperience() {
   useEffect(()=>{const refresh=()=>{if(!document.hidden)setNow(Date.now());};document.addEventListener('visibilitychange',refresh);const next=nextMomentDeadline(posts);let timer;if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};},[posts,now]);
   useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');feed.current?.scrollTo({top:0,behavior:'auto'});setReelIndex(0);}},[visiblePosts.length,active]);
   useEffect(()=>{if(params.get('create')==='1'&&user?.id){player.pausePlayback?.();setComposer(true);const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true});}},[user?.id,params.get('create')]);
-  function movePerson(nextId){if(!nextId)return;const next=new URLSearchParams({author:nextId,recent:'1',people:people.join(',')});if(unified)next.set('updates','1');setParams(next,{replace:true});}
+  function movePerson(nextId){
+    if(!nextId)return;
+    const next=new URLSearchParams({author:nextId,recent:'1',people:people.join(',')});
+    if(unified){
+      next.set('updates','1');
+      const notePeople=momentPeopleParam(params.get('notePeople')).filter(id=>people.includes(id));
+      if(notePeople.length)next.set('notePeople',notePeople.join(','));
+      if(notePeople.includes(nextId))next.set('kind','note');
+    }
+    setParams(next,{replace:true});
+  }
 
 
   useEffect(() => {
@@ -259,21 +270,32 @@ export function MomentsExperience() {
     if (list?.clientHeight) setReelIndex(Math.round(list.scrollTop / list.clientHeight));
   }
 
-  function moveReel(direction) {
-    const list = feed.current;
-    if (!list?.clientHeight) return;
-    const index = Math.round(list.scrollTop / list.clientHeight);
-    const next = Math.max(0, Math.min(reelCount - 1, index + direction));
-    if (next === index){if(authorFilter&&!more)movePerson(direction>0?nextPerson:previousPerson);return;}
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.scrollTo({ top: next * list.clientHeight, behavior: reduceMotion ? 'auto' : 'smooth' });
+  function scrollToReel(index){
+    const list=feed.current,target=list?.querySelectorAll(':scope > .reel')[index];
+    if(!target)return;
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top=list.scrollTop+target.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    list.scrollTo({top,behavior:reduce?'auto':'smooth'});
   }
-
-  function handleFeedKeys(event) {
-    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      moveReel(event.key === 'ArrowUp' ? -1 : 1);
+  useEffect(()=>{
+    const target=requestedReel.current;
+    if(target==null||loading)return;
+    requestedReel.current=null;
+    if(target<reelCount)scrollToReel(target);
+  },[reelCount,loading]);
+  function moveReel(direction){
+    const list=feed.current;
+    if(!list?.clientHeight||requestedReel.current!=null)return;
+    const index=Math.min(Math.max(0,reelCount-1),Math.round(list.scrollTop/list.clientHeight));
+    const next=moveInUpdateFeed(index,direction,reelCount,{more,nextPerson,previousPerson});
+    if(next.kind==='person')movePerson(next.person);
+    else if(next.kind==='scroll')scrollToReel(next.index);
+    else if(next.kind==='load'){requestedReel.current=next.index;load(true);}
+  }
+  function handleFeedKeys(event){
+    if(event.target!==event.currentTarget||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)){
+      event.preventDefault();moveReel(['ArrowUp','ArrowLeft'].includes(event.key)?-1:1);
     }
   }
   function dismissComments(postId) {
@@ -381,11 +403,11 @@ export function MomentsExperience() {
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>
-    {reelCount > 1 && <span className="sr-only" role="status" aria-atomic="true">Moment {Math.min(currentReel+1,reelCount)} of {reelCount}</span>}
-    {(reelCount > 1||nextPerson||previousPerson) && <nav className="reels-stepper" aria-label="Browse Moments">
-      <button type="button" aria-label={currentReel===0&&previousPerson?"Previous person's Moments":"Previous moment"} title="Previous moment" disabled={currentReel === 0&&!previousPerson} onClick={() => moveReel(-1)}><ChevronUp size={22} /></button>
-      
-      <button type="button" aria-label={currentReel>=reelCount-1&&nextPerson?"Next person's Moments":"Next moment"} title="Next moment" disabled={currentReel >= reelCount - 1&&!nextPerson} onClick={() => moveReel(1)}><ChevronDown size={22} /></button>
+    {reelCount > 1 && <span className="sr-only" role="status" aria-atomic="true">Update {Math.min(currentReel+1,reelCount)} of {reelCount}</span>}
+    {(reelCount>1||more||nextPerson||previousPerson)&&<nav className="reels-stepper reels-update-switcher" aria-label="Browse Moments">
+      <button type="button" aria-label="Previous update" title="Previous update" disabled={currentReel===0&&!previousPerson} onClick={()=>moveReel(-1)}><ChevronUp size={19}/></button>
+      <output aria-hidden="true">{reelCount?currentReel+1:0}/{reelCount}{more?'+':''}</output>
+      <button type="button" aria-label="Next update" title="Next update" disabled={currentReel>=reelCount-1&&(!more&&!nextPerson||loading)} onClick={()=>moveReel(1)}><ChevronDown size={19}/></button>
     </nav>}
     {visiblePosts.filter((post) => comments.has(post.id)).map((post) => <Dialog key={post.id} open onOpenChange={(open) => {if (!open) dismissComments(post.id);}}>
       <DialogContent showClose={false} className={'moment-discussion-dialog ' + (mobile ? 'moment-comments-sheet' : 'reels-comments')} onOpenAutoFocus={(event) => {
