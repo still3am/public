@@ -17,8 +17,8 @@ export function ReelHeart({liked,count=0,reaction='',disabled,onClick,onHold,ope
 }
 export function ReelPlayback({playing,loading,disabled,muted,onToggle,onMute}){
  return <>
-  <button type="button" className="reel-action-button" onClick={onToggle} disabled={disabled||loading} aria-label={playing?'Pause':'Play'}>{loading?<Loader2 size={22} className="animate-spin"/>:playing?<Pause size={22} fill="currentColor"/>:<Play size={22} fill="currentColor"/>}</button>
-  {onMute&&<button type="button" className="reel-action-button" onClick={onMute} aria-label={muted?'Unmute':'Mute'}>{muted?<VolumeX size={21}/>:<Volume2 size={21}/>}</button>}
+  <button type="button" className="reel-action-button reel-transport-button" onClick={onToggle} disabled={disabled||loading} aria-label={playing?'Pause':'Play'}>{loading?<Loader2 size={22} className="animate-spin"/>:playing?<Pause size={22} fill="currentColor"/>:<Play size={22} fill="currentColor"/>}</button>
+  {onMute&&<button type="button" className="reel-action-button reel-transport-button" onClick={onMute} aria-label={muted?'Unmute':'Mute'}>{muted?<VolumeX size={21}/>:<Volume2 size={21}/>}</button>}
  </>;
 }
 export function ReelDiscussion({id,open,onClick}){

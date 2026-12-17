@@ -772,3 +772,11 @@
  -webkit-touch-callout:none;
  user-select:none;
 }
+
+.public-reels .reel-actions .reel-transport-button{
+ border-radius:15px;background:#17171baf;border:1px solid #ffffff26;filter:none;
+}
+.public-reels .reel-note-tap{
+ display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;margin-top:5px;
+ border-radius:14px;background:#f4f4f5;color:#111;font-size:12px;font-weight:750;text-shadow:none;
+}

@@ -4,8 +4,9 @@ import './moment-lifetime.css';
 import './moment-create-studio.css';
 import './moment-format.css';
 import './moment-story-composer.css';
+import './moment-editor-polish.css';
 import {useEffect,useRef,useState} from 'react';
-import {Camera,ImageIcon,LayoutGrid,Music2,Loader2,Quote,SlidersHorizontal,Disc3,Waves,Bookmark} from 'lucide-react';
+import {Camera,ImageIcon,LayoutGrid,Music2,Loader2,Quote,SlidersHorizontal,Disc3,Waves,Bookmark,ChevronLeft} from 'lucide-react';
 import {base44} from '@/api/base44Client';
 import {usePlayer} from '@/context/PlayerContext';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -19,6 +20,9 @@ import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
 import {momentsApi,momentError} from '@/lib/momentsApi';
 import {getMomentDraft,keepMomentDraft,forgetMomentDraft,isCurrentMomentOwner} from '@/lib/momentDrafts';
 const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+function MomentPanelHeader({title,detail,icon:Icon,onClose}){
+ return <div className="moment-quick-heading moment-panel-heading"><span className="moment-panel-icon"><Icon size={18} aria-hidden="true"/></span><div><strong>{title}</strong>{detail&&<small>{detail}</small>}</div><button type="button" className="moment-panel-done" onClick={onClose}>Done</button></div>;
+}
 const LYRIC_LOOKS=[{id:'bold',label:'Bold'},{id:'classic',label:'Classic'},{id:'minimal',label:'Minimal'}];
 export default function MomentComposer({seedTrack,onClose,onPublished,artistId,draftOwner,resume=false,defaultLifetime="keep"}){
  const [media,setMedia]=useState([]),[track,setTrack]=useState(seedTrack||null),[caption,setCaption]=useState(''),[start,setStart]=useState(0),[duration,setDuration]=useState(15),[musicVolume,setMusicVolume]=useState(.8),[originalVolume,setOriginalVolume]=useState(0),[rights,setRights]=useState(false),[picker,setPicker]=useState(false),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[preview,setPreview]=useState(false);
@@ -177,6 +181,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    <input ref={collageInput} type="file" className="hidden" accept="image/*" multiple disabled={busy} onChange={e=>{choose(e.target.files||[],true);e.target.value='';}}/>
    {stage==='library'?<section className="moment-create-start" aria-label="Choose what to post">
     {savedDraft&&!hasWork&&<button type="button" className="moment-resume-card" onClick={()=>restoreDraft(savedDraft)}><Bookmark size={19} aria-hidden="true"/><span><strong>Resume draft</strong><small>Only in this tab. Not posted.</small></span></button>}
+    <div className="moment-create-intro"><span>CREATE</span><h3>Make it a Moment.</h3><p>Start with a song, a lyric, or something from your camera roll.</p></div>
     <div className="moment-create-tiles">{MOMENT_FORMATS.filter(({id})=>id!=='media').map(({id,hint})=>{const Icon=id==='lyrics'?Quote:Music2;return <button key={id} type="button" disabled={busy} onClick={()=>setFormat(id)}><Icon size={23}/><strong>{id==='lyrics'?'Lyrics':'Music'}</strong><small>{hint}</small></button>})}
     <button type="button" disabled={busy} onClick={()=>collageInput.current?.click()}><LayoutGrid size={23}/><strong>Collage</strong><small>Combine photos</small></button></div>
     <div className="moment-gallery-header"><div><strong>Photos &amp; videos</strong><span>{media.length?`${media.length} selected · only visible to you`:'Choose from your device’s photo library.'}</span></div>{media.length>0&&<button type="button" disabled={busy} onClick={()=>input.current?.click()}>Change selection</button>}</div>
@@ -195,26 +200,30 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    <section className="moment-compose-media moment-story-preview" aria-label="Moment preview">
     {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview draftPlayback={stage==='edit'} draftMotion={!picker&&!lyricPicker} card/>}
     {stage==='edit'&&<>
-      <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back" disabled={busy} onClick={goBack}>‹</button>
-      <button type="button" className="moment-primary moment-canvas-next" aria-label="Next: review Moment" title={!track?'Choose a PUBLIC song first':style==='lyrics'&&!excerpt?'Choose lyrics first':undefined} disabled={busy||!canReview} onClick={goToReview}>Next</button>
-      {draftOwner&&hasWork&&<button type="button" className="moment-canvas-draft" aria-label="Save draft" title="Save draft" disabled={busy} onClick={()=>leave('save')}><Bookmark size={20} aria-hidden="true"/></button>}
+      <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back" disabled={busy} onClick={goBack}><ChevronLeft size={23} aria-hidden="true"/></button>
+      <div className="moment-editor-nav">
+       {draftOwner&&hasWork&&<button type="button" className="moment-canvas-draft" aria-label="Save draft" title="Save draft" disabled={busy} onClick={()=>leave('save')}><Bookmark size={19} aria-hidden="true"/></button>}
+       <button type="button" className="moment-primary moment-canvas-next" aria-label="Next: review Moment" title={!track?'Choose a PUBLIC song first':style==='lyrics'&&!excerpt?'Choose lyrics first':undefined} disabled={busy||!canReview} onClick={goToReview}>Next</button>
+      </div>
       <div className="moment-story-tools" role="group" aria-label="Edit Moment tools">
-      <button type="button" aria-label="Caption" title="Caption" disabled={busy} onClick={focusCaption}>Aa</button>
-      <button type="button" ref={musicButton} aria-label="Choose music" title="Music" disabled={busy} onClick={openMusic}><Music2 size={20}/></button>
-      <button type="button" aria-label="Choose lyrics" title="Lyrics" disabled={busy} aria-expanded={panel==='lyrics'} onClick={event=>{if(style==='lyrics')openPanel('lyrics',event);else pickLyrics(event);}}><Quote size={20}/></button>
-      <button type="button" className="moment-flow-button" aria-label="Flow" title={flow?'Turn Flow off':'Turn Flow on'} aria-pressed={flow} disabled={busy} onClick={()=>setFlow(value=>!value)}><Waves size={21} aria-hidden="true"/></button>
-      <button type="button" aria-label="Media options" title="Media" disabled={busy} aria-expanded={panel==='media'} onClick={event=>openPanel('media',event)}><ImageIcon size={19}/></button>
-      {track&&<button type="button" aria-label="Sound options" title="Sound" disabled={busy} aria-expanded={panel==='sound'} onClick={event=>openPanel('sound',event)}><SlidersHorizontal size={19}/></button>}
-    </div></>}
-    {stage==='edit'&&<button type="button" className="moment-story-canvas-caption" data-transport={Boolean(track||video)} aria-label="Edit caption" disabled={busy} onClick={focusCaption}>{caption.trim()||'Add a caption…'}</button>}
-    {stage==='edit'&&captionOpen&&<div className="moment-story-caption-sheet">
-      <textarea ref={captionField} aria-label="Moment caption" maxLength={1000} rows={3} value={caption} disabled={busy} placeholder="Say something about this Moment…" onChange={e=>setCaption(e.target.value)}/>
-      <div><small>{caption.length} / 1,000</small><button type="button" onClick={closeCaption}>Done</button></div>
-    </div>}
+       <button type="button" aria-label="Caption" title="Caption" disabled={busy} aria-expanded={captionOpen} aria-controls={captionOpen?'moment-caption-panel':undefined} onClick={event=>captionOpen?closeCaption():focusCaption(event)}>Aa</button>
+       <button type="button" ref={musicButton} aria-label="Choose music" title="Music" disabled={busy} onClick={openMusic}><Music2 size={21} aria-hidden="true"/></button>
+       <button type="button" aria-label="Choose lyrics" title="Lyrics" disabled={busy} aria-expanded={panel==='lyrics'} aria-controls={panel==='lyrics'?'moment-edit-options':undefined} onClick={event=>{if(style==='lyrics')openPanel('lyrics',event);else pickLyrics(event);}}><Quote size={21} aria-hidden="true"/></button>
+       <button type="button" className="moment-flow-button" aria-label="Flow" title={flow?'Turn Flow off':'Turn Flow on'} aria-pressed={flow} disabled={busy} onClick={()=>setFlow(value=>!value)}><Waves size={21} aria-hidden="true"/></button>
+       <button type="button" aria-label="Media options" title="Media" disabled={busy} aria-expanded={panel==='media'} aria-controls={panel==='media'?'moment-edit-options':undefined} onClick={event=>openPanel('media',event)}><ImageIcon size={21} aria-hidden="true"/></button>
+       <button type="button" aria-label="Sound options" title={track?'Sound':'Choose a song to edit sound'} disabled={busy||!track} aria-expanded={panel==='sound'} aria-controls={panel==='sound'?'moment-edit-options':undefined} onClick={event=>openPanel('sound',event)}><SlidersHorizontal size={21} aria-hidden="true"/></button>
+      </div>
+      {caption.trim()&&!captionOpen&&<button type="button" className="moment-story-canvas-caption" data-transport={Boolean(track||video)} aria-label="Edit caption" disabled={busy} onClick={focusCaption}>{caption.trim()}</button>}
+      {captionOpen&&<div className="moment-story-caption-sheet" id="moment-caption-panel" role="group" aria-label="Caption editor">
+       <MomentPanelHeader title="Caption" detail="Add context to your Moment." icon={Quote} onClose={closeCaption}/>
+       <textarea ref={captionField} aria-label="Moment caption" maxLength={1000} rows={3} value={caption} disabled={busy} placeholder="Say something about this Moment…" onChange={e=>setCaption(e.target.value)}/>
+       <small className="moment-panel-count">{caption.length} / 1,000</small>
+      </div>}
+    </>}
    </section>
    {stage==='edit'&&(panel||error)&&<section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
-    {panel==='lyrics'&&style==='lyrics'&&<div className="moment-quick-panel">
-     <div className="moment-quick-heading"><strong>Lyrics look</strong><button type="button" className="moment-panel-done" onClick={dismissPanel}>Done</button></div>
+    {panel==='lyrics'&&style==='lyrics'&&<div className="moment-quick-panel" id="moment-edit-options">
+     <MomentPanelHeader title="Lyrics" detail="Pick the lines and how they look." icon={Quote} onClose={dismissPanel}/>
      <div className="moment-style-options" role="group" aria-label="Lyrics look">{LYRIC_LOOKS.map(({id,label})=><button type="button" key={id} data-look={id} disabled={busy} aria-pressed={lyricStyle===id} onClick={()=>setLyricStyle(id)}><span aria-hidden="true">Aa</span>{label}</button>)}</div>
      <div className="moment-lyric-controls">
       <button type="button" className="moment-story-action" disabled={busy} onClick={pickLyrics}><Quote size={17}/>{excerpt?'Change selected lyrics':'Pick from song lyrics'}</button>
@@ -222,13 +231,14 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
      </div>
     </div>}
     {panel==='sound'&&track&&<div className="moment-quick-panel" id="moment-edit-options">
-     <div className="moment-quick-heading"><strong>Song clip</strong><span>{time(start)}–{time(start+duration)} · {Number(duration.toFixed(1))}s</span><button type="button" className="moment-panel-done" onClick={dismissPanel}>Done</button></div>
+     <MomentPanelHeader title="Sound" detail={track.title} icon={SlidersHorizontal} onClose={dismissPanel}/>
+     <div className="moment-panel-timing"><strong>Song clip</strong><span>{time(start)}–{time(start+duration)} · {Number(duration.toFixed(1))}s</span></div>
      <label className="moment-clip-start">Start in song<input type="range" min="0" max={maxStart} step=".1" value={Math.min(start,maxStart)} disabled={busy||maxStart===0} aria-valuetext={time(start)} onChange={event=>{setPreview(false);setStart(Number(event.target.value));}}/></label>
      <div className="moment-clip-presets" role="group" aria-label="Clip length">{[...new Set([10,15,30,60].map(value=>Math.min(value,maxDuration)))].map(value=><button type="button" key={value} aria-pressed={duration===value} disabled={busy} onClick={()=>changeLength(value)}>{value}s</button>)}</div>
      {style==='media'&&video&&<div className="moment-sound-modes" role="group" aria-label="Video sound">{[['Music',.8,0],['Original',0,1],['Both',.8,.8]].map(([label,music,original])=><button type="button" key={label} disabled={busy} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>{setMusicVolume(music);setOriginalVolume(original);}}>{label}</button>)}</div>}
     </div>}
     {panel==='media'&&<div className="moment-quick-panel" id="moment-edit-options">
-     <div className="moment-quick-heading"><strong>{style==='media'&&layout?'Collage layout':'Moment media'}</strong><button type="button" className="moment-panel-done" onClick={dismissPanel}>Done</button></div>
+     <MomentPanelHeader title={style==='media'&&layout?'Collage':'Media'} detail={style==='media'&&layout?'Try a different layout.':'Choose what fills the canvas.'} icon={style==='media'&&layout?LayoutGrid:ImageIcon} onClose={dismissPanel}/>
      {style==='media'&&layout&&<div className="moment-style-options" role="group" aria-label="Collage layout">{MOMENT_COLLAGE_LAYOUTS.map(({id,label})=><button type="button" key={id} data-layout={id} disabled={busy} aria-pressed={layout===id} onClick={()=>changeCollage(id)}><span className="moment-layout-glyph" aria-hidden="true"><i/><i/><i/></span>{label}</button>)}</div>}
      {busy&&<p className="moment-inline-message" role="status">Getting your media ready…</p>}
      <div className="moment-media-tools">
@@ -245,7 +255,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>}
    {stage==='review'&&<section className="moment-compose-fields moment-story-review" aria-label="Review your Moment">
-    <p className="moment-story-audience"><span>Posting to</span><strong>PUBLIC Moments</strong><small>This Moment will be public.</small></p>
+    <p className="moment-story-audience"><span>PUBLIC POST</span><strong>PUBLIC Moments</strong><small>This Moment will be public.</small></p>
     <p className="moment-credit-hint">{style==='artwork'&&(!caption.trim()||isFreeSocialCaption(caption.trim()))?'Reuses the song and artwork. No new upload or AI review; publishing can still use Base44 integration credits.':style==='media'?'Uploading new media and publishing may use Base44 integration credits.':'Lyrics and custom captions go through content review, which can use Base44 integration credits.'}</p>
     <fieldset className="moment-lifetime" disabled={busy}><legend>Visibility</legend><div><label data-selected={lifetime==='24h'}><input type="radio" name="moment-lifetime" value="24h" checked={lifetime==='24h'} onChange={()=>setLifetime('24h')}/><strong>24 hours</strong><span>Disappears automatically</span></label><label data-selected={lifetime==='keep'}><input type="radio" name="moment-lifetime" value="keep" checked={lifetime==='keep'} onChange={()=>setLifetime('keep')}/><strong>Keep on Moments</strong><span>Stays until removed</span></label></div></fieldset>
     {canPromote&&<label className="moment-rights"><input type="checkbox" checked={promotion} disabled={busy} onChange={e=>setPromotion(e.target.checked)}/><span>Post as an artist promotion</span></label>}
