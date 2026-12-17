@@ -3,40 +3,53 @@ import {base44} from '@/api/base44Client';
 import {requestPublicNote} from '@/lib/publicNoteActions';
 import {withReadTimeout} from '@/lib/readTimeout';
 
-export function useHomeNotes(userId){
- const [items,setItems]=useState([]);
+let homeSnapshot=null;
+const sharedRows=(viewer,author)=>homeSnapshot?.viewer===viewer&&Date.now()-homeSnapshot.at<55000
+ ? (author?homeSnapshot.rows.filter(row=>row.user_id===author):homeSnapshot.rows)
+ : null;
+
+export function useHomeNotes(userId,{author='',active:enabled=true}={}){
+ const identity=userId?userId+":"+author:null;
+ const [items,setItems]=useState(()=>({identity,rows:sharedRows(userId,author)||[]}));
+ const rows=items.identity===identity?items.rows:[];
  const [now,setNow]=useState(Date.now);
- const [loadedFor,setLoadedFor]=useState(null);
+ const [loadedFor,setLoadedFor]=useState(()=>sharedRows(userId,author)?identity:null);
  useEffect(()=>{
-  if(!userId)return;
+  if(!userId||!enabled)return;
   let active=true,version=0;
-  const refresh=async()=>{
+  const update=next=>setItems({identity,rows:next});
+  const refresh=async(force=false)=>{
+   const warm=!force&&sharedRows(userId,author);
+   if(warm){update(warm);setNow(Date.now());setLoadedFor(identity);return;}
    const current=++version;
    try{
-    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true}]),10000);
+    const rows=await withReadTimeout(requestPublicNote(base44,'homeNotes',[{includeInactive:true,...(author?{onlyAuthor:author}:{})}]),10000);
     if(active&&current===version&&Array.isArray(rows)){
-     setItems(rows.filter(row=>row?.user_id&&row.author));
+     const valid=rows.filter(row=>row?.user_id&&row.author);
+     if(!author)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
+     update(valid);
      setNow(Date.now());
     }
    }catch(error){
-    if(active&&current===version&&[401,403].includes(error?.response?.status??error?.status))setItems([]);
+    if(active&&current===version&&[401,403].includes(error?.response?.status??error?.status))update([]);
    }finally{
-    if(active&&current===version)setLoadedFor(userId);
+    if(active&&current===version)setLoadedFor(identity);
    }
   };
   const visible=()=>{if(!document.hidden)refresh();};
+  const changed=()=>{if(homeSnapshot?.viewer===userId)homeSnapshot=null;if(!document.hidden)refresh(true);};
   const follow=event=>{
    if(event.detail?.uid&&event.detail.uid!==userId)return;
-   if(event.detail?.following===false)setItems(old=>old.filter(row=>row.user_id!==event.detail.followingId));
-   visible();
+   if(event.detail?.following===false)setItems(old=>({...old,rows:old.rows.filter(row=>row.user_id!==event.detail.followingId)}));
+   changed();
   };
   const edited=event=>{
    if(event.detail?.userId===userId){
     const note=event.detail.note;
-    setItems(old=>note?[{user_id:userId,author:{user_id:userId},note},...old.filter(row=>row.user_id!==userId)]:old.filter(row=>row.user_id!==userId));
+    setItems(old=>({...old,rows:note?[{user_id:userId,author:old.rows.find(row=>row.user_id===userId)?.author||{user_id:userId},note},...old.rows.filter(row=>row.user_id!==userId)]:old.rows.map(row=>row.user_id===userId?{...row,note:null}:row)}));
     setNow(Date.now());
    }
-   visible();
+   changed();
   };
   refresh();
   const interval=setInterval(visible,60000);
@@ -51,12 +64,12 @@ export function useHomeNotes(userId){
    window.removeEventListener('online',visible);
    document.removeEventListener('visibilitychange',visible);
   };
- },[userId]);
+ },[userId,author,enabled,identity]);
  useEffect(()=>{
-  const deadline=Math.min(Infinity,...items.map(row=>Date.parse(row.note?.expires_at)).filter(time=>time>now));
+  const deadline=Math.min(Infinity,...rows.map(row=>Date.parse(row.note?.expires_at)).filter(time=>time>now));
   if(!Number.isFinite(deadline))return;
   const timeout=setTimeout(()=>setNow(Date.now()),Math.max(1,deadline-Date.now()+10));
   return()=>clearTimeout(timeout);
- },[items,now]);
- return {people:userId?items.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==userId};
+ },[rows,now]);
+ return {people:userId?rows.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==identity};
 }

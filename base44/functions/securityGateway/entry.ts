@@ -141,12 +141,14 @@ export default async function handleRequest(req) {
       if(action==='homeNotes'){
         const asRows=page=>Array.isArray(page)?page:page?.items||[];
         const now=Date.now(),includeInactive=args[0]?.includeInactive===true;
+        const only=args[0]?.onlyAuthor||'';
+        if(only&&(typeof only!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(only)))fail('Invalid profile',400);
         const [following,blocks]=await Promise.all([
-          all(svc.entities.Follow,{follower_id:user.id}),
+          only===user.id?[]:only?svc.entities.Follow.filter({follower_id:user.id,following_id:only},'-created_date',1).then(asRows):all(svc.entities.Follow,{follower_id:user.id}),
           all(svc.entities.Block,{$or:[{user_id:user.id},{blocked_user_id:user.id}]}),
         ]);
         const blocked=new Set(blocks.map(row=>row.user_id===user.id?row.blocked_user_id:row.user_id));
-        const owners=[...new Set([user.id,...following.map(row=>row.following_id)])].filter(id=>id&&!blocked.has(id));
+        const owners=[...new Set([user.id,...following.map(row=>row.following_id)])].filter(id=>id&&(!only||id===only)&&!blocked.has(id));
         const candidates=[];
         for(let start=0;start<owners.length;start+=100){
           const group=owners.slice(start,start+100);
