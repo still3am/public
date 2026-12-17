@@ -153,7 +153,7 @@ export function MomentsExperience() {
   const startId=unified?params.get('start')||'':'';
   const homeNotes=useHomeNotes(unified?user?.id:undefined);
   const noteOwner=unified&&!safety.blocked.has(authorFilter)?homeNotes.people.find(row=>row.user_id===authorFilter&&row.note):null;
-  
+
   const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
   const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
@@ -212,6 +212,8 @@ export function MomentsExperience() {
   const feedPosts=openNote&&homeNotes.loading?[]:visiblePosts;
   const reelCount=feedPosts.length+Number(Boolean(noteOwner));
   const currentReel = Math.min(reelIndex, Math.max(0, reelCount - 1));
+  const noteActive=!!noteOwner&&currentReel===(openNote||!feedPosts.length?0:1);
+  useEffect(()=>{if(noteActive)setActive(null);},[noteActive]);
   const viewingPost=visiblePosts.find(post=>post.id===active);
   useEffect(()=>{viewed.current.clear();},[user?.id]);
   useEffect(()=>{setNow(Date.now());},[posts]);
@@ -267,7 +269,7 @@ export function MomentsExperience() {
   }
   const noteReel=noteOwner&&<article key={'note:'+noteOwner.note.id} className="reel reel-public-note" aria-label={'Note by '+name(noteOwner.author)}>
     <div className="reel-public-note-content"><Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-      <PublicNotes profileId={authorFilter} isOwn={user?.id===authorFilter} presentation="home-inline" homeNote={noteOwner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
+      <PublicNotes profileId={authorFilter} isOwn={user?.id===authorFilter} presentation="home-inline" active={noteActive} homeNote={noteOwner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
     </Suspense></div>
     <div className="reel-overlay"><div className="reel-info"><span className="moment-expiry-label">24-hour Note</span><Link to={'/profile/'+encodeURIComponent(authorFilter)} className="reel-author"><Avatar user={noteOwner.author} size={42}/><span className="reel-author-name">{name(noteOwner.author)}</span></Link></div></div>
   </article>;
