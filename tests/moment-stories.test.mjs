@@ -43,3 +43,24 @@ assert.equal((await expireMoment(b,normal.id)).expired,false,'permanent Moments 
 assert.equal((await expireMoment(b,row.id)).expired,true);assert.equal(row.status,'expired');assert.deepEqual(row.media,[]);assert.equal(row.caption,'');assert.equal(store.MomentComment.length,0);assert.equal(store.MomentView.length,0);
 assert.equal((await expireMoment(b,row.id)).expired,true,'cleanup can retry safely');
 console.log('PASS exact-scope workflow cleanup, normal-post preservation, reference removal and retry');
+
+reset();
+const expiry=new Date(Date.now()+60000).toISOString();
+store.PublicNote=[{id:'n-1',user_id:'other',caption:'A favorite',expires_at:expiry}];
+const ref={note_owner:'other',note_key:JSON.stringify(['n-1',expiry])};
+await rejects(null,{action:'comments',...ref},401);
+await call(me,{action:'comment',...ref,body:'Love this',request_id:'note-comment-1'});
+const original=(await call(me,{action:'comments',...ref})).items[0];
+assert.equal(original.body,'Love this');
+await call(other,{action:'comment',...ref,parent_id:original.id,body:'Thanks',request_id:'note-reply-11'});
+assert.equal((await call(me,{action:'replies',...ref,parent_id:original.id})).items.length,1);
+await call(other,{action:'delete_comment',...ref,comment_id:original.id});
+assert.equal((await call(me,{action:'comments',...ref})).items.length,0);
+store.Block=[{user_id:'other',blocked_user_id:'me'}];await rejects(me,{action:'comments',...ref},404);store.Block=[];
+store.PublicNote[0].expires_at=new Date(Date.now()-1000).toISOString();
+await rejects(me,{action:'comments',...ref},404);
+s.integrations.Core.InvokeLLM=async()=>{throw Object.assign(Error('No integration credits'),{status:402});};
+const freePost={...input(),caption:'On repeat',media:[],moment_style:'artwork'};
+assert.equal((await call(me,freePost)).post.caption,'On repeat');
+await rejects(me,{...freePost,request_id:'custom-paid-caption',caption:'On repeat!'},402);
+console.log('PASS shared Note comments and replies, Note expiry and blocks, and catalog Moment without metered integrations');

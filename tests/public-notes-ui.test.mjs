@@ -162,7 +162,7 @@ const textReel=Component({profileId:"me",isOwn:true,presentation:"moment-reel",h
 assert.equal(textReel.props['data-content'],"text");
 assert.equal(find(textReel,n=>n.type==="moment-format-art")[0].props.post.caption,"Just a thought");
 assert.equal(find(textReel,n=>n.props.className==="note-reel-play").length,0);
-assert.equal(find(textReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[5].props.className,"reel-menu");
+assert.equal(find(textReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[4].props.className,"reel-menu");
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[2].props['aria-label'],'Comments');
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[3].props['aria-label'],'Share note');
 console.log("PASS full-page Note media, Cover Flow, reactions, text layout, and owner edit");
