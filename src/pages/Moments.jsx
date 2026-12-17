@@ -48,7 +48,7 @@ function ReelCaption({ text }) {
     {canExpand && <button className="reel-caption-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>{expanded ? 'Show less' : 'Read more'}</button>}
   </div>;
 }
-function MomentComments({ post, onReport, mobile = true }) {
+export function MomentComments({ post, onReport, mobile = true }) {
   const { user } = useAuth(),nav = useNavigate();const [rows, setRows] = useState([]),[body, setBody] = useState(''),[busy, setBusy] = useState(false),[loading, setLoading] = useState(true),[error, setError] = useState(''),[page, setPage] = useState({ offset: 0, more: false });const section = useRef(null),live = useRef(true),lock = useRef(false),token = useRef(crypto.randomUUID());
   const [reply,setReply]=useState(null),[gif,setGif]=useState(''),[showGifs,setShowGifs]=useState(false),[updatedThread,setUpdatedThread]=useState(null),[activeCommentId,setActiveCommentId]=useState(null);
   const composerInput=useRef(null);
@@ -132,7 +132,7 @@ function MomentComments({ post, onReport, mobile = true }) {
     </div>}
   </section>;
 }
-function ReportMoment({ target, onClose }) {
+export function ReportMoment({ target, onClose }) {
   const [reason, setReason] = useState(''),[busy, setBusy] = useState(false),[sent, setSent] = useState(false),[error, setError] = useState('');
   async function send() {if (busy || reason.trim().length < 3) return;setBusy(true);try {await base44.functions.invoke('safety', { action: 'report', target_type: target.type, target_id: target.id, reason });setSent(true);} catch (e) {setError(momentError(e));} finally {setBusy(false);}}
   return <Dialog open onOpenChange={(v) => {if (!v && !busy) onClose();}}><DialogContent className="moment-report"><DialogHeader><DialogTitle>{sent ? 'Report received' : 'Report this moment'}</DialogTitle><DialogDescription>{sent ? 'The PUBLIC team can review it in the moderation inbox.' : 'Tell us about unsafe content, harassment, copyright, or spam.'}</DialogDescription></DialogHeader>{sent ? <button className="moment-primary" type="button" onClick={onClose}>Done</button> : <><textarea aria-label="Report details" maxLength={2000} rows={4} value={reason} onChange={(e) => setReason(e.target.value)} />{error && <p role="alert">{error}</p>}<button className="moment-primary" type="button" disabled={busy || reason.trim().length < 3} onClick={send}>{busy ? 'Sending…' : 'Send report'}</button></>}</DialogContent></Dialog>;
