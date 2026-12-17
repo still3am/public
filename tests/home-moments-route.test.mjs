@@ -28,7 +28,11 @@ const samePerson=[person('owner',[],text)];
 assert.deepEqual(mergeUpdateReels(existing,samePerson).map(reel=>reel.kind),['note','moment','moment']);
 assert.deepEqual(mergeUpdateReels(existing,samePerson,{author:'owner'}).map(reel=>reel.kind),['moment','note','moment']);
 assert.deepEqual(mergeUpdateReels(existing,samePerson,{author:'owner',openNote:true}).map(reel=>reel.kind),['note','moment','moment']);
-assert.match(moments,/mergedTab[\s\S]*scope!=='discover'/);
+assert.match(moments,/const discoverNotes=mergedTab&&scope==='discover'/);
+assert.match(moments,/useHomeNotes[^\n]*discover:discoverNotes/);
+const loader=fs.readFileSync('src/hooks/useHomeNotes.js','utf8');
+assert.match(loader,/if\(!author&&!discover\)homeSnapshot/,'Discover records never enter the Home or Following cache');
+assert.match(loader,/discover\?'discoverNotes':'homeNotes'/);
 assert.doesNotMatch(fs.readFileSync('src/components/moments/moments-chrome.css','utf8'),/data-moments-idle/);
 
 assert.equal(getParams(homeUpdatesPath(current,people)).get('notePeople'),'another');

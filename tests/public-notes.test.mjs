@@ -4,7 +4,7 @@ import ts from 'typescript';
 const clone=x=>structuredClone(x);
 const matches=(r,q)=>Object.entries(q||{}).every(([k,v])=>{
  if(k==='$and')return v.every(x=>matches(r,x));if(k==='$or')return v.some(x=>matches(r,x));
- const value=r[k];
+ const value=k.split(".").reduce((value,part)=>value?.[part],r);
  if(Array.isArray(v))return JSON.stringify(value)===JSON.stringify(v);
  if(v&&typeof v==='object'){if('$in'in v)return Array.isArray(value)?value.some(x=>v.$in.includes(x)):v.$in.includes(value);if('$nin'in v)return !v.$nin.includes(value);if('$ne'in v)return value!==v.$ne;if('$gte'in v)return value>=v.$gte;if('$gt'in v)return value>v.$gt;}
  return value===v;
@@ -172,7 +172,18 @@ assert.deepEqual((await call('homeNotes',[{onlyAuthor:'blocked',includeInactive:
 
 db.Follow=db.Follow.filter(row=>row.following_id!=='quiet-124');
 assert.ok((await call('homeNotes',[{includeInactive:true}])).data.result.every(row=>row.user_id!=='quiet-124'),'unfollow removes even an inactive bubble');
-user=null;assert.equal((await call('homeNotes')).status,401);
+const setPrivate=db.PublicProfile.find(row=>row.user_id==='other');
+setPrivate.profile_private=true;
+const discovered=await call('discoverNotes',[{includeInactive:true,onlyAuthor:'other'}]);
+assert.equal(discovered.status,200);
+assert.deepEqual(discovered.data.result.map(row=>row.user_id).sort(),['native','owner','stranger'],'Discover includes public non-followed Notes but excludes private, hidden, blocked, disabled, removed and expired Notes');
+assert.equal(discovered.data.result.find(row=>row.user_id==='native')?.note.id,'native:profile-native','native song Notes use the same exact version identity');
+assert.equal(discovered.data.result.find(row=>row.user_id==='stranger')?.note.caption,'stranger');
+assert.ok(discovered.data.result.every(row=>row.note&&Date.parse(row.note.expires_at)>Date.now()));
+assert.ok(discovered.data.result.every(row=>row.note.track?.audio_file_uri===undefined),'no private file references reach Discover');
+assert.equal(writes.length,0,'Discover only reads');
+user=null;assert.equal((await call('discoverNotes')).status,401,'signed-out browsing does not expose Notes');
+assert.equal((await call('homeNotes')).status,401);
 console.log('PASS Home Note discovery: own and followed only, native and text, blocked/hidden/expired/private excluded');
 
 reset();
