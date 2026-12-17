@@ -33,6 +33,3 @@
 .home-updates .moment-bubble-add{right:5px;top:48px;bottom:auto;z-index:3}
 .home-update-note-badge{position:absolute;display:grid;place-items:center;right:-2px;top:-1px;width:22px;height:22px;border:2px solid hsl(var(--background));border-radius:50%;font-size:12px;background:hsl(var(--foreground));color:hsl(var(--background))}
 .home-updates>header>a{font-weight:600}
-.home-update-chooser>button:not(:last-child){display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;text-align:left;min-height:69px;padding:10px 14px;border:1px solid hsl(var(--border));border-radius:17px}
-.home-update-chooser>button:not(:last-child):hover{background:hsl(var(--muted))}
-.home-update-chooser>button>span{display:grid;gap:4px}.home-update-chooser>button small{color:hsl(var(--muted-foreground));line-height:1.25}

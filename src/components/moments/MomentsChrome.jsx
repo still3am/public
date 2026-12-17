@@ -13,7 +13,6 @@ export default function MomentsChrome() {
   useEffect(() => {
     const root = document.querySelector('.moments-route');
     if (!root) return;
-    let idle;
     // The feed owns follow state. Hide its already-followed control after each render.
     function hideFollowing() {
       root.querySelectorAll('.reel-follow').forEach((button) => {
@@ -23,30 +22,13 @@ export default function MomentsChrome() {
     const followObserver = new MutationObserver(hideFollowing);
     followObserver.observe(root, { subtree: true, childList: true, characterData: true });
     hideFollowing();
-    function reveal() {
-      delete root.dataset.momentsIdle;
-      clearTimeout(idle);
-      idle = setTimeout(() => { root.dataset.momentsIdle = 'true'; }, 3200);
-    }
-    function pointerMove(event) {
-      if (event.pointerType === 'mouse') reveal();
-    }
     function openShare(event) {
       event.preventDefault();
       setShare({ ...event.detail, trigger: document.activeElement });
     }
-    reveal();
-    root.addEventListener('pointerdown', reveal, true);
-    root.addEventListener('pointermove', pointerMove);
-    root.addEventListener('keydown', reveal);
     window.addEventListener('public:share-moment', openShare);
     return () => {
-      clearTimeout(idle);
       followObserver.disconnect();
-      delete root.dataset.momentsIdle;
-      root.removeEventListener('pointerdown', reveal, true);
-      root.removeEventListener('pointermove', pointerMove);
-      root.removeEventListener('keydown', reveal);
       window.removeEventListener('public:share-moment', openShare);
     };
   }, []);

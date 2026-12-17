@@ -717,3 +717,9 @@
  }
  .moments-route .public-reels .reel-overlay { column-gap:14px; bottom:calc(18px + var(--reel-bottom)); }
 }
+
+/* Keep navigation legible over both Notes and Moments, even when idle. */
+.public-reels .reels-header{min-width:0;background:linear-gradient(#101010cb,transparent);padding-bottom:14px}
+.public-reels .reels-tabs.is-context{align-items:center;min-width:0;max-width:100%;overflow:hidden}
+.public-reels .reels-tabs.is-context>a{flex:none}
+.public-reels .reels-tabs.is-context .moment-person-title{min-width:0;padding-inline:6px 10px;line-height:1.35;flex:1}

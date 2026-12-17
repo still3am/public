@@ -1,7 +1,7 @@
 import {momentAvailable,momentPeopleParam,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Plus, Heart, MessageCircle, Share2, Music2, MoreHorizontal, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, ChevronDown, Send, UserRound, Disc3, Bookmark, Clapperboard, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -10,7 +10,7 @@ import { useSafety } from '@/context/SafetyContext';
 import { usePlayer } from '@/context/PlayerContext';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
 import { useHomeNotes } from '@/hooks/useHomeNotes';
-import { selectedMomentFirst } from '@/lib/homeUpdates';
+import { mergeUpdateReels, selectedMomentFirst } from '@/lib/homeUpdates';
 import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
@@ -18,6 +18,7 @@ import Avatar from '@/components/Avatar';
 import LibraryButton from '@/components/LibraryButton';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import MomentMedia from '@/components/moments/MomentMedia';
+import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
 import MomentComposer from '@/components/moments/MomentComposer';
 import { momentsApi, momentError } from '@/lib/momentsApi';
 import '@/components/moments/moments.css';
@@ -151,8 +152,10 @@ export function MomentsExperience() {
   const unified=recentOnly&&params.get('updates')==='1';
   const openNote=unified&&params.get('kind')==='note';
   const startId=unified?params.get('start')||'':'';
-  const homeNotes=useHomeNotes(unified?user?.id:undefined,{author:authorFilter});
-  const noteOwner=unified&&!safety.blocked.has(authorFilter)?homeNotes.people.find(row=>row.user_id===authorFilter&&row.note):null;
+  const mergedTab=!id&&!authorFilter&&!trackFilter&&scope!=='discover';
+  const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':''});
+  const feedNotes=(unified||mergedTab?homeNotes.people:[]).filter(row=>row.note&&!safety.blocked.has(row.user_id)&&(unified?row.user_id===authorFilter:scope==='mine'?row.user_id===user?.id:row.user_id!==user?.id));
+  const noteOwner=unified?feedNotes[0]:null;
 
   const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
   const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
@@ -214,14 +217,18 @@ export function MomentsExperience() {
   const [reelIndex, setReelIndex] = useState(0);
   const [momentsMuted, setMomentsMuted] = useState(false);
   const [editingHomeNote,setEditingHomeNote]=useState(false);
+  const [shareChooser,setShareChooser]=useState(false);
+  const shareTrigger=useRef(null);
   const [now,setNow]=useState(Date.now);
   const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
-  const feedPosts=openNote&&homeNotes.loading?[]:visiblePosts;
-  const reelCount=feedPosts.length+Number(Boolean(noteOwner));
-  const currentReel = Math.min(reelIndex, Math.max(0, reelCount - 1));
-  const noteActive=!!noteOwner&&currentReel===(openNote||!feedPosts.length?0:1);
-  useEffect(()=>{if(noteActive)setActive(null);},[noteActive]);
+  const waitingForNotes=(openNote||mergedTab)&&homeNotes.loading;
+  const feedPosts=waitingForNotes?[]:visiblePosts;
+  const entries=mergeUpdateReels(feedPosts,waitingForNotes?[]:feedNotes,{author:authorFilter,openNote});
+  const reelCount=entries.length;
+  const currentReel=Math.min(reelIndex,Math.max(0,reelCount-1));
+  const noteActive=entries[currentReel]?.kind==='note';
+  useEffect(()=>{if(noteActive)setActive(null);},[noteActive,currentReel]);
   const viewingPost=visiblePosts.find(post=>post.id===active);
   useEffect(()=>{viewed.current.clear();},[user?.id]);
   useEffect(()=>{setNow(Date.now());},[posts]);
@@ -275,11 +282,20 @@ export function MomentsExperience() {
       return next;
     });
   }
-  const noteReel=noteOwner&&<article key={'note:'+noteOwner.note.id} className="reel reel-public-note" aria-label={'Note by '+name(noteOwner.author)}>
-    <Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-      <PublicNotes profileId={authorFilter} isOwn={user?.id===authorFilter} presentation="moment-reel" reelAuthor={noteOwner.author} active={noteActive&&!editingHomeNote&&!composer} homeNote={noteOwner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
-    </Suspense>
-  </article>;
+  function openShareChooser(){
+    if(!user?.id){login();return;}
+    setActive(null);setShareChooser(true);
+  }
+  function closeShareChooser(){
+    setShareChooser(false);globalThis.requestAnimationFrame?.(()=>shareTrigger.current?.focus({preventScroll:true}));
+  }
+  function renderNote(owner,index,key){
+    return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
+      {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} active={currentReel===index&&!editingHomeNote&&!shareChooser&&!composer} homeNote={owner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
+      </Suspense>}
+    </article>;
+  }
   return <div className="public-reels">
     <button type="button" className="reels-back" aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
@@ -287,21 +303,23 @@ export function MomentsExperience() {
     </button>
     <header className="reels-header">
       <h1 className="sr-only">Moments</h1>
-      <nav className="reels-tabs" aria-label="Moments feed">
-        {authorFilter?<><Link to="/">Home</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
-        [['discover', 'Discover'], ['following', 'Following'], ['mine', 'My moments']].map(([tab, label]) =>
+      <nav className={"reels-tabs"+(authorFilter||id?" is-context":"")} aria-label="Moments feed">
+        {authorFilter?<><Link to={user?.id?"/moments?view=following":"/moments"}>Moments</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
+        [['discover', 'Discover'], ['following', 'Following'], ['mine', 'Mine']].map(([tab, label]) =>
         <button key={tab} type="button" aria-pressed={scope === tab} onClick={() => {
           if (tab !== 'discover' && !user) {login(tab);return;}
           const next=new URLSearchParams();next.set('view',tab);if(trackFilter)next.set('song',trackFilter);setParams(next,{replace:true});
         }}>{label}</button>)}
       </nav>
-      <button type="button" className="moment-primary" aria-label="Post a moment" onClick={() => create()}><Plus size={22} /></button>
+      <button ref={shareTrigger} type="button" className="moment-primary" aria-label="Share a Note or Moment" onClick={openShareChooser}><Plus size={22} /></button>
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
     <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onScroll={updateReelIndex} onKeyDown={handleFeedKeys}>
-      {(openNote||!feedPosts.length)&&noteReel}
-      {feedPosts.map((post,index) => <Fragment key={post.id}><article className="reel">
+      {entries.map((entry,index)=>{
+        if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
+        const post=entry.post;
+        return <article key={entry.key} className="reel">
         <MomentMedia post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
         <div className="reel-shade" aria-hidden="true" />
         <div className="reel-overlay">
@@ -355,13 +373,13 @@ export function MomentsExperience() {
             </Link>}
           </div>
         </div>
-      </article>{!openNote&&index===0&&noteReel}</Fragment>)}
-      {!loading && !(openNote&&homeNotes.loading) && !more && !reelCount && !error && <section className="reels-state">
+      </article>;})}
+      {!loading && !waitingForNotes && !more && !reelCount && !error && <section className="reels-state">
         <Music2 size={34} /><h2>{openNote?(homeNotes.failed?'Couldn’t open this Note.':'This Note isn’t available.'):authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
         <p>{openNote?(homeNotes.failed?'Try again to load the Note.':'Notes expire after 24 hours and can be removed by the person who posted them.'):authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
         {openNote ? (homeNotes.failed?<button type="button" className="moment-primary" onClick={homeNotes.retry}>Try again</button>:<Link to="/" className="moment-primary">Back to Home</Link>) : <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>}
       </section>}
-      {(loading||openNote&&homeNotes.loading) && <p className={reelCount ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
+      {(loading||waitingForNotes) && <p className={reelCount ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
       {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(more && offset > 0)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
@@ -395,7 +413,8 @@ export function MomentsExperience() {
         </div>
       </DialogContent>
     </Dialog>)}
-  {editingHomeNote&&<Suspense fallback={null}><PublicNotes profileId={authorFilter} isOwn presentation="home-compose" onComposerClose={()=>setEditingHomeNote(false)}/></Suspense>}
+  {shareChooser&&<ShareUpdateChooser hasNote={!!(homeNotes.people.some(row=>row.user_id===user?.id&&row.note))} onClose={closeShareChooser} onChoose={mode=>{setShareChooser(false);if(mode==='note')setEditingHomeNote(true);else create();}}/>}
+  {editingHomeNote&&<Suspense fallback={null}><PublicNotes profileId={user?.id} isOwn presentation="home-compose" onComposerClose={()=>setEditingHomeNote(false)}/></Suspense>}
   {composer && <MomentComposer defaultLifetime={params.get('lifetime')==='24h'?'24h':'keep'} seedTrack={seed} artistId={user?.creator_role==="artist"?user.id:undefined} onClose={() => setComposer(false)} onPublished={(post) => {setComposer(false);setNotice('Your moment is live.');if (id || scope === 'following' || trackFilter) {nav('/moments?view=mine');} else {setPosts((old) => [post, ...old.filter((x) => x.id !== post.id)]);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);}}} />}{report && <ReportMoment target={report} onClose={() => setReport(null)} />}
  </div>;
 }
