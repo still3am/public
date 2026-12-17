@@ -112,6 +112,21 @@
     "expires_at": {
       "type": "string",
       "description": "Server assigned expiry for a 24-hour Moment. Empty on regular posts."
+    },
+    "moment_style": {
+      "type": "string",
+      "enum": [
+        "artwork",
+        "lyrics",
+        "media"
+      ],
+      "default": "media",
+      "description": "Presentation; existing Moments use media."
+    },
+    "lyric_excerpt": {
+      "type": "string",
+      "maxLength": 180,
+      "description": "Optional rights-confirmed and moderated excerpt for the lyric style."
     }
   },
   "required": [

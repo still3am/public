@@ -65,7 +65,7 @@ async function readAdminMoments(action, data, originalError) {
    moment_badge: profile.friends_family_badge ? 'friends_family' : badge,
   };
   return {
-   id: post.id, user_id: post.user_id, caption: post.caption, artist_promotion: post.artist_promotion === true,
+   id: post.id, user_id: post.user_id, caption: post.caption, moment_style: post.moment_style || 'media', lyric_excerpt: post.moment_style === 'lyrics' && songs.has(post.track_id) ? post.lyric_excerpt || '' : '', artist_promotion: post.artist_promotion === true,
    lifetime:post.lifetime||'keep',expires_at:post.expires_at||'',server_time:new Date().toISOString(),track_id: post.track_id, track: songs.get(post.track_id) || null, author, created_date: post.created_date,
    media: (post.media || []).map(item => {
     const track = item.type === 'image' && item.track_id !== post.track_id && songs.get(item.track_id);

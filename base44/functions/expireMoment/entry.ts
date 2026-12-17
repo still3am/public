@@ -6,7 +6,7 @@ export async function expireMoment(b,id,now=Date.now()){
  const s=b.asServiceRole,p=await s.entities.Moment.get(id).catch(e=>{if((e.status??e.response?.status)===404)return null;throw e;});
  if(!p||p.lifetime!=='24h'||!['published','expired'].includes(p.status))return {expired:false};
  const expiry=Date.parse(p.expires_at);if(!Number.isFinite(expiry)||expiry>now)return {expired:false};
- await s.entities.Moment.updateMany({id,lifetime:'24h',expires_at:p.expires_at,status:{$in:['published','expired']}},{$set:{status:'expired',caption:'',media:[],liker_ids:[]}});
+ await s.entities.Moment.updateMany({id,lifetime:'24h',expires_at:p.expires_at,status:{$in:['published','expired']}},{$set:{status:'expired',caption:'',lyric_excerpt:'',media:[],liker_ids:[]}});
  await s.entities.MomentComment.deleteMany({moment_id:id});
  await s.entities.MomentView.deleteMany({moment_id:id});
  return {expired:true};
