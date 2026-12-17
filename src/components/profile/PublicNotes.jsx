@@ -1,5 +1,6 @@
 import {BrandMark} from '@/components/Logo';
 import { Link } from "react-router-dom";
+import ProfileBadge from '@/components/profile/AdminProfileBadge';
 import Avatar from "@/components/Avatar";
 import OverflowText from "@/components/OverflowText";
 import { useEffect, useRef, useState } from "react";
@@ -164,7 +165,8 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   if(reel&&valid){
     const author=reelAuthor?.display_name||reelAuthor?.username||reelAuthor?.full_name||"PUBLIC listener";
     const credit=note.track?[note.track.artist||note.track.uploader_name,note.track.title].filter(Boolean).join(" · "):"";
-    const caption=note.track?[note.emoji,note.caption].filter(Boolean).join(" "):"";
+    const caption=note.track?note.caption?.trim():"";
+    const bylineBadge=reelAuthor?.moment_badge;
     return <div className="note-reel" data-content={note.track?"song":"text"} aria-label="PUBLIC Note">
       <div className="moment-media-wrap"><div className="moment-media">
         <MomentFormatArt post={{...note,moment_style:note.track?"artwork":"text-note"}} active={active} animate={!!note.track} emoji={note.emoji}/>
@@ -172,7 +174,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       <ReelOverlay actionsLabel="Note actions" info={<>
         <div className="reel-creator">
           <div className="reel-author-details">
-            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={42} active={false}/><span className="reel-note-byline"><span className="reel-author-name">{author}</span><span className="reel-note-type">Note · 24h</span></span></Link>
+            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><span className="reel-note-portrait"><Avatar user={reelAuthor} size={42} active={false} showBadge={false}/>{note.track&&note.emoji&&<span className="reel-note-sticker" role="img" aria-label={"Note emoji "+note.emoji}>{note.emoji}</span>}</span><span className="reel-note-byline"><span className="reel-author-name">{author}</span>{bylineBadge&&<ProfileBadge variant={bylineBadge} compact active={false}/>}<span className="reel-note-type">Note · 24h</span></span></Link>
             <div className="reel-music-credit-slot">{note.track&&<Link className="reel-music-credit" to={'/track/'+encodeURIComponent(note.track.id)} title={credit}><Music2 size={13} aria-hidden="true"/><span>{credit}</span></Link>}</div>
           </div>
         </div>

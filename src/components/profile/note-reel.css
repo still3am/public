@@ -19,3 +19,7 @@
 .note-reel .reel-actions .note-reel-play:disabled{opacity:.5}
 .note-reel .reel-actions .note-reel-edit{font-size:12px}
 .note-heart-anchor{display:grid;place-items:center;width:46px;min-height:44px}
+
+.note-reel .reel-note-byline>.moment-compact-badge{order:0}
+.note-reel .reel-author>.reel-note-portrait{position:relative;display:inline-flex;overflow:visible}
+.reel-note-sticker{position:absolute;inset-inline-start:-2px;top:-5px;font-size:17px;line-height:1;transform:rotate(-14deg);filter:drop-shadow(0 2px 2px #0007);pointer-events:none}

@@ -1,9 +1,10 @@
+import {startReactionPress} from '@/lib/reactionPress';
 import {momentAvailable,momentPeopleParam,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink } from 'lucide-react';
+import { UserRound, Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useSafety } from '@/context/SafetyContext';
@@ -225,7 +226,8 @@ export function MomentsExperience() {
   const [editingHomeNote,setEditingHomeNote]=useState(false);
   const [shareChooser,setShareChooser]=useState(false);
   const [noteDiscussion,setNoteDiscussion]=useState(null);
-  const shareTrigger=useRef(null);
+  const shareTrigger=useRef(null),shareHold=useRef(null),shareHeld=useRef(false);
+  useEffect(()=>()=>shareHold.current?.cancel(),[user?.id,id,scope,authorFilter]);
   const [now,setNow]=useState(Date.now);
   const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
@@ -331,6 +333,8 @@ export function MomentsExperience() {
       return next;
     });
   }
+  function cancelShareHold(){shareHold.current?.cancel();shareHold.current=null;}
+  function holdShareChooser(suppressTap=false){cancelShareHold();shareHeld.current=suppressTap;openShareChooser();}
   function openShareChooser(){
     if(!user?.id){login();return;}
     setActive(null);setShareChooser(true);
@@ -341,7 +345,7 @@ export function MomentsExperience() {
   function renderNote(owner,index,key){
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
           const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+'/moments?'+new URLSearchParams({author:owner.user_id,recent:'1',updates:'1',kind:'note',note:JSON.stringify([owner.note.id,owner.note.expires_at])}).toString()});
           if(result==='copied')setNotice('Note link copied.');
         })} onReport={()=>setReport({type:'note',id:owner.user_id,noteKey:JSON.stringify([owner.note.id,owner.note.expires_at])})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
@@ -363,7 +367,14 @@ export function MomentsExperience() {
           const next=new URLSearchParams();next.set('view',tab);if(trackFilter)next.set('song',trackFilter);setParams(next,{replace:true});
         }}>{label}</button>)}
       </nav>
-      <button ref={shareTrigger} type="button" className="moment-primary" aria-label="Share a Note or Moment" onClick={openShareChooser}><Plus size={22} /></button>
+      <button ref={shareTrigger} type="button" className="moment-primary reels-own-avatar" aria-label="Your updates" aria-haspopup="dialog" aria-expanded={shareChooser} aria-keyshortcuts="Shift+F10" title="Hold for Note and Moment options"
+        onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;cancelShareHold();shareHeld.current=false;shareHold.current=startReactionPress(event,()=>holdShareChooser(true));}}
+        onPointerMove={event=>shareHold.current?.move(event)} onPointerUp={cancelShareHold} onPointerCancel={cancelShareHold} onPointerLeave={cancelShareHold} onBlur={cancelShareHold}
+        onContextMenu={event=>{event.preventDefault();if(!shareHeld.current||event.button===2)holdShareChooser(true);}}
+        onKeyDown={event=>{if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();holdShareChooser();}}}
+        onClick={event=>{if(event.detail!==0&&shareHeld.current){shareHeld.current=false;return;}if(!user)login('mine');else if(scope!=='mine'||authorFilter||id||trackFilter)nav('/moments?view=mine');else openShareChooser();}}>
+        {user?<Avatar user={user} size={30} active={false} showBadge={false}/>:<UserRound size={20} aria-hidden="true"/>}
+      </button>
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}

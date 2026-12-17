@@ -735,3 +735,5 @@
 @media(max-height:680px){
  .public-reels .reel-actions{gap:2px}
 }
+
+.reels-own-avatar{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
