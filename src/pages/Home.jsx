@@ -103,7 +103,7 @@ function Skeleton() {
 
 export default function Home() {
   const { user } = useAuth();
-  return <><HomeMomentBubbles key={user?.id??"guest"} user={user}/><HomeFeed key={user?.id ?? "guest"} user={user} /></>;
+  return <HomeFeed key={user?.id ?? "guest"} user={user} />;
 }
 
 function HomeFeed({ user }) {
@@ -211,42 +211,29 @@ function HomeFeed({ user }) {
     savedIds: ids, blockedIds: blocked, dismissedIds: dismissed.ids,
   }), [catalog, uid, taste, recent, sessions, followedIds, ids, blocked, dismissed.ids, day]);
 
-  if (uid && !ready && loading) return <Skeleton />;
-  if (loadError && !feed.catalog.length) return <LoadError message={loadError} onRetry={() => load(true)} />;
-  if (loading && !feed.catalog.length) return <Skeleton />;
+  const showSkeleton = loading && ((uid && !ready) || !feed.catalog.length);
   const allEmpty = !feed.catalog.length;
-
-  if (allEmpty) {
-    return (
-      <EmptyState
-        icon={Music}
-        title="Nothing here yet"
-        description="Be the first to upload a song."
-        action={
-        <Link
-          to="/upload"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background text-sm font-semibold active:scale-95 transition">
-            <Upload size={15} /> Upload music
-          </Link>
-        } />);
-
-
-
-  }
 
   const greeting = greetingByHour();
   const homeName = String(user?.display_name || user?.full_name?.trim().split(/\s+/)[0] || "").trim().slice(0, 40);
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
-        {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
         <header className="home-welcome"><div className="home-welcome-copy"><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><MelodyLauncher /></div></header>
-        
-        
-        <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />
-        
-        
-        {feed.genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
+        {!showSkeleton && !allEmpty && <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />}
+        <section className="home-genre-column" aria-labelledby="home-genre-title">
+          <h2 id="home-genre-title" className="text-xl md:text-2xl font-bold tracking-tight mb-3">Find your next favorite</h2>
+          {feed.genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
+          <HomeMomentBubbles user={user} />
+        </section>
+        {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
+        {showSkeleton ? <Skeleton /> : allEmpty ? (!loadError && (
+          <EmptyState icon={Music} title="Nothing here yet" description="Be the first to upload a song." action={
+            <Link to="/upload" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background text-sm font-semibold active:scale-95 transition">
+              <Upload size={15} /> Upload music
+            </Link>
+          } />
+        )) : <>
         {feed.releases.length > 0 && <Section title={uid ? "New for You" : "New on PUBLIC"} icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={feed.releases} /></Section>}
         {user && <ListeningRecap user={user} />}
         <MadeForYou catalog={feed.recommendationCatalog} genres={taste?.genres || []} taste={taste} />
@@ -276,6 +263,7 @@ function HomeFeed({ user }) {
             </Section>
         )}
         <SharedWithYou catalog={feed.catalog} catalogReady={ready} />
+        </>}
       </div>
     </PullToRefresh>);
 
