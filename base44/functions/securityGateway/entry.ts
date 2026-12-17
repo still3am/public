@@ -196,7 +196,7 @@ export default async function handleRequest(req) {
         const result=[],trackCache=new Map();
         for(let cursor=0;cursor<candidates.length&&(includeInactive||result.length<40);cursor+=100){
           const batch=candidates.slice(cursor,cursor+100);
-          const accounts=new Map(asRows(await svc.entities.User.filter({id:{$in:batch.map(({profile})=>profile.user_id)}},'-created_date',100,0,['id','disabled','is_blocked'])).map(account=>[account.id,account]));
+          const accounts=new Map(asRows(await svc.entities.User.filter({id:{$in:batch.map(({profile})=>profile.user_id)}},'-created_date',100,0,['id','disabled','is_blocked','role','creator_role','friends_family_badge'])).map(account=>[account.id,account]));
           const checked=[];
           for(let i=0;i<batch.length;i+=10)checked.push(...await Promise.all(batch.slice(i,i+10).map(async({profile,note})=>{
             const account=accounts.get(profile.user_id);
@@ -212,11 +212,12 @@ export default async function handleRequest(req) {
               })());
               track=await trackCache.get(note.track_id);
             }
+            const moment_badge=account.friends_family_badge===true?'friends_family':account.role==='admin'?'admin':account.creator_role==='artist'?'artist':account.creator_role==='uploader'?'uploader':null;
             const hasNote=!!(track||note?.caption?.trim());
             if(!hasNote&&!includeInactive)return null;
             return {
               user_id:profile.user_id,
-              author:pick(profile,['user_id','display_name','full_name','username','avatar_url','avatar_preset','avatar_video_url','avatar_gif_url']),
+              author:{...pick(profile,['user_id','display_name','full_name','username','avatar_url','avatar_preset','avatar_video_url','avatar_gif_url']),moment_badge},
               note:hasNote?{...pick(note,['id','caption','expires_at','appearance','emoji','playback_mode','clip_start','clip_length']),user_id:profile.user_id,track_id:track?.id||'',track}:null,
             };
           })));

@@ -31,5 +31,9 @@
 .home-update-label{font-size:11px;font-weight:650;line-height:1.45}
 .home-update-caption{font-size:10px;line-height:1.4;color:hsl(var(--muted-foreground))}
 .home-updates .moment-bubble-add{right:5px;top:48px;bottom:auto;z-index:3}
-.home-update-note-badge{position:absolute;display:grid;place-items:center;right:-2px;top:-1px;width:22px;height:22px;border:2px solid hsl(var(--background));border-radius:50%;font-size:12px;background:hsl(var(--foreground));color:hsl(var(--background))}
+.home-update-note-badge{position:absolute;display:grid;place-items:center;inset-inline-start:-2px;top:0;width:22px;height:22px;border:2px solid hsl(var(--background));border-radius:50%;background:hsl(var(--foreground));color:hsl(var(--background));pointer-events:none;z-index:2}
+.home-update-note-badge[data-emoji=true]{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:21px;line-height:1;width:25px;height:25px;top:0;border:0;background:transparent;filter:drop-shadow(0 2px 2px #0005);transform:rotate(-14deg);transform-origin:50% 65%}
+.home-updates .moment-bubble-ring .public-badged-avatar > .moment-compact-badge{position:absolute;inset:auto -4px -2px auto;width:21px;height:21px;border-radius:50%;background:hsl(var(--background));pointer-events:none;z-index:1}
+.home-updates .moment-bubble-ring .public-badged-avatar > .moment-compact-badge svg{width:17px;height:17px}
+.home-updates .moment-bubble-own .moment-bubble-ring .public-badged-avatar > .moment-compact-badge{inset:auto auto -2px -4px}
 .home-updates>header>a{font-weight:600}

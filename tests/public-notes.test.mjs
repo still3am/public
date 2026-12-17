@@ -138,11 +138,15 @@ db.PublicProfile=names.map(id=>({id:'profile-'+id,user_id:id,visible:id!=='hidde
  ...(id==='native'?{public_song_note:{mode:'song',track_id:'public',appearance:'cover_flow',emoji:'🎶',expires_at:future}}:{}),
  ...(id==='removed'?{public_song_note:{mode:'none'}}:{})}));
 db.PublicNote=names.map(id=>({id:'note-'+id,user_id:id,caption:id==='private-track'?'':id,track_id:id==='private-track'?'private':'',expires_at:id==='expired'?past:future}));
+db.User.find(account=>account.id==='native').friends_family_badge=true;
+db.PublicProfile.find(profile=>profile.user_id==='other').is_public_admin=true;
 const summary=await call('homeNotes',[['stranger']]);
 assert.equal(summary.status,200);
 assert.deepEqual(summary.data.result.map(row=>row.user_id).sort(),['native','other','owner']);
 assert.equal(summary.data.result[0].user_id,'owner');
 assert.equal(summary.data.result.find(row=>row.user_id==='other').note.caption,'other');
+assert.equal(summary.data.result.find(row=>row.user_id==='native').author.moment_badge,'friends_family','Note-only accounts keep their trusted profile marks');
+assert.equal(summary.data.result.find(row=>row.user_id==='other').author.moment_badge,null,'profile flags alone do not grant verification');
 const native=summary.data.result.find(row=>row.user_id==='native').note;
 assert.equal(native.id,'native:profile-native');assert.equal(native.track.title,'Old');
 assert.equal(native.caption,'','native song hides previous text record');

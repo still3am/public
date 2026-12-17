@@ -27,8 +27,17 @@ const button=(tree,label)=>find(tree,node=>node.type==='button'&&node.props['ari
 const stub=(tree,name)=>find(tree,node=>node.type?.name===name)[0];
 const press=(node)=>node.props.onClick({currentTarget:{focus(){}}});
 const caption={id:'text-note',caption:'Hello',expires_at:new Date(now+30000).toISOString()};
-notes.push({user_id:'friend',author:{display_name:'Friend'},note:caption},{user_id:'only-note',author:{display_name:'Note only'},note:{...caption,id:'another-note'}},{user_id:'no-posts',author:{display_name:'No posts'},note:null});
+notes.push({user_id:'friend',author:{display_name:'Friend'},note:caption},{user_id:'only-note',author:{display_name:'Note only',moment_badge:'friends_family'},note:{...caption,id:'another-note',emoji:'🔥'}},{user_id:'no-posts',author:{display_name:'No posts'},note:null});
 let tree=render();
+const noteBubble=button(tree,'Note only, Note');
+const sticker=find(noteBubble,node=>node.props.className==='home-update-note-badge')[0];
+assert.equal(sticker.props.children,'🔥');
+assert.equal(sticker.props['data-emoji'],true);
+assert.equal(find(noteBubble,node=>node.props.user?.moment_badge==='friends_family')[0].props.showBadge,undefined,'the existing Avatar checkmark stays enabled');
+const css=fs.readFileSync('src/components/moments/home-moment-bubbles.css','utf8');
+assert.match(css,/\.home-update-note-badge\{[^}]*inset-inline-start:/);
+assert.match(css,/\.home-update-note-badge\[data-emoji=true\]\{[^}]*rotate\(-14deg\)/);
+
 assert.equal(find(tree,node=>node.props['aria-label']==='View No posts’s profile')[0].props.to,'/profile/no-posts');
 assert.ok(!button(tree,'stranger, Moment, new Moment'));
 assert.equal(find(tree,node=>node.type==='button'&&node.props['aria-label']==='friend, Note + Moment, new Moment').length,1);
