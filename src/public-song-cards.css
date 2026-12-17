@@ -35,9 +35,3 @@
 @media(prefers-reduced-motion:reduce){.public-song-playing>i{animation:none}.public-app .public-song-card :is(.public-song-play,.public-song-menu,.public-song-art-shade){transition:none}}
 
 
-/* A quiet entry hint that fades, with persistent access for keyboard and hover. */
-.public-app .public-song-card[data-song-menu-preview=true] .public-song-menu,
-.public-app .public-song-card[data-player-tip-active=true] .public-song-menu,
-.public-app .public-song-card:has(.public-song-menu-button[aria-expanded=true]) .public-song-menu{opacity:1;pointer-events:auto}
-.public-app .public-song-card .public-song-menu{transition:opacity .24s ease-out}
-@media(prefers-reduced-motion:reduce){.public-app .public-song-card .public-song-menu{transition:none}}

@@ -10,8 +10,5 @@
 .full-player-screen .player-tip button:first-child{color:hsl(var(--background))!important}
 .full-player-screen .player-tip button:last-child{color:hsl(var(--muted-foreground))!important}
 
-.public-app .song-menu-surface[data-song-menu-preview=true] .song-menu-reveal,
-.public-app .song-menu-surface[data-player-tip-active=true] .song-menu-reveal,
-.public-app .song-menu-surface .song-menu-reveal:has([aria-expanded=true]){opacity:1;pointer-events:auto}
-/* Cue the menu itself without outlining the whole artwork. */
+/* Song menu guidance leaves artwork free of outlines. */
 .song-menu-surface[data-player-tip-active=true]{outline:none}

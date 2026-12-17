@@ -1,4 +1,3 @@
-import {useSongMenuPreview} from '@/hooks/useSongMenuPreview';
 import OverflowText from "@/components/OverflowText";
 import {useLongPressMenu} from '@/hooks/useLongPressMenu';
 import { Play, Pause } from "lucide-react";
@@ -24,7 +23,6 @@ export default function TrackRow({
 }) {
   const p = usePlayer();
   const lp=useLongPressMenu(false,{allowButtons:true});
-  useSongMenuPreview(lp.ref,false,track.id);
   const play=()=>{
     const list=queue?.length?queue:[track];
     const position=Number.isInteger(queueIndex)&&list[queueIndex]?.id===track.id?queueIndex:list.findIndex(row=>row.id===track.id);
