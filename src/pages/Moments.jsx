@@ -3,7 +3,7 @@ import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker
 import { MomentThread } from '@/components/moments/MomentReplies';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Heart, MessageCircle, Share2, Music2, MoreHorizontal, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, UserRound, Disc3, Bookmark, Clapperboard, ExternalLink } from 'lucide-react';
+import { Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useSafety } from '@/context/SafetyContext';
@@ -15,8 +15,9 @@ import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
 import Avatar from '@/components/Avatar';
-import LibraryButton from '@/components/LibraryButton';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import {ReelDiscussion,ReelHeart,ReelMenu,ReelShare} from '@/components/moments/ReelActions';
+import ReelSongOptions from '@/components/moments/ReelSongOptions';
 import ReelOverlay from '@/components/moments/ReelOverlay';
 import MomentMedia from '@/components/moments/MomentMedia';
 import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
@@ -139,7 +140,7 @@ export function MomentComments({ post, onReport, mobile = true }) {
 }
 export function ReportMoment({ target, onClose }) {
   const [reason, setReason] = useState(''),[busy, setBusy] = useState(false),[sent, setSent] = useState(false),[error, setError] = useState('');
-  async function send() {if (busy || reason.trim().length < 3) return;setBusy(true);try {await base44.functions.invoke('safety', { action: 'report', target_type: target.type, target_id: target.id, reason });setSent(true);} catch (e) {setError(momentError(e));} finally {setBusy(false);}}
+  async function send() {if (busy || reason.trim().length < 3) return;setBusy(true);try {await base44.functions.invoke('safety', { action: 'report', target_type: target.type, target_id: target.id,...(target.noteKey?{note_key:target.noteKey}:{}), reason });setSent(true);} catch (e) {setError(momentError(e));} finally {setBusy(false);}}
   return <Dialog open onOpenChange={(v) => {if (!v && !busy) onClose();}}><DialogContent className="moment-report"><DialogHeader><DialogTitle>{sent ? 'Report received' : 'Report this moment'}</DialogTitle><DialogDescription>{sent ? 'The PUBLIC team can review it in the moderation inbox.' : 'Tell us about unsafe content, harassment, copyright, or spam.'}</DialogDescription></DialogHeader>{sent ? <button className="moment-primary" type="button" onClick={onClose}>Done</button> : <><textarea aria-label="Report details" maxLength={2000} rows={4} value={reason} onChange={(e) => setReason(e.target.value)} />{error && <p role="alert">{error}</p>}<button className="moment-primary" type="button" disabled={busy || reason.trim().length < 3} onClick={send}>{busy ? 'Sending…' : 'Send report'}</button></>}</DialogContent></Dialog>;
 }
 export default function Moments() {
@@ -338,10 +339,10 @@ export function MomentsExperience() {
   function renderNote(owner,index,key){
     return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} active={currentReel===index&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
           const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+'/moments?'+new URLSearchParams({author:owner.user_id,recent:'1',updates:'1',kind:'note',note:JSON.stringify([owner.note.id,owner.note.expires_at])}).toString()});
           if(result==='copied')setNotice('Note link copied.');
-        })} onReport={()=>setReport({type:'user',id:owner.user_id})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
+        })} onReport={()=>setReport({type:'note',id:owner.user_id,noteKey:JSON.stringify([owner.note.id,owner.note.expires_at])})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
       </Suspense>}
     </article>;
   }
@@ -369,7 +370,7 @@ export function MomentsExperience() {
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
         const post=entry.post;
         return <article key={entry.key} className="reel">
-        <MomentMedia post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
+        <MomentMedia reelControls post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
         <ReelOverlay actionsLabel="Moment actions" info={<>
             <div className="reel-creator">
             {post.lifetime==='24h'&&<span className="moment-expiry-label">24-hour Moment</span>}
@@ -390,30 +391,19 @@ export function MomentsExperience() {
             </>}
             {post.caption && <ReelCaption text={post.caption} />}
           </>} actions={<>
-            <button type="button" aria-pressed={post.liked} disabled={busy === post.id} onClick={() => like(post)} aria-label={post.liked ? 'Unlike moment' : 'Like moment'}><Heart size={26} fill={post.liked ? 'currentColor' : 'none'} /><span>{post.like_count || 0}</span></button>
-            <button type="button" id={'discussion-trigger-' + post.id} aria-label="Comments" aria-expanded={comments.has(post.id)} onClick={() => {setActive(null);setComments((old) => new Set(old).add(post.id));}}><MessageCircle size={25} /></button>
-            <button type="button" disabled={busy === post.id} onClick={() => share(post)} aria-label="Share moment"><Share2 size={24} /></button>
-            <details className="reel-menu" onKeyDown={(event) => {
-              if (event.key !== 'Escape' || !event.currentTarget.open) return;
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector('summary')?.focus();
-            }}>
-              <summary aria-label="More moment options"><MoreHorizontal size={25} /></summary>
-              <div>
-                {post.track && <>
-                  <Link to={'/artist?name=' + encodeURIComponent((post.track.artist || '').split(/,|&| feat\.| ft\./i)[0].trim())}><UserRound size={17} />Explore artist</Link>
-                  <Link to={'/moments?song=' + encodeURIComponent(post.track.id)}><Disc3 size={17} />More with this song</Link>
-                  <LibraryButton track={post.track} label icon={Bookmark} size={17} />
-                  <button type="button" className="moment-use-song" onClick={() => create(post.track)}><Clapperboard size={17} />Use song</button>
-                </>}
+            <div className="reel-playback-slot"/>
+            <ReelHeart liked={post.liked} count={post.like_count||0} disabled={busy===post.id} onClick={()=>like(post)}/>
+            <ReelDiscussion id={'discussion-trigger-'+post.id} open={comments.has(post.id)} onClick={()=>{setActive(null);setComments(old=>new Set(old).add(post.id));}}/>
+            <ReelShare disabled={busy===post.id} onClick={()=>share(post)}/>
+            <ReelMenu>
+              <ReelSongOptions track={post.track} onUse={create}/>
                 {post.can_delete && <button type="button" disabled={!!busy} onClick={() => remove(post)}><Trash2 size={16} />Delete moment</button>}
                 {user && user.id !== post.user_id && <>
                   <button type="button" onClick={() => setReport({ type: 'moment', id: post.id, userId: post.user_id })}><Flag size={16} />Report moment</button>
                   <button type="button" disabled={!!busy} onClick={() => block(post)}><ShieldOff size={16} />Block creator</button>
                 </>}
                 <Link to={'/moments/' + post.id}><ExternalLink size={17} />Open moment</Link>
-              </div>
-            </details>
+            </ReelMenu>
             {post.track && <Link className="reel-track-art" to={'/track/' + post.track.id} aria-label={'Open ' + post.track.title + (post.track.artist ? ' by ' + post.track.artist : '')} title={post.track.title}>
               <SongArtwork url={post.track.cover_art_url} />
             </Link>}
@@ -431,7 +421,7 @@ export function MomentsExperience() {
     </div>
     {reelCount > 1 && <span className="sr-only" role="status" aria-atomic="true">Update {Math.min(currentReel+1,reelCount)} of {reelCount}</span>}
     {noteDiscussion&&<Dialog open onOpenChange={open=>{if(!open)setNoteDiscussion(null);}}>
-      <DialogContent showClose={false} className={'moment-discussion-dialog moment-note-discussion '+(mobile?'moment-comments-sheet':'reels-comments')}>
+      <DialogContent showClose={false} onCloseAutoFocus={event=>{event.preventDefault();document.getElementById('note-discussion-'+noteDiscussion.note.id)?.focus();}} className={'moment-discussion-dialog moment-note-discussion '+(mobile?'moment-comments-sheet':'reels-comments')}>
         <div className="reels-discussion-panel">
           <DialogHeader className="discussion-header"><DialogTitle>Comments</DialogTitle><DialogDescription className="sr-only">Comments on this Note.</DialogDescription><DialogClose className="moment-gif-close moment-comments-close" aria-label="Close comments"><X size={18}/></DialogClose></DialogHeader>
           <MomentComments mobile={mobile} post={{id:noteDiscussion.note.id,discussion:{note_owner:noteDiscussion.user_id,note_key:JSON.stringify([noteDiscussion.note.id,noteDiscussion.note.expires_at])}}} onReport={target=>{setNoteDiscussion(null);setReport(target);}}/>

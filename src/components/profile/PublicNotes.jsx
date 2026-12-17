@@ -8,6 +8,8 @@ import "./notes-studio.css";
 import "./note-reel.css";
 import { FREE_SOCIAL_CAPTIONS, isFreeSocialCaption } from "../../../base44/shared/freeSocialCaption.js";
 import MomentFormatArt from '@/components/moments/MomentFormatArt';
+import {ReelDiscussion,ReelMenu,ReelPlayback,ReelShare} from '@/components/moments/ReelActions';
+import ReelSongOptions from '@/components/moments/ReelSongOptions';
 import ReelOverlay from '@/components/moments/ReelOverlay';
 import { base44, publicNoteDatabase } from "@/api/base44Client";
 import { requestPublicNote, savePublicNote, publicNoteError } from "@/lib/publicNoteActions";
@@ -20,7 +22,7 @@ import NoteEmojiPicker from "./NoteEmojiPicker";
 import NoteReactions from "./NoteReactions";
 import TrackPickerSheet from "@/components/profile/TrackPickerSheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Image as ImageIcon, Music2, RotateCcw, Plus, Play, Pause, Loader2, MessageCircle, Share2, MoreHorizontal, Flag, UserRound } from "lucide-react";
+import { Image as ImageIcon, Music2, RotateCcw, Plus, Play, Pause, Loader2, Flag } from "lucide-react";
 
 async function request(action, args) {
   return requestPublicNote(base44, action, args, publicNoteDatabase);
@@ -39,7 +41,7 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, muted = false, onMute = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
@@ -53,7 +55,8 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   const [playbackError, setPlaybackError] = useState("");
   const [emoji,setEmoji]=useState(""),[emojiOpen,setEmojiOpen]=useState(false);
   const [draftPlaybackError,setDraftPlaybackError]=useState("");
-  const preview=useNotePreview({active:active&&(viewing||inline||editing)&&(!(viewing||inline)||!!(note&&Date.parse(note.expires_at)>now)),accountId:user?.id,scope:profileId});
+  const [reactionRequest,setReactionRequest]=useState(0);
+  const preview=useNotePreview({muted:reel?muted:undefined,active:active&&(viewing||inline||editing)&&(!(viewing||inline)||!!(note&&Date.parse(note.expires_at)>now)),accountId:user?.id,scope:profileId});
   const emojiTrigger = useRef(null);
   const editingRef = useRef(false), playLock = useRef(false), noteRef = useRef(null);
   editingRef.current = editing; noteRef.current = note;
@@ -177,18 +180,17 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
         {caption&&<p className="reel-caption reel-note-caption">{caption}</p>}
         {(playbackError||preview.error)&&<p className="reel-note-error" role="alert">{playbackError||preview.error}</p>}
       </>} actions={<>
-        {note.track&&<button type="button" className="note-reel-play" disabled={!active||preview.loading} aria-label={(playing?"Pause ":"Play ")+note.track.title} onClick={()=>playNote()}>{preview.loading?<Loader2 size={21} className="animate-spin"/>:playing?<Pause size={23} fill="currentColor"/>:<Play size={23} fill="currentColor"/>}</button>}
-        <NoteReactions corner compact key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
-        {onDiscuss&&<button type="button" aria-label="Comments" onClick={onDiscuss}><MessageCircle size={25}/></button>}
-        {onShare&&<button type="button" aria-label="Share note" onClick={onShare}><Share2 size={24}/></button>}
-        <details className="reel-menu" onKeyDown={event=>{if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}}}>
-          <summary aria-label="More note options"><MoreHorizontal size={25}/></summary>
-          <div><Link to={'/profile/'+encodeURIComponent(profileId)}><UserRound size={17}/>View profile</Link>
-            {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit note</button>}
-            {!isOwn&&onReport&&<button type="button" onClick={onReport}><Flag size={16}/>Report creator</button>}
-            {!isOwn&&onBlock&&<button type="button" onClick={onBlock}>Block creator</button>}
-          </div>
-        </details>
+        {note.track&&<ReelPlayback playing={playing} loading={preview.loading} disabled={!active} muted={muted} onToggle={()=>playNote()} onMute={onMute}/>}
+        <NoteReactions corner compact reel reactionRequest={reactionRequest} key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
+        {onDiscuss&&<ReelDiscussion id={'note-discussion-'+note.id} onClick={onDiscuss}/>}
+        {onShare&&<ReelShare onClick={onShare}/>}
+        <ReelMenu>
+          <ReelSongOptions track={note.track} onUse={onUseSong}/>
+          {!isOwn&&<button type="button" onClick={()=>setReactionRequest(request=>request+1)}>React with emoji</button>}
+          {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit or delete Note</button>}
+          {!isOwn&&onReport&&<button type="button" onClick={onReport}><Flag size={16}/>Report note</button>}
+          {!isOwn&&onBlock&&<button type="button" onClick={onBlock}>Block creator</button>}
+        </ReelMenu>
         {note.track&&<Link className="reel-track-art" to={'/track/'+encodeURIComponent(note.track.id)} aria-label={'Open '+note.track.title}><Cover url={note.track.cover_art_url}/></Link>}
       </>}/>
     </div>;

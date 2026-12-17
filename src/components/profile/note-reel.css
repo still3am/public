@@ -12,3 +12,4 @@
 .note-reel .reel-actions .note-viewer-corner-reactions>span{font-size:14px}
 .note-reel .reel-actions .note-reel-play:disabled{opacity:.5}
 .note-reel .reel-actions .note-reel-edit{font-size:12px}
+.note-heart-anchor{display:grid;place-items:center;width:46px;min-height:44px}
