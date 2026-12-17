@@ -174,7 +174,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       <ReelOverlay actionsLabel="Note actions" info={<>
         <div className="reel-creator">
           <div className="reel-author-details">
-            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><span className="reel-note-portrait"><Avatar user={reelAuthor} size={42} active={false} showBadge={false}/>{note.track&&note.emoji&&<span className="reel-note-sticker" role="img" aria-label={"Note emoji "+note.emoji}>{note.emoji}</span>}</span><span className="reel-note-byline"><span className="reel-author-name">{author}</span>{bylineBadge&&<ProfileBadge variant={bylineBadge} compact active={false}/>}<span className="reel-note-type">Note · 24h</span></span></Link>
+            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><span className="reel-note-portrait"><Avatar user={reelAuthor} size={42} active={false} showBadge={false}/>{note.track&&note.emoji&&<span className="reel-note-sticker" role="img" aria-label={"Note emoji "+note.emoji}>{note.emoji}</span>}</span><span className="reel-byline"><span className="reel-author-name">{author}</span>{bylineBadge&&<ProfileBadge variant={bylineBadge} compact active={false}/>}<span className="reel-note-type">Note · 24h</span></span></Link>
             <div className="reel-music-credit-slot">{note.track&&<Link className="reel-music-credit" to={'/track/'+encodeURIComponent(note.track.id)} title={credit}><Music2 size={13} aria-hidden="true"/><span>{credit}</span></Link>}</div>
           </div>
         </div>

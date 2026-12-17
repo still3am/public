@@ -15,6 +15,7 @@ import { mergeUpdateReels, moveInUpdateFeed, selectedMomentFirst } from '@/lib/h
 import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
+import ProfileBadge from '@/components/profile/AdminProfileBadge';
 import Avatar from '@/components/Avatar';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {ReelDiscussion,ReelMenu,ReelShare} from '@/components/moments/ReelActions';
@@ -388,7 +389,7 @@ export function MomentsExperience() {
             <div className="reel-creator">
             {post.lifetime==='24h'&&<span className="moment-expiry-label">24-hour Moment</span>}
               <div className="reel-author-details">
-                <Link to={'/profile/' + post.user_id} className="reel-author"><Avatar user={post.author} size={42} /><span className="reel-author-name">{name(post.author)}</span></Link>
+                <Link to={'/profile/' + post.user_id} className="reel-author"><Avatar user={post.author} size={42} showBadge={false} /><span className="reel-byline"><span className="reel-author-name">{name(post.author)}</span>{post.author?.moment_badge&&<ProfileBadge variant={post.author.moment_badge} compact active={index===currentReel}/>}</span></Link>
                 <div className="reel-music-credit-slot" />
               </div>
               {user?.id !== post.user_id && <button type="button" disabled={busy === post.id} className="reel-follow" onClick={() => follow(post)}>{following.has(post.user_id) ? 'Following' : 'Follow'}</button>}
