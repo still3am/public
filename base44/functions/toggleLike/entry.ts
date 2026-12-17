@@ -17,8 +17,8 @@ async function countLikes(base44, track_id) {
 export default async function handleRequest(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = await base44.auth.me().catch(() => null);
+    if (!user?.id) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if(user.is_blocked || user.disabled) return Response.json({error:'Account suspended'},{status:403});
 
     const { track_id, liked, recount_only } = await req.json();
