@@ -14,7 +14,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, card = false, reelControls = false }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, draftMotion = true, card = false, reelControls = false }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
@@ -42,6 +42,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const photoUrl = slide?.url;
   const slideTrack = slide?.track && slide.track.id !== post.track?.id ? slide.track : null;
   const currentTrack = slideTrack || post.track;
+  const flowActive=inView&&(!draftPreview||draftMotion);
   const mediaFlowSource=slide?.type==='image'?photoUrl:currentTrack?.cover_art_url;
   const source = loadedSong?.id === currentTrack?.id ? loadedSong?.url || '' : '';
   const isGif = slide?.file?.type==='image/gif'|| /\.gif(?:[?#]|$)/i.test(photoUrl || '');
@@ -301,7 +302,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
   return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} onPointerDown={mouseDown} onPointerMove={mouseMove} onPointerUp={mouseEnd} onPointerCancel={mouseEnd} onLostPointerCapture={mouseEnd} onPointerLeave={(event) => { if (!mouse.current?.dragging) mouseEnd(event); }} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
-   {visualFormat ? <MomentFormatArt post={post} active={inView} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
+   {visualFormat ? <MomentFormatArt post={post} active={flowActive} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
     ...(heldPhoto?.url && heldPhoto.url !== photoUrl ? [{ ...heldPhoto, held: true }] : []),
    ].map(({ url, held, wide }) => <img key={url} ref={held ? null : photo} draggable={false}
@@ -318,7 +319,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
       }} />)}
 
    {!visualFormat&&post.flow_enabled===true&&<div className="moment-media-flow" aria-hidden="true">
-     {mediaFlowSource?<ArtworkFlow key={mediaFlowSource} url={mediaFlowSource} active={inView} reel/>:<MotionGradient active={inView} pauseWhenCovered className="reel-art-flow"/>}
+     {mediaFlowSource?<ArtworkFlow key={mediaFlowSource} url={mediaFlowSource} active={flowActive} reel/>:<MotionGradient active={flowActive} pauseWhenCovered className="reel-art-flow"/>}
    </div>}
    {isGif && <canvas ref={still} className={showPhotoBackdrop || widePhoto === photoUrl ? 'moment-gif-still is-wide' : 'moment-gif-still'} hidden={!pausedGif} aria-hidden="true" />}
    {!draftPreview && !cardUI && <button type="button" className="moment-tap-surface" onClick={tapSurface} aria-label={needsTap ? 'Tap to start playback' : 'Toggle playback controls'} />}

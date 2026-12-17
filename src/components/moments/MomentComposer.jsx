@@ -149,7 +149,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>:<>
    <section className="moment-compose-media moment-story-preview" aria-label="Moment preview">
-    {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview draftPlayback={stage==='edit'} card/>}
+    {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview draftPlayback={stage==='edit'} draftMotion={!picker&&!lyricPicker} card/>}
     {stage==='edit'&&<>
       <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back" disabled={busy} onClick={goBack}>‹</button>
       <button type="button" className="moment-primary moment-canvas-next" aria-label="Next: review Moment" title={!track?'Choose a PUBLIC song first':style==='lyrics'&&!excerpt?'Choose lyrics first':undefined} disabled={busy||!canReview} onClick={goToReview}>Next</button>

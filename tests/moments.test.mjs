@@ -117,3 +117,17 @@ console.log('PASS Home anchors preserve tab permissions and feed pagination');
 assert.equal((await call(other,{action:'get',id:'anchor-15',feed_scope:'following'})).post.id,'anchor-15');
 await rejects(other,{action:'get',id:'anchor-14',feed_scope:'following'},404);
 await rejects(other,{action:'get',id:'anchor-15',feed_scope:'mine'},404);
+
+
+reset();
+await rejects(me,{...input(),flow_enabled:'off'},400);
+await rejects(me,{...input(),lyric_style:'classic'},400);
+await rejects(me,{...input(),moment_style:'lyrics',media:[],lyric_excerpt:'Synthetic excerpt',lyric_style:'invalid'},400);
+const stillLyric=(await call(me,{...input(),moment_style:'lyrics',media:[],lyric_excerpt:'Synthetic excerpt',lyric_style:'classic',flow_enabled:false})).post;
+const movingPhoto=(await call(me,{...input(),flow_enabled:true})).post;
+const legacy=(await call(me,input())).post;
+assert.equal((await call(other,{action:'get',id:stillLyric.id})).post.lyric_style,'classic');
+assert.equal((await call(other,{action:'get',id:stillLyric.id})).post.flow_enabled,false);
+assert.equal((await call(other,{action:'get',id:movingPhoto.id})).post.flow_enabled,true);
+assert.equal((await call(other,{action:'get',id:legacy.id})).post.flow_enabled,undefined);
+console.log('PASS visual preferences round-trip and legacy Moment behavior');

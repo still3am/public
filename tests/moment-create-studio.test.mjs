@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {collageCells,makeMomentCollage,prepareMomentPhoto,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
+import {collageCells,makeMomentCollage,prepareMomentPhoto,portraitCollageCells,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
 const approved={id:'approved',is_published:true,approval_status:'approved',duration_seconds:30};
 assert.equal(isMomentSoundtrack(approved),true);
 for(const patch of [{is_published:false},{approval_status:'pending'},{_private_audio:true},{duration_seconds:2},{id:''}])assert.equal(isMomentSoundtrack({...approved,...patch}),false);
@@ -13,6 +13,20 @@ for(let n=2;n<=6;n++){
   const a=cells[i],b=cells[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
  }
  assert.equal(cells.at(-1).y+cells.at(-1).h,1350);
+}
+for(const layout of ['grid','hero','stack'])for(let n=2;n<=6;n++){
+ const cells=portraitCollageCells(n,layout);
+ assert.equal(cells.length,n);
+ assert.equal(cells[0].y,0);
+ assert.equal(cells.at(-1).y+cells.at(-1).h,1920);
+ for(let i=0;i<n;i++){
+  const a=cells[i];assert.ok(a.w>0&&a.h>0&&a.x+a.w<=1080&&a.y+a.h<=1920);
+  for(let j=i+1;j<n;j++){
+   const b=cells[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
+  }
+ }
+ if(layout==='hero')assert.equal(cells[0].w,1080);
+ if(layout==='stack')assert.ok(cells.every(cell=>cell.w===1080));
 }
 assert.throws(()=>collageCells(1));
 assert.throws(()=>collageCells(7));
@@ -34,6 +48,11 @@ const photos=Array.from({length:3},(_,i)=>new File(['fixture'],'photo-'+i+'.jpg'
 const mosaic=await makeMomentCollage(photos);
 assert.equal(mosaic.type,'image/jpeg');assert.equal(mosaic.name,'moment-collage.jpg');assert.equal(calls.length,3);
 assert.deepEqual(calls.at(-1).slice(-4),[0,683,1080,667]);
+calls.length=0;
+const portrait=await makeMomentCollage(photos,'hero');
+assert.equal(portrait.type,'image/jpeg');
+assert.equal(calls[0].at(-2),1080,'spotlight places the first photo across the full width');
+assert.equal(calls.at(-1).at(-3)+calls.at(-1).at(-1),1920,'portrait composition fills its vertical canvas');
 const heic=new File(['synthetic HEIC fixture'],'phone-photo.heic',{type:'image/heic'});
 const converted=await prepareMomentPhoto(heic);
 assert.equal(converted.name,'phone-photo.jpg');

@@ -148,3 +148,7 @@
 @media(max-height:470px){
  .moment-story-composer[data-stage=edit] .moment-story-tools{grid-auto-flow:column;gap:2px;max-width:calc(100% - var(--moment-edge-right) - var(--moment-edge-left));overflow:auto}
 }
+@media(max-height:470px){
+ .moment-story-composer[data-stage=edit] .moment-draft-photos{top:calc(var(--moment-edge-top) + 110px)}
+ .moment-story-composer[data-stage=edit] .moment-format-lyrics{padding-top:calc(var(--moment-edge-top) + 112px)}
+}
