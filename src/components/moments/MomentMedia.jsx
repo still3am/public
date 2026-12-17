@@ -32,7 +32,6 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const [heldPhoto, setHeldPhoto] = useState(null);
   const [expired,setExpired]=useState(false);
   const expires=post.lifetime==='24h'?(post._expires_local_at??Date.parse(post.expires_at)):Infinity;
-  const [cardTime,setCardTime]=useState(0);
   const visiblePhoto = useRef(null);
   const photoCount = post.media?.length || 0;
   const slide = post.media?.[index];
@@ -150,7 +149,6 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     } catch (e) {if (version !== request.current || !alive.current) return;stop();onActive(false);setNeedsTap(true);if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') setError('Could not start playback. Tap play to retry.');}
   }
   function updateProgress(fraction) {
-    if(cardUI)setCardTime(Math.min(1,Math.max(0,Number(fraction)||0)));
     if (progressBar.current) progressBar.current.style.transform = 'scaleX(' + Math.max(0, Math.min(1, fraction || 0)) + ')';
   }
   function preparePhoto(url) {
@@ -318,12 +316,6 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
    {!cardUI&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
    {!draftPreview && !cardUI && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
    {!isVideo && post.media.length > 1 && <div className="moment-photo-controls hidden"><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
-   {cardUI&&<div className="moment-card-transport" aria-label="Moment audio">
-    <div className="moment-card-track"><span><strong>{currentTrack?.title||'Choose a song'}</strong><small>{currentTrack?.artist||'PUBLIC'}</small></span>
-    <button type="button" onClick={play} disabled={loading||!source&&!isVideo} aria-label={active?'Pause moment':'Play moment'}>{loading?<Loader2 size={18} className="animate-spin"/>:active?<Pause size={18}/>:<Play size={18} fill="currentColor"/>}</button>
-    {!draftPreview&&onToggleMute&&<button type="button" onClick={onToggleMute} aria-label={muted?'Unmute moment':'Mute moment'}>{muted?<VolumeX size={17}/>:<Volume2 size={17}/>}</button>}</div>
-    <input aria-label="Moment clip position" type="range" min="0" max="1" step=".01" value={cardTime} disabled={!source} onChange={event=>{const fraction=Number(event.target.value);if(audio.current)audio.current.currentTime=start+fraction*Math.max(.1,length-.08);if(video.current&&Number.isFinite(video.current.duration))video.current.currentTime=Math.min(fraction*length,Math.max(0,video.current.duration-.08));updateProgress(fraction);}}/>
-   </div>}
    <div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>
    <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {setError('This song preview could not load.');end();}} />
   </div>
