@@ -11,6 +11,24 @@ export function collageCells(count,size=1080,height=1350,gap=8){
   return {x:single||i%2===0?0:w+gap,y:y0+(i<2?0:gap),w,h:y1-y0-(i<2?0:gap)};
  });
 }
+export const MOMENT_COLLAGE_LAYOUTS=[
+ {id:'grid',label:'Grid'},
+ {id:'hero',label:'Spotlight'},
+ {id:'stack',label:'Stack'}
+];
+export function portraitCollageCells(count,layout='grid',width=1080,height=1920,gap=12){
+ if(!Number.isInteger(count)||count<2||count>6)throw Error('Choose 2–6 photos for your collage.');
+ if(layout==='stack')return Array.from({length:count},(_,i)=>{
+  const top=Math.round(i*height/count)+(i?gap:0),bottom=Math.round((i+1)*height/count);
+  return {x:0,y:top,w:width,h:bottom-top};
+ });
+ if(layout==='hero'){
+  const split=Math.round(height*.54),offset=split+gap;
+  const tail=count===2?[{x:0,y:0,w:width,h:height-offset}]:collageCells(count-1,width,height-offset,gap);
+  return [{x:0,y:0,w:width,h:split},...tail.map(cell=>({...cell,y:cell.y+offset}))];
+ }
+ return collageCells(count,width,height,gap);
+}
 async function decodePhoto(file){
  const url=URL.createObjectURL(file);
  try{
@@ -36,9 +54,9 @@ export async function prepareMomentPhoto(file){
   throw Error('This browser couldn’t open that HEIC photo. Choose a JPEG or PNG copy.');
  }
 }
-export async function makeMomentCollage(files){
- const cells=collageCells(files.length),canvas=document.createElement('canvas');
- canvas.width=1080;canvas.height=1350;
+export async function makeMomentCollage(files,layout){
+ const cells=layout?portraitCollageCells(files.length,layout):collageCells(files.length),canvas=document.createElement('canvas');
+ canvas.width=1080;canvas.height=layout?1920:1350;
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx)throw Error('Could not create this collage on your device.');
  ctx.fillStyle='#101010';ctx.fillRect(0,0,1080,1350);

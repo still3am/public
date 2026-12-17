@@ -6,6 +6,8 @@ import { useCoverUrl } from '@/hooks/useCoverUrl';
 import { Play, Music2, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import {ReelPlayback} from './ReelActions';
 import MomentFormatArt from './MomentFormatArt';
+import ArtworkFlow from '@/components/ArtworkFlow';
+import MotionGradient from '@/components/MotionGradient';
 import './moment-format.css';
 import { base44 } from '@/api/base44Client';
 import { usePlayer } from '@/context/PlayerContext';
@@ -40,6 +42,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   const photoUrl = slide?.url;
   const slideTrack = slide?.track && slide.track.id !== post.track?.id ? slide.track : null;
   const currentTrack = slideTrack || post.track;
+  const mediaFlowSource=slide?.type==='image'?photoUrl:currentTrack?.cover_art_url;
   const source = loadedSong?.id === currentTrack?.id ? loadedSong?.url || '' : '';
   const isGif = slide?.file?.type==='image/gif'|| /\.gif(?:[?#]|$)/i.test(photoUrl || '');
   const showPhotoBackdrop = !pausedGif && !!photoUrl && (widePhoto === photoUrl || photoSizes.current.get(photoUrl) === true);
@@ -298,7 +301,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
   return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} onPointerDown={mouseDown} onPointerMove={mouseMove} onPointerUp={mouseEnd} onPointerCancel={mouseEnd} onLostPointerCapture={mouseEnd} onPointerLeave={(event) => { if (!mouse.current?.dragging) mouseEnd(event); }} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
-   {visualFormat ? <MomentFormatArt post={post} active={draftPreview?active:inView} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
+   {visualFormat ? <MomentFormatArt post={post} active={inView} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
     ...(heldPhoto?.url && heldPhoto.url !== photoUrl ? [{ ...heldPhoto, held: true }] : []),
    ].map(({ url, held, wide }) => <img key={url} ref={held ? null : photo} draggable={false}
@@ -314,6 +317,9 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
         setHeldPhoto(null);
       }} />)}
 
+   {!visualFormat&&post.flow_enabled===true&&<div className="moment-media-flow" aria-hidden="true">
+     {mediaFlowSource?<ArtworkFlow key={mediaFlowSource} url={mediaFlowSource} active={inView} reel/>:<MotionGradient active={inView} pauseWhenCovered className="reel-art-flow"/>}
+   </div>}
    {isGif && <canvas ref={still} className={showPhotoBackdrop || widePhoto === photoUrl ? 'moment-gif-still is-wide' : 'moment-gif-still'} hidden={!pausedGif} aria-hidden="true" />}
    {!draftPreview && !cardUI && <button type="button" className="moment-tap-surface" onClick={tapSurface} aria-label={needsTap ? 'Tap to start playback' : 'Toggle playback controls'} />}
    {((!cardUI&&!reelControls)||(draftPreview&&draftPlayback))&&(currentTrack?.id||isVideo)&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}

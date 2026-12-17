@@ -136,6 +136,15 @@
       "default": "media",
       "description": "Presentation; existing Moments use media."
     },
+    "flow_enabled": {
+      "type": "boolean",
+      "description": "Optional creator override for the Moment's visual Flow."
+    },
+    "lyric_style": {
+      "type": "string",
+      "enum": ["bold", "classic", "minimal"],
+      "description": "Optional treatment for a shared lyric excerpt."
+    },
     "lyric_excerpt": {
       "type": "string",
       "maxLength": 180,
