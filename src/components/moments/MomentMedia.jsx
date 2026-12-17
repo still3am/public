@@ -286,9 +286,9 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     const a = audio.current;
     if (!a) return;
     if (a.currentTime >= start + length) a.currentTime = start;
-    updateProgress((a.currentTime - start) / length);
+    if(!isVideo)updateProgress((a.currentTime - start) / length);
   }
-  function videoTick() {const a = audio.current,v = video.current;if (!v || !active) return;if (!a || !source) {updateProgress(v.currentTime / v.duration);return;}const desired = start + v.currentTime % length;if (Math.abs(a.currentTime - desired) > .6) a.currentTime = desired;}
+  function videoTick() {const a = audio.current,v = video.current;if (!v || !active || holding) return;updateProgress(v.currentTime/v.duration);if (!a || !source) return;const desired = start + v.currentTime % length;if (Math.abs(a.currentTime - desired) > .6) a.currentTime = desired;}
   function end() {stop();onActive(false);updateProgress(0);if (video.current) video.current.currentTime = 0;if (audio.current) audio.current.currentTime = start;}
   function movePhoto(step) {
     const next = Math.max(0, Math.min(post.media.length - 1, desiredPhoto.current + step));
@@ -390,7 +390,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
        disabled={step<0?index===0:index===photoCount-1} onClick={event=>{if(!skipStoryTap(event))movePhoto(step);}}>{step<0?<ChevronLeft size={22}/>:<ChevronRight size={22}/>}</button>)}
    </>}
    {!isStory&&<div className="moment-playback-progress" aria-hidden="true"><span ref={progressBar} /></div>}
-   <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {setError('This song preview could not load.');end();}} />
+   <audio ref={audio} src={source || undefined} preload="metadata" onLoadedMetadata={() => {if (audio.current) audio.current.currentTime = start;}} onTimeUpdate={tick} onEnded={() => {if (active&&!holding&&viewerForeground) {audio.current.currentTime = start;audio.current.play().catch(end);}}} onError={() => {if(isVideo){audio.current?.pause();songUrls.current.delete(currentTrack?.id);setLoadedSong({id:currentTrack?.id,url:''});}else{setError('This song preview could not load.');end();}}} />
   </div>
   {reelControls&&!draftPreview&&playbackHost&&createPortal(<ReelPlayback playing={active} loading={loading} disabled={!source&&!isVideo} muted={muted} onToggle={play} onMute={onToggleMute}/>,playbackHost)}
   {currentTrack?.title && creditHost && !draftPreview && createPortal(<TrackCredit track={currentTrack} />, creditHost)}
