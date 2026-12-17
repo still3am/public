@@ -26,7 +26,7 @@ import MomentMedia from '@/components/moments/MomentMedia';
 import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
 import MomentComposer from '@/components/moments/MomentComposer';
 import { momentsApi, momentError } from '@/lib/momentsApi';
-import {getMomentDraft,scopeMomentDraft} from '@/lib/momentDrafts';
+import {getMomentDraft} from '@/lib/momentDrafts';
 import '@/components/moments/moments.css';
 import '@/components/moments/mobile-feed.css';
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
@@ -153,7 +153,6 @@ export default function Moments() {
 }
 export function MomentsExperience() {
   const { id } = useParams(),[params, setParams] = useSearchParams(),{ user } = useAuth(),safety = useSafety(),player = usePlayer(),nav = useNavigate();const view = params.get('view');
-  useEffect(()=>{scopeMomentDraft(user?.id);},[user?.id]);
   const scope = !id && ['mine', 'following'].includes(view) ? view : 'discover';
   const trackFilter = id ? '' : params.get('song') || '';
   const authorFilter=id?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';

@@ -1,5 +1,5 @@
 // One private draft per current tab, kept in memory only. Local media is never uploaded here.
-let stored=null;
+let stored=null,activeOwner=null;
 
 export function getMomentDraft(owner){
  return owner&&stored?.owner===owner?stored.draft:null;
@@ -14,7 +14,7 @@ function trackSummary(track){
 }
 
 export function keepMomentDraft(owner,draft){
- if(!owner||!draft?.requestId)return false;
+ if(!isCurrentMomentOwner(owner)||!draft?.requestId)return false;
  const {media,track,originals,requestId,style,caption,excerpt,lyricStyle,layout,start,duration,
   musicVolume,originalVolume,photoAutoplay,lifetime,flow,promotion}=draft;
  stored={owner,draft:{
@@ -33,5 +33,10 @@ export function forgetMomentDraft(owner,requestId){
 
 // Switches and sign-out release the preceding account's media immediately.
 export function scopeMomentDraft(owner){
- if(stored&&stored.owner!==owner)stored=null;
+ activeOwner=owner||null;
+ if(stored&&stored.owner!==activeOwner)stored=null;
+}
+
+export function isCurrentMomentOwner(owner){
+ return !!owner&&owner===activeOwner;
 }

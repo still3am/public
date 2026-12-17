@@ -17,7 +17,7 @@ import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_C
 import MomentMedia from './MomentMedia';
 import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
 import {momentsApi,momentError} from '@/lib/momentsApi';
-import {getMomentDraft,keepMomentDraft,forgetMomentDraft,scopeMomentDraft} from '@/lib/momentDrafts';
+import {getMomentDraft,keepMomentDraft,forgetMomentDraft,isCurrentMomentOwner} from '@/lib/momentDrafts';
 const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 const LYRIC_LOOKS=[{id:'bold',label:'Bold'},{id:'classic',label:'Classic'},{id:'minimal',label:'Minimal'}];
 export default function MomentComposer({seedTrack,onClose,onPublished,artistId,draftOwner,resume=false,defaultLifetime="keep"}){
@@ -79,9 +79,10 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const ready=momentDraftReady({style,track,rights,files:media.length,excerpt});
  const canPromote=Boolean(artistId&&track?.uploader_id===artistId);
  async function publish(){
-  if(lock.current||!ready||stage!=='review')return;lock.current=true;setBusy(true);setPreview(false);setError('');
-  try{const uploaded=[];for(let i=0;i<(style==='media'?media.length:0);i++){setProgress(`Uploading ${i+1} of ${media.length}…`);const m=media[i];let saved=uploadCache.current.get(m.file);if(!saved||(lifetime==='24h'&&!saved.file_uri)||(lifetime==='keep'&&!saved.url)){const temporary=lifetime==='24h';const r=await base44.integrations.Core[temporary?'UploadPrivateFile':'UploadFile']({file:m.file});if(temporary?!r?.file_uri:!r?.file_url)throw Error('Your upload was not confirmed. Please retry.');saved=temporary?{file_uri:r.file_uri}:{url:r.file_url};uploadCache.current.set(m.file,saved);}uploaded.push({...saved,type:m.type,size:m.size,duration:m.duration,...(m.track?.id?{track_id:m.track.id}:{})});}
-   setProgress('Publishing your moment…');const result=await momentsApi('publish',{lifetime,media:uploaded,caption,moment_style:style,lyric_excerpt:style==='lyrics'?excerpt:'',...(style==='lyrics'?{lyric_style:lyricStyle}:{}),flow_enabled:flow,artist_promotion:canPromote&&promotion,photo_autoplay:photoAutoplay,track_id:track.id,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume,rights_confirmed:rights,request_id:requestId.current});if(!result.post?.id)throw Error('Your post was not confirmed. Please retry.');if(live.current){forgetMomentDraft(draftOwner,savedDraftId.current);window.dispatchEvent(new CustomEvent('moments:changed',{detail:{type:'published',post:result.post}}));onPublished(result.post);}
+  const stillCurrent=()=>live.current&&(!draftOwner||isCurrentMomentOwner(draftOwner));
+  if(lock.current||!ready||stage!=='review'||!stillCurrent())return;lock.current=true;setBusy(true);setPreview(false);setError('');
+  try{const uploaded=[];for(let i=0;i<(style==='media'?media.length:0);i++){if(!stillCurrent())return;setProgress(`Uploading ${i+1} of ${media.length}…`);const m=media[i];let saved=uploadCache.current.get(m.file);if(!saved||(lifetime==='24h'&&!saved.file_uri)||(lifetime==='keep'&&!saved.url)){const temporary=lifetime==='24h';const r=await base44.integrations.Core[temporary?'UploadPrivateFile':'UploadFile']({file:m.file});if(temporary?!r?.file_uri:!r?.file_url)throw Error('Your upload was not confirmed. Please retry.');saved=temporary?{file_uri:r.file_uri}:{url:r.file_url};uploadCache.current.set(m.file,saved);}uploaded.push({...saved,type:m.type,size:m.size,duration:m.duration,...(m.track?.id?{track_id:m.track.id}:{})});}
+   if(!stillCurrent())return;setProgress('Publishing your moment…');const result=await momentsApi('publish',{lifetime,media:uploaded,caption,moment_style:style,lyric_excerpt:style==='lyrics'?excerpt:'',...(style==='lyrics'?{lyric_style:lyricStyle}:{}),flow_enabled:flow,artist_promotion:canPromote&&promotion,photo_autoplay:photoAutoplay,track_id:track.id,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume,rights_confirmed:rights,request_id:requestId.current});if(!result.post?.id)throw Error('Your post was not confirmed. Please retry.');if(stillCurrent()){forgetMomentDraft(draftOwner,savedDraftId.current);window.dispatchEvent(new CustomEvent('moments:changed',{detail:{type:'published',post:result.post}}));onPublished(result.post);}
   }catch(e){if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current){setBusy(false);setProgress('');}}
  }
  const openMusic=()=>{pickerReturn.current=globalThis.document?.activeElement;setPreview(false);player.pausePlayback?.();setPhotoPicker(null);setPicker(true);};
@@ -116,7 +117,6 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   uploadCache.current.clear();requestId.current=saved.requestId;savedDraftId.current=saved.requestId;
  }
  useEffect(()=>{
-  scopeMomentDraft(draftOwner);
   if(!draftOwner||!resume||resumeTried.current)return;
   resumeTried.current=true;
   const saved=getMomentDraft(draftOwner);
@@ -261,7 +261,8 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    <div className="moment-draft-options">
     {draftOwner&&<button type="button" className="moment-draft-save" onClick={saveAndClose}>{replacingDraft?'Replace draft':'Save draft'}</button>}
     <button type="button" onClick={()=>setExitMode('')}>Keep editing</button>
-    {exitMode==='close'&&<button type="button" className="moment-draft-discard" onClick={()=>{forgetMomentDraft(draftOwner,savedDraftId.current);onClose();}}>Discard changes</button>}
+    {exitMode==='close'&&<button type="button" className="moment-draft-discard" onClick={onClose}>Discard unsaved changes</button>}
+    {exitMode==='close'&&savedDraftId.current&&savedDraftId.current===savedDraft?.requestId&&<button type="button" className="moment-draft-discard" onClick={()=>{forgetMomentDraft(draftOwner,savedDraftId.current);onClose();}}>Delete saved draft</button>}
    </div>
   </DialogContent>
  </Dialog>}

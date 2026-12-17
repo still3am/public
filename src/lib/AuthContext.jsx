@@ -4,6 +4,7 @@ import {withReadTimeout} from "./readTimeout.js";
 import { base44 } from '@/api/base44Client';
 import {syncPendingLikes} from "@/lib/likeActions";
 import {clearPersonalData} from '@/lib/clearPersonalData';
+import {scopeMomentDraft} from '@/lib/momentDrafts';
 import {forgetAccounts,listAccounts,rememberAccount} from '@/lib/accountSessions';
 import {setOfflineAccount,migrateLegacyOffline} from '@/lib/offlineCache';
 import { appParams } from '@/lib/app-params';
@@ -14,7 +15,7 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  useLayoutEffect(() => { setThemePaletteAccount(user?.id); }, [user?.id]);
+  useLayoutEffect(() => { setThemePaletteAccount(user?.id); scopeMomentDraft(user?.id); }, [user?.id]);
   const appVersion=useRef(0);
   const authVersion=useRef(0),account=useRef(null);account.current=user?.id||null;
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -201,6 +202,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async (shouldRedirect = true) => {
     authVersion.current++;appVersion.current++;
     forgetAccounts();
+    scopeMomentDraft(null);
     await clearPersonalData();
     setUser(null);
     setIsAuthenticated(false);setIsLoadingAuth(false);setAuthChecked(true);setAuthError(null);

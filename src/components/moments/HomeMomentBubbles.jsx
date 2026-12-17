@@ -8,7 +8,7 @@ import {useSafety} from '@/context/SafetyContext';
 import {momentsApi,momentError} from '@/lib/momentsApi';
 import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeUpdatesPath} from '@/lib/homeUpdates';
-import {getMomentDraft,scopeMomentDraft} from '@/lib/momentDrafts';
+import {getMomentDraft} from '@/lib/momentDrafts';
 import {startReactionPress} from '@/lib/reactionPress';
 import ShareUpdateChooser from './ShareUpdateChooser';
 import {withReadTimeout} from '@/lib/readTimeout';
@@ -20,7 +20,6 @@ const label=author=>author?.username||author?.display_name||author?.full_name||'
 export default function HomeMomentBubbles({user}){
  const uid=user?.id,nav=useNavigate(),player=usePlayer(),{blocked}=useSafety();
  const {pathname}=useLocation();
- useEffect(()=>{scopeMomentDraft(uid);},[uid]);
  const following=useHomeNotes(uid,{active:pathname==='/'});
  const followed=following.people.filter(row=>!blocked.has(row.user_id));
  const [snapshot,setSnapshot]=useState(null),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);

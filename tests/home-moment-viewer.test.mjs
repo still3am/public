@@ -11,6 +11,7 @@ const useRef=initial=>{const i=ri++;refs[i]??={current:initial};return refs[i];}
 globalThis.__pmHomeTest={React,useState,useRef,homeUpdatesPath,nav,notes,route,startReactionPress:(_event,fire)=>{pendingHold=fire;return {cancel(){pendingHold=null;},move(event){if(event.clientX>10)pendingHold=null;}};}};
 const shim=`const {React,useState,useRef,homeUpdatesPath,nav,notes,route,startReactionPress}=globalThis.__pmHomeTest;
 const useCallback=fn=>fn,useEffect=()=>{},useLayoutEffect=()=>{},useMatch=()=>route.params?{params:route.params}:null,useLocation=()=>({state:route.state}),useNavigate=()=>(p,opts)=>{nav.push(p);route.state=opts?.state;route.params=typeof p==='string'&&p.startsWith('/updates/')?{personId:p.slice(9)}:null;};
+const getMomentDraft=()=>null;
 const useHomeNotes=()=>({people:notes,loading:false});
 const usePlayer=()=>({}),useSafety=()=>({blocked:new Set()});
 const nextMomentDeadline=()=>Infinity,recentMomentPeople=items=>items;
