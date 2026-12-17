@@ -13,3 +13,7 @@
 @media(max-width:767px){
  .note-reel-emoji-sheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-width:none;border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 }
+
+.note-reaction-retry-icon{position:absolute;inset-inline-end:2px;margin-top:18px;display:grid;place-items:center;min-width:28px;min-height:28px;border-radius:50%;background:#18191d;color:#fff;font-size:15px}
+.note-viewer-corner-reactions:has(.note-reaction-retry-icon){position:relative}
+.note-reaction-retry-icon{inset-inline-end:36px}

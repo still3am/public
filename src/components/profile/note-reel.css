@@ -4,7 +4,13 @@
 .moment-format-art[data-format=text-note] .moment-format-note{align-self:center;padding:14px min(12vw,65px) 85px;max-width:460px;text-align:center;line-height:1.16;text-wrap:pretty}
 .moment-format-note-emoji{font-size:clamp(26px,7vw,44px);margin-bottom:10px}
 .note-reel .reel-note-caption{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none;margin-top:5px}
-.note-reel .reel-note-type{align-self:center;flex:none;white-space:nowrap}
+.note-reel .reel-note-byline{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.note-reel .reel-note-byline .reel-author-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;translate:none}
+.note-reel .reel-author-details:has(.reel-music-credit) .reel-note-byline{translate:0 -7px}
+.note-reel .reel-note-type{flex:none;white-space:nowrap;font-size:9px;font-weight:600;line-height:1;padding:3px 5px;border-radius:999px;background:#0007;color:#fff}
+.reel-heart-button{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.reel-selected-emoji{display:grid;place-items:center;height:24px;font-size:21px;line-height:1}
+.reel-reaction-anchor{display:grid;place-items:center;width:46px;min-height:44px}
 .note-reel .reel-note-error{color:#fff;font-size:11px;margin-top:4px}
 .note-reel .reel-actions .note-viewer-corner-reactions{display:grid;justify-items:center;gap:3px}
 .note-reel .reel-actions .note-viewer-react-trigger{background:none;border:0;box-shadow:none;width:44px;height:44px;color:#fff}

@@ -172,10 +172,9 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       <ReelOverlay actionsLabel="Note actions" info={<>
         <div className="reel-creator">
           <div className="reel-author-details">
-            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={42} active={false}/><span className="reel-author-name">{author}</span></Link>
+            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={42} active={false}/><span className="reel-note-byline"><span className="reel-author-name">{author}</span><span className="reel-note-type">Note · 24h</span></span></Link>
             <div className="reel-music-credit-slot">{note.track&&<Link className="reel-music-credit" to={'/track/'+encodeURIComponent(note.track.id)} title={credit}><Music2 size={13} aria-hidden="true"/><span>{credit}</span></Link>}</div>
           </div>
-          <span className="moment-expiry-label reel-note-type">Note · 24h</span>
         </div>
         {caption&&<p className="reel-caption reel-note-caption">{caption}</p>}
         {(playbackError||preview.error)&&<p className="reel-note-error" role="alert">{playbackError||preview.error}</p>}
