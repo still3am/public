@@ -8,6 +8,7 @@ import {useSafety} from '@/context/SafetyContext';
 import {momentsApi,momentError} from '@/lib/momentsApi';
 import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeUpdatesPath} from '@/lib/homeUpdates';
+import {getMomentDraft,scopeMomentDraft} from '@/lib/momentDrafts';
 import {startReactionPress} from '@/lib/reactionPress';
 import ShareUpdateChooser from './ShareUpdateChooser';
 import {withReadTimeout} from '@/lib/readTimeout';
@@ -19,6 +20,7 @@ const label=author=>author?.username||author?.display_name||author?.full_name||'
 export default function HomeMomentBubbles({user}){
  const uid=user?.id,nav=useNavigate(),player=usePlayer(),{blocked}=useSafety();
  const {pathname}=useLocation();
+ useEffect(()=>{scopeMomentDraft(uid);},[uid]);
  const following=useHomeNotes(uid,{active:pathname==='/'});
  const followed=following.people.filter(row=>!blocked.has(row.user_id));
  const [snapshot,setSnapshot]=useState(null),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
@@ -98,9 +100,9 @@ export default function HomeMomentBubbles({user}){
  </ScrollShelf>
  <span id="home-updates-share-help" className="sr-only">Press and hold, right-click, or press Shift+F10 for Note and Moment posting options.</span>
  {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}{following.failed&&<p className="moment-bubble-message" role="status">Couldn’t refresh Notes.<button type="button" onClick={following.retry}><RefreshCw size={13}/>Retry</button></p>}
- {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} onClose={finishCompose} onChoose={mode=>{if(mode==='moment')player.pausePlayback?.();setComposer(mode);}}/>}
+ {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} hasDraft={!!getMomentDraft(uid)} onClose={finishCompose} onChoose={mode=>{if(mode==='moment'||mode==='draft')player.pausePlayback?.();setComposer(mode);}}/>}
  {composer&&composer!=='choose'&&<Suspense fallback={<div className="moment-bubble-message" role="status"><Loader2 size={16}/>Opening composer…<button onClick={finishCompose}>Cancel</button></div>}>
-  {composer==='note'?<PublicNotes profileId={uid} isOwn presentation="home-compose" onComposerClose={finishCompose}/>:<MomentComposer defaultLifetime="24h" artistId={user?.creator_role==='artist'?uid:undefined} onClose={finishCompose} onPublished={()=>{finishCompose();load();}}/>}
+  {composer==='note'?<PublicNotes profileId={uid} isOwn presentation="home-compose" onComposerClose={finishCompose}/>:<MomentComposer key={uid} draftOwner={uid} resume={composer==='draft'} defaultLifetime="24h" artistId={user?.creator_role==='artist'?uid:undefined} onClose={finishCompose} onPublished={()=>{finishCompose();load();}}/>}
  </Suspense>}
  </section>;
 }

@@ -26,6 +26,7 @@ import MomentMedia from '@/components/moments/MomentMedia';
 import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
 import MomentComposer from '@/components/moments/MomentComposer';
 import { momentsApi, momentError } from '@/lib/momentsApi';
+import {getMomentDraft,scopeMomentDraft} from '@/lib/momentDrafts';
 import '@/components/moments/moments.css';
 import '@/components/moments/mobile-feed.css';
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
@@ -152,6 +153,7 @@ export default function Moments() {
 }
 export function MomentsExperience() {
   const { id } = useParams(),[params, setParams] = useSearchParams(),{ user } = useAuth(),safety = useSafety(),player = usePlayer(),nav = useNavigate();const view = params.get('view');
+  useEffect(()=>{scopeMomentDraft(user?.id);},[user?.id]);
   const scope = !id && ['mine', 'following'].includes(view) ? view : 'discover';
   const trackFilter = id ? '' : params.get('song') || '';
   const authorFilter=id?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';
@@ -227,7 +229,7 @@ export function MomentsExperience() {
   },[user?.id,unified,authorFilter]);
   useEffect(() => {if (composer || report) setActive(null);}, [composer, report]);
   useEffect(() => {const el = sentinel.current;if (!el || !more || loading || error || typeof IntersectionObserver === 'undefined') return;const observer = new IntersectionObserver((entries) => {if (entries[0]?.isIntersecting) load(true);}, { root: feed.current, rootMargin: '300px' });observer.observe(el);return () => observer.disconnect();}, [more, loading, error, load]);
-  function create(track = null) {if (!user) {login();return;}setActive(null);player.pausePlayback?.();setSeed(track);setComposer(true);}
+  function create(track = null,resume = false) {if (!user) {login();return;}setActive(null);player.pausePlayback?.();setSeed(track);setComposer(resume?'draft':true);}
   async function action(key, fn) {if (actionLock.current) return;actionLock.current = true;setBusy(key);setNotice('');try {await fn();} catch (e) {if (live.current) setNotice(momentError(e));} finally {actionLock.current = false;if (live.current) setBusy('');}}
   function reactToMoment(p,emoji) {if (!user) {login();return;}return action(p.id, async () => {const result = await momentsApi('react', { id: p.id, emoji });if (live.current) setPosts((old) => old.map((x) => x.id === p.id ? { ...x, ...result } : x));});}
   function follow(p) {if (!user) {login();return;}action(p.id, async () => {const desired = !following.has(p.user_id);await setFollowState(base44, user.id, p.user_id, desired);setFollowing((old) => {const next = new Set(old);if (desired) next.add(p.user_id);else next.delete(p.user_id);return next;});window.dispatchEvent(new Event('follows:changed'));});}
@@ -501,8 +503,8 @@ export function MomentsExperience() {
         </div>
       </DialogContent>
     </Dialog>)}
-  {shareChooser&&<ShareUpdateChooser hasNote={!!(homeNotes.people.some(row=>row.user_id===user?.id&&row.note))} onClose={closeShareChooser} onChoose={mode=>{setShareChooser(false);if(mode==='note')setEditingHomeNote(true);else create();}}/>}
+  {shareChooser&&<ShareUpdateChooser hasDraft={!!getMomentDraft(user?.id)} hasNote={!!(homeNotes.people.some(row=>row.user_id===user?.id&&row.note))} onClose={closeShareChooser} onChoose={mode=>{setShareChooser(false);if(mode==='note')setEditingHomeNote(true);else create(null,mode==='draft');}}/>}
   {editingHomeNote&&<Suspense fallback={null}><PublicNotes profileId={user?.id} isOwn presentation="home-compose" onComposerClose={()=>setEditingHomeNote(false)}/></Suspense>}
-  {composer && <MomentComposer defaultLifetime={params.get('lifetime')==='24h'?'24h':'keep'} seedTrack={seed} artistId={user?.creator_role==="artist"?user.id:undefined} onClose={() => setComposer(false)} onPublished={(post) => {setComposer(false);setNotice('Your moment is live.');if (id || authorFilter || scope === 'following' || trackFilter) {nav('/moments?view=mine');} else {lastLayout.current=null;postsFor.current=feedIdentity;setPosts((old) => [post, ...old.filter((x) => x.id !== post.id)]);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);}}} />}{report && <ReportMoment target={report} onClose={() => setReport(null)} />}
+  {composer && <MomentComposer key={user?.id} draftOwner={user?.id} resume={composer==='draft'} defaultLifetime={params.get('lifetime')==='24h'?'24h':'keep'} seedTrack={seed} artistId={user?.creator_role==="artist"?user.id:undefined} onClose={() => setComposer(false)} onPublished={(post) => {setComposer(false);setNotice('Your moment is live.');if (id || authorFilter || scope === 'following' || trackFilter) {nav('/moments?view=mine');} else {lastLayout.current=null;postsFor.current=feedIdentity;setPosts((old) => [post, ...old.filter((x) => x.id !== post.id)]);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);}}} />}{report && <ReportMoment target={report} onClose={() => setReport(null)} />}
  </div>;
 }

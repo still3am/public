@@ -767,3 +767,8 @@
 .public-reels .moment-story-edge svg{opacity:0;padding:6px;width:34px;height:34px;border-radius:50%;background:#121212bd}
 .public-reels .moment-story-edge:focus-visible svg{opacity:1}
 @media(hover:hover){.public-reels .moment-story-edge:hover svg{opacity:1}}
+
+.public-reels .reel .moment-media :is(img,video,.moment-tap-surface,.moment-story-edge){
+ -webkit-touch-callout:none;
+ user-select:none;
+}
