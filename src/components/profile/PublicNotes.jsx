@@ -177,7 +177,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
         <div className="note-reel-byline">
           <Link className="note-reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={38} showBadge={false} active={false}/><span><strong>{author}</strong><small>24-hour Note</small></span></Link>
           {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit note</button>}
-          <NoteReactions corner key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
+          <NoteReactions corner compact key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
         </div>
       </div>
     </div>;

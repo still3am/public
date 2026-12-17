@@ -1,0 +1,15 @@
+.note-reel-reaction-tray{
+ z-index:75;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:4px;
+ color:#fff;background:#18191deb;border:1px solid #ffffff30;border-radius:24px;
+ color-scheme:dark;box-shadow:0 8px 26px #0008;backdrop-filter:blur(16px)
+}
+.note-reel-reaction-options{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;gap:1px}
+.note-reel-reaction-options button{display:grid;place-items:center;min-height:44px;width:clamp(34px,11vw,44px);border-radius:50%;font-size:clamp(18px,5vw,23px);line-height:1}
+.note-reel-reaction-options button:is(:hover,[aria-pressed=true]){background:#ffffff24}
+.note-reel-reaction-options button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.note-reel-emoji-sheet{color:#fff;background:#17181d;color-scheme:dark;border-color:#ffffff29;gap:10px;max-height:min(630px,85dvh)}
+.note-reel-emoji-sheet p{color:#ffffffb3}
+.note-reel-emoji-sheet select,.note-reel-emoji-sheet input{background:#202127;color:#fff;border-color:#ffffff3b}
+@media(max-width:767px){
+ .note-reel-emoji-sheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-width:none;border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+}

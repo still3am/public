@@ -3,12 +3,16 @@ import {SmilePlus,Loader2} from 'lucide-react';
 import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {requestPublicNote} from '@/lib/publicNoteActions';
+import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import './note-reel-reactions.css';
 import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import NoteEmojiPicker from './NoteEmojiPicker';
 const quick=['❤️','🔥','😂','😍','👏','🥹'];
-export default function NoteReactions({profileId,note,canReact,active=true,corner=false}){
+export default function NoteReactions({profileId,note,canReact,active=true,corner=false,compact=false}){
  const {user}=useAuth(),key=JSON.stringify([note.id,note.expires_at]);
  const [data,setData]=useState({counts:[],mine:'',total:0}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[picker,setPicker]=useState(false);
+ const [quickOpen,setQuickOpen]=useState(false);
+ const trigger=useRef(null),openingFull=useRef(false);
  const version=useRef(0),lock=useRef(false),account=useRef(user?.id),alive=useRef(true);
  account.current=user?.id;
  async function load(){
@@ -19,14 +23,14 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   finally{if(alive.current&&current===version.current)setLoading(false);}
  }
  useEffect(()=>{
-  alive.current=true;setData({counts:[],mine:'',total:0});setPicker(false);load();
+  alive.current=true;setData({counts:[],mine:'',total:0});setPicker(false);setQuickOpen(false);load();
   const timer=active?setInterval(()=>{if(document.visibilityState==='visible')load();},30000):null;
   return()=>{alive.current=false;version.current++;clearInterval(timer);};
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[profileId,key,user?.id,active]);
  async function react(emoji){
   if(!canReact||!user?.id||lock.current||!active)return;
-  const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');setPicker(false);
+  const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');setPicker(false);setQuickOpen(false);
   try{
    const result=await requestPublicNote(base44,'reactNote',[profileId,key,data.mine===emoji?'':emoji]);
    if(alive.current&&current===version.current&&account.current===uid)setData(result);
@@ -38,7 +42,22 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   if(!canReact&&!reactions.length&&!error)return null;
   return <div className="note-viewer-corner-reactions" aria-label="Note reactions" aria-busy={busy}>
     {reactions}
-    {canReact&&<Popover open={picker} onOpenChange={setPicker}>
+    {canReact&&compact&&<>
+      <Popover open={quickOpen} onOpenChange={setQuickOpen}>
+        <PopoverTrigger asChild><button ref={trigger} type="button" className="note-viewer-react-trigger" aria-label="React to note" disabled={!active||busy||loading}><SmilePlus size={18}/></button></PopoverTrigger>
+        <PopoverContent side="top" align="end" collisionPadding={12} sideOffset={7} aria-label="Quick note reactions" className="note-reel-reaction-tray" onCloseAutoFocus={event=>{if(openingFull.current)event.preventDefault();}}>
+          <div className="note-reel-reaction-options">{quick.map(emoji=><button key={emoji} type="button" aria-label={'React '+emoji} aria-pressed={data.mine===emoji} disabled={busy} onClick={()=>react(emoji)}>{emoji}</button>)}
+          <button type="button" aria-label="More reaction emojis" onClick={()=>{openingFull.current=true;setQuickOpen(false);setPicker(true);}}><SmilePlus size={18}/></button></div>
+        </PopoverContent>
+      </Popover>
+      <Dialog open={picker} onOpenChange={open=>{if(!open)setPicker(false);}}>
+        <DialogContent className="note-reel-emoji-sheet" onCloseAutoFocus={event=>{event.preventDefault();openingFull.current=false;trigger.current?.focus({preventScroll:true});}}>
+          <DialogHeader><DialogTitle>React to this Note</DialogTitle><DialogDescription>Choose an emoji. Tap your current reaction again to remove it.</DialogDescription></DialogHeader>
+          <NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>
+        </DialogContent>
+      </Dialog>
+    </>}
+    {canReact&&!compact&&<Popover open={picker} onOpenChange={setPicker}>
       <PopoverTrigger asChild><button type="button" className="note-viewer-react-trigger" aria-label="React to note" disabled={busy||loading}><SmilePlus size={18}/></button></PopoverTrigger>
       <PopoverContent side="bottom" align="start" collisionPadding={12} aria-label="Choose a reaction" className="note-viewer-reaction-picker">
         <NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>
