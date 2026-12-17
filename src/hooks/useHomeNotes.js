@@ -4,7 +4,7 @@ import {requestPublicNote} from '@/lib/publicNoteActions';
 import {withReadTimeout} from '@/lib/readTimeout';
 
 let homeSnapshot=null;
-const sharedRows=(viewer,author)=>homeSnapshot?.viewer===viewer&&Date.now()-homeSnapshot.at<55000
+const sharedRows=(viewer,author)=>!!viewer&&homeSnapshot?.viewer===viewer&&Date.now()-homeSnapshot.at<55000
  ? (author?homeSnapshot.rows.filter(row=>row.user_id===author):homeSnapshot.rows)
  : null;
 
