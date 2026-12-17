@@ -169,6 +169,7 @@ export function MomentsExperience() {
   const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
   const requestedReel=useRef(null),edgeGesture=useRef(null),edgeLock=useRef(false),retryAppend=useRef(false);
   const feedIdentity=JSON.stringify([user?.id,id,scope,trackFilter,authorFilter,recentOnly,startId,openNote,sharedNote]);
+  const postsFor=useRef(feedIdentity);
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {const mq = window.matchMedia('(max-width: 767px)');const update = () => setMobile(mq.matches);update();mq.addEventListener('change', update);return () => mq.removeEventListener('change', update);}, []);
@@ -200,19 +201,20 @@ export function MomentsExperience() {
         items=selectedMomentFirst(items,startId);
       }
       if(!live.current||version!==generation.current)return;
+      postsFor.current=feedIdentity;
       setPosts(old=>append?[...old,...items.filter(item=>!old.some(previous=>previous.id===item.id))]:items);
       setMore(!!result.has_more);setOffset(result.next_offset||0);
     }catch(e){
       if(!append&&startId&&mergedTab&&live.current&&version===generation.current){
         try{
           const {post}=await readMoments('get',{id:startId,feed_scope:scope});
-          if(post?.id===startId&&live.current&&version===generation.current)setPosts([post]);
+          if(post?.id===startId&&live.current&&version===generation.current){postsFor.current=feedIdentity;setPosts([post]);}
         }catch{/* Keep the feed error and let the viewer retry. */}
       }
       if(live.current&&version===generation.current)setError(momentError(e));
     }
     finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
-  },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote,mergedTab]);
+  },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote,mergedTab,feedIdentity]);
   useEffect(() => {requestedReel.current=null;edgeLock.current=false;setNoteDiscussion(null);setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [feedIdentity,safety.blocked]);
   useEffect(()=>{
     const version=++followingVersion.current;setFollowing(new Set());
@@ -240,7 +242,7 @@ export function MomentsExperience() {
   const [noteDiscussion,setNoteDiscussion]=useState(null);
   const shareTrigger=useRef(null);
   const [now,setNow]=useState(Date.now);
-  const visiblePosts=posts.filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
+  const visiblePosts=(postsFor.current===feedIdentity?posts:[]).filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
   const waitingForNotes=(openNote||mergedTab||unified)&&homeNotes.loading;
   const entries=mergeUpdateReels(visiblePosts,feedNotes,{author:authorFilter,openNote,startId});
@@ -501,6 +503,6 @@ export function MomentsExperience() {
     </Dialog>)}
   {shareChooser&&<ShareUpdateChooser hasNote={!!(homeNotes.people.some(row=>row.user_id===user?.id&&row.note))} onClose={closeShareChooser} onChoose={mode=>{setShareChooser(false);if(mode==='note')setEditingHomeNote(true);else create();}}/>}
   {editingHomeNote&&<Suspense fallback={null}><PublicNotes profileId={user?.id} isOwn presentation="home-compose" onComposerClose={()=>setEditingHomeNote(false)}/></Suspense>}
-  {composer && <MomentComposer defaultLifetime={params.get('lifetime')==='24h'?'24h':'keep'} seedTrack={seed} artistId={user?.creator_role==="artist"?user.id:undefined} onClose={() => setComposer(false)} onPublished={(post) => {setComposer(false);setNotice('Your moment is live.');if (id || authorFilter || scope === 'following' || trackFilter) {nav('/moments?view=mine');} else {lastLayout.current=null;setPosts((old) => [post, ...old.filter((x) => x.id !== post.id)]);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);}}} />}{report && <ReportMoment target={report} onClose={() => setReport(null)} />}
+  {composer && <MomentComposer defaultLifetime={params.get('lifetime')==='24h'?'24h':'keep'} seedTrack={seed} artistId={user?.creator_role==="artist"?user.id:undefined} onClose={() => setComposer(false)} onPublished={(post) => {setComposer(false);setNotice('Your moment is live.');if (id || authorFilter || scope === 'following' || trackFilter) {nav('/moments?view=mine');} else {lastLayout.current=null;postsFor.current=feedIdentity;setPosts((old) => [post, ...old.filter((x) => x.id !== post.id)]);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);}}} />}{report && <ReportMoment target={report} onClose={() => setReport(null)} />}
  </div>;
 }
