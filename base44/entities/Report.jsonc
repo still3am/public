@@ -32,7 +32,8 @@
         "notification",
         "artist",
         "moment",
-        "moment_comment"
+        "moment_comment",
+        "note"
       ]
     },
     "target_id": {
@@ -42,6 +43,8 @@
       "type": "string",
       "default": ""
     },
+    "note_key": {"type":"string"},
+    "note_owner": {"type":"string"},
     "moment_id": {
       "type": "string"
     }

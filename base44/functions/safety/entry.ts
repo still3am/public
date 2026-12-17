@@ -80,10 +80,18 @@ export default async function handleRequest(req) {
   }
   if(d.action==='report') {
    const map={track:'Track',user:'User',comment:'ProfileComment',annotation:'TrackAnnotation',suggestion:'Suggestion',notification:'Notification',artist:'Artist',moment:'Moment',moment_comment:'MomentComment'};
-   if(!map[d.target_type]||!d.target_id)err('Choose content to report');
+   if((!map[d.target_type]&&d.target_type!=='note')||!d.target_id)err('Choose content to report');
    const reason=String(d.reason||'').trim();
    if(reason.length<3||reason.length>2000)err('Explain the issue in 3–2000 characters');
-   const record=await (['user','moment','moment_comment'].includes(d.target_type)?s:b).entities[map[d.target_type]].get(d.target_id);
+   const record=d.target_type==='note'?await readNoteScope(s,d.target_id,d.note_key):await (['user','moment','moment_comment'].includes(d.target_type)?s:b).entities[map[d.target_type]].get(d.target_id);
+   if(!record)err('Content unavailable',404);
+   if(d.target_type==='note'){
+    const [owner,related]=await Promise.all([
+     s.entities.User.get(record.user_id),
+     s.entities.Block.filter({$or:[{user_id:u.id,blocked_user_id:record.user_id},{blocked_user_id:u.id,user_id:record.user_id}]},'-created_date',1),
+    ]);
+    if(!owner||owner.disabled||owner.is_blocked||(Array.isArray(related)?related:related?.items||[]).length)err('Content unavailable',404);
+   }
    if(['moment','moment_comment'].includes(d.target_type)){
     const noteParent=record.note_owner&&record.note_key?await readNoteScope(s,record.note_owner,record.note_key):null;
     if(record.note_owner&&(!noteParent||noteParent.id!==record.moment_id))err('Content unavailable',404);
@@ -96,7 +104,7 @@ export default async function handleRequest(req) {
    if(!record)err('Content unavailable',404);
    const recent=await s.entities.Report.filter({reporter_id:u.id,created_date:{$gte:new Date(Date.now()-60000).toISOString()}},'-created_date',10);
    if(recent.length>=5)err('Please wait a minute before reporting again',429);
-   await s.entities.Report.create({reporter_id:u.id,target_type:d.target_type,target_id:d.target_id,...(d.target_type==='track'?{track_id:d.target_id}:{}),...(d.target_type==='moment_comment'?{moment_id:record.moment_id}:{}),reason,status:'pending'});
+   await s.entities.Report.create({reporter_id:u.id,target_type:d.target_type,target_id:d.target_id,...(d.target_type==='track'?{track_id:d.target_id}:{}),...(d.target_type==='moment_comment'?{moment_id:record.moment_id,...(record.note_owner?{note_owner:record.note_owner,note_key:record.note_key}:{})}:{}),...(d.target_type==='note'?{note_owner:record.user_id,note_key:d.note_key}:{}),reason,status:'pending'});
    return Response.json({success:true});
   }
   if(d.action==='moderate') {
@@ -104,7 +112,18 @@ export default async function handleRequest(req) {
    if(d.remove) {
     const map={track:'Track',comment:'ProfileComment',annotation:'TrackAnnotation',suggestion:'Suggestion',notification:'Notification',artist:'Artist',moment:'Moment',moment_comment:'MomentComment'};
     const name=map[r.target_type||'track'],id=r.target_id||r.track_id;
-    if(name==='Track')await s.entities.Track.update(id,{is_published:false,approval_status:'rejected'});
+    if(r.target_type==='note'){
+     const note=await readNoteScope(s,r.target_id,r.note_key);
+     if(note){
+      if(note.sourceId.startsWith('native:')){
+       if(!note.profileUpdated)err('Could not confirm the exact version of this Note',409);
+       await s.entities.PublicProfile.updateMany({id:note.profileId,user_id:note.user_id,updated_date:note.profileUpdated},{$set:{public_song_note:{mode:'none',track_id:'',expires_at:new Date().toISOString()}}});
+      }else await s.entities.PublicNote.deleteMany({id:note.sourceId,user_id:note.user_id,expires_at:note.expires_at});
+      if(await readNoteScope(s,r.target_id,r.note_key))err('The Note could not be removed. Please retry.',409);
+      await s.entities.MomentComment.deleteMany({moment_id:note.id});
+      await s.entities.NoteReaction.deleteMany({profile_id:note.user_id,note_key:r.note_key});
+     }
+    }else if(name==='Track')await s.entities.Track.update(id,{is_published:false,approval_status:'rejected'});
     else if(name==='Moment')await s.entities.Moment.update(id,{status:'deleted',caption:'',lyric_excerpt:'',media:[],liker_ids:[]});
     else if(name==='MomentComment')await s.entities.MomentComment.update(id,{status:'deleted',body:''});
     else if(name)await s.entities[name].delete(id);

@@ -14,5 +14,5 @@ export async function readNoteScope(service,owner,key,now=Date.now()){
   note=rows(await service.entities.PublicNote.filter({user_id:owner,expires_at:{$gt:new Date(now).toISOString()}},'-updated_date',1))[0];
  }
  if(!note||!Number.isFinite(Date.parse(note.expires_at))||Date.parse(note.expires_at)<=now||key!==JSON.stringify([note.id,note.expires_at]))return null;
- return {id:'note:'+owner+':'+key,user_id:owner,expires_at:note.expires_at,track_id:note.track_id,caption:note.caption};
+ return {id:'note:'+owner+':'+key,sourceId:note.id,profileId:profile.id,profileUpdated:profile.updated_date,user_id:owner,expires_at:note.expires_at,track_id:note.track_id,caption:note.caption};
 }
