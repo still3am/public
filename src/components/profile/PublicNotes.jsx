@@ -1,9 +1,11 @@
 import {BrandMark} from '@/components/Logo';
+import { Link } from "react-router-dom";
 import Avatar from "@/components/Avatar";
 import OverflowText from "@/components/OverflowText";
 import { useEffect, useRef, useState } from "react";
 import "./public-notes.css";
 import "./notes-studio.css";
+import "./note-reel.css";
 import { base44, publicNoteDatabase } from "@/api/base44Client";
 import { requestPublicNote, savePublicNote, publicNoteError } from "@/lib/publicNoteActions";
 import { useAuth } from "@/lib/AuthContext";
@@ -34,12 +36,12 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
   const fromHome = homeNote !== undefined;
-  const inline = presentation === "home-inline", composeOnly = presentation === "home-compose";
+  const reel = presentation === "moment-reel", inline = reel || presentation === "home-inline", composeOnly = presentation === "home-compose";
   const showAvatar = !inline && !composeOnly;
   const [editing, setEditing] = useState(false), [picker, setPicker] = useState(false), [draft, setDraft] = useState(null), [caption, setCaption] = useState("");
   const [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
@@ -153,6 +155,33 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       </div>
       {(playbackError||preview.error) && <p className="public-note-error" role="alert">{playbackError||preview.error}</p>}
       </div>);
+  if(reel&&valid){
+    const author=reelAuthor?.display_name||reelAuthor?.username||reelAuthor?.full_name||"PUBLIC listener";
+    return <div className="note-reel" data-content={note.track?"song":"text"} aria-label="PUBLIC Note">
+      <div className="note-reel-backdrop" aria-hidden="true">
+        {note.track&&<MotionGradient colors={flowColors} motion={note.appearance==="cover_flow"?"flow":"still"} active={active}/>}
+      </div>
+      <div className="note-reel-shade" aria-hidden="true" />
+      <div className="note-reel-center">
+        {note.track?<div className="note-reel-art"><Cover url={note.track.cover_art_url}/></div>:
+          <div className="note-reel-message">{note.emoji&&<span className="note-reel-emoji" aria-label={"Note emoji "+note.emoji}>{note.emoji}</span>}<p>{note.caption}</p></div>}
+      </div>
+      <div className="note-reel-footer">
+        {note.track&&<div className="note-reel-track">
+          <div><strong>{note.track.title}</strong><span>{note.track.artist||note.track.uploader_name||"PUBLIC artist"}</span></div>
+          <button type="button" className="note-reel-play" disabled={!active||preview.loading} aria-label={(playing?"Pause ":"Play ")+note.track.title} onClick={()=>playNote()}>{preview.loading?<Loader2 size={21} className="animate-spin"/>:playing?<Pause size={24} fill="currentColor"/>:<Play size={24} fill="currentColor"/>}</button>
+        </div>}
+        {note.track&&note.caption&&<p className="note-reel-caption">{note.emoji&&<span>{note.emoji} </span>}{note.caption}</p>}
+        {note.track&&!note.caption&&note.emoji&&<p className="note-reel-caption">{note.emoji}</p>}
+        {(playbackError||preview.error)&&<p className="note-reel-error" role="alert">{playbackError||preview.error}</p>}
+        <div className="note-reel-byline">
+          <Link className="note-reel-author" to={'/profile/'+encodeURIComponent(profileId)}><Avatar user={reelAuthor} size={38} showBadge={false} active={false}/><span><strong>{author}</strong><small>24-hour Note</small></span></Link>
+          {isOwn&&onEdit&&<button type="button" className="note-reel-edit" onClick={onEdit}>Edit note</button>}
+          <NoteReactions corner key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
+        </div>
+      </div>
+    </div>;
+  }
   return <div className={"public-notes " + (inline ? "public-notes-at-home" : composeOnly ? "public-notes-home-composer" : presentation === "popup" ? "public-notes-in-popup" : "public-notes-on-avatar") + (!valid ? " public-notes-empty" : "")} aria-label="PUBLIC Notes">
     {presentation === "popup" && valid && <p className="public-note-popup-label"><BrandMark/> Note</p>}
     {presentation === "popup" && loading && user?.id && <p className="public-note-popup-status" role="status">Loading note…</p>}

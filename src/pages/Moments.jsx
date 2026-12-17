@@ -276,10 +276,9 @@ export function MomentsExperience() {
     });
   }
   const noteReel=noteOwner&&<article key={'note:'+noteOwner.note.id} className="reel reel-public-note" aria-label={'Note by '+name(noteOwner.author)}>
-    <div className="reel-public-note-content"><Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-      <PublicNotes profileId={authorFilter} isOwn={user?.id===authorFilter} presentation="home-inline" active={noteActive} homeNote={noteOwner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
-    </Suspense></div>
-    <div className="reel-overlay"><div className="reel-info"><span className="moment-expiry-label">24-hour Note</span><Link to={'/profile/'+encodeURIComponent(authorFilter)} className="reel-author"><Avatar user={noteOwner.author} size={42}/><span className="reel-author-name">{name(noteOwner.author)}</span></Link></div></div>
+    <Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
+      <PublicNotes profileId={authorFilter} isOwn={user?.id===authorFilter} presentation="moment-reel" reelAuthor={noteOwner.author} active={noteActive&&!editingHomeNote&&!composer} homeNote={noteOwner.note} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
+    </Suspense>
   </article>;
   return <div className="public-reels">
     <button type="button" className="reels-back" aria-label="Back" title="Back"
@@ -358,9 +357,9 @@ export function MomentsExperience() {
         </div>
       </article>{!openNote&&index===0&&noteReel}</Fragment>)}
       {!loading && !(openNote&&homeNotes.loading) && !more && !reelCount && !error && <section className="reels-state">
-        <Music2 size={34} /><h2>{authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
-        <p>{authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
-        <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>
+        <Music2 size={34} /><h2>{openNote?(homeNotes.failed?'Couldn’t open this Note.':'This Note isn’t available.'):authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
+        <p>{openNote?(homeNotes.failed?'Try again to load the Note.':'Notes expire after 24 hours and can be removed by the person who posted them.'):authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
+        {openNote ? (homeNotes.failed?<button type="button" className="moment-primary" onClick={homeNotes.retry}>Try again</button>:<Link to="/" className="moment-primary">Back to Home</Link>) : <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>}
       </section>}
       {(loading||openNote&&homeNotes.loading) && <p className={reelCount ? 'reels-footer' : 'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />Finding moments…</p>}
       {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(more && offset > 0)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
