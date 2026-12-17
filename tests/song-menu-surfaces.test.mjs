@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import * as React from 'react';
 let fired=false,plays=0;
-const deps={React,useLongPressMenu:()=>({ref:{current:null},handlers:{'data-player-tip':'song-menu'},signal:2,consumeLongPress:()=>fired}),useCoverUrl:()=>'',usePlayer:()=>({queue:[],currentTrack:null,isPlaying:false,playTrackAt:()=>plays++,setShuffle(){}}),useRef:current=>({current}),useState:initial=>[initial,()=>{}],Link:'a',TrackOptionsMenu:'song-menu',HoverTrackMenu:'hover-menu',Image:'img',Music:'music',Music2:'music',Pause:'pause',Play:'play',ChevronRight:'right',BrandCopy:'brand'};
+const deps={React,useLongPressMenu:()=>({ref:{current:null},handlers:{'data-player-tip':'song-menu'},signal:2,consumeLongPress:()=>fired}),useCoverUrl:()=>'',usePlayer:()=>({queue:[],currentTrack:null,isPlaying:false,playTrackAt:()=>plays++,setShuffle(){}}),useRef:current=>({current}),useState:initial=>[initial,()=>{}],Link:'a',TrackOptionsMenu:'song-menu',HoverTrackMenu:'hover-menu',Image:'img',Music:'music',Music2:'music',Pause:'pause',Play:'play',Shuffle:'shuffle',ChevronRight:'right',BrandCopy:'brand'};
 globalThis.__songSurfaces=deps;
 async function load(file,name){const src=fs.readFileSync(file,'utf8').replace(/^import[^;]+;/gm,'')+`\nexport {${name} as Subject};`;const code=ts.transpileModule('const {'+Object.keys(deps).join(',')+'}=globalThis.__songSurfaces;\n'+src,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).Subject;}
 const nodes=node=>!node||typeof node!=='object'?[]:[node,...React.Children.toArray(node.props?.children).flatMap(nodes)];

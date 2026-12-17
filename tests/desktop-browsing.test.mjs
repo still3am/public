@@ -50,7 +50,7 @@ globalThis.__collectionPlayer.queue=[...collection].reverse();
 hero=spotlight.default(props);assert.equal(buttons(hero)[0].props.children[1],"Play","a different queue order is not treated as the active collection");
 buttons(hero)[0].props.onClick();assert.deepEqual(calls.slice(-2),[["shuffle",false],["play",collection,0]]);
 hero=spotlight.default({...props,tracks:[]});assert.equal(buttons(hero)[0].props.disabled,true);
-assert.equal(spotlight.default(props).props.children[1].props.to,"/track/t0","featured artwork opens track details");
+assert.equal(spotlight.default(props).props.children[1].props.children[0].props.to,"/track/t0","featured artwork opens track details");
 globalThis.__profilePlaylists={userId:"owner",rows:[{id:"mix",name:"My mix",track_ids:["song"]},{id:"flow",name:"Flow mix",flow_colors:["#ff0080","#00ffbb"],cover_art_url:"/static-cover.png"}]};
 const profilePlaylists=await load("src/components/profile/ProfilePlaylists.jsx",`
 const React=globalThis.__React,useEffect=()=>{},useRef=value=>({current:value}),useState=initial=>[typeof initial==="object"?globalThis.__profilePlaylists:initial,()=>{}];
