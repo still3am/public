@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {collageCells,makeMomentCollage,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
+import {collageCells,makeMomentCollage,prepareMomentPhoto,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
 const approved={id:'approved',is_published:true,approval_status:'approved',duration_seconds:30};
 assert.equal(isMomentSoundtrack(approved),true);
 for(const patch of [{is_published:false},{approval_status:'pending'},{_private_audio:true},{duration_seconds:2},{id:''}])assert.equal(isMomentSoundtrack({...approved,...patch}),false);
@@ -34,5 +34,12 @@ const photos=Array.from({length:3},(_,i)=>new File(['fixture'],'photo-'+i+'.jpg'
 const mosaic=await makeMomentCollage(photos);
 assert.equal(mosaic.type,'image/jpeg');assert.equal(mosaic.name,'moment-collage.jpg');assert.equal(calls.length,3);
 assert.deepEqual(calls.at(-1).slice(-4),[0,683,1080,667]);
+const heic=new File(['synthetic HEIC fixture'],'phone-photo.heic',{type:'image/heic'});
+const converted=await prepareMomentPhoto(heic);
+assert.equal(converted.name,'phone-photo.jpg');
+assert.equal(converted.type,'image/jpeg');
+assert.deepEqual(calls.at(-1),[0,0,400,800]);
+globalThis.Image=class { decode(){return Promise.reject(Error('No decoder'));} };
+await assert.rejects(()=>prepareMomentPhoto(heic),/Choose a JPEG or PNG copy/);
 delete globalThis.document;delete globalThis.Image;
 console.log('PASS collage layout, eligible music, camera and collage entry points, preview limit, and 24-hour upload routing');
