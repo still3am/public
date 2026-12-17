@@ -158,6 +158,11 @@ assert.ok(quiet.every(id=>handles.get(id)?.note===null),'all 125 inactive follow
 assert.equal(handles.get('expired').note,null);assert.equal(handles.get('removed').note,null);assert.equal(handles.get('private-track').note,null);
 assert.ok(['stranger','hidden','blocked','suspended'].every(id=>!handles.has(id)));
 assert.equal(handles.get('native').note.track.id,'public','active Notes still work');
+const scoped=await call('homeNotes',[{onlyAuthor:'native',includeInactive:true}]);
+assert.deepEqual(scoped.data.result.map(row=>row.user_id),['native'],'a Moments deep link reads only the requested followed profile');
+assert.deepEqual((await call('homeNotes',[{onlyAuthor:'stranger',includeInactive:true}])).data.result,[]);
+assert.deepEqual((await call('homeNotes',[{onlyAuthor:'blocked',includeInactive:true}])).data.result,[]);
+
 db.Follow=db.Follow.filter(row=>row.following_id!=='quiet-124');
 assert.ok((await call('homeNotes',[{includeInactive:true}])).data.result.every(row=>row.user_id!=='quiet-124'),'unfollow removes even an inactive bubble');
 user=null;assert.equal((await call('homeNotes')).status,401);

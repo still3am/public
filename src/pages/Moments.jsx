@@ -193,7 +193,15 @@ export function MomentsExperience() {
     finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
   },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote]);
   useEffect(() => {setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [id, scope, trackFilter,authorFilter,recentOnly,startId,openNote,user?.id,safety.blocked]);
-  useEffect(() => {const version = ++followingVersion.current;setFollowing(new Set());if (!user) return;if(unified&&people.includes(authorFilter)){setFollowing(new Set(people));return;}readAllPages((opts) => base44.entities.Follow.filter({ follower_id: user.id }, { sort: '-created_date', ...opts })).then((rows) => {if (live.current && version === followingVersion.current) setFollowing(new Set(rows.map((r) => r.following_id)));}).catch(() => {});}, [user?.id,unified,authorFilter,params.get('people')]);
+  useEffect(()=>{
+    const version=++followingVersion.current;setFollowing(new Set());
+    if(!user?.id)return;
+    const query={follower_id:user.id,...(unified?{following_id:authorFilter}:{})};
+    const followRead=unified
+      ? base44.entities.Follow.filter(query,'-created_date',1).then(page=>Array.isArray(page)?page:page?.items||[])
+      : readAllPages(opts=>base44.entities.Follow.filter(query,{sort:'-created_date',...opts}));
+    followRead.then(rows=>{if(live.current&&version===followingVersion.current)setFollowing(new Set(rows.map(row=>row.following_id)));}).catch(()=>{});
+  },[user?.id,unified,authorFilter]);
   useEffect(() => {if (composer || report) setActive(null);}, [composer, report]);
   useEffect(() => {const el = sentinel.current;if (!el || !more || loading || error || typeof IntersectionObserver === 'undefined') return;const observer = new IntersectionObserver((entries) => {if (entries[0]?.isIntersecting) load(true);}, { root: feed.current, rootMargin: '300px' });observer.observe(el);return () => observer.disconnect();}, [more, loading, error, load]);
   function create(track = null) {if (!user) {login();return;}setActive(null);player.pausePlayback?.();setSeed(track);setComposer(true);}
