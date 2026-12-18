@@ -5,7 +5,7 @@ import Avatar from '@/components/Avatar';
 import ScrollShelf from '@/components/ScrollShelf';
 import {usePlayer} from '@/context/PlayerContext';
 import {useSafety} from '@/context/SafetyContext';
-import {momentsApi,momentError} from '@/lib/momentsApi';
+import {momentsApi,momentError,MOMENTS_PAUSED_NOTICE} from '@/lib/momentsApi';
 import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeUpdatesPath} from '@/lib/homeUpdates';
 import {getMomentDraft} from '@/lib/momentDrafts';
@@ -34,7 +34,7 @@ export default function HomeMomentBubbles({user}){
   const request=++version.current;setSnapshot(old=>({viewer:uid,items:old?.viewer===uid?old.items:[],loading:true,error:''}));
   try{
    const result=await withReadTimeout(momentsApi('bubbles'),10000);
-   if(alive.current&&request===version.current){setSnapshot({viewer:uid,items:result.items,loading:false,error:''});setNow(Date.now());}
+   if(alive.current&&request===version.current){setSnapshot({viewer:uid,items:result.items,loading:false,error:result.stale?MOMENTS_PAUSED_NOTICE:''});setNow(Date.now());}
   }catch(e){
    if(alive.current&&request===version.current)setSnapshot(old=>({viewer:uid,items:old?.viewer===uid?old.items:[],loading:false,error:momentError(e)}));
   }
@@ -98,7 +98,7 @@ export default function HomeMomentBubbles({user}){
   {waiting&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  <span id="home-updates-share-help" className="sr-only">Press and hold, right-click, or press Shift+F10 for Note and Moment posting options.</span>
- {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">Couldn’t refresh Moments.<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button></p>}{following.failed&&<p className="moment-bubble-message" role="status">Couldn’t refresh Notes.<button type="button" onClick={following.retry}><RefreshCw size={13}/>Retry</button></p>}
+ {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">{error}{error!==MOMENTS_PAUSED_NOTICE&&<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button>}</p>}{following.failed&&<p className="moment-bubble-message" role="status">Couldn’t refresh Notes.<button type="button" onClick={following.retry}><RefreshCw size={13}/>Retry</button></p>}
  {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} hasDraft={!!getMomentDraft(uid)} onClose={finishCompose} onChoose={mode=>{if(mode==='moment'||mode==='draft')player.pausePlayback?.();setComposer(mode);}}/>}
  {composer&&composer!=='choose'&&<Suspense fallback={<div className="moment-bubble-message" role="status"><Loader2 size={16}/>Opening composer…<button onClick={finishCompose}>Cancel</button></div>}>
   {composer==='note'?<PublicNotes profileId={uid} isOwn presentation="home-compose" onComposerClose={finishCompose}/>:<MomentComposer key={uid} draftOwner={uid} resume={composer==='draft'} defaultLifetime="24h" artistId={user?.creator_role==='artist'?uid:undefined} onClose={finishCompose} onPublished={()=>{finishCompose();load();}}/>}

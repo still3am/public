@@ -26,7 +26,7 @@ import ReelOverlay from '@/components/moments/ReelOverlay';
 import MomentMedia from '@/components/moments/MomentMedia';
 import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
 import MomentComposer from '@/components/moments/MomentComposer';
-import { momentsApi, momentError } from '@/lib/momentsApi';
+import { momentsApi, momentError, momentsCreditError, MOMENTS_PAUSED_NOTICE } from '@/lib/momentsApi';
 import {getMomentDraft} from '@/lib/momentDrafts';
 import {createMomentDoubleTap} from '@/lib/momentDoubleTap';
 import '@/components/moments/moments.css';
@@ -194,7 +194,12 @@ export function MomentsExperience() {
       postsFor.current=feedIdentity;
       setPosts(old=>append?[...old,...items.filter(item=>!old.some(previous=>previous.id===item.id))]:items);
       setMore(!!result.has_more);setOffset(result.next_offset||0);
+      if(result.stale)setNotice(MOMENTS_PAUSED_NOTICE);
     }catch(e){
+      if(append&&momentsCreditError(e)){
+        if(live.current&&version===generation.current){setNotice(MOMENTS_PAUSED_NOTICE);setMore(false);}
+        return;
+      }
       if(!append&&startId&&mergedTab&&live.current&&version===generation.current){
         try{
           const {post}=await readMoments('get',{id:startId,feed_scope:scope});
