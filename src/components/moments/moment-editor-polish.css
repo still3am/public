@@ -78,3 +78,8 @@
  }
  .moment-story-composer[data-stage=review] .moment-story-preview{width:min(100%,31dvh)}
 }
+.moment-story-composer .moment-panel-heading{display:grid}
+.moment-story-composer[data-stage=edit] .moment-story-caption-sheet{
+ bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise) + var(--moment-keyboard-lift,0px));
+ max-height:min(55dvh,calc(var(--moment-caption-available,100dvh) - 120px),480px);
+}

@@ -8,7 +8,9 @@ import * as React from "react";
 import { requestPublicNote, savePublicNote, publicNoteError } from "../src/lib/publicNoteActions.js";
 globalThis.__noteActions={requestPublicNote,savePublicNote,publicNoteError,FREE_SOCIAL_CAPTIONS,isFreeSocialCaption};
 globalThis.__React=React;
-let values=[],index=0,calls=[];
+let values=[],index=0,calls=[],effects=[],refs=[],refIndex=0;
+globalThis.__recordEffect=(fn,deps)=>effects.push({fn,deps});
+globalThis.__noteRef=initial=>{const i=refIndex++;return refs[i]??=( {current:initial} );};
 globalThis.__noteCalls=calls;
 globalThis.__state=initial=>{const slot=index++;return [slot in values?values[slot]:initial,value=>{values[slot]=typeof value==="function"?value(values[slot]):value;}];};
 globalThis.__user={id:"me"};
@@ -17,7 +19,7 @@ globalThis.__api=async()=>{throw {response:{status:402}};};
 const stubs=`
 const ReelAvatar="reel-avatar";
 const {requestPublicNote,savePublicNote,publicNoteError,FREE_SOCIAL_CAPTIONS,isFreeSocialCaption}=globalThis.__noteActions;
-const React=globalThis.__React,useState=globalThis.__state,useEffect=()=>{},useRef=initial=>({current:initial});
+const React=globalThis.__React,useState=globalThis.__state,useEffect=globalThis.__recordEffect,useRef=globalThis.__noteRef;
 const publicNoteDatabase=undefined;
 const base44={functions:{invoke:(...args)=>globalThis.__api(...args)}},useAuth=()=>({user:globalThis.__user}),useNotePreview=()=>({trackId:globalThis.__player.currentTrack?.id,playing:globalThis.__player.isPlaying,pause:()=>globalThis.__noteCalls.push("pause"),stop:()=>globalThis.__noteCalls.push("stop"),play:(track,ensure,selection)=>(globalThis.__noteSelection=selection,ensure&&globalThis.__player.currentTrack?.id===track.id&&globalThis.__player.isPlaying?undefined:globalThis.__player.currentTrack?.id===track.id?globalThis.__player.togglePlay():globalThis.__player.playTrackAt([track]))}),useCoverUrl=x=>x,useCoverPalette=()=>({colors:[]});
 const ReelPlayback="reel-playback",ReelDiscussion="reel-discussion",ReelShare="reel-share",ReelMenu="reel-menu",ReelSongOptions="reel-song-options",MomentFormatArt="moment-format-art",ReelOverlay=({info,actions})=>React.createElement(React.Fragment,null,info,actions);const Link="link",Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
@@ -28,7 +30,7 @@ const code=ts.transpileModule(stubs+'const noteMomentPath=globalThis.__testNoteM
 const Component=(await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"))).default;
 const find=(node,test)=>!node||typeof node!=="object"?[]:[...(test(node)?[node]:[]),...React.Children.toArray(node.props?.children).flatMap(child=>find(child,test))];
 const note={id:"n",track_id:"song",expires_at:new Date(Date.now()+86400000).toISOString(),caption:"On repeat",track:{id:"song",title:"A song",artist:"Artist"}};
-function render(state,own=true){values=state;index=0;return Component({profileId:own?"me":"other",isOwn:own,profile:{},userTracks:[]});}
+function render(state,own=true){values=state;index=0;refs=[];refIndex=0;effects=[];return Component({profileId:own?"me":"other",isOwn:own,profile:{},userTracks:[]});}
 let tree=render([note,false,"",false,false,null,"",false,Date.now()]);
 assert.equal(find(tree,n=>n.props?.className==="public-note-avatar-bubble").length,1,"note appears as an avatar bubble");
 assert.equal(find(tree,n=>n.props?.className==="public-note-card").length,0,"no standalone note card is rendered");
@@ -172,6 +174,54 @@ assert.equal(find(textReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.pro
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[2].type,'reel-discussion');
 assert.equal(find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.actions.props.children[3].type,'reel-share');
 console.log("PASS full-page Note media, Cover Flow, reactions, text layout, and owner edit");
+
+const visibility={};
+globalThis.document={hidden:false,addEventListener:(name,fn)=>{visibility[name]=fn;},removeEventListener:(name)=>{delete visibility[name];}};
+function autoplayHarness(homeNote,{active=true,selected=true}={}){
+ index=0;refIndex=0;effects=[];
+ const tree=Component({profileId:'friend',isOwn:false,presentation:'moment-reel',homeNote,active,selected});
+ return {tree,effect:effects.find(({deps})=>Array.isArray(deps)&&deps.includes('friend:'+homeNote.id+':'+homeNote.expires_at+':song')&&deps.length===6)?.fn};
+}
+let autoplayCalls=0;
+globalThis.__player.currentTrack=null;
+globalThis.__player.playTrackAt=async()=>{autoplayCalls++;};
+refs=[];values=[];
+let visible=autoplayHarness(note);
+const cleanupAuto=visible.effect();
+await Promise.resolve();
+assert.equal(autoplayCalls,1,'the foreground song Note starts without pressing Play');
+assert.deepEqual(globalThis.__noteSelection,{playback_mode:'full',keepBlocked:true});
+globalThis.document.hidden=true;visibility.visibilitychange();
+assert.equal(calls.at(-1),'stop','backgrounding releases the Note audio');
+globalThis.document.hidden=false;cleanupAuto();
+const before=autoplayCalls;
+autoplayHarness(note,{active:false,selected:false}).effect();
+await Promise.resolve();
+assert.equal(autoplayCalls,before,'the adjacent Note does not start audio');
+
+refs=[];values=[];
+globalThis.__player.playTrackAt=async()=>{throw Object.assign(Error('Tap first'),{name:'NotAllowedError'});};
+visible=autoplayHarness(note);
+const cleanupBlocked=visible.effect();
+await Promise.resolve();await Promise.resolve();
+let blocked=autoplayHarness(note).tree;
+assert.equal(find(blocked,n=>n.props.className==='reel-note-tap').length,1,'a blocked auto start requests one manual tap');
+cleanupBlocked();
+
+refs=[];values=[];
+globalThis.__player.currentTrack=note.track;globalThis.__player.isPlaying=true;
+let manualTaps=0;globalThis.__player.togglePlay=async()=>{manualTaps++;globalThis.__player.isPlaying=false;};
+visible=autoplayHarness(note);
+const cleanupManual=visible.effect();
+await Promise.resolve();
+await find(visible.tree,n=>n.type==='reel-playback')[0].props.onToggle();
+assert.equal(manualTaps,1);
+globalThis.document.hidden=true;visibility.visibilitychange();
+globalThis.document.hidden=false;visibility.visibilitychange();
+await Promise.resolve();
+assert.equal(manualTaps,1,'manual pause is not undone when the same Note becomes visible again');
+cleanupManual();delete globalThis.document;
+console.log('PASS foreground Note autoplay, inactive isolation, manual pause and iPhone tap fallback');
 
 const target=new URL(noteMomentPath('friend',{id:'note/1',expires_at:'2026-12-18T23:00:00Z'}),'https://example.test');
 assert.equal(target.pathname,'/moments');

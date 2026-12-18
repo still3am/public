@@ -65,7 +65,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   const version = useRef(0), lock = useRef(false), alive = useRef(true);
   const cover = useCoverUrl(note?.track?.cover_art_url), { colors } = useCoverPalette(cover);
   const [autoplayBlocked,setAutoplayBlocked]=useState(false);
-  const noteRun=useRef(0),autoState=useRef({key:null,manualPause:false});
+  const noteRun=useRef(0),noteLock=useRef(0),autoState=useRef({key:null,manualPause:false});
   const playbackRef=useRef(null);
   const noteKey=note?.track?.id?[profileId,note.id,note.expires_at,note.track.id].join(':'):null;
   playbackRef.current={preview,note,active,selected,noteKey};
@@ -111,12 +111,13 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   async function playNote(ensurePlaying = false,automatic = false) {
     const current=playbackRef.current;
     if(!current?.note?.track||Date.parse(current.note.expires_at)<=Date.now()||reel&&(!current.active||!current.selected))return;
+    if(noteLock.current)return;
     const track=current.note.track;
     if(ensurePlaying&&current.preview.trackId===track.id&&current.preview.playing)return;
     if(reel&&!automatic){
       autoState.current={key:current.noteKey,manualPause:current.preview.trackId===track.id&&current.preview.playing};
     }
-    const request=++noteRun.current;
+    const request=++noteRun.current;noteLock.current=request;
     const matching=()=>alive.current&&request===noteRun.current&&playbackRef.current.noteKey===current.noteKey&&(!reel||playbackRef.current.active);
     setPlaybackError('');setAutoplayBlocked(false);
     try{await current.preview.play(track,ensurePlaying,{playback_mode:'full',...(reel?{keepBlocked:true}:{})});}
@@ -124,7 +125,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       if(!matching())return;
       if(reel&&error?.name==='NotAllowedError')setAutoplayBlocked(true);
       else setPlaybackError('Couldn’t play this song. Check your connection and try again.');
-    }
+    }finally{if(noteLock.current===request)noteLock.current=0;}
   }
   useEffect(()=>{
     if(!reel)return;
@@ -136,13 +137,13 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       void playNote(true,true);
     }
     function visibility(){
-      if(document.hidden){noteRun.current++;playbackRef.current.preview.stop();}
+      if(document.hidden){noteRun.current++;noteLock.current=0;playbackRef.current.preview.stop();}
       else playVisible();
     }
     playVisible();
     document.addEventListener('visibilitychange',visibility);
     return ()=>{
-      live=false;noteRun.current++;
+      live=false;noteRun.current++;noteLock.current=0;
       document.removeEventListener('visibilitychange',visibility);
       playbackRef.current.preview.stop();
     };

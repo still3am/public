@@ -94,7 +94,18 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const draft={id:'draft-'+style+(media[0]?.url||'')+(track?.id||''),caption,media:style==='media'?media:[],track,moment_style:style,lyric_excerpt:excerpt,lyric_style:lyricStyle,flow_enabled:flow,photo_autoplay:photoAutoplay,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume};
  const focusCaption=event=>{captionTrigger.current=event.currentTarget;setPanel('');setCaptionOpen(true);};
  const closeCaption=()=>{setCaptionOpen(false);captionTrigger.current?.focus({preventScroll:true});};
- useEffect(()=>{if(captionOpen)captionField.current?.focus({preventScroll:true});},[captionOpen]);
+ useEffect(()=>{
+  if(!captionOpen)return;
+  captionField.current?.focus({preventScroll:true});
+  const view=window.visualViewport,node=workspace.current;
+  if(!view||!node)return;
+  const fit=()=>{
+   node.style.setProperty('--moment-keyboard-lift',Math.max(0,window.innerHeight-view.height-view.offsetTop)+'px');
+   node.style.setProperty('--moment-caption-available',view.height+'px');
+  };
+  fit();view.addEventListener('resize',fit);view.addEventListener('scroll',fit);
+  return ()=>{view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);node.style.removeProperty('--moment-keyboard-lift');node.style.removeProperty('--moment-caption-available');};
+ },[captionOpen]);
  useEffect(()=>{if(workspace.current)workspace.current.scrollTop=0;},[stage]);
  const panelTrigger=useRef(null);
  const openPanel=(name,event)=>{

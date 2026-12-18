@@ -71,3 +71,20 @@ console.log('PASS timing edits preserve the main audio session and media load fa
  assert.equal(f.audios.length,1);f.controller.stop();
 }
 console.log('PASS pause during startup and restart without redundant audio loading');
+{
+ const f=fixture(),block=Object.assign(Error('Needs a tap'),{name:'NotAllowedError'});
+ const autoplay=f.controller.play({id:'song'},true,{playback_mode:'full',keepBlocked:true});
+ f.audios[0].play=async()=>{throw block;};
+ await assert.rejects(autoplay,error=>error===block);
+ assert.equal(f.original.playing,true,'blocked autoplay releases the main audio lease');
+ assert.equal(f.audios[0].src,'song','the source stays ready for a real tap');
+ assert.equal(f.states.at(-1).loading,false);
+ let pressed=false;
+ f.audios[0].play=async function(){assert.equal(pressed,true,'play starts inside the next tap, before any fetch');this.paused=false;};
+ pressed=true;const tap=f.controller.play({id:'song'},true,{playback_mode:'full',keepBlocked:true});pressed=false;await tap;
+ assert.equal(f.audios.length,1);
+ assert.equal(f.audios[0].paused,false);
+ f.controller.stop();
+ assert.equal(f.disposed,1);
+}
+console.log('PASS audible-autoplay fallback keeps the source ready for a user gesture');
