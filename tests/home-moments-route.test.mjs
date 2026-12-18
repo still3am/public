@@ -65,6 +65,10 @@ assert.match(moments,/<ReelOverlay actionsLabel="Moment actions"/);
 const notesSource=fs.readFileSync('src/components/profile/PublicNotes.jsx','utf8');
 assert.match(notesSource,/<ReelOverlay actionsLabel="Note actions"/);
 assert.match(notesSource,/<MomentFormatArt post=/);
+assert.match(notesSource,/<ReelByline/);
+assert.match(moments,/<ReelByline/);
+assert.doesNotMatch(notesSource,/Note · 24h/);
+assert.doesNotMatch(moments,/24-hour Moment<\/span>/);
 console.log('PASS shared presentation and one continuous feed across creators');
 
 assert.doesNotMatch(moments,/reels-update-switcher/,'no arrow box');

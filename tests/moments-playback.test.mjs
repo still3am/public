@@ -1,13 +1,14 @@
+import {isMomentDiscoverSwipe} from '../src/lib/momentFeedGesture.js';
 import {momentDraftClipPosition} from '../src/lib/momentClipTiming.js';
 import assert from 'node:assert/strict';import fs from 'node:fs';import ts from 'typescript';import * as React from 'react';
 let states=[{id:'song',url:'https://media.base44.com/song.mp3'},false,'',0],refs=[],effects=[],si=0,ri=0,active=false,mainPaused=0,observer,events={};
 const media=()=>({currentTime:0,paused:true,volume:1,muted:false,plays:0,play(){this.paused=false;this.plays++;return Promise.resolve();},pause(){this.paused=true;}});
 const audio=media(),video=media();refs=[{current:audio},{current:video},{current:{closest:()=>null}}];
-globalThis.__ctx={React,momentDraftClipPosition,useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>{const i=ri++;if(!refs[i])refs[i]={current:initial};return refs[i];},useEffect:(fn,deps)=>{fn.testDeps=deps;effects.push(fn);},player:{isPlaying:false,pausePlayback(){mainPaused++;}}};
+globalThis.__ctx={React,momentDraftClipPosition,isMomentDiscoverSwipe,useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>{const i=ri++;if(!refs[i])refs[i]={current:initial};return refs[i];},useEffect:(fn,deps)=>{fn.testDeps=deps;effects.push(fn);},player:{isPlaying:false,pausePlayback(){mainPaused++;}}};
 globalThis.IntersectionObserver=class{constructor(fn){observer=fn;}observe(){}disconnect(){}};
 globalThis.document={hidden:false,querySelector:()=>null,addEventListener:(name,fn)=>events[name]=fn,removeEventListener(){}};
 const source=fs.readFileSync('src/components/moments/MomentMedia.jsx','utf8').replace(/^import[^;]+;/gm,'');
-const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>React.createElement("portal-test",{target},child);const {React,useState,useRef,useEffect,player,momentDraftClipPosition}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
+const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>React.createElement("portal-test",{target},child);const {React,useState,useRef,useEffect,player,momentDraftClipPosition,isMomentDiscoverSwipe}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
 const js=ts.transpileModule(prelude+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Media=(await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'))).default;
 const find=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(c=>find(c,test))];
@@ -32,7 +33,7 @@ states=[{id:'song',url:'https://example.test/song.mp3'},false,'',0,true];
 refs=[{current:audio},{current:null},{current:{closest:()=>null}}];
 active=true;
 let viewerForeground=true;
-const album=()=>{si=0;ri=0;effects=[];return Media({post,active,reelControls:true,viewerForeground,onActive:v=>{active=v;}});};
+const album=(swipeDiscover=false)=>{si=0;ri=0;effects=[];return Media({post,active,reelControls:true,viewerForeground,swipeDiscover,onActive:v=>{active=v;}});};
 const edges=(view,step)=>find(view,n=>n.props['data-step']===step)[0];
 const progress=view=>find(view,n=>n.props.className==='moment-story-segments')[0].props['aria-label'];
 const pointer={pointerId:9,pointerType:'touch',isPrimary:true,button:0,clientX:80,clientY:200,target:{closest:()=>null}};
@@ -55,6 +56,12 @@ assert.equal(edges(tree,1).props.disabled,true);
 edges(tree,-1).props.onClick({detail:0});
 await new Promise(resolve=>setImmediate(resolve));
 assert.equal(progress(album()),'Photo 2 of 3','keyboard activation still works after a swipe');
+
+tree=album(true);
+tree.props.onTouchStart({touches:[{clientX:170,clientY:250}],target:{closest:()=>null}});
+tree.props.onTouchEnd({changedTouches:[{clientX:45,clientY:253}]});
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(progress(album(true)),'Photo 2 of 3','an album does not advance while the parent handles left swipe to Discover');
 
 const realSet=globalThis.setTimeout;
 let pressCallback;

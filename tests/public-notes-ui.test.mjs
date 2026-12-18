@@ -17,7 +17,7 @@ globalThis.__user={id:"me"};
 globalThis.__player={currentTrack:{id:"song"},isPlaying:true,togglePlay:()=>calls.push("toggle"),playTrackAt:queue=>calls.push(queue)};
 globalThis.__api=async()=>{throw {response:{status:402}};};
 const stubs=`
-const ReelAvatar="reel-avatar";
+const ReelByline="reel-byline",ReelCaption="reel-caption";
 const {requestPublicNote,savePublicNote,publicNoteError,FREE_SOCIAL_CAPTIONS,isFreeSocialCaption}=globalThis.__noteActions;
 const React=globalThis.__React,useState=globalThis.__state,useEffect=globalThis.__recordEffect,useRef=globalThis.__noteRef;
 const publicNoteDatabase=undefined;
@@ -158,8 +158,9 @@ const songReel=Component({profileId:"friend",isOwn:false,presentation:"moment-re
 assert.equal(songReel.props.className,"note-reel");
 assert.equal(songReel.props['data-content'],"song");
 const reelInfo=find(songReel,n=>n.type?.name==="ReelOverlay")[0].props.info;
-assert.equal(find(reelInfo,n=>n.type==="reel-avatar")[0].props.emoji,"🎶");
-assert.equal(find(reelInfo,n=>n.type==="reel-avatar")[0].props.person.moment_badge,"friends_family");
+assert.equal(find(reelInfo,n=>n.type==="reel-byline")[0].props.emoji,"🎶");
+assert.equal(find(reelInfo,n=>n.type==="reel-byline")[0].props.person.moment_badge,"friends_family");
+assert.equal(find(reelInfo,n=>n.type==='reel-byline')[0].props.temporary,true,'song Notes share the 24h presentation with temporary Moments');
 assert.equal(find(songReel,n=>n.type==="moment-format-art")[0].props.post.moment_style,"artwork");
 assert.equal(find(songReel,n=>n.props.className==="public-note-card").length,0,"the reel does not embed the profile card");
 assert.equal(find(songReel,n=>n.type==="moment-format-art")[0].props.animate,true);
