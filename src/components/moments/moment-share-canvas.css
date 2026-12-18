@@ -27,20 +27,20 @@
 .moment-draft-frame .moment-format-card-copy small{font-size:clamp(10px,3.2cqw,12px)}
 .moment-draft-frame .moment-format-card-range{font-size:9px}
 
-/* Edit: the canvas is the whole screen; the format dock floats above the tools. */
+/* Edit: the canvas is the whole screen; the single tool dock floats above it. */
 .moment-story-composer.moment-create-studio[data-stage=edit] .moment-story-preview .moment-draft-frame{
  position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;
 }
 /* One tool dock only: every format lives inside its own tool. */
 .moment-story-composer.moment-create-studio[data-stage=edit] .moment-story-canvas-caption{
- bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise) + 52px);
+ bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise));
 }
 .moment-story-composer.moment-create-studio[data-stage=edit] .moment-story-canvas-caption[data-transport=true]{
  left:calc(var(--moment-edge-left) + 50px);
 }
 .moment-story-composer.moment-create-studio[data-stage=edit] .moment-synced-lyrics{
  padding-top:calc(var(--moment-edge-top) + 64px);
- padding-bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise) + 62px);
+ padding-bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise));
 }
 .moment-story-composer[data-stage=preview] .moment-synced-lyrics{
  padding-top:calc(env(safe-area-inset-top,0px) + 64px);
