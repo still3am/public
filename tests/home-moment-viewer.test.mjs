@@ -5,12 +5,13 @@ import * as React from 'react';
 import {homeUpdatesPath} from '../src/lib/homeUpdates.js';
 const state=[],refs=[],nav=[],notes=[],route={params:null,state:null};let si=0,ri=0,pendingHold;
 const now=Date.now(),author=(id,is_following=true)=>({user_id:id,is_following,has_unseen:true,author:{display_name:id},posts:[{id:id+'-post',seen:false}]});
-state[0]={viewer:'me',items:[author('stranger',false),author('friend'),author('another'),author('me',false)],loading:false,error:''};state[2]=now;
+// Hook order in HomeMomentBubbles: 0 followed profiles, 1 shelf snapshot, 2 composer, 3 clock.
+state[1]={viewer:'me',items:[author('stranger',false),author('friend'),author('another'),author('me',false)],loading:false,error:''};state[3]=now;
 const useState=initial=>{const i=si++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v;}];};
 const useRef=initial=>{const i=ri++;refs[i]??={current:initial};return refs[i];};
 globalThis.__pmHomeTest={React,useState,useRef,homeUpdatesPath,nav,notes,route,startReactionPress:(_event,fire)=>{pendingHold=fire;return {cancel(){pendingHold=null;},move(event){if(event.clientX>10)pendingHold=null;}};}};
 const shim=`const {React,useState,useRef,homeUpdatesPath,nav,notes,route,startReactionPress}=globalThis.__pmHomeTest;
-const useCallback=fn=>fn,useEffect=()=>{},useLayoutEffect=()=>{},useMatch=()=>route.params?{params:route.params}:null,useLocation=()=>({state:route.state}),useNavigate=()=>(p,opts)=>{nav.push(p);route.state=opts?.state;route.params=typeof p==='string'&&p.startsWith('/updates/')?{personId:p.slice(9)}:null;};
+const useCallback=fn=>fn,useMemo=fn=>fn(),useEffect=()=>{},useLayoutEffect=()=>{},useMatch=()=>route.params?{params:route.params}:null,useLocation=()=>({state:route.state}),useNavigate=()=>(p,opts)=>{nav.push(p);route.state=opts?.state;route.params=typeof p==='string'&&p.startsWith('/updates/')?{personId:p.slice(9)}:null;};
 const getMomentDraft=()=>null;
 const useHomeNotes=()=>({people:notes,loading:false});
 const usePlayer=()=>({}),useSafety=()=>({blocked:new Set()});
@@ -41,7 +42,8 @@ assert.match(css,/\.home-update-note-badge\[data-emoji=true\]\{[^}]*rotate\(-14d
 
 assert.equal(find(tree,node=>node.props['aria-label']==='View No posts’s profile')[0].props.to,'/profile/no-posts');
 assert.ok(!button(tree,'stranger, Moment, new Moment'));
-assert.equal(find(tree,node=>node.type==='button'&&node.props['aria-label']==='friend, Note + Moment, new Moment').length,1);
+const labels=find(tree,node=>node.props?.['aria-label']).map(node=>node.props['aria-label']);
+assert.equal(find(tree,node=>node.type==='button'&&node.props['aria-label']==='friend, Note + Moment, new Moment').length,1,'labels: '+labels.join(' | '));
 assert.equal(stub(tree,'NoteStub'),undefined,'closed cards do not mount audio or reactions');
 assert.equal(button(tree,'Share a Note or Moment'),undefined,'the separate plus button is gone');
 const owner=button(tree,'Your updates, Moment, new Moment');

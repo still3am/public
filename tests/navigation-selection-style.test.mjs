@@ -9,5 +9,7 @@ assert.match(reel,/\.reels-tabs[^{]*:focus-visible/,'keyboard focus remains visi
 assert.doesNotMatch(nav,/\.library-navigation[^{]*\[aria-pressed="true"\][^{]*\{[^}]*underline/);
 assert.doesNotMatch(nav,/\.mobile-nav-tab\.is-active\s*\{[^}]*inset\s+0\s+-/);
 assert.doesNotMatch(base,/\.library-navigation button(?:\.active)?\{[^}]*border-(?:bottom|color)/);
-assert.match(reel,/\.reels-reveal-chrome span/,'unrelated reveal handle is kept');
-console.log('PASS navigation no longer uses selection underlines; focus and the reveal handle are preserved');
+// The visible handle was removed on request; its invisible tap target stays.
+assert.doesNotMatch(reel,/\.reels-reveal-chrome span/,'the removed reveal handle stays gone');
+assert.match(reel,/\.public-reels \.reels-reveal-chrome\{/,'the invisible reveal tap target is kept');
+console.log('PASS navigation no longer uses selection underlines; focus and the reveal tap target are preserved');

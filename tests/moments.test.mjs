@@ -47,7 +47,13 @@ const authorProfile=store.PublicProfile.find(x=>x.user_id==='me');authorProfile.
 store.Track[0].is_published=false;assert.equal((await call(other,{action:'get',id:created.id})).post.track,null);await rejects(other,input(),400);store.Track[0].is_published=true;
 await call(me,{action:'delete',id:created.id});await rejects(me,{action:'get',id:created.id},404);
 reset();for(let i=0;i<16;i++)store.Moment.push({id:'post-'+i,user_id:'me',status:'published',media:input().media,track_id:'song',created_date:new Date(Date.now()-i*1000).toISOString(),liker_ids:[]});const first=await call(me,{action:'feed'}),second=await call(me,{action:'feed',offset:first.next_offset});assert.equal(first.items.length,12);assert.equal(first.has_more,true);assert.equal(second.items.length,4);assert.equal(second.has_more,false);assert.equal(new Set([...first.items,...second.items].map(x=>x.id)).size,16);
-for(const name of ['Moment','MomentComment']){const schema=JSON.parse(fs.readFileSync('base44/entities/'+name+'.jsonc','utf8'));for(const op of ['create','read','update','delete'])assert.deepEqual(schema.rls[op],{user_condition:{role:'admin'}});}
+// Published Moments stay readable by signed-in viewers; every write, and all
+// comment access, stays admin-only. 24-hour Moments are never readable directly.
+const momentSchema=JSON.parse(fs.readFileSync('base44/entities/Moment.jsonc','utf8'));
+assert.deepEqual(momentSchema.rls.read,{$and:[{'data.status':'published'},{'data.lifetime':{$ne:'24h'}}]});
+for(const op of ['create','update','delete'])assert.deepEqual(momentSchema.rls[op],{user_condition:{role:'admin'}});
+const commentSchema=JSON.parse(fs.readFileSync('base44/entities/MomentComment.jsonc','utf8'));
+for(const op of ['create','read','update','delete'])assert.deepEqual(commentSchema.rls[op],{user_condition:{role:'admin'}});
 console.log('PASS Moments publishing, authenticated ownership, media/audio bounds, retries, private-field exclusion, pagination, following, likes, comments, moderation, blocks, suspension, unavailable songs and deletion');
 
 store.Report=[];let actor={...me,role:'user'};
