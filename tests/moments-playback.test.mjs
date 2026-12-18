@@ -1,12 +1,13 @@
+import {momentDraftClipPosition} from '../src/lib/momentClipTiming.js';
 import assert from 'node:assert/strict';import fs from 'node:fs';import ts from 'typescript';import * as React from 'react';
 let states=[{id:'song',url:'https://media.base44.com/song.mp3'},false,'',0],refs=[],effects=[],si=0,ri=0,active=false,mainPaused=0,observer,events={};
 const media=()=>({currentTime:0,paused:true,volume:1,muted:false,plays:0,play(){this.paused=false;this.plays++;return Promise.resolve();},pause(){this.paused=true;}});
 const audio=media(),video=media();refs=[{current:audio},{current:video},{current:{closest:()=>null}}];
-globalThis.__ctx={React,useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>{const i=ri++;if(!refs[i])refs[i]={current:initial};return refs[i];},useEffect:fn=>effects.push(fn),player:{isPlaying:false,pausePlayback(){mainPaused++;}}};
+globalThis.__ctx={React,momentDraftClipPosition,useState:initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef:initial=>{const i=ri++;if(!refs[i])refs[i]={current:initial};return refs[i];},useEffect:(fn,deps)=>{fn.testDeps=deps;effects.push(fn);},player:{isPlaying:false,pausePlayback(){mainPaused++;}}};
 globalThis.IntersectionObserver=class{constructor(fn){observer=fn;}observe(){}disconnect(){}};
 globalThis.document={hidden:false,querySelector:()=>null,addEventListener:(name,fn)=>events[name]=fn,removeEventListener(){}};
 const source=fs.readFileSync('src/components/moments/MomentMedia.jsx','utf8').replace(/^import[^;]+;/gm,'');
-const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>React.createElement("portal-test",{target},child);const {React,useState,useRef,useEffect,player}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
+const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>React.createElement("portal-test",{target},child);const {React,useState,useRef,useEffect,player,momentDraftClipPosition}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
 const js=ts.transpileModule(prelude+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Media=(await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'))).default;
 const find=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(c=>find(c,test))];
@@ -102,3 +103,30 @@ assert.equal(active,false);assert.equal(audio.paused,true);
 tree=draftView();
 assert.equal(find(tree,n=>n.props.className==='moment-media-play').length,1,'full-screen review keeps its own Play control');
 console.log('PASS editor header playback shares the real media control and has no duplicate');
+
+
+const retime=()=>{
+ draftView();
+ effects.find(fn=>fn.testDeps?.length===3&&fn.testDeps[0]===post.clip_start&&fn.testDeps[1]===post.clip_duration&&fn.testDeps[2]===true)();
+};
+audio.paused=false;video.paused=false;active=true;
+video.currentTime=17;post.clip_start=10;post.clip_duration=15;retime();
+const playsBefore=video.plays;
+post.clip_start=28.3;retime();
+assert.equal(video.currentTime,17,'trimming does not restart the video frame');
+assert.equal(video.plays,playsBefore);
+assert.equal(video.paused,false);
+assert.equal(audio.currentTime,30.3,'the new soundtrack starts in sync with the same video frame');
+post.clip_duration=10;retime();
+assert.equal(audio.currentTime,35.3);
+assert.equal(active,true);
+
+post.media=[{type:'image',url:'https://example.test/first.jpg'},{type:'image',url:'https://example.test/second.jpg',track:{id:'slide-song',duration_seconds:60}}];
+states[0]={id:'slide-song',url:'https://example.test/slide.mp3'};
+states[3]=1;refs[1].current=null;
+audio.currentTime=19;
+post.clip_start=32;retime();
+assert.equal(states[3],1,'changing the main soundtrack does not change the viewed photo');
+assert.equal(audio.currentTime,19,'a photo-specific soundtrack is not trimmed by global clip controls');
+assert.equal(audio.paused,false);
+console.log('PASS live draft trimming preserves the play state, video frame, photo, and per-photo songs');

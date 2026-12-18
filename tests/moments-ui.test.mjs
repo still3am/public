@@ -1,3 +1,4 @@
+import {clampMomentClipStart,momentClipTime} from '../src/lib/momentClipTiming.js';
 import {createMomentDoubleTap} from '../src/lib/momentDoubleTap.js';
 import {getMomentDraft,keepMomentDraft,forgetMomentDraft,isCurrentMomentOwner,scopeMomentDraft} from '../src/lib/momentDrafts.js';
 import {MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto} from '../src/lib/momentCreateStudio.js';
@@ -70,8 +71,8 @@ const commentsDialog=nodes(tree,n=>n.props?.open===true&&typeof n.props?.onOpenC
 commentsDialog.props.onOpenChange(false);
 assert.equal(states[9].size,0,'dismissing mobile comments leaves no open comment state');
 globalThis.window={dispatchEvent(){},matchMedia:()=>({matches:true})};
-globalThis.__momentLyricTest={momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto};
-const composerPrelude="const {momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,Type=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,Maximize2=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
+globalThis.__momentLyricTest={clampMomentClipStart,momentClipTime,momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto};
+const composerPrelude="const {clampMomentClipStart,momentClipTime,momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,Type=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,Maximize2=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
 const {default:Composer}=await load('src/components/moments/MomentComposer.jsx',composerPrelude);
 reset();let completed=null,closed=0;const props={onClose:()=>closed++,onPublished:p=>completed=p};
 const renderComposer=()=>{stateIndex=0;refIndex=0;return Composer(props);};
@@ -179,12 +180,20 @@ tree=renderComposer();
 const buttonText=node=>React.Children.toArray(node.props.children).join('');
 assert.deepEqual(nodes(tree,n=>n.type==='button'&&/^(10|15|21)s$/.test(buttonText(n))).map(buttonText),['10s','15s','21s']);
 assert.equal(nodes(tree,n=>n.type==='input'&&n.props.type==='range').length,1,'there is one scrubber, not duplicate time fields');
+states[12]=true;
+nodes(tree,n=>n.props['aria-label']==='Move clip start forward one second')[0].props.onClick();
+assert.equal(states[3],96);
+assert.equal(states[12],true,'changing clip start leaves the current preview playing');
+tree=renderComposer();
+nodes(tree,n=>n.props['aria-label']==='Move clip start back one second')[0].props.onClick();
+assert.equal(states[3],95);
+
 nodes(tree,n=>n.type==='button'&&text(n)==='Original')[0].props.onClick();
 assert.equal(states[5],0);assert.equal(states[6],1);
 nodes(tree,n=>n.type==='button'&&text(n)==='Both')[0].props.onClick();
 assert.ok(states[5]>0&&states[6]>0);
 nodes(tree,n=>n.type==='button'&&buttonText(n)==='21s')[0].props.onClick();
-assert.equal(states[4],21);
+assert.equal(states[4],21);assert.equal(states[12],true,'changing clip length keeps the preview playing');
 tree=renderComposer();
 nodes(tree,n=>n.type==='input'&&n.props.type==='range')[0].props.onChange({target:{value:'99'}});
 assert.equal(states[3]+states[4],120);

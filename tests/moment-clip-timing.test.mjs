@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {clampMomentClipStart,momentClipTime,momentDraftClipPosition} from '../src/lib/momentClipTiming.js';
+assert.equal(clampMomentClipStart(12.29,100),12.3);
+assert.equal(clampMomentClipStart(-1,100),0);
+assert.equal(clampMomentClipStart(102,101.2),101.2);
+assert.equal(momentClipTime(74.3),'1:14.3');
+assert.equal(momentClipTime(8),'0:08');
+assert.equal(momentDraftClipPosition({start:25,length:15,position:10,startChanged:true}),25);
+assert.equal(momentDraftClipPosition({start:25,length:15,position:29,startChanged:false}),29);
+assert.equal(momentDraftClipPosition({start:25,length:10,position:37,startChanged:false}),25);
+assert.equal(momentDraftClipPosition({start:25,length:10,position:25,videoTime:13}),28);
+console.log('PASS sub-second clip bounds, stable playback position, and video alignment');
