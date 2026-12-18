@@ -17,9 +17,10 @@ import TrackPickerSheet from '@/components/profile/TrackPickerSheet';
 import {MOMENT_FORMATS,momentDraftReady} from '@/lib/momentFormats';
 import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto} from '@/lib/momentCreateStudio';
 import MomentMedia from './MomentMedia';
+import MomentSoundtrackEditor from './MomentSoundtrackEditor';
 import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
 import {momentsApi,momentError} from '@/lib/momentsApi';
-import {clampMomentClipStart,momentClipTime} from '@/lib/momentClipTiming';
+import {clampMomentClipStart} from '@/lib/momentClipTiming';
 import {getMomentDraft,keepMomentDraft,forgetMomentDraft,isCurrentMomentOwner} from '@/lib/momentDrafts';
 const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 function MomentPanelHeader({title,detail,icon:Icon,onClose}){
@@ -36,7 +37,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  useEffect(()=>{live.current=true;return()=>{live.current=false;mediaRef.current.forEach(m=>URL.revokeObjectURL(m.url));};},[]);
  useEffect(()=>{mediaRef.current=media;},[media]);
  const video=media[0]?.type==='video',songLength=Math.max(3,Number(track?.duration_seconds)||60);
- const maxDuration=Math.max(3,Math.floor(Math.min(60,songLength,style==='media'&&video?media[0].duration:60)*10)/10), maxStart=Math.max(0,Math.floor((songLength-duration)*10)/10);
+ const maxDuration=Math.max(3,Math.floor(Math.min(60,songLength,style==='media'&&video?media[0].duration:60)*10)/10);
  useEffect(()=>{setDuration(v=>Math.min(v,maxDuration));setStart(v=>Math.min(v,Math.max(0,songLength-Math.min(duration,maxDuration))));},[maxDuration,songLength,track?.id,duration]);
  async function choose(files,collage=false,editNow=stage==='edit'){
   if(lock.current)return;setError('');setPreview(false);let selected=[...files];if(!selected.length)return;
@@ -114,7 +115,9 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const [editorPlayHost,setEditorPlayHost]=useState(null);
  useEffect(()=>{if(stage==='preview')previewBack.current?.focus({preventScroll:true});if(stage==='review'&&reviewFocus.current){reviewFocus.current=false;reviewPreviewButton.current?.focus({preventScroll:true});}},[stage]);
  const openPanel=(name,event)=>{
-  panelTrigger.current=event?.currentTarget||null;setPanel(old=>old===name?'':name);setCaptionOpen(false);
+  panelTrigger.current=event?.currentTarget||null;
+  if(name==='sound')setPreview(false);
+  setPanel(old=>old===name?'':name);setCaptionOpen(false);
  };
  const dismissPanel=()=>{
   setPanel('');
@@ -176,8 +179,10 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   requestId.current=crypto.randomUUID();
   setOrderNotice('Moved photo '+(index+1)+' to position '+(index+step+1)+'.');
  };
- const changeLength=value=>{setDuration(value);setStart(old=>clampMomentClipStart(old,Math.floor((songLength-value)*10)/10));};
- const nudgeStart=direction=>setStart(old=>clampMomentClipStart(old+direction,maxStart));
+ function trimSound(nextStart,nextLength){
+  const length=Math.min(Math.max(3,nextLength),maxDuration);
+  setDuration(length);setStart(clampMomentClipStart(nextStart,Math.max(0,songLength-length)));
+ }
  async function changeCollage(nextLayout){
   if(lock.current||nextLayout===layout||!collageFiles.current.length)return;
   lock.current=true;setBusy(true);setError('');setPreview(false);
@@ -209,6 +214,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    <input ref={input} type="file" className="hidden" accept={MOMENT_MEDIA} multiple disabled={busy} onChange={e=>{choose(e.target.files||[]);e.target.value='';}}/>
    <input ref={cameraInput} type="file" className="hidden" accept="image/*" capture="environment" disabled={busy} onChange={e=>{choose(e.target.files||[],false,true);e.target.value='';}}/>
    <input ref={collageInput} type="file" className="hidden" accept="image/*" multiple disabled={busy} onChange={e=>{choose(e.target.files||[],true);e.target.value='';}}/>
+   {stage==='edit'&&panel==='sound'&&track&&<MomentSoundtrackEditor track={track} start={start} duration={duration} songLength={songLength} maxDuration={maxDuration} excerpt={excerpt} video={style==='media'&&video} musicVolume={musicVolume} originalVolume={originalVolume} disabled={busy} onTrim={trimSound} onSoundMode={(music,original)=>{setMusicVolume(music);setOriginalVolume(original);}} onChangeSong={openMusic} onClose={dismissPanel}/>}
    {stage==='library'?<section className="moment-create-start" aria-label="Choose what to post">
     {savedDraft&&!hasWork&&<button type="button" className="moment-resume-card" onClick={()=>restoreDraft(savedDraft)}><Bookmark size={19} aria-hidden="true"/><span><strong>Resume draft</strong><small>Only in this tab. Not posted.</small></span></button>}
     <div className="moment-create-intro"><span>CREATE</span><h3>Make it a Moment.</h3><p>Start with a song, a lyric, or something from your camera roll.</p></div>
@@ -242,7 +248,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
        <button type="button" aria-label="Choose lyrics" title="Lyrics" disabled={busy} aria-expanded={panel==='lyrics'} aria-controls={panel==='lyrics'?'moment-edit-options':undefined} onClick={event=>{if(style==='lyrics')openPanel('lyrics',event);else pickLyrics(event);}}><Quote size={21} aria-hidden="true"/></button>
        <button type="button" className="moment-flow-button" aria-label="Flow" title={flow?'Turn Flow off':'Turn Flow on'} aria-pressed={flow} disabled={busy} onClick={()=>setFlow(value=>!value)}><Waves size={21} aria-hidden="true"/></button>
        <button type="button" aria-label="Media options" title="Media" disabled={busy} aria-expanded={panel==='media'} aria-controls={panel==='media'?'moment-edit-options':undefined} onClick={event=>openPanel('media',event)}><ImageIcon size={21} aria-hidden="true"/></button>
-       <button type="button" aria-label="Sound options" title={track?'Sound':'Choose a song to edit sound'} disabled={busy||!track} aria-expanded={panel==='sound'} aria-controls={panel==='sound'?'moment-edit-options':undefined} onClick={event=>openPanel('sound',event)}><SlidersHorizontal size={21} aria-hidden="true"/></button>
+       <button type="button" aria-label="Sound options" title={track?'Sound':'Choose a song to edit sound'} disabled={busy||!track} aria-expanded={panel==='sound'} onClick={event=>openPanel('sound',event)}><SlidersHorizontal size={21} aria-hidden="true"/></button>
       </div>
       {caption.trim()&&!captionOpen&&<button type="button" className="moment-story-canvas-caption" aria-label="Edit caption" disabled={busy} onClick={focusCaption}>{caption.trim()}</button>}
       {captionOpen&&<div className="moment-story-caption-sheet" id="moment-caption-panel" role="group" aria-label="Caption editor">
@@ -261,7 +267,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
       <div className="moment-preview-copy"><strong>{track?.title}</strong>{track?.artist&&<small>{track.artist}</small>}{caption.trim()&&<p>{caption.trim()}</p>}</div>
     </>}
    </section>
-   {stage==='edit'&&(panel||error)&&<section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
+   {stage==='edit'&&((panel&&panel!=='sound')||error)&&<section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
     {panel==='lyrics'&&style==='lyrics'&&<div className="moment-quick-panel" id="moment-edit-options">
      <MomentPanelHeader title="Lyrics" detail={track?.title||'Choose a PUBLIC song first.'} icon={Quote} onClose={dismissPanel}/>
      <div className="moment-lyric-controls">
@@ -269,25 +275,6 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
       <details className="moment-editor-detail"><summary>Use your own excerpt</summary><label className="moment-caption-label"><span className="sr-only">Lyric excerpt</span><textarea rows={3} maxLength={MOMENT_LYRIC_LIMIT} value={excerpt} disabled={busy} placeholder="Up to four lines you have permission to share" onChange={event=>{setExcerpt(event.target.value);setRights(false);}}/><small>{excerpt.length} / {MOMENT_LYRIC_LIMIT}</small></label></details>
      </div>
      {excerpt.trim()&&<><p className="moment-panel-kicker">Text style</p><div className="moment-style-options" role="group" aria-label="Lyrics look">{LYRIC_LOOKS.map(({id,label})=><button type="button" key={id} data-look={id} disabled={busy} aria-pressed={lyricStyle===id} onClick={()=>setLyricStyle(id)}><span aria-hidden="true">Aa</span>{label}</button>)}</div></>}
-    </div>}
-    {panel==='sound'&&track&&<div className="moment-quick-panel" id="moment-edit-options">
-     <MomentPanelHeader title="Sound" detail={track.title} icon={SlidersHorizontal} onClose={dismissPanel}/>
-     <div className="moment-editor-clip">
-      <div className="moment-panel-timing"><strong>{momentClipTime(start)} <span aria-hidden="true">–</span> {momentClipTime(start+duration)}</strong><span>{Number(duration.toFixed(1))}s clip</span></div>
-      <div className="moment-clip-overview" aria-hidden="true" style={{'--clip-left':100*Math.min(start/songLength,1)+'%','--clip-width':100*Math.min(duration/songLength,Math.max(0,1-start/songLength))+'%'}}><span/></div>
-      <div className="moment-clip-ruler" aria-hidden="true"><span>0:00</span><span>{time(songLength)}</span></div>
-      <div className="moment-clip-adjust">
-       <label className="moment-clip-start">Start in song<input type="range" min="0" max={maxStart} step=".1" value={Math.min(start,maxStart)} disabled={busy||maxStart===0} aria-valuetext={momentClipTime(start)} onChange={event=>setStart(clampMomentClipStart(event.target.value,maxStart))}/></label>
-       <div className="moment-clip-nudges" role="group" aria-label="Fine tune clip start">
-        <button type="button" aria-label="Move clip start back one second" disabled={busy||start<=0} onClick={()=>nudgeStart(-1)}>−1s</button>
-        <button type="button" aria-label="Move clip start forward one second" disabled={busy||start>=maxStart} onClick={()=>nudgeStart(1)}>+1s</button>
-       </div>
-      </div>
-      <div className="moment-clip-presets" role="group" aria-label="Clip length">{[...new Set([10,15,30,60].map(value=>Math.min(value,maxDuration)))].map(value=><button type="button" key={value} aria-pressed={duration===value} disabled={busy} onClick={()=>changeLength(value)}>{value}s</button>)}</div>
-     </div>
-     <p className="moment-clip-tip">{preview?'Adjustments apply while preview plays.':'Press Play at the top to hear your changes.'}{style==='media'&&media.some(item=>item.track?.id&&item.track.id!==track.id)?' Photos with their own songs keep them.':''}</p>
-     <button type="button" className="moment-editor-action-row" disabled={busy} onClick={openMusic}><Music2 size={17} aria-hidden="true"/><span><strong>Change soundtrack</strong></span><ChevronRight size={16} aria-hidden="true"/></button>
-     {style==='media'&&video&&<div className="moment-sound-modes" role="group" aria-label="Video sound">{[['Music',.8,0],['Original',0,1],['Both',.8,.8]].map(([label,music,original])=><button type="button" key={label} disabled={busy} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>{setMusicVolume(music);setOriginalVolume(original);}}>{label}</button>)}</div>}
     </div>}
     {panel==='media'&&<div className="moment-quick-panel" id="moment-edit-options">
      <MomentPanelHeader title={style==='media'&&layout?'Collage':'Media'} detail={style==='media'&&layout?'Try a different layout.':'Choose what fills the canvas.'} icon={style==='media'&&layout?LayoutGrid:ImageIcon} onClose={dismissPanel}/>
