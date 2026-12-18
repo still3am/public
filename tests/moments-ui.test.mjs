@@ -141,8 +141,8 @@ nodes(tree,n=>n.props['aria-label']==='Back to review')[0].props.onClick();
 assert.equal(states[19],'review');
 assert.deepEqual(calls,[],'preview does not upload or create anything');
 
-assert.equal(primary(renderComposer()).props.disabled,true,'review does not bypass permission');
-states[7]=true;await primary(renderComposer()).props.onClick();
+assert.equal(primary(renderComposer()).props.disabled,false,'a valid draft can be explicitly shared from review');
+await primary(renderComposer()).props.onClick();
 assert.equal(completed.id,'saved-post');
 const publish=calls.find(x=>x[0]==='publish')[1];assert.equal(publish.clip_start,12);assert.equal(publish.track_id,'song');assert.equal(publish.media[0].url,'https://media.base44.com/upload.jpg');assert.equal(publish.rights_confirmed,true);assert.ok(publish.request_id);assert.equal(states[9],false);
 reset([[],{id:'lyrics-track',duration_seconds:120}]);states[19]='edit';
