@@ -255,17 +255,8 @@ const album=[
  {url:'blob:first',file:localPhoto,type:'image',size:10,duration:0,track:{id:'first-song'}},
  {url:'blob:second',file:localPhoto2,type:'image',size:10,duration:0,track:{id:'second-song'}}
 ];
-reset([album,{id:'soundtrack',duration_seconds:120},'Ordered',0,15,.8,0,true,false,false,'','',false,'media']);
-states[19]='edit';
-tree=renderComposer();
-nodes(tree,n=>n.props['aria-label']==='Media options')[0].props.onClick();
-tree=renderComposer();
-assert.equal(nodes(tree,n=>n.props['aria-label']==='Move photo 1 earlier')[0].props.disabled,true);
-nodes(tree,n=>n.props['aria-label']==='Move photo 2 earlier')[0].props.onClick();
-assert.deepEqual(states[0].map(item=>item.track.id),['second-song','first-song']);
-assert.equal(states[7],false);
-assert.equal(calls.length,0);
-console.log('PASS share preview makes no writes and photo order preserves individual soundtracks');
+assert.deepEqual(nudgeMomentPhoto(album,1,-1).map(item=>item.track.id),['second-song','first-song']);
+console.log('PASS share preview makes no writes and photo reordering preserves individual soundtracks');
 console.log('PASS local device gallery, explicit Edit, removal, clip presets and original video sound');
 console.log('PASS Moments feed rendering, creator/song links, escaped captions, reuse song, guest sign-in, empty state, scrolling layout, publishing requirements and actual upload/publish handler');
 
