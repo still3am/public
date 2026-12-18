@@ -1,6 +1,6 @@
 import {useEffect,useRef} from 'react';
 import {startReactionPress} from '@/lib/reactionPress';
-import {Heart,MessageCircle,Share2,MoreHorizontal,Play,Pause,Volume2,VolumeX,Loader2} from 'lucide-react';
+import {Heart,MessageCircle,Share2,MoreHorizontal,Play,Pause,Volume2,VolumeX} from 'lucide-react';
 
 export function ReelHeart({liked,count=0,reaction='',disabled,onClick,onHold,open=false}){
  const press=useRef(null),suppressClick=useRef(false);
@@ -17,7 +17,7 @@ export function ReelHeart({liked,count=0,reaction='',disabled,onClick,onHold,ope
 }
 export function ReelPlayback({playing,loading,disabled,muted,onToggle,onMute}){
  return <>
-  <button type="button" className="reel-action-button reel-transport-button" onClick={onToggle} disabled={disabled||loading} aria-label={playing?'Pause':'Play'}>{loading?<Loader2 size={22} className="animate-spin"/>:playing?<Pause size={22} fill="currentColor"/>:<Play size={22} fill="currentColor"/>}</button>
+  <button type="button" className="reel-action-button reel-transport-button" onClick={onToggle} disabled={disabled} aria-busy={loading||undefined} aria-label={playing?'Pause':'Play'}>{playing?<Pause size={22} fill="currentColor"/>:<Play size={22} fill="currentColor"/>}</button>
   {onMute&&<button type="button" className="reel-action-button reel-transport-button" onClick={onMute} aria-label={muted?'Unmute':'Mute'}>{muted?<VolumeX size={21}/>:<Volume2 size={21}/>}</button>}
  </>;
 }

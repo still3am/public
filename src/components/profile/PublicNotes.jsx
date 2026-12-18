@@ -110,7 +110,12 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   async function playNote(ensurePlaying = false,automatic = false) {
     const current=playbackRef.current;
     if(!current?.note?.track||Date.parse(current.note.expires_at)<=Date.now()||reel&&(!current.active||!current.selected))return;
-    if(noteLock.current)return;
+    if(noteLock.current){
+      if(reel&&!automatic&&current.preview.loading){
+        await current.preview.play(current.note.track,true,{playback_mode:'full',keepBlocked:true,reelSource:true,userGesture:true}).catch(()=>{});
+      }
+      return;
+    }
     const track=current.note.track;
     if(ensurePlaying&&current.preview.trackId===track.id&&current.preview.playing)return;
     if(reel&&!automatic){
@@ -119,7 +124,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     const request=++noteRun.current;noteLock.current=request;
     const matching=()=>alive.current&&request===noteRun.current&&playbackRef.current.noteKey===current.noteKey&&(!reel||playbackRef.current.active);
     setPlaybackError('');
-    try{await current.preview.play(track,ensurePlaying,{playback_mode:'full',...(reel?{keepBlocked:true}:{})});}
+    try{await current.preview.play(track,ensurePlaying,{playback_mode:'full',...(reel?{keepBlocked:true,reelSource:true,userGesture:!automatic}:{})});}
     catch(error){
       if(!matching())return;
       if(!reel||error?.name!=='NotAllowedError')setPlaybackError('Couldn’t play this song. Check your connection and try again.');

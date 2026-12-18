@@ -16,9 +16,16 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
   const start=selection.playback_mode==="clip"?Math.max(0,Number(selection.clip_start)||0):0;
   const length=selection.playback_mode==="clip"?Math.max(1,Math.min(60,Number(selection.clip_length)||30)):0;
   const signature=JSON.stringify([track.id,start,length]);
-  if(session?.signature===signature){
-   if(session.loading)return;
+  if(session?.signature===signature&&!selection.forceFresh){
+   if(session.loading){
+    // A real click can give the already sourced player permission to start.
+    if(selection.userGesture&&session.source&&session.lease?.isCurrent()){
+     try{void Promise.resolve(session.audio.play()).catch(()=>{});}catch{/* The original start owns errors. */}
+    }
+    return;
+   }
    const prepared=session;
+   if(prepared.lease&&!prepared.lease.isCurrent()){stop();return play(track,ensure,selection);}
    prepared.requestedPause=false;
    if(!prepared.lease)prepared.lease=acquire(()=>stop(false));
    if(!selection.restart&&!prepared.audio.paused){if(!ensure)prepared.audio.pause();notify();return;}
@@ -39,16 +46,28 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
   stop(false);const token=++version,audio=createAudio();
   const lease=held||acquire(()=>stop(false));
   const current={id:track.id,signature,audio,lease,source:null,loading:true,timer:null,deadline:null,requestedPause:false};session=current;notify();
-  const valid=()=>session===current&&version===token&&current.lease?.isCurrent();
-  const failed=message=>{if(valid()){lastError=message;stop();}};
-  current.deadline=setTimeout(()=>failed("This song is taking too long to load. Tap play to retry."),15000);
+  const owns=()=>session===current&&version===token;
+  const valid=()=>owns()&&current.lease?.isCurrent();
+  const failed=message=>{if(owns()){lastError=message;stop();}};
+  let directStart=false;
+  const recover=()=>{
+   if(!directStart||!valid()||current.requestedPause||selection.forceFresh)return false;
+   // A public URL can become stale. Refresh it once rather than retrying the same bytes.
+   void play(track,true,{...selection,forceFresh:true,userGesture:false}).catch(()=>{
+    if(session===null&&version===token+3){lastError='Couldn’t play this song. Try Play again.';notify();}
+   });
+   return true;
+  };
+  current.deadline=setTimeout(()=>failed("This song took too long to start. Try Play again."),selection.reelSource?9500:15000);
   try{
-   const source=await lease.resolve(track);
-   if(!valid()){source.dispose();return;}
+   const direct=lease.resolveImmediately?.(track,selection);
+   directStart=!!direct;
+   const source=direct||await lease.resolve(track,selection);
+   if(!valid()){source.dispose();if(owns())stop();return;}
    current.source=source;audio.src=source.url;audio.preload='auto';audio.loop=false;
    const seekStart=()=>{if(valid()){const duration=Number(audio.duration);if(Number.isFinite(duration)&&duration>0&&start>=duration)throw Error("This clip starts beyond the end of the song");audio.currentTime=start;notify();}};
    const finish=()=>{if(!valid())return;clearInterval(current.timer);if(resumeOnEnd)stop();else{audio.pause();notify();}};
-   const checkEnd=()=>{if(!valid())return;if(length&&audio.currentTime>=start+length)finish();else notify();};
+   const checkEnd=()=>{if(!valid()){if(owns())stop();return;}if(length&&audio.currentTime>=start+length)finish();else notify();};
    audio.onloadedmetadata=()=>{try{seekStart();}catch{failed("The selected clip is beyond the end of this song. Choose an earlier part.");}};
    audio.ontimeupdate=checkEnd;
    audio.onplay=()=>{if(valid()){clearInterval(current.timer);current.timer=setInterval(checkEnd,120);notify();}};
@@ -56,13 +75,21 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    try{audio.currentTime=start;}catch{/* Metadata callback seeks before playback starts. */}
    if(audio.readyState>=1)seekStart();
    audio.onended=finish;
-   audio.onerror=()=>failed("Couldn’t play this audio. Check your connection and tap play to retry.");
+   audio.onerror=()=>{if(!recover())failed("Couldn’t play this audio. Try Play again.");};
    if(current.requestedPause){clearTimeout(current.deadline);current.loading=false;notify();return;}
    await audio.play();
    if(current.requestedPause)audio.pause();
-   if(!valid()){audio.pause();return;}
+   if(!valid()){audio.pause();if(owns())stop();return;}
    clearTimeout(current.deadline);current.loading=false;notify();
-  }catch(e){if(valid()){if(current.requestedPause){clearTimeout(current.deadline);current.loading=false;notify();return;}if(selection.keepBlocked&&e.name==='NotAllowedError'&&current.source)retainBlocked(current);else stop();throw e;}}
+  }catch(e){
+   if(!owns())return;
+   if(!valid()){stop();return;}
+   if(current.requestedPause){clearTimeout(current.deadline);current.loading=false;notify();return;}
+   if(selection.keepBlocked&&e.name==='NotAllowedError'&&current.source)retainBlocked(current);
+   else if(recover())return;
+   else stop();
+   throw e;
+  }
  }
  return {play,stop,pause(){if(session){session.requestedPause=true;session.audio.pause();notify();}},setOutput(volume,muted,sinkId){if(session){session.audio.volume=volume;session.audio.muted=muted;if(sinkId&&session.audio.setSinkId)session.audio.setSinkId(sinkId).catch(()=>{});}}};
 }

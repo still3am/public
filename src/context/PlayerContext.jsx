@@ -4,6 +4,7 @@ import {startSoundAnalysis} from '@/lib/soundAnalysis';
 import {DEFAULT_SOUND,normalizeSound,readSound,soundActive,createSoundGraph} from '@/lib/playerSound';
 import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery';
 import {withReadTimeout} from '@/lib/readTimeout';
+import {momentNoteStream} from '@/lib/noteAudioSource';
 import {sampleListening} from "@/lib/listeningHistory";
 import {protectPlaybackRate,commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
 import {DEFAULT_PURE,readPure,createPureGraph} from "@/lib/pureAudio";
@@ -1077,17 +1078,38 @@ export function PlayerProvider({ children }) {
     const valid=()=>notePreviewRef.current===lease&&offlineAccountRef.current===uid&&loadTokenRef.current===token&&activeIdxRef.current===side&&queueRef.current[currentIndexRef.current]?.id===track?.id;
     return {
       isCurrent:valid,
-      async resolve(song){
-        if(blockedRef.current.has(song.uploader_id))throw Error("Song unavailable");
-        let blob=null,url=song.audio_url;
-        try{const record=await getRecord(song.id,uid||null);if(record?._blob)blob=record._blob;}catch{}
-        if(!blob&&navigator.onLine){const fresh=await base44.entities.Track.get(song.id);url=fresh.audio_url;}
-        if(!valid()||blockedRef.current.has(song.uploader_id))throw Error("Preview cancelled");
+      resolveImmediately(song,options){
+        if(!valid()||blockedRef.current.has(song.uploader_id))return null;
+        const url=momentNoteStream(song,options);
+        return url?{url,dispose:()=>{}}:null;
+      },
+      async resolve(song,options={}){
+        const assertCurrent=()=>{
+          if(!valid()||blockedRef.current.has(song.uploader_id))throw Error("Preview cancelled");
+        };
+        assertCurrent();
+        let blob=null,url=options.forceFresh?'':song.audio_url;
+        // A blocked or busy IndexedDB connection must not hold up a playable Note.
+        if(!options.forceFresh||!navigator.onLine){
+          try{
+            const record=await withReadTimeout(getRecord(song.id,uid||null),options.reelSource?450:2200);
+            if(record?._blob?.size)blob=record._blob;
+          }catch{}
+        }
+        assertCurrent();
+        if(!blob&&navigator.onLine){
+          const fresh=await withReadTimeout(base44.entities.Track.get(song.id),options.reelSource?6500:10000,'Couldn’t load this song. Try Play again.');
+          if(blockedRef.current.has(fresh?.uploader_id)||(options.reelSource&&(fresh?.is_published!==true||fresh?.approval_status!=='approved')))throw Error("Song unavailable");
+          url=fresh?.audio_url;
+        }
+        assertCurrent();
         if(blob){const value=URL.createObjectURL(blob);return {url:value,dispose:()=>URL.revokeObjectURL(value)};}
         if(!url)throw Error("Song unavailable");return {url,dispose:()=>{}};
       },
       release(){
-        if(!valid())return;notePreviewRef.current=null;
+        if(notePreviewRef.current!==lease)return;
+        const canResume=valid();notePreviewRef.current=null;
+        if(!canResume)return;
         if(!wasPlaying||!track)return;
         if(sideLoadedIdRef[side].current!==track.id||!a?.src){autoPlayOnLoadRef.current=true;loadOnActive(track);return;}
         isPlayingRef.current=true;resumeAndPlay(a);
