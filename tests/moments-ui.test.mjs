@@ -69,7 +69,7 @@ assert.equal(nodes(tree,n=>n.props?.className?.split(' ').includes('moment-comme
 const commentsDialog=nodes(tree,n=>n.props?.open===true&&typeof n.props?.onOpenChange==='function')[0];
 commentsDialog.props.onOpenChange(false);
 assert.equal(states[9].size,0,'dismissing mobile comments leaves no open comment state');
-globalThis.window={dispatchEvent(){}};
+globalThis.window={dispatchEvent(){},matchMedia:()=>({matches:true})};
 globalThis.__momentLyricTest={momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS};
 const composerPrelude="const {momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
 const {default:Composer}=await load('src/components/moments/MomentComposer.jsx',composerPrelude);
