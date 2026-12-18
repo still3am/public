@@ -786,4 +786,4 @@
  flex:none;white-space:nowrap;font-size:9px;font-weight:650;line-height:1;
  padding:3px 5px;border-radius:99px;background:#0008;color:#fff;
 }
-.reels-feed{touch-action:pan-y pinch-zoom}
+.reels-feed{touch-action:pan-y pinch-zoom;overscroll-behavior-inline:contain}

@@ -153,7 +153,7 @@ export function MomentsExperience() {
   const feedNotes=(unified||mergedTab?homeNotes.people:[]).filter(row=>row.note&&!safety.blocked.has(row.user_id)&&(unified?row.user_id===authorFilter:scope==='mine'?row.user_id===user?.id:discoverNotes||row.user_id!==user?.id));
   const noteOwner=unified?feedNotes[0]:null;
 
-  const requestedReel=useRef(null),edgeGesture=useRef(null),retryAppend=useRef(false);
+  const requestedReel=useRef(null),edgeGesture=useRef(null),retryAppend=useRef(false),wheelGesture=useRef({x:0,y:0,last:0}),lastDiscover=useRef(null);
   const feedIdentity=JSON.stringify([user?.id,id,scope,trackFilter,authorFilter,recentOnly,startId,openNote,sharedNote,startNoteRaw,legacyHome]);
   const postsFor=useRef(feedIdentity);
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
@@ -346,13 +346,30 @@ export function MomentsExperience() {
     if(viewerDialogOpen||event.touches.length!==1||event.target.closest?.('button:not(.moment-story-edge),a,input,textarea,summary,[role="dialog"],.reel-caption-wrap'))return;
     const point=event.touches[0];edgeGesture.current={x:point.clientX,y:point.clientY,id:point.identifier};
   }
+  function openDiscover(){
+    const now=Date.now();
+    if(!swipeDiscover||viewerDialogOpen||lastDiscover.current!==null&&now-lastDiscover.current<400)return;
+    lastDiscover.current=now;tapTracker.current.cancel();setActive(null);setParams({view:'discover'},{replace:true});
+  }
+  function handleFeedWheel(event){
+    if(event.ctrlKey||viewerDialogOpen||event.target.closest?.('a,button,summary,input,textarea,.reel-caption-wrap'))return;
+    if(swipeDiscover&&event.deltaX>0&&event.deltaX>=Math.abs(event.deltaY)*1.45){
+      const acc=wheelGesture.current,now=event.timeStamp;
+      if(now-acc.last>200){acc.x=0;acc.y=0;}
+      const multiplier=event.deltaMode===1?16:event.deltaMode===2?(feed.current?.clientWidth||300):1;
+      acc.x+=event.deltaX*multiplier;acc.y+=event.deltaY*multiplier;acc.last=now;
+      if(isMomentDiscoverSwipe(-acc.x,acc.y)){acc.x=0;acc.y=0;openDiscover();}
+      return;
+    }
+    if(Math.abs(event.deltaY)>25&&Math.abs(event.deltaY)>Math.abs(event.deltaX))edgeDirection(event.deltaY>0?1:-1);
+  }
   function endEdgeGesture(event){
     const start=edgeGesture.current;edgeGesture.current=null;
     const point=event.changedTouches[0];
     if(!start||!point||point.identifier!==start.id||viewerDialogOpen)return;
     const dx=point.clientX-start.x,dy=point.clientY-start.y;
     if(swipeDiscover&&isMomentDiscoverSwipe(dx,dy)){
-      tapTracker.current.cancel();setActive(null);setParams({view:'discover'},{replace:true});return;
+      openDiscover();return;
     }
     if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.35)edgeDirection(dy<0?1:-1);
   }
@@ -426,7 +443,7 @@ export function MomentsExperience() {
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {(notice||unavailableHomeUpdate&&closedAnchorNotice!==feedIdentity)&&<div className="reels-notice" role="status">{notice||unavailableHomeUpdate}<button type="button" onClick={()=>{if(notice)setNotice('');else setClosedAnchorNotice(feedIdentity);}} aria-label="Dismiss message">×</button></div>}
-    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onPointerDown={startHeartGesture} onPointerMove={event=>tapTracker.current.move(gesturePoint(event,false))} onPointerUp={endHeartGesture} onPointerCancel={()=>tapTracker.current.cancel()} onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={event=>{if(!event.ctrlKey&&Math.abs(event.deltaY)>25&&Math.abs(event.deltaY)>Math.abs(event.deltaX))edgeDirection(event.deltaY>0?1:-1);}}>
+    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onPointerDown={startHeartGesture} onPointerMove={event=>tapTracker.current.move(gesturePoint(event,false))} onPointerUp={endHeartGesture} onPointerCancel={()=>tapTracker.current.cancel()} onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={handleFeedWheel}>
       {entries.map((entry,index)=>{
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
         const post=entry.post;

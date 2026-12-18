@@ -361,7 +361,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     if (!surface || isVideo || photoCount < 2) return;
     let distance = 0, used = false, previous = 0;
     function onWheel(event) {
-      if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY) * 1.35) return;
+      if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY) * 1.35 || swipeDiscover&&event.deltaX>0&&event.deltaX>=Math.abs(event.deltaY)*1.45) return;
       if (event.cancelable) event.preventDefault();
       const now = Date.now();
       if (now - previous > 210) { distance = 0; used = false; }
@@ -372,7 +372,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     }
     surface.addEventListener('wheel', onWheel, { passive: false });
     return () => surface.removeEventListener('wheel', onWheel);
-  }, [isVideo, photoCount]);
+  }, [isVideo, photoCount, swipeDiscover]);
   const playControl=((!cardUI&&!reelControls)||(draftPreview&&draftPlayback))&&(currentTrack?.id||isVideo)
     ? <button type="button" className={editorPlay?'moment-editor-play':'moment-media-play'} onClick={play}
         disabled={(!source&&!isVideo)||loading&&!isVideo} aria-busy={loading||undefined}
