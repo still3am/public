@@ -1,13 +1,25 @@
 import {withMomentClock} from './momentStories';
 import {base44} from '@/api/base44Client';
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
+const rows = (result) => Array.isArray(result) ? result : result?.items || [];
+
+async function readAll(entity, query) {
+ const result = [];
+ let cursor;
+ do {
+  const page = await entity.filter(query, { limit: 500, ...(cursor ? { cursor } : {}) });
+  result.push(...rows(page));
+  if (Array.isArray(page) || !page?.has_more) return result;
+  if (!page.next_cursor || page.next_cursor === cursor) throw Error('Moments could not finish loading.');
+  cursor = page.next_cursor;
+ } while (cursor);
+}
 
 const READ_ACTIONS = new Set(['feed', 'get', 'bubbles']);
 export const MOMENTS_PAUSED_NOTICE = 'Refreshing Moments is paused while the workspace is out of integration credits. Showing what loaded earlier in this session.';
 export const momentsCreditError = (error) => statusOf(error) === 402 || /integration credit|Not available for the User entity/i.test(String(error?.response?.data?.error || error?.message || ''));
 
-// Authorized reads are remembered in memory only, for the same signed-in viewer,
-// so a credit outage keeps what already loaded on screen without widening access.
+// Last authorized read, kept in memory only and only for the same signed-in viewer.
 const snapshots = new Map();
 let viewerPromise = null;
 const viewerId = () => (viewerPromise ??= base44.auth.me().then(user => user?.id || '').catch(() => ''));
@@ -22,15 +34,16 @@ async function snapshotKey(action, data) {
  if (!viewer) return null;
  return JSON.stringify([viewer, action, data.scope || '', data.feed_scope || '', data.user_id || '', data.track_id || '', data.recent === true, data.offset || 0, data.start_id || '', data.id || '']);
 }
-const permanent = post => !!post && (post.lifetime || 'keep') !== '24h' && (!post.expires_at || Date.parse(post.expires_at) > Date.now());
+const activeNow = post => !!post && (post.lifetime || 'keep') !== '24h' && (!post.expires_at || Date.parse(post.expires_at) > Date.now());
+const viewable = post => activeNow(post) && !(post.media || []).some(item => item.file_uri);
 function keepPermanent(result) {
  if (Array.isArray(result?.items)) {
   const items = result.items
-   .map(item => item.posts ? { ...item, posts: item.posts.filter(permanent) } : item)
-   .filter(item => item.posts ? item.posts.length : permanent(item));
+   .map(item => item.posts ? { ...item, posts: item.posts.filter(activeNow) } : item)
+   .filter(item => item.posts ? item.posts.length : activeNow(item));
   return items.length ? { ...result, items } : null;
  }
- return permanent(result?.post) ? result : null;
+ return activeNow(result?.post) ? result : null;
 }
 function remember(key, result) {
  const kept = keepPermanent(result);
@@ -39,10 +52,126 @@ function remember(key, result) {
  while (snapshots.size > 24) snapshots.delete(snapshots.keys().next().value);
 }
 
+// Reads the same published Moments the Moments service serves, through the app's
+// own access rules, so the shelf still renders while the service cannot run.
+async function viewerContext() {
+ const user = await base44.auth.me().catch(() => null);
+ const viewer = user && !user.disabled && !user.is_blocked ? user : null;
+ const { Block, Follow } = base44.entities;
+ const blocks = viewer ? await readAll(Block, { $or: [{ user_id: viewer.id }, { blocked_user_id: viewer.id }] }) : [];
+ const blocked = new Set(blocks.map(row => row.user_id === viewer.id ? row.blocked_user_id : row.user_id));
+ const follows = viewer ? new Set((await readAll(Follow, { follower_id: viewer.id })).map(row => row.following_id)) : new Set();
+ return { viewer, blocked, follows };
+}
+
+async function readMomentsDirectly(action, data) {
+ const { viewer, blocked, follows } = await viewerContext();
+ const { Moment, PublicProfile, Track } = base44.entities;
+ const query = { status: 'published' };
+ const scope = action === 'get' ? data.feed_scope : data.scope;
+ if (data.recent) query.created_date = { $gte: new Date(Date.now() - 86400000).toISOString() };
+ if (action === 'get') query.id = data.id;
+ if (scope === 'author') {
+  if (typeof data.user_id !== 'string' || blocked.has(data.user_id)) throw Error('Moment unavailable.');
+  query.user_id = data.user_id;
+ }
+ if (scope === 'mine') {
+  if (!viewer) throw Error('Sign in to join Moments.');
+  query.user_id = viewer.id;
+ }
+ if (scope === 'following') {
+  if (!viewer) throw Error('Sign in to join Moments.');
+  query.user_id = { $in: [...follows].filter(id => !blocked.has(id)) };
+ }
+ if (query.user_id === undefined && blocked.size) query.user_id = { $nin: [...blocked] };
+ if (data.track_id) query.track_id = String(data.track_id).slice(0, 100);
+ const offset = action === 'get' ? 0 : Math.max(0, Math.min(100000, Math.floor(Number(data.offset) || 0)));
+ const page = rows(await Moment.filter(query, { sort: '-created_date', limit: offset + 13 })).slice(offset, offset + 13);
+ const posts = page.slice(0, 12).filter(post => !blocked.has(post.user_id) && viewable(post));
+ if (action === 'feed' && offset === 0 && typeof data.start_id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(data.start_id) && !posts.some(post => post.id === data.start_id)) {
+  const anchored = rows(await Moment.filter({ ...query, id: data.start_id }, { sort: '-created_date', limit: 1 }))[0];
+  if (anchored && !blocked.has(anchored.user_id) && viewable(anchored)) posts.unshift(anchored);
+ }
+ const authorIds = [...new Set(posts.map(post => post.user_id))];
+ const songIds = [...new Set(posts.flatMap(post => [post.track_id, ...(post.media || []).map(item => item.track_id)]).filter(Boolean))];
+ const tracks = songIds.length ? await readAll(Track, { id: { $in: songIds }, is_published: true, approval_status: 'approved' }) : [];
+ const profileIds = [...new Set([...authorIds, ...tracks.map(track => track.uploader_id)].filter(id => id && !blocked.has(id)))];
+ const profiles = profileIds.length ? await readAll(PublicProfile, { user_id: { $in: profileIds }, visible: true }) : [];
+ const people = new Map(profiles.map(profile => [profile.user_id, profile]));
+ const songs = new Map(tracks.filter(track => track.uploader_id === 'public-catalog-v1' || people.has(track.uploader_id)).map(track => [track.id, {
+  id: track.id, title: track.title, artist: track.artist || track.uploader_name || '',
+  uploader_id: track.uploader_id, cover_art_url: track.cover_art_url || '', duration_seconds: track.duration_seconds || 0,
+ }]));
+
+ const items = posts.filter(post => people.has(post.user_id)).map(post => {
+  const profile = people.get(post.user_id);
+  const badge = profile.is_public_admin ? 'admin' : profile.is_artist || profile.creator_role === 'artist' ? 'artist' : profile.creator_role === 'uploader' ? 'uploader' : null;
+  const demo = post.sample_author_name?.trim() && /^public-moments-demo-feed-/.test(post.request_id || '');
+  const author = demo ? {
+   user_id: profile.user_id, display_name: post.sample_author_name.trim().slice(0, 45) + ' · Demo', avatar_url: '',
+  } : {
+   user_id: profile.user_id,
+   display_name: profile.display_name?.trim() || profile.username?.trim() || profile.full_name?.trim() || 'PUBLIC listener',
+   username: profile.username, avatar_url: profile.avatar_url, avatar_preset: profile.avatar_preset,
+   avatar_video_url: profile.avatar_video_url, avatar_gif_url: profile.avatar_gif_url,
+   profile_background_mode: profile.profile_background_mode, featured_track_id: profile.featured_track_id,
+   profile_background_colors: profile.profile_background_colors, profile_background_speed: profile.profile_background_speed,
+   profile_background_motion: profile.profile_background_motion, is_artist: badge === 'artist',
+   friends_family_badge: profile.friends_family_badge, profile_badge: badge,
+   moment_badge: profile.friends_family_badge ? 'friends_family' : badge,
+  };
+  return {
+   id: post.id, user_id: post.user_id, caption: post.caption, moment_style: post.moment_style || 'media', lyric_excerpt: post.moment_style === 'lyrics' && songs.has(post.track_id) ? post.lyric_excerpt || '' : '', artist_promotion: post.artist_promotion === true,
+   ...(typeof post.flow_enabled === 'boolean' ? { flow_enabled: post.flow_enabled } : {}),
+   ...(post.moment_style === 'lyrics' && ['bold', 'classic', 'minimal'].includes(post.lyric_style) ? { lyric_style: post.lyric_style } : {}),
+   lifetime: post.lifetime || 'keep', expires_at: post.expires_at || '', server_time: new Date().toISOString(), track_id: post.track_id, track: songs.get(post.track_id) || null, author, created_date: post.created_date,
+   media: (post.media || []).map(item => {
+    const track = item.type === 'image' && item.track_id !== post.track_id && songs.get(item.track_id);
+    return track ? { ...item, track } : item;
+   }),
+   photo_autoplay: post.photo_autoplay || 'normal', clip_start: post.clip_start, clip_duration: post.clip_duration,
+   music_volume: post.music_volume, original_volume: post.original_volume,
+   liked: !!viewer && (post.liker_ids || []).includes(viewer.id), like_count: (post.liker_ids || []).length, can_delete: !!viewer && post.user_id === viewer.id,
+  };
+ });
+ if (action === 'get') {
+  if (!items.length) throw Error('Moment unavailable.');
+  return { post: items[0] };
+ }
+ return { items, next_offset: offset + Math.min(12, page.length), has_more: page.length > 12 };
+}
+
+async function readBubblesDirectly() {
+ const { viewer, blocked, follows } = await viewerContext();
+ const { Moment, PublicProfile, MomentView } = base44.entities;
+ const cutoff = new Date(Date.now() - 86400000).toISOString();
+ const recent = (await readAll(Moment, { status: 'published', created_date: { $gte: cutoff } }))
+  .filter(post => !blocked.has(post.user_id) && viewable(post));
+ const profileIds = [...new Set(recent.map(post => post.user_id))];
+ const profiles = profileIds.length ? await readAll(PublicProfile, { user_id: { $in: profileIds }, visible: true }) : [];
+ const people = new Map(profiles.map(profile => [profile.user_id, profile]));
+ const viewed = viewer ? new Set((await readAll(MomentView, { user_id: viewer.id })).map(row => row.moment_id)) : new Set();
+ const groups = new Map();
+ for (const post of recent) {
+  const author = people.get(post.user_id);
+  if (!author || post.sample_author_name) continue;
+  if (!groups.has(post.user_id)) groups.set(post.user_id, { user_id: post.user_id, author, is_following: follows.has(post.user_id), posts: [] });
+  groups.get(post.user_id).posts.push({ id: post.id, created_date: post.created_date, lifetime: post.lifetime || 'keep', expires_at: post.expires_at || '', seen: viewed.has(post.id) });
+ }
+ const items = [...groups.values()].sort((a, b) => Number(b.user_id === viewer?.id) - Number(a.user_id === viewer?.id) || Number(b.is_following) - Number(a.is_following) || Date.parse(b.posts[0].created_date) - Date.parse(a.posts[0].created_date)).slice(0, 40);
+ return { items, server_time: new Date().toISOString() };
+}
+
+async function readDirect(action, data) {
+ if (action === 'bubbles') return readBubblesDirectly();
+ return readMomentsDirectly(action, data);
+}
+
 export async function momentsApi(action,data={}){
  const read = READ_ACTIONS.has(action);
  const response=await base44.functions.invoke('moments',{action,...data}).catch(async error => {
   if (!read || !momentsCreditError(error)) throw error;
+  try { return { data: await readDirect(action, data) }; } catch {}
   const key = await snapshotKey(action, data);
   const saved = key ? snapshots.get(key) : null;
   if (!saved) throw error;
