@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import * as React from 'react';
 globalThis.__react=React;
-let state=[],slot=0,requests=[],reply={counts:[{emoji:'🔥',count:1}],mine:'🔥',total:1};
+let state=[],slot=0,effects=[],requests=[],reply={counts:[{emoji:'🔥',count:1}],mine:'🔥',total:1};
+globalThis.__reactionEffect=(fn,deps)=>effects.push({fn,deps});
 globalThis.__noteState=initial=>{const i=slot++;return [i in state?state[i]:initial,value=>{state[i]=typeof value==='function'?value(state[i]):value;}];};
 globalThis.__noteRequest=async(_client,action,args)=>{requests.push({action,args});if(reply instanceof Error)throw reply;return reply;};
 const stubs=`
-const React=globalThis.__react,useState=globalThis.__noteState,useRef=value=>({current:value}),useEffect=()=>{};
+const React=globalThis.__react,useState=globalThis.__noteState,useRef=value=>({current:value}),useEffect=globalThis.__reactionEffect;
 const useAuth=()=>({user:{id:'viewer'}}),base44={},requestPublicNote=(...args)=>globalThis.__noteRequest(...args);
 const NoteEmojiPicker="emoji-picker",SmilePlus="smile",Loader2="spinner";
 const ReelHeart="reel-heart",PopoverAnchor="popover-anchor",Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
@@ -59,3 +60,23 @@ const failedTray=find(tree,n=>n.props?.['aria-label']==='Quick note reactions')[
 assert.equal(find(failedTray,n=>n.type==='button'&&n.props.children==='Retry').length,1);
 assert.equal(find(failedTray,n=>n.props?.['aria-label']==='React ❤️').length,0,'wait for confirmed reaction state before submitting');
 console.log('PASS failed Note reactions retry in the tray without covering artwork');
+
+let sent=[];
+function externalHeart(mine,{canReact=true,active=true,moment=true}={}){
+ effects=[];slot=0;state=[{counts:[],mine,total:mine?1:0},false,false,'',false,false];
+ Component({profileId:'owner',note,canReact,active,reel:true,heartRequest:77,
+  moment:moment?{id:'moment',reactions:{mine,counts:[],total:mine?1:0}}:undefined,
+  onMomentReact:emoji=>sent.push(emoji)});
+ effects.find(({deps})=>deps?.[3]===77).fn();
+}
+externalHeart('');
+externalHeart('❤️');
+externalHeart('',{canReact:false});
+externalHeart('',{active:false});
+assert.deepEqual(sent,['❤️'],'double tap adds a heart once, and never unlikes or permits self-likes');
+requests=[];
+globalThis.__noteRequest=async(_client,action,args)=>{requests.push({action,args});return {mine:'❤️',counts:[{emoji:'❤️',count:1}],total:1};};
+externalHeart('🔥',{moment:false});
+await Promise.resolve();
+assert.deepEqual(requests[0],{action:'reactNote',args:['owner',JSON.stringify([note.id,note.expires_at]),'❤️']});
+console.log('PASS double tap uses the same Moment and Note reactions without toggling off a heart');

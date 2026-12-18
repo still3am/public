@@ -205,7 +205,8 @@ visible=autoplayHarness(note);
 const cleanupBlocked=visible.effect();
 await Promise.resolve();await Promise.resolve();
 let blocked=autoplayHarness(note).tree;
-assert.equal(find(find(blocked,n=>n.type?.name==='ReelOverlay')[0].props.info,n=>n.props.className==='reel-note-tap').length,1,'a blocked auto start requests one manual tap');
+assert.equal(find(find(blocked,n=>n.type?.name==='ReelOverlay')[0].props.info,n=>n.props.className==='reel-note-tap').length,0,'blocked autoplay does not put a banner over the Note');
+assert.equal(find(find(blocked,n=>n.type?.name==='ReelOverlay')[0].props.actions,n=>n.type==='reel-playback')[0].props.disabled,false,'the normal icon can still start playback');
 cleanupBlocked();
 
 refs=[];values=[];

@@ -6,7 +6,7 @@ export function createMomentDoubleTap(){
  return {
   cancel,
   start(point){if(!point?.key){cancel();return;}down=point;},
-  move(point){if(down&&point.id===down.id&&distance(down,point)>13)cancel();},
+  move(point){if(down&&point?.id===down.id&&distance(down,point)>13)cancel();},
   end(point){
    const start=down;down=null;
    if(!start||!point||start.id!==point.id||start.key!==point.key||distance(start,point)>13||point.at-start.at>240){cancel();return null;}
