@@ -54,14 +54,24 @@
       "items": {
         "type": "object",
         "properties": {
-          "user_id": {"type": "string"},
-          "emoji": {"type": "string", "maxLength": 80}
+          "user_id": {
+            "type": "string"
+          },
+          "emoji": {
+            "type": "string",
+            "maxLength": 80
+          }
         },
-        "required": ["user_id", "emoji"]
+        "required": [
+          "user_id",
+          "emoji"
+        ]
       },
       "default": []
     },
-    "reaction_revision": {"type": "string"},
+    "reaction_revision": {
+      "type": "string"
+    },
     "media": {
       "type": "array",
       "items": {
@@ -142,7 +152,11 @@
     },
     "lyric_style": {
       "type": "string",
-      "enum": ["bold", "classic", "minimal"],
+      "enum": [
+        "bold",
+        "classic",
+        "minimal"
+      ],
       "description": "Optional treatment for a shared lyric excerpt."
     },
     "lyric_excerpt": {
@@ -164,9 +178,16 @@
       }
     },
     "read": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "data.status": "published"
+        },
+        {
+          "data.lifetime": {
+            "$ne": "24h"
+          }
+        }
+      ]
     },
     "update": {
       "user_condition": {
