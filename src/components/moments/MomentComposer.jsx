@@ -243,7 +243,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     </div>}
     {panel==='sound'&&track&&<div className="moment-quick-panel" id="moment-edit-options">
      <MomentPanelHeader title="Sound" detail={track.title} icon={SlidersHorizontal} onClose={dismissPanel}/>
-     <div className="moment-panel-timing"><strong>Song clip</strong><span>{time(start)}–{time(start+duration)} · {Number(duration.toFixed(1))}s</span></div>
+<div className="moment-panel-timing"><strong>Song clip</strong><span>{time(start)}–{time(start+duration)} · {Number(duration.toFixed(1))}s</span></div><button type="button" className="moment-change-soundtrack" disabled={busy} onClick={openMusic}><Music2 size={16} aria-hidden="true"/> Change soundtrack</button>
      <label className="moment-clip-start">Start in song<input type="range" min="0" max={maxStart} step=".1" value={Math.min(start,maxStart)} disabled={busy||maxStart===0} aria-valuetext={time(start)} onChange={event=>{setPreview(false);setStart(Number(event.target.value));}}/></label>
      <div className="moment-clip-presets" role="group" aria-label="Clip length">{[...new Set([10,15,30,60].map(value=>Math.min(value,maxDuration)))].map(value=><button type="button" key={value} aria-pressed={duration===value} disabled={busy} onClick={()=>changeLength(value)}>{value}s</button>)}</div>
      {style==='media'&&video&&<div className="moment-sound-modes" role="group" aria-label="Video sound">{[['Music',.8,0],['Original',0,1],['Both',.8,.8]].map(([label,music,original])=><button type="button" key={label} disabled={busy} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>{setMusicVolume(music);setOriginalVolume(original);}}>{label}</button>)}</div>}

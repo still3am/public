@@ -9,12 +9,12 @@ import {Popover,PopoverAnchor,PopoverContent,PopoverTrigger} from '@/components/
 import {ReelHeart} from '@/components/moments/ReelActions';
 import NoteEmojiPicker from './NoteEmojiPicker';
 const quick=['❤️','🔥','😂','😍','👏','🥹'];
-export default function NoteReactions({profileId,note,canReact,active=true,corner=false,compact=false,reel=false,reactionRequest=0,moment=undefined,onMomentReact=undefined}){
+export default function NoteReactions({profileId,note,canReact,active=true,corner=false,compact=false,reel=false,reactionRequest=0,heartRequest=0,moment=undefined,onMomentReact=undefined}){
  const {user}=useAuth(),key=JSON.stringify([note?.id,note?.expires_at]);
  const [noteData,setData]=useState({counts:[],mine:'',total:0}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[picker,setPicker]=useState(false);
  const data=moment?.reactions??noteData;
  const [quickOpen,setQuickOpen]=useState(false);
- const trigger=useRef(null),openingFull=useRef(false),anchor=useRef(null),lastRequest=useRef(0);
+ const trigger=useRef(null),openingFull=useRef(false),anchor=useRef(null),lastRequest=useRef(0),lastHeart=useRef(0);
  const version=useRef(0),lock=useRef(false),account=useRef(user?.id),alive=useRef(true),activeRef=useRef(active),readAgain=useRef(null);
  account.current=user?.id;activeRef.current=active;
  async function load(retry=true){
@@ -40,14 +40,20 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   if(!reel||!active||!canReact||!reactionRequest||reactionRequest===lastRequest.current)return;
   lastRequest.current=reactionRequest;setQuickOpen(true);
  },[reel,active,canReact,reactionRequest]);
- async function react(emoji){
-  if(!canReact||lock.current||!active)return;
-  if(moment){setPicker(false);setQuickOpen(false);return onMomentReact?.(data.mine===emoji?'':emoji);}
+ useEffect(()=>{
+  if(!reel||!heartRequest||heartRequest===lastHeart.current)return;
+  lastHeart.current=heartRequest;
+  if(active&&canReact&&!busy&&!moment?.busy)void react('❤️',true);
+ },[reel,active,canReact,heartRequest]);
+ async function react(emoji,ensure=false){
+  if(!canReact||lock.current||!active||ensure&&data.mine===emoji)return;
+  const next=ensure?emoji:data.mine===emoji?'':emoji;
+  if(moment){setPicker(false);setQuickOpen(false);return onMomentReact?.(next);}
   if(!user?.id)return;
   clearTimeout(readAgain.current);
   const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');setPicker(false);setQuickOpen(false);
   try{
-   const result=await requestPublicNote(base44,'reactNote',[profileId,key,data.mine===emoji?'':emoji]);
+   const result=await requestPublicNote(base44,'reactNote',[profileId,key,next]);
    if(alive.current&&current===version.current&&account.current===uid)setData(result);
   }catch(e){if(alive.current&&current===version.current)setError(e?.response?.status===409||e?.response?.status===404?'This note changed or expired. Close it and open the latest note.':'Couldn’t save your reaction. Please try again.');}
   finally{lock.current=false;if(alive.current){setBusy(false);if(current===version.current)setLoading(false);else if(activeRef.current)load();}}

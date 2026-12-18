@@ -83,3 +83,29 @@
  bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise) + var(--moment-keyboard-lift,0px));
  max-height:min(55dvh,calc(var(--moment-caption-available,100dvh) - 120px),480px);
 }
+
+/* Keep the floating touch targets, not the boxes, over the artwork. */
+.moment-story-composer[data-stage=edit] .moment-story-tools{
+ background:none;border:0;box-shadow:none;backdrop-filter:none;gap:0;
+}
+.moment-story-composer[data-stage=edit] :is(.moment-canvas-back,.moment-canvas-draft),
+.moment-story-composer[data-stage=edit] .moment-story-preview .moment-media-play{
+ background:none;border:0;box-shadow:none;backdrop-filter:none;filter:drop-shadow(0 1px 5px #000b);
+}
+.moment-story-composer[data-stage=edit] .moment-story-tools button{
+ position:relative;background:transparent;text-shadow:0 1px 5px #000b;
+}
+.moment-story-composer[data-stage=edit] .moment-story-tools button svg{filter:drop-shadow(0 1px 4px #000b)}
+.moment-story-composer[data-stage=edit] .moment-story-tools button:is([aria-expanded=true],[aria-pressed=true]){background:none;color:#fff}
+.moment-story-composer[data-stage=edit] .moment-story-tools button:is([aria-expanded=true],[aria-pressed=true])::after{
+ content:"";position:absolute;bottom:4px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #000b;
+}
+.moment-story-composer[data-stage=edit] .moment-story-preview::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+ background:linear-gradient(to bottom,#0004,transparent 78px,transparent calc(100% - 116px),#0006);
+}
+.moment-story-composer[data-stage=edit] .moment-story-preview .moment-media-play{z-index:5}
+.moment-change-soundtrack{
+ display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;padding-inline:10px;
+ color:hsl(var(--foreground));text-align:left;font-size:12px;font-weight:650;border-radius:12px;background:hsl(var(--muted));
+}

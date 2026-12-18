@@ -773,10 +773,20 @@
  user-select:none;
 }
 
+/* Playback controls match the bare reaction, comment and share icons. */
 .public-reels .reel-actions .reel-transport-button{
- border-radius:15px;background:#17171baf;border:1px solid #ffffff26;filter:none;
+ border:0;border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(0 1px 5px #000a);
 }
-.public-reels .reel-note-tap{
- display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;margin-top:5px;
- border-radius:14px;background:#f4f4f5;color:#111;font-size:12px;font-weight:750;text-shadow:none;
+.public-reels .reel[data-reel-key] .moment-media{touch-action:pan-y pinch-zoom;user-select:none}
+.moment-double-heart{
+ position:absolute;inset:0;display:grid;place-items:center;z-index:6;pointer-events:none;
+ color:#fff;filter:drop-shadow(0 4px 18px #000a);animation:moment-heart-flash .62s ease-out both;
 }
+@keyframes moment-heart-flash{
+ 0%{opacity:0;transform:scale(.68)}
+ 24%{opacity:1;transform:scale(1.08)}
+ 45%,68%{opacity:1;transform:scale(1)}
+ 100%{opacity:0;transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){.moment-double-heart{animation:moment-heart-fade .42s ease both}}
+@keyframes moment-heart-fade{0%,100%{opacity:0}20%,75%{opacity:1}}

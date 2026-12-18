@@ -3,7 +3,7 @@ import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker
 import { MomentThread } from '@/components/moments/MomentReplies';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink } from 'lucide-react';
+import { Plus, Music2, Trash2, X, Flag, ShieldOff, Loader2, ArrowLeft, ChevronUp, Send, Clapperboard, ExternalLink, Heart } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useSafety } from '@/context/SafetyContext';
@@ -27,6 +27,7 @@ import ShareUpdateChooser from "@/components/moments/ShareUpdateChooser";
 import MomentComposer from '@/components/moments/MomentComposer';
 import { momentsApi, momentError } from '@/lib/momentsApi';
 import {getMomentDraft} from '@/lib/momentDrafts';
+import {createMomentDoubleTap} from '@/lib/momentDoubleTap';
 import '@/components/moments/moments.css';
 import '@/components/moments/mobile-feed.css';
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
@@ -242,6 +243,8 @@ export function MomentsExperience() {
   const [shareChooser,setShareChooser]=useState(false);
   const [noteDiscussion,setNoteDiscussion]=useState(null);
   const shareTrigger=useRef(null);
+  const tapTracker=useRef(null),[heartGesture,setHeartGesture]=useState(null);
+  if(!tapTracker.current)tapTracker.current=createMomentDoubleTap();
   const [now,setNow]=useState(Date.now);
   const visiblePosts=(postsFor.current===feedIdentity?posts:[]).filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
@@ -316,7 +319,7 @@ export function MomentsExperience() {
     const list = feed.current;
     if(list?.clientHeight){
       const index=Math.round(list.scrollTop/list.clientHeight);
-      if(index!==reelIndex&&hasReels){clearTimeout(chromeTimer.current);setChromeVisible(false);}
+      if(index!==reelIndex&&hasReels){tapTracker.current.cancel();clearTimeout(chromeTimer.current);setChromeVisible(false);}
       setReelIndex(index);
     }
   }
@@ -369,6 +372,30 @@ export function MomentsExperience() {
     const dx=point.clientX-start.x,dy=point.clientY-start.y;
     if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.35)edgeDirection(dy<0?1:-1);
   }
+  function gesturePoint(event,checkTarget=true){
+    if(checkTarget&&event.target.closest?.('button:not(.moment-tap-surface),a,summary,input,textarea,select,[role="dialog"],.reel-caption-wrap'))return null;
+    const reel=event.target.closest?.('.reel[data-reel-key]');
+    return {key:reel?.dataset.reelKey,x:event.clientX,y:event.clientY,at:event.timeStamp,id:event.pointerId,type:event.pointerType};
+  }
+  function startHeartGesture(event){
+    if(!event.isPrimary||event.button!==0||composer||report||shareChooser||comments.size||noteDiscussion||editingHomeNote){
+      tapTracker.current.cancel();return;
+    }
+    const point=gesturePoint(event);
+    const entry=entries[currentReel];
+    const owner=entry?.kind==='note'?entry.person.user_id:entry?.post?.user_id;
+    if(!point?.key||point.key!==entry?.key||owner===user?.id){tapTracker.current.cancel();return;}
+    tapTracker.current.start(point);
+  }
+  function endHeartGesture(event){
+    const key=tapTracker.current.end(gesturePoint(event));
+    if(key&&key===entries[currentReel]?.key)setHeartGesture(old=>({key,count:(old?.count||0)+1,flash:!!user?.id}));
+  }
+  function flashHeart(key){
+    if(heartGesture?.key!==key||!heartGesture.flash)return null;
+    return <span key={heartGesture.count} className="moment-double-heart" aria-hidden="true"
+      onAnimationEnd={()=>setHeartGesture(old=>old?.count===heartGesture.count?{...old,flash:false}:old)}><Heart size={76} fill="currentColor"/></span>;
+  }
   function dismissComments(postId) {
     setComments((old) => {
       const next = new Set(old);
@@ -384,9 +411,10 @@ export function MomentsExperience() {
     setShareChooser(false);revealChrome();globalThis.requestAnimationFrame?.(()=>shareTrigger.current?.focus({preventScroll:true}));
   }
   function renderNote(owner,index,key){
-    return <article key={key} className="reel reel-public-note" aria-label={'Note by '+name(owner.author)}>
+    return <article key={key} className="reel reel-public-note" data-reel-key={key} aria-label={'Note by '+name(owner.author)}>
+      {flashHeart(key)}
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} selected={currentReel===index} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} heartRequest={heartGesture?.key===key?heartGesture.count:0} selected={currentReel===index} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
           const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+noteMomentPath(owner.user_id,owner.note)});
           if(result==='copied')setNotice('Note link copied.');
         })} onReport={()=>setReport({type:'note',id:owner.user_id,noteKey:JSON.stringify([owner.note.id,owner.note.expires_at])})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
@@ -413,11 +441,12 @@ export function MomentsExperience() {
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
-    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={event=>{if(!event.ctrlKey&&Math.abs(event.deltaY)>25&&Math.abs(event.deltaY)>Math.abs(event.deltaX))edgeDirection(event.deltaY>0?1:-1);}}>
+    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onPointerDown={startHeartGesture} onPointerMove={event=>tapTracker.current.move(gesturePoint(event,false))} onPointerUp={endHeartGesture} onPointerCancel={()=>tapTracker.current.cancel()} onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={event=>{if(!event.ctrlKey&&Math.abs(event.deltaY)>25&&Math.abs(event.deltaY)>Math.abs(event.deltaX))edgeDirection(event.deltaY>0?1:-1);}}>
       {entries.map((entry,index)=>{
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
         const post=entry.post;
-        return <article key={entry.key} className="reel">
+        return <article key={entry.key} className="reel" data-reel-key={entry.key}>
+        {flashHeart(entry.key)}
         <MomentMedia reelControls viewerForeground={index===currentReel&&!composer&&!report&&!shareChooser&&!comments.size&&!noteDiscussion&&!editingHomeNote} post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
         <ReelOverlay actionsLabel="Moment actions" info={<>
             <div className="reel-creator">
@@ -440,7 +469,7 @@ export function MomentsExperience() {
             {post.caption && <ReelCaption text={post.caption} />}
           </>} actions={<>
             <div className="reel-playback-slot"/>
-            <NoteReactions reel compact active={index===currentReel&&!composer&&!report&&!shareChooser&&!comments.size} canReact={user?.id!==post.user_id} moment={{id:post.id,busy:busy===post.id,reactions:post.reactions||{mine:post.liked?'❤️':'',total:post.like_count||0,counts:[]}}} onMomentReact={emoji=>reactToMoment(post,emoji)} reactionRequest={momentReactionMenu?.id===post.id?momentReactionMenu.request:0}/>
+            <NoteReactions reel compact active={index===currentReel&&!composer&&!report&&!shareChooser&&!comments.size} canReact={user?.id!==post.user_id} moment={{id:post.id,busy:busy===post.id,reactions:post.reactions||{mine:post.liked?'❤️':'',total:post.like_count||0,counts:[]}}} onMomentReact={emoji=>reactToMoment(post,emoji)} heartRequest={heartGesture?.key===entry.key?heartGesture.count:0} reactionRequest={momentReactionMenu?.id===post.id?momentReactionMenu.request:0}/>
             <ReelDiscussion id={'discussion-trigger-'+post.id} open={comments.has(post.id)} onClick={()=>{setActive(null);setComments(old=>new Set(old).add(post.id));}}/>
             <ReelShare disabled={busy===post.id} onClick={()=>share(post)}/>
             <ReelMenu>

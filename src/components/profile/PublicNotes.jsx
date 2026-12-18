@@ -43,7 +43,7 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, selected = active, muted = false, onMute = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, heartRequest = 0, selected = active, muted = false, onMute = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
@@ -64,7 +64,6 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
   editingRef.current = editing; noteRef.current = note;
   const version = useRef(0), lock = useRef(false), alive = useRef(true);
   const cover = useCoverUrl(note?.track?.cover_art_url), { colors } = useCoverPalette(cover);
-  const [autoplayBlocked,setAutoplayBlocked]=useState(false);
   const noteRun=useRef(0),noteLock=useRef(0),autoState=useRef({key:null,manualPause:false});
   const playbackRef=useRef(null);
   const noteKey=note?.track?.id?[profileId,note.id,note.expires_at,note.track.id].join(':'):null;
@@ -119,12 +118,11 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     }
     const request=++noteRun.current;noteLock.current=request;
     const matching=()=>alive.current&&request===noteRun.current&&playbackRef.current.noteKey===current.noteKey&&(!reel||playbackRef.current.active);
-    setPlaybackError('');setAutoplayBlocked(false);
+    setPlaybackError('');
     try{await current.preview.play(track,ensurePlaying,{playback_mode:'full',...(reel?{keepBlocked:true}:{})});}
     catch(error){
       if(!matching())return;
-      if(reel&&error?.name==='NotAllowedError')setAutoplayBlocked(true);
-      else setPlaybackError('Couldn’t play this song. Check your connection and try again.');
+      if(!reel||error?.name!=='NotAllowedError')setPlaybackError('Couldn’t play this song. Check your connection and try again.');
     }finally{if(noteLock.current===request)noteLock.current=0;}
   }
   useEffect(()=>{
@@ -215,11 +213,10 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
           </div>
         </div>
         {caption&&<p className="reel-caption reel-note-caption">{caption}</p>}
-        {autoplayBlocked&&active&&!playing&&<button type="button" className="reel-note-tap" onClick={()=>playNote(true)}><Play size={15} aria-hidden="true"/>Tap to play</button>}
         {(playbackError||preview.error)&&<p className="reel-note-error" role="alert">{playbackError||preview.error}</p>}
       </>} actions={<>
         {note.track&&<ReelPlayback playing={playing} loading={preview.loading} disabled={!active} muted={muted} onToggle={()=>playNote()} onMute={onMute}/>}
-        <NoteReactions corner compact reel reactionRequest={reactionRequest} key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
+        <NoteReactions corner compact reel heartRequest={heartRequest} reactionRequest={reactionRequest} key={[user.id,note.id,note.expires_at].join(":")} profileId={profileId} note={note} canReact={!isOwn} active={active}/>
         {onDiscuss&&<ReelDiscussion id={'note-discussion-'+note.id} onClick={onDiscuss}/>}
         {onShare&&<ReelShare onClick={onShare}/>}
         <ReelMenu>
