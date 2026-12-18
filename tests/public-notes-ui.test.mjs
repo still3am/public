@@ -205,7 +205,7 @@ visible=autoplayHarness(note);
 const cleanupBlocked=visible.effect();
 await Promise.resolve();await Promise.resolve();
 let blocked=autoplayHarness(note).tree;
-assert.equal(find(blocked,n=>n.props.className==='reel-note-tap').length,1,'a blocked auto start requests one manual tap');
+assert.equal(find(find(blocked,n=>n.type?.name==='ReelOverlay')[0].props.info,n=>n.props.className==='reel-note-tap').length,1,'a blocked auto start requests one manual tap');
 cleanupBlocked();
 
 refs=[];values=[];
@@ -214,7 +214,7 @@ let manualTaps=0;globalThis.__player.togglePlay=async()=>{manualTaps++;globalThi
 visible=autoplayHarness(note);
 const cleanupManual=visible.effect();
 await Promise.resolve();
-await find(visible.tree,n=>n.type==='reel-playback')[0].props.onToggle();
+await find(find(visible.tree,n=>n.type?.name==='ReelOverlay')[0].props.actions,n=>n.type==='reel-playback')[0].props.onToggle();
 assert.equal(manualTaps,1);
 globalThis.document.hidden=true;visibility.visibilitychange();
 globalThis.document.hidden=false;visibility.visibilitychange();

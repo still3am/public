@@ -84,6 +84,12 @@ assert.equal(nodes(tree,n=>n.props.className==='moment-story-header').length,0,'
 assert.equal(nodes(tree,n=>n.type==='footer').length,0,'nothing reserves space below the edit canvas');
 assert.equal(nodes(tree,n=>n.props.className?.includes('moment-canvas-back')).length,1,'Back stays available over the canvas');
 assert.equal(primary(tree).props['aria-label'],'Next: review Moment');
+const dock=nodes(tree,n=>n.props['aria-label']==='Edit Moment tools')[0];
+assert.deepEqual(nodes(dock,n=>n.type==='button').map(node=>node.props['aria-label']),['Caption','Choose music','Choose lyrics','Flow','Media options','Sound options']);
+const editorStyle=fs.readFileSync('src/components/moments/moment-editor-polish.css','utf8');
+assert.match(editorStyle,/moment-story-tools\{[^}]*bottom:var\(--moment-edge-bottom\)/);
+assert.match(editorStyle,/moment-keyboard-lift/);
+
 primary(tree).props.onClick();
 assert.equal(states[19],'review');
 assert.equal(nodes(renderComposer(),n=>n.type==='footer').length,1,'review keeps its explicit share footer');
