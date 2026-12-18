@@ -93,7 +93,7 @@ tap(tree,700,buttonTarget);tap(tree,820,buttonTarget);
 tree=render(Moments);
 assert.equal(nodes(tree,n=>n.props.moment?.id===sample.id)[0].props.heartRequest,1,'interactive controls do not send an extra like');
 const primary=tree=>nodes(tree,n=>n.type==='button'&&n.props.className?.split(' ').includes('moment-primary'))[0];
-tree=renderComposer();assert.equal(nodes(tree,n=>n.props['aria-label']==='Choose what to post').length,1);assert.equal(primary(tree),undefined);
+reset();tree=renderComposer();assert.equal(nodes(tree,n=>n.props['aria-label']==='Choose what to post').length,1);assert.equal(primary(tree),undefined);
 const file={name:'photo.jpg',type:'image/jpeg',size:1000};
 reset([[{file,url:'blob:photo',size:1000,type:'image',duration:0}],{id:'song',title:'Song',duration_seconds:120},'A good day',12,15,.8,0,false,false,false,'','',false,'media']);
 states[19]='edit';
