@@ -216,7 +216,7 @@ console.log('PASS private tab drafts, restoring local media, and account-change 
 console.log('PASS local device gallery, explicit Edit, removal, clip presets and original video sound');
 console.log('PASS Moments feed rendering, creator/song links, escaped captions, reuse song, guest sign-in, empty state, scrolling layout, publishing requirements and actual upload/publish handler');
 
-const {ReelPlayback}=await load('src/components/moments/ReelActions.jsx');
+const {ReelPlayback}=await load('src/components/moments/ReelActions.jsx','const React=globalThis.__test.React;const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play;');
 const loadingPlayback=ReelPlayback({playing:false,loading:true,disabled:false,onToggle:()=>{}});
 const availablePlay=nodes(loadingPlayback,n=>n.type==='button'&&n.props['aria-label']==='Play')[0];
 assert.equal(availablePlay.props.disabled,false,'loading must not trap the Note behind an unclickable control');
