@@ -307,7 +307,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>}
    {stage==='review'&&<section className="moment-compose-fields moment-story-review" aria-label="Review your Moment">
-    {track&&<div className="moment-review-sound"><Music2 size={18} aria-hidden="true"/><div><strong>{track.title}</strong><small>{[track.artist,time(start)+'–'+time(start+duration)].filter(Boolean).join(' · ')}</small></div></div>}
+    {track&&<div className="moment-review-sound"><div><strong>{track.title}</strong><small>{[track.artist,time(start)+'–'+time(start+duration)].filter(Boolean).join(' · ')}</small></div></div>}
     <fieldset className="moment-lifetime" disabled={busy}><legend>How long should it stay up?</legend><div><label data-selected={lifetime==='24h'}><input type="radio" name="moment-lifetime" value="24h" checked={lifetime==='24h'} onChange={()=>setLifetime('24h')}/><strong>24 hours</strong><span>Disappears automatically</span></label><label data-selected={lifetime==='keep'}><input type="radio" name="moment-lifetime" value="keep" checked={lifetime==='keep'} onChange={()=>setLifetime('keep')}/><strong>Keep on Moments</strong><span>Stays until removed</span></label></div></fieldset>
     {canPromote&&<label className="moment-rights"><input type="checkbox" checked={promotion} disabled={busy} onChange={e=>setPromotion(e.target.checked)}/><span>Post as an artist promotion</span></label>}
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
