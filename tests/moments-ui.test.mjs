@@ -165,7 +165,7 @@ tree=renderComposer();
 assert.equal(states[19],'preview');
 assert.equal(nodes(tree,n=>n.type==='footer').length,0);
 assert.equal(primary(tree),undefined,'nothing in preview can publish');
-assert.equal(nodes(tree,n=>n.props.className==='moment-draft-frame'&&n.props.fullscreen===true).length,1,'the full preview renders the shared canvas without posting');
+assert.equal(nodes(tree,n=>n.type?.name==='MomentDraftCanvas'&&n.props.fullscreen===true).length,1,'the full preview renders the shared canvas without posting');
 nodes(tree,n=>n.props['aria-label']==='Back to review')[0].props.onClick();
 assert.equal(states[19],'review');
 assert.deepEqual(calls,[],'preview does not upload or create anything');

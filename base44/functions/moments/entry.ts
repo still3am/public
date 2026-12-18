@@ -150,7 +150,7 @@ export async function momentsAction(b,u,d){
   if(d.artist_promotion===true && (u.creator_role!=='artist'||(await track(d.track_id))?.uploader_id!==u.id))fail('Choose one of your published artist songs.',403);
   const lifetime=d.lifetime??'keep';if(!['keep','24h'].includes(lifetime))fail('Choose a regular or 24-hour Moment.');
   await rate(s.entities.Moment,'user_id',5);if(d.rights_confirmed!==true)fail('Confirm you can share this media.');
-  const style=d.moment_style??'media';if(!['artwork','lyrics','media'].includes(style))fail('Choose a Moment style.');
+  const style=d.moment_style??'media';if(!['artwork','card','lyrics','media'].includes(style))fail('Choose a Moment style.');
   if(d.flow_enabled!==undefined&&typeof d.flow_enabled!=='boolean')fail('Choose whether to use Flow.');
   if(d.lyric_style!==undefined&&(style!=='lyrics'||!['bold','classic','minimal'].includes(d.lyric_style)))fail('Choose a lyrics style.');
   const lyric=style==='lyrics'?text(d.lyric_excerpt||'',180):'';

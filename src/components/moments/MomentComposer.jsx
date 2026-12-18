@@ -18,7 +18,6 @@ import {MOMENT_FORMATS,MOMENT_MUSIC_FORMATS,MOMENT_SYNCED_LYRIC_MARK,momentDraft
 import {loadMomentLyrics,lyricLinesInClip} from '@/lib/momentLyrics';
 import MomentDraftCanvas from './MomentDraftCanvas';
 import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto} from '@/lib/momentCreateStudio';
-import MomentMedia from './MomentMedia';
 import MomentSoundtrackEditor from './MomentSoundtrackEditor';
 import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
 import {momentsApi,momentError} from '@/lib/momentsApi';
@@ -92,7 +91,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    closeLyrics(false);setPanel('lyrics');return;
   }
   const selection=momentLyricSelection(lines,startMs,endMs,track?.duration_seconds);
-  if(!selection)return;
+  if(!selection){setError('Choose up to four lines you have permission to share.');return;}
   setExcerpt(selection.excerpt);
   if(selection.start!==undefined){setStart(selection.start);setDuration(selection.duration);}
   closeLyrics(false);setPanel('lyrics');
@@ -314,7 +313,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {stage==='preview'&&<>
       <button type="button" ref={previewBack} className="moment-story-back moment-canvas-back" aria-label="Back to review" onClick={goBack}><ChevronLeft size={22} aria-hidden="true"/></button>
       <span className="moment-preview-label">Preview</span>
-      <div className="moment-preview-copy"><strong>{track?.title}</strong>{track?.artist&&<small>{track.artist}</small>}{caption.trim()&&<p>{caption.trim()}</p>}</div>
+      <div className="moment-preview-copy"><strong>{track?.title}</strong>{track?.artist&&<small>{track.artist}</small>}</div>
     </>}
    </section>
    {stage==='edit'&&((panel&&panel!=='sound')||error)&&<section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
@@ -367,5 +366,5 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   </DialogContent>
  </Dialog>}
  {picker&&<TrackPickerSheet momentMode title="Find your soundtrack." description="Choose a song from PUBLIC to bring your Moment to life." className="moment-track-picker" selectedIds={photoPicker===null?(track?[track.id]:[]):(media[photoPicker]?.track?[media[photoPicker].track.id]:[])} onClose={closeMusic} onToggle={async(id,song)=>{if(Number(song.duration_seconds)>0&&Number(song.duration_seconds)<3)throw Error("Choose a song longer than three seconds.");setError("");const chooseLyrics=photoPicker===null&&lyricFromSong.current;if(photoPicker===null){if(track?.id!==song.id){setExcerpt('');setRights(false);setStart(0);}setTrack(song);}else{setMedia(old=>old.map((item,i)=>i===photoPicker?{...item,track:song}:item));}closeMusic();if(chooseLyrics)setLyricPicker(true);}}/>}
- {lyricPicker&&track&&<LyricSharePicker key={track.id} track={track} moment maxChars={MOMENT_LYRIC_LIMIT} onManual={()=>closeLyrics()} onClose={()=>closeLyrics()} onSelect={applyLyrics}/>}</>;
+ {lyricPicker&&track&&<LyricSharePicker key={track.id} track={track} moment maxChars={MOMENT_LYRIC_LIMIT} maxLines={Number.MAX_SAFE_INTEGER} onManual={()=>closeLyrics()} onClose={()=>closeLyrics()} onSelect={applyLyrics}/>}</>;
 }

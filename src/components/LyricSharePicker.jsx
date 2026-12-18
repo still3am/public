@@ -7,7 +7,7 @@ import './moments/moment-lyric-picker.css';
 
 const lyricTime=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 
-export default function LyricSharePicker({track,result=null,initialLine=null,onClose,onSelect,onManual,moment=false,maxChars=400}){
+export default function LyricSharePicker({track,result=null,initialLine=null,onClose,onSelect,onManual,moment=false,maxChars=400,maxLines=4}){
   const [animated,setAnimated]=useState(false);
   const cover=useCoverUrl(track.cover_art_url);
   const [resolved,setResolved]=useState(result||null);
@@ -32,21 +32,22 @@ export default function LyricSharePicker({track,result=null,initialLine=null,onC
   const lines=timed?.length?timed:(resolved?.text||'').split(/\r?\n/).map(text=>({text}));
   const lyrics=lines.filter(line=>line.text.trim()&&line.text!=='♪');
   const excerpt=start===null?[]:lyrics.slice(start,end+1).map(line=>line.text.trim());
+  const lineCap=timed?.length?maxLines:Math.min(maxLines,4);
   function choose(index){
-    if(start===null||index<start||index>start+3||index===start){
+    if(start===null||index<start||index>start+Math.max(0,lineCap-1)||index===start){
       setStart(index);setEnd(index);
     }else setEnd(index);
   }
   const timestamp=lyrics[start]?.start_time_ms;
   const endTimestamp=lyrics[end+1]?.start_time_ms;
-  const valid=excerpt.length>0&&excerpt.join('\n').length<=maxChars;
+  const valid=excerpt.length>0&&(Boolean(timed?.length)||excerpt.join('\n').length<=maxChars);
   return <Dialog open onOpenChange={open=>{if(!open)onClose();}}>
     <DialogContent data-public-dialog className={'public-lyric-share-dialog grid max-h-[85dvh] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden'+(moment?' moment-lyric-picker':'')}>
       {moment?<header className="moment-lyric-picker-head">
         {cover&&<img src={cover} alt=""/>}
         <div><DialogTitle>Pick your lyrics</DialogTitle><p>{[track.title,track.artist].filter(Boolean).join(' · ')}</p></div>
       </header>:<DialogTitle>Share lyrics</DialogTitle>}
-      <DialogDescription>{moment?'Pick a line, then tap up to three more in a row. Timed lyrics set where the song starts.':'Choose a starting line and up to three more consecutive lines.'}</DialogDescription>
+      <DialogDescription>{moment?'Pick the first line, then the last line of the section. Timed lyrics set where the song starts.':'Choose a starting line and up to three more consecutive lines.'}</DialogDescription>
       <div className={'min-h-0 overflow-auto overscroll-contain'+(moment?' moment-lyric-picker-list':'')}>
         {!resolved&&!error&&<p role="status">Finding lyrics…</p>}
         {error&&<p role="alert">{error} <button type="button" className="underline" onClick={()=>setRetry(value=>value+1)}>Try again</button></p>}
@@ -67,7 +68,7 @@ export default function LyricSharePicker({track,result=null,initialLine=null,onC
         </label>}
         {moment&&onManual&&<button type="button" className="moment-pick-manual" onClick={onManual}>Enter my own excerpt</button>}
         <button type="button" disabled={!valid} className="chrome-button disabled:opacity-40" onClick={()=>onSelect({
-          lines:excerpt,startMs:Number.isFinite(timestamp)?timestamp:null,endMs:Number.isFinite(endTimestamp)?endTimestamp:null,animated,
+          lines:excerpt,startMs:Number.isFinite(timestamp)?timestamp:null,endMs:Number.isFinite(endTimestamp)?endTimestamp:null,animated,synced:Boolean(timed?.length),
         })}>{moment?'Use these lyrics':'Continue'}</button>
       </div>
     </DialogContent>

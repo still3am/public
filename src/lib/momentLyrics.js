@@ -9,14 +9,4 @@ export async function loadMomentLyrics(track,{signal}={}){
  return {timed,text:String(result?.text||''),available:Boolean(result?.available)};
 }
 
-// Every timed line that starts inside the selected clip, with a small edge
-// tolerance so a line on the clip boundary is not dropped.
-export function lyricLinesInClip(lines,start,duration){
- if(!Array.isArray(lines)||!lines.length)return [];
- const from=Math.round((Number(start)||0)*1000)-60;
- const to=Math.round(((Number(start)||0)+(Number(duration)||0))*1000)+60;
- return lines.filter(line=>{
-  const at=Number(line?.start_time_ms);
-  return Number.isFinite(at)&&at>=from&&at<=to;
- });
-}
+export {lyricLinesInClip} from './momentLyricClip';

@@ -140,6 +140,7 @@
       "type": "string",
       "enum": [
         "artwork",
+        "card",
         "lyrics",
         "media"
       ],
