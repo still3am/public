@@ -56,8 +56,9 @@
 .moment-editor-clip .moment-panel-timing>strong{font-size:17px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .moment-clip-overview{height:8px;position:relative;border-radius:9px;background:hsl(var(--foreground)/.14);overflow:hidden}
 .moment-clip-overview>span{position:absolute;inset-block:0;left:var(--clip-left);width:var(--clip-width);min-width:2px;border-radius:9px;background:hsl(var(--foreground))}
-.moment-clip-ruler{display:flex;justify-content:space-between;font:10px/1.25 inherit;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.moment-clip-ruler{display:flex;justify-content:space-between;font-size:10px;line-height:1.25;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
 .moment-editor-clip .moment-clip-start{padding-top:3px;font-weight:600}
 .moment-editor-clip .moment-clip-start input{height:40px}
 .moment-editor-clip .moment-clip-presets button{background:hsl(var(--card))}
 @media(max-width:340px){.moment-editor-media-mode>button{font-size:10px}.moment-editor-clip .moment-clip-presets{gap:4px}}
+.moment-story-composer .moment-caption-writing{display:grid;align-items:stretch;justify-content:stretch;gap:3px}

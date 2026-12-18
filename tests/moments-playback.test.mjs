@@ -6,7 +6,7 @@ globalThis.__ctx={React,useState:initial=>{const i=si++;if(!(i in states))states
 globalThis.IntersectionObserver=class{constructor(fn){observer=fn;}observe(){}disconnect(){}};
 globalThis.document={hidden:false,querySelector:()=>null,addEventListener:(name,fn)=>events[name]=fn,removeEventListener(){}};
 const source=fs.readFileSync('src/components/moments/MomentMedia.jsx','utf8').replace(/^import[^;]+;/gm,'');
-const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=()=>null;const {React,useState,useRef,useEffect,player}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
+const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>({type:"portal-test",props:{children:child,target}});const {React,useState,useRef,useEffect,player}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
 const js=ts.transpileModule(prelude+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Media=(await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'))).default;
 const find=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(c=>find(c,test))];
@@ -79,3 +79,26 @@ assert.equal(active,false);
 globalThis.setTimeout=realSet;
 delete globalThis.Image;
 console.log('PASS story segments, tap edges, swipe separation, hold pause/resume, and foreground playback guard');
+
+post.media=[{type:'video',url:'https://example.test/draft.mp4'}];
+post.track={id:'song'};
+states=[{id:'song',url:'https://example.test/song.mp3'},false,'',0,true];
+refs=[{current:audio},{current:video},{current:{closest:()=>null}}];
+active=false;
+const editorHost={id:'top-next-to-draft'};
+function draftView(props={}){si=0;ri=0;effects=[];return Media({post,active,onActive:v=>{active=v;},draftPreview:true,card:true,...props});}
+tree=draftView({editorPlay:true});
+assert.equal(find(tree,n=>n.props.className==='moment-media-play').length,0,'editor never flashes the old bottom Play while the header mounts');
+tree=draftView({editorPlay:true,editorPlayHost:editorHost});
+const top=find(tree,n=>n.type==='portal-test'&&n.props.target===editorHost)[0];
+assert.equal(top.props.children.props['aria-label'],'Play moment');
+assert.equal(find(tree,n=>n.props.className==='moment-media-play').length,0,'there is no duplicate Play on the canvas');
+await top.props.children.props.onClick();
+assert.equal(active,true);assert.equal(audio.paused,false);
+tree=draftView({editorPlay:true,editorPlayHost:editorHost});
+const pause=find(tree,n=>n.props?.className==='moment-editor-play')[0];
+assert.equal(pause.props['aria-label'],'Pause moment');pause.props.onClick();
+assert.equal(active,false);assert.equal(audio.paused,true);
+tree=draftView();
+assert.equal(find(tree,n=>n.props.className==='moment-media-play').length,1,'full-screen review keeps its own Play control');
+console.log('PASS editor header playback shares the real media control and has no duplicate');

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import "./public-notes.css";
 import "./notes-studio.css";
 import "./note-reel.css";
-import { FREE_SOCIAL_CAPTIONS, isFreeSocialCaption } from "../../../base44/shared/freeSocialCaption.js";
+import { isFreeSocialCaption } from "../../../base44/shared/freeSocialCaption.js";
 import MomentFormatArt from '@/components/moments/MomentFormatArt';
 import {ReelDiscussion,ReelMenu,ReelPlayback,ReelShare} from '@/components/moments/ReelActions';
 import ReelSongOptions from '@/components/moments/ReelSongOptions';
@@ -267,7 +267,6 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
             <textarea id="public-note-caption" maxLength={80} rows={2} placeholder="What’s on your mind?" value={caption} disabled={busy} aria-describedby="public-note-caption-count" onChange={e=>setCaption(e.target.value)} onKeyDown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();save();}}}/>
             <span id="public-note-caption-count" className="note-studio-count">{caption.length}/80</span>
           </div>
-          <div className="note-free-captions"><span>Quick Notes</span><div role="group" aria-label="Ready-to-post Notes">{FREE_SOCIAL_CAPTIONS.map(text=><button key={text} type="button" disabled={busy} aria-pressed={caption===text} onClick={()=>setCaption(text)}>{text}</button>)}</div><small>{caption.trim()&&!isFreeSocialCaption(caption.trim())?"Custom text is sent through content review. A song by itself or a quick Note skips paid review.":"Choose a quick Note or share an existing song to skip paid review."}</small></div>
           <Avatar user={user} size={88} active={active && !picker}/>
           <div className="note-studio-tools">
             <button type="button" disabled={busy} onClick={()=>{preview.stop();setPicker(true);}} aria-label={draft?"Change note song":"Add a song"}><Music2 size={17}/><span>{draft?"Change song":"Add music"}</span></button>

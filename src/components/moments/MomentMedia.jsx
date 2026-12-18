@@ -297,7 +297,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   }
   function startSwipe(event) {
     const point = event.touches[0];
-    if (isVideo || post.media.length < 2 || event.touches.length !== 1 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-media-mute, .moment-card-transport')) {touch.current = null;return;}
+    if (isVideo || post.media.length < 2 || event.touches.length !== 1 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-editor-play, .moment-media-mute, .moment-card-transport')) {touch.current = null;return;}
     touch.current = { x: point.clientX, y: point.clientY, time: performance.now() };setTouching(true);
   }
   function finishSwipe(event) {
@@ -310,7 +310,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     lastSwipe.current = Date.now();movePhoto(x < 0 ? 1 : -1);
   }
   function mouseDown(event) {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || isVideo || photoCount < 2 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-media-mute, .moment-card-transport')) return;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || isVideo || photoCount < 2 || event.target.closest('.moment-photo-controls, .moment-media-play, .moment-editor-play, .moment-media-mute, .moment-card-transport')) return;
     mouse.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
   }
   function mouseMove(event) {

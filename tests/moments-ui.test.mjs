@@ -71,7 +71,7 @@ commentsDialog.props.onOpenChange(false);
 assert.equal(states[9].size,0,'dismissing mobile comments leaves no open comment state');
 globalThis.window={dispatchEvent(){},matchMedia:()=>({matches:true})};
 globalThis.__momentLyricTest={momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto};
-const composerPrelude="const {momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,Maximize2=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
+const composerPrelude="const {momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,Type=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,Maximize2=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
 const {default:Composer}=await load('src/components/moments/MomentComposer.jsx',composerPrelude);
 reset();let completed=null,closed=0;const props={onClose:()=>closed++,onPublished:p=>completed=p};
 const renderComposer=()=>{stateIndex=0;refIndex=0;return Composer(props);};
@@ -102,6 +102,13 @@ assert.equal(nodes(tree,n=>n.props.className==='moment-story-header').length,0,'
 assert.equal(nodes(tree,n=>n.type==='footer').length,0,'nothing reserves space below the edit canvas');
 assert.equal(nodes(tree,n=>n.props.className?.includes('moment-canvas-back')).length,1,'Back stays available over the canvas');
 assert.equal(primary(tree).props['aria-label'],'Next: review Moment');
+assert.equal(nodes(tree,n=>n.props.className==='moment-editor-play-slot').length,1);
+assert.equal(nodes(tree,n=>n.props.editorPlay===true).length,1,'only the edit stage lifts playback into its header');
+nodes(tree,n=>n.props['aria-label']==='Caption')[0].props.onClick({currentTarget:null});
+tree=renderComposer();
+assert.equal(nodes(tree,n=>n.props['aria-label']==='Moment caption').length,1,'caption sheet has one editable field');
+assert.equal(nodes(tree,n=>n.props.className==='moment-caption-writing').length,1);
+
 const dock=nodes(tree,n=>n.props['aria-label']==='Edit Moment tools')[0];
 assert.deepEqual(nodes(dock,n=>n.type==='button').map(node=>node.props['aria-label']),['Caption','Choose music','Choose lyrics','Flow','Media options','Sound options']);
 const editorStyle=fs.readFileSync('src/components/moments/moment-editor-polish.css','utf8');
