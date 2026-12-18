@@ -780,3 +780,10 @@
 }
 @media(prefers-reduced-motion:reduce){.moment-double-heart{animation:moment-heart-fade .42s ease both}}
 @keyframes moment-heart-fade{0%,100%{opacity:0}20%,75%{opacity:1}}
+
+/* Song Notes and Moments use the same author row and lifetime chip. */
+.reel-byline .reel-lifetime{
+ flex:none;white-space:nowrap;font-size:9px;font-weight:650;line-height:1;
+ padding:3px 5px;border-radius:99px;background:#0008;color:#fff;
+}
+.reels-feed{touch-action:pan-y pinch-zoom}

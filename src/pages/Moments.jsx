@@ -15,7 +15,8 @@ import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
 import {withReadTimeout} from '@/lib/readTimeout';
-import ReelAvatar from '@/components/moments/ReelAvatar';
+import {ReelByline,ReelCaption} from '@/components/moments/ReelEntryChrome';
+import {isMomentDiscoverSwipe} from '@/lib/momentFeedGesture';
 import Avatar from '@/components/Avatar';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {ReelDiscussion,ReelMenu,ReelShare} from '@/components/moments/ReelActions';
@@ -40,25 +41,6 @@ function SongArtwork({ url }) {
   return fixed && !failed
     ? <img src={fixed} alt="" loading="lazy" onError={() => setFailed(true)} />
     : <Music2 size={21} aria-hidden="true" />;
-}
-function ReelCaption({ text }) {
-  const caption = useRef(null);
-  const [canExpand, setCanExpand] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    const element = caption.current;
-    if (!element || expanded) return;
-    const measure = () => setCanExpand(element.scrollHeight > element.clientHeight + 1);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [text, expanded]);
-  return <div className="reel-caption-wrap">
-    <p ref={caption} className="reel-caption" data-expanded={expanded} tabIndex={expanded ? 0 : undefined}>{text}</p>
-    {canExpand && <button className="reel-caption-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>{expanded ? 'Show less' : 'Read more'}</button>}
-  </div>;
 }
 export function MomentComments({ post, onReport, mobile = true }) {
   const { user } = useAuth(),nav = useNavigate();const [rows, setRows] = useState([]),[body, setBody] = useState(''),[busy, setBusy] = useState(false),[loading, setLoading] = useState(true),[error, setError] = useState(''),[page, setPage] = useState({ offset: 0, more: false });const section = useRef(null),live = useRef(true),lock = useRef(false),token = useRef(crypto.randomUUID());
@@ -157,6 +139,7 @@ export function MomentsExperience() {
   const legacyHome=!id?legacyHomeMomentOwner(params):'';
   const scope=legacyHome?(legacyHome===user?.id?'mine':'following'):!id&&['mine','following'].includes(view)?view:'discover';
   const trackFilter = id ? '' : params.get('song') || '';
+  const swipeDiscover=scope!=='discover'||!!(id||params.get('author')||trackFilter);
   const authorFilter=id||legacyHome?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';
   const unified=recentOnly&&params.get('updates')==='1';
   const openNote=unified&&params.get('kind')==='note';
@@ -357,16 +340,20 @@ export function MomentsExperience() {
     const list=feed.current;
     if(list&&direction>0&&more&&!loading&&list.scrollHeight-list.scrollTop-list.clientHeight<5)moveReel(1);
   }
+  const viewerDialogOpen=!!(composer||report||shareChooser||comments.size||noteDiscussion||editingHomeNote);
   function startEdgeGesture(event){
     edgeGesture.current=null;
-    if(event.touches.length!==1||event.target.closest?.('button,a,input,textarea,summary,[role="dialog"],.reel-caption-wrap'))return;
-    const point=event.touches[0];edgeGesture.current={x:point.clientX,y:point.clientY};
+    if(viewerDialogOpen||event.touches.length!==1||event.target.closest?.('button:not(.moment-story-edge),a,input,textarea,summary,[role="dialog"],.reel-caption-wrap'))return;
+    const point=event.touches[0];edgeGesture.current={x:point.clientX,y:point.clientY,id:point.identifier};
   }
   function endEdgeGesture(event){
     const start=edgeGesture.current;edgeGesture.current=null;
     const point=event.changedTouches[0];
-    if(!start||!point)return;
+    if(!start||!point||point.identifier!==start.id||viewerDialogOpen)return;
     const dx=point.clientX-start.x,dy=point.clientY-start.y;
+    if(swipeDiscover&&isMomentDiscoverSwipe(dx,dy)){
+      tapTracker.current.cancel();setActive(null);setParams({view:'discover'},{replace:true});return;
+    }
     if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.35)edgeDirection(dy<0?1:-1);
   }
   function gesturePoint(event,checkTarget=true){
@@ -411,7 +398,7 @@ export function MomentsExperience() {
     return <article key={key} className="reel reel-public-note" data-reel-key={key} aria-label={'Note by '+name(owner.author)}>
       {flashHeart(key)}
       {Math.abs(index-currentReel)<=1&&<Suspense fallback={<p className="reels-state" role="status">Opening note…</p>}>
-        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} heartRequest={heartGesture?.key===key?heartGesture.count:0} selected={currentReel===index} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
+        <PublicNotes profileId={owner.user_id} isOwn={user?.id===owner.user_id} presentation="moment-reel" reelAuthor={owner.author} muted={momentsMuted} onMute={()=>setMomentsMuted(value=>!value)} onUseSong={create} followingCreator={following.has(owner.user_id)} followBusy={busy===owner.note.id} onFollowCreator={owner.user_id!==user?.id?()=>follow({id:owner.note.id,user_id:owner.user_id}):undefined} heartRequest={heartGesture?.key===key?heartGesture.count:0} selected={currentReel===index} active={currentReel===index&&!comments.size&&!editingHomeNote&&!noteDiscussion&&!shareChooser&&!composer&&!report} homeNote={owner.note} onDiscuss={()=>{setActive(null);setNoteDiscussion(owner);}} onShare={()=>action(owner.note.id,async()=>{
           const result=await shareLink({title:'A Note on PUBLIC',url:window.location.origin+noteMomentPath(owner.user_id,owner.note)});
           if(result==='copied')setNotice('Note link copied.');
         })} onReport={()=>setReport({type:'note',id:owner.user_id,noteKey:JSON.stringify([owner.note.id,owner.note.expires_at])})} onBlock={()=>block({id:owner.note.id,user_id:owner.user_id})} onEdit={()=>{setActive(null);setEditingHomeNote(true);}}/>
@@ -445,16 +432,11 @@ export function MomentsExperience() {
         const post=entry.post;
         return <article key={entry.key} className="reel" data-reel-key={entry.key}>
         {flashHeart(entry.key)}
-        <MomentMedia reelControls viewerForeground={index===currentReel&&!composer&&!report&&!shareChooser&&!comments.size&&!noteDiscussion&&!editingHomeNote} post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
+        <MomentMedia reelControls swipeDiscover={swipeDiscover} viewerForeground={index===currentReel&&!composer&&!report&&!shareChooser&&!comments.size&&!noteDiscussion&&!editingHomeNote} post={post} muted={momentsMuted} onToggleMute={() => setMomentsMuted((value) => !value)} active={active === post.id} onActive={(value) => setActive((old) => value ? post.id : old === post.id ? null : old)} />
         <ReelOverlay actionsLabel="Moment actions" info={<>
-            <div className="reel-creator">
-            {post.lifetime==='24h'&&<span className="moment-expiry-label">24-hour Moment</span>}
-              <div className="reel-author-details">
-                <Link to={'/profile/' + post.user_id} className="reel-author"><ReelAvatar person={post.author} active={index===currentReel&&!shareChooser&&!composer&&!report&&!comments.size&&!noteDiscussion}/><span className="reel-byline"><span className="reel-author-name">{name(post.author)}</span></span></Link>
-                <div className="reel-music-credit-slot" />
-              </div>
-              {user?.id !== post.user_id && <button type="button" disabled={busy === post.id} className="reel-follow" onClick={() => follow(post)}>{following.has(post.user_id) ? 'Following' : 'Follow'}</button>}
-            </div>
+            <ReelByline ownerId={post.user_id} person={post.author} temporary={post.lifetime==='24h'}
+              active={index===currentReel&&!viewerDialogOpen} following={following.has(post.user_id)} followBusy={busy===post.id}
+              onFollow={user?.id!==post.user_id?()=>follow(post):undefined}/>
             {post.artist_promotion && post.track && <>
               <button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg bg-white px-3 text-sm font-bold text-black" disabled={busy===post.id} onClick={()=>action(post.id, async()=>{
                 const song=await base44.entities.Track.get(post.track.id);

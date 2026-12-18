@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { photoAutoplayDelay } from './momentSwipePreferences';
 import {momentDraftClipPosition} from '@/lib/momentClipTiming';
+import {isMomentDiscoverSwipe} from '@/lib/momentFeedGesture';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
@@ -15,7 +16,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, editorPlay = false, editorPlayHost = null, draftMotion = true, card = false, reelControls = false, viewerForeground = true }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, editorPlay = false, editorPlayHost = null, draftMotion = true, card = false, reelControls = false, swipeDiscover = false, viewerForeground = true }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
@@ -326,6 +327,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     touch.current = null;setTouching(false);
     if (!origin || !point) return;
     const x = point.clientX - origin.x,y = point.clientY - origin.y;
+    if(swipeDiscover&&isMomentDiscoverSwipe(x,y)){lastSwipe.current=Date.now();return;}
     const quickFlick = performance.now() - origin.time < 240 && Math.abs(x) >= 25;
     if ((!quickFlick && Math.abs(x) < 42) || Math.abs(x) < Math.abs(y) * 1.4) return;
     lastSwipe.current = Date.now();movePhoto(x < 0 ? 1 : -1);

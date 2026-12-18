@@ -1,7 +1,7 @@
 import {BrandMark} from '@/components/Logo';
 import { Link } from "react-router-dom";
 import {noteMomentPath} from "@/lib/homeUpdates";
-import ReelAvatar from '@/components/moments/ReelAvatar';
+import {ReelByline,ReelCaption} from '@/components/moments/ReelEntryChrome';
 import Avatar from "@/components/Avatar";
 import OverflowText from "@/components/OverflowText";
 import { useEffect, useRef, useState } from "react";
@@ -43,7 +43,7 @@ function bubbleInk(colors) {
   const light=values.length?values.reduce((sum,color)=>sum+[.299,.587,.114].reduce((n,weight,i)=>n+weight*parseInt(color.slice(1+i*2,3+i*2),16),0),0)/values.length:110;
   return light>150?"#111111":"#ffffff";
 }
-export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, heartRequest = 0, selected = active, muted = false, onMute = undefined }) {
+export default function PublicNotes({ profileId, isOwn, active = true, userTracks = [], presentation = "avatar", onView = undefined, homeNote = undefined, onComposerClose = undefined, onEdit = undefined, reelAuthor = undefined, onDiscuss = undefined, onShare = undefined, onReport = undefined, onBlock = undefined, onUseSong = undefined, followingCreator = false, followBusy = false, onFollowCreator = undefined, heartRequest = 0, selected = active, muted = false, onMute = undefined }) {
   const { user } = useAuth();
   const [loadedNote, setNote] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
   const note = homeNote === undefined ? loadedNote : homeNote;
@@ -206,7 +206,6 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
       {(playbackError||preview.error) && <p className="public-note-error" role="alert">{playbackError||preview.error}</p>}
       </div>);
   if(reel&&valid){
-    const author=reelAuthor?.display_name||reelAuthor?.username||reelAuthor?.full_name||"PUBLIC listener";
     const credit=note.track?[note.track.artist||note.track.uploader_name,note.track.title].filter(Boolean).join(" · "):"";
     const caption=note.track?note.caption?.trim():"";
     return <div className="note-reel" data-content={note.track?"song":"text"} aria-label="PUBLIC Note">
@@ -214,13 +213,10 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
         <MomentFormatArt post={{...note,moment_style:note.track?"artwork":"text-note"}} active={active} animate={!!note.track} emoji={note.emoji}/>
       </div></div>
       <ReelOverlay actionsLabel="Note actions" info={<>
-        <div className="reel-creator">
-          <div className="reel-author-details">
-            <Link className="reel-author" to={'/profile/'+encodeURIComponent(profileId)}><ReelAvatar person={reelAuthor} emoji={note.track?note.emoji:undefined} active={active}/><span className="reel-byline"><span className="reel-author-name">{author}</span><span className="reel-note-type">Note · 24h</span></span></Link>
-            <div className="reel-music-credit-slot">{note.track&&<Link className="reel-music-credit" to={'/track/'+encodeURIComponent(note.track.id)} title={credit}><Music2 size={13} aria-hidden="true"/><span>{credit}</span></Link>}</div>
-          </div>
-        </div>
-        {caption&&<p className="reel-caption reel-note-caption">{caption}</p>}
+        <ReelByline ownerId={profileId} person={reelAuthor} emoji={note.track?note.emoji:undefined} active={active} temporary
+          following={followingCreator} followBusy={followBusy} onFollow={onFollowCreator}
+          credit={note.track&&<Link className="reel-music-credit" to={'/track/'+encodeURIComponent(note.track.id)} title={credit}><Music2 size={13} aria-hidden="true"/><span>{credit}</span></Link>}/>
+        {caption&&<ReelCaption text={caption}/>}
         {(playbackError||preview.error)&&<p className="reel-note-error" role="alert">{playbackError||preview.error}</p>}
       </>} actions={<>
         {note.track&&<ReelPlayback playing={playing} loading={preview.loading} disabled={!active} muted={muted} onToggle={()=>playNote()} onMute={onMute}/>}
