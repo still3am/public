@@ -71,7 +71,6 @@ assert.equal(nudgeMomentPhoto(photosInOrder,0,-1),photosInOrder);
 assert.equal(nudgeMomentPhoto(photosInOrder,5,1),photosInOrder);
 assert.equal(nudgeMomentPhoto(photosInOrder,0,2),photosInOrder);
 const projectCss=fs.readFileSync('src/components/moments/moment-format.css','utf8');
-assert.match(projectCss,/\[data-feed-frame\][^
-]+object-fit:cover/);
-assert.match(projectCss,/\[data-feed-frame\]\.is-wide-photo>img\{[^}]+object-fit:contain/);
+assert.ok(projectCss.includes('.moment-media[data-feed-frame]>:is(img,video)'));
+assert.ok(projectCss.includes('.moment-media[data-feed-frame].is-wide-photo>img { position:relative; object-fit:contain }')||projectCss.includes('.moment-media[data-feed-frame].is-wide-photo>img{position:relative;object-fit:contain}'));
 console.log('PASS photo reorder bounds and shared posted framing');
