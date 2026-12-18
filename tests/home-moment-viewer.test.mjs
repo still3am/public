@@ -75,8 +75,10 @@ assert.equal(momentUrl.searchParams.get('updates'),null);
 press(button(render(),'Note only, Note'));
 const noteUrl=new URL(nav.at(-1),'https://example.test');
 assert.equal(noteUrl.pathname,'/moments');
-assert.equal(noteUrl.searchParams.get('kind'),'note');
-assert.equal(noteUrl.searchParams.get('author'),'only-note');
+assert.equal(noteUrl.searchParams.get('view'),'following');
+assert.equal(noteUrl.searchParams.has('author'),false);
+assert.equal(noteUrl.searchParams.has('people'),false);
+assert.deepEqual(JSON.parse(noteUrl.searchParams.get('startNote')),['only-note','another-note',caption.expires_at]);
 notes[1].note=null;
 assert.equal(find(render(),node=>node.props['aria-label']==='View Note only’s profile').length,1,'avatar stays when Note expires');
 

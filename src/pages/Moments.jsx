@@ -182,6 +182,10 @@ export function MomentsExperience() {
     const query = new URLSearchParams();
     if (!id && tab !== 'discover') query.set('view', tab);
     if (trackFilter) query.set('song', trackFilter);
+    if(tab===scope&&mergedTab){
+      if(startId)query.set('start',startId);
+      if(startNoteRaw)query.set('startNote',startNoteRaw);
+    }
     const path = id ? '/moments/' + encodeURIComponent(id) : '/moments' + (query.size ? '?' + query : '');
     nav('/login?returnTo=' + encodeURIComponent(path));
   };
@@ -256,9 +260,10 @@ export function MomentsExperience() {
   const openingHomeUpdate=mergedTab&&shownFeed.current!==feedIdentity&&!anchorFound&&
     Boolean(startId&&(loading||!error&&postsFor.current!==feedIdentity)||startNote&&homeNotes.loading);
   const entries=openingHomeUpdate?[]:mergeUpdateReels(visiblePosts,feedNotes,{author:authorFilter,openNote,startId,startNote});
-  const unavailableHomeUpdate=mergedTab&&!openingHomeUpdate&&!anchorFound&&
-    (startId&&!loading&&!error?'That Moment isn’t available.':'') ||
-    (startNote&&!homeNotes.loading&&!homeNotes.failed&&!anchorFound?'That Note isn’t available.':'');
+  const unavailableHomeUpdate=!openingHomeUpdate&&!anchorFound
+    ? (mergedTab&&startId&&!loading&&!error?'That Moment isn’t available.':
+       startNote&&!homeNotes.loading&&!homeNotes.failed?'That Note isn’t available.':'')
+    : '';
   const [closedAnchorNotice,setClosedAnchorNotice]=useState(null);
   const lastLayout=useRef(null);
   const currentReel=lastLayout.current?.identity===feedIdentity

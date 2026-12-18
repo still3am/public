@@ -12,7 +12,8 @@ export function readHomeNoteAnchor(value){
 }
 export function homeUpdatesPath(person,viewerId){
  if(!person?.user_id)return null;
- const post=person.posts.find(item=>!item.seen)||person.posts[0];
+ const posts=person.posts||[];
+ const post=posts.find(item=>!item.seen)||posts[0];
  const params=new URLSearchParams({view:viewerId===person.user_id?'mine':'following'});
  if(post){params.set('start',post.id);return '/moments?'+params;}
  const anchor=JSON.stringify([person.user_id,person.note?.id,person.note?.expires_at]);
