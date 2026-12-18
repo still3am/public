@@ -428,7 +428,7 @@ export function MomentsExperience() {
     </article>;
   }
   return <div className="public-reels" data-moments-idle={chromeHidden||undefined}>
-    {chromeHidden&&<button type="button" className="reels-reveal-chrome" aria-label="Show Moments controls" onClick={revealChrome}><span aria-hidden="true"/></button>}
+    {chromeHidden&&<button type="button" className="reels-reveal-chrome" aria-label="Show Moments controls" onClick={revealChrome}/>}
     <button ref={chromeBack} type="button" className="reels-back" inert={chromeHidden?'':undefined} onBlur={revealChrome} aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
       <ArrowLeft size={22} aria-hidden="true" />
