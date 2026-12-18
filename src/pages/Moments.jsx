@@ -1,4 +1,4 @@
-import {momentAvailable,momentPeopleParam,nextMomentDeadline} from '@/lib/momentStories';
+import {momentAvailable,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -10,7 +10,7 @@ import { useSafety } from '@/context/SafetyContext';
 import { usePlayer } from '@/context/PlayerContext';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
 import { useHomeNotes } from '@/hooks/useHomeNotes';
-import { mergeUpdateReels, moveInUpdateFeed, selectedMomentFirst, reconcileReelIndex, noteMomentPath } from '@/lib/homeUpdates';
+import { mergeUpdateReels, moveInUpdateFeed, selectedMomentFirst, reconcileReelIndex, noteMomentPath, readHomeNoteAnchor, matchesMomentNoteAnchor, legacyHomeMomentOwner } from '@/lib/homeUpdates';
 import { readAllPages } from '@/lib/readPages';
 import { setFollowState } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
@@ -154,23 +154,24 @@ export default function Moments() {
 }
 export function MomentsExperience() {
   const { id } = useParams(),[params, setParams] = useSearchParams(),{ user } = useAuth(),safety = useSafety(),player = usePlayer(),nav = useNavigate();const view = params.get('view');
-  const scope = !id && ['mine', 'following'].includes(view) ? view : 'discover';
+  const legacyHome=!id?legacyHomeMomentOwner(params):'';
+  const scope=legacyHome?(legacyHome===user?.id?'mine':'following'):!id&&['mine','following'].includes(view)?view:'discover';
   const trackFilter = id ? '' : params.get('song') || '';
-  const authorFilter=id?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';
+  const authorFilter=id||legacyHome?'':params.get('author')||'',recentOnly=!!authorFilter&&params.get('recent')==='1';
   const unified=recentOnly&&params.get('updates')==='1';
   const openNote=unified&&params.get('kind')==='note';
   const mergedTab=!id&&!authorFilter&&!trackFilter;
   const rawStart=params.get('start')||'',startId=(unified||mergedTab)&&/^[A-Za-z0-9_-]{1,100}$/.test(rawStart)?rawStart:'';
+  const startNoteRaw=mergedTab&&!startId&&scope!=='discover'?params.get('startNote')||'':'';
+  const startNote=readHomeNoteAnchor(startNoteRaw)||(legacyHome&&params.get('kind')==='note'?{owner:legacyHome}:null);
   const discoverNotes=mergedTab&&scope==='discover';
   const sharedNote=unified?params.get('note')||'':'';
   const homeNotes=useHomeNotes(unified||mergedTab?user?.id:undefined,{author:unified?authorFilter:scope==='mine'?user?.id||'':'',sharedNote,discover:discoverNotes});
   const feedNotes=(unified||mergedTab?homeNotes.people:[]).filter(row=>row.note&&!safety.blocked.has(row.user_id)&&(unified?row.user_id===authorFilter:scope==='mine'?row.user_id===user?.id:discoverNotes||row.user_id!==user?.id));
   const noteOwner=unified?feedNotes[0]:null;
 
-  const people=momentPeopleParam(params.get('people')),personIndex=people.indexOf(authorFilter);
-  const nextPerson=personIndex>=0?people[personIndex+1]:null,previousPerson=personIndex>0?people[personIndex-1]:null;
-  const requestedReel=useRef(null),edgeGesture=useRef(null),edgeLock=useRef(false),retryAppend=useRef(false);
-  const feedIdentity=JSON.stringify([user?.id,id,scope,trackFilter,authorFilter,recentOnly,startId,openNote,sharedNote]);
+  const requestedReel=useRef(null),edgeGesture=useRef(null),retryAppend=useRef(false);
+  const feedIdentity=JSON.stringify([user?.id,id,scope,trackFilter,authorFilter,recentOnly,startId,openNote,sharedNote,startNoteRaw,legacyHome]);
   const postsFor=useRef(feedIdentity);
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
@@ -217,7 +218,7 @@ export function MomentsExperience() {
     }
     finally{if(version===generation.current){loadLock.current=false;if(live.current)setLoading(false);}}
   },[id,scope,trackFilter,offset,authorFilter,recentOnly,startId,openNote,mergedTab,feedIdentity]);
-  useEffect(() => {requestedReel.current=null;edgeLock.current=false;setNoteDiscussion(null);setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [feedIdentity,safety.blocked]);
+  useEffect(() => {requestedReel.current=null;setNoteDiscussion(null);setPosts([]);setMore(false);setNotice('');setOffset(0);setActive(null);setComments(new Set());setEditingHomeNote(false);if (feed.current) feed.current.scrollTop = 0;setReelIndex(0);load(false);}, [feedIdentity,safety.blocked]);
   useEffect(()=>{
     const version=++followingVersion.current;setFollowing(new Set());
     if(!user?.id)return;
@@ -249,7 +250,16 @@ export function MomentsExperience() {
   const visiblePosts=(postsFor.current===feedIdentity?posts:[]).filter(post=>!safety.blocked.has(post.user_id)&&momentAvailable(post,now)&&(!recentOnly||(post._recent_until??Date.parse(post.created_date)+86400000)>now));
   const viewed=useRef(new Set());
   const waitingForNotes=(openNote||mergedTab||unified)&&homeNotes.loading;
-  const entries=mergeUpdateReels(visiblePosts,feedNotes,{author:authorFilter,openNote,startId});
+  const shownFeed=useRef(null);
+  const anchorFound=startId?visiblePosts.some(post=>post.id===startId):startNote?feedNotes.some(row=>matchesMomentNoteAnchor(row,startNote)):false;
+  // On a Home handoff, don't start a different reel while the exact requested one is still loading.
+  const openingHomeUpdate=mergedTab&&shownFeed.current!==feedIdentity&&!anchorFound&&
+    Boolean(startId&&(loading||!error&&postsFor.current!==feedIdentity)||startNote&&homeNotes.loading);
+  const entries=openingHomeUpdate?[]:mergeUpdateReels(visiblePosts,feedNotes,{author:authorFilter,openNote,startId,startNote});
+  const unavailableHomeUpdate=mergedTab&&!openingHomeUpdate&&!anchorFound&&
+    (startId&&!loading&&!error?'That Moment isn’t available.':'') ||
+    (startNote&&!homeNotes.loading&&!homeNotes.failed&&!anchorFound?'That Note isn’t available.':'');
+  const [closedAnchorNotice,setClosedAnchorNotice]=useState(null);
   const lastLayout=useRef(null);
   const currentReel=lastLayout.current?.identity===feedIdentity
     ? reconcileReelIndex(lastLayout.current.entries,entries,reelIndex)
@@ -257,11 +267,12 @@ export function MomentsExperience() {
   useLayoutEffect(()=>{
     const previous=lastLayout.current,list=feed.current;
     lastLayout.current={identity:feedIdentity,entries};
+    if(!openingHomeUpdate)shownFeed.current=feedIdentity;
     if(previous?.identity!==feedIdentity||currentReel===reelIndex||!list)return;
     const target=list.querySelectorAll(':scope > .reel')[currentReel];
     if(target)list.scrollTo({top:list.scrollTop+target.getBoundingClientRect().top-list.getBoundingClientRect().top,behavior:'instant'});
     setReelIndex(currentReel);
-  },[feedIdentity,entries,currentReel,reelIndex]);
+  },[feedIdentity,entries,currentReel,reelIndex,openingHomeUpdate]);
   const reelCount=entries.length,hasReels=reelCount>0;
   const [chromeVisible,setChromeVisible]=useState(true);
   const chromeTimer=useRef(null),chromeHeader=useRef(null),chromeBack=useRef(null);
@@ -287,50 +298,6 @@ export function MomentsExperience() {
   useEffect(()=>{const refresh=()=>{if(!document.hidden)setNow(Date.now());};document.addEventListener('visibilitychange',refresh);const next=nextMomentDeadline(posts);let timer;if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};},[posts,now]);
   useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');}},[visiblePosts.length,active]);
   useEffect(()=>{if(params.get('create')==='1'&&user?.id){player.pausePlayback?.();setComposer(true);const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true});}},[user?.id,params.get('create')]);
-  function movePerson(nextId){
-    if(!nextId||edgeLock.current)return;
-    edgeLock.current=true;
-    const next=new URLSearchParams({author:nextId,recent:'1',people:people.join(',')});
-    if(unified){
-      next.set('updates','1');
-      const notePeople=momentPeopleParam(params.get('notePeople')).filter(id=>people.includes(id));
-      if(notePeople.length)next.set('notePeople',notePeople.join(','));
-      if(notePeople.includes(nextId))next.set('kind','note');
-    }
-    setParams(next,{replace:true});
-  }
-
-
-  useEffect(() => {
-    function closeOutside(event) {
-      feed.current?.querySelectorAll('.reel-menu[open]').forEach((menu) => {
-        if (!menu.contains(event.target)) menu.open = false;
-      });
-    }
-    document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
-  }, []);
-
-  useEffect(() => {
-    feed.current?.querySelectorAll('.reel-menu[open]').forEach((menu) => {menu.open = false;});
-  }, [currentReel]);
-
-  function updateReelIndex() {
-    const list = feed.current;
-    if(list?.clientHeight){
-      const index=Math.round(list.scrollTop/list.clientHeight);
-      if(index!==reelIndex&&hasReels){tapTracker.current.cancel();clearTimeout(chromeTimer.current);setChromeVisible(false);}
-      setReelIndex(index);
-    }
-  }
-
-  function scrollToReel(index){
-    const list=feed.current,target=list?.querySelectorAll(':scope > .reel')[index];
-    if(!target)return;
-    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const top=list.scrollTop+target.getBoundingClientRect().top-list.getBoundingClientRect().top;
-    list.scrollTo({top,behavior:reduce?'auto':'smooth'});
-  }
   useEffect(()=>{
     const target=requestedReel.current;
     if(target==null||loading)return;
@@ -341,9 +308,8 @@ export function MomentsExperience() {
     const list=feed.current;
     if(!list?.clientHeight||requestedReel.current!=null)return;
     const index=Math.min(Math.max(0,reelCount-1),Math.round(list.scrollTop/list.clientHeight));
-    const next=moveInUpdateFeed(index,direction,reelCount,{more,nextPerson,previousPerson});
-    if(next.kind==='person')movePerson(next.person);
-    else if(next.kind==='scroll')scrollToReel(next.index);
+    const next=moveInUpdateFeed(index,direction,reelCount,{more});
+    if(next.kind==='scroll')scrollToReel(next.index);
     else if(next.kind==='load'){requestedReel.current=next.index;load(true);}
   }
   function handleFeedKeys(event){
@@ -354,11 +320,7 @@ export function MomentsExperience() {
   }
   function edgeDirection(direction){
     const list=feed.current;
-    if(!list||edgeLock.current)return;
-    if(direction<0&&list.scrollTop<4&&previousPerson)movePerson(previousPerson);
-    if(direction>0&&list.scrollHeight-list.scrollTop-list.clientHeight<5&&!loading){
-      if(more)moveReel(1);else if(nextPerson)movePerson(nextPerson);
-    }
+    if(list&&direction>0&&more&&!loading&&list.scrollHeight-list.scrollTop-list.clientHeight<5)moveReel(1);
   }
   function startEdgeGesture(event){
     edgeGesture.current=null;
@@ -433,6 +395,7 @@ export function MomentsExperience() {
         {authorFilter?<><Link to={user?.id?"/moments?view=following":"/moments"}>Moments</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
         [['discover', 'Discover'], ['following', 'Following'], ['mine', 'Mine']].map(([tab, label]) =>
         <button key={tab} type="button" aria-pressed={scope === tab} onClick={() => {
+          if(tab===scope)return;
           if (tab !== 'discover' && !user) {login(tab);return;}
           const next=new URLSearchParams();next.set('view',tab);if(trackFilter)next.set('song',trackFilter);setParams(next,{replace:true});
         }}>{label}</button>)}
@@ -440,7 +403,7 @@ export function MomentsExperience() {
       <button ref={shareTrigger} type="button" className="moment-primary reels-share-add" aria-label="Share a Note or Moment" aria-haspopup="dialog" aria-expanded={shareChooser} onClick={openShareChooser}><Plus size={22} aria-hidden="true"/></button>
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
-    {notice && <div className="reels-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
+    {(notice||unavailableHomeUpdate&&closedAnchorNotice!==feedIdentity)&&<div className="reels-notice" role="status">{notice||unavailableHomeUpdate}<button type="button" onClick={()=>{if(notice)setNotice('');else setClosedAnchorNotice(feedIdentity);}} aria-label="Dismiss message">×</button></div>}
     <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onPointerDown={startHeartGesture} onPointerMove={event=>tapTracker.current.move(gesturePoint(event,false))} onPointerUp={endHeartGesture} onPointerCancel={()=>tapTracker.current.cancel()} onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={event=>{if(!event.ctrlKey&&Math.abs(event.deltaY)>25&&Math.abs(event.deltaY)>Math.abs(event.deltaX))edgeDirection(event.deltaY>0?1:-1);}}>
       {entries.map((entry,index)=>{
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
@@ -487,13 +450,14 @@ export function MomentsExperience() {
             </Link>}
           </>}/>
       </article>;})}
-      {!loading && !waitingForNotes && !homeNotes.loading && !more && !reelCount && !error && !(mergedTab&&homeNotes.failed) && <section className="reels-state">
+      {!openingHomeUpdate && !loading && !waitingForNotes && !homeNotes.loading && !more && !reelCount && !error && !(mergedTab&&homeNotes.failed) && <section className="reels-state">
         <Music2 size={34} /><h2>{openNote?(!user?.id&&sharedNote?'Sign in to see this Note.':homeNotes.failed?'Couldn’t open this Note.':'This Note isn’t available.'):authorFilter?'All caught up.':scope === 'following' ? 'Your people, your soundtrack.' : scope === 'mine' ? 'This is your space.' : 'Every moment starts somewhere.'}</h2>
         <p>{openNote?(homeNotes.failed?'Try again to load the Note.':'Notes expire after 24 hours and can be removed by the person who posted them.'):authorFilter?'No recent Moments are available from this person.':scope === 'following' ? 'Follow creators to see their Notes and Moments here.' : 'Share a photo or video with a song from PUBLIC.'}</p>
         {openNote ? (!user?.id&&sharedNote?<Link className="moment-primary" to={'/login?returnTo='+encodeURIComponent('/moments?'+params.toString())}>Sign in</Link>:homeNotes.failed?<button type="button" className="moment-primary" onClick={homeNotes.retry}>Try again</button>:<Link to="/" className="moment-primary">Back to Home</Link>) : <button className="moment-primary" type="button" onClick={() => create()}><Plus size={18} />Post a moment</button>}
       </section>}
-      {loading&&<p className={reelCount?'reels-footer':'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />{reelCount?'Loading more Moments…':'Finding Moments…'}</p>}
-      {waitingForNotes&&!loading&&!reelCount&&<p className="reels-state" role="status"><Loader2 size={20} className="animate-spin" />{openNote?'Opening Note…':'Finding Notes…'}</p>}
+      {openingHomeUpdate&&<p className="reels-state" role="status">{startNote?'Opening Note…':'Opening Moment…'}</p>}
+      {!openingHomeUpdate&&loading&&<p className={reelCount?'reels-footer':'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />{reelCount?'Loading more Moments…':'Finding Moments…'}</p>}
+      {!openingHomeUpdate&&waitingForNotes&&!loading&&!reelCount&&<p className="reels-state" role="status"><Loader2 size={20} className="animate-spin" />{openNote?'Opening Note…':'Finding Notes…'}</p>}
       {mergedTab&&homeNotes.failed&&<div className={reelCount?'reels-footer':'reels-state'} role="status"><p>Couldn’t load Notes. Moments are still available.</p><button type="button" onClick={homeNotes.retry}>Retry Notes</button></div>}
       {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(retryAppend.current)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />
