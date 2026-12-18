@@ -6,7 +6,7 @@ globalThis.__ctx={React,useState:initial=>{const i=si++;if(!(i in states))states
 globalThis.IntersectionObserver=class{constructor(fn){observer=fn;}observe(){}disconnect(){}};
 globalThis.document={hidden:false,querySelector:()=>null,addEventListener:(name,fn)=>events[name]=fn,removeEventListener(){}};
 const source=fs.readFileSync('src/components/moments/MomentMedia.jsx','utf8').replace(/^import[^;]+;/gm,'');
-const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>({type:"portal-test",props:{children:child,target}});const {React,useState,useRef,useEffect,player}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
+const prelude='const photoAutoplayDelay=()=>4000,useCoverUrl=url=>url,Music2=()=>null,Link=()=>null,createPortal=(child,target)=>React.createElement("portal-test",{target},child);const {React,useState,useRef,useEffect,player}=globalThis.__ctx;const usePlayer=()=>player;const base44={entities:{Track:{get:async()=>({audio_url:"https://media.base44.com/song.mp3"})}}};const Play=()=>null,Pause=Play,Volume2=Play,VolumeX=Play,ChevronLeft=Play,ChevronRight=Play,Loader2=Play;';
 const js=ts.transpileModule(prelude+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Media=(await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'))).default;
 const find=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(c=>find(c,test))];
