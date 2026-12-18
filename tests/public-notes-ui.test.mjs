@@ -190,7 +190,7 @@ let visible=autoplayHarness(note);
 const cleanupAuto=visible.effect();
 await Promise.resolve();
 assert.equal(autoplayCalls,1,'the foreground song Note starts without pressing Play');
-assert.deepEqual(globalThis.__noteSelection,{playback_mode:'full',keepBlocked:true});
+assert.deepEqual(globalThis.__noteSelection,{playback_mode:'full',keepBlocked:true,reelSource:true,userGesture:false});
 globalThis.document.hidden=true;visibility.visibilitychange();
 assert.equal(calls.at(-1),'stop','backgrounding releases the Note audio');
 globalThis.document.hidden=false;cleanupAuto();
