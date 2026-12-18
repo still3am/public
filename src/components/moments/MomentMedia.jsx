@@ -413,9 +413,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
    {!draftPreview && !cardUI && !reelControls && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
    {!isVideo && post.media.length > 1 && <div className={'moment-photo-controls'+(draftPreview&&draftPlayback?' moment-draft-photos':' hidden')}><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
    {isStory&&<>
-     <div className="moment-story-segments" role="img" aria-label={`Photo ${index+1} of ${photoCount}`}>
-       {post.media.map((_,position)=><span key={position} data-slide-state={position<index?'past':position===index?'current':'next'}><i ref={position===index?photoProgress:null}/></span>)}
-     </div>
+     <div className="moment-story-segments" role="img" aria-label={`Photo ${index+1} of ${photoCount}`} style={{position:'absolute',width:1,height:1,padding:0,margin:-1,overflow:'hidden',clipPath:'inset(50%)',whiteSpace:'nowrap',border:0}} />
      {[-1,1].map(step=><button key={step} type="button" className="moment-story-edge" data-step={step} aria-label={step<0?'Previous photo':'Next photo'}
        disabled={step<0?index===0:index===photoCount-1} onClick={event=>{if(!skipStoryTap(event))movePhoto(step);}}>{step<0?<ChevronLeft size={22}/>:<ChevronRight size={22}/>}</button>)}
    </>}
