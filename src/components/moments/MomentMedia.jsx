@@ -3,7 +3,7 @@ import { photoAutoplayDelay } from './momentSwipePreferences';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
-import { Play, Music2, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Play, Music2, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight } from 'lucide-react';
 import {ReelPlayback} from './ReelActions';
 import MomentFormatArt from './MomentFormatArt';
 import ArtworkFlow from '@/components/ArtworkFlow';
@@ -14,7 +14,7 @@ import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
-export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, draftMotion = true, card = false, reelControls = false, viewerForeground = true }) {
+export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, editorPlay = false, editorPlayHost = null, draftMotion = true, card = false, reelControls = false, viewerForeground = true }) {
   const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
@@ -350,6 +350,13 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     surface.addEventListener('wheel', onWheel, { passive: false });
     return () => surface.removeEventListener('wheel', onWheel);
   }, [isVideo, photoCount]);
+  const playControl=((!cardUI&&!reelControls)||(draftPreview&&draftPlayback))&&(currentTrack?.id||isVideo)
+    ? <button type="button" className={editorPlay?'moment-editor-play':'moment-media-play'} onClick={play}
+        disabled={(!source&&!isVideo)||loading&&!isVideo} aria-busy={loading||undefined}
+        aria-label={active?'Pause moment':'Play moment'}>
+        {active?<Pause size={20} aria-hidden="true"/>:<Play size={20} fill="currentColor" aria-hidden="true"/>}
+      </button>
+    : null;
   if(expired)return <div className="moment-expired-state" role="status">This 24-hour Moment has expired.</div>;
   return <div ref={box} className="moment-media-wrap" data-photo-swipe={!isVideo && post.media.length > 1} data-moment-held={holding||undefined}
   onPointerDown={event=>{beginHold(event);mouseDown(event);}} onPointerMove={event=>{moveHold(event);mouseMove(event);}}
@@ -379,7 +386,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
    </div>}
    {isGif && <canvas ref={still} className={showPhotoBackdrop || widePhoto === photoUrl ? 'moment-gif-still is-wide' : 'moment-gif-still'} hidden={!pausedGif} aria-hidden="true" />}
    {!reelControls && !draftPreview && !cardUI && <button type="button" className="moment-tap-surface" onClick={tapSurface} aria-label={needsTap ? 'Tap to start playback' : 'Toggle playback controls'} />}
-   {((!cardUI&&!reelControls)||(draftPreview&&draftPlayback))&&(currentTrack?.id||isVideo)&&<button type="button" className="moment-media-play" onClick={play} disabled={loading || !source && !isVideo} aria-label={active ? 'Pause moment' : 'Play moment'}>{loading ? <Loader2 size={20} className="animate-spin" /> : active ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}</button>}
+   {editorPlay?(editorPlayHost&&playControl?createPortal(playControl,editorPlayHost):null):playControl}
    {!draftPreview && !cardUI && !reelControls && <button type="button" className="moment-media-mute" onClick={() => {onToggleMute?.();revealControls();}} aria-label={muted ? 'Unmute moment' : 'Mute moment'}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
    {!isVideo && post.media.length > 1 && <div className={'moment-photo-controls'+(draftPreview&&draftPlayback?' moment-draft-photos':' hidden')}><button data-navigation-circle="" type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => movePhoto(-1)}><ChevronLeft size={20} /></button><span>{index + 1} / {post.media.length}</span><button data-navigation-circle="" type="button" aria-label="Next photo" disabled={index === post.media.length - 1} onClick={() => movePhoto(1)}><ChevronRight size={20} /></button></div>}
    {isStory&&<>

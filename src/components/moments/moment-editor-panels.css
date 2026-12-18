@@ -1,0 +1,63 @@
+/* One control cluster, separate from the tools; no playback badge on the artwork. */
+.moment-editor-play-slot{display:flex;align-items:center}
+.moment-editor-play-slot:empty{display:none}
+.moment-editor-play{
+ display:grid;place-items:center;width:44px;height:44px;color:#fff;
+ background:transparent;filter:drop-shadow(0 1px 5px #000b);
+}
+.moment-editor-play:disabled{opacity:.5}
+.moment-story-composer[data-stage=edit] .moment-editor-nav{gap:3px}
+.moment-story-composer[data-stage=edit] .moment-story-preview .moment-format-lyrics{padding-bottom:calc(var(--moment-edge-bottom) + 72px)}
+
+/* A compact sheet with a fixed visual anchor above the tool dock. */
+.moment-story-composer[data-stage=edit] :is(.moment-story-caption-sheet,.moment-story-edit-fields){
+ background:hsl(var(--card));border-radius:23px;border-color:hsl(var(--border)/.65);box-shadow:0 12px 38px #0005;
+}
+.moment-story-composer[data-stage=edit] .moment-story-caption-sheet,
+.moment-story-composer .moment-quick-panel{background:hsl(var(--card));padding:0 15px 13px;gap:10px}
+.moment-story-composer .moment-panel-heading{
+ position:sticky;top:0;z-index:1;margin:0 -15px;padding:9px 15px 8px;min-height:58px;
+ border-radius:22px 22px 0 0;border-bottom:1px solid hsl(var(--border)/.75);
+ background:hsl(var(--card));grid-template-columns:38px minmax(0,1fr) auto;
+}
+.moment-story-composer .moment-panel-icon{width:38px;height:38px;border-radius:11px;background:hsl(var(--foreground)/.07)}
+.moment-story-composer .moment-panel-heading strong{font-size:16px;letter-spacing:-.02em}
+.moment-story-composer .moment-panel-heading small{font-size:11px}
+.moment-story-composer .moment-panel-heading .moment-panel-done{
+ display:inline-flex;align-items:center;gap:5px;justify-content:center;
+ height:44px;min-height:44px;background:transparent;color:hsl(var(--foreground));padding:0 2px 0 8px;
+}
+.moment-caption-writing{display:grid;gap:2px;background:hsl(var(--muted)/.65);border-radius:14px;padding:7px 9px}
+.moment-story-composer .moment-caption-writing textarea{
+ min-height:64px;padding:4px;background:transparent;border:0;color:hsl(var(--foreground));border-radius:8px;
+ outline-offset:0;resize:none;font-size:16px;
+}
+.moment-story-composer .moment-caption-writing .moment-panel-count{padding:0 4px 2px}
+.moment-story-composer .moment-panel-hint{font-size:11px;color:hsl(var(--muted-foreground));line-height:1.4}
+.moment-panel-kicker{font-size:11px;color:hsl(var(--muted-foreground));font-weight:700;margin:1px 0 -4px}
+
+.moment-editor-action-row{
+ display:grid;grid-template-columns:20px minmax(0,1fr) 16px;align-items:center;gap:9px;text-align:left;
+ min-height:48px;width:100%;padding:6px 10px;border-radius:12px;background:hsl(var(--muted)/.65);color:hsl(var(--foreground));
+}
+.moment-editor-action-row strong,.moment-editor-action-row small{display:block}
+.moment-editor-action-row strong{font-size:13px;font-weight:700}
+.moment-editor-action-row small{font-size:11px;color:hsl(var(--muted-foreground));margin-top:2px}
+.moment-editor-detail>summary{display:flex;align-items:center;min-height:44px;padding-inline:3px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.moment-editor-detail .moment-caption-label textarea{background:hsl(var(--muted)/.55);font-size:16px}
+.moment-story-composer .moment-style-options>button{min-height:50px}
+.moment-editor-media-mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.moment-editor-media-mode>button{
+ display:grid;align-content:center;justify-items:center;gap:5px;min-height:63px;
+ padding:5px 4px;text-align:center;border-radius:12px;background:hsl(var(--muted)/.7);font-size:11px;font-weight:650;
+}
+.moment-editor-media-mode>button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.moment-editor-clip{display:grid;gap:5px;border-radius:14px;padding:10px;background:hsl(var(--muted)/.55)}
+.moment-editor-clip .moment-panel-timing>strong{font-size:17px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.moment-clip-overview{height:8px;position:relative;border-radius:9px;background:hsl(var(--foreground)/.14);overflow:hidden}
+.moment-clip-overview>span{position:absolute;inset-block:0;left:var(--clip-left);width:var(--clip-width);min-width:2px;border-radius:9px;background:hsl(var(--foreground))}
+.moment-clip-ruler{display:flex;justify-content:space-between;font:10px/1.25 inherit;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.moment-editor-clip .moment-clip-start{padding-top:3px;font-weight:600}
+.moment-editor-clip .moment-clip-start input{height:40px}
+.moment-editor-clip .moment-clip-presets button{background:hsl(var(--card))}
+@media(max-width:340px){.moment-editor-media-mode>button{font-size:10px}.moment-editor-clip .moment-clip-presets{gap:4px}}
