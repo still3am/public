@@ -289,7 +289,7 @@ export function MomentsExperience() {
   useEffect(()=>{setNow(Date.now());},[posts]);
   useEffect(()=>{if(!viewingPost||!user?.id||viewed.current.has(viewingPost.id))return;const timer=setTimeout(()=>{const viewer=user.id,postId=viewingPost.id;viewed.current.add(postId);momentsApi('seen',{id:postId}).then(()=>window.dispatchEvent(new CustomEvent('moments:seen',{detail:{viewer_id:viewer,post_id:postId}}))).catch(()=>viewed.current.delete(postId));},1000);return()=>clearTimeout(timer);},[viewingPost?.id,user?.id]);
   useEffect(()=>{const refresh=()=>{if(!document.hidden)setNow(Date.now());};document.addEventListener('visibilitychange',refresh);const next=nextMomentDeadline(posts);let timer;if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};},[posts,now]);
-  useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');}},[visiblePosts.length,active]);
+  useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active))setActive(null);},[visiblePosts.length,active]);
   useEffect(()=>{if(params.get('create')==='1'&&user?.id){player.pausePlayback?.();setComposer(true);const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true});}},[user?.id,params.get('create')]);
   useEffect(() => {
     function closeOutside(event) {

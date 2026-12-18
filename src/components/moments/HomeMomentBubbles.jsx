@@ -1,4 +1,4 @@
-import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {ChevronRight,Loader2,RefreshCw,MessageCircle} from 'lucide-react';
 import Avatar from '@/components/Avatar';
@@ -6,6 +6,8 @@ import ScrollShelf from '@/components/ScrollShelf';
 import {usePlayer} from '@/context/PlayerContext';
 import {useSafety} from '@/context/SafetyContext';
 import {momentsApi,momentError,MOMENTS_PAUSED_NOTICE} from '@/lib/momentsApi';
+import {base44} from '@/api/base44Client';
+import {readAllPages} from '@/lib/readPages';
 import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeUpdatesPath} from '@/lib/homeUpdates';
 import {getMomentDraft} from '@/lib/momentDrafts';
@@ -21,7 +23,25 @@ export default function HomeMomentBubbles({user}){
  const uid=user?.id,nav=useNavigate(),player=usePlayer(),{blocked}=useSafety();
  const {pathname}=useLocation();
  const following=useHomeNotes(uid,{active:pathname==='/'});
- const followed=following.people.filter(row=>!blocked.has(row.user_id));
+ const [followedProfiles,setFollowedProfiles]=useState([]);
+ useEffect(()=>{
+  if(!uid||pathname!=='/')return;
+  let active=true;
+  (async()=>{
+   try{
+    const follows=await readAllPages(opts=>base44.entities.Follow.filter({follower_id:uid},{sort:'-created_date',...opts}));
+    const ids=[...new Set(follows.map(row=>row.following_id).filter(Boolean))];
+    const profiles=ids.length?await readAllPages(opts=>base44.entities.PublicProfile.filter({user_id:{$in:ids},visible:true},{sort:'-created_date',...opts})):[];
+    if(active)setFollowedProfiles(profiles.map(profile=>({user_id:profile.user_id,author:profile})));
+   }catch{/* keep whoever already loaded on the shelf */}
+  })();
+  return()=>{active=false;};
+ },[uid,pathname]);
+ const followed=useMemo(()=>{
+  const notes=new Map(following.people.map(row=>[row.user_id,row.note||null]));
+  const base=followedProfiles.length?followedProfiles:following.people;
+  return base.map(row=>({...row,note:notes.get(row.user_id)??row.note??null})).filter(row=>!blocked.has(row.user_id));
+ },[followedProfiles,following.people,blocked]);
  const [snapshot,setSnapshot]=useState(null),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
  const shelf=snapshot?.viewer===uid?snapshot:null;
  const items=shelf?.items||[],error=shelf?.error||'',loading=!!uid&&(!shelf||shelf.loading);
@@ -98,7 +118,7 @@ export default function HomeMomentBubbles({user}){
   {waiting&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  <span id="home-updates-share-help" className="sr-only">Press and hold, right-click, or press Shift+F10 for Note and Moment posting options.</span>
- {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">{error}{error!==MOMENTS_PAUSED_NOTICE&&<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button>}</p>}{following.failed&&<p className="moment-bubble-message" role="status">Couldn’t refresh Notes.<button type="button" onClick={following.retry}><RefreshCw size={13}/>Retry</button></p>}
+ {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">{error}{error!==MOMENTS_PAUSED_NOTICE&&<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button>}</p>}
  {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} hasDraft={!!getMomentDraft(uid)} onClose={finishCompose} onChoose={mode=>{if(mode==='moment'||mode==='draft')player.pausePlayback?.();setComposer(mode);}}/>}
  {composer&&composer!=='choose'&&<Suspense fallback={<div className="moment-bubble-message" role="status"><Loader2 size={16}/>Opening composer…<button onClick={finishCompose}>Cancel</button></div>}>
   {composer==='note'?<PublicNotes profileId={uid} isOwn presentation="home-compose" onComposerClose={finishCompose}/>:<MomentComposer key={uid} draftOwner={uid} resume={composer==='draft'} defaultLifetime="24h" artistId={user?.creator_role==='artist'?uid:undefined} onClose={finishCompose} onPublished={()=>{finishCompose();load();}}/>}
