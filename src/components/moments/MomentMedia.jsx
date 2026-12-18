@@ -357,7 +357,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   onPointerCancel={event=>{finishHold(event);mouseEnd(event);}}
   onLostPointerCapture={event=>{finishHold(event);mouseEnd(event);}}
   onPointerLeave={event=>{if(!mouse.current?.dragging){finishHold(event);mouseEnd(event);}}} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
-  <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
+  <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-feed-frame={draftPreview||reelControls||undefined} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
    {visualFormat ? <MomentFormatArt post={post} active={flowActive} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
     ...(heldPhoto?.url && heldPhoto.url !== photoUrl ? [{ ...heldPhoto, held: true }] : []),

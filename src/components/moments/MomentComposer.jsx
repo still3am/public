@@ -6,7 +6,7 @@ import './moment-format.css';
 import './moment-story-composer.css';
 import './moment-editor-polish.css';
 import {useEffect,useRef,useState} from 'react';
-import {Camera,ImageIcon,LayoutGrid,Music2,Loader2,Quote,SlidersHorizontal,Disc3,Waves,Bookmark,ChevronLeft} from 'lucide-react';
+import {Camera,ImageIcon,LayoutGrid,Music2,Loader2,Quote,SlidersHorizontal,Disc3,Waves,Bookmark,ChevronLeft,ChevronRight,Maximize2} from 'lucide-react';
 import {base44} from '@/api/base44Client';
 import {usePlayer} from '@/context/PlayerContext';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -14,7 +14,7 @@ import LyricSharePicker from '@/components/LyricSharePicker';
 import {MOMENT_LYRIC_LIMIT,momentLyricSelection} from '@/lib/momentLyricSelection';
 import TrackPickerSheet from '@/components/profile/TrackPickerSheet';
 import {MOMENT_FORMATS,momentDraftReady} from '@/lib/momentFormats';
-import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_COLLAGE_LAYOUTS} from '@/lib/momentCreateStudio';
+import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto} from '@/lib/momentCreateStudio';
 import MomentMedia from './MomentMedia';
 import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
 import {momentsApi,momentError} from '@/lib/momentsApi';
@@ -107,7 +107,9 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   return ()=>{view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);node.style.removeProperty('--moment-keyboard-lift');node.style.removeProperty('--moment-caption-available');};
  },[captionOpen]);
  useEffect(()=>{if(workspace.current)workspace.current.scrollTop=0;},[stage]);
- const panelTrigger=useRef(null);
+ const panelTrigger=useRef(null),reviewPreviewButton=useRef(null),reviewFocus=useRef(false);
+ const [orderNotice,setOrderNotice]=useState('');
+ useEffect(()=>{if(stage==='review'&&reviewFocus.current){reviewFocus.current=false;reviewPreviewButton.current?.focus({preventScroll:true});}},[stage]);
  const openPanel=(name,event)=>{
   panelTrigger.current=event?.currentTarget||null;setPanel(old=>old===name?'':name);setCaptionOpen(false);
  };
@@ -152,11 +154,24 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const goBack=()=>{
   if(stage==='library'){leave();return;}
   setPreview(false);setCaptionOpen(false);setPanel('');setError('');
-  setStage(stage==='review'?'edit':'library');
+  if(stage==='preview'){reviewFocus.current=true;setStage('review');}
+  else setStage(stage==='review'?'edit':'library');
  };
  const goToReview=()=>{
   if(busy||!canReview)return;
   setPreview(false);setCaptionOpen(false);setPanel('');setError('');setStage('review');
+ };
+ const showFullPreview=()=>{
+  if(busy||stage!=='review')return;
+  setPreview(false);setStage('preview');
+ };
+ const reorderPhoto=(index,step)=>{
+  if(busy||lock.current)return;
+  const next=nudgeMomentPhoto(media,index,step);
+  if(next===media)return;
+  setPreview(false);setRights(false);setMedia(next);mediaRef.current=next;
+  requestId.current=crypto.randomUUID();
+  setOrderNotice('Moved photo '+(index+1)+' to position '+(index+step+1)+'.');
  };
  const changeLength=value=>{setPreview(false);setDuration(value);setStart(old=>Math.min(old,Math.max(0,Math.floor((songLength-value)*10)/10)));};
  async function changeCollage(nextLayout){
@@ -177,10 +192,10 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  };
  const canReview=momentDraftReady({style,track,rights:true,files:media.length,excerpt});
  return <><Dialog open onOpenChange={open=>{if(!open&&!exitMode)leave();}}>
- <DialogContent showClose={false} className="moment-composer moment-create-studio moment-composer-redesign moment-story-composer" data-stage={stage} onEscapeKeyDown={e=>{e.preventDefault();if(busy||picker||lyricPicker||exitMode)return;if(captionOpen)closeCaption();else if(panel)dismissPanel();else leave();}} onPointerDownOutside={e=>e.preventDefault()}>
-  {stage==='edit'?<>
-   <DialogTitle className="sr-only">Edit Moment</DialogTitle>
-   <DialogDescription className="sr-only">Preview and edit your Moment, then select Next to review.</DialogDescription>
+ <DialogContent showClose={false} className="moment-composer moment-create-studio moment-composer-redesign moment-story-composer" data-stage={stage} onEscapeKeyDown={e=>{e.preventDefault();if(busy||picker||lyricPicker||exitMode)return;if(captionOpen)closeCaption();else if(panel)dismissPanel();else if(stage==='preview')goBack();else leave();}} onPointerDownOutside={e=>e.preventDefault()}>
+  {stage==='edit'||stage==='preview'?<>
+   <DialogTitle className="sr-only">{stage==='preview'?'Full-screen Moment preview':'Edit Moment'}</DialogTitle>
+   <DialogDescription className="sr-only">{stage==='preview'?'Preview only. Go back to review before sharing.':'Preview and edit your Moment, then select Next to review.'}</DialogDescription>
   </>:<DialogHeader className="moment-story-header">
    <button type="button" className="moment-story-back" aria-label={stage==='library'?'Close composer':'Back'} disabled={busy} onClick={goBack}>{stage==='library'?'×':'‹'}</button>
    <DialogTitle>{stage==='library'?'New Moment':'Share Moment'}</DialogTitle>
@@ -209,7 +224,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>:<>
    <section className="moment-compose-media moment-story-preview" aria-label="Moment preview">
-    {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={stage==='edit'&&preview} onActive={setPreview} draftPreview draftPlayback={stage==='edit'} draftMotion={!picker&&!lyricPicker} card/>}
+    {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentMedia key={draft.id} post={draft} active={(stage==='edit'||stage==='preview')&&preview} onActive={setPreview} draftPreview draftPlayback={stage==='edit'||stage==='preview'} draftMotion={!picker&&!lyricPicker} card/>}
     {stage==='edit'&&<>
       <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back" disabled={busy} onClick={goBack}><ChevronLeft size={23} aria-hidden="true"/></button>
       <div className="moment-editor-nav">
@@ -230,6 +245,12 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
        <textarea ref={captionField} aria-label="Moment caption" maxLength={1000} rows={3} value={caption} disabled={busy} placeholder="Say something about this Moment…" onChange={e=>setCaption(e.target.value)}/>
        <small className="moment-panel-count">{caption.length} / 1,000</small>
       </div>}
+    </>}
+    {stage==='review'&&<button type="button" ref={reviewPreviewButton} className="moment-review-full" onClick={showFullPreview} disabled={busy}><Maximize2 size={16} aria-hidden="true"/> Full-screen preview</button>}
+    {stage==='preview'&&<>
+      <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back to review" onClick={goBack}><ChevronLeft size={22} aria-hidden="true"/></button>
+      <span className="moment-preview-label">Preview</span>
+      <div className="moment-preview-copy"><strong>{track?.title}</strong>{track?.artist&&<small>{track.artist}</small>}{caption.trim()&&<p>{caption.trim()}</p>}</div>
     </>}
    </section>
    {stage==='edit'&&(panel||error)&&<section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
@@ -259,6 +280,13 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
       {style!=='media'&&media.length>0&&<button type="button" disabled={busy} onClick={()=>setFormat('media')}>Use selected media</button>}
      </div>
      {style==='media'&&media.length>1&&<>
+      <details className="moment-sound-options moment-photo-order"><summary>Photo order<span>{media.length} photos</span></summary>
+       <ol>{media.map((item,index)=><li key={item.url}><img src={item.url} alt=""/><div><strong>Photo {index+1}</strong>{index===0&&<small>Shows first</small>}</div>
+        <button type="button" disabled={busy||index===0} aria-label={`Move photo ${index+1} earlier`} title="Move earlier" onClick={()=>reorderPhoto(index,-1)}><ChevronLeft size={20} aria-hidden="true"/></button>
+        <button type="button" disabled={busy||index===media.length-1} aria-label={`Move photo ${index+1} later`} title="Move later" onClick={()=>reorderPhoto(index,1)}><ChevronRight size={20} aria-hidden="true"/></button>
+       </li>)}</ol>
+       <span role="status" className="sr-only">{orderNotice}</span>
+      </details>
       <label className="moment-caption-label">Photo autoplay<select className="min-h-11 rounded-lg border bg-background px-3 text-sm" value={photoAutoplay} disabled={busy} onChange={e=>setPhotoAutoplay(e.target.value)}>{PHOTO_AUTOPLAY.map(({id,label})=><option key={id} value={id}>{label}</option>)}</select></label>
       <details className="moment-sound-options"><summary>Music for each photo<span>Optional</span></summary><div className="moment-photo-songs">{media.map((item,index)=><div key={item.url}><img src={item.url} alt=""/><button type="button" disabled={busy} onClick={event=>{pickerReturn.current=event.currentTarget;setPreview(false);player.pausePlayback?.();setPhotoPicker(index);setPicker(true);}}><strong>Photo {index+1}</strong><span>{item.track?.title||'Use the Moment song'}</span></button>{item.track&&<button type="button" disabled={busy} onClick={()=>{setPreview(false);setMedia(old=>old.map((row,i)=>i===index?{...row,track:null}:row));}}>Reset</button>}</div>)}</div></details>
      </>}
@@ -267,8 +295,9 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    </section>}
    {stage==='review'&&<section className="moment-compose-fields moment-story-review" aria-label="Review your Moment">
     <p className="moment-story-audience"><span>PUBLIC POST</span><strong>PUBLIC Moments</strong><small>This Moment will be public.</small></p>
+    {track&&<div className="moment-review-sound"><Music2 size={18} aria-hidden="true"/><div><strong>{track.title}</strong><small>{[track.artist,time(start)+'–'+time(start+duration)].filter(Boolean).join(' · ')}</small></div></div>}
     <p className="moment-credit-hint">{style==='artwork'&&(!caption.trim()||isFreeSocialCaption(caption.trim()))?'Reuses the song and artwork. No new upload or AI review; publishing can still use Base44 integration credits.':style==='media'?'Uploading new media and publishing may use Base44 integration credits.':'Lyrics and custom captions go through content review, which can use Base44 integration credits.'}</p>
-    <fieldset className="moment-lifetime" disabled={busy}><legend>Visibility</legend><div><label data-selected={lifetime==='24h'}><input type="radio" name="moment-lifetime" value="24h" checked={lifetime==='24h'} onChange={()=>setLifetime('24h')}/><strong>24 hours</strong><span>Disappears automatically</span></label><label data-selected={lifetime==='keep'}><input type="radio" name="moment-lifetime" value="keep" checked={lifetime==='keep'} onChange={()=>setLifetime('keep')}/><strong>Keep on Moments</strong><span>Stays until removed</span></label></div></fieldset>
+    <fieldset className="moment-lifetime" disabled={busy}><legend>How long should it stay up?</legend><div><label data-selected={lifetime==='24h'}><input type="radio" name="moment-lifetime" value="24h" checked={lifetime==='24h'} onChange={()=>setLifetime('24h')}/><strong>24 hours</strong><span>Disappears automatically</span></label><label data-selected={lifetime==='keep'}><input type="radio" name="moment-lifetime" value="keep" checked={lifetime==='keep'} onChange={()=>setLifetime('keep')}/><strong>Keep on Moments</strong><span>Stays until removed</span></label></div></fieldset>
     {canPromote&&<label className="moment-rights"><input type="checkbox" checked={promotion} disabled={busy} onChange={e=>setPromotion(e.target.checked)}/><span>Post as an artist promotion</span></label>}
     <label className="moment-rights"><input type="checkbox" checked={rights} disabled={busy} onChange={e=>setRights(e.target.checked)}/><span>{style==='lyrics'?'I have permission to share this lyric excerpt.':style==='media'?'I have permission to share this media and any original audio.':'I have permission to share this Moment.'} My Moment will be public.</span></label>
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}

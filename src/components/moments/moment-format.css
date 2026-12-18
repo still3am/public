@@ -42,3 +42,12 @@
 .moment-format-art[data-lyric-style=classic] .moment-lyric-quote{font-size:1.75em;line-height:.68;opacity:.72}
 .moment-format-art[data-lyric-style=minimal] .moment-format-lyrics{font-weight:450;letter-spacing:.01em;line-height:1.3}
 .moment-format-art[data-lyric-style=minimal] .moment-format-lyrics p{opacity:1}
+
+
+/* Use identical framing in the editor, review, preview, and the posted reel. */
+.moment-media[data-feed-frame]>:is(img,video){width:100%;height:100%;object-fit:cover}
+.moment-media[data-feed-frame].is-wide-photo::before{
+ content:"";position:absolute;inset:0;background:center / cover no-repeat var(--moment-photo);
+ transform:scale(1.1);filter:blur(20px) brightness(.65);
+}
+.moment-media[data-feed-frame].is-wide-photo>img{position:relative;object-fit:contain}

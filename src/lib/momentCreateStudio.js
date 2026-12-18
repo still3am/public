@@ -70,3 +70,12 @@ export async function makeMomentCollage(files,layout){
  if(!blob)throw Error('Could not finish your collage. Try different photos.');
  return new File([blob],'moment-collage.jpg',{type:'image/jpeg'});
 }
+
+// Move the photo object, not just its URL, so its per-photo soundtrack stays attached.
+export function nudgeMomentPhoto(items,index,step){
+ const next=index+step;
+ if(!Number.isInteger(index)||![1,-1].includes(step)||index<0||index>=items.length||next<0||next>=items.length||items.some(item=>item.type!=='image'))return items;
+ const ordered=[...items];
+ [ordered[index],ordered[next]]=[ordered[next],ordered[index]];
+ return ordered;
+}
