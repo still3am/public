@@ -17,7 +17,7 @@ import { usePlayer } from '@/context/PlayerContext';
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
 // the app or starting the regular player releases both audio and video.
 export default function MomentMedia({ post, active, onActive, muted = false, onToggleMute = undefined, draftPreview = false, draftPlayback = true, editorPlay = false, editorPlayHost = null, draftMotion = true, card = false, reelControls = false, swipeDiscover = false, viewerForeground = true }) {
-  const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics';
+  const visualFormat=post.moment_style==='artwork'||post.moment_style==='lyrics'||post.moment_style==='card';
  const cardUI=card||visualFormat;
  const delay = photoAutoplayDelay(post.photo_autoplay);
   const audio = useRef(null),video = useRef(null),box = useRef(null),progressBar = useRef(null),player = usePlayer(),alive = useRef(true),request = useRef(0);
@@ -388,7 +388,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   onLostPointerCapture={event=>{finishHold(event);mouseEnd(event);}}
   onPointerLeave={event=>{if(!mouse.current?.dragging){finishHold(event);mouseEnd(event);}}} onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => {touch.current = null;setTouching(false);}}>
   <div className={'moment-media' + (cardUI?' moment-media-card':'') + (!isVideo && showPhotoBackdrop ? ' is-wide-photo' : '')} data-feed-frame={draftPreview||reelControls||undefined} data-playing={active} data-controls={controls || needsTap} style={!isVideo && showPhotoBackdrop ? { '--moment-photo': 'url(' + JSON.stringify(photoUrl) + ')' } : undefined}>
-   {visualFormat ? <MomentFormatArt post={post} active={flowActive} draft={draftPreview}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
+   {visualFormat ? <MomentFormatArt post={post} active={flowActive} draft={draftPreview} readTime={()=>{const a=audio.current;return a?Number(a.currentTime)||0:start;}}/> : isVideo ? <video ref={video} src={post.media[0].url} playsInline preload="metadata" muted={muted || Number(post.original_volume ?? 0) === 0} onTimeUpdate={videoTick} onEnded={end} onError={() => setError('This video cannot play in this browser.')} aria-label="Moment video" /> : [
     { url: photoUrl, held: false },
     ...(heldPhoto?.url && heldPhoto.url !== photoUrl ? [{ ...heldPhoto, held: true }] : []),
    ].map(({ url, held, wide }) => <img key={url} ref={held ? null : photo} draggable={false}

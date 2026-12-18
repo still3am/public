@@ -1,26 +1,20 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {useCoverUrl} from '@/hooks/useCoverUrl';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
-import {findLyricsCatalog} from '@/lib/lyricsCatalog';
 import {usePlayer} from '@/context/PlayerContext';
-import {findLyricIndex} from '@/lib/lyricClock';
 import {clampMomentClipStart,momentClipTime} from '@/lib/momentClipTiming';
 import {loadMomentWaveform} from '@/lib/momentWaveform';
-import {Play,Pause,Music2,Loader2,Disc3,Quote,RectangleHorizontal} from 'lucide-react';
+import {Play,Pause,Music2} from 'lucide-react';
 import './moment-soundtrack-editor.css';
 
-const STYLES=[{id:'card',label:'Card',icon:RectangleHorizontal},{id:'artwork',label:'Artwork',icon:Disc3},{id:'lyrics',label:'Lyrics',icon:Quote}];
-
-export default function MomentSoundtrackEditor({track,start,duration,songLength,maxDuration,excerpt='',video=false,musicVolume=0,originalVolume=0,disabled=false,onTrim,onSoundMode,onChangeSong,onClose}){
- const [style,setStyle]=useState('card');
+// Sound stays focused on trim and mix. The format lives on the Edit canvas.
+export default function MomentSoundtrackEditor({track,start,duration,songLength,maxDuration,video=false,musicVolume=0,originalVolume=0,disabled=false,onTrim,onSoundMode,onChangeSong,onClose}){
  const [audioUrl,setAudioUrl]=useState('');
  const [loading,setLoading]=useState(true);
  const [playing,setPlaying]=useState(false);
  const [position,setPosition]=useState(Number(start)||0);
  const [message,setMessage]=useState('');
- const [lyrics,setLyrics]=useState(null);
- const [lyricState,setLyricState]=useState('idle');
  const [wave,setWave]=useState(null);
  const audio=useRef(null),playhead=useRef(null),positionRef=useRef(Number(start)||0),done=useRef(null);
  const cover=useCoverUrl(track?.cover_art_url),palette=useCoverPalette(track?.cover_art_url||'').colors,player=usePlayer();
@@ -85,32 +79,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   return()=>cancelAnimationFrame(frame);
  },[playing,start,duration,total]);
 
- useEffect(()=>{if(style!=='lyrics'||!track?.id)return;
-  const controller=new AbortController();
-  setLyricState('loading');setLyrics(null);
-  findLyricsCatalog(track,{signal:controller.signal}).then(result=>{
-   if(controller.signal.aborted)return;
-   setLyrics(result||{});setLyricState('ready');
-  }).catch(()=>{
-   if(!controller.signal.aborted){setLyrics(null);setLyricState('error');}
-  });
-  return()=>controller.abort();
- },[style,track?.id]);
-
- const timed=useMemo(()=>{
-  const lines=lyrics?.record?.lines;
-  if(!Array.isArray(lines)||!lines.length)return [];
-  return lines.every(line=>Number.isFinite(Number(line.start_time_ms)))?lines:[];
- },[lyrics]);
- const plain=useMemo(()=>{
-  if(String(excerpt||'').trim())return String(excerpt).split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
-  return String(lyrics?.text||'').split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
- },[excerpt,lyrics]);
- const active=timed.length?findLyricIndex(timed,position):-1;
- const from=Math.max(0,active-4);
- const visible=timed.length?timed.slice(from,from+9):[];
-
- const bars=useMemo(()=>wave?.peaks?.length?wave.peaks:Array.from({length:64},(_,index)=>0.24+Math.abs(Math.sin(index*1.9))*0.62),[wave]);
+ const bars=Array.from({length:64},(_,index)=>wave?.peaks?.length?wave.peaks[index%wave.peaks.length]:0.24+Math.abs(Math.sin(index*1.9))*0.62);
  const selectionLeft=100*Math.min(start/total,1);
  const selectionWidth=100*Math.min(duration/total,Math.max(0,1-start/total));
  const gradient=palette.filter(color=>/^#[0-9a-f]{6}$/i.test(color)).length>=2
@@ -145,34 +114,9 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   <header className="moment-sound-head">
    <span className="moment-sound-head-cover">{cover?<img src={cover} alt=""/>:<Music2 size={16} aria-hidden="true"/>}</span>
    <span className="moment-sound-head-copy"><strong>{track?.title||'Soundtrack'}</strong><small>{track?.artist||'PUBLIC'}</small></span>
+   <button type="button" className="moment-sound-tool moment-sound-tool-song" aria-label="Change song" title="Change song" disabled={disabled} onClick={onChangeSong}><Music2 size={19} aria-hidden="true"/></button>
    <button type="button" ref={done} className="moment-sound-done" onClick={onClose}>Done</button>
   </header>
-
-  <div className="moment-sound-tools" role="group" aria-label="Soundtrack style">
-   {STYLES.map(({id,label,icon:Icon})=><button key={id} type="button" className="moment-sound-tool" aria-pressed={style===id} aria-label={label} title={label} disabled={disabled} onClick={()=>setStyle(id)}><Icon size={19} aria-hidden="true"/></button>)}
-   <button type="button" className="moment-sound-tool moment-sound-tool-song" aria-label="Change song" title="Change song" disabled={disabled} onClick={onChangeSong}><Music2 size={19} aria-hidden="true"/></button>
-  </div>
-
-  <div className="moment-sound-canvas" data-style={style}>
-   {style==='card'&&<div className="moment-sound-card">
-    <span className="moment-sound-card-cover">{cover?<img src={cover} alt=""/>:<Music2 size={22} aria-hidden="true"/>}</span>
-    <span className="moment-sound-card-copy"><strong>{track?.title}</strong><small>{track?.artist||'PUBLIC'}</small></span>
-    <span className="moment-sound-card-range">{momentClipTime(start)}–{momentClipTime(end)}</span>
-   </div>}
-   {style==='artwork'&&<div className="moment-sound-artwork">
-    <span className="moment-sound-artwork-cover">{cover?<img src={cover} alt=""/>:<Music2 size={44} aria-hidden="true"/>}</span>
-    <span className="moment-sound-artwork-meta"><strong>{track?.title}</strong><small>{track?.artist||'PUBLIC'}</small></span>
-   </div>}
-   {style==='lyrics'&&<div className="moment-sound-lyrics" role="list" aria-label="Lyrics">
-    {lyricState==='loading'&&<p className="moment-sound-note" role="status"><Loader2 size={15} className="animate-spin" aria-hidden="true"/> Loading lyrics…</p>}
-    {lyricState!=='loading'&&visible.map((line,index)=>{
-     const key=from+index,distance=Math.abs(key-active);
-     return <p key={key} role="listitem" data-state={key===active?'active':distance<=1?'near':'far'}>{line.text?.trim()||'♪'}</p>;
-    })}
-    {lyricState!=='loading'&&!timed.length&&plain.map((line,index)=><p key={'plain-'+index} role="listitem" data-state="plain">{line}</p>)}
-    {lyricState!=='loading'&&!timed.length&&!plain.length&&<p className="moment-sound-note">No lyrics for this song.</p>}
-   </div>}
-  </div>
 
   <footer className="moment-sound-dock">
    <div className="moment-sound-transport">
