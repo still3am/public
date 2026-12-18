@@ -19,6 +19,7 @@ import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_C
 import MomentMedia from './MomentMedia';
 import { PHOTO_AUTOPLAY } from './momentSwipePreferences';
 import {momentsApi,momentError} from '@/lib/momentsApi';
+import {clampMomentClipStart,momentClipTime} from '@/lib/momentClipTiming';
 import {getMomentDraft,keepMomentDraft,forgetMomentDraft,isCurrentMomentOwner} from '@/lib/momentDrafts';
 const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 function MomentPanelHeader({title,detail,icon:Icon,onClose}){
@@ -175,7 +176,8 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   requestId.current=crypto.randomUUID();
   setOrderNotice('Moved photo '+(index+1)+' to position '+(index+step+1)+'.');
  };
- const changeLength=value=>{setPreview(false);setDuration(value);setStart(old=>Math.min(old,Math.max(0,Math.floor((songLength-value)*10)/10)));};
+ const changeLength=value=>{setDuration(value);setStart(old=>clampMomentClipStart(old,Math.floor((songLength-value)*10)/10));};
+ const nudgeStart=direction=>setStart(old=>clampMomentClipStart(old+direction,maxStart));
  async function changeCollage(nextLayout){
   if(lock.current||nextLayout===layout||!collageFiles.current.length)return;
   lock.current=true;setBusy(true);setError('');setPreview(false);
@@ -271,12 +273,19 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     {panel==='sound'&&track&&<div className="moment-quick-panel" id="moment-edit-options">
      <MomentPanelHeader title="Sound" detail={track.title} icon={SlidersHorizontal} onClose={dismissPanel}/>
      <div className="moment-editor-clip">
-      <div className="moment-panel-timing"><strong>{time(start)} <span aria-hidden="true">–</span> {time(start+duration)}</strong><span>{Number(duration.toFixed(1))}s clip</span></div>
+      <div className="moment-panel-timing"><strong>{momentClipTime(start)} <span aria-hidden="true">–</span> {momentClipTime(start+duration)}</strong><span>{Number(duration.toFixed(1))}s clip</span></div>
       <div className="moment-clip-overview" aria-hidden="true" style={{'--clip-left':100*Math.min(start/songLength,1)+'%','--clip-width':100*Math.min(duration/songLength,Math.max(0,1-start/songLength))+'%'}}><span/></div>
       <div className="moment-clip-ruler" aria-hidden="true"><span>0:00</span><span>{time(songLength)}</span></div>
-      <label className="moment-clip-start">Start in song<input type="range" min="0" max={maxStart} step=".1" value={Math.min(start,maxStart)} disabled={busy||maxStart===0} aria-valuetext={time(start)} onChange={event=>{setPreview(false);setStart(Number(event.target.value));}}/></label>
+      <div className="moment-clip-adjust">
+       <label className="moment-clip-start">Start in song<input type="range" min="0" max={maxStart} step=".1" value={Math.min(start,maxStart)} disabled={busy||maxStart===0} aria-valuetext={momentClipTime(start)} onChange={event=>setStart(clampMomentClipStart(event.target.value,maxStart))}/></label>
+       <div className="moment-clip-nudges" role="group" aria-label="Fine tune clip start">
+        <button type="button" aria-label="Move clip start back one second" disabled={busy||start<=0} onClick={()=>nudgeStart(-1)}>−1s</button>
+        <button type="button" aria-label="Move clip start forward one second" disabled={busy||start>=maxStart} onClick={()=>nudgeStart(1)}>+1s</button>
+       </div>
+      </div>
       <div className="moment-clip-presets" role="group" aria-label="Clip length">{[...new Set([10,15,30,60].map(value=>Math.min(value,maxDuration)))].map(value=><button type="button" key={value} aria-pressed={duration===value} disabled={busy} onClick={()=>changeLength(value)}>{value}s</button>)}</div>
      </div>
+     <p className="moment-clip-tip">{preview?'Adjustments apply while preview plays.':'Press Play at the top to hear your changes.'}{style==='media'&&media.some(item=>item.track?.id&&item.track.id!==track.id)?' Photos with their own songs keep them.':''}</p>
      <button type="button" className="moment-editor-action-row" disabled={busy} onClick={openMusic}><Music2 size={17} aria-hidden="true"/><span><strong>Change soundtrack</strong></span><ChevronRight size={16} aria-hidden="true"/></button>
      {style==='media'&&video&&<div className="moment-sound-modes" role="group" aria-label="Video sound">{[['Music',.8,0],['Original',0,1],['Both',.8,.8]].map(([label,music,original])=><button type="button" key={label} disabled={busy} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>{setMusicVolume(music);setOriginalVolume(original);}}>{label}</button>)}</div>}
     </div>}
@@ -291,13 +300,6 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
      </div>
      {media.length>0&&<button type="button" className="moment-editor-action-row" disabled={busy} onClick={()=>style==='media'?(layout?collageInput.current:input.current)?.click():setFormat('media')}><ImageIcon size={17} aria-hidden="true"/><span><strong>{style!=='media'?'Use selected media':layout?'Change collage photos':'Replace selected media'}</strong><small>{layout?'Collage':video?'One video':`${media.length} ${media.length===1?'photo':'photos'}`}</small></span><ChevronRight size={16} aria-hidden="true"/></button>}
      {style==='media'&&media.length>1&&<>
-      <details className="moment-sound-options moment-photo-order"><summary>Photo order<span>{media.length} photos</span></summary>
-       <ol>{media.map((item,index)=><li key={item.url}><img src={item.url} alt=""/><div><strong>Photo {index+1}</strong>{index===0&&<small>Shows first</small>}</div>
-        <button type="button" disabled={busy||index===0} aria-label={`Move photo ${index+1} earlier`} title="Move earlier" onClick={()=>reorderPhoto(index,-1)}><ChevronLeft size={20} aria-hidden="true"/></button>
-        <button type="button" disabled={busy||index===media.length-1} aria-label={`Move photo ${index+1} later`} title="Move later" onClick={()=>reorderPhoto(index,1)}><ChevronRight size={20} aria-hidden="true"/></button>
-       </li>)}</ol>
-       <span role="status" className="sr-only">{orderNotice}</span>
-      </details>
       <label className="moment-caption-label">Photo autoplay<select className="min-h-11 rounded-lg border bg-background px-3 text-sm" value={photoAutoplay} disabled={busy} onChange={e=>setPhotoAutoplay(e.target.value)}>{PHOTO_AUTOPLAY.map(({id,label})=><option key={id} value={id}>{label}</option>)}</select></label>
       <details className="moment-sound-options"><summary>Music for each photo<span>Optional</span></summary><div className="moment-photo-songs">{media.map((item,index)=><div key={item.url}><img src={item.url} alt=""/><button type="button" disabled={busy} onClick={event=>{pickerReturn.current=event.currentTarget;setPreview(false);player.pausePlayback?.();setPhotoPicker(index);setPicker(true);}}><strong>Photo {index+1}</strong><span>{item.track?.title||'Use the Moment song'}</span></button>{item.track&&<button type="button" disabled={busy} onClick={()=>{setPreview(false);setMedia(old=>old.map((row,i)=>i===index?{...row,track:null}:row));}}>Reset</button>}</div>)}</div></details>
      </>}
