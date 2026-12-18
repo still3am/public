@@ -303,6 +303,36 @@ export function MomentsExperience() {
   useEffect(()=>{const refresh=()=>{if(!document.hidden)setNow(Date.now());};document.addEventListener('visibilitychange',refresh);const next=nextMomentDeadline(posts);let timer;if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(1,Math.min(60000,next-Date.now()+10)));return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};},[posts,now]);
   useEffect(()=>{if(active&&!visiblePosts.some(post=>post.id===active)){setActive(null);setNotice('This Moment is no longer available.');}},[visiblePosts.length,active]);
   useEffect(()=>{if(params.get('create')==='1'&&user?.id){player.pausePlayback?.();setComposer(true);const next=new URLSearchParams(params);next.delete('create');setParams(next,{replace:true});}},[user?.id,params.get('create')]);
+  useEffect(() => {
+    function closeOutside(event) {
+      feed.current?.querySelectorAll('.reel-menu[open]').forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+
+  useEffect(() => {
+    feed.current?.querySelectorAll('.reel-menu[open]').forEach((menu) => {menu.open = false;});
+  }, [currentReel]);
+
+  function updateReelIndex() {
+    const list = feed.current;
+    if(list?.clientHeight){
+      const index=Math.max(0,Math.min(reelCount-1,Math.round(list.scrollTop/list.clientHeight)));
+      if(index!==reelIndex&&hasReels){tapTracker.current.cancel();clearTimeout(chromeTimer.current);setChromeVisible(false);}
+      setReelIndex(index);
+    }
+  }
+
+  function scrollToReel(index){
+    const list=feed.current,target=list?.querySelectorAll(':scope > .reel')[index];
+    if(!target)return;
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top=list.scrollTop+target.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    list.scrollTo({top,behavior:reduce?'auto':'smooth'});
+  }
   useEffect(()=>{
     const target=requestedReel.current;
     if(target==null||loading)return;
