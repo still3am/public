@@ -9,7 +9,7 @@ import {Play,Pause,Music2} from 'lucide-react';
 import './moment-soundtrack-editor.css';
 
 // Sound stays focused on trim and mix. The format lives on the Edit canvas.
-export default function MomentSoundtrackEditor({track,start,duration,songLength,maxDuration,video=false,musicVolume=0,originalVolume=0,disabled=false,onTrim,onSoundMode,onChangeSong,onClose}){
+export default function MomentSoundtrackEditor({track,start,duration,songLength,maxDuration,video=false,musicVolume=0,originalVolume=0,disabled=false,onTrim,onSoundMode,onChangeSong,onClose,look=null}){
  const [audioUrl,setAudioUrl]=useState('');
  const [loading,setLoading]=useState(true);
  const [playing,setPlaying]=useState(false);
@@ -114,6 +114,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   <header className="moment-sound-head">
    <span className="moment-sound-head-cover">{cover?<img src={cover} alt=""/>:<Music2 size={16} aria-hidden="true"/>}</span>
    <span className="moment-sound-head-copy"><strong>{track?.title||'Soundtrack'}</strong><small>{track?.artist||'PUBLIC'}</small></span>
+   {look}
    <button type="button" className="moment-sound-tool moment-sound-tool-song" aria-label="Change song" title="Change song" disabled={disabled} onClick={onChangeSong}><Music2 size={19} aria-hidden="true"/></button>
    <button type="button" ref={done} className="moment-sound-done" onClick={onClose}>Done</button>
   </header>

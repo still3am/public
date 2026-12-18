@@ -14,7 +14,7 @@ import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@
 import LyricSharePicker from '@/components/LyricSharePicker';
 import {MOMENT_LYRIC_LIMIT,momentLyricSelection} from '@/lib/momentLyricSelection';
 import TrackPickerSheet from '@/components/profile/TrackPickerSheet';
-import {MOMENT_FORMATS,MOMENT_MUSIC_FORMATS,MOMENT_SYNCED_LYRIC_MARK,momentDraftReady,momentDraftPost} from '@/lib/momentFormats';
+import {MOMENT_FORMATS,MOMENT_SYNCED_LYRIC_MARK,momentDraftReady,momentDraftPost} from '@/lib/momentFormats';
 import {loadMomentLyrics,lyricLinesInClip} from '@/lib/momentLyrics';
 import MomentDraftCanvas from './MomentDraftCanvas';
 import {makeMomentCollage,MOMENT_PHOTOS,MOMENT_MEDIA,prepareMomentPhoto,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto} from '@/lib/momentCreateStudio';
@@ -72,6 +72,17 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   lyricReturn.current=event?.currentTarget||null;setStyle('lyrics');setPanel('');if(musicVolume===0)setMusicVolume(.8);setOriginalVolume(0);setPreview(false);setStage('edit');
   if(track)setLyricPicker(true);else{lyricFromSong.current=true;openMusic();}
  }
+ function openLyrics(event){
+  lyricReturn.current=event?.currentTarget||null;setPreview(false);setError('');setCaptionOpen(false);
+  if(!track){lyricFromSong.current=true;openMusic();return;}
+  setStyle('lyrics');if(musicVolume===0)setMusicVolume(.8);setOriginalVolume(0);
+  setPanel(old=>old==='lyrics'?'':'lyrics');
+ }
+ function chooseLook(id){
+  if(busy||lock.current||style===id)return;
+  setPreview(false);setError('');setStyle(id);
+  if(musicVolume===0)setMusicVolume(.8);setOriginalVolume(0);
+ }
  function setFormat(id){
   if(busy||lock.current)return;
   setPreview(false);setError('');setRights(false);setStyle(id);setStage('edit');setPanel('');
@@ -103,18 +114,6 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   try{const uploaded=[];for(let i=0;i<(style==='media'?media.length:0);i++){if(!stillCurrent())return;setProgress(`Uploading ${i+1} of ${media.length}…`);const m=media[i];let saved=uploadCache.current.get(m.file);if(!saved||(lifetime==='24h'&&!saved.file_uri)||(lifetime==='keep'&&!saved.url)){const temporary=lifetime==='24h';const r=await base44.integrations.Core[temporary?'UploadPrivateFile':'UploadFile']({file:m.file});if(temporary?!r?.file_uri:!r?.file_url)throw Error('Your upload was not confirmed. Please retry.');saved=temporary?{file_uri:r.file_uri}:{url:r.file_url};uploadCache.current.set(m.file,saved);}uploaded.push({...saved,type:m.type,size:m.size,duration:m.duration,...(m.track?.id?{track_id:m.track.id}:{})});}
    if(!stillCurrent())return;setProgress('Publishing your moment…');const result=await momentsApi('publish',{lifetime,media:uploaded,caption,moment_style:style,lyric_excerpt:style==='lyrics'?(excerpt.trim()?excerpt:MOMENT_SYNCED_LYRIC_MARK):'',...(style==='lyrics'?{lyric_style:lyricStyle}:{}),flow_enabled:flow,artist_promotion:canPromote&&promotion,photo_autoplay:photoAutoplay,track_id:track.id,clip_start:start,clip_duration:duration,music_volume:musicVolume,original_volume:originalVolume,rights_confirmed:true,request_id:requestId.current});if(!result.post?.id)throw Error('Your post was not confirmed. Please retry.');if(stillCurrent()){forgetMomentDraft(draftOwner,savedDraftId.current);window.dispatchEvent(new CustomEvent('moments:changed',{detail:{type:'published',post:result.post}}));onPublished(result.post);}
   }catch(e){if(live.current)setError(momentError(e));}finally{lock.current=false;if(live.current){setBusy(false);setProgress('');}}
- }
- function choosePhotoFormat(){
-  if(busy||lock.current)return;
-  if(style==='media'&&media.length&&!layout)return;
-  if(media.length&&!layout)setFormat('media');
-  else input.current?.click();
- }
- function chooseCollageFormat(){
-  if(busy||lock.current)return;
-  if(style==='media'&&layout)return;
-  if(layout)setFormat('media');
-  else collageInput.current?.click();
  }
  const openMusic=()=>{pickerReturn.current=globalThis.document?.activeElement;setPreview(false);player.pausePlayback?.();setPhotoPicker(null);setPicker(true);};
  const closeMusic=()=>{lyricFromSong.current=false;setPhotoPicker(null);setPicker(false);globalThis.requestAnimationFrame?.(()=>{const target=pickerReturn.current?.isConnected?pickerReturn.current:musicButton.current;target?.focus({preventScroll:true});});};
@@ -256,7 +255,10 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
    <input ref={input} type="file" className="hidden" accept={MOMENT_MEDIA} multiple disabled={busy} onChange={e=>{choose(e.target.files||[]);e.target.value='';}}/>
    <input ref={cameraInput} type="file" className="hidden" accept="image/*" capture="environment" disabled={busy} onChange={e=>{choose(e.target.files||[],false,true);e.target.value='';}}/>
    <input ref={collageInput} type="file" className="hidden" accept="image/*" multiple disabled={busy} onChange={e=>{choose(e.target.files||[],true);e.target.value='';}}/>
-   {stage==='edit'&&panel==='sound'&&track&&<MomentSoundtrackEditor track={track} start={start} duration={duration} songLength={songLength} maxDuration={maxDuration} video={style==='media'&&video} musicVolume={musicVolume} originalVolume={originalVolume} disabled={busy} onTrim={trimSound} onSoundMode={(music,original)=>{setMusicVolume(music);setOriginalVolume(original);}} onChangeSong={openMusic} onClose={dismissPanel}/>}
+   {stage==='edit'&&panel==='sound'&&track&&<MomentSoundtrackEditor track={track} start={start} duration={duration} songLength={songLength} maxDuration={maxDuration} video={style==='media'&&video} musicVolume={musicVolume} originalVolume={originalVolume} disabled={busy} onTrim={trimSound} onSoundMode={(music,original)=>{setMusicVolume(music);setOriginalVolume(original);}} onChangeSong={openMusic} onClose={dismissPanel} look={<>
+     <button type="button" className="moment-sound-tool" aria-label="Card" title="Card" aria-pressed={style==='card'} disabled={busy} onClick={()=>chooseLook('card')}><RectangleHorizontal size={18} aria-hidden="true"/></button>
+     <button type="button" className="moment-sound-tool" aria-label="Artwork" title="Artwork" aria-pressed={style==='artwork'} disabled={busy} onClick={()=>chooseLook('artwork')}><Disc3 size={18} aria-hidden="true"/></button>
+    </>}/>}
    {stage==='library'?<section className="moment-create-start" aria-label="Choose what to post">
     {savedDraft&&!hasWork&&<button type="button" className="moment-resume-card" onClick={()=>restoreDraft(savedDraft)}><Bookmark size={19} aria-hidden="true"/><span><strong>Resume draft</strong><small>Only in this tab. Not posted.</small></span></button>}
     <div className="moment-create-intro"><span>CREATE</span><h3>Make it a Moment.</h3><p>Start with a song, a lyric, or something from your camera roll.</p></div>
@@ -284,17 +286,10 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
        {draftOwner&&hasWork&&<button type="button" className="moment-canvas-draft" aria-label="Save draft" title="Save draft" disabled={busy} onClick={()=>leave('save')}><Bookmark size={19} aria-hidden="true"/></button>}
        <button type="button" className="moment-primary moment-canvas-next" aria-label="Next: review Moment" title={!track?'Choose a PUBLIC song first':style==='lyrics'&&!excerpt?'Choose lyrics first':undefined} disabled={busy||!canReview} onClick={goToReview}>Next</button>
       </div>
-      <div className="moment-format-dock" role="group" aria-label="Moment format">
-       {MOMENT_MUSIC_FORMATS.map(({id,label})=>{
-        const Icon=id==='card'?RectangleHorizontal:id==='artwork'?Disc3:Quote;
-        return <button key={id} type="button" aria-pressed={style===id} aria-label={label} title={label} disabled={busy} onClick={()=>setFormat(id)}><Icon size={15} aria-hidden="true"/>{label}</button>;
-       })}
-       <button type="button" aria-pressed={style==='media'&&!layout} aria-label="Photo or video" title="Photo or video" disabled={busy} onClick={choosePhotoFormat}><ImageIcon size={15} aria-hidden="true"/>Photo</button>
-       <button type="button" aria-pressed={style==='media'&&!!layout} aria-label="Collage" title="Collage" disabled={busy} onClick={chooseCollageFormat}><LayoutGrid size={15} aria-hidden="true"/>Collage</button>
-      </div>
       <div className="moment-story-tools" role="group" aria-label="Edit Moment tools">
        <button type="button" aria-label="Caption" title="Caption" disabled={busy} aria-expanded={captionOpen} aria-controls={captionOpen?'moment-caption-panel':undefined} onClick={event=>captionOpen?closeCaption():focusCaption(event)}>Aa</button>
        <button type="button" ref={musicButton} aria-label="Choose music" title="Music" disabled={busy} onClick={openMusic}><Music2 size={21} aria-hidden="true"/></button>
+       <button type="button" aria-label="Lyrics" title="Lyrics" disabled={busy} aria-expanded={panel==='lyrics'} onClick={openLyrics}><Quote size={21} aria-hidden="true"/></button>
        <button type="button" className="moment-flow-button" aria-label="Flow" title={flow?'Turn Flow off':'Turn Flow on'} aria-pressed={flow} disabled={busy} onClick={()=>setFlow(value=>!value)}><Waves size={21} aria-hidden="true"/></button>
        <button type="button" aria-label="Media options" title="Media" disabled={busy} aria-expanded={panel==='media'} aria-controls={panel==='media'?'moment-edit-options':undefined} onClick={event=>openPanel('media',event)}><ImageIcon size={21} aria-hidden="true"/></button>
        <button type="button" aria-label="Sound options" title={track?'Sound':'Choose a song to edit sound'} disabled={busy||!track} aria-expanded={panel==='sound'} onClick={event=>openPanel('sound',event)}><SlidersHorizontal size={21} aria-hidden="true"/></button>
@@ -334,6 +329,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
      {style==='media'&&layout&&<div className="moment-style-options" role="group" aria-label="Collage layout">{MOMENT_COLLAGE_LAYOUTS.map(({id,label})=><button type="button" key={id} data-layout={id} disabled={busy} aria-pressed={layout===id} onClick={()=>changeCollage(id)}><span className="moment-layout-glyph" aria-hidden="true"><i/><i/><i/></span>{label}</button>)}</div>}
      {busy&&<p className="moment-inline-message" role="status">Getting your media ready…</p>}
      {media.length>0&&<button type="button" className="moment-editor-action-row" disabled={busy} onClick={()=>style==='media'?(layout?collageInput.current:input.current)?.click():setFormat('media')}><ImageIcon size={17} aria-hidden="true"/><span><strong>{style!=='media'?'Use selected media':layout?'Change collage photos':'Replace selected media'}</strong><small>{layout?'Collage':video?'One video':`${media.length} ${media.length===1?'photo':'photos'}`}</small></span><ChevronRight size={16} aria-hidden="true"/></button>}
+     {style==='media'&&!layout&&media.length>1&&<button type="button" className="moment-editor-action-row" disabled={busy} onClick={()=>collageInput.current?.click()}><LayoutGrid size={17} aria-hidden="true"/><span><strong>Make a collage</strong><small>Combine photos into one Moment</small></span><ChevronRight size={16} aria-hidden="true"/></button>}
      {style==='media'&&media.length>1&&<>
       <label className="moment-caption-label">Photo autoplay<select className="min-h-11 rounded-lg border bg-background px-3 text-sm" value={photoAutoplay} disabled={busy} onChange={e=>setPhotoAutoplay(e.target.value)}>{PHOTO_AUTOPLAY.map(({id,label})=><option key={id} value={id}>{label}</option>)}</select></label>
       <details className="moment-sound-options"><summary>Music for each photo<span>Optional</span></summary><div className="moment-photo-songs">{media.map((item,index)=><div key={item.url}><img src={item.url} alt=""/><button type="button" disabled={busy} onClick={event=>{pickerReturn.current=event.currentTarget;setPreview(false);player.pausePlayback?.();setPhotoPicker(index);setPicker(true);}}><strong>Photo {index+1}</strong><span>{item.track?.title||'Use the Moment song'}</span></button>{item.track&&<button type="button" disabled={busy} onClick={()=>{setPreview(false);setMedia(old=>old.map((row,i)=>i===index?{...row,track:null}:row));}}>Reset</button>}</div>)}</div></details>
