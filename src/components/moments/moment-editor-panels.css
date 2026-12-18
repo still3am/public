@@ -62,3 +62,12 @@
 .moment-editor-clip .moment-clip-presets button{background:hsl(var(--card))}
 @media(max-width:340px){.moment-editor-media-mode>button{font-size:10px}.moment-editor-clip .moment-clip-presets{gap:4px}}
 .moment-story-composer .moment-caption-writing{display:grid;align-items:stretch;justify-content:stretch;gap:3px}
+.moment-clip-adjust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end;margin-top:3px}
+.moment-clip-start{min-width:0}
+.moment-clip-nudges{display:flex;align-items:center;gap:2px}
+.moment-clip-nudges button{
+ width:44px;height:44px;border-radius:11px;background:hsl(var(--card));color:hsl(var(--foreground));
+ font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;
+}
+.moment-clip-nudges button:disabled{opacity:.36}
+.moment-clip-tip{margin:0;color:hsl(var(--muted-foreground));font-size:11px;line-height:1.4}
