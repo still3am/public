@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {collageCells,makeMomentCollage,prepareMomentPhoto,portraitCollageCells,isMomentSoundtrack,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
+import {collageCells,makeMomentCollage,prepareMomentPhoto,portraitCollageCells,isMomentSoundtrack,nudgeMomentPhoto,MOMENT_PREVIEW_SECONDS} from '../src/lib/momentCreateStudio.js';
 const approved={id:'approved',is_published:true,approval_status:'approved',duration_seconds:30};
 assert.equal(isMomentSoundtrack(approved),true);
 for(const patch of [{is_published:false},{approval_status:'pending'},{_private_audio:true},{duration_seconds:2},{id:''}])assert.equal(isMomentSoundtrack({...approved,...patch}),false);
@@ -62,3 +62,16 @@ globalThis.Image=class { decode(){return Promise.reject(Error('No decoder'));} }
 await assert.rejects(()=>prepareMomentPhoto(heic),/Choose a JPEG or PNG copy/);
 delete globalThis.document;delete globalThis.Image;
 console.log('PASS collage layout, eligible music, camera and collage entry points, preview limit, and 24-hour upload routing');
+
+const first={type:'image',url:'first',track:{id:'first-song'}},second={type:'image',url:'second'};
+const photosInOrder=[first,second];
+assert.deepEqual(nudgeMomentPhoto(photosInOrder,0,1),[second,first]);
+assert.equal(nudgeMomentPhoto(photosInOrder,1,-1)[1],first);
+assert.equal(nudgeMomentPhoto(photosInOrder,0,-1),photosInOrder);
+assert.equal(nudgeMomentPhoto(photosInOrder,5,1),photosInOrder);
+assert.equal(nudgeMomentPhoto(photosInOrder,0,2),photosInOrder);
+const projectCss=fs.readFileSync('src/components/moments/moment-format.css','utf8');
+assert.match(projectCss,/\[data-feed-frame\][^
+]+object-fit:cover/);
+assert.match(projectCss,/\[data-feed-frame\]\.is-wide-photo>img\{[^}]+object-fit:contain/);
+console.log('PASS photo reorder bounds and shared posted framing');

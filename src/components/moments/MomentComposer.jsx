@@ -107,9 +107,9 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   return ()=>{view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);node.style.removeProperty('--moment-keyboard-lift');node.style.removeProperty('--moment-caption-available');};
  },[captionOpen]);
  useEffect(()=>{if(workspace.current)workspace.current.scrollTop=0;},[stage]);
- const panelTrigger=useRef(null),reviewPreviewButton=useRef(null),reviewFocus=useRef(false);
+ const panelTrigger=useRef(null),reviewPreviewButton=useRef(null),previewBack=useRef(null),reviewFocus=useRef(false);
  const [orderNotice,setOrderNotice]=useState('');
- useEffect(()=>{if(stage==='review'&&reviewFocus.current){reviewFocus.current=false;reviewPreviewButton.current?.focus({preventScroll:true});}},[stage]);
+ useEffect(()=>{if(stage==='preview')previewBack.current?.focus({preventScroll:true});if(stage==='review'&&reviewFocus.current){reviewFocus.current=false;reviewPreviewButton.current?.focus({preventScroll:true});}},[stage]);
  const openPanel=(name,event)=>{
   panelTrigger.current=event?.currentTarget||null;setPanel(old=>old===name?'':name);setCaptionOpen(false);
  };
@@ -248,7 +248,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     </>}
     {stage==='review'&&<button type="button" ref={reviewPreviewButton} className="moment-review-full" onClick={showFullPreview} disabled={busy}><Maximize2 size={16} aria-hidden="true"/> Full-screen preview</button>}
     {stage==='preview'&&<>
-      <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back to review" onClick={goBack}><ChevronLeft size={22} aria-hidden="true"/></button>
+      <button type="button" ref={previewBack} className="moment-story-back moment-canvas-back" aria-label="Back to review" onClick={goBack}><ChevronLeft size={22} aria-hidden="true"/></button>
       <span className="moment-preview-label">Preview</span>
       <div className="moment-preview-copy"><strong>{track?.title}</strong>{track?.artist&&<small>{track.artist}</small>}{caption.trim()&&<p>{caption.trim()}</p>}</div>
     </>}

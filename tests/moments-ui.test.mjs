@@ -1,6 +1,6 @@
 import {createMomentDoubleTap} from '../src/lib/momentDoubleTap.js';
 import {getMomentDraft,keepMomentDraft,forgetMomentDraft,isCurrentMomentOwner,scopeMomentDraft} from '../src/lib/momentDrafts.js';
-import {MOMENT_COLLAGE_LAYOUTS} from '../src/lib/momentCreateStudio.js';
+import {MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto} from '../src/lib/momentCreateStudio.js';
 import {momentLyricSelection,MOMENT_LYRIC_LIMIT} from '../src/lib/momentLyricSelection.js';
 import {FREE_SOCIAL_CAPTIONS,isFreeSocialCaption} from '../base44/shared/freeSocialCaption.js';
 import {mergeUpdateReels,moveInUpdateFeed,reconcileReelIndex} from '../src/lib/homeUpdates.js';
@@ -70,8 +70,8 @@ const commentsDialog=nodes(tree,n=>n.props?.open===true&&typeof n.props?.onOpenC
 commentsDialog.props.onOpenChange(false);
 assert.equal(states[9].size,0,'dismissing mobile comments leaves no open comment state');
 globalThis.window={dispatchEvent(){},matchMedia:()=>({matches:true})};
-globalThis.__momentLyricTest={momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS};
-const composerPrelude="const {momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
+globalThis.__momentLyricTest={momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto};
+const composerPrelude="const {momentLyricSelection,MOMENT_LYRIC_LIMIT,MOMENT_COLLAGE_LAYOUTS,nudgeMomentPhoto}=globalThis.__momentLyricTest;const LyricSharePicker=()=>null;const MomentWaveform=()=>null,ImageIcon=()=>null,LayoutGrid=()=>null,Quote=()=>null,SlidersHorizontal=()=>null,Waves=()=>null,Maximize2=()=>null,MOMENT_FORMATS=[],momentDraftReady=({style,track,rights,files,excerpt})=>!!track&&rights&&(style==='media'?files>0:style==='lyrics'?!!excerpt:true),PHOTO_AUTOPLAY=[],MOMENT_MEDIA='image/jpeg',MOMENT_PHOTOS=['image/jpeg'],makeMomentCollage=async files=>files[0];"+common.replace(',MomentComposer=Blank','');
 const {default:Composer}=await load('src/components/moments/MomentComposer.jsx',composerPrelude);
 reset();let completed=null,closed=0;const props={onClose:()=>closed++,onPublished:p=>completed=p};
 const renderComposer=()=>{stateIndex=0;refIndex=0;return Composer(props);};
@@ -111,6 +111,16 @@ assert.match(editorStyle,/moment-keyboard-lift/);
 primary(tree).props.onClick();
 assert.equal(states[19],'review');
 assert.equal(nodes(renderComposer(),n=>n.type==='footer').length,1,'review keeps its explicit share footer');
+nodes(renderComposer(),n=>n.props.className==='moment-review-full')[0].props.onClick();
+tree=renderComposer();
+assert.equal(states[19],'preview');
+assert.equal(nodes(tree,n=>n.type==='footer').length,0);
+assert.equal(primary(tree),undefined,'nothing in preview can publish');
+assert.equal(nodes(tree,n=>n.props.draftPlayback===true).length,1,'the full preview can play without posting');
+nodes(tree,n=>n.props['aria-label']==='Back to review')[0].props.onClick();
+assert.equal(states[19],'review');
+assert.deepEqual(calls,[],'preview does not upload or create anything');
+
 assert.equal(primary(renderComposer()).props.disabled,true,'review does not bypass permission');
 states[7]=true;await primary(renderComposer()).props.onClick();
 assert.equal(completed.id,'saved-post');
@@ -213,6 +223,21 @@ assert.equal(calls.length,0,'an old composer cannot upload after a switch');
 assert.equal(getMomentDraft('me'),null);
 scopeMomentDraft(null);
 console.log('PASS private tab drafts, restoring local media, and account-change upload guard');
+const album=[
+ {url:'blob:first',file:localPhoto,type:'image',size:10,duration:0,track:{id:'first-song'}},
+ {url:'blob:second',file:localPhoto2,type:'image',size:10,duration:0,track:{id:'second-song'}}
+];
+reset([album,{id:'soundtrack',duration_seconds:120},'Ordered',0,15,.8,0,true,false,false,'','',false,'media']);
+states[19]='edit';
+tree=renderComposer();
+nodes(tree,n=>n.props['aria-label']==='Media options')[0].props.onClick();
+tree=renderComposer();
+assert.equal(nodes(tree,n=>n.props['aria-label']==='Move photo 1 earlier')[0].props.disabled,true);
+nodes(tree,n=>n.props['aria-label']==='Move photo 2 earlier')[0].props.onClick();
+assert.deepEqual(states[0].map(item=>item.track.id),['second-song','first-song']);
+assert.equal(states[7],false);
+assert.equal(calls.length,0);
+console.log('PASS share preview makes no writes and photo order preserves individual soundtracks');
 console.log('PASS local device gallery, explicit Edit, removal, clip presets and original video sound');
 console.log('PASS Moments feed rendering, creator/song links, escaped captions, reuse song, guest sign-in, empty state, scrolling layout, publishing requirements and actual upload/publish handler');
 
