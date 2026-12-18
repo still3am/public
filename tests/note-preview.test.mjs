@@ -88,3 +88,60 @@ console.log('PASS pause during startup and restart without redundant audio loadi
  assert.equal(f.disposed,1);
 }
 console.log('PASS audible-autoplay fallback keeps the source ready for a user gesture');
+{
+ let requests=0,leases=0,plays=0,pressed=false;
+ const audios=[],states=[];
+ const controller=createNotePreview({
+  acquire:()=>({isCurrent:()=>true,release(){leases++;},resolveImmediately:(_track,options)=>options.forceFresh?null:{url:'https://example.test/direct.mp3',dispose(){}},resolve:async()=>{requests++;return {url:'https://example.test/fresh.mp3',dispose(){}};}}),
+  createAudio(){const index=audios.length;const a={paused:true,play(){plays++;if(index===0)assert.equal(pressed,true,'direct play starts in the gesture');this.paused=false;return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){},load(){}};audios.push(a);return a;},
+  onChange:value=>states.push(value)
+ });
+ pressed=true;const first=controller.play({id:'direct'},true,{reelSource:true});pressed=false;
+ await first;
+ assert.equal(requests,0,'a delivered public Note bypasses redundant source lookup');
+ assert.equal(states.at(-1).playing,true);
+ audios[0].onerror();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(requests,1,'broken direct URL refreshes once');
+ assert.equal(audios[1].src,'https://example.test/fresh.mp3');
+ assert.equal(plays,2);
+ audios[1].onerror();
+ assert.equal(requests,1,'failing refreshed URL does not loop');
+ assert.equal(states.at(-1).loading,false);
+ assert.equal(leases,1);
+}
+{
+ let valid=true,released=0,latest;
+ const lookup=deferred();
+ const controller=createNotePreview({
+  acquire:()=>({isCurrent:()=>valid,release(){released++;},resolve:()=>lookup.promise}),
+  createAudio:()=>({paused:true,play(){throw Error('An old request must not play.');},pause(){},removeAttribute(){},load(){}}),
+  onChange:value=>{latest=value;}
+ });
+ const play=controller.play({id:'stale'},true,{reelSource:true});
+ assert.equal(latest.loading,true);
+ valid=false;lookup.resolve({url:'https://example.test/late.mp3',dispose(){}});
+ await play;
+ assert.equal(latest.loading,false,'an invalidated lease clears the stuck loading state');
+ assert.equal(released,1);
+}
+{
+ let state,timeout,valid=true,released=0;
+ const original=globalThis.setTimeout;
+ const lookup=deferred();
+ globalThis.setTimeout=(callback,delay)=>{if(delay===6000){timeout=callback;return 0;}return original(callback,delay);};
+ try{
+  const controller=createNotePreview({
+   acquire:()=>({isCurrent:()=>valid,release(){released++;},resolve:()=>lookup.promise}),
+   createAudio:()=>({paused:true,pause(){},removeAttribute(){},load(){}}),
+   onChange:value=>{state=value;}
+  });
+  const play=controller.play({id:'hung'},true,{reelSource:true});
+  valid=false;timeout();
+  assert.equal(state.loading,false,'deadline clears a hung request even if its lease is no longer valid');
+  assert.equal(released,1);
+  lookup.resolve({url:'https://example.test/late.mp3',dispose(){}});
+  await play;
+ }finally{globalThis.setTimeout=original;}
+}
+console.log('PASS immediate Note playback, one fresh-source retry, and stale or hung lease recovery');

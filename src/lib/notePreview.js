@@ -53,12 +53,10 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
   const recover=()=>{
    if(!directStart||!valid()||current.requestedPause||selection.forceFresh)return false;
    // A public URL can become stale. Refresh it once rather than retrying the same bytes.
-   void play(track,true,{...selection,forceFresh:true,userGesture:false}).catch(()=>{
-    if(session===null&&version===token+3){lastError='Couldn’t play this song. Try Play again.';notify();}
-   });
+   void play(track,true,{...selection,forceFresh:true,userGesture:false}).catch(()=>{});
    return true;
   };
-  current.deadline=setTimeout(()=>failed("This song took too long to start. Try Play again."),selection.reelSource?9500:15000);
+  current.deadline=setTimeout(()=>{if(!recover())failed("This song took too long to start. Try Play again.");},selection.reelSource?(selection.forceFresh?9500:6000):15000);
   try{
    const direct=lease.resolveImmediately?.(track,selection);
    directStart=!!direct;
@@ -87,7 +85,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    if(current.requestedPause){clearTimeout(current.deadline);current.loading=false;notify();return;}
    if(selection.keepBlocked&&e.name==='NotAllowedError'&&current.source)retainBlocked(current);
    else if(recover())return;
-   else stop();
+   else {if(selection.forceFresh)lastError='Couldn’t play this song. Try Play again.';stop();}
    throw e;
   }
  }

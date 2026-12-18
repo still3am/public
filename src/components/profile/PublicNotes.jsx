@@ -111,10 +111,13 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     const current=playbackRef.current;
     if(!current?.note?.track||Date.parse(current.note.expires_at)<=Date.now()||reel&&(!current.active||!current.selected))return;
     if(noteLock.current){
-      if(reel&&!automatic&&current.preview.loading){
-        await current.preview.play(current.note.track,true,{playback_mode:'full',keepBlocked:true,reelSource:true,userGesture:true}).catch(()=>{});
+      if(!reel||automatic)return;
+      if(current.preview.loading){
+        try{await current.preview.play(current.note.track,true,{playback_mode:'full',keepBlocked:true,reelSource:true,userGesture:true});}catch{/* The existing attempt owns the status. */}
+        return;
       }
-      return;
+      // A timed-out browser play promise may never settle. The visible icon must still retry.
+      noteRun.current++;noteLock.current=0;
     }
     const track=current.note.track;
     if(ensurePlaying&&current.preview.trackId===track.id&&current.preview.playing)return;

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {momentNoteStream} from '../src/lib/noteAudioSource.js';
+const song={id:'approved',audio_url:'https://example.test/song.mp3'};
+assert.equal(momentNoteStream(song,{reelSource:true}),song.audio_url);
+for(const hostile of ['javascript:alert(1)','http://example.test/song.mp3','https://name:pw@example.test/song.mp3','blob:fixture',''])assert.equal(momentNoteStream({...song,audio_url:hostile},{reelSource:true}),'');
+assert.equal(momentNoteStream({...song,_private_audio:true},{reelSource:true}),'');
+assert.equal(momentNoteStream({...song,audio_file_uri:'private/fixture'},{reelSource:true}),'');
+assert.equal(momentNoteStream(song,{reelSource:true,forceFresh:true}),'');
+assert.equal(momentNoteStream(song,{}),'');
+console.log('PASS direct Note audio uses authorized HTTPS streams and never protected file references');
