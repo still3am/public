@@ -1145,10 +1145,15 @@ html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[
 
 /* A new notification rings the bell so it is noticed without a popup. */
 @keyframes public-notification-ring{0%,100%{transform:translateY(0) scale(.92);opacity:.6}35%{transform:translateY(-5px) scale(1.16);opacity:1}70%{transform:translateY(-1px) scale(1.02);opacity:.85}}
-.notification-ring svg{animation:public-notification-ring 1.1s cubic-bezier(.45,0,.55,1) 3;transform-origin:50% 50%}
+.notification-ring svg:not(:has(circle)){animation:public-notification-ring 1.1s cubic-bezier(.45,0,.55,1) 3;transform-origin:50% 50%}
 @media(prefers-reduced-motion:reduce){.notification-ring svg{animation:none;transform:none}}
-/* A quiet, repeating alert on the menu button while a notification is unread.
-   Same breathing pulse as the "Finding lyrics" indicator, so the two match. */
-@keyframes public-notification-alert{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
-.notification-alert svg{animation:public-notification-alert 2s ease-in-out infinite;transform-origin:50% 50%}
-@media(prefers-reduced-motion:reduce){.notification-alert svg{animation:none;transform:none;opacity:.85}}
+/* The menu button's three dots ripple in sequence like a level meter, so an
+   unread notification reads as sound moving rather than a badge. The wave runs
+   faster for a moment when one first arrives. */
+@keyframes public-notification-dots{0%,62%,100%{opacity:.38;transform:scale(.8)}26%{opacity:1;transform:scale(1.9)}}
+.notification-alert svg circle{transform-box:fill-box;transform-origin:center;animation:public-notification-dots 1.5s ease-in-out infinite}
+/* The icon draws its dots middle, right, left — delay them into a left-to-right wave. */
+.notification-alert svg circle:nth-of-type(1){animation-delay:.16s}
+.notification-alert svg circle:nth-of-type(2){animation-delay:.32s}
+.notification-alert.notification-ring svg circle{animation-duration:.62s}
+@media(prefers-reduced-motion:reduce){.notification-alert svg circle{animation:none;transform:none;opacity:1}}

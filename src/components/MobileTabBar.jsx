@@ -169,7 +169,7 @@ export default function MobileTabBar() {
             );
           })}
           <button type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen}>
-            <span className={"relative inline-flex" + (unread > 0 ? ringing ? " notification-ring" : " notification-alert" : "")}><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" />
+            <span className={"relative inline-flex" + (unread > 0 ? " notification-alert" : "") + (unread > 0 && ringing ? " notification-ring" : "")}><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" />
             </span>
           </button>
         </div>
