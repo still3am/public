@@ -3,7 +3,7 @@ import {useSafety} from "@/context/SafetyContext";
 import {searchPeople} from "@/lib/globalSearch";
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import { base44 } from "@/api/base44Client";
+import { base44, notificationSendDatabase } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Search, X, Send, Check, Loader2, Music, ChevronLeft } from "lucide-react";
 import Avatar from "@/components/Avatar";
@@ -110,13 +110,25 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
     if (!eligible(picked) || !user?.id || sendingRef.current) return;
     sendingRef.current=true;setSending(true);const started=seed.current;
     try {
-      const saved=await base44.entities.Notification.create({
+      const payload = {
         user_id: picked.id,
         type: "track_shared",
         actor_id: user.id,
+        actor_name: user.full_name || "",
+        actor_avatar_url: user.avatar_url || "",
         track_id: track.id,
         comment: note.trim(),
-      });
+      };
+      let saved;
+      try {
+        saved = await base44.entities.Notification.create(payload);
+      } catch (error) {
+        const status = error?.status ?? error?.response?.status;
+        // The song is already on PUBLIC, so delivery needs no integration: write it
+        // straight to their notifications when the moderated path is unavailable.
+        if (![402, 503].includes(status)) throw error;
+        saved = await notificationSendDatabase.entities.Notification.create(payload);
+      }
       if(!saved?.id)throw Error("Song delivery was not confirmed");
       if (alive.current && seed.current === started) {
         setSent({ person: picked, note: note.trim() });

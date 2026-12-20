@@ -134,6 +134,13 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
     if (!open) {setShowPicker(false);}
   }, [open]);
 
+  // While the queue owns the screen, the player dock stays out of the way.
+  useEffect(() => {
+    if (!open || embedded) return;
+    document.documentElement.setAttribute("data-queue-open", "");
+    return () => document.documentElement.removeAttribute("data-queue-open");
+  }, [open, embedded]);
+
   const { upcoming, history } = useMemo(() => {
     const upcoming = [], history = [];
     p.queue.forEach((trk, i) => {

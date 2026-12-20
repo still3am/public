@@ -287,6 +287,11 @@ html.modal-open .mobile-tab-bar { display: none !important; }
   }
 }
 
+/* The queue shows its own now-playing controls, so the dock never sits behind it. */
+html[data-queue-open] .player-surface {
+  display: none !important;
+}
+
 /* ---------------------------------------------------------------------------
    Theme contrast floor. Defined last on purpose so these resolve after the
    generated utilities they refine, in both dark and light mode.

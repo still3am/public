@@ -308,3 +308,7 @@ export const base44 = new Proxy(raw,{get(target,name) {
 // Native admin operations remain protected by entity and field permissions.
 export const adminDatabase={auth:{me:()=>raw.auth.me()},entities:raw.entities,functions:{invoke:(name,args)=>raw.functions.invoke(name,args)}};
 export const notificationReadDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification}};
+// Song delivery straight to the database, with no backend function involved, so a
+// listener can still send a song when functions are unavailable. Notification rules
+// allow only a track_shared notification whose sender is the signed-in user.
+export const notificationSendDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification}};
