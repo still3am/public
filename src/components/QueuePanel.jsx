@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import {
   Blend, Loader2, X, ArrowUp, ArrowDown, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
-  SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
+  Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
 import {useRef} from "react";
 import { useNavigate } from "react-router-dom";
@@ -250,15 +250,6 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
           </button>)}</div>
         </details>}
       </div>
-
-      {!embedded && p.currentTrack && <footer className="queue-transport">
-        <div className="queue-transport-song"><span>{p.currentTrack.title}</span><small>{p.currentTrack.artist || p.currentTrack.uploader_name || "Unknown"}</small></div>
-        <div className="queue-transport-controls">
-          <button type="button" onClick={p.prev} aria-label="Previous song"><SkipBack size={19} fill="currentColor" /></button>
-          <button type="button" onClick={p.togglePlay} aria-label={p.isPlaying ? "Pause" : "Play"} className="queue-transport-main">{p.isPlaying ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}</button>
-          <button type="button" onClick={p.next} aria-label="Next song"><SkipForward size={19} fill="currentColor" /></button>
-        </div>
-      </footer>}
 
       <QueueLibraryPicker open={showPicker} onClose={() => setShowPicker(false)} />
     </div>;
