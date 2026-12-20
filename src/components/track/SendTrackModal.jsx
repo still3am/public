@@ -110,18 +110,19 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
     if (!eligible(picked) || !user?.id || sendingRef.current) return;
     sendingRef.current=true;setSending(true);const started=seed.current;
     try {
+      const sender = await notificationSendDatabase.auth.me();
+      if (sender?.id !== user.id || sender.disabled || sender.is_blocked) throw new Error("Reopen sharing with your active account.");
       const payload = {
         user_id: picked.id,
         type: "track_shared",
-        actor_id: user.id,
-        actor_name: user.full_name || "",
-        actor_avatar_url: user.avatar_url || "",
+        actor_id: sender.id,
+        actor_name: sender.display_name || sender.full_name || "",
+        actor_avatar_url: sender.avatar_url || "",
         track_id: track.id,
         comment: note.trim(),
       };
-      // Delivered straight to their notifications. The song is already on PUBLIC and
-      // the note is written here, so sending never depends on a backend function or an
-      // integration — everyone can send a song, whatever the service status is.
+      // Native entity delivery uses caller-only field-create rules; entity RLS
+      // checks the submitted type and sender. No backend function is required.
       const saved = await notificationSendDatabase.entities.Notification.create(payload);
       if(!saved?.id)throw Error("Song delivery was not confirmed");
       if (alive.current && seed.current === started) {

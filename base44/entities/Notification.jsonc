@@ -5,16 +5,21 @@
     "user_id": {
       "type": "string",
       "rls": {
-        "write": {
-          "$and": [
+        "create": {
+          "$or": [
             {
-              "data.type": "track_shared"
+              "user_condition": {
+                "role": "user"
+              }
             },
             {
-              "data.actor_id": "{{user.id}}"
+              "user_condition": {
+                "role": "admin"
+              }
             }
           ]
-        }
+        },
+        "update": false
       }
     },
     "type": {
@@ -34,74 +39,106 @@
       ],
       "default": "track_liked",
       "rls": {
-        "write": {
-          "data.type": "track_shared"
-        }
+        "create": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        "update": false
       }
     },
     "actor_id": {
       "type": "string",
       "default": "",
       "rls": {
-        "write": {
-          "$and": [
+        "create": {
+          "$or": [
             {
-              "data.type": "track_shared"
+              "user_condition": {
+                "role": "user"
+              }
             },
             {
-              "data.actor_id": "{{user.id}}"
+              "user_condition": {
+                "role": "admin"
+              }
             }
           ]
-        }
+        },
+        "update": false
       }
     },
     "actor_name": {
       "type": "string",
       "default": "",
-      "description": "Verified sender display name saved when the notification is created",
+      "description": "Sender display name captured when the notification is created",
       "rls": {
-        "write": {
-          "$and": [
+        "create": {
+          "$or": [
             {
-              "data.type": "track_shared"
+              "user_condition": {
+                "role": "user"
+              }
             },
             {
-              "data.actor_id": "{{user.id}}"
+              "user_condition": {
+                "role": "admin"
+              }
             }
           ]
-        }
+        },
+        "update": false
       }
     },
     "actor_avatar_url": {
       "type": "string",
       "default": "",
       "rls": {
-        "write": {
-          "$and": [
+        "create": {
+          "$or": [
             {
-              "data.type": "track_shared"
+              "user_condition": {
+                "role": "user"
+              }
             },
             {
-              "data.actor_id": "{{user.id}}"
+              "user_condition": {
+                "role": "admin"
+              }
             }
           ]
-        }
+        },
+        "update": false
       }
     },
     "track_id": {
       "type": "string",
       "default": "",
       "rls": {
-        "write": {
-          "$and": [
+        "create": {
+          "$or": [
             {
-              "data.type": "track_shared"
+              "user_condition": {
+                "role": "user"
+              }
             },
             {
-              "data.actor_id": "{{user.id}}"
+              "user_condition": {
+                "role": "admin"
+              }
             }
           ]
-        }
+        },
+        "update": false
       }
     },
     "comment": {
@@ -109,16 +146,21 @@
       "default": "",
       "description": "Optional note the sender attached when sharing a track",
       "rls": {
-        "write": {
-          "$and": [
+        "create": {
+          "$or": [
             {
-              "data.type": "track_shared"
+              "user_condition": {
+                "role": "user"
+              }
             },
             {
-              "data.actor_id": "{{user.id}}"
+              "user_condition": {
+                "role": "admin"
+              }
             }
           ]
-        }
+        },
+        "update": false
       }
     },
     "read": {
@@ -155,6 +197,11 @@
         },
         {
           "$and": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
             {
               "data.type": "track_shared"
             },

@@ -23,4 +23,46 @@ console.log('PASS transient profile lookup failure preserves notification sender
 
 await n.markAllAsRead();n=render();assert.equal(allAction,'nativeAll');assert.equal(n.unreadCount,0);assert(n.notifications.every(n=>n.read));
 console.log('PASS mark-all confirms native read flags and updates visible inbox');
-console.log(JSON.stringify({passed:5,environment:'actual notification hook with isolated React/SDK dependencies; no live data changed'}));
+// Notification permission regression: field-create checks run before payload data exists.
+const notificationSchema=JSON.parse(fs.readFileSync('base44/entities/Notification.jsonc','utf8'));
+const allowsNotification=(rule,caller,record={})=>{
+ if(rule===false)return false;
+ if(rule===undefined||rule===true)return true;
+ if(rule.$or)return rule.$or.some(item=>allowsNotification(item,caller,record));
+ if(rule.$and)return rule.$and.every(item=>allowsNotification(item,caller,record));
+ if(rule.user_condition)return !!caller&&Object.entries(rule.user_condition).every(([key,value])=>caller[key]===value);
+ return Object.entries(rule).every(([key,value])=>{
+  if(value==='{{user.id}}'&&!caller)return false;
+  return (key.startsWith('data.')?record[key.slice(5)]:record[key])===(value==='{{user.id}}'?caller.id:value);
+ });
+};
+const member={id:'sender',role:'user'},admin={id:'admin',role:'admin'},recipient={id:'recipient',role:'user'};
+const delivery={user_id:'recipient',type:'track_shared',actor_id:'sender',actor_name:'Sender',actor_avatar_url:'',track_id:'song',comment:'Listen to this'};
+assert(allowsNotification(notificationSchema.rls.create,member,delivery));
+for(const key of Object.keys(delivery)){
+ const rules=notificationSchema.properties[key].rls||{};
+ const createRule=Object.hasOwn(rules,'create')?rules.create:rules.write;
+ assert(allowsNotification(createRule,member,{}),key+' must allow member creation without submitted data');
+ assert(allowsNotification(createRule,admin,{}),key+' must allow admin creation without submitted data');
+ assert(!allowsNotification(createRule,null,{}),key+' must deny anonymous creation');
+ assert.equal(rules.update,false,key+' must not change after delivery');
+}
+assert(!allowsNotification(notificationSchema.rls.create,member,{...delivery,actor_id:'impersonated'}));
+assert(!allowsNotification(notificationSchema.rls.create,member,{...delivery,type:'support_reply'}));
+assert(!allowsNotification(notificationSchema.rls.create,null,delivery));
+assert(allowsNotification(notificationSchema.rls.read,recipient,delivery));
+assert(allowsNotification(notificationSchema.rls.read,admin,delivery));
+assert(!allowsNotification(notificationSchema.rls.read,member,delivery));
+assert(!allowsNotification(notificationSchema.rls.read,{id:'stranger',role:'user'},delivery));
+assert(allowsNotification(notificationSchema.rls.update,recipient,delivery));
+assert(!allowsNotification(notificationSchema.rls.update,member,delivery));
+assert.equal(notificationSchema.properties.source_key.rls.write,false);
+assert.equal(notificationSchema.properties.target_path.rls.write,false);
+console.log('PASS caller-only create permissions, sender identity, recipient privacy and immutable notification content');
+const mobileNavigation=fs.readFileSync('src/components/MobileTabBar.jsx','utf8');
+assert(!/\bBell\b|useNotificationRing|to: "\/notifications"/.test(mobileNavigation));
+assert.match(mobileNavigation,/More pages, \$\{unread\} unread notifications/);
+assert.match(mobileNavigation,/unread > 99 \? "99\+" : unread/);
+assert.match(fs.readFileSync('src/public-redesign.css','utf8'),/\.public-app \.mobile-nav-pill\s*\{\s*display:grid;grid-template-columns:repeat\(5,/);
+console.log('PASS mobile menu owns the unread number, with five navigation slots and no bell tab');
+console.log(JSON.stringify({passed:7,environment:'isolated hook and documented permission-model regressions; no live delivery tested or data changed'}));
