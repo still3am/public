@@ -5,7 +5,16 @@
     "user_id": {
       "type": "string",
       "rls": {
-        "write": false
+        "write": {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
       }
     },
     "type": {
@@ -25,14 +34,25 @@
       ],
       "default": "track_liked",
       "rls": {
-        "write": false
+        "write": {
+          "data.type": "track_shared"
+        }
       }
     },
     "actor_id": {
       "type": "string",
       "default": "",
       "rls": {
-        "write": false
+        "write": {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
       }
     },
     "actor_name": {
@@ -40,21 +60,48 @@
       "default": "",
       "description": "Verified sender display name saved when the notification is created",
       "rls": {
-        "write": false
+        "write": {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
       }
     },
     "actor_avatar_url": {
       "type": "string",
       "default": "",
       "rls": {
-        "write": false
+        "write": {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
       }
     },
     "track_id": {
       "type": "string",
       "default": "",
       "rls": {
-        "write": false
+        "write": {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
       }
     },
     "comment": {
@@ -62,7 +109,16 @@
       "default": "",
       "description": "Optional note the sender attached when sharing a track",
       "rls": {
-        "write": false
+        "write": {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
       }
     },
     "read": {
@@ -91,9 +147,23 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "data.type": "track_shared"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            }
+          ]
+        }
+      ]
     },
     "read": {
       "$or": [
