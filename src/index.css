@@ -1142,3 +1142,8 @@ html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[
 .full-player-screen .queue-panel-embedded{color:inherit}
 .full-player-screen .queue-panel-embedded .queue-playback-modes>button{color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);border-color:color-mix(in srgb,currentColor 20%,transparent)}
 .full-player-screen .queue-panel-embedded .queue-playback-modes>button[aria-pressed=true]{background:color-mix(in srgb,currentColor 18%,transparent)}
+
+/* A new notification rings the bell so it is noticed without a popup. */
+@keyframes public-notification-ring{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-11deg)}20%,40%{transform:rotate(11deg)}}
+.notification-ring svg{animation:public-notification-ring .9s ease-in-out 3;transform-origin:50% 12%}
+@media(prefers-reduced-motion:reduce){.notification-ring svg{animation:none}}

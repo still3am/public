@@ -2,7 +2,9 @@ import "./music-surface.css";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, Library as LibraryIcon } from "lucide-react";
+import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, Library as LibraryIcon, Bell } from "lucide-react";
+import { useUnreadCount } from "@/hooks/useNotifications";
+import { useNotificationRing } from "@/hooks/useNotificationRing";
 import Avatar from "@/components/Avatar";
 import MobileMoreSheet from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
@@ -13,6 +15,7 @@ const TABS = [
 { to: "/", label: "Home", Icon: Home, end: true },
 { to: "/moments", label: "Moments", Icon: GalleryVerticalEnd },
 { to: "/library", label: "Library", Icon: LibraryIcon },
+{ to: "/notifications", label: "Alerts", Icon: Bell },
 { to: "/profile", label: "Me", Icon: User }];
 
 
@@ -21,6 +24,8 @@ export default function MobileTabBar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const { user } = useAuth();
+  const unread = useUnreadCount();
+  const ringing = useNotificationRing(unread);
   const inputRef = useRef(null);
   const lastPage = useRef("/");
   const loc = useLocation();
@@ -125,7 +130,7 @@ export default function MobileTabBar() {
     if (loc.state?.searchReturnTo === returnTo) nav(-1);else
     nav(returnTo, { replace: true });
   }
-  const moreActive = !["/", "/search", "/moments", "/library", "/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
+  const moreActive = !["/", "/search", "/moments", "/library", "/notifications", "/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
   return <>
     <nav aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
       {expanded ? <>
@@ -156,11 +161,17 @@ export default function MobileTabBar() {
                 onKeyDown={canSwitchAccounts ? openAccountsFromKeyboard : undefined}
                 onClick={(event) => handleTab(to, event)}
                 className={({ isActive }) => "mobile-nav-tab" + (isActive ? " is-active" : "") +
-                  (canSwitchAccounts ? " select-none [-webkit-touch-callout:none]" : "")}
+                  (canSwitchAccounts ? " select-none [-webkit-touch-callout:none]" : "") +
+                  (to === "/notifications" && ringing ? " notification-ring" : "")}
               >
                 {canSwitchAccounts ?
                   <span className="mobile-nav-avatar"><Avatar key={user.id} user={user} size={36} /></span> :
-                  <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
+                  to === "/notifications" ?
+                    <span className="mobile-nav-bell">
+                      <Icon size={23} strokeWidth={1.9} aria-hidden="true" />
+                      {unread > 0 && <span className="mobile-nav-badge">{unread > 99 ? "99+" : unread}</span>}
+                    </span> :
+                    <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
               </NavLink>
             );
           })}

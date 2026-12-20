@@ -24,7 +24,8 @@ export function useUnreadCount() {
         // keeps this read cheap since it runs on every app load.
         // A count, not a page: the badge has to be right even when there are
         // more unread notifications than one page holds.
-        const unread = await base44.entities.Notification.count({
+        // Straight from the database: the bell keeps working when functions don't.
+        const unread = await notificationReadDatabase.entities.Notification.count({
           ...recapNoticeFilter(),
           user_id: user.id,
           read: false,
