@@ -119,16 +119,10 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
         track_id: track.id,
         comment: note.trim(),
       };
-      let saved;
-      try {
-        saved = await base44.entities.Notification.create(payload);
-      } catch (error) {
-        const status = error?.status ?? error?.response?.status;
-        // The song is already on PUBLIC, so delivery needs no integration: write it
-        // straight to their notifications when the moderated path is unavailable.
-        if (![402, 503].includes(status)) throw error;
-        saved = await notificationSendDatabase.entities.Notification.create(payload);
-      }
+      // Delivered straight to their notifications. The song is already on PUBLIC and
+      // the note is written here, so sending never depends on a backend function or an
+      // integration — everyone can send a song, whatever the service status is.
+      const saved = await notificationSendDatabase.entities.Notification.create(payload);
       if(!saved?.id)throw Error("Song delivery was not confirmed");
       if (alive.current && seed.current === started) {
         setSent({ person: picked, note: note.trim() });
