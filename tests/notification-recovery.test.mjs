@@ -71,8 +71,9 @@ assert.match(mobileNavigation,/More pages, \$\{unread\} unread notifications/);
 assert.doesNotMatch(mobileNavigation,/99\+/, 'the menu button shows no unread number');
 assert.match(mobileNavigation,/notification-alert/);
 assert.match(mobileNavigation,/useNotificationRing\(unread\)/);
-assert.match(fs.readFileSync('src/index.css','utf8'),/\.notification-alert svg\{animation:public-notification-alert 2\.4s cubic-bezier\(\.45,0,\.55,1\) infinite/);
-assert.match(fs.readFileSync('src/index.css','utf8'),/@keyframes public-notification-alert\{0%,100%\{transform:translateY\(0\) scale\(\.9\)/);
+assert.match(fs.readFileSync('src/index.css','utf8'),/\.notification-alert svg\{animation:public-notification-alert 2s ease-in-out infinite/);
+assert.match(fs.readFileSync('src/index.css','utf8'),/@keyframes public-notification-alert\{0%,100%\{opacity:\.45;transform:scale\(\.96\)/);
+assert.match(fs.readFileSync('src/components/lyric-interlude.css','utf8'),/@keyframes public-lyrics-breathe\{0%,100%\{opacity:\.4\}50%\{opacity:\.85\}\}/);
 assert.match(fs.readFileSync('src/public-redesign.css','utf8'),/\.public-app \.mobile-nav-pill\s*\{\s*display:grid;grid-template-columns:repeat\(5,/);
 console.log('PASS mobile menu animates an unread alert, with five navigation slots, no bell tab and no number badge');
 // Delivery reconciliation uses a stable draft ID, not the create response alone.
