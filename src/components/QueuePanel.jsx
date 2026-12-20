@@ -225,7 +225,6 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
           }}>
             {({trk:tt,i},pos,displayUpcoming,grip,moveTo)=>(
                 <QueueMenuRow key={tt.id+'-'+i}>{lp=><>
-                    {(tt._publicSimilar||tt._publicAutoplay)&&!(displayUpcoming[pos-1]?.trk._publicSimilar||displayUpcoming[pos-1]?.trk._publicAutoplay)&&<span className="queue-similar-boundary">Similar recommendations</span>}
                     <button type="button" {...grip} className="queue-drag-handle" aria-label={"Reorder " + tt.title} aria-keyshortcuts="ArrowUp ArrowDown Home End" disabled={displayUpcoming.length<2||p.device?.connected===false} title="Drag or use arrow keys to reorder"><GripVertical size={19} /></button>
                     <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
                     <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">
