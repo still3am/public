@@ -163,6 +163,28 @@
         "update": false
       }
     },
+    "request_id": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Stable send-attempt identifier used to reconcile delivery before retrying.",
+      "rls": {
+        "create": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "user"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        },
+        "update": false
+      }
+    },
     "read": {
       "type": "boolean",
       "default": false
@@ -221,6 +243,19 @@
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "data.actor_id": "{{user.id}}"
+            },
+            {
+              "data.type": "track_shared"
+            }
+          ]
         }
       ]
     },

@@ -1,3 +1,5 @@
+// Enable after the owner approves sender-scoped receipt reads and request IDs.
+export const songDeliveryAwaitingApproval = true;
 const pending = new Map();
 const rows = page => { const items = Array.isArray(page) ? page : page?.items; if (!Array.isArray(items)) throw Error('Delivery could not be confirmed. Retry with this note.'); return items; };
 export function sendTrackError(error) {

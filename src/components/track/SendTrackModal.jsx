@@ -1,4 +1,4 @@
-import {sendTrack, sendTrackError} from "@/lib/sendTrack";
+import {sendTrack, sendTrackError, songDeliveryAwaitingApproval} from "@/lib/sendTrack";
 import {useSafety} from "@/context/SafetyContext";
 import {searchPeople} from "@/lib/globalSearch";
 import { useEffect, useState, useRef } from "react";
@@ -108,7 +108,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
   if (!track) return null;
 
   const send = async () => {
-    if (!eligible(picked) || !user?.id || sendingRef.current) return;
+    if (songDeliveryAwaitingApproval || !eligible(picked) || !user?.id || sendingRef.current) return;
     sendingRef.current=true;setSending(true);setSendError("");
     const started=seed.current,person=picked,message=note.trim();
     const signature=JSON.stringify([user.id,track.id,person.id,message]);
@@ -286,6 +286,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
           </>
         )}
 
+        {songDeliveryAwaitingApproval&&picked&&!sent&&<p className="mt-3 text-sm text-muted-foreground" role="status">Song delivery is awaiting the app owner’s approval of the privacy update.</p>}
         {sendError&&<p className="mt-3 text-sm text-destructive" role="alert">{sendError}</p>}
         {sent ? (
           <div className="mt-3 space-y-2">
@@ -305,7 +306,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
         ) : picked ? (
           <button
             onClick={send}
-            disabled={sending || !eligible(picked)}
+            disabled={songDeliveryAwaitingApproval || sending || !eligible(picked)}
             className="mt-3 w-full py-3 rounded-2xl bg-foreground text-background text-sm font-bold active:scale-[0.99] transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
           >
             {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}

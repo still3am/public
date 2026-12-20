@@ -65,4 +65,24 @@ assert.match(mobileNavigation,/More pages, \$\{unread\} unread notifications/);
 assert.match(mobileNavigation,/unread > 99 \? "99\+" : unread/);
 assert.match(fs.readFileSync('src/public-redesign.css','utf8'),/\.public-app \.mobile-nav-pill\s*\{\s*display:grid;grid-template-columns:repeat\(5,/);
 console.log('PASS mobile menu owns the unread number, with five navigation slots and no bell tab');
-console.log(JSON.stringify({passed:7,environment:'isolated hook and documented permission-model regressions; no live delivery tested or data changed'}));
+// Delivery reconciliation uses a stable draft ID, not the create response alone.
+const {sendTrack,sendTrackError}=await import('../src/lib/sendTrack.js');
+let sender={id:'sender',role:'user'},deliveries=[],createCalls=0,loseResponse=false,ignoreCreate=false,denyCreate=false,blockSend=false,publicTrack=true,lookupFails=false;
+const deliveryClient={auth:{me:async()=>sender},entities:{
+ Notification:{filter:async query=>{if(lookupFails)throw Error('Offline');return {items:deliveries.filter(row=>Object.entries(query).every(([key,value])=>row[key]===value)).map(row=>({...row}))};},create:async payload=>{createCalls++;if(denyCreate)throw Object.assign(Error('Denied'),{status:403});if(!ignoreCreate)deliveries.push({...payload,id:'delivery-'+createCalls,created_by_id:sender.id});if(loseResponse)throw Error('Lost response');return {id:'unconfirmed'};}},
+ Block:{filter:async()=>({items:blockSend?[{id:'block'}]:[]})},
+ Track:{get:async()=>({id:'song',is_published:publicTrack,approval_status:publicTrack?'approved':'private'})}
+}};
+const draft={userId:'sender',recipientId:'recipient',trackId:'song',note:'Listen to this',requestId:'stable-request'};
+loseResponse=true;const confirmed=await sendTrack(deliveryClient,draft);assert.equal(confirmed.id,'delivery-1');assert.equal(createCalls,1);
+await sendTrack(deliveryClient,draft);assert.equal(createCalls,1,'retry must reconcile the previous write');loseResponse=false;
+const parallelDraft={...draft,requestId:'parallel-request'};
+await Promise.all([sendTrack(deliveryClient,parallelDraft),sendTrack(deliveryClient,parallelDraft)]);assert.equal(createCalls,2,'concurrent taps must share one delivery');
+ignoreCreate=true;await assert.rejects(sendTrack(deliveryClient,{...draft,requestId:'ignored-request'}),/not be confirmed/);ignoreCreate=false;
+denyCreate=true;await assert.rejects(sendTrack(deliveryClient,{...draft,requestId:'denied-request'}),error=>sendTrackError(error).includes('authorize'));denyCreate=false;
+let before=createCalls;lookupFails=true;await assert.rejects(sendTrack(deliveryClient,{...draft,requestId:'offline-request'}));assert.equal(createCalls,before);lookupFails=false;
+blockSend=true;await assert.rejects(sendTrack(deliveryClient,{...draft,requestId:'blocked-request'}),/unavailable/);blockSend=false;
+publicTrack=false;await assert.rejects(sendTrack(deliveryClient,{...draft,requestId:'private-request'}),/published/);publicTrack=true;
+sender={id:'different',role:'user'};await assert.rejects(sendTrack(deliveryClient,{...draft,requestId:'changed-account'}),/account changed/);assert.equal(createCalls,before);
+console.log('PASS confirmed delivery, lost responses, duplicate retry protection, ignored and denied writes, blocks, publication and account isolation');
+console.log(JSON.stringify({passed:8,environment:'isolated regressions; no live two-account delivery or device testing'}));
