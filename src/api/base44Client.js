@@ -308,6 +308,6 @@ export const base44 = new Proxy(raw,{get(target,name) {
 // Native admin operations remain protected by entity and field permissions.
 export const adminDatabase={auth:{me:()=>raw.auth.me()},entities:raw.entities,functions:{invoke:(name,args)=>raw.functions.invoke(name,args)}};
 export const notificationReadDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification,Track:raw.entities.Track}};
-// Native delivery and confirmation use no backend function. The pending privacy
-// update lets senders read only their own song receipts, never another inbox.
+// Native delivery and confirmation use no backend function. Sender receipt
+// access covers only song deliveries they created, never another inbox.
 export const notificationSendDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification,Track:raw.entities.Track,Block:raw.entities.Block}};
