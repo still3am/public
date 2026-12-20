@@ -69,7 +69,7 @@ export function useNotifications(){
    const actors=await getUsersByIds([...new Set(items.map(n=>n.actor_id||n.sender_id).filter(Boolean))]).catch(()=>[]);
    const actorMap=new Map(actors.map(a=>[a.id,a])),trackMap=new Map();
    const ids=[...new Set(items.map(n=>n.track_id).filter(Boolean))];
-   if(ids.length){try{const tracks=await base44.entities.Track.filter({id:{$in:ids}},'-created_date',50);tracks.forEach(t=>trackMap.set(t.id,t));}catch{}}
+   if(ids.length){try{const tracks=await notificationReadDatabase.entities.Track.filter({id:{$in:ids}},'-created_date',50);tracks.forEach(t=>trackMap.set(t.id,t));}catch{}}
    const count=await base44.entities.Notification.count({user_id:uid,read:false,...recapNoticeFilter()}).catch(()=>null);
    if(request!==epoch.current||account.current!==uid)return;
    setNotifications(prev=>{

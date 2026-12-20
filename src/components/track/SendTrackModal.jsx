@@ -1,4 +1,4 @@
-import {reportActionError} from "@/lib/actionError";
+import {sendTrack, sendTrackError} from "@/lib/sendTrack";
 import {useSafety} from "@/context/SafetyContext";
 import {searchPeople} from "@/lib/globalSearch";
 import { useEffect, useState, useRef } from "react";
@@ -39,7 +39,8 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
   const [query, setQuery] = useState(initialQuery);
   const [retry,setRetry]=useState(0);
   const [searchFailed,setSearchFailed]=useState(false);
-  const sendingRef=useRef(false);
+  const sendingRef=useRef(false),attempt=useRef(null);
+  const [sendError,setSendError]=useState("");
   const [results, setResults] = useState([]);
   const [followingPeople, setFollowingPeople] = useState([]);
   const [followingLoading, setFollowingLoading] = useState(true);
@@ -102,37 +103,30 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
   );
   const visibleResults = [...new Map([...results.filter(eligible), ...localMatches].map((person) => [person.id, person])).values()];
 
-  useEffect(()=>{setPicked(null);setSent(null);setNote("");setQuery(initialQuery);setResults([]);},[track?.id,user?.id,initialQuery]);
+  useEffect(()=>{setPicked(null);setSent(null);setNote("");setQuery(initialQuery);setResults([]);setSendError("");attempt.current=null;},[track?.id,user?.id,initialQuery]);
 
   if (!track) return null;
 
   const send = async () => {
     if (!eligible(picked) || !user?.id || sendingRef.current) return;
-    sendingRef.current=true;setSending(true);const started=seed.current;
+    sendingRef.current=true;setSending(true);setSendError("");
+    const started=seed.current,person=picked,message=note.trim();
+    const signature=JSON.stringify([user.id,track.id,person.id,message]);
+    if(attempt.current?.signature!==signature)attempt.current={signature,id:crypto.randomUUID()};
+    let delivered=false;
     try {
-      const sender = await notificationSendDatabase.auth.me();
-      if (sender?.id !== user.id || sender.disabled || sender.is_blocked) throw new Error("Reopen sharing with your active account.");
-      const payload = {
-        user_id: picked.id,
-        type: "track_shared",
-        actor_id: sender.id,
-        actor_name: sender.display_name || sender.full_name || "",
-        actor_avatar_url: sender.avatar_url || "",
-        track_id: track.id,
-        comment: note.trim(),
-      };
-      // Native entity delivery uses caller-only field-create rules; entity RLS
-      // checks the submitted type and sender. No backend function is required.
-      const saved = await notificationSendDatabase.entities.Notification.create(payload);
-      if(!saved?.id)throw Error("Song delivery was not confirmed");
-      if (alive.current && seed.current === started) {
-        setSent({ person: picked, note: note.trim() });
-        onSent?.(picked);
-      }
+      await sendTrack(notificationSendDatabase,{userId:user.id,recipientId:person.id,trackId:track.id,note:message,requestId:attempt.current.id,isCurrent:()=>alive.current&&seed.current===started});
+      delivered=true;
     } catch(error) {
-      if(alive.current&&seed.current===started)reportActionError(error,"Couldn’t send this song. Your message is still here.");
+      if(alive.current&&seed.current===started)setSendError(sendTrackError(error));
     } finally {
       sendingRef.current=false;if(alive.current)setSending(false);
+    }
+    if(delivered&&alive.current&&seed.current===started){
+      setSent({person,note:message});
+      window.dispatchEvent(new Event("notifications:changed"));
+      window.base44NativeBridge?.haptics?.notification('success');
+      onSent?.(person);
     }
   };
 
@@ -142,11 +136,13 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
     setNote("");
     setQuery("");
     setResults([]);
+    setSendError("");attempt.current=null;
   };
 
+  const dismiss=()=>{if(!sendingRef.current)onClose();};
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Send song to a friend" data-public-dialog tabIndex={-1} onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();onClose();}}} className="fixed inset-0 z-[110] flex items-end md:items-center justify-center">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div role="dialog" aria-modal="true" aria-label="Send song to a friend" data-public-dialog tabIndex={-1} onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();dismiss();}}} className="fixed inset-0 z-[110] flex items-end md:items-center justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={dismiss} />
       <div
         className="relative w-full md:max-w-md bg-card border rounded-t-3xl md:rounded-3xl p-5 max-h-[85dvh] flex flex-col overflow-y-auto overscroll-contain"
         style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
@@ -166,7 +162,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
                   : "It lands in their notifications, ready to play."}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-foreground/10 shrink-0" aria-label="Close">
+          <button onClick={dismiss} disabled={sending} className="p-2 rounded-full hover:bg-foreground/10 shrink-0 disabled:opacity-50" aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -207,7 +203,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
               <span className="flex-1 min-w-0 text-sm font-semibold truncate">{nameOf(picked)}</span>
               <button
                 disabled={sending}
-                onClick={() => setPicked(null)}
+                onClick={() => {setPicked(null);setSendError("");}}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition shrink-0"
               >
                 <ChevronLeft size={14} /> Change
@@ -219,7 +215,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
               rows={3}
               aria-label="Optional note" disabled={sending}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {setNote(e.target.value);setSendError("");}}
               maxLength={200}
               placeholder="Add a note (optional)"
               className="w-full px-3.5 py-3 rounded-2xl bg-foreground/[0.05] border border-transparent focus:border-border focus:outline-none text-sm resize-none"
@@ -290,6 +286,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
           </>
         )}
 
+        {sendError&&<p className="mt-3 text-sm text-destructive" role="alert">{sendError}</p>}
         {sent ? (
           <div className="mt-3 space-y-2">
             <button
@@ -312,7 +309,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
             className="mt-3 w-full py-3 rounded-2xl bg-foreground text-background text-sm font-bold active:scale-[0.99] transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
           >
             {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
-            {sending ? "Sending…" : "Send song"}
+            {sending ? "Confirming delivery…" : sendError ? "Retry send" : "Send song"}
           </button>
         ) : (
           <button
