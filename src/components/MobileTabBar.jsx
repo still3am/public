@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, Library as LibraryIcon } from "lucide-react";
 import { useUnreadCount } from "@/hooks/useNotifications";
+import { useNotificationRing } from "@/hooks/useNotificationRing";
 import Avatar from "@/components/Avatar";
 import MobileMoreSheet from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
@@ -23,6 +24,7 @@ export default function MobileTabBar() {
   const [accountsOpen, setAccountsOpen] = useState(false);
   const { user } = useAuth();
   const unread = useUnreadCount();
+  const ringing = useNotificationRing(unread);
   const inputRef = useRef(null);
   const lastPage = useRef("/");
   const loc = useLocation();
@@ -167,8 +169,7 @@ export default function MobileTabBar() {
             );
           })}
           <button type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen}>
-            <span className="relative inline-flex"><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" />
-              {unread > 0 && <span aria-hidden="true" className="absolute -right-2 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-foreground px-1 text-[9px] font-bold leading-none text-background ring-2 ring-background">{unread > 99 ? "99+" : unread}</span>}
+            <span className={"relative inline-flex" + (unread > 0 ? ringing ? " notification-ring" : " notification-alert" : "")}><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" />
             </span>
           </button>
         </div>

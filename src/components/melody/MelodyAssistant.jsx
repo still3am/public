@@ -1431,9 +1431,10 @@ export default function MelodyAssistant({ onClose, docked = false }) {
   }
 
   if (sendDraft) return <SendTrackModal track={sendDraft.track} initialQuery={sendDraft.recipient}
-    onClose={() => setSendDraft(null)} onSent={(person) => {
-      const name = person.display_name || person.full_name || "your friend";
-      respond("Sent “" + sendDraft.track.title + "” to " + name + ".", false);
+    onClose={() => setSendDraft(null)} onSent={(people) => {
+      const names = (Array.isArray(people) ? people : [people]).filter(Boolean).map(person => person.display_name || person.full_name || "your friend");
+      const who = names.length === 1 ? names[0] : names.length + " friends";
+      respond("Sent “" + sendDraft.track.title + "” to " + who + ".", false);
     }} />;
 
   if (identify) return <MelodyOverlay onClose={() => setIdentify(false)} onUseResult={(track) => {

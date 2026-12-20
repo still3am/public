@@ -17,13 +17,16 @@ const MIN_QUERY = 2;
 function nameOf(person) {
   return person?.display_name || person?.full_name || "them";
 }
+function friendsLabel(count) {
+  return count === 1 ? "1 friend" : `${count} friends`;
+}
 
 /**
- * Sends a track to another listener. There is no chat here — the song is
- * delivered as a notification, so the recipient finds it in their feed and can
+ * Sends a track to one or more listeners. There is no chat here — the song is
+ * delivered as a notification, so each recipient finds it in their feed and can
  * play it straight from there.
  *
- * Two steps on purpose: pick the friend, then write the note and send. The note
+ * Two steps on purpose: pick the friends, then write the note and send. The note
  * belongs to the send, so it is asked for at the moment of sending rather than
  * sitting above the search where it is easy to walk straight past.
  */
@@ -39,7 +42,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
   const [query, setQuery] = useState(initialQuery);
   const [retry,setRetry]=useState(0);
   const [searchFailed,setSearchFailed]=useState(false);
-  const sendingRef=useRef(false),attempt=useRef(null);
+  const sendingRef=useRef(false),attempts=useRef({});
   const [sendError,setSendError]=useState("");
   const [results, setResults] = useState([]);
   const [followingPeople, setFollowingPeople] = useState([]);
@@ -47,7 +50,8 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
   const [followingFailed, setFollowingFailed] = useState(false);
   const [followingRetry, setFollowingRetry] = useState(0);
   const [searching, setSearching] = useState(false);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [step, setStep] = useState("people");
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(null);
@@ -102,46 +106,80 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
     [person.display_name, person.full_name, person.username].some((value) => String(value || "").toLowerCase().includes(term))
   );
   const visibleResults = [...new Map([...results.filter(eligible), ...localMatches].map((person) => [person.id, person])).values()];
+  const pickedIds = new Set(picked.map((person) => person.id));
 
-  useEffect(()=>{setPicked(null);setSent(null);setNote("");setQuery(initialQuery);setResults([]);setSendError("");attempt.current=null;},[track?.id,user?.id,initialQuery]);
+  useEffect(()=>{setPicked([]);setStep("people");setSent(null);setNote("");setQuery(initialQuery);setResults([]);setSendError("");attempts.current={};},[track?.id,user?.id,initialQuery]);
 
   if (!track) return null;
 
+  function toggle(person) {
+    if (sending || !eligible(person)) return;
+    setSendError("");
+    setPicked((current) => current.some((row) => row.id === person.id)
+      ? current.filter((row) => row.id !== person.id)
+      : [...current, person]);
+  }
+
+  // A stable id per recipient keeps a retry from delivering the same song twice.
+  function requestIdFor(person, message) {
+    const signature = JSON.stringify([user.id, track.id, person.id, message]);
+    if (attempts.current[person.id]?.signature !== signature) attempts.current[person.id] = { signature, id: crypto.randomUUID() };
+    return attempts.current[person.id].id;
+  }
+
   const send = async () => {
-    if (!eligible(picked) || !user?.id || sendingRef.current) return;
+    const people = picked.filter(eligible);
+    if (!people.length || !user?.id || sendingRef.current) return;
     sendingRef.current=true;setSending(true);setSendError("");
-    const started=seed.current,person=picked,message=note.trim();
-    const signature=JSON.stringify([user.id,track.id,person.id,message]);
-    if(attempt.current?.signature!==signature)attempt.current={signature,id:crypto.randomUUID()};
-    let delivered=false;
-    try {
-      await sendTrack(notificationSendDatabase,{userId:user.id,recipientId:person.id,trackId:track.id,note:message,requestId:attempt.current.id,isCurrent:()=>alive.current&&seed.current===started});
-      delivered=true;
-    } catch(error) {
-      if(alive.current&&seed.current===started)setSendError(sendTrackError(error));
-    } finally {
-      sendingRef.current=false;if(alive.current)setSending(false);
+    const started=seed.current,message=note.trim(),delivered=[],failed=[];
+    let failure="";
+    for (const person of people) {
+      if (!alive.current || seed.current !== started) break;
+      try {
+        await sendTrack(notificationSendDatabase,{userId:user.id,recipientId:person.id,trackId:track.id,note:message,requestId:requestIdFor(person,message),isCurrent:()=>alive.current&&seed.current===started});
+        delivered.push(person);
+      } catch(error) {
+        failed.push(person);
+        if (!failure) failure = sendTrackError(error);
+      }
     }
-    if(delivered&&alive.current&&seed.current===started){
-      setSent({person,note:message});
-      window.dispatchEvent(new Event("notifications:changed"));
-      window.base44NativeBridge?.haptics?.notification('success');
-      onSent?.(person);
+    sendingRef.current=false;
+    if (!alive.current || seed.current !== started) return;
+    setSending(false);
+    if (delivered.length) window.dispatchEvent(new Event("notifications:changed"));
+    if (failed.length) {
+      setPicked(failed);
+      setStep("note");
+      setSendError(delivered.length ? `Sent to ${friendsLabel(delivered.length)}. ${failure}` : failure);
+      if (delivered.length) window.base44NativeBridge?.haptics?.notification('warning');
+      return;
     }
+    setSent({people:delivered,note:message});
+    setPicked([]);
+    setStep("sent");
+    window.base44NativeBridge?.haptics?.notification('success');
+    onSent?.(delivered);
   };
 
   const sendElsewhere = () => {
     setSent(null);
-    setPicked(null);
+    setPicked([]);
+    setStep("people");
     setNote("");
     setQuery("");
     setResults([]);
-    setSendError("");attempt.current=null;
+    setSendError("");attempts.current={};
   };
 
   const dismiss=()=>{if(!sendingRef.current)onClose();};
+  const title = step === "sent" ? "Sent" : step === "note" ? "Add a note" : "Send to friends";
+  const subtitle = step === "sent"
+    ? "It is in their notifications, ready to play."
+    : step === "note"
+      ? "Your note travels with the song, right under it."
+      : "Pick one or more listeners. It lands in their notifications, ready to play.";
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Send song to a friend" data-public-dialog tabIndex={-1} onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();dismiss();}}} className="fixed inset-0 z-[110] flex items-end md:items-center justify-center">
+    <div role="dialog" aria-modal="true" aria-label="Send song to friends" data-public-dialog tabIndex={-1} onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();dismiss();}}} className="fixed inset-0 z-[110] flex items-end md:items-center justify-center">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={dismiss} />
       <div
         className="relative w-full md:max-w-md bg-card border rounded-t-3xl md:rounded-3xl p-5 max-h-[85dvh] flex flex-col overflow-y-auto overscroll-contain"
@@ -151,16 +189,8 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
 
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-extrabold tracking-tight">
-              {sent ? "Sent" : picked ? "Add a note" : "Send to a friend"}
-            </h2>
-            <p className="text-xs text-foreground/50 mt-0.5">
-              {sent
-                ? "It is in their notifications, ready to play."
-                : picked
-                  ? "Your note travels with the song, right under it."
-                  : "It lands in their notifications, ready to play."}
-            </p>
+            <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
+            <p className="text-xs text-foreground/50 mt-0.5">{subtitle}</p>
           </div>
           <button onClick={dismiss} disabled={sending} className="p-2 rounded-full hover:bg-foreground/10 shrink-0 disabled:opacity-50" aria-label="Close">
             <X size={18} />
@@ -183,27 +213,33 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
           </div>
         </div>
 
-        {!picked&&!sent&&(searchFailed||followingFailed)&&<button type="button" onClick={()=>{if(followingFailed)setFollowingRetry(n=>n+1);if(searchFailed)setRetry(n=>n+1);}} className="text-sm underline p-3">{searching||followingLoading?"Loading people…":"Refresh people"}</button>}
-        {sent ? (
+        {step !== "sent" && (searchFailed||followingFailed)&&<button type="button" onClick={()=>{if(followingFailed)setFollowingRetry(n=>n+1);if(searchFailed)setRetry(n=>n+1);}} className="text-sm underline p-3">{searching||followingLoading?"Loading people…":"Refresh people"}</button>}
+        {step === "sent" ? (
           <div className="flex-1 flex flex-col items-center justify-center py-6 text-center">
             <div className="w-12 h-12 rounded-full bg-emerald-500/15 grid place-items-center mb-3">
               <Check size={22} className="text-emerald-600" />
             </div>
-            <p className="text-sm font-semibold">Sent to {nameOf(sent.person)}</p>
+            <p className="text-sm font-semibold">Sent to {friendsLabel(sent.people.length)}</p>
+            <p className="mt-1 text-xs text-foreground/60 break-words max-w-[18rem]">{sent.people.map(nameOf).join(", ")}</p>
             {sent.note && (
               <p className="mt-2 text-xs italic text-foreground/70 break-words max-w-[16rem]">
                 "{sent.note}"
               </p>
             )}
           </div>
-        ) : picked ? (
+        ) : step === "note" ? (
           <div className="flex-1 flex flex-col">
-            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-foreground/[0.04] mb-3">
-              <Avatar user={picked} size={40} />
-              <span className="flex-1 min-w-0 text-sm font-semibold truncate">{nameOf(picked)}</span>
+            <div className="flex items-start gap-3 p-2.5 rounded-2xl bg-foreground/[0.04] mb-3">
+              <div className="flex -space-x-2 shrink-0 pt-1">
+                {picked.slice(0, 4).map((person) => <span key={person.id} className="rounded-full ring-2 ring-card"><Avatar user={person} size={28} /></span>)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="block text-sm font-semibold truncate">To {friendsLabel(picked.length)}</span>
+                <span className="block text-xs text-foreground/50 truncate">{picked.map(nameOf).join(", ")}</span>
+              </div>
               <button
                 disabled={sending}
-                onClick={() => {setPicked(null);setSendError("");}}
+                onClick={() => {setStep("people");setSendError("");}}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition shrink-0"
               >
                 <ChevronLeft size={14} /> Change
@@ -229,10 +265,22 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
                 aria-label="Search friends"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search a friend by name…"
+                placeholder="Search friends by name…"
                 className="w-full pl-10 pr-3 py-3 rounded-2xl bg-foreground/[0.05] border border-transparent focus:border-border focus:outline-none text-sm"
               />
             </div>
+
+            {picked.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Selected friends">
+                {picked.map((person) => (
+                  <button key={person.id} type="button" disabled={sending} onClick={() => toggle(person)} className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.07] py-1 pl-1 pr-2 text-xs font-semibold">
+                    <Avatar user={person} size={22} />
+                    <span className="max-w-[8rem] truncate">{nameOf(person)}</span>
+                    <X size={13} className="text-foreground/50" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="flex-1 overflow-y-auto overscroll-contain -mx-1 px-1 min-h-[7rem]">
               {searching && !localMatches.length ? (
@@ -246,10 +294,10 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
                   <div className="space-y-1">
                     <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground/40">People you follow</p>
                     {localMatches.map((person)=>(
-                      <button key={person.id} type="button" onClick={()=>setPicked(person)} className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-foreground/[0.04] transition text-left">
+                      <button key={person.id} type="button" aria-pressed={pickedIds.has(person.id)} onClick={()=>toggle(person)} className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-foreground/[0.04] transition text-left">
                         <Avatar user={person} size={40} />
                         <span className="flex-1 min-w-0 text-sm font-semibold truncate">{nameOf(person)}</span>
-                        <Send size={15} className="text-foreground/40" />
+                        {pickedIds.has(person.id) ? <Check size={15} className="text-foreground" /> : <Send size={15} className="text-foreground/40" />}
                       </button>
                     ))}
                   </div>
@@ -272,12 +320,13 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
                     <button
                       type="button"
                       key={person.id}
-                      onClick={() => setPicked(person)}
+                      aria-pressed={pickedIds.has(person.id)}
+                      onClick={() => toggle(person)}
                       className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-foreground/[0.04] transition text-left"
                     >
                       <Avatar user={person} size={40} />
                       <span className="flex-1 min-w-0 text-sm font-semibold truncate">{nameOf(person)}</span>
-                      <Send size={15} className="text-foreground/40" />
+                      {pickedIds.has(person.id) ? <Check size={15} className="text-foreground" /> : <Send size={15} className="text-foreground/40" />}
                     </button>
                   ))}
                 </div>
@@ -287,7 +336,7 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
         )}
 
         {sendError&&<p className="mt-3 text-sm text-destructive" role="alert">{sendError}</p>}
-        {sent ? (
+        {step === "sent" ? (
           <div className="mt-3 space-y-2">
             <button
               onClick={onClose}
@@ -302,14 +351,22 @@ export default function SendTrackModal({ track, onClose, initialQuery = "", onSe
               Send to someone else
             </button>
           </div>
-        ) : picked ? (
+        ) : step === "note" ? (
           <button
             onClick={send}
-            disabled={sending || !eligible(picked)}
+            disabled={sending || !picked.length}
             className="mt-3 w-full py-3 rounded-2xl bg-foreground text-background text-sm font-bold active:scale-[0.99] transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
           >
             {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
-            {sending ? "Confirming delivery…" : sendError ? "Retry send" : "Send song"}
+            {sending ? "Confirming delivery…" : sendError ? "Retry send" : `Send to ${friendsLabel(picked.length)}`}
+          </button>
+        ) : picked.length ? (
+          <button
+            onClick={() => {setSendError("");setStep("note");}}
+            disabled={sending}
+            className="mt-3 w-full py-3 rounded-2xl bg-foreground text-background text-sm font-bold active:scale-[0.99] transition disabled:opacity-60"
+          >
+            Next · {friendsLabel(picked.length)}
           </button>
         ) : (
           <button

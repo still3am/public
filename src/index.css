@@ -1147,3 +1147,7 @@ html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[
 @keyframes public-notification-ring{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-11deg)}20%,40%{transform:rotate(11deg)}}
 .notification-ring svg{animation:public-notification-ring .9s ease-in-out 3;transform-origin:50% 12%}
 @media(prefers-reduced-motion:reduce){.notification-ring svg{animation:none}}
+/* A quiet, repeating alert on the menu button while a notification is unread. */
+@keyframes public-notification-alert{0%,72%,100%{transform:rotate(0) scale(1)}76%{transform:rotate(-9deg) scale(1.06)}80%{transform:rotate(9deg) scale(1.06)}84%{transform:rotate(-6deg) scale(1.04)}88%{transform:rotate(6deg) scale(1.04)}92%{transform:rotate(0) scale(1)}}
+.notification-alert svg{animation:public-notification-alert 3.2s ease-in-out infinite;transform-origin:50% 50%}
+@media(prefers-reduced-motion:reduce){.notification-alert svg{animation:none;opacity:.85}}

@@ -66,11 +66,14 @@ assert.equal(notificationSchema.properties.source_key.rls.write,false);
 assert.equal(notificationSchema.properties.target_path.rls.write,false);
 console.log('PASS caller-only create permissions, sender identity, recipient privacy and immutable notification content');
 const mobileNavigation=fs.readFileSync('src/components/MobileTabBar.jsx','utf8');
-assert(!/\bBell\b|useNotificationRing|to: "\/notifications"/.test(mobileNavigation));
+assert(!/\bBell\b|to: "\/notifications"/.test(mobileNavigation));
 assert.match(mobileNavigation,/More pages, \$\{unread\} unread notifications/);
-assert.match(mobileNavigation,/unread > 99 \? "99\+" : unread/);
+assert.doesNotMatch(mobileNavigation,/99\+/, 'the menu button shows no unread number');
+assert.match(mobileNavigation,/notification-alert/);
+assert.match(mobileNavigation,/useNotificationRing\(unread\)/);
+assert.match(fs.readFileSync('src/index.css','utf8'),/\.notification-alert svg\{animation:public-notification-alert 3\.2s ease-in-out infinite/);
 assert.match(fs.readFileSync('src/public-redesign.css','utf8'),/\.public-app \.mobile-nav-pill\s*\{\s*display:grid;grid-template-columns:repeat\(5,/);
-console.log('PASS mobile menu owns the unread number, with five navigation slots and no bell tab');
+console.log('PASS mobile menu animates an unread alert, with five navigation slots, no bell tab and no number badge');
 // Delivery reconciliation uses a stable draft ID, not the create response alone.
 const {sendTrack,sendTrackError}=await import('../src/lib/sendTrack.js');
 let sender={id:'sender',role:'user'},deliveries=[],createCalls=0,loseResponse=false,ignoreCreate=false,denyCreate=false,blockSend=false,publicTrack=true,lookupFails=false;
