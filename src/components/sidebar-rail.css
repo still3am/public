@@ -19,9 +19,11 @@ html:not(.dark) .desktop-sidebar[data-collapsed=true]{
 }
 
 html .public-app .desktop-sidebar[data-collapsed=true]{
-  width:76px;
-  background:var(--rail-bg);
-  border-right:1px solid var(--rail-line);
+  width:64px;margin:12px 6px;top:12px;height:calc(100dvh - 24px);
+  --rail-bg:hsl(var(--card)/.9);--rail-fg:hsl(var(--foreground));--rail-muted:hsl(var(--muted-foreground));--rail-active:hsl(var(--foreground)/.09);
+  background:var(--rail-bg);border:1px solid hsl(var(--foreground)/.1);border-radius:32px;
+  box-shadow:inset 0 1px 0 hsl(var(--foreground)/.05),0 8px 26px rgb(0 0 0/.12);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
   transition:none;
 }
 
@@ -54,7 +56,7 @@ html .desktop-sidebar[data-collapsed=true] .desktop-playlist-group{display:none}
 html .public-app .desktop-sidebar[data-collapsed=true] .desktop-nav-link{
   justify-content:center;gap:0;
   width:52px;height:52px;min-height:52px;
-  padding:0;border-radius:15px;
+  padding:0;border-radius:999px;
   background:transparent;color:var(--rail-muted);
   transition:background .16s,color .16s;
 }
@@ -80,7 +82,7 @@ html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer{
 html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>a,
 html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>button{
   justify-content:center;width:52px;height:52px;min-height:52px;
-  padding:0;border-radius:15px;
+  padding:0;border-radius:999px;
   background:transparent;color:var(--rail-muted);
 }
 html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>a:hover,
@@ -90,6 +92,6 @@ html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>button:hover{
 html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer svg{width:22px;height:22px}
 html .desktop-sidebar[data-collapsed=true] .desktop-account-link{
   justify-content:center;gap:0;width:52px;height:52px;min-height:52px;
-  padding:0;border-radius:15px;
+  padding:0;border-radius:999px;
 }
 html .desktop-sidebar[data-collapsed=true] .desktop-account-link:hover{background:var(--rail-hover)}
