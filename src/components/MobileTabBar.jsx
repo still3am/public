@@ -6,7 +6,6 @@ import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, Library as LibraryIcon } from "lucide-react";
 import { useUnreadCount } from "@/hooks/useNotifications";
-import { useNotificationRing } from "@/hooks/useNotificationRing";
 import Avatar from "@/components/Avatar";
 import MobileMoreSheet, {mobileDestinations} from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
@@ -45,7 +44,6 @@ function PhoneBar({user}) {
     setStored(next);setEditing(false);return true;
   }
   const unread = useUnreadCount();
-  const ringing = useNotificationRing(unread);
   const inputRef = useRef(null);
   const lastPage = useRef("/");
   const loc = useLocation();
@@ -211,8 +209,7 @@ function PhoneBar({user}) {
             );
           })}
           <button {...hold} ref={menuRef} style={{WebkitTouchCallout:"none",userSelect:"none",touchAction:"manipulation"}} type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen||editing}>
-            <span className={"relative inline-flex" + (unread > 0 ? " notification-alert" : "") + (unread > 0 && ringing ? " notification-ring" : "")}><MenuDots size={23}/>
-            </span>
+            <MenuDots size={23} unread={unread > 0}/>
           </button>
         </div>
         <NavLink to="/search" onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>

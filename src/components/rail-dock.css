@@ -10,9 +10,6 @@ html .public-app aside.desktop-sidebar[data-edge=right][data-collapsed=true]{rig
 .public-app:has(.desktop-sidebar[data-docked=top]){padding-top:var(--rail-height)}
 .public-app:has(.desktop-sidebar[data-docked=top]) .desktop-header{top:var(--rail-height)}
 .public-app:has(.desktop-sidebar[data-docked=bottom]){padding-bottom:var(--rail-height)}
-.public-app:has(.desktop-sidebar:not([data-docked=left])) .player-surface.player-dock{left:16px}
-.public-app:has(.desktop-sidebar[data-docked=right]) .player-surface.player-dock{right:calc(var(--rail-space) + 16px)}
-.public-app:has(.desktop-sidebar[data-docked=bottom]) .player-surface.player-dock{bottom:calc(var(--rail-height) + 12px)}
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]){left:12px;top:8px;width:calc(100% - 24px);height:64px;min-height:0;flex-direction:row;align-items:center;border:1px solid hsl(var(--foreground)/.1);border-radius:32px;padding:0 8px;gap:8px}
 html .public-app aside.desktop-sidebar[data-edge=bottom]{top:auto;bottom:8px}
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :is(.desktop-sidebar-brand,.desktop-sidebar-nav,.desktop-nav-group,.desktop-sidebar-footer){display:flex;flex-direction:row;align-items:center;min-height:0;height:100%;margin:0;padding:0;border:0;gap:4px;flex-shrink:0}
@@ -40,8 +37,7 @@ html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .d
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-footer :is(a,button){width:44px;padding:0}
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-nav-text{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 html .public-app:has(aside.desktop-sidebar:is([data-docked=top],[data-docked=bottom])){padding-inline:0;--rail-space:0px}
-html .public-app:has(aside.desktop-sidebar:is([data-docked=top],[data-docked=bottom])) .player-surface.player-dock{left:16px;right:16px;width:auto}
-html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-surface.player-dock{bottom:calc(var(--rail-height) + 12px) !important}
+html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-surface.player-dock{bottom:var(--rail-height) !important;padding-bottom:0;border-bottom-width:1px}
 @media(prefers-reduced-motion:no-preference){
   html .public-app aside.desktop-sidebar[data-edge]{transition:scale .18s ease,opacity .18s ease}
 }
@@ -231,5 +227,11 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
  }
  html .public-app aside.public-mini-rail .mini-rail-links>.desktop-account-link>*{
    display:block;margin:0;box-shadow:none!important;border:0;filter:none;
+ }
+}
+
+@media(min-width:768px) and (max-height:660px){
+ html .public-app:has(.player-surface.player-dock) aside.desktop-sidebar.public-mini-rail[data-edge]:is([data-edge=left],[data-edge=right]){
+  bottom:calc(130px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px));overflow-y:auto;justify-content:flex-start;scrollbar-width:none;
  }
 }

@@ -1,6 +1,8 @@
-// Keep real circles for the shared notification pulse and reduced-motion styles.
-export default function MenuDots({size}){
- return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{overflow:"visible"}}>
-   {[4.5,12,19.5].map(x=><circle key={x} cx={x} cy={12} r={1.7}/>)}
- </svg>;
+import { MoreHorizontal } from "lucide-react";
+
+export default function MenuDots({size, unread}) {
+ return <span aria-hidden="true" className="relative inline-flex">
+   <MoreHorizontal size={size} strokeWidth={1.9}/>
+   {unread && <span style={{position:"absolute",right:-2,top:-1,width:7,height:7,borderRadius:"50%",background:"currentColor",pointerEvents:"none"}}/>}
+ </span>;
 }

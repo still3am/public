@@ -13,7 +13,6 @@ import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useAuth } from "@/lib/AuthContext";
 import { useUnreadCount } from "@/hooks/useNotifications";
-import { useNotificationRing } from "@/hooks/useNotificationRing";
 import Avatar from "@/components/Avatar";
 import Logo from "@/components/Logo";
 
@@ -130,7 +129,6 @@ export default function Sidebar() {
 }
 function AccountDock({user}){
   const unread = useUnreadCount(),{ playlists } = useMyPlaylists();
-  const ringing = useNotificationRing(unread);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const profileLink = useRef(null);
   const pressTimer = useRef(null);
@@ -220,7 +218,7 @@ function AccountDock({user}){
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
       <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
-       <span className={"inline-flex"+(unread>0?" notification-alert":"")+(unread>0&&ringing?" notification-ring":"")}><MenuDots size={22}/></span>
+       <MenuDots size={22} unread={unread > 0}/>
       </button>
      </PopoverTrigger>
      <PopoverContent aria-label="More destinations" side={side} sideOffset={14} collisionPadding={12} className="public-rail-menu rounded-3xl p-3">

@@ -231,12 +231,12 @@ export default function PlayerBar(){
         </div>
 
         <div className="player-dock-center">
+          <div className="player-dock-seek"><PlaybackSeekSlider key={track.id} position={p.position} duration={p.duration} onSeek={p.seek}/></div>
           <div className="player-dock-transport">
             <button type="button" className="player-dock-button" onClick={p.prev} aria-label="Previous"><SkipBack size={20} fill="currentColor"/></button>
             <button type="button" className="player-dock-button player-dock-play" onClick={p.togglePlay} aria-label={playLabel}>{p.isPlaying?<Pause size={20} fill="currentColor"/>:<Play size={20} fill="currentColor"/>}</button>
             <button type="button" className="player-dock-button" onClick={p.next} aria-label="Next"><SkipForward size={20} fill="currentColor"/></button>
           </div>
-          <div className="player-dock-seek"><PlaybackSeekSlider key={track.id} position={p.position} duration={p.duration} onSeek={p.seek}/></div>
         </div>
 
         <div className="player-dock-tools">{p.device?.kind==='tv'&&<button type="button" className="player-dock-button player-tv-connected" aria-label={p.device.connected?'Connected to Public TV. Open Connect':'Reconnecting to Public TV. Open Connect'} title={p.device.connected?'Connected to Public TV':'Reconnecting to Public TV'} onClick={()=>window.dispatchEvent(new Event('public:open-connect'))}><Tv size={19}/><i aria-hidden="true" data-connected={p.device.connected}/></button>}
