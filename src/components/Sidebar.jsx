@@ -32,7 +32,7 @@ function useDockLabel(side) {
       events.forEach(name=>window.removeEventListener(name,hide,true));
     };
   },[side]);
-  function show(event,delay,touch=false){
+  function show(event,delay,touch=false,duration=300){
     const target=event.target.closest("[data-dock-label]");
     hide();
     if(!target || target.getAttribute("aria-expanded")==="true")return;
@@ -48,18 +48,19 @@ function useDockLabel(side) {
       };
       const [left,top,offset]=coords[side];
       setTip({label:target.dataset.dockLabel,style:{left,top,transform:"translate("+offset+")"}});
-      if(touch)timer.current=setTimeout(hide,280);
+      if(touch)timer.current=setTimeout(hide,duration);
     },delay);
   }
   return {
     events:{
-      onPointerOver:e=>{if(e.pointerType!=="touch" && !e.target.closest("[data-dock-label]")?.contains(e.relatedTarget instanceof Node?e.relatedTarget:null))show(e,150)},
-      onPointerLeave:hide,
+      onPointerOver:e=>{if(e.pointerType!=="touch" && !e.target.closest("[data-dock-label]")?.contains(e.relatedTarget instanceof Node?e.relatedTarget:null))show(e,100)},
+      onPointerLeave:e=>{if(e.pointerType!=="touch")hide()},
+      onPointerUp:e=>{if(e.pointerType==="touch" && !e.currentTarget.dataset.dragging)show(e,0,true,950)},
       onPointerDown:e=>e.pointerType==="touch"?show(e,0,true):hide(),
       onFocus:e=>{if(e.target.matches(":focus-visible"))show(e,0)},
       onBlur:hide,
       onKeyDown:e=>{if(e.key==="Escape")hide()},
-      onClick:hide
+      onClick:e=>{if(e.detail===0)hide()}
     },
     label:tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
   };
@@ -132,7 +133,7 @@ export default function Sidebar() {
       if(!link)return null;
       const [to,label,Icon,end]=link;
       return <NavLink className="rail-action" key={to} to={to} end={end} aria-label={label} data-dock-label={label}>
-       <Icon size={21} strokeWidth={1.8} aria-hidden="true"/>
+       <Icon size={22} strokeWidth={1.85} aria-hidden="true"/>
       </NavLink>;
     })}
     <NavLink ref={profileLink} to={user ? "/profile" : "/login"} className="desktop-account-link rail-action select-none [-webkit-touch-callout:none]"
@@ -142,7 +143,7 @@ export default function Sidebar() {
     onDragStart={event => { if (user) event.preventDefault(); }}
     onContextMenu={openAccounts}
     onKeyDown={event => { if (event.key === "ArrowDown" || (event.shiftKey && event.key === "F10")) openAccounts(event); }}
-    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} size={22}/></NavLink>
+    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} size={26}/></NavLink>
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
       <button data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>

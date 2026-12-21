@@ -89,7 +89,7 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
    box-shadow:0 6px 24px rgb(0 0 0/.10);
  }
  html .public-app aside.desktop-sidebar.public-mini-rail[data-edge]:is([data-edge=left],[data-edge=right]){
-   width:66px;top:0;bottom:0;margin-block:auto;height:fit-content;max-height:calc(100dvh - 24px);
+   width:62px;top:0;bottom:0;margin-block:auto;height:fit-content;max-height:calc(100dvh - 24px);
  }
  html .public-app aside.desktop-sidebar.public-mini-rail[data-collapsed=true]:is([data-edge=top],[data-edge=bottom]){
    width:fit-content;max-width:calc(100vw - 32px);
@@ -98,7 +98,7 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
    display:grid;place-items:center;width:40px;height:40px;min-height:0;flex:none;padding:0;margin:0;cursor:grab;
  }
  .public-mini-rail .mini-rail-links{
-   display:flex;flex-direction:inherit;align-items:center;gap:4px;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;
+   display:flex;flex-direction:inherit;align-items:center;gap:2px;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;position:relative;isolation:isolate;
  }
  html .public-app aside.desktop-sidebar.public-mini-rail[data-edge][data-collapsed=true] .rail-action{
    display:flex;flex:none;position:relative;align-items:center;justify-content:center;flex-direction:column;
@@ -107,7 +107,7 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
    background:transparent;transition:background-color .16s,color .16s;
  }
  html .public-app aside.public-mini-rail.desktop-sidebar[data-edge]:is([data-edge=top],[data-edge=bottom]) .rail-action{width:48px}
- html .public-app aside.desktop-sidebar.public-mini-rail[data-edge][data-collapsed=true] .rail-action:is(:hover,:focus-visible,[aria-current=page],[aria-expanded=true]){
+ html .public-app aside.desktop-sidebar.public-mini-rail[data-edge][data-collapsed=true] .rail-action:is(:focus-visible,[aria-expanded=true]){
    background:hsl(var(--foreground)/.11);color:hsl(var(--foreground));font-weight:700;
  }
  .mini-alert{position:absolute;top:6px;right:11px;width:7px;height:7px;border-radius:50%;background:hsl(var(--foreground))}
@@ -131,3 +131,38 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
  @keyframes public-label-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 }
 @media(max-width:767px){.public-dock-tip{display:none}}
+
+@media(min-width:768px){
+ .public-mini-rail .mini-rail-links::before{
+   content:"";position:absolute;left:2px;top:2px;width:44px;height:44px;
+   border-radius:50%;background:hsl(var(--foreground)/.13);pointer-events:none;
+   opacity:0;transform:translateY(var(--rail-offset,0px));
+ }
+ .public-mini-rail:is([data-edge=top],[data-edge=bottom]) .mini-rail-links::before{
+   transform:translateX(var(--rail-offset,0px));
+ }
+ .mini-rail-links:has(>.rail-action[aria-current=page])::before{opacity:1}
+ .mini-rail-links:has(>.rail-action:nth-child(1)[aria-current=page]){--rail-offset:0px}
+ .mini-rail-links:has(>.rail-action:nth-child(2)[aria-current=page]){--rail-offset:50px}
+ .mini-rail-links:has(>.rail-action:nth-child(3)[aria-current=page]){--rail-offset:100px}
+ .mini-rail-links:has(>.rail-action:nth-child(4)[aria-current=page]){--rail-offset:150px}
+ .mini-rail-links:has(>.rail-action:nth-child(5)[aria-current=page]){--rail-offset:200px}
+ .mini-rail-links:has(>.rail-action:nth-child(6)[aria-current=page]){--rail-offset:250px}
+ html .public-app aside.desktop-sidebar.public-mini-rail[data-edge][data-collapsed=true] .rail-action[aria-current=page]{
+   color:hsl(var(--foreground));background:transparent;
+ }
+ .public-mini-rail .rail-action[aria-current=page]>svg{stroke-width:2.15}
+ .public-mini-rail .rail-action:focus-visible{outline:2px solid hsl(var(--foreground)/.7);outline-offset:-3px}
+}
+@media(hover:hover) and (min-width:768px){
+ html .public-app aside.desktop-sidebar.public-mini-rail[data-edge][data-collapsed=true] .rail-action:hover:not([aria-current=page]){
+  color:hsl(var(--foreground));background:hsl(var(--foreground)/.065);
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ .public-mini-rail:not([data-dragging]) .mini-rail-links::before{
+  transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 140ms ease;
+ }
+ .public-mini-rail .rail-action>svg{transition:transform 160ms ease}
+ .public-mini-rail:not([data-dragging]) .rail-action:active>svg{transform:scale(.9)}
+}
