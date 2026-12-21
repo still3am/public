@@ -17,14 +17,14 @@ export default function PlayerTips(){
  useEffect(()=>{
   if(!uid||progress.uid!==uid||!progress.ready||progress.done.length===PLAYER_TIP_IDS.length){setCandidate(null);return;}
   let frame=0;
-  const scan=()=>{frame=0;setCandidate(old=>{const next=findPlayerTip(document,window,progress.done,undefined,old?.id);return old?.id===next?.id&&old?.node===next?.node&&old?.layout===next?.layout?old:next;});};
+  const scan=()=>{frame=0;setCandidate(old=>{const next=findPlayerTip(document,window,progress.done,undefined,old?.id);if(next?.id==="relocate"&&next.node.closest("[data-dragging=true]"))return null;return old?.id===next?.id&&old?.node===next?.node&&old?.layout===next?.layout?old:next;});};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(scan);};
-  const observer=new MutationObserver(schedule);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-expanded']});
+  const observer=new MutationObserver(schedule);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-expanded','data-dragging']});
   window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,true);document.addEventListener('visibilitychange',schedule);document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);scan();
   return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('resize',schedule);window.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);document.removeEventListener('focusin',schedule);document.removeEventListener('focusout',schedule);};
  },[uid,progress.uid,progress.ready,progress.done.join('|')]);
  useEffect(()=>{setVisible(false);if(!candidate)return;const timer=setTimeout(()=>{candidate.node.setAttribute('data-player-tip-active','true');setVisible(true);},1300);return()=>{clearTimeout(timer);candidate.node.removeAttribute('data-player-tip-active');};},[candidate?.id,candidate?.node,candidate?.layout]);
- useEffect(()=>{if(!visible||!['song-menu','navigation'].includes(candidate?.id))return;const timer=setTimeout(()=>store.complete(uid,candidate.id),8500);return()=>clearTimeout(timer);},[visible,candidate?.id,uid]);
+ useEffect(()=>{if(!visible||!['song-menu','navigation','relocate'].includes(candidate?.id))return;const timer=setTimeout(()=>store.complete(uid,candidate.id),8500);return()=>clearTimeout(timer);},[visible,candidate?.id,uid]);
  if(!visible||!candidate||progress.uid!==uid||progress.done.includes(candidate.id))return null;
  return <PlayerTipCard candidate={candidate} onDone={()=>store.complete(uid,candidate.id)} onSkip={()=>store.complete(uid,'all')}/>;
 }

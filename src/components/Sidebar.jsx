@@ -1,3 +1,4 @@
+import MenuDots from "./MenuDots";
 import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import {SlidersHorizontal} from "lucide-react";
 const compactNames={"/top":"Charts","/recent":"Recent","/downloads":"Offline","/notifications":"Alerts","/upload":"Upload","/my-uploads":"Files","/artist-dashboard":"Artist","/music-requests":"Requests","/suggestions":"Ideas"};
@@ -7,7 +8,7 @@ import AccountPicker from "@/components/profile/AccountPicker";
 import {Music2} from 'lucide-react';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { NavLink } from "react-router-dom";
-import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, MoreHorizontal, ListMusic, CloudOff, FolderOpen, BarChart3, Shield, Lightbulb, LifeBuoy } from "lucide-react";
+import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, ListMusic, CloudOff, FolderOpen, BarChart3, Shield, Lightbulb, LifeBuoy } from "lucide-react";
 import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useAuth } from "@/lib/AuthContext";
@@ -198,7 +199,7 @@ function AccountDock({user}){
     return ()=>desktop.removeEventListener("change",close);
   },[]);
   return <><aside {...dock} {...hint.events} data-collapsed="true" className="desktop-sidebar public-mini-rail hidden md:flex flex-col isolate overflow-hidden sidebar-surface">
-   <button type="button" className="desktop-sidebar-brand" aria-label="Show navigation labels" aria-pressed={hint.expanded} data-dock-label="Tap for labels · Hold to move" onClick={hint.toggleLegend}><Logo compact width={22} label=""/></button>
+   <button type="button" data-player-tip="relocate" className="desktop-sidebar-brand" aria-label="Show navigation labels" aria-pressed={hint.expanded} data-dock-label="Tap for labels · Hold to move" onClick={hint.toggleLegend}><Logo compact width={22} label=""/></button>
    <nav className="mini-rail-links" aria-label="Main navigation">
     {primary.map(path=>{
       const link=links.find(([to])=>to===path);
@@ -219,8 +220,7 @@ function AccountDock({user}){
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
       <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
-       <MoreHorizontal size={22} aria-hidden="true"/>
-       {unread>0 && <i aria-hidden="true" className={ringing?"mini-alert notification-ring":"mini-alert"}/>}
+       <span className={"inline-flex"+(unread>0?" notification-alert":"")+(unread>0&&ringing?" notification-ring":"")}><MenuDots size={22}/></span>
       </button>
      </PopoverTrigger>
      <PopoverContent aria-label="More destinations" side={side} sideOffset={14} collisionPadding={12} className="public-rail-menu rounded-3xl p-3">

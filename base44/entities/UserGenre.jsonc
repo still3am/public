@@ -69,10 +69,11 @@
           "collapse",
           "volume",
           "song-menu",
-          "navigation"
+          "navigation",
+          "relocate"
         ]
       },
-      "maxItems": 7,
+      "maxItems": 8,
       "default": []
     }
   },
