@@ -24,7 +24,7 @@ body,.public-app,.auth-layout{background:hsl(var(--background)) var(--pm-wash) n
 .public-app .page-surface :is(.playlist-title,.artist-hero h1,.release-page h1,.genre-masthead h1){letter-spacing:-.055em;line-height:1.06}
 .public-app .library-page .library-collection-rows :is(button,a),.public-app .admin-section-nav button{min-height:48px;border-radius:12px}
 .public-app .library-page .library-footer-links :is(button,a){min-height:48px}
-@media(min-width:960px){.public-app .library-page .library-collection-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}.public-app .search-page .desktop-page-search{max-width:48rem}}
+@media(min-width:960px){.public-app .search-page .desktop-page-search{max-width:48rem}}
 @media(hover:hover) and (pointer:fine){.public-app .page-surface :is(.song-row,.notification-item,.artist-search-row,.library-collection-rows>a,.library-collection-rows>button):hover{background:hsl(var(--foreground)/.06)}}
 @media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){.public-app :is(.music-card,.personal-mix-card,.playlist-card,.genre-card-link) img{transition:scale var(--pm-art)}.public-app :is(.music-card,.personal-mix-card,.playlist-card,.genre-card-link):hover img{scale:1.035}}
 @media(prefers-reduced-motion:no-preference){.public-app .desktop-sidebar-nav a,.public-app .mobile-nav-tab,.public-app .page-surface .song-row{transition:background-color var(--pm-enter),color var(--pm-enter),scale var(--pm-release)}.public-app .mobile-nav-tab:active,.public-app .desktop-sidebar-nav a:active{scale:.96;transition-duration:80ms}}

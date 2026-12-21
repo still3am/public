@@ -7,6 +7,9 @@ Implemented means source changes, not visual or device QA. No changes to audio e
 - Home: greeting and Moments first, featured record with play, title link, horizontal gesture, keyboard arrows, rotation pause and position; recent listening ahead of release lists. Existing recommendation and sharing paths retained.
 - Listening: mobile artwork fills available visual space with Flow active, minimized-player access, cover-tinted stage, transport, queue and lyrics styling; existing volume, swipe, recoil and synced lyric handlers retained.
 
+## Browsing refinement
+- Inspected Home on phone and tablet, Search on phone, and Library on narrow phone and tablet before edits. Adjusted floating navigation contrast, compact hero sizing, tablet shelf controls, shortcut spacing, search links, and library grid alignment. Post-change device checks pending.
+
 ## Partial styling, dedicated journey redesign still due
 - Search and genre browsing; Library and Downloads; Track, Album, artist records and directory, playlist detail and studio; Profile and settings; Moments viewer and composer; MELODY; TV pairing, lyrics and controls; Notifications, Upload and Admin. Check customized surfaces, all dialogs, empty, loading and recovery states individually.
 
