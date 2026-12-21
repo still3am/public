@@ -1,3 +1,4 @@
+import {glassStyle,useNavigationGlass} from "@/components/NavigationGlass";
 import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
@@ -42,6 +43,7 @@ export default function Layout() {
   const reducedMotion=useReducedMotion();
   const artworkPage = /^\/(?:track\/[^/]+|album\/[^/]+|playlist\/[^/]+|mix\/[^/]+|recap\/[^/]+(?:\/[^/]+)?|records\/[^/]+|artist|profile(?:\/[^/]+)?)\/?$/.test(location.pathname);
   const { user } = useAuth();
+  const glass=useNavigationGlass();
   useEffect(() => {
     if (user?.id) preloadProfileSummary(user.id, user);
   }, [user]);
@@ -122,7 +124,7 @@ export default function Layout() {
 
   return (
     <MelodyPanelProvider>
-    <div onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
+    <div data-nav-glass={glass.enabled?"on":"off"} style={glassStyle(glass.strength)} onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
       <div aria-hidden="true" className="public-status-bar-shield" />
       <a href="#main-content" className="public-skip-link">Skip to content</a>
       <Sidebar />

@@ -1,3 +1,4 @@
+import {GlassControl,glassStyle,useNavigationGlass} from "@/components/NavigationGlass";
 import { useState,useEffect,useRef } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, ArrowRight, Plus, Minus, MoreHorizontal, Search, UserRound } from "lucide-react";
@@ -47,6 +48,7 @@ export function useMenuHold(open){
 }
 
 export function NavigationSettings({pins,links,close,save,trigger,choices=defaults,mobile=false}){
+ const glass=useNavigationGlass();
  const [draft,setDraft]=useState(pins);
  const [error,setError]=useState(false);
  function move(i,step){
@@ -59,11 +61,12 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
    <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl p-5 gap-3" onCloseAutoFocus={e=>{e.preventDefault();trigger.current?.focus({preventScroll:true})}}>
      <DialogTitle>Customize navigation</DialogTitle>
      <DialogDescription>{mobile?"Choose up to three shortcuts. Profile, More and Search stay in place.":"Choose one to four shortcuts. Profile and More stay in place."} Remove one to make room. Your choices are saved on this device.</DialogDescription>
-     <div className="flex justify-center items-center gap-4 rounded-full bg-foreground/5 py-3" aria-hidden="true">
+     <div className={glass.enabled?"rounded-3xl p-2 bg-gradient-to-r from-indigo-500 via-rose-400 to-cyan-500":""}><div style={glassStyle(glass.strength)} className={"flex justify-center items-center gap-4 rounded-full bg-foreground/5 py-3 "+(glass.enabled?"glass-sample":"")} aria-hidden="true">
        {draft.map(id=>{const Icon=links.find(([path])=>path===id)?.[2];return Icon?<Icon size={21} key={id}/>:null})}
        <span className="h-5 w-px bg-foreground/20"/><UserRound size={20}/><MoreHorizontal size={21}/>{mobile && <Search size={20}/>}
      </div>
-     <div className="max-h-[45dvh] overflow-y-auto overscroll-contain">
+     </div><GlassControl/>
+     <div className="max-h-[38dvh] overflow-y-auto overscroll-contain">
        {ordered.map(id=>{
          const link=links.find(([path])=>path===id);
          if(!link)return null;

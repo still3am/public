@@ -1,0 +1,51 @@
+import {useSyncExternalStore, useState} from "react";
+import {Droplets} from "lucide-react";
+import {useAuth} from "@/lib/AuthContext";
+import "./navigation-glass.css";
+
+const eventName="public:navigation-glass";
+const fallback=new Map();
+function subscribe(refresh){
+ window.addEventListener(eventName,refresh);
+ window.addEventListener("storage",refresh);
+ return ()=>{window.removeEventListener(eventName,refresh);window.removeEventListener("storage",refresh)};
+}
+function read(key){
+ if(fallback.has(key))return fallback.get(key);
+ try{return localStorage.getItem(key)}catch{return null}
+}
+export function useNavigationGlass(){
+ const {user}=useAuth();
+ const key="public:glass:v1:"+(user?.id??"guest");
+ const raw=useSyncExternalStore(subscribe,()=>read(key),()=>null);
+ const [mode,value]=String(raw).split("/");
+ const strength=Math.min(100,Math.max(0,Number.isFinite(Number(value))?Number(value):55));
+ function update(on,level){
+   const next=(on?"on":"off")+"/"+level;
+   try{localStorage.setItem(key,next);fallback.delete(key)}catch{fallback.set(key,next)}
+   window.dispatchEvent(new Event(eventName));
+ }
+ return {enabled:mode==="on",strength,update,temporary:fallback.has(key)};
+}
+export function glassStyle(strength){
+ return {"--pm-glass-alpha":(0.88-strength*0.004).toFixed(3)};
+}
+export function GlassControl(){
+ const {enabled,strength,update,temporary}=useNavigationGlass();
+ const [notice,setNotice]=useState(false);
+ return <div className="px-4 py-3">
+   <button type="button" role="switch" aria-label="Liquid Glass" aria-checked={enabled}
+     onClick={()=>{update(!enabled,strength);setNotice(true)}}
+     className="flex items-center gap-3 text-left w-full min-h-11">
+     <span className="w-9 h-9 shrink-0 rounded-xl grid place-items-center bg-foreground/[0.06]"><Droplets size={18}/></span>
+     <span className="flex-1"><span className="block text-sm font-semibold">Liquid Glass</span>
+     <span className="block text-xs text-muted-foreground mt-0.5">Let colors show through the navigation bar.</span></span>
+     <span className={"relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
+   </button>
+   {enabled && <label className="block pt-3 text-xs font-medium">Transparency <span className="float-right tabular-nums">{strength}%</span>
+    <input type="range" min="0" max="100" step="5" value={strength} aria-label="Navigation transparency" aria-valuetext={strength+" percent"} onChange={e=>update(true,Number(e.target.value))} className="block w-full h-10 accent-foreground"/>
+    <span className="glass-limited text-muted-foreground">Your display settings or browser limit transparency.</span>
+   </label>}
+   {(temporary||notice) && <p role="status" className="text-xs text-muted-foreground">{temporary?"Storage unavailable. This change lasts until reload.":"Applied immediately on this device."}</p>}
+ </div>
+}

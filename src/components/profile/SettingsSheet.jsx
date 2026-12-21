@@ -1,3 +1,4 @@
+import {GlassControl} from "@/components/NavigationGlass";
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
@@ -124,6 +125,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
       {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
      </div>
      <div>
+      <GlassControl/>
       <SettingRow icon={Orbit} title="Flow" description={appearance.hiddenPalette?"Paused while your hidden palette is applied. Your choice stays saved.":"Moving colors across your player, artwork and connected TV."}>
        <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowSaving} showSpinner={false} onChange={appearance.setFlow}/>
       </SettingRow>
