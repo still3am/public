@@ -1,11 +1,12 @@
-export const PLAYER_TIP_IDS=['expand','heart','tools','collapse','volume','song-menu'];
+export const PLAYER_TIP_IDS=['expand','heart','tools','collapse','volume','song-menu','navigation'];
 export const PLAYER_TIPS={
- 'song-menu':{title:'Your song, more options',touch:'Touch a song to reveal •••, then tap it for options. Press and hold the song to open the same menu directly.',desktop:'Use the ••• button on a song card for its menu. It appears on hover, or when you Tab to it. Press Enter to open.'},
- expand:{title:'Open your player',touch:'Tap the song or swipe up on the mini-player to expand it.',desktop:'Click the song in the mini-player to open Now Playing.'},
- heart:{title:'Tune your recommendations',touch:'Hold the heart to recommend less. It becomes a thumbs-down; tap it to undo. Saved music stays saved.',desktop:'Hold the heart or press Shift+Enter to recommend less. Click the thumbs-down to undo.'},
- tools:{title:'Your player tools',touch:'Hold this button to reveal Lyrics, Queue, Connect and Melody. Slide to an icon and release, or tap an icon.',desktop:'Hold or right-click this button to reveal your tools. With keyboard focus, press Arrow Down to open the menu.'},
- collapse:{title:'Keep listening',touch:'Swipe down from the top bar to minimize the player. Your music keeps playing.',desktop:'Press Escape to go back or minimize Now Playing. Your music keeps playing.'},
- volume:{title:'Adjust volume on the artwork',touch:'Drag up or down on the cover to change volume. This also controls a connected Public TV.',desktop:'Drag the cover up or down to change volume. You can also use Up/Down arrows while focus is on the player background.'}
+ 'song-menu':{title:'Open song options',touch:'Press and hold a song, or tap ••• when it appears on the card.',desktop:'Hover over a song and click •••, or Tab to the button and press Enter.'},
+ expand:{title:'Open Now Playing',touch:'Swipe up on the mini-player or tap the song title.',desktop:'Click the song title in the mini-player to see the full player.'},
+ heart:{title:'Shape your recommendations',touch:'Tap the heart for more like this. Hold it for less. Tap the thumbs-down to undo. Your library stays the same.',desktop:'Click the heart for more like this. Hold it or press Shift+Enter for less. Click the thumbs-down to undo.'},
+ tools:{title:'Find your player tools',touch:'Hold the button beside the heart, then slide to Lyrics, Queue, Connect or Melody and release.',desktop:'Right-click the tools button or press ↓ while focused to open Lyrics, Queue, Connect and Melody.'},
+ collapse:{title:'Keep the music playing',touch:'Swipe down from the top bar to return to the mini-player.',desktop:'Press Escape to go back or minimize Now Playing without pausing.'},
+ volume:{title:'Adjust volume',touch:'Slide up or down on the artwork to change volume, even on a connected Public TV.',desktop:'Drag the artwork up or down, or use ↑ and ↓ with the player background focused.'},
+ navigation:{title:'Customize your navigation',touch:'Hold More (•••) on the navigation bar to pin shortcuts and adjust Liquid Glass for the bar and mini-player.',desktop:'Right-click More (•••) or press Shift+F10 on it to pin shortcuts and adjust Liquid Glass for the bar and mini-player.'}
 };
 const clean=ids=>PLAYER_TIP_IDS.filter(id=>Array.isArray(ids)&&ids.includes(id));
 export function createPlayerTips({read,write,storage}){

@@ -11,7 +11,8 @@ export function validPins(value,links,choices=defaults){
  return pins.length?pins:filter(choices);
 }
 
-export function useMenuHold(open){
+export function useMenuHold(showSettings){
+ const open=()=>{window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"navigation"}));showSettings()};
  const pending=useRef(null),blocked=useRef(false);
  function cancel(){
    clearTimeout(pending.current?.timer);
@@ -22,7 +23,7 @@ export function useMenuHold(open){
    return ()=>{cancel();window.removeEventListener("blur",cancel)};
  },[]);
  return {
-   "data-customize-dock":true,
+   "data-customize-dock":true,"data-player-tip":"navigation",
    "aria-keyshortcuts":"Shift+F10",
    onPointerDown(e){
      if(!e.isPrimary||e.button!==0)return;

@@ -24,7 +24,7 @@ export default function PlayerTips(){
   return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('resize',schedule);window.removeEventListener('scroll',schedule,true);document.removeEventListener('visibilitychange',schedule);document.removeEventListener('focusin',schedule);document.removeEventListener('focusout',schedule);};
  },[uid,progress.uid,progress.ready,progress.done.join('|')]);
  useEffect(()=>{setVisible(false);if(!candidate)return;const timer=setTimeout(()=>{candidate.node.setAttribute('data-player-tip-active','true');setVisible(true);},1300);return()=>{clearTimeout(timer);candidate.node.removeAttribute('data-player-tip-active');};},[candidate?.id,candidate?.node,candidate?.layout]);
- useEffect(()=>{if(!visible||candidate?.id!=='song-menu')return;const timer=setTimeout(()=>store.complete(uid,'song-menu'),8500);return()=>clearTimeout(timer);},[visible,candidate?.id,uid]);
- if(!visible||!candidate)return null;
+ useEffect(()=>{if(!visible||!['song-menu','navigation'].includes(candidate?.id))return;const timer=setTimeout(()=>store.complete(uid,candidate.id),8500);return()=>clearTimeout(timer);},[visible,candidate?.id,uid]);
+ if(!visible||!candidate||progress.uid!==uid||progress.done.includes(candidate.id))return null;
  return <PlayerTipCard candidate={candidate} onDone={()=>store.complete(uid,candidate.id)} onSkip={()=>store.complete(uid,'all')}/>;
 }

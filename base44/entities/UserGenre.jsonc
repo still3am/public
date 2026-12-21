@@ -68,10 +68,11 @@
           "tools",
           "collapse",
           "volume",
-          "song-menu"
+          "song-menu",
+          "navigation"
         ]
       },
-      "maxItems": 6,
+      "maxItems": 7,
       "default": []
     }
   },
