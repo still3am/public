@@ -1,3 +1,4 @@
+import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import "./music-surface.css";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -6,7 +7,7 @@ import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, L
 import { useUnreadCount } from "@/hooks/useNotifications";
 import { useNotificationRing } from "@/hooks/useNotificationRing";
 import Avatar from "@/components/Avatar";
-import MobileMoreSheet from "@/components/MobileMoreSheet";
+import MobileMoreSheet, {mobileDestinations} from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
 import { useLongPressMenu } from "@/hooks/useLongPressMenu";
 import { useAuth } from "@/lib/AuthContext";
@@ -18,11 +19,30 @@ const TABS = [
 { to: "/profile", label: "Me", Icon: User }];
 
 
+const phoneDefaults=TABS.slice(0,3).map(tab=>tab.to);
 export default function MobileTabBar() {
+  const {user}=useAuth();
+  return <PhoneBar key={user?.id??"guest"} user={user}/>;
+}
+function PhoneBar({user}) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
-  const { user } = useAuth();
+  const key="public:phone-nav:v1:"+(user?.id??"guest");
+  const [stored,setStored]=useState(()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}});
+  const [editing,setEditing]=useState(false);
+  const menuRef=useRef(null);
+  const options=[...TABS.slice(0,3),...mobileDestinations(user).map(({to,label,icon})=>({to,label,Icon:icon}))];
+  const links=options.map(({to,label,Icon})=>[to,label,Icon]);
+  const pins=validPins(stored,links,phoneDefaults);
+  const tabs=[...pins.map(id=>options.find(tab=>tab.to===id)),TABS[3]];
+  const extras=options.filter(tab=>!pins.includes(tab.to)).map(({to,label,Icon})=>({to,label,icon:Icon}));
+  function customize(){setMoreOpen(false);setEditing(true)}
+  const hold=useMenuHold(customize);
+  function save(next){
+    try{localStorage.setItem(key,JSON.stringify(next))}catch{return false}
+    setStored(next);setEditing(false);return true;
+  }
   const unread = useUnreadCount();
   const ringing = useNotificationRing(unread);
   const inputRef = useRef(null);
@@ -53,6 +73,7 @@ export default function MobileTabBar() {
     function closeAtDesktop() {
       if (desktop.matches) {
         setMoreOpen(false);
+        setEditing(false);
         setAccountsOpen(false);
       }
     }
@@ -129,7 +150,7 @@ export default function MobileTabBar() {
     if (loc.state?.searchReturnTo === returnTo) nav(-1);else
     nav(returnTo, { replace: true });
   }
-  const moreActive = !["/", "/search", "/moments", "/library", "/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
+  const moreActive = ![...pins,"/search","/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
   return <>
     <nav aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
       {expanded ? <>
@@ -140,8 +161,8 @@ export default function MobileTabBar() {
           {query && <button type="button" aria-label="Clear search" onClick={() => {updateQuery("");inputRef.current?.focus({ preventScroll: true });}}><X size={18} /></button>}
         </form>
       </> : <>
-        <div className="mobile-nav-pill">
-          {TABS.map(({ to, label, Icon, end }) => {
+        <div className="mobile-nav-pill" style={{gridTemplateColumns:`repeat(${tabs.length+1},minmax(0,1fr))`}}>
+          {tabs.map(({ to, label, Icon, end }) => {
             const canSwitchAccounts = to === "/profile" && !!user;
             return (
               <NavLink
@@ -168,7 +189,7 @@ export default function MobileTabBar() {
               </NavLink>
             );
           })}
-          <button type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen}>
+          <button {...hold} ref={menuRef} style={{WebkitTouchCallout:"none",userSelect:"none",touchAction:"manipulation"}} type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen||editing}>
             <span className={"relative inline-flex" + (unread > 0 ? " notification-alert" : "") + (unread > 0 && ringing ? " notification-ring" : "")}><MoreHorizontal size={23} strokeWidth={1.9} aria-hidden="true" />
             </span>
           </button>
@@ -176,7 +197,8 @@ export default function MobileTabBar() {
         <NavLink to="/search" onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
       </>}
     </nav>
-    {moreOpen && <MobileMoreSheet onClose={() => setMoreOpen(false)} />}
+    {moreOpen && <MobileMoreSheet destinations={extras} onCustomize={customize} onClose={() => setMoreOpen(false)} />}
+    {editing && <NavigationSettings mobile choices={phoneDefaults} pins={pins} links={links} close={()=>setEditing(false)} trigger={menuRef} save={save}/>}
     {accountsOpen && user && (
       <AccountPicker
         user={user}

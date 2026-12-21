@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import {
   X,
-  ChevronRight,
+  ChevronRight, SlidersHorizontal,
   Upload,
   BarChart3,
   Clock,
@@ -26,16 +26,19 @@ const ITEMS = [
 
 
 /** @param {any} props */
-export default function MobileMoreSheet({ onClose }) {
-  const heading = useRef(null);
-  const { user } = useAuth();
-  const unread = useUnreadCount();
-  const items = [
+export function mobileDestinations(user){
+  return [
     ...ITEMS,
     ...(user ? [{ to: "/notifications", icon: Bell, label: "Notifications" }] : []),
     ...(canUploadMusic(user) ? [{ to: "/upload", icon: Upload, label: "Upload music" }] : []),
     ...(user?.role === "admin" ? [{ to: "/admin", icon: Shield, label: "Admin" }] : []),
   ];
+}
+export default function MobileMoreSheet({ onClose, destinations, onCustomize }) {
+  const heading = useRef(null);
+  const { user } = useAuth();
+  const unread = useUnreadCount();
+  const items = destinations ?? mobileDestinations(user);
   useEffect(() => {
     const root = document.documentElement;
     const hadModalClass = root.classList.contains("modal-open");
@@ -68,6 +71,7 @@ export default function MobileMoreSheet({ onClose }) {
           </button>
         </div>
         <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain">
+          {onCustomize && <button type="button" onClick={onCustomize} className="flex w-full items-center gap-3 p-3.5 rounded-2xl bg-foreground/5 text-sm font-bold shrink-0"><span className="w-10 h-10 rounded-xl grid place-items-center bg-foreground/5"><SlidersHorizontal size={18}/></span>Customize navigation</button>}
           {items.map(({ to, icon: Icon, label }) =>
           <NavLink
             key={to}
