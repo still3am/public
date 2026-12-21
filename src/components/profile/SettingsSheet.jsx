@@ -1,5 +1,5 @@
 import "./settings-panel.css";
-import {GlassControl} from "@/components/NavigationGlass";
+
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
@@ -150,7 +150,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
       </SettingRow>
       {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
      </div>
-     <GlassControl/>
+
      <div>
       <SettingRow icon={Orbit} title={<>Flow{appearance.hiddenPalette && appearance.wanted && <span className="pm-paused">Paused</span>}</>} description={appearance.hiddenPalette?(appearance.wanted?"Resumes with a standard palette.":"Available with a standard palette."):"Moving colors on the player and TV."}>
        <SettingSwitch label={appearance.hiddenPalette?"Flow preference for standard palettes":"Flow"} checked={appearance.wanted} busy={appearance.flowSaving} showSpinner={false} onChange={appearance.setFlow}/>

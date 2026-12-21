@@ -52,13 +52,13 @@ export function GlassControl({compact=false}){
    setDraft(null);
  }
  return <div className={compact?"py-3":"px-4 py-3"}>
-   <button type="button" role="switch" aria-label="Liquid Glass" aria-checked={enabled}
+   <button type="button" role="switch" data-glass-toggle="" aria-label="Liquid Glass" aria-checked={enabled}
      onClick={()=>{update(!enabled,strength);setNotice(true)}}
      className="flex items-center gap-3 text-left w-full min-h-11">
      {!compact && <span className="w-9 h-9 shrink-0 rounded-xl grid place-items-center bg-foreground/[0.06]"><Droplets size={18}/></span>}
-     <span className="flex-1"><span className="block text-sm font-semibold">Liquid Glass</span>
+     <span className="flex-1"><span className="block text-sm font-semibold">Liquid Glass</span><span className="block text-xs text-muted-foreground mt-0.5">Navigation and mini-player</span>
      {!compact && <span className="block text-xs text-muted-foreground mt-0.5">Translucent navigation bar.</span>}</span>
-     <span className={"motion-safe:transition-colors relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
+     <span data-glass-track="" className={"motion-safe:transition-colors relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
    </button>
    <div className={compact?"pm-glass-expand":"pm-glass-expand pm-glass-inset"} data-open={enabled} aria-hidden={!enabled}><div><label className="block pt-1 text-xs font-medium">Transparency <span className="float-right tabular-nums">{level}%</span>
     <input disabled={!enabled} type="range" min="0" max="100" step="1" value={level}
@@ -67,7 +67,7 @@ export function GlassControl({compact=false}){
        drag.current={value:strength,sample:e.currentTarget.closest(".pm-nav-editor")?.querySelector(".glass-sample")};
        e.currentTarget.setPointerCapture?.(e.pointerId);
      }}
-     onPointerUp={finish} onLostPointerCapture={finish} onPointerCancel={finish} onBlur={finish} aria-label="Navigation transparency" aria-valuetext={level+" percent"} onChange={change} className="pm-clear-range" style={{"--level":"calc("+level+"% + 10.5px - "+(level*0.21).toFixed(2)+"px)"}}/>
+     onPointerUp={finish} onLostPointerCapture={finish} onPointerCancel={finish} onBlur={finish} aria-label="Navigation and mini-player transparency" aria-valuetext={level+" percent"} onChange={change} className="pm-clear-range" style={{"--level":"calc("+level+"% + 10.5px - "+(level*0.21).toFixed(2)+"px)"}}/>
     <span className="glass-limited text-muted-foreground">Your display settings or browser limit transparency.</span>
    </label></div></div>
    {(temporary||notice) && <p role="status" className={temporary?"text-xs text-muted-foreground":"sr-only"}>{temporary?"Storage unavailable. This change lasts until reload.":"Applied immediately on this device."}</p>}
