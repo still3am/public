@@ -19,7 +19,32 @@ html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :i
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-nav{overflow:auto hidden;min-width:0;flex:1;touch-action:pan-x}
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :is(.desktop-nav-label,.desktop-account-link .desktop-nav-text){display:none}
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom])[data-collapsed=true] .desktop-playlist-group{display:none}
-html .public-app aside.desktop-sidebar[data-edge] .desktop-sidebar-nav{touch-action:pan-y}
+html .public-app aside.desktop-sidebar:is([data-edge=left],[data-edge=right]) .desktop-sidebar-nav{touch-action:pan-y}
+html .public-app aside.desktop-sidebar[data-edge]:is([data-edge=top],[data-edge=bottom]){
+  inset:8px 12px auto;
+  display:flex; flex-flow:row nowrap; width:auto; max-width:none; min-width:0;
+  height:64px; max-height:64px; margin:0; box-sizing:border-box;
+}
+html .public-app aside.desktop-sidebar[data-edge][data-edge=bottom]{inset:auto 12px 8px}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :is(.desktop-sidebar-brand,.desktop-sidebar-footer,.desktop-nav-group){
+    flex:0 0 auto; width:auto; flex-wrap:nowrap; margin:0; padding:0; border:0;
+  }
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-nav{
+    flex:1 1 0%; flex-flow:row nowrap; touch-action:pan-x;
+    overscroll-behavior-x:contain; scrollbar-width:none; scroll-padding-inline:8px;
+  }
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-nav::-webkit-scrollbar{display:none}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-nav-group+.desktop-nav-group{margin:0 0 0 4px;padding:0 0 0 8px;border:0;border-left:1px solid hsl(var(--foreground)/.12);height:34px}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :is(.desktop-nav-link,.desktop-account-link,.desktop-sidebar-footer>button){flex:none;white-space:nowrap;min-width:44px;height:44px;min-height:44px;justify-content:center;padding:0 10px;border-radius:22px}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-footer :is(.desktop-nav-text,.desktop-nav-link span.desktop-nav-text){display:none}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-footer :is(a,button){width:44px;padding:0}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-nav-text{max-width:160px;overflow:hidden;text-overflow:ellipsis}
+html .public-app:has(aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom])){padding-inline:0;--rail-space:0px}
+html .public-app:has(aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom])) .player-surface.player-dock{left:16px;right:16px;width:auto}
+html .public-app:has(aside.desktop-sidebar[data-edge=bottom]) .player-surface.player-dock{bottom:92px}
+@media(prefers-reduced-motion:no-preference){
+  html .public-app aside.desktop-sidebar[data-edge]{transition:scale .18s ease,opacity .18s ease}
+}
 html .public-app aside.desktop-sidebar[data-edge] .desktop-sidebar-brand{touch-action:none}
 html .public-app aside.desktop-sidebar[data-dragging]{cursor:grabbing;scale:.96;opacity:.8;z-index:70;pointer-events:auto}
 .public-app:has([data-dragging=true][data-target])::after{content:'';position:fixed;z-index:69;pointer-events:none;background:hsl(var(--foreground)/.55);border-radius:99px;inset:25% auto 25% 5px;width:5px;transition:opacity .15s}

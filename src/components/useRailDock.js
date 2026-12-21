@@ -20,7 +20,10 @@ export default function useRailDock(){
    const dx=p.clientX-x,dy=p.clientY-y;
    if(!active){if(Math.hypot(dx,dy)>8)stop();return}
    const distances=[p.clientX,innerWidth-p.clientX,p.clientY,innerHeight-p.clientY];
-   next=edges[distances.indexOf(Math.min(...distances))];el.dataset.target=next;
+   const closest=distances.indexOf(Math.min(...distances));
+   if(distances[closest]+14<distances[edges.indexOf(next)]){
+    next=edges[closest];el.dataset.target=next;
+   }
    el.style.translate=`${dx}px ${dy}px`;
   }
   function stop(p){
@@ -32,7 +35,14 @@ export default function useRailDock(){
    if(el.hasPointerCapture(id))el.releasePointerCapture(id);
    if(p?.type==='pointerup'){setEdge(next);el.dataset.edge=next;try{localStorage.setItem('rail-edge',next)}catch{}window.base44NativeBridge?.haptics?.impact('light')}
    const end=el.getBoundingClientRect();
-   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{transform:`translate(${rect.left+rect.width/2-end.left-end.width/2}px,${rect.top+rect.height/2-end.top-end.height/2}px) scale(.88)`,opacity:.7},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.85,.22,1.08)'});
+   const nav=el.querySelector('.desktop-sidebar-nav');
+   const link=nav?.querySelector('[aria-current=page]');
+   if(nav && link){
+    const item=link.getBoundingClientRect(),box=nav.getBoundingClientRect();
+    if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=item.left-box.left+(item.width-box.width)/2;
+    if(nav.scrollHeight>nav.clientHeight)nav.scrollTop+=item.top-box.top+(item.height-box.height)/2;
+   }
+   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{transform:`translate(${rect.left+rect.width/2-end.left-end.width/2}px,${rect.top+rect.height/2-end.top-end.height/2}px) scale(.96)`,opacity:.85},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
   }
   const cancel=()=>stop();cleanup.current=cancel;
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',stop);window.addEventListener('pointercancel',stop);window.addEventListener('blur',cancel);
