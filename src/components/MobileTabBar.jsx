@@ -1,3 +1,5 @@
+import {usePlaylistShortcuts} from "./PlaylistShortcuts";
+import {useMyPlaylists} from "@/hooks/useMyPlaylists";
 import MenuDots from "./MenuDots";
 import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import "./music-surface.css";
@@ -35,7 +37,9 @@ function PhoneBar({user}) {
   const [stored,setStored]=useState(()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}});
   const [editing,setEditing]=useState(false);
   const menuRef=useRef(null);
-  const options=[...TABS.slice(0,3),...mobileDestinations(user).map(({to,label,icon})=>({to,label,Icon:icon}))];
+  const {playlists}=useMyPlaylists();
+  const playlistLinks=usePlaylistShortcuts(user && playlists);
+  const options=[...TABS.slice(0,3),...mobileDestinations(user).map(({to,label,icon})=>({to,label,Icon:icon})),...playlistLinks.map(([to,label,Icon])=>({to,label,Icon}))];
   const links=options.map(({to,label,Icon})=>[to,label,Icon]);
   const pins=validPins(stored,links,phoneDefaults);
   const tabs=[...pins.map(id=>options.find(tab=>tab.to===id)),TABS[3]];

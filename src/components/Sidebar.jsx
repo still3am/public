@@ -1,3 +1,4 @@
+import {usePlaylistShortcuts} from "./PlaylistShortcuts";
 import MenuDots from "./MenuDots";
 import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import {SlidersHorizontal} from "lucide-react";
@@ -8,7 +9,7 @@ import AccountPicker from "@/components/profile/AccountPicker";
 import {Music2} from 'lucide-react';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { NavLink } from "react-router-dom";
-import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, ListMusic, CloudOff, FolderOpen, BarChart3, Shield, Lightbulb, LifeBuoy } from "lucide-react";
+import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, CloudOff, FolderOpen, BarChart3, Shield, Lightbulb, LifeBuoy } from "lucide-react";
 import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useAuth } from "@/lib/AuthContext";
@@ -176,6 +177,8 @@ function AccountDock({user}){
   const dock = useRailDock();
   const [more, setMore] = useState(false);
 
+  const playlistLinks=usePlaylistShortcuts(user && playlists);
+  if(playlistLinks.length) groups.push({label:"Playlists", links:playlistLinks});
   const links = groups.flatMap(group => group.links);
   const storageKey="public:dock:v1:"+(user?.id??"guest");
   const [saved,setSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem(storageKey))}catch{return null}});
@@ -189,7 +192,7 @@ function AccountDock({user}){
     setSaved(next);setEditing(false);return true;
   }
   const extras = groups.map(group => ({...group, links:group.links.filter(([to]) => !primary.includes(to))}));
-  if(user && playlists?.length) extras.push({label:"Playlists", links:playlists.slice(0,8).map(pl=>["/playlist/"+pl.id,pl.name,ListMusic])});
+
   extras.push({label:"Settings & help",links:[["/support","Help & support",LifeBuoy]]});
   const side = {left:"right",right:"left",top:"bottom",bottom:"top"}[dock["data-edge"]];
   const hint=useDockLabel(side);
