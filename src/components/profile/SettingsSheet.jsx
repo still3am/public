@@ -1,3 +1,4 @@
+import "./settings-panel.css";
 import {GlassControl} from "@/components/NavigationGlass";
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
@@ -30,7 +31,7 @@ function SettingSwitch({ checked, onChange, busy, label, showSpinner = true }) {
 }
 /** @param {any} props */
 function SettingGroup({ title, children }) {
-  return <section data-settings-section={title} className="space-y-2"><h3 tabIndex={-1} className="px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{title}</h3><div className="rounded-2xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{children}</div></section>;
+  return <section data-settings-section={title} className="space-y-2"><h3 tabIndex={-1} className="px-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">{title}</h3><div className="pm-settings-card rounded-2xl overflow-hidden">{children}</div></section>;
 }
 /** @param {any} props */
 export default function SettingsSheet({ onClose, onDeleteAccount }) {
@@ -43,6 +44,31 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const accountRow = useRef(null);
   const groups = useRef(null);
   const [privacyAttempt, retryPrivacy] = useState(0);
+  const [current,setCurrent]=useState("Listening & appearance");
+  useEffect(()=>{
+    const root=groups.current;
+    if(!root)return;
+    const sections=Array.from(root.querySelectorAll("[data-settings-section]"));
+    let frame=0;
+    function measure(){
+      frame=0;
+      const line=root.getBoundingClientRect().top+36;
+      let active=sections[0];
+      for(const section of sections){
+        if(section.getBoundingClientRect().top>line)break;
+        active=section;
+      }
+      if(root.scrollTop>0 && root.scrollHeight-root.clientHeight-root.scrollTop<2)active=sections.at(-1);
+      const title=active?.dataset.settingsSection;
+      setCurrent(title==="Blocked accounts"?"Help & privacy":title);
+    }
+    function refresh(){if(!frame)frame=requestAnimationFrame(measure)}
+    refresh();
+    root.addEventListener("scroll",refresh,{passive:true});
+    const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(refresh);
+    sections.forEach(section=>observer?.observe(section));
+    return ()=>{cancelAnimationFrame(frame);observer?.disconnect();root.removeEventListener("scroll",refresh)};
+  },[user?.role,safety.own.length]);
   const shortcuts = [
     ["Listening", "Listening & appearance"],
     ...(user?.role === "admin" ? [] : [["Creator", "Creator"]]),
@@ -107,38 +133,38 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const dialog = <div role="dialog" aria-modal="true" aria-label="Settings" data-public-dialog tabIndex={-1} onKeyDown={(e) => {if (e.key === "Escape" && e.target instanceof Node && e.currentTarget.contains(e.target)) {e.stopPropagation();onClose();}}} className="profile-settings-dialog fixed inset-0 z-[80] flex items-end md:items-center justify-center md:p-5">
   <div className="absolute inset-0 bg-black/55 backdrop-blur-md" onClick={onClose} />
   <div className="profile-settings-panel relative w-full md:max-w-lg max-h-[92dvh] md:max-h-[86dvh] flex flex-col bg-background text-foreground border border-border/70 rounded-t-[28px] md:rounded-[28px] shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
-   <header className="shrink-0 px-5 pt-3 pb-4 border-b border-border/60 bg-background">
-    <div aria-hidden="true" className="md:hidden mx-auto w-9 h-1 rounded-full bg-foreground/20 mb-3" />
+   <header className="shrink-0 px-4 pt-3 pb-2 border-b border-border/60 bg-background">
+    <div aria-hidden="true" className="md:hidden mx-auto w-9 h-1 rounded-full bg-foreground/20 mb-1" />
     <div className="flex justify-between items-center gap-3"><h2 className="text-2xl font-bold tracking-tight">Settings</h2><button type="button" onClick={onClose} className="w-11 h-11 rounded-full bg-foreground/[0.06] grid place-items-center hover:bg-foreground/10 shrink-0" aria-label="Close settings"><X size={20} /></button></div>
    <nav className="pm-settings-jumps" aria-label="Settings sections">
-      {shortcuts.map(([label, title]) => <button type="button" key={title} onClick={() => jumpTo(title)}>{label}</button>)}
+      {shortcuts.map(([label, title]) => <button type="button" key={title} aria-current={current===title?"location":undefined} onClick={() => jumpTo(title)}>{label}</button>)}
     </nav>
    </header>
-   <div ref={groups} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
+   <div ref={groups} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
     <SettingGroup title="Listening & appearance">
      {player.nativeAudioMode&&<p className="px-4 text-xs text-muted-foreground" role="status">Standard audio is enabled for playback reliability. Sound effects and overlapping transitions are paused. On iPhone, use your device volume controls.</p>}
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title={<>Finish setting up <BrandMark/></>} description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <div>
-      <SettingRow icon={AudioLines} title="PURE" description={player.pureSuspended && player.pure?.enabled ? "Paused while casting" : "Automatically tunes your sound as you listen."}>
+      <SettingRow icon={AudioLines} title="PURE" description={player.pureSuspended && player.pure?.enabled ? "Paused while casting" : "Automatically adjusts your sound."}>
        <SettingSwitch label="PURE" checked={player.pure?.enabled === true} busy={player.nativeAudioMode} onChange={player.setPureEnabled} />
       </SettingRow>
       {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
      </div>
+     <GlassControl/>
      <div>
-      <GlassControl/>
-      <SettingRow icon={Orbit} title="Flow" description={appearance.hiddenPalette?"Paused while your hidden palette is applied. Your choice stays saved.":"Moving colors across your player, artwork and connected TV."}>
-       <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowSaving} showSpinner={false} onChange={appearance.setFlow}/>
+      <SettingRow icon={Orbit} title={<>Flow{appearance.hiddenPalette && appearance.wanted && <span className="pm-paused">Paused</span>}</>} description={appearance.hiddenPalette?(appearance.wanted?"Resumes with a standard palette.":"Available with a standard palette."):"Moving colors on the player and TV."}>
+       <SettingSwitch label={appearance.hiddenPalette?"Flow preference for standard palettes":"Flow"} checked={appearance.wanted} busy={appearance.flowSaving} showSpinner={false} onChange={appearance.setFlow}/>
       </SettingRow>
       {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<button type="button" className="ml-2 underline min-h-8" onClick={appearance.retryFlow}>Retry</button></div>}
      </div>
-     <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again as you use the player" onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
+     <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again." onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
      <ThemeToggle accountId={user?.id} renderTrigger={(props, dark) => (
        <button {...props} role="switch" aria-label="Appearance" aria-checked={dark}
          className="flex w-full min-h-[64px] touch-pan-y select-none items-center gap-3 px-4 py-3 text-left [-webkit-touch-callout:none]">
          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.06]">{dark ? <Moon size={18} /> : <Sun size={18} />}</span>
          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Appearance</span>
-           <span className="block text-xs text-muted-foreground">{dark ? "Dark backgrounds, softer light" : "Light backgrounds, clear contrast"}</span></span>
+           <span className="block text-xs text-muted-foreground">{dark ? "Dark mode · Hold for palettes" : "Light mode · Hold for palettes"}</span></span>
          <span aria-hidden="true" className={"relative mx-1 h-7 w-12 shrink-0 rounded-full " + (dark ? "bg-foreground" : "bg-foreground/20")}>
            <span className={"absolute left-1 top-1 h-5 w-5 rounded-full bg-background shadow-sm transition-transform " + (dark ? "translate-x-5" : "")} />
          </span>

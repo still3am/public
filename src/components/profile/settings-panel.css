@@ -1,0 +1,34 @@
+.profile-settings-dialog .profile-settings-panel{
+ background:hsl(var(--background));
+ border-color:hsl(var(--foreground)/.09);
+}
+.profile-settings-panel .pm-settings-jumps{
+ margin-top:6px;gap:0;padding:3px;background:hsl(var(--foreground)/.055);border-radius:18px;scrollbar-width:none;
+}
+.profile-settings-panel .pm-settings-jumps button{
+ flex:1 0 auto;padding:0 6px;min-width:0;min-height:44px;border:0;border-radius:15px;
+ color:hsl(var(--foreground)/.72);background:transparent;font-size:clamp(11px,3.2vw,13px);font-weight:550;
+ transition:background-color .18s ease,color .18s ease;
+}
+.profile-settings-panel .pm-settings-jumps button[aria-current=location]{
+ background:hsl(var(--foreground)/.13);color:hsl(var(--foreground));font-weight:700;
+}
+.profile-settings-panel .pm-settings-card{background:hsl(var(--foreground)/.046)}
+.profile-settings-panel .pm-settings-card>*+*{border-top:1px solid hsl(var(--foreground)/.075)}
+.profile-settings-panel .pm-settings-card .text-muted-foreground{color:hsl(var(--foreground)/.68)}
+.profile-settings-panel .pm-settings-card .leading-relaxed{line-height:1.4}
+.profile-settings-panel .pm-settings-card .pm-glass-inset{margin-left:48px}
+.profile-settings-panel .pm-settings-card .pm-glass-inset label{font-size:11px;color:hsl(var(--foreground)/.76)}
+.profile-settings-panel .pm-glass-inset input.pm-clear-range{margin-bottom:0;height:44px}
+.profile-settings-panel .pm-paused{
+ display:inline-block;margin-inline-start:8px;vertical-align:middle;border-radius:20px;
+ font-size:10px;font-weight:600;padding:3px 7px;color:hsl(var(--foreground)/.82);background:hsl(var(--foreground)/.09)
+}
+.profile-settings-panel [data-settings-section]{scroll-margin-top:12px}
+@media(max-width:360px){
+ .profile-settings-panel .profile-settings-groups{padding-inline:10px}
+ .profile-settings-panel .pm-settings-jumps button{padding-inline:4px}
+}
+@media(prefers-reduced-motion:reduce){
+ .profile-settings-dialog .profile-settings-panel,.profile-settings-panel .pm-settings-jumps button{animation:none;transition:none}
+}
