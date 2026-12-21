@@ -34,13 +34,13 @@ function useDockLabel(side) {
       const r=target.getBoundingClientRect();
       const x=r.left+r.width/2,y=r.top+r.height/2;
       if(y<box.top || y>box.bottom || x<box.left || x>box.right)continue;
-      const gap=15+(items.length%2)*33;
+      const gap=16;
       const positions={
         right:[r.right+14,y,"0,-50%"],left:[r.left-14,y,"-100%,-50%"],
         top:[x,r.top-gap,"-50%,-100%"],bottom:[x,r.bottom+gap,"-50%,0"]
       };
       const [left,top,offset]=positions[side];
-      items.push({label:target.dataset.dockLabel,style:{left,top,transform:"translate("+offset+")"}});
+      items.push({x,y,active:target.getAttribute("aria-current")==="page",label:target.dataset.dockLabel,style:{left,top,transform:"translate("+offset+")"}});
     }
     setLegend(items);
     legendTimer.current=setTimeout(dismiss,4500);
@@ -109,7 +109,11 @@ function useDockLabel(side) {
       onKeyDown:e=>{if(e.key==="Escape")hide()},
       onClick:e=>{if(e.detail===0)hide();if(legend.length && !e.target.closest(".desktop-sidebar-brand"))dismiss()}
     },
-    label:legend.length ? createPortal(legend.map((item,i)=><div key={item.label} aria-hidden="true" className="public-dock-tip public-dock-key" style={item.style}><span style={{animationDelay:i*22+"ms"}}>{item.label}</span></div>),document.body) : tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
+    label:legend.length ? createPortal((side==="top"||side==="bottom")?
+      <div aria-hidden="true" className="public-dock-strip" data-side={side}
+        style={{left:legend[0].x-29,top:legend[0].style.top,transform:side==="top"?"translateY(-100%)":"none"}}>
+        {legend.map(item=><span key={item.label} data-active={item.active}>{item.label}</span>)}
+      </div> : legend.map((item,i)=><div key={item.label} aria-hidden="true" className="public-dock-tip public-dock-key" style={item.style}><span style={{animationDelay:i*22+"ms"}}>{item.label}</span></div>),document.body) : tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
   };
 }
 
