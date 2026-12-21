@@ -21,7 +21,7 @@
 .public-app .player-surface.player-dock :is(button,input):focus-visible{outline:2px solid hsl(var(--ring));outline-offset:-2px}
 .public-app .player-surface.player-dock button:disabled{opacity:.4}
 @media(min-width:768px){
-.public-app .player-surface.player-dock{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:0;border-width:1px 0 0;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);touch-action:auto}
+.public-app .player-surface.player-dock{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:none;margin:0;border-radius:22px;touch-action:auto}
 .public-app .player-surface.player-dock>.player-dock-mobile-progress{display:none}
 .public-app .player-surface.player-dock>.player-dock-layout{display:grid;grid-template-columns:minmax(100px,1fr) auto auto;grid-template-areas:"seek seek seek" "meta transport tools";align-items:center;gap:0 12px;padding:10px 14px;min-height:0}
 .public-app .player-surface.player-dock .player-dock-track{grid-area:meta;max-width:none;min-width:0}
