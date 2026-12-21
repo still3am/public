@@ -58,35 +58,41 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
  }
  const ordered=[...draft,...links.map(([path])=>path).filter(path=>!draft.includes(path))];
  return <Dialog open onOpenChange={v=>{if(!v)close()}}>
-   <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl p-5 gap-3" onCloseAutoFocus={e=>{e.preventDefault();trigger.current?.focus({preventScroll:true})}}>
-     <DialogTitle>Customize navigation</DialogTitle>
-     <DialogDescription>{mobile?"Choose up to three shortcuts. Profile, More and Search stay in place.":"Choose one to four shortcuts. Profile and More stay in place."} Remove one to make room. Your choices are saved on this device.</DialogDescription>
-     <div className={glass.enabled?"rounded-3xl p-2 bg-gradient-to-r from-indigo-500 via-rose-400 to-cyan-500":""}><div style={glassStyle(glass.strength)} className={"flex justify-center items-center gap-4 rounded-full bg-foreground/5 py-3 "+(glass.enabled?"glass-sample":"")} aria-hidden="true">
+   <DialogContent className="pm-nav-editor max-w-md rounded-3xl" onCloseAutoFocus={e=>{e.preventDefault();trigger.current?.focus({preventScroll:true})}}>
+     <header className="px-5 pt-5 pb-3">
+       <DialogTitle className="pr-8 text-lg">Customize navigation</DialogTitle>
+       <DialogDescription className="mt-1 text-sm">{mobile?"Choose up to three shortcuts.":"Choose up to four shortcuts."}</DialogDescription>
+     </header>
+     <div className="pm-nav-scroll">
+     <div className="pm-nav-preview"><div style={glassStyle(glass.strength)} className={"flex justify-evenly items-center rounded-full bg-foreground/5 py-3.5 "+(glass.enabled?"glass-sample":"")} aria-hidden="true">
        {draft.map(id=>{const Icon=links.find(([path])=>path===id)?.[2];return Icon?<Icon size={21} key={id}/>:null})}
        <span className="h-5 w-px bg-foreground/20"/><UserRound size={20}/><MoreHorizontal size={21}/>{mobile && <Search size={20}/>}
      </div>
-     </div><GlassControl/>
-     <div className="max-h-[38dvh] overflow-y-auto overscroll-contain">
+     </div><GlassControl compact/>
+     <div className="border-t border-border/60 pt-2">
        {ordered.map(id=>{
          const link=links.find(([path])=>path===id);
          if(!link)return null;
          const [,label,Icon]=link,i=draft.indexOf(id),active=i>=0;
          return <div key={id}>
-           {i===0 && <p className="text-xs text-muted-foreground py-2" aria-live="polite">On your dock · {draft.length} of {choices.length}</p>}
+           {i===0 && <p className="text-xs text-muted-foreground py-2" aria-live="polite">Pinned · {draft.length} of {choices.length}</p>}
            {ordered[draft.length]===id && <p className="text-xs text-muted-foreground py-2">Available in More</p>}
-           <div className="flex items-center gap-2 min-h-12">
+           <div className="flex items-center gap-1 min-h-12">
              <Icon size={18} className="shrink-0"/><span className="flex-1 text-sm font-medium">{label}</span>
              {active && [-1,1].map(step=><button key={step} className="h-11 w-11 grid place-items-center rounded-full hover:bg-accent disabled:opacity-25" aria-label={`Move ${label} ${step<0?"earlier":"later"}`} disabled={i+step<0||i+step>=draft.length} onClick={()=>move(i,step)}>{step<0?<ArrowLeft size={17}/>:<ArrowRight size={17}/>}</button>)}
-             <button className="grid h-11 w-11 place-items-center rounded-full bg-foreground/5 disabled:opacity-30" disabled={active?draft.length===1:draft.length>=choices.length} aria-label={(active?"Remove ":"Add ")+label} onClick={()=>setDraft(active?draft.filter(path=>path!==id):[...draft,id])}>{active?<Minus size={18}/>:<Plus size={18}/>}</button>
+             <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-foreground/5 disabled:opacity-30" disabled={active?draft.length===1:draft.length>=choices.length} aria-label={(active?"Remove ":"Add ")+label} onClick={()=>setDraft(active?draft.filter(path=>path!==id):[...draft,id])}>{active?<Minus size={18}/>:<Plus size={18}/>}</button>
            </div>
          </div>
        })}
      </div>
+     </div>
+     <footer className="pm-nav-footer">
      {error && <p role="alert">Couldn’t save. Allow browser storage and try again.</p>}
      <div className="flex justify-between items-center">
-       <button className="px-3 h-11 text-sm" onClick={()=>setDraft(validPins(null,links,choices))}>Reset defaults</button>
+       <button className="px-3 h-11 text-sm" onClick={()=>setDraft(validPins(null,links,choices))}>Reset</button>
        <button className="px-6 h-11 rounded-full bg-foreground text-background font-semibold" onClick={()=>{if(!save(draft))setError(true)}}>Save</button>
      </div>
+     </footer>
    </DialogContent>
  </Dialog>
 }
