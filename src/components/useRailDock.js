@@ -34,7 +34,7 @@ export default function useRailDock(){
   return ()=>nav.removeEventListener('wheel',wheel);
  },[edge]);
  function start(e){
-  if(!e.isPrimary||e.button!==0||e.target.closest('.desktop-account-link,footer button,[role=dialog]'))return;
+  if(!e.isPrimary||e.button!==0||e.target.closest('.desktop-account-link,[data-customize-dock],footer button,[role=dialog]'))return;
   cleanup.current?.();suppress.current=false;
   const el=e.currentTarget,id=e.pointerId,x=e.clientX,y=e.clientY;
   let active=false,next=edge,frame=0,base,grabX,grabY,px=x,py=y,fade;
