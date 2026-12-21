@@ -107,6 +107,15 @@ import ThemeToggle from "@/components/ThemeToggle";
 import "./sidebar-rail.css";
 import useRailDock from '@/components/useRailDock';
 
+function dockStripPosition(first,side){
+  switch(side){
+    case "left":return {left:first.x-40,top:first.y-25,transform:"translateX(-100%)"};
+    case "right":return {left:first.x+40,top:first.y-25};
+    case "top":return {left:first.x-29,top:first.y-40,transform:"translateY(-100%)"};
+    default:return {left:first.x-29,top:first.y+40};
+  }
+}
+
 function useDockLabel(side) {
   const [legend,setLegend]=useState([]);
   const legendTimer=useRef(null);
@@ -124,13 +133,7 @@ function useDockLabel(side) {
       const r=target.getBoundingClientRect();
       const x=r.left+r.width/2,y=r.top+r.height/2;
       if(y<box.top || y>box.bottom || x<box.left || x>box.right)continue;
-      const gap=16;
-      const positions={
-        right:[r.right+14,y,"0,-50%"],left:[r.left-14,y,"-100%,-50%"],
-        top:[x,r.top-gap,"-50%,-100%"],bottom:[x,r.bottom+gap,"-50%,0"]
-      };
-      const [left,top,offset]=positions[side];
-      items.push({x,y,active:target.getAttribute("aria-current")==="page",label:target.dataset.dockLabel,style:{left,top,transform:"translate("+offset+")"}});
+      items.push({x,y,active:target.getAttribute("aria-current")==="page",label:target.dataset.dockLabel});
     }
     setLegend(items);
     legendTimer.current=setTimeout(dismiss,4500);
@@ -199,11 +202,11 @@ function useDockLabel(side) {
       onKeyDown:e=>{if(e.key==="Escape")hide()},
       onClick:e=>{if(e.detail===0)hide();if(legend.length && !e.target.closest(".desktop-sidebar-brand"))dismiss()}
     },
-    label:legend.length ? createPortal((side==="top"||side==="bottom")?
+    label:legend.length ? createPortal(
       <div aria-hidden="true" className="public-dock-strip" data-side={side}
-        style={{left:legend[0].x-29,top:legend[0].style.top,transform:side==="top"?"translateY(-100%)":"none"}}>
+        style={dockStripPosition(legend[0],side)}>
         {legend.map(item=><span key={item.label} data-active={item.active}>{item.label}</span>)}
-      </div> : legend.map((item,i)=><div key={item.label} aria-hidden="true" className="public-dock-tip public-dock-key" style={item.style}><span style={{animationDelay:i*22+"ms"}}>{item.label}</span></div>),document.body) : tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
+      </div>,document.body) : tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
   };
 }
 
@@ -299,7 +302,7 @@ function AccountDock({user}){
     onDragStart={event => { if (user) event.preventDefault(); }}
     onContextMenu={openAccounts}
     onKeyDown={event => { if (event.key === "ArrowDown" || (event.shiftKey && event.key === "F10")) openAccounts(event); }}
-    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} size={26}/></NavLink>
+    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} showBadge={false} size={28}/></NavLink>
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
       <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
