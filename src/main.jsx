@@ -10,10 +10,6 @@ import '@/navigation-controls.css'
 import '@/public-song-cards.css'
 import '@/release.css'
 import '@/motion.css'
-import '@/components/identity/system.css'
-import '@/components/identity/spotlight.css'
-import '@/components/identity/listening.css'
-import '@/components/identity/browsing.css'
 
 // Text inputs can match :focus-visible even after a tap. Keep keyboard cues by default.
 const pointerFocus=()=>document.documentElement.setAttribute('data-pm-pointer','');
