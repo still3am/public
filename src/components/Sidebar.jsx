@@ -302,7 +302,7 @@ function AccountDock({user}){
     onDragStart={event => { if (user) event.preventDefault(); }}
     onContextMenu={openAccounts}
     onKeyDown={event => { if (event.key === "ArrowDown" || (event.shiftKey && event.key === "F10")) openAccounts(event); }}
-    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} showBadge={false} size={28}/></NavLink>
+    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} showBadge={false} size={48}/></NavLink>
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
       <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
