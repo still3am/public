@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import AccountPicker from "@/components/profile/AccountPicker";
 import {Music2} from 'lucide-react';
@@ -15,6 +16,54 @@ import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
 import "./sidebar-rail.css";
 import useRailDock from '@/components/useRailDock';
+
+function useDockLabel(side) {
+  const [tip,setTip]=useState(null);
+  const timer=useRef(null);
+  function hide(){
+    clearTimeout(timer.current);
+    setTip(null);
+  }
+  useEffect(()=>{
+    const events=["resize","scroll","blur","pointercancel"];
+    events.forEach(name=>window.addEventListener(name,hide,true));
+    return ()=>{
+      clearTimeout(timer.current);
+      events.forEach(name=>window.removeEventListener(name,hide,true));
+    };
+  },[side]);
+  function show(event,delay,touch=false){
+    const target=event.target.closest("[data-dock-label]");
+    hide();
+    if(!target || target.getAttribute("aria-expanded")==="true")return;
+    timer.current=setTimeout(()=>{
+      if(!target.isConnected)return;
+      const r=target.getBoundingClientRect();
+      const x=r.left+r.width/2,y=r.top+r.height/2;
+      const coords={
+        right:[r.right+14,y,"0,-50%"],
+        left:[r.left-14,y,"-100%,-50%"],
+        top:[x,r.top-14,"-50%,-100%"],
+        bottom:[x,r.bottom+14,"-50%,0"]
+      };
+      const [left,top,offset]=coords[side];
+      setTip({label:target.dataset.dockLabel,style:{left,top,transform:"translate("+offset+")"}});
+      if(touch)timer.current=setTimeout(hide,280);
+    },delay);
+  }
+  return {
+    events:{
+      onPointerOver:e=>{if(e.pointerType!=="touch" && !e.target.closest("[data-dock-label]")?.contains(e.relatedTarget instanceof Node?e.relatedTarget:null))show(e,150)},
+      onPointerLeave:hide,
+      onPointerDown:e=>e.pointerType==="touch"?show(e,0,true):hide(),
+      onFocus:e=>{if(e.target.matches(":focus-visible"))show(e,0)},
+      onBlur:hide,
+      onKeyDown:e=>{if(e.key==="Escape")hide()},
+      onClick:hide
+    },
+    label:tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
+  };
+}
 
 export default function Sidebar() {
   const { user } = useAuth(),unread = useUnreadCount(),{ playlists } = useMyPlaylists();
@@ -68,35 +117,36 @@ export default function Sidebar() {
   if(user && playlists?.length) extras.push({label:"Playlists", links:playlists.slice(0,8).map(pl=>["/playlist/"+pl.id,pl.name,ListMusic])});
   extras.push({label:"Settings & help",links:[["/support","Help & support",LifeBuoy]]});
   const side = {left:"right",right:"left",top:"bottom",bottom:"top"}[dock["data-edge"]];
+  const hint=useDockLabel(side);
   useEffect(()=>{
     const desktop=window.matchMedia("(min-width:768px)");
     const close=()=>setMore(false);
     desktop.addEventListener("change",close);
     return ()=>desktop.removeEventListener("change",close);
   },[]);
-  return <aside {...dock} data-collapsed="true" className="desktop-sidebar public-mini-rail hidden md:flex flex-col isolate overflow-hidden sidebar-surface">
-   <div className="desktop-sidebar-brand" title="Hold and drag to move navigation"><Logo compact width={22} label="PUBLIC"/></div>
+  return <aside {...dock} {...hint.events} data-collapsed="true" className="desktop-sidebar public-mini-rail hidden md:flex flex-col isolate overflow-hidden sidebar-surface">
+   <div className="desktop-sidebar-brand" data-dock-label="Hold to move"><Logo compact width={22} label="PUBLIC"/></div>
    <nav className="mini-rail-links" aria-label="Main navigation">
     {primary.map(path=>{
       const link=links.find(([to])=>to===path);
       if(!link)return null;
       const [to,label,Icon,end]=link;
-      return <NavLink className="rail-action" key={to} to={to} end={end} title={label}>
-       <Icon size={21} strokeWidth={1.8} aria-hidden="true"/><span>{label}</span>
+      return <NavLink className="rail-action" key={to} to={to} end={end} aria-label={label} data-dock-label={label}>
+       <Icon size={21} strokeWidth={1.8} aria-hidden="true"/>
       </NavLink>;
     })}
     <NavLink ref={profileLink} to={user ? "/profile" : "/login"} className="desktop-account-link rail-action select-none [-webkit-touch-callout:none]"
-    title={user ? "Open profile · Hold to switch accounts" : "Sign in"} aria-label={user ? "Your profile" : "Sign in"}
+    data-dock-label={user ? "Profile" : "Sign in"} aria-label={user ? "Your profile" : "Sign in"}
     aria-keyshortcuts={user ? "ArrowDown Shift+F10" : undefined}
     onPointerDown={beginPress} onPointerMove={movePress} onPointerUp={stopPress} onPointerCancel={stopPress} onPointerLeave={stopPress}
     onDragStart={event => { if (user) event.preventDefault(); }}
     onContextMenu={openAccounts}
     onKeyDown={event => { if (event.key === "ArrowDown" || (event.shiftKey && event.key === "F10")) openAccounts(event); }}
-    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} size={22}/><span>{user?"Profile":"Sign in"}</span></NavLink>
+    onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} size={22}/></NavLink>
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
-      <button className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
-       <MoreHorizontal size={22} aria-hidden="true"/><span>More</span>
+      <button data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
+       <MoreHorizontal size={22} aria-hidden="true"/>
        {unread>0 && <i aria-hidden="true" className={ringing?"mini-alert notification-ring":"mini-alert"}/>}
       </button>
      </PopoverTrigger>
@@ -112,6 +162,7 @@ export default function Sidebar() {
      </PopoverContent>
     </Popover>
    </nav>
+  {!more && !accountsOpen && hint.label}
   {accountsOpen && user && <AccountPicker user={user} onClose={() => setAccountsOpen(false)} restoreFocus={() => profileLink.current?.focus()} />}
  </aside>;
 }
