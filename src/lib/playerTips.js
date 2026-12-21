@@ -1,4 +1,4 @@
-export const PLAYER_TIP_IDS=['expand','heart','tools','collapse','volume','song-menu','navigation','relocate'];
+export const PLAYER_TIP_IDS=['expand','heart','tools','collapse','volume','song-menu','navigation','relocate','switch-profile'];
 export const PLAYER_TIPS={
  'song-menu':{title:'Open song options',touch:'Press and hold a song, or tap ••• when it appears on the card.',desktop:'Hover over a song and click •••, or Tab to the button and press Enter.'},
  expand:{title:'Open Now Playing',touch:'Swipe up on the mini-player or tap the song title.',desktop:'Click the song title in the mini-player to see the full player.'},
@@ -6,6 +6,7 @@ export const PLAYER_TIPS={
  tools:{title:'Find your player tools',touch:'Hold the button beside the heart, then slide to Lyrics, Queue, Connect or Melody and release.',desktop:'Right-click the tools button or press ↓ while focused to open Lyrics, Queue, Connect and Melody.'},
  collapse:{title:'Keep the music playing',touch:'Swipe down from the top bar to return to the mini-player.',desktop:'Press Escape to go back or minimize Now Playing without pausing.'},
  volume:{title:'Adjust volume',touch:'Slide up or down on the artwork to change volume, even on a connected Public TV.',desktop:'Drag the artwork up or down, or use ↑ and ↓ with the player background focused.'},
+ 'switch-profile':{title:'Switch accounts',touch:'Press and hold your profile picture in the navigation bar, then choose another account.',desktop:'Click and hold your profile picture, then choose another account. With Profile focused, press ↓ to open the list.'},
  relocate:{title:'Move the navigation bar',touch:'Hold the P logo, drag the bar to any screen edge, then release to dock it there.',desktop:'Click and hold the P logo, drag to the top, bottom or either side, then release to dock the bar.'},
  navigation:{title:'Customize your navigation',touch:'Hold More (•••) on the navigation bar to pin shortcuts and adjust Liquid Glass for the bar and mini-player.',desktop:'Right-click More (•••) or press Shift+F10 on it to pin shortcuts and adjust Liquid Glass for the bar and mini-player.'}
 };

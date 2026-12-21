@@ -70,10 +70,11 @@
           "volume",
           "song-menu",
           "navigation",
-          "relocate"
+          "relocate",
+          "switch-profile"
         ]
       },
-      "maxItems": 8,
+      "maxItems": 9,
       "default": []
     }
   },

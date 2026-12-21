@@ -28,6 +28,9 @@ function PhoneBar({user}) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
+  useEffect(() => {
+    if (accountsOpen) window.dispatchEvent(new CustomEvent("public:player-tip-used", {detail:"switch-profile"}));
+  }, [accountsOpen]);
   const key="public:phone-nav:v1:"+(user?.id??"guest");
   const [stored,setStored]=useState(()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}});
   const [editing,setEditing]=useState(false);
@@ -189,7 +192,7 @@ function PhoneBar({user}) {
                 to={to}
                 end={end}
                 aria-label={canSwitchAccounts ? "Your profile" : label}
-                ref={canSwitchAccounts ? profilePress.ref : undefined}
+                data-player-tip={canSwitchAccounts ? "switch-profile" : undefined} ref={canSwitchAccounts ? profilePress.ref : undefined}
                 title={canSwitchAccounts ? "Open profile · Hold to switch accounts" : undefined}
                 aria-haspopup={canSwitchAccounts ? "dialog" : undefined}
                 aria-expanded={canSwitchAccounts ? accountsOpen : undefined}

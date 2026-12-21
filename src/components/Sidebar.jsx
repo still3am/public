@@ -130,6 +130,9 @@ export default function Sidebar() {
 function AccountDock({user}){
   const unread = useUnreadCount(),{ playlists } = useMyPlaylists();
   const [accountsOpen, setAccountsOpen] = useState(false);
+  useEffect(() => {
+    if (accountsOpen) window.dispatchEvent(new CustomEvent("public:player-tip-used", {detail:"switch-profile"}));
+  }, [accountsOpen]);
   const profileLink = useRef(null);
   const pressTimer = useRef(null);
   const start = useRef(null);
@@ -207,7 +210,7 @@ function AccountDock({user}){
        <Icon size={22} strokeWidth={1.85} aria-hidden="true"/>
       </NavLink>;
     })}
-    <NavLink ref={profileLink} to={user ? "/profile" : "/login"} className="desktop-account-link rail-action select-none [-webkit-touch-callout:none]"
+    <NavLink data-player-tip={user ? "switch-profile" : undefined} ref={profileLink} to={user ? "/profile" : "/login"} className="desktop-account-link rail-action select-none [-webkit-touch-callout:none]"
     data-dock-label={user ? "Profile" : "Sign in"} aria-label={user ? "Your profile" : "Sign in"}
     aria-keyshortcuts={user ? "ArrowDown Shift+F10" : undefined}
     onPointerDown={beginPress} onPointerMove={movePress} onPointerUp={stopPress} onPointerCancel={stopPress} onPointerLeave={stopPress}
