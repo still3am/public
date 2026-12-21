@@ -7,12 +7,12 @@ import { Image } from '@/components/ui/image';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
 import './home-spotlight.css';
 
-function DiscoveryCover({ track, offset, selected, playing, onChoose, repositioning }) {
+function DiscoveryCover({ track, offset, selected, playing, onChoose, repositioning, immersive }) {
   const cover = useCoverUrl(track.cover_art_url);
   const lp=useLongPressMenu(false,{allowButtons:true});
   const distance = Math.abs(offset);
   const style = { zIndex: 10 - distance, '--offset': offset, '--distance': distance, '--cover-scale': 1 - distance * .07 };
-  return <li ref={lp.ref} {...lp.handlers} className={'song-menu-surface home-discovery-cover' + (selected ? ' is-selected' : '') + (repositioning ? ' is-repositioning' : '')} style={style}>
+  return <li inert={immersive && !selected ? '' : undefined} ref={lp.ref} {...lp.handlers} className={'song-menu-surface home-discovery-cover' + (selected ? ' is-selected' : '') + (repositioning ? ' is-repositioning' : '')} style={style}>
   <button type="button" className="home-discovery-art" onClick={e=>{if(lp.consumeLongPress()){e.preventDefault();return;}onChoose();}} aria-label={(selected && playing ? 'Pause ' : 'Play ') + track.title + ' by ' + (track.artist || 'Unknown artist')} aria-current={selected ? 'true' : undefined}>
    {cover ? <Image src={cover} alt="" fittingType="fill" className="w-full h-full" /> : <Music size={48} />}
    <span className="home-discovery-play" aria-hidden="true">{selected && playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</span>
@@ -26,7 +26,8 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
   const unique = new Map();for (const item of tracks.length ? tracks : track ? [track] : []) if (item?.id && !unique.has(item.id)) unique.set(item.id, item);
   const queue = [...unique.values()].slice(0, 24),[selectedId, setSelectedId] = useState(null);
   const carouselRef=useRef(null);
-  const rotating=autoRotate&&!isPlaying;
+  const [held,setHeld]=useState(false);
+  const rotating=autoRotate&&!isPlaying&&!held;
   useEffect(()=>{
     const stage=stageRef.current;
     const section=carouselRef.current;
@@ -48,7 +49,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
   const gesture = useRef(null),suppressClickUntil = useRef(0),touchHandlers = useRef(null);
   const stageRef = useRef(null),wheelMove = useRef(null),wheelState = useRef({ total: 0, last: 0, direction: 0, timer: null, step: 215 });
   const dragFrame = useRef(null),dragValue = useRef(0),dragSpacing = useRef(215);
-  function coverStep() {const stage = stageRef.current,value = stage && typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(stage).getPropertyValue('--cover-step')) : 0;return value > 0 ? value : 215;}
+  function coverStep() {const stage = stageRef.current,value = stage && typeof getComputedStyle === 'function' ? parseFloat(window.getComputedStyle(stage).getPropertyValue('--cover-step')) : 0;return value > 0 ? value : 215;}
   function paintDrag(distance, spacing = 0) {
     if (spacing > 0) dragSpacing.current = spacing;
     dragValue.current = distance;
@@ -112,6 +113,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     offsets.set(item.id,forward>queue.length/2?forward-queue.length:forward);
   });
   useLayoutEffect(()=>{lastOffsets.current=offsets;});
+  const backdrop=useCoverUrl(autoRotate ? queue[selectedIndex]?.cover_art_url : '');
   if (!queue.length) return null;
   const found = queue.findIndex((item) => item.id === selectedId),active = found >= 0 ? found : 0,selected = queue[active];
   const move = (direction) => setSelectedId((previous) => {const index = queue.findIndex((item) => item.id === previous),start = index >= 0 ? index : 0;return queue[((start + direction) % queue.length + queue.length) % queue.length].id;});
@@ -136,6 +138,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     return {item,index,offset,repositioning};
   }).filter(item=>Math.abs(item.offset)<=(autoRotate?4:3));
   return <section ref={carouselRef} className={autoRotate?"home-discovery home-discovery-flow":"home-discovery"} aria-labelledby={carouselLabel ? undefined : "home-discovery-title"} aria-label={carouselLabel}>
+  {autoRotate && <div className="pm-scene" aria-hidden="true">{backdrop && <Image key={backdrop} src={backdrop} alt="" className="size-full"/>}</div>}
   {!carouselLabel && <div className="home-discovery-intro"><h2 id="home-discovery-title"><span>Find your next</span>{' '}<em>favorite.</em></h2></div>}
   <div ref={stageRef} className={'home-discovery-stage' + (queue.length < 3 ? ' is-small' : '')} data-horizontal-scroll="true" role="region" aria-label={carouselLabel || "Discover music carousel"} tabIndex={0}
     onPointerDown={(event) => {if (event.pointerType !== 'touch') beginGesture(event);}}
@@ -144,13 +147,13 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     onClickCapture={(event) => {if (event.detail !== 0 && Date.now() < suppressClickUntil.current) {event.preventDefault();event.stopPropagation();}}}
     onDragStart={(event) => event.preventDefault()} onKeyDown={(event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault();move(event.key === 'ArrowLeft' ? -1 : 1);}}}>
    <ol className="home-discovery-covers">{visible.map(({ item, index, offset, repositioning }) => {
-    if (!renderCover) return <DiscoveryCover key={item.id} track={item} offset={offset} repositioning={repositioning} selected={index === active} playing={currentTrackId === item.id && isPlaying} onChoose={() => {setSelectedId(item.id);onSelect(queue, index);}} />;
+    if (!renderCover) return <DiscoveryCover immersive={autoRotate} key={item.id} track={item} offset={offset} repositioning={repositioning} selected={index === active} playing={currentTrackId === item.id && isPlaying} onChoose={() => {setSelectedId(item.id);onSelect(queue, index);}} />;
     const distance = Math.abs(offset);
     return <li key={item.id} className={"home-discovery-cover" + (index === active ? " is-selected" : "")} style={/** @type {import("react").CSSProperties & Record<`--${string}`, number>} */ ({ zIndex: 10 - distance, "--offset": offset, "--distance": distance, "--cover-scale": 1 - distance * .07 })}>
      {renderCover(item, () => setSelectedId(item.id))}
     </li>;
    })}</ol>
   </div>
-  <footer className="home-discovery-controls"><div className="home-discovery-progress hidden" role="progressbar" aria-label="Discovery position" aria-valuemin={1} aria-valuemax={queue.length} aria-valuenow={active + 1}><span style={{ width: (active + 1) / queue.length * 100 + '%' }} /></div><div className="home-discovery-arrows"><button data-navigation-circle="" type="button" aria-label={carouselLabel ? "Previous song" : "Previous discovery"} disabled={queue.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button><button data-navigation-circle="" type="button" aria-label={carouselLabel ? "Next song" : "Next discovery"} disabled={queue.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button></div><p className="sr-only" aria-live={rotating?"off":"polite"}>{selected.title} by {selected.artist || selected.uploader_name || 'PUBLIC artist'}</p></footer>
+  <footer className="home-discovery-controls">{autoRotate && queue.length>1 && <><span className="pm-index" aria-hidden="true">{String(active+1).padStart(2,'0')}<span> / {String(queue.length).padStart(2,'0')}</span></span><span className="pm-signal" aria-hidden="true">{[0,1,2].map(i=><i key={i} data-lit={active%3===i}/>)}</span>{!isPlaying && <button className="pm-rotation" type="button" aria-label={held?'Resume carousel':'Pause carousel'} onClick={()=>setHeld(v=>!v)}>{held?<Play size={14}/>:<Pause size={14}/>}</button>}</>}<div className="home-discovery-progress hidden" role="progressbar" aria-label="Discovery position" aria-valuemin={1} aria-valuemax={queue.length} aria-valuenow={active + 1}><span style={{ width: (active + 1) / queue.length * 100 + '%' }} /></div><div className="home-discovery-arrows"><button data-navigation-circle="" type="button" aria-label={carouselLabel ? "Previous song" : "Previous discovery"} disabled={queue.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button><button data-navigation-circle="" type="button" aria-label={carouselLabel ? "Next song" : "Next discovery"} disabled={queue.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button></div><p className="sr-only" aria-live={rotating?"off":"polite"}>{selected.title} by {selected.artist || selected.uploader_name || 'PUBLIC artist'}</p></footer>
  </section>;
 }

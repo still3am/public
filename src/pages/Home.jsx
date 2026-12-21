@@ -1,5 +1,5 @@
 import HomeMomentBubbles from '@/components/moments/HomeMomentBubbles';
-import {BrandCopy} from '@/components/Logo';
+import Logo, {BrandCopy} from '@/components/Logo';
 import MusicHeading from "../components/MusicHeading";
 import ListeningRecap from '@/components/home/ListeningRecap';
 import FollowingReleases from "@/components/home/FollowingReleases";
@@ -219,11 +219,12 @@ function HomeFeed({ user }) {
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
-        <header className="home-welcome"><div className="home-welcome-copy"><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><MelodyLauncher /></div></header>
+        <header className="home-welcome"><div className="home-welcome-copy"><span className="md:hidden"><Logo width={132}/></span><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><MelodyLauncher /></div></header>
+        <HomeMomentBubbles user={user} />
         {!showSkeleton && !allEmpty && <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />}
         <section className="home-genre-column" aria-label="Browse genres">
           {feed.genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
-          <HomeMomentBubbles user={user} />
+
         </section>
         {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
         {showSkeleton ? <Skeleton /> : allEmpty ? (!loadError && (
@@ -233,10 +234,11 @@ function HomeFeed({ user }) {
             </Link>
           } />
         )) : <>
+        {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={feed.recent} /></Section>}
         {feed.releases.length > 0 && <Section title={uid ? "New for You" : "New on PUBLIC"} icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={feed.releases} /></Section>}
         {user && <ListeningRecap user={user} />}
         <MadeForYou catalog={feed.recommendationCatalog} genres={taste?.genres || []} taste={taste} />
-        {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={feed.recent} /></Section>}
+
         <FollowingReleases />
         {feed.trending.length > 0 && <Section title={uid ? "Popular for You" : "Trending"} icon={TrendingUp} seeAllTo="/top">
           <CardRow tracks={feed.trending} />
