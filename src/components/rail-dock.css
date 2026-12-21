@@ -1,0 +1,29 @@
+@media(min-width:768px){
+html .public-app aside.desktop-sidebar[data-edge]{position:fixed;margin:0;left:0;top:0;touch-action:manipulation;user-select:none;-webkit-touch-callout:none;cursor:grab;transition:none}
+html .public-app aside.desktop-sidebar[data-collapsed=true]{left:6px;top:12px}
+html .public-app aside.desktop-sidebar[data-edge=right]{left:auto;right:0}
+html .public-app aside.desktop-sidebar[data-edge=right][data-collapsed=true]{right:6px}
+.public-app:has(.desktop-sidebar[data-edge]){--rail-space:256px;--rail-height:80px}
+.public-app:has(.desktop-sidebar[data-collapsed=true]){--rail-space:76px}
+.public-app:has(.desktop-sidebar[data-edge=left]){padding-left:var(--rail-space)}
+.public-app:has(.desktop-sidebar[data-edge=right]){padding-right:var(--rail-space)}
+.public-app:has(.desktop-sidebar[data-edge=top]){padding-top:var(--rail-height)}
+.public-app:has(.desktop-sidebar[data-edge=top]) .desktop-header{top:var(--rail-height)}
+.public-app:has(.desktop-sidebar[data-edge=bottom]){padding-bottom:var(--rail-height)}
+.public-app:has(.desktop-sidebar:not([data-edge=left])) .player-surface.player-dock{left:16px}
+.public-app:has(.desktop-sidebar[data-edge=right]) .player-surface.player-dock{right:calc(var(--rail-space) + 16px)}
+.public-app:has(.desktop-sidebar[data-edge=bottom]) .player-surface.player-dock{bottom:calc(var(--rail-height) + 12px)}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]){left:12px;top:8px;width:calc(100% - 24px);height:64px;min-height:0;flex-direction:row;align-items:center;border:1px solid hsl(var(--foreground)/.1);border-radius:32px;padding:0 8px;gap:8px}
+html .public-app aside.desktop-sidebar[data-edge=bottom]{top:auto;bottom:8px}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :is(.desktop-sidebar-brand,.desktop-sidebar-nav,.desktop-nav-group,.desktop-sidebar-footer){display:flex;flex-direction:row;align-items:center;min-height:0;height:100%;margin:0;padding:0;border:0;gap:4px;flex-shrink:0}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-nav{overflow:auto hidden;min-width:0;flex:1;touch-action:pan-x}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) :is(.desktop-nav-label,.desktop-account-link .desktop-nav-text){display:none}
+html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom])[data-collapsed=true] .desktop-playlist-group{display:none}
+html .public-app aside.desktop-sidebar[data-edge] .desktop-sidebar-nav{touch-action:pan-y}
+html .public-app aside.desktop-sidebar[data-edge] .desktop-sidebar-brand{touch-action:none}
+html .public-app aside.desktop-sidebar[data-dragging]{cursor:grabbing;scale:.96;opacity:.8;z-index:70;pointer-events:auto}
+.public-app:has([data-dragging=true][data-target])::after{content:'';position:fixed;z-index:69;pointer-events:none;background:hsl(var(--foreground)/.55);border-radius:99px;inset:25% auto 25% 5px;width:5px;transition:opacity .15s}
+.public-app:has(.desktop-sidebar[data-target=right])::after{left:auto;right:5px}
+.public-app:has(.desktop-sidebar[data-target=top])::after{inset:5px 25% auto;width:auto;height:5px}
+.public-app:has(.desktop-sidebar[data-target=bottom])::after{inset:auto 25% 5px;width:auto;height:5px}
+}

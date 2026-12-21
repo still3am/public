@@ -14,6 +14,7 @@ import Logo from "@/components/Logo";
 
 import ThemeToggle from "@/components/ThemeToggle";
 import "./sidebar-rail.css";
+import useRailDock from '@/components/useRailDock';
 
 export default function Sidebar() {
   const { user } = useAuth(),{ collapsed, toggle } = useSidebarCollapsed(),unread = useUnreadCount(),{ playlists } = useMyPlaylists();
@@ -60,7 +61,8 @@ export default function Sidebar() {
   { label: "Create & connect", links: [...(canUploadMusic(user)?[["/upload", "Upload music", Upload]]:[]), ...(canUploadMusic(user) ? [["/my-uploads", "Your uploads", FolderOpen], ...(user.creator_role=== "artist" ? [["/artist-dashboard", "Artist dashboard", BarChart3]] : [])] : []), ["/music-requests", "Music Requests", Music2], ["/suggestions", "Ideas", Lightbulb], ...(user?.role === "admin" ? [["/admin", "Admin", Shield]] : [])] }];
 
   const linkClass = ({ isActive }) => "desktop-nav-link " + (isActive ? "is-active" : "");
-  return <aside data-collapsed={collapsed} className={"desktop-sidebar hidden md:flex flex-col shrink-0 relative isolate z-10 border-r border-border sidebar-surface bg-background h-dvh sticky top-0 overflow-hidden transition-[width] duration-300 ease-out " + (collapsed ? "w-[68px]" : "w-64")}>
+  const dock=useRailDock();
+  return <aside {...dock} data-collapsed={collapsed} className={"desktop-sidebar hidden md:flex flex-col shrink-0 relative isolate z-10 border-r border-border sidebar-surface bg-background h-dvh sticky top-0 overflow-hidden transition-[width] duration-300 ease-out " + (collapsed ? "w-[68px]" : "w-64")}>
   <div className="desktop-sidebar-brand"><NavLink to="/" aria-label="PUBLIC home" className="desktop-brand-link"><Logo compact={collapsed} width={collapsed ? 28 : 146} label=""/></NavLink><button type="button" onClick={toggle} className="desktop-sidebar-toggle" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}</button></div>
   <nav aria-label="Main navigation" className="desktop-sidebar-nav">
    {groups.map((group) => <div className="desktop-nav-group" key={group.label}><p className="desktop-nav-label" aria-hidden={collapsed}>{group.label}</p>{group.links.map(([to, label, Icon, end]) => <NavLink to={to} key={to} end={end} title={label} aria-label={label} className={linkClass}><span className={"desktop-nav-icon" + (to === "/notifications" && ringing ? " notification-ring" : "")}><Icon size={18} />{to === "/notifications" && unread > 0 && <span className="desktop-unread-dot" />}</span><span className="desktop-nav-text">{label}</span>{to === "/notifications" && unread > 0 && <span className="desktop-unread-count">{unread > 99 ? "99+" : unread}</span>}</NavLink>)}</div>)}
