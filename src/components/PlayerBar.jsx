@@ -212,7 +212,7 @@ export default function PlayerBar(){
   const visualFade=smoothStep(Math.max(0,Math.min(1,dragY/54)));
   return <>
     <section aria-label="Music player" className="player-surface player-dock player-bar-mobile-bottom" data-exiting={exiting} data-collapsed={collapsed} data-dragging={!!dragY}
-      style={{"--player-sidebar-width":collapsed?"68px":"256px","--dock-drag":dragY+"px","--dock-fade":visualFade}}
+      style={{"--player-sidebar-width":collapsed?"76px":"256px","--dock-drag":dragY+"px","--dock-fade":visualFade}}
       onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onTouchCancel={cancelGesture}
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>
       <div className="player-dock-mobile-progress" aria-hidden="true"><span style={{width:percent+"%"}}/></div>
@@ -254,4 +254,3 @@ export default function PlayerBar(){
     {queueOpen&&<div className="fixed inset-0 z-50"><QueuePanel open={queueOpen} onClose={()=>setQueueOpen(false)}/></div>}
   </>;
 }
-

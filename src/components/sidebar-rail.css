@@ -1,0 +1,95 @@
+/* Desktop navigation rail — icon-only, in the spirit of the reference.
+   Prefixed with `html` so these resolve after the older collapsed rules in
+   desktop.css, whatever order the stylesheets load in. */
+.desktop-sidebar[data-collapsed=true]{
+  --rail-bg:#000;
+  --rail-fg:#fff;
+  --rail-muted:rgb(255 255 255/.58);
+  --rail-hover:rgb(255 255 255/.09);
+  --rail-active:rgb(255 255 255/.16);
+  --rail-line:rgb(255 255 255/.1);
+}
+html:not(.dark) .desktop-sidebar[data-collapsed=true]{
+  --rail-bg:#fcfcfc;
+  --rail-fg:#0b0b0c;
+  --rail-muted:rgb(0 0 0/.5);
+  --rail-hover:rgb(0 0 0/.05);
+  --rail-active:rgb(0 0 0/.09);
+  --rail-line:rgb(0 0 0/.09);
+}
+
+html .public-app .desktop-sidebar[data-collapsed=true]{
+  width:76px;
+  background:var(--rail-bg);
+  border-right:1px solid var(--rail-line);
+  transition:none;
+}
+
+/* Brand and the expand control sit in a tight stack above the icons. */
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-brand{
+  flex-direction:column;justify-content:center;gap:4px;
+  min-height:0;padding:18px 0 8px;
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-toggle{
+  width:34px;height:34px;border-radius:10px;color:var(--rail-muted);
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-toggle:hover{
+  background:var(--rail-hover);color:var(--rail-fg);
+}
+
+/* One icon per row, evenly spaced, groups divided by a short hairline. */
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-nav{
+  display:flex;flex-direction:column;
+  padding:8px 0 14px;overflow-y:auto;
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-nav-group{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-nav-group+.desktop-nav-group{
+  margin:12px 16px 0;padding-top:12px;border-top:1px solid var(--rail-line);
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-nav-label{display:none}
+html .desktop-sidebar[data-collapsed=true] .desktop-playlist-group{display:none}
+
+html .public-app .desktop-sidebar[data-collapsed=true] .desktop-nav-link{
+  justify-content:center;gap:0;
+  width:52px;height:52px;min-height:52px;
+  padding:0;border-radius:15px;
+  background:transparent;color:var(--rail-muted);
+  transition:background .16s,color .16s;
+}
+html .public-app .desktop-sidebar[data-collapsed=true] .desktop-nav-link svg{
+  width:23px;height:23px;stroke-width:1.85;
+}
+html .public-app .desktop-sidebar[data-collapsed=true] .desktop-nav-link:hover:not(.is-active){
+  background:var(--rail-hover);color:var(--rail-fg);
+}
+html .public-app .desktop-sidebar[data-collapsed=true] .desktop-nav-link.is-active{
+  background:var(--rail-active);color:var(--rail-fg);
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-unread-dot{
+  right:-2px;top:-2px;width:7px;height:7px;
+  box-shadow:0 0 0 2px var(--rail-bg);
+}
+
+/* Footer: help, appearance, and the account avatar, all on the same rhythm. */
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 0 16px;border-top:1px solid var(--rail-line);
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>a,
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>button{
+  justify-content:center;width:52px;height:52px;min-height:52px;
+  padding:0;border-radius:15px;
+  background:transparent;color:var(--rail-muted);
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>a:hover,
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer>button:hover{
+  background:var(--rail-hover);color:var(--rail-fg);
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-sidebar-footer svg{width:22px;height:22px}
+html .desktop-sidebar[data-collapsed=true] .desktop-account-link{
+  justify-content:center;gap:0;width:52px;height:52px;min-height:52px;
+  padding:0;border-radius:15px;
+}
+html .desktop-sidebar[data-collapsed=true] .desktop-account-link:hover{background:var(--rail-hover)}

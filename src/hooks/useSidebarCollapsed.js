@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 const KEY="sidebar_collapsed",EVENT="sidebar:collapsed";
-let memory=false,memoryOnly=false;
+// The rail is icon-only by default; expanding is a deliberate choice.
+let memory=true,memoryOnly=false;
 function read(){
  if(memoryOnly)return memory;
  try{const value=localStorage.getItem(KEY);if(value!==null)memory=value==="1";}

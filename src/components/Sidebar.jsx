@@ -13,6 +13,7 @@ import Avatar from "@/components/Avatar";
 import Logo from "@/components/Logo";
 
 import ThemeToggle from "@/components/ThemeToggle";
+import "./sidebar-rail.css";
 
 export default function Sidebar() {
   const { user } = useAuth(),{ collapsed, toggle } = useSidebarCollapsed(),unread = useUnreadCount(),{ playlists } = useMyPlaylists();
@@ -63,7 +64,7 @@ export default function Sidebar() {
   <div className="desktop-sidebar-brand"><NavLink to="/" aria-label="PUBLIC home" className="desktop-brand-link"><Logo compact={collapsed} width={collapsed ? 28 : 146} label=""/></NavLink><button type="button" onClick={toggle} className="desktop-sidebar-toggle" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}</button></div>
   <nav aria-label="Main navigation" className="desktop-sidebar-nav">
    {groups.map((group) => <div className="desktop-nav-group" key={group.label}><p className="desktop-nav-label" aria-hidden={collapsed}>{group.label}</p>{group.links.map(([to, label, Icon, end]) => <NavLink to={to} key={to} end={end} title={label} aria-label={label} className={linkClass}><span className={"desktop-nav-icon" + (to === "/notifications" && ringing ? " notification-ring" : "")}><Icon size={18} />{to === "/notifications" && unread > 0 && <span className="desktop-unread-dot" />}</span><span className="desktop-nav-text">{label}</span>{to === "/notifications" && unread > 0 && <span className="desktop-unread-count">{unread > 99 ? "99+" : unread}</span>}</NavLink>)}</div>)}
-   {user && !!playlists?.length && <div className="desktop-nav-group"><p className="desktop-nav-label" aria-hidden={collapsed}>Your playlists</p>{playlists.slice(0, 8).map((pl) => <NavLink to={"/playlist/" + pl.id} key={pl.id} title={pl.name} aria-label={pl.name} className={linkClass}><ListMusic size={17} /><span className="desktop-nav-text">{pl.name}</span></NavLink>)}</div>}
+   {user && !!playlists?.length && <div className="desktop-nav-group desktop-playlist-group"><p className="desktop-nav-label" aria-hidden={collapsed}>Your playlists</p>{playlists.slice(0, 8).map((pl) => <NavLink to={"/playlist/" + pl.id} key={pl.id} title={pl.name} aria-label={pl.name} className={linkClass}><ListMusic size={17} /><span className="desktop-nav-text">{pl.name}</span></NavLink>)}</div>}
   </nav>
   <footer className="desktop-sidebar-footer"><NavLink to="/support" title="Help & support" aria-label="Help & support" className={linkClass}><LifeBuoy size={18} /><span className="desktop-nav-text">Help & support</span></NavLink><ThemeToggle accountId={user?.id} labelClassName="desktop-nav-text" /><NavLink ref={profileLink} to={user ? "/profile" : "/login"} className="desktop-account-link select-none [-webkit-touch-callout:none]"
     title={user ? "Open profile · Hold to switch accounts" : "Sign in"} aria-label={user ? "Your profile" : "Sign in"}
