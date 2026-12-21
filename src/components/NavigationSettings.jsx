@@ -96,7 +96,7 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
        <DialogDescription className="mt-1 text-sm">{mobile?"Choose up to three shortcuts.":"Choose up to four shortcuts."}</DialogDescription>
      </header>
      <div ref={scroll} className="pm-nav-scroll">
-     <div className="pm-nav-preview"><div style={glassStyle(glass.strength)} className={"flex justify-evenly items-center rounded-full bg-foreground/5 py-3.5 "+(glass.enabled?"glass-sample":"")} aria-hidden="true">
+     <div className="pm-nav-preview" data-glass={glass.enabled}><div style={glassStyle(glass.strength)} className={"flex justify-evenly items-center rounded-full bg-foreground/5 py-3.5 "+(glass.enabled?"glass-sample":"")} aria-hidden="true">
        {draft.map(id=>{const Icon=links.find(([path])=>path===id)?.[2];return Icon?<Icon data-nav-move={"preview"+id} size={21} key={id}/>:null})}
        <span className="h-5 w-px bg-foreground/20"/><UserRound data-nav-move="profile" size={20}/><MoreHorizontal data-nav-move="more" size={21}/>{mobile && <Search data-nav-move="search" size={20}/>}
      </div>

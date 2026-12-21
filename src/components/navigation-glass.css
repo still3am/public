@@ -34,8 +34,8 @@
 .pm-nav-footer button:first-child{color:hsl(var(--muted-foreground))}
 input.pm-clear-range[type=range]{
  display:block;appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;
- color:hsl(var(--foreground));cursor:pointer;border:none;box-shadow:none;
- background:linear-gradient(to right,currentColor var(--level),hsl(var(--foreground)/.15) var(--level)) center/100% 3px no-repeat;
+ color:hsl(var(--foreground));touch-action:pan-y;cursor:pointer;border:none;transition:none!important;box-shadow:none;
+ background:linear-gradient(to right,currentColor var(--level),hsl(var(--foreground)/.15) var(--level)) center/100% 4px no-repeat;
 }
 .pm-clear-range::-webkit-slider-thumb{
  appearance:none;-webkit-appearance:none;width:21px;height:21px;border-radius:50%;background:currentColor;box-shadow:0 1px 4px rgb(0 0 0/.18)
@@ -59,6 +59,26 @@ input.pm-clear-range[type=range]{
  .pm-moving-tabs.mobile-nav-pill[data-selection=true]::after{transition:transform 290ms cubic-bezier(.22,.85,.25,1)}
  .pm-nav-editor button:not([role=switch]){transition:scale 160ms ease,background-color 160ms ease}
  .pm-nav-editor button:not(:disabled):active{scale:.96}
- .pm-nav-preview>div{transition:background-color 240ms ease,box-shadow 240ms ease}
+ .pm-nav-preview>div{transition:box-shadow 200ms ease}
 }
 @media(forced-colors:active){.pm-moving-tabs .mobile-nav-tab.is-active{outline:2px solid Highlight}}
+
+.pm-nav-preview{
+ padding:16px 12px;border-radius:23px;isolation:isolate;
+ background:#1c1d20;
+}
+.dark .pm-nav-preview{background:#edeef0}
+.pm-nav-preview[data-glass=false]>div{background:hsl(var(--background));color:hsl(var(--foreground))}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .pm-nav-preview .glass-sample{color:hsl(var(--pm-preview-ink,var(--foreground)))}
+ .pm-nav-preview .glass-sample>span{background:currentColor;opacity:.24}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ .pm-nav-preview .glass-sample{color:hsl(var(--foreground))}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pm-clear-range::-webkit-slider-thumb{transition:transform 130ms ease-out}
+ .pm-clear-range:active::-webkit-slider-thumb{transform:scale(1.12)}
+ .pm-clear-range::-moz-range-thumb{transition:transform 130ms ease-out}
+ .pm-clear-range:active::-moz-range-thumb{transform:scale(1.12)}
+}

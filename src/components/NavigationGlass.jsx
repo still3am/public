@@ -1,4 +1,4 @@
-import {useSyncExternalStore, useState} from "react";
+import {useSyncExternalStore, useState, useRef} from "react";
 import {Droplets} from "lucide-react";
 import {useAuth} from "@/lib/AuthContext";
 import "./navigation-glass.css";
@@ -28,11 +28,29 @@ export function useNavigationGlass(){
  return {enabled:mode==="on",strength,update,temporary:fallback.has(key)};
 }
 export function glassStyle(strength){
- return {"--pm-glass-alpha":(0.90-strength*0.008).toFixed(3)};
+ return {"--pm-glass-alpha":(0.90-strength*0.008).toFixed(3),"--pm-preview-ink":strength>=50?"var(--background)":"var(--foreground)"};
 }
 export function GlassControl({compact=false}){
  const {enabled,strength,update,temporary}=useNavigationGlass();
  const [notice,setNotice]=useState(false);
+ const [draft,setDraft]=useState(null);
+ const drag=useRef(null);
+ const level=draft??strength;
+ function change(event){
+   const next=event.currentTarget.valueAsNumber;
+   if(!drag.current){update(true,next);return}
+   drag.current.value=next;
+   setDraft(next);
+   const sample=drag.current.sample;
+   if(sample)for(const [name,value] of Object.entries(glassStyle(next)))sample.style.setProperty(name,value);
+ }
+ function finish(){
+   const active=drag.current;
+   drag.current=null;
+   if(!active)return;
+   if(active.value!==strength)update(true,active.value);
+   setDraft(null);
+ }
  return <div className={compact?"py-3":"px-4 py-3"}>
    <button type="button" role="switch" aria-label="Liquid Glass" aria-checked={enabled}
      onClick={()=>{update(!enabled,strength);setNotice(true)}}
@@ -42,8 +60,14 @@ export function GlassControl({compact=false}){
      {!compact && <span className="block text-xs text-muted-foreground mt-0.5">Translucent navigation bar.</span>}</span>
      <span className={"motion-safe:transition-colors relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
    </button>
-   <div className={compact?"pm-glass-expand":"pm-glass-expand pm-glass-inset"} data-open={enabled} aria-hidden={!enabled}><div><label className="block pt-1 text-xs font-medium">Transparency <span className="float-right tabular-nums">{strength}%</span>
-    <input disabled={!enabled} type="range" min="0" max="100" step="5" value={strength} aria-label="Navigation transparency" aria-valuetext={strength+" percent"} onChange={e=>update(true,Number(e.target.value))} className="pm-clear-range" style={{"--level":strength+"%"}}/>
+   <div className={compact?"pm-glass-expand":"pm-glass-expand pm-glass-inset"} data-open={enabled} aria-hidden={!enabled}><div><label className="block pt-1 text-xs font-medium">Transparency <span className="float-right tabular-nums">{level}%</span>
+    <input disabled={!enabled} type="range" min="0" max="100" step="1" value={level}
+     onPointerDown={e=>{
+       if(!e.isPrimary||e.button!==0)return;
+       drag.current={value:strength,sample:e.currentTarget.closest(".pm-nav-editor")?.querySelector(".glass-sample")};
+       e.currentTarget.setPointerCapture?.(e.pointerId);
+     }}
+     onPointerUp={finish} onLostPointerCapture={finish} onPointerCancel={finish} onBlur={finish} aria-label="Navigation transparency" aria-valuetext={level+" percent"} onChange={change} className="pm-clear-range" style={{"--level":"calc("+level+"% + 10.5px - "+(level*0.21).toFixed(2)+"px)"}}/>
     <span className="glass-limited text-muted-foreground">Your display settings or browser limit transparency.</span>
    </label></div></div>
    {(temporary||notice) && <p role="status" className={temporary?"text-xs text-muted-foreground":"sr-only"}>{temporary?"Storage unavailable. This change lasts until reload.":"Applied immediately on this device."}</p>}
