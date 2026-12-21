@@ -18,6 +18,51 @@ import "./sidebar-rail.css";
 import useRailDock from '@/components/useRailDock';
 
 function useDockLabel(side) {
+  const [legend,setLegend]=useState([]);
+  const legendTimer=useRef(null);
+  function dismiss(){
+    clearTimeout(legendTimer.current);
+    setLegend([]);
+  }
+  function toggleLegend(event){
+    hide();
+    if(legend.length){dismiss();return}
+    const nav=event.currentTarget.closest("aside").querySelector(".mini-rail-links");
+    const box=nav.getBoundingClientRect();
+    const items=[];
+    for(const target of nav.querySelectorAll(".rail-action[data-dock-label]")){
+      const r=target.getBoundingClientRect();
+      const x=r.left+r.width/2,y=r.top+r.height/2;
+      if(y<box.top || y>box.bottom || x<box.left || x>box.right)continue;
+      const gap=15+(items.length%2)*33;
+      const positions={
+        right:[r.right+14,y,"0,-50%"],left:[r.left-14,y,"-100%,-50%"],
+        top:[x,r.top-gap,"-50%,-100%"],bottom:[x,r.bottom+gap,"-50%,0"]
+      };
+      const [left,top,offset]=positions[side];
+      items.push({label:target.dataset.dockLabel,style:{left,top,transform:"translate("+offset+")"}});
+    }
+    setLegend(items);
+    legendTimer.current=setTimeout(dismiss,4500);
+  }
+  useEffect(()=>{
+    if(!legend.length)return;
+    const outside=e=>{if(!e.target.closest?.(".public-mini-rail .desktop-sidebar-brand"))dismiss()};
+    const escape=e=>{if(e.key==="Escape")dismiss()};
+    const events=["resize","scroll","pointercancel","blur"];
+    events.forEach(name=>window.addEventListener(name,dismiss));
+    document.addEventListener("scroll",dismiss,true);
+    document.addEventListener("pointerdown",outside,true);
+    document.addEventListener("keydown",escape);
+    return ()=>{
+      clearTimeout(legendTimer.current);
+      events.forEach(name=>window.removeEventListener(name,dismiss));
+      document.removeEventListener("scroll",dismiss,true);
+      document.removeEventListener("pointerdown",outside,true);
+      document.removeEventListener("keydown",escape);
+    };
+  },[legend]);
+
   const [tip,setTip]=useState(null);
   const timer=useRef(null);
   function hide(){
@@ -52,17 +97,19 @@ function useDockLabel(side) {
     },delay);
   }
   return {
+    toggleLegend, expanded:!!legend.length,
     events:{
+      onPointerMove:e=>{if(legend.length && e.currentTarget.dataset.dragging)dismiss()},
       onPointerOver:e=>{if(e.pointerType!=="touch" && !e.target.closest("[data-dock-label]")?.contains(e.relatedTarget instanceof Node?e.relatedTarget:null))show(e,100)},
       onPointerLeave:e=>{if(e.pointerType!=="touch")hide()},
-      onPointerUp:e=>{if(e.pointerType==="touch" && !e.currentTarget.dataset.dragging)show(e,0,true,950)},
+      onPointerUp:e=>{if(e.pointerType==="touch" && !e.currentTarget.dataset.dragging && !e.target.closest(".desktop-sidebar-brand"))show(e,0,true,950)},
       onPointerDown:e=>e.pointerType==="touch"?show(e,0,true):hide(),
       onFocus:e=>{if(e.target.matches(":focus-visible"))show(e,0)},
       onBlur:hide,
       onKeyDown:e=>{if(e.key==="Escape")hide()},
-      onClick:e=>{if(e.detail===0)hide()}
+      onClick:e=>{if(e.detail===0)hide();if(legend.length && !e.target.closest(".desktop-sidebar-brand"))dismiss()}
     },
-    label:tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
+    label:legend.length ? createPortal(legend.map((item,i)=><div key={item.label} aria-hidden="true" className="public-dock-tip public-dock-key" style={item.style}><span style={{animationDelay:i*22+"ms"}}>{item.label}</span></div>),document.body) : tip && createPortal(<div aria-hidden="true" className="public-dock-tip" style={tip.style}><span>{tip.label}</span></div>,document.body)
   };
 }
 
@@ -126,7 +173,7 @@ export default function Sidebar() {
     return ()=>desktop.removeEventListener("change",close);
   },[]);
   return <aside {...dock} {...hint.events} data-collapsed="true" className="desktop-sidebar public-mini-rail hidden md:flex flex-col isolate overflow-hidden sidebar-surface">
-   <div className="desktop-sidebar-brand" data-dock-label="Hold to move"><Logo compact width={22} label="PUBLIC"/></div>
+   <button type="button" className="desktop-sidebar-brand" aria-label="Show navigation labels" aria-pressed={hint.expanded} data-dock-label="Tap for labels · Hold to move" onClick={hint.toggleLegend}><Logo compact width={22} label=""/></button>
    <nav className="mini-rail-links" aria-label="Main navigation">
     {primary.map(path=>{
       const link=links.find(([to])=>to===path);
