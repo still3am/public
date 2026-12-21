@@ -40,12 +40,12 @@ export function GlassControl({compact=false}){
      {!compact && <span className="w-9 h-9 shrink-0 rounded-xl grid place-items-center bg-foreground/[0.06]"><Droplets size={18}/></span>}
      <span className="flex-1"><span className="block text-sm font-semibold">Liquid Glass</span>
      {!compact && <span className="block text-xs text-muted-foreground mt-0.5">A clear, frosted navigation bar.</span>}</span>
-     <span className={"relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
+     <span className={"motion-safe:transition-colors relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
    </button>
-   {enabled && <label className="block pt-1 text-xs font-medium">Transparency <span className="float-right tabular-nums">{strength}%</span>
-    <input type="range" min="0" max="100" step="5" value={strength} aria-label="Navigation transparency" aria-valuetext={strength+" percent"} onChange={e=>update(true,Number(e.target.value))} className="pm-clear-range" style={{"--level":strength+"%"}}/>
+   <div className="pm-glass-expand" data-open={enabled} aria-hidden={!enabled}><div><label className="block pt-1 text-xs font-medium">Transparency <span className="float-right tabular-nums">{strength}%</span>
+    <input disabled={!enabled} type="range" min="0" max="100" step="5" value={strength} aria-label="Navigation transparency" aria-valuetext={strength+" percent"} onChange={e=>update(true,Number(e.target.value))} className="pm-clear-range" style={{"--level":strength+"%"}}/>
     <span className="glass-limited text-muted-foreground">Your display settings or browser limit transparency.</span>
-   </label>}
+   </label></div></div>
    {(temporary||notice) && <p role="status" className={temporary?"text-xs text-muted-foreground":"sr-only"}>{temporary?"Storage unavailable. This change lasts until reload.":"Applied immediately on this device."}</p>}
  </div>
 }

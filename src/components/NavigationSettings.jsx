@@ -1,5 +1,5 @@
 import {GlassControl,glassStyle,useNavigationGlass} from "@/components/NavigationGlass";
-import { useState,useEffect,useRef } from "react";
+import { useState,useEffect,useRef,useLayoutEffect } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, ArrowRight, Plus, Minus, MoreHorizontal, Search, UserRound } from "lucide-react";
 
@@ -49,7 +49,39 @@ export function useMenuHold(open){
 
 export function NavigationSettings({pins,links,close,save,trigger,choices=defaults,mobile=false}){
  const glass=useNavigationGlass();
- const [draft,setDraft]=useState(pins);
+ const [draft,commit]=useState(pins);
+ const scroll=useRef(null);
+ const previous=useRef(null);
+ const running=useRef(new Map());
+ function setDraft(next){
+   const before=new Map();
+   if(scroll.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+     for(const el of scroll.current.querySelectorAll("[data-nav-move]")){
+       before.set(el.dataset.navMove,el.getBoundingClientRect());
+     }
+   }
+   previous.current=before;
+   commit(next);
+ }
+ useLayoutEffect(()=>{
+   const before=previous.current;
+   previous.current=null;
+   if(!before?.size || !scroll.current)return;
+   for(const animation of running.current.values())animation.cancel();
+   running.current.clear();
+   const moves=Array.from(scroll.current.querySelectorAll("[data-nav-move]"),el=>{
+     const from=before.get(el.dataset.navMove),to=el.getBoundingClientRect();
+     return {el,x:from?from.left-to.left:0,y:from?from.top-to.top:0,added:!from};
+   });
+   for(const {el,x,y,added} of moves){
+     if(!el.animate || (!x&&!y&&!added))continue;
+     const enter=added || Math.abs(y)>110;
+     const first=enter?{opacity:0,transform:"translateY(5px)"}:{transform:"translate("+x+"px,"+y+"px)"};
+     const animation=el.animate([first,{opacity:1,transform:"none"}],{duration:enter?180:265,easing:"cubic-bezier(.22,.8,.22,1)"});
+     running.current.set(el,animation);
+     animation.onfinish=()=>{if(running.current.get(el)===animation)running.current.delete(el)};
+   }
+ },[draft]);
  const [error,setError]=useState(false);
  function move(i,step){
    const next=[...draft];
@@ -63,10 +95,10 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
        <DialogTitle className="pr-8 text-lg">Customize navigation</DialogTitle>
        <DialogDescription className="mt-1 text-sm">{mobile?"Choose up to three shortcuts.":"Choose up to four shortcuts."}</DialogDescription>
      </header>
-     <div className="pm-nav-scroll">
+     <div ref={scroll} className="pm-nav-scroll">
      <div className="pm-nav-preview"><div style={glassStyle(glass.strength)} className={"flex justify-evenly items-center rounded-full bg-foreground/5 py-3.5 "+(glass.enabled?"glass-sample":"")} aria-hidden="true">
-       {draft.map(id=>{const Icon=links.find(([path])=>path===id)?.[2];return Icon?<Icon size={21} key={id}/>:null})}
-       <span className="h-5 w-px bg-foreground/20"/><UserRound size={20}/><MoreHorizontal size={21}/>{mobile && <Search size={20}/>}
+       {draft.map(id=>{const Icon=links.find(([path])=>path===id)?.[2];return Icon?<Icon data-nav-move={"preview"+id} size={21} key={id}/>:null})}
+       <span className="h-5 w-px bg-foreground/20"/><UserRound data-nav-move="profile" size={20}/><MoreHorizontal data-nav-move="more" size={21}/>{mobile && <Search data-nav-move="search" size={20}/>}
      </div>
      </div><GlassControl compact/>
      <div className="border-t border-border/60 pt-2">
@@ -77,7 +109,7 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
          return <div key={id}>
            {i===0 && <p className="text-xs text-muted-foreground py-2" aria-live="polite">Pinned · {draft.length} of {choices.length}</p>}
            {ordered[draft.length]===id && <p className="text-xs text-muted-foreground py-2">Available in More</p>}
-           <div className="flex items-center gap-1 min-h-12">
+           <div data-nav-move={"row"+id} className="flex items-center gap-1 min-h-12">
              <Icon size={18} className="shrink-0"/><span className="flex-1 text-sm font-medium">{label}</span>
              {active && [-1,1].map(step=><button key={step} className="h-11 w-11 grid place-items-center rounded-full hover:bg-accent disabled:opacity-25" aria-label={`Move ${label} ${step<0?"earlier":"later"}`} disabled={i+step<0||i+step>=draft.length} onClick={()=>move(i,step)}>{step<0?<ArrowLeft size={17}/>:<ArrowRight size={17}/>}</button>)}
              <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-foreground/5 disabled:opacity-30" disabled={active?draft.length===1:draft.length>=choices.length} aria-label={(active?"Remove ":"Add ")+label} onClick={()=>setDraft(active?draft.filter(path=>path!==id):[...draft,id])}>{active?<Minus size={18}/>:<Plus size={18}/>}</button>

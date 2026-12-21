@@ -43,3 +43,22 @@ input.pm-clear-range[type=range]{
 .pm-clear-range::-moz-range-thumb{width:21px;height:21px;border:0;border-radius:50%;background:currentColor}
 .pm-clear-range:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:10px}
 @media(forced-colors:active){input.pm-clear-range[type=range]{appearance:auto}}
+
+.pm-glass-expand{display:grid;grid-template-rows:0fr;opacity:0}
+.pm-glass-expand>div{min-height:0;overflow:hidden}
+.pm-glass-expand[data-open=true]{grid-template-rows:1fr;opacity:1}
+.pm-moving-tabs.mobile-nav-pill{position:relative;isolation:isolate}
+.pm-moving-tabs.mobile-nav-pill[data-selection=true]::after{
+ content:"";position:absolute;top:0;left:0;width:var(--pm-size);height:var(--pm-size);
+ border-radius:50%;background:hsl(var(--foreground)/.12);transform:var(--pm-position);
+ pointer-events:none;z-index:-1;
+}
+.public-app .mobile-nav-pill.pm-moving-tabs[data-selection=true] .mobile-nav-tab.is-active{background:transparent!important;box-shadow:none!important}
+@media(prefers-reduced-motion:no-preference){
+ .pm-glass-expand{transition:grid-template-rows 260ms cubic-bezier(.22,.8,.22,1),opacity 170ms ease}
+ .pm-moving-tabs.mobile-nav-pill[data-selection=true]::after{transition:transform 290ms cubic-bezier(.22,.85,.25,1)}
+ .pm-nav-editor button:not([role=switch]){transition:scale 160ms ease,background-color 160ms ease}
+ .pm-nav-editor button:not(:disabled):active{scale:.96}
+ .pm-nav-preview>div{transition:background-color 240ms ease,box-shadow 240ms ease}
+}
+@media(forced-colors:active){.pm-moving-tabs .mobile-nav-tab.is-active{outline:2px solid Highlight}}

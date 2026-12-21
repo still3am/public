@@ -1,6 +1,6 @@
 import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import "./music-surface.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, MoreHorizontal, Library as LibraryIcon } from "lucide-react";
@@ -150,6 +150,26 @@ function PhoneBar({user}) {
     if (loc.state?.searchReturnTo === returnTo) nav(-1);else
     nav(returnTo, { replace: true });
   }
+  const pill=useRef(null);
+  const layoutKey=pins.join("|");
+  useLayoutEffect(()=>{
+    const bar=pill.current;
+    if(!bar||expanded)return;
+    function measure(){
+      const active=bar.querySelector(moreOpen?"button.mobile-nav-tab":".mobile-nav-tab.is-active");
+      if(!active || !active.offsetWidth){bar.removeAttribute("data-selection");return}
+      const size=Math.min(active.offsetHeight,active.offsetWidth,48);
+      const x=active.offsetLeft+(active.offsetWidth-size)/2;
+      const y=active.offsetTop+(active.offsetHeight-size)/2;
+      bar.style.setProperty("--pm-size",size+"px");
+      bar.style.setProperty("--pm-position","translate3d("+x+"px,"+y+"px,0)");
+      bar.dataset.selection="true";
+    }
+    measure();
+    const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);
+    observer?.observe(bar);
+    return ()=>observer?.disconnect();
+  },[loc.pathname,layoutKey,expanded,moreOpen]);
   const moreActive = ![...pins,"/search","/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
   return <>
     <nav aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
@@ -161,7 +181,7 @@ function PhoneBar({user}) {
           {query && <button type="button" aria-label="Clear search" onClick={() => {updateQuery("");inputRef.current?.focus({ preventScroll: true });}}><X size={18} /></button>}
         </form>
       </> : <>
-        <div className="mobile-nav-pill" style={{gridTemplateColumns:`repeat(${tabs.length+1},minmax(0,1fr))`}}>
+        <div ref={pill} className="mobile-nav-pill pm-moving-tabs" style={{gridTemplateColumns:`repeat(${tabs.length+1},minmax(0,1fr))`}}>
           {tabs.map(({ to, label, Icon, end }) => {
             const canSwitchAccounts = to === "/profile" && !!user;
             return (
