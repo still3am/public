@@ -4,7 +4,7 @@ import MusicHeading from "../components/MusicHeading";
 import {useLibrary} from '@/context/LibraryContext';
 import {getRecentPlays} from '@/lib/recentPlays';
 import { useAuth } from "@/lib/AuthContext";
-import { readSearchHistory, rememberSearch, clearSearchHistory } from "@/lib/searchHistory";
+import { removeSearch, readSearchHistory, rememberSearch, clearSearchHistory } from "@/lib/searchHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search as SearchIcon,
@@ -53,8 +53,8 @@ export default function Search() {
     setQ(next);
     const params = new URLSearchParams(searchParams);
     params.delete("genre");params.delete("mix");setGenre(null);
-    if (next) params.set("q", next);else
-    params.delete("q");
+    if (next) params.set("q", next);
+    else {params.delete("q");params.delete("type");}
     setSearchParams(params, { replace: true });
   };
   const chooseGenre = (next) => {const params = new URLSearchParams(searchParams);params.delete("q");params.delete("type");params.delete("mix");if (next) params.set("genre", next);else params.delete("genre");setQ("");setGenre(next);setSearchParams(params, { replace: true });window.scrollTo(0, 0);};
@@ -186,6 +186,8 @@ export default function Search() {
           <input
             ref={desktopInputRef}
             data-desktop-search
+            autoComplete="off" enterKeyHint="search"
+            onKeyDown={e=>{if(e.key==="Escape" && q && !e.nativeEvent.isComposing){e.preventDefault();e.stopPropagation();updateQuery("");}}}
             value={q}
             onChange={(e) => updateQuery(e.target.value)}
             aria-label="Search songs, artists, lyrics, playlists, and people" placeholder="Songs, artists, lyrics…"
@@ -217,7 +219,27 @@ export default function Search() {
           <DiscoveryLink to="/top" state={{fromDiscovery:true}}><ChartNoAxesColumn size={19} aria-hidden="true"/>Top Charts<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
           <DiscoveryLink to="/recent" state={{fromDiscovery:true}}><Disc3 size={19} aria-hidden="true"/>New releases<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
         </nav>}
-        {!hasQuery && !genre && history.length > 0 && <section className="search-history mb-6" aria-label="Recent searches"><div className="flex justify-between items-center mb-3"><h2 className="font-semibold">Recent searches</h2><button className="playlist-action" onClick={() => {clearSearchHistory(user?.id);setHistory([]);}}>Clear</button></div><div className="flex gap-2 flex-wrap">{history.map((term) => <button key={term} className="playlist-action" onClick={() => updateQuery(term)}>{term}</button>)}</div></section>}
+        {!hasQuery && !genre && history.length > 0 && (
+          <section className="search-history mb-6" aria-label="Recent searches">
+            <div className="flex justify-between items-center mb-2">
+              <h2 className="font-semibold">Recent searches</h2>
+              <button type="button" className="min-h-11 px-2 text-sm font-medium text-muted-foreground hover:text-foreground" aria-label="Clear all recent searches" onClick={() => {clearSearchHistory(user?.id);setHistory([]);}}>Clear all</button>
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {history.map(term => (
+                <li key={term} className="flex max-w-full min-w-0 items-center rounded-full bg-foreground/[0.055]">
+                  <button className="min-w-0 min-h-11 truncate rounded-full pl-4 pr-1 text-sm font-medium hover:underline" type="button" dir="auto" onClick={() => updateQuery(term)}>{term}</button>
+                  <button type="button" aria-label={`Remove ${term} from recent searches`} className="grid place-items-center size-11 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground" onClick={event=>{
+                    const item=event.currentTarget.closest("li");
+                    const adjacent=item.nextElementSibling||item.previousElementSibling;
+                    if(event.detail===0)(adjacent?.lastElementChild||desktopInputRef.current)?.focus({preventScroll:true});
+                    setHistory(removeSearch(user?.id,term));
+                  }}><X size={15} aria-hidden="true"/></button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {/* Body */}
         {hasQuery ?
         firstSearchInFlight ? loader :
@@ -226,7 +248,8 @@ export default function Search() {
         <div className="py-10 text-center space-y-3"><p className="text-sm text-muted-foreground">Search couldn’t connect. Please try again.</p><Button variant="outline" onClick={refresh}>Retry search</Button></div> :
         <EmptyState
           icon={SearchIcon}
-          title={`No results for "${q}"`}
+          title="No matches found"
+          action={<Button variant="outline" onClick={()=>{updateQuery("");desktopInputRef.current?.focus({preventScroll:true});}}>Clear search</Button>}
           description="Try an artist, song title, or a few words you remember from the lyrics." /> :
 
         <SearchResults
