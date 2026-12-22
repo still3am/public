@@ -1,3 +1,4 @@
+import {observeArtwork} from "./artworkRim";
 import {useEffect} from "react";
 
 const targets=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
@@ -43,7 +44,7 @@ export function useGlassLens(enabled){
   const reduce=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const chromium=/Chrome\/|Chromium\//.test(navigator.userAgent) && !/iPhone|iPad|iPod/.test(navigator.userAgent);
   const canBend=chromium && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(6px)");
-  let root,observer,resize,frame=0,scanFrame=0;
+  let artwork,root,observer,resize,frame=0,scanFrame=0;
   const nodes=new Map();
   function measure(entries){
    for(const {target:el} of entries){
@@ -64,7 +65,7 @@ export function useGlassLens(enabled){
    }
   }
   function remove(el,item){
-   resize?.unobserve(el);item.filter?.remove();nodes.delete(el);
+   item.rim?.remove();resize?.unobserve(el);item.filter?.remove();nodes.delete(el);
    el.style.removeProperty("--pm-lens");el.style.removeProperty("--pm-shine");
   }
   let shine=22;
@@ -74,6 +75,7 @@ export function useGlassLens(enabled){
    for(const el of document.querySelectorAll(targets))if(!nodes.has(el)){
     nodes.set(el,{});el.style.setProperty("--pm-shine",shine.toFixed(2)+"%");resize?.observe(el);
    }
+   artwork?.schedule();
   }
   // Track relative travel so switching from the page to a shelf never jumps the light.
   const positions=new WeakMap();
@@ -90,6 +92,7 @@ export function useGlassLens(enabled){
    if(done)lastTime=0;
   }
   function scroll(e){
+   artwork?.schedule();
    const source=e.target===document?document.scrollingElement:e.target;
    if(!nodes.size||!source||document.hidden)return;
    const position=(source.scrollTop||0)+(source.scrollLeft||0);
@@ -101,6 +104,7 @@ export function useGlassLens(enabled){
    if(!frame)frame=requestAnimationFrame(settle);
   }
   function stop(){
+   artwork?.stop();artwork=null;
    observer?.disconnect();resize?.disconnect();root?.remove();
    cancelAnimationFrame(frame);cancelAnimationFrame(scanFrame);frame=scanFrame=lastTime=0;
    document.removeEventListener("scroll",scroll,true);
@@ -114,8 +118,10 @@ export function useGlassLens(enabled){
     root.style.cssText="position:fixed;pointer-events:none";
     resize=new ResizeObserver(measure);
    }
+   if(!canBend && window.CanvasRenderingContext2D?.prototype.roundRect && (window.CSS?.supports("-webkit-backdrop-filter","blur(1px)")||window.CSS?.supports("backdrop-filter","blur(1px)")))artwork=observeArtwork(nodes);
    scan();
    observer=new MutationObserver(records=>{
+    if(artwork && records.some(r=>r.type==="childList" && [...r.addedNodes,...r.removedNodes].some(node=>node.nodeType===1 && (node.tagName==="IMG" || node.querySelector("img")))))artwork.schedule();
     if(scanFrame)return;
     if(records.some(r=>r.type==="attributes"||Array.from(r.addedNodes).some(node=>node.nodeType===1&&(node.matches(targets)||node.querySelector(targets)))||Array.from(nodes.keys()).some(el=>!el.isConnected)))scanFrame=requestAnimationFrame(scan);
    });
