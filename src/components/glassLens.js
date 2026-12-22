@@ -66,14 +66,14 @@ export function useGlassLens(enabled){
   }
   function remove(el,item){
    item.rim?.remove();resize?.unobserve(el);item.filter?.remove();nodes.delete(el);
-   el.style.removeProperty("--pm-lens");el.style.removeProperty("--pm-shine");
+   el.style.removeProperty("--pm-lens");el.style.removeProperty("--pm-shine");el.style.removeProperty("--pm-return");
   }
   let shine=22;
   function scan(){
    scanFrame=0;
    for(const [el,item] of nodes)if(!el.isConnected||!el.matches(targets))remove(el,item);
    for(const el of document.querySelectorAll(targets))if(!nodes.has(el)){
-    nodes.set(el,{});el.style.setProperty("--pm-shine",shine.toFixed(2)+"%");resize?.observe(el);
+    nodes.set(el,{});el.style.setProperty("--pm-shine",shine.toFixed(2)+"%");el.style.setProperty("--pm-return",(100-shine).toFixed(2)+"%");resize?.observe(el);
    }
    artwork?.schedule();
   }
@@ -87,7 +87,7 @@ export function useGlassLens(enabled){
    const done=Math.abs(target-shine)<.1;
    if(done)shine=target;
    const value=shine.toFixed(2)+"%";
-   for(const el of nodes.keys())el.style.setProperty("--pm-shine",value);
+   for(const el of nodes.keys()){el.style.setProperty("--pm-shine",value);el.style.setProperty("--pm-return",(100-shine).toFixed(2)+"%");}
    frame=done?0:requestAnimationFrame(settle);
    if(done)lastTime=0;
   }
