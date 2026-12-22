@@ -67,26 +67,42 @@ export function useGlassLens(enabled){
    resize?.unobserve(el);item.filter?.remove();nodes.delete(el);
    el.style.removeProperty("--pm-lens");el.style.removeProperty("--pm-shine");
   }
+  let shine=22;
   function scan(){
    scanFrame=0;
    for(const [el,item] of nodes)if(!el.isConnected||!el.matches(targets))remove(el,item);
    for(const el of document.querySelectorAll(targets))if(!nodes.has(el)){
-    nodes.set(el,{});resize?.observe(el);
+    nodes.set(el,{});el.style.setProperty("--pm-shine",shine.toFixed(2)+"%");resize?.observe(el);
    }
   }
+  // Track relative travel so switching from the page to a shelf never jumps the light.
+  const positions=new WeakMap();
+  let phase=-.82,target=22,lastTime=0;
+  function settle(time){
+   const dt=lastTime?Math.min(48,time-lastTime):16;
+   lastTime=time;
+   shine+=(target-shine)*(1-Math.exp(-dt/88));
+   const done=Math.abs(target-shine)<.1;
+   if(done)shine=target;
+   const value=shine.toFixed(2)+"%";
+   for(const el of nodes.keys())el.style.setProperty("--pm-shine",value);
+   frame=done?0:requestAnimationFrame(settle);
+   if(done)lastTime=0;
+  }
   function scroll(e){
-   if(frame||!nodes.size)return;
    const source=e.target===document?document.scrollingElement:e.target;
-   frame=requestAnimationFrame(()=>{
-    frame=0;
-    const phase=((source?.scrollTop||0)+(source?.scrollLeft||0))*.004;
-    const shine=(50+38*Math.sin(phase))+"%";
-    for(const el of nodes.keys())el.style.setProperty("--pm-shine",shine);
-   });
+   if(!nodes.size||!source||document.hidden)return;
+   const position=(source.scrollTop||0)+(source.scrollLeft||0);
+   const previous=positions.get(source)??position;
+   positions.set(source,position);
+   if(position===previous)return;
+   phase+=Math.max(-96,Math.min(96,position-previous))*.0035;
+   target=50+38*Math.sin(phase);
+   if(!frame)frame=requestAnimationFrame(settle);
   }
   function stop(){
    observer?.disconnect();resize?.disconnect();root?.remove();
-   cancelAnimationFrame(frame);cancelAnimationFrame(scanFrame);frame=scanFrame=0;
+   cancelAnimationFrame(frame);cancelAnimationFrame(scanFrame);frame=scanFrame=lastTime=0;
    document.removeEventListener("scroll",scroll,true);
    for(const [el,item] of nodes)remove(el,item);
   }

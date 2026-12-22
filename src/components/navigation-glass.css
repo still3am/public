@@ -11,9 +11,10 @@
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
    background:
-     radial-gradient(ellipse 96px 58px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / var(--pm-glint,0)),transparent 100%),
-     radial-gradient(ellipse 36% 9px at var(--pm-shine,22%) 0%,rgb(255 255 255/.38),transparent),
-     radial-gradient(ellipse 28% 7px at calc(100% - var(--pm-shine,22%)) 100%,rgb(255 255 255/.24),transparent),
+     radial-gradient(ellipse 72px 32px at calc(100% - var(--pm-x,30%)) calc(100% - var(--pm-y,0%)),rgb(255 255 255 / calc(var(--pm-glint,0) * .42)),transparent),
+     radial-gradient(ellipse 82px 48px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / var(--pm-glint,0)),transparent 100%),
+     radial-gradient(ellipse min(36%,190px) 8px at var(--pm-shine,22%) 0%,rgb(255 255 255/.38),transparent),
+     radial-gradient(ellipse min(28%,155px) 7px at calc(100% - var(--pm-shine,22%)) 100%,rgb(255 255 255/.24),transparent),
      radial-gradient(ellipse 9px 50% at 0% var(--pm-shine,22%),rgb(255 255 255/.21),transparent),
      radial-gradient(ellipse 9px 50% at 100% calc(100% - var(--pm-shine,22%)),rgb(255 255 255/.21),transparent),
      radial-gradient(ellipse 70% 52% at 18% -12%,rgb(255 255 255/.16),transparent 94%),

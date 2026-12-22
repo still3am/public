@@ -79,8 +79,24 @@ export function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  let surface,frame=0,x,y,pressed=false,fade,bounce;
-  function clear(){
+  let surface,frame=0,x,y,pressed=false,fade,compression,rebound;
+  function release(cancelled){
+    if(!compression)return;
+    const button=compression.effect?.target;
+    const progress=compression.effect?.getComputedTiming().progress??0;
+    compression.cancel();compression=null;
+    if(cancelled || !button?.isConnected || reduced.matches)return;
+    const depth=Math.max(.38,progress);
+    rebound=button.animate?.([
+      {scale:(1-.052*depth)+" "+(1-.085*depth)},
+      {scale:"1.018 1.035",offset:.42},
+      {scale:".997 .995",offset:.74},
+      {scale:"1"}
+    ],{duration:335,easing:"cubic-bezier(.23,.65,.35,1)"});
+  }
+  function clear(event){
+    if(event?.isPrimary===false)return;
+    release(event?.type!=="pointerup");
     cancelAnimationFrame(frame);frame=0;pressed=false;
     if(!surface)return;
     const previous=surface;
@@ -88,7 +104,7 @@ export function useGlassReflections(){
     const intensity=previous.style.getPropertyValue("--pm-glint");
     previous.style.removeProperty("--pm-glint");
     if(intensity && !reduced.matches && window.CSS?.registerProperty){
-      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:280,easing:"ease-out"});
+      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:390,easing:"ease-out"});
     }
   }
   function paint(){
@@ -96,10 +112,11 @@ export function useGlassReflections(){
     const rect=surface.getBoundingClientRect();
     surface.style.setProperty("--pm-x",Math.round(x-rect.left)+"px");
     surface.style.setProperty("--pm-y",Math.round(y-rect.top)+"px");
-    surface.style.setProperty("--pm-glint",pressed?".21":".115");
+    surface.style.setProperty("--pm-glint",pressed?".24":".105");
   }
   function point(e){
     if(!e.isPrimary || reduced.matches)return;
+    if(e.type==="pointermove" && pressed && e.buttons===0){clear();return;}
     const next=e.target.closest?.(selector);
     if(surface!==next)clear();
     if(!next)return;
@@ -110,14 +127,14 @@ export function useGlassReflections(){
       pressed=true;
       const button=e.target.closest("button,a");
       if(button && next.contains(button) && !button.disabled){
-        bounce?.cancel();
-        bounce=button.animate?.([{scale:"1"},{scale:".925 .9",offset:.27},{scale:"1.028 1.018",offset:.62},{scale:"1"}],{duration:355,easing:"ease-in-out"});
+        release(true);rebound?.cancel();
+        compression=button.animate?.([{scale:"1"},{scale:".948 .915"}],{duration:125,fill:"forwards",easing:"cubic-bezier(.2,.75,.25,1)"});
       }
     }
     if(e.type==="pointerdown"){cancelAnimationFrame(frame);paint()}
     else if(!frame)frame=requestAnimationFrame(paint);
   }
-  function stop(){clear();fade?.cancel();bounce?.cancel()}
+  function stop(){clear();fade?.cancel();rebound?.cancel()}
   const events={pointerdown:point,pointermove:point,pointerup:clear,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
