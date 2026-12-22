@@ -5,12 +5,12 @@
 }
 .glass-limited{display:none}
 .dark{--pm-neutral:22 22 25}
-html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
  background:hsl(var(--card))!important;
  color:hsl(var(--foreground));
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
    background-color:hsl(var(--background) / var(--pm-glass-alpha,.46)) !important;
    /* Preserve opacity while softening saturated palette backgrounds. */
    background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
@@ -27,13 +27,13 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    box-shadow:inset 0 1px 0 rgb(255 255 255/.52),inset 1px 0 1px rgb(255 255 255/.2),inset -1px -1px 1px rgb(255 255 255/.18),inset 0 0 7px rgb(255 255 255/.09),0 4px 12px rgb(0 0 0/.075)!important;
  }
  /* Keep the entire curve continuous at every dock width and orientation. */
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
-   --pm-rim-top:.14;
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
+   --pm-rim-top:.12;
    --pm-rim-side:.095;
    --pm-rim-end:.075;
    border-radius:9999px!important;
    border-color:hsl(var(--foreground)/.085)!important;
-   box-shadow:inset 0 1px 2px rgb(255 255 255/.22),
+   box-shadow:inset 0 0 2px rgb(255 255 255/.16),inset 0 1px 4px rgb(255 255 255/.12),
      inset 0 -1px 3px rgb(255 255 255/.09),
      inset 0 0 9px rgb(255 255 255/.05),
      0 3px 14px rgb(0 0 0/.075)!important;
@@ -44,7 +44,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .glass-limited{display:block}
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
   background:hsl(var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
  }
 }
@@ -83,10 +83,14 @@ input.pm-clear-range[type=range]{
 .public-app .mobile-nav-pill.pm-moving-tabs[data-selection=true] .mobile-nav-tab.is-active{background:transparent!important;box-shadow:none!important}
 @media(prefers-reduced-motion:no-preference){
  .pm-glass-expand{transition:grid-template-rows 260ms cubic-bezier(.22,.8,.22,1),opacity 170ms ease}
- .pm-moving-tabs.mobile-nav-pill[data-selection=true]::after{transition:transform 290ms cubic-bezier(.22,.85,.25,1)}
+ .pm-moving-tabs.mobile-nav-pill[data-selection=true]::after{transition:transform 265ms cubic-bezier(.2,.78,.22,1),width 180ms ease,height 180ms ease}
  .pm-nav-editor button:not([role=switch]){transition:scale 160ms ease,background-color 160ms ease}
  .pm-nav-editor button:not(:disabled):active{scale:.96}
  .pm-nav-preview>div{transition:box-shadow 200ms ease}
+}
+.public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after{
+ background:linear-gradient(160deg,rgb(255 255 255/.10),transparent 68%),hsl(var(--foreground)/.105);
+ box-shadow:inset 0 1px 2px rgb(255 255 255/.16),0 1px 4px rgb(0 0 0/.045);
 }
 @media(forced-colors:active){.pm-moving-tabs .mobile-nav-tab.is-active{outline:2px solid Highlight}}
 

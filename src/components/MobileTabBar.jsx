@@ -164,7 +164,8 @@ function PhoneBar({user}) {
     function measure(){
       const active=bar.querySelector(moreOpen?"button.mobile-nav-tab":".mobile-nav-tab.is-active");
       if(!active || !active.offsetWidth){bar.removeAttribute("data-selection");return}
-      const size=Math.min(active.offsetHeight,active.offsetWidth,48);
+      // Keep the highlight inside the rounded rim even in narrow split views.
+      const size=Math.min(active.offsetHeight,active.offsetWidth,Math.max(0,bar.clientHeight-10),48);
       const x=active.offsetLeft+(active.offsetWidth-size)/2;
       const y=active.offsetTop+(active.offsetHeight-size)/2;
       bar.style.setProperty("--pm-size",size+"px");

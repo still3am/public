@@ -77,7 +77,7 @@ export function GlassControl({compact=false}){
 // One passive listener set for the dock, search, player and live preview.
 export function useGlassReflections(){
  useEffect(()=>{
-  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
+  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   let surface,frame=0,x,y,pressed=false,fade,compression,rebound;
   function release(cancelled){
@@ -86,13 +86,13 @@ export function useGlassReflections(){
     const progress=compression.effect?.getComputedTiming().progress??0;
     compression.cancel();compression=null;
     if(cancelled || !button?.isConnected || reduced.matches)return;
-    const depth=Math.max(.38,progress);
+    const depth=progress;
     rebound=button.animate?.([
       {scale:(1-.052*depth)+" "+(1-.085*depth)},
-      {scale:"1.018 1.035",offset:.42},
-      {scale:".997 .995",offset:.74},
+      {scale:(1+.014*depth)+" "+(1+.021*depth),offset:.42},
+      {scale:(1-.002*depth)+" "+(1-.003*depth),offset:.74},
       {scale:"1"}
-    ],{duration:335,easing:"cubic-bezier(.23,.65,.35,1)"});
+    ],{duration:270,easing:"cubic-bezier(.23,.65,.35,1)"});
   }
   function clear(event){
     if(event?.isPrimary===false)return;
@@ -112,7 +112,7 @@ export function useGlassReflections(){
     const rect=surface.getBoundingClientRect();
     surface.style.setProperty("--pm-x",Math.round(x-rect.left)+"px");
     surface.style.setProperty("--pm-y",Math.round(y-rect.top)+"px");
-    surface.style.setProperty("--pm-glint",pressed?".24":".105");
+    surface.style.setProperty("--pm-glint",pressed?".16":".08");
   }
   function point(e){
     if(!e.isPrimary || reduced.matches)return;
