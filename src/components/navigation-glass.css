@@ -16,15 +16,27 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
    background-image:
      radial-gradient(ellipse 82px 48px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
-     radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,.33),transparent),
-     radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,.28),transparent),
-     radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,.28),transparent),
-     radial-gradient(ellipse 10px 42% at 100% 76%,rgba(255,255,255,.22),transparent),
+     radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,var(--pm-rim-top,.33)),transparent),
+     radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
+     radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
+     radial-gradient(ellipse 10px 42% at 100% 76%,rgba(255,255,255,var(--pm-rim-end,.22)),transparent),
      linear-gradient(122deg,rgba(255,255,255,.09),transparent 36%,transparent 72%,rgba(255,255,255,.055)) !important;
    -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
    backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
    border-color:hsl(var(--foreground)/.12)!important;
    box-shadow:inset 0 1px 0 rgb(255 255 255/.52),inset 1px 0 1px rgb(255 255 255/.2),inset -1px -1px 1px rgb(255 255 255/.18),inset 0 0 7px rgb(255 255 255/.09),0 4px 12px rgb(0 0 0/.075)!important;
+ }
+ /* Keep the entire curve continuous at every dock width and orientation. */
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
+   --pm-rim-top:.14;
+   --pm-rim-side:.095;
+   --pm-rim-end:.075;
+   border-radius:9999px!important;
+   border-color:hsl(var(--foreground)/.085)!important;
+   box-shadow:inset 0 1px 2px rgb(255 255 255/.22),
+     inset 0 -1px 3px rgb(255 255 255/.09),
+     inset 0 0 9px rgb(255 255 255/.05),
+     0 3px 14px rgb(0 0 0/.075)!important;
  }
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
