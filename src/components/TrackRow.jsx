@@ -33,7 +33,7 @@ export default function TrackRow({
 
   return (
     <div
-      data-player-tip="song-menu" ref={lp.ref} {...lp.handlers} onClickCapture={event=>{if(!event.currentTarget.contains(event.target instanceof Node ? event.target : null))return;if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
+      data-current={isCurrent} aria-current={isCurrent?"true":undefined} data-player-tip="song-menu" ref={lp.ref} {...lp.handlers} onClickCapture={event=>{if(!event.currentTarget.contains(event.target instanceof Node ? event.target : null))return;if(lp.consumeLongPress()){event.preventDefault();event.stopPropagation();}}}
       className={`song-row song-menu-surface group ${genreShelf ? "genre-song-card genre-top-song" : ""} flex items-center gap-3 sm:gap-4 px-2.5 sm:px-3 py-3 rounded-xl hover:bg-foreground/[0.04] transition ${compactRelease ? "release-compact-row" : ""}`}
       onDoubleClick={event=>{if(event.target instanceof Element&&event.target.closest("a,button,input,select,textarea"))return;play();}}
     >
@@ -49,7 +49,7 @@ export default function TrackRow({
         <button type="button"
           onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}
           aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
-          className="relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
+          className="pm-track-thumb relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
           {coverUrl&&<img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/>}
           <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "song-row-art-play absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1"}>
             {isCurrent&&p.isPlaying?<Pause size={12}/>:<Play size={12} fill="currentColor"/>}
@@ -69,13 +69,13 @@ export default function TrackRow({
           const artist = albumArtist || track.artist;
           if (artist) {
             return (
-              <ArtistLinks artist={artist} linkClassName="text-foreground/50 hover:underline" />
+              <ArtistLinks artist={artist} linkClassName="text-foreground/70 hover:underline" />
             );
           }
           return (
             <Link
               to={`/profile/${track.uploader_id}`}
-              className="text-xs text-foreground/50 truncate hover:underline"
+              className="text-xs text-foreground/70 truncate hover:underline"
             >
               {track.uploader_name || "Unknown"}
             </Link>
@@ -90,18 +90,18 @@ export default function TrackRow({
       )}
 
       {!genreShelf && track.genre && (
-        <span title={track.genre} className="hidden md:block max-w-[9rem] truncate text-xs text-foreground/45 px-2.5 py-1 rounded-full bg-foreground/[0.05] shrink-0">
+        <span title={track.genre} className="hidden md:block max-w-[9rem] truncate text-xs text-foreground/65 px-2.5 py-1 rounded-full bg-foreground/[0.05] shrink-0">
           {track.genre}
         </span>
       )}
 
       {!genreShelf && track.created_date && (
-        <div className="hidden lg:block text-[11px] text-foreground/40 w-16 text-right shrink-0">
+        <div className="hidden lg:block text-[11px] text-foreground/65 w-16 text-right shrink-0">
           {timeAgo(track.created_date)}
         </div>
       )}
 
-      {!genreShelf && <div className="hidden md:block text-xs text-foreground/40 w-12 text-right tabular-nums shrink-0">
+      {!genreShelf && <div className="hidden md:block text-xs text-foreground/65 w-12 text-right tabular-nums shrink-0">
         {formatTime(track.duration_seconds)}
       </div>}
 

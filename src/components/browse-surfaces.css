@@ -1,0 +1,45 @@
+/* Shared browsing surfaces. Preserve artwork, palette and native touch scrolling. */
+.public-app .page-surface .pm-empty{
+ padding-block:clamp(32px,7vh,72px);
+ text-wrap:balance;
+}
+.public-app .pm-empty .pm-empty-icon{
+ border-radius:38%;
+ background:linear-gradient(145deg,hsl(var(--foreground)/.09),hsl(var(--foreground)/.025));
+ box-shadow:inset 0 0 0 1px hsl(var(--foreground)/.07);
+ color:hsl(var(--foreground)/.78);
+}
+.public-app .pm-empty h3{letter-spacing:-.025em;overflow-wrap:anywhere}
+.public-app .pm-empty p{max-width:38ch;overflow-wrap:anywhere}
+.public-app .pm-empty-action :is(a,button){min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.public-app .scroll-shelf [data-shelf-controls][hidden]{display:none!important}
+.public-app .scroll-shelf [data-navigation-circle]{
+ min-width:40px;min-height:40px;border-radius:50%;
+ border:1px solid hsl(var(--foreground)/.11);background:hsl(var(--foreground)/.035);
+}
+.public-app .scroll-shelf [data-navigation-circle]:disabled{opacity:.32}
+.public-app .song-row .pm-track-thumb{border-radius:12px}
+.public-app .song-row[data-current=true]:not(.genre-song-card){
+ background-color:hsl(var(--foreground)/.065);
+}
+.public-app .song-row[data-current=true] .song-row-name{font-weight:650}
+.public-app .song-row[data-current=true] .song-row-art-play{opacity:1;visibility:visible}
+.public-app .public-song-card[data-current=true] .public-song-art{
+ outline:2px solid hsl(var(--foreground)/.65);outline-offset:-2px
+}
+.public-app .page-surface :is(.song-row,.public-song-card,.artist-album-card,.scroll-shelf,.pm-empty) :is(button,a,[role=region]):focus-visible{
+ outline:2px solid hsl(var(--foreground)/.85)!important;outline-offset:-2px;
+}
+@media(pointer:coarse){
+ .public-app .scroll-shelf [data-navigation-circle]{min-width:44px;min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .public-app .scroll-shelf [data-navigation-circle],.public-app .song-row .pm-track-thumb{
+ transition:scale .16s ease-out,background-color .18s ease,opacity .18s ease;
+ }
+ .public-app .scroll-shelf [data-navigation-circle]:enabled:active,.public-app .song-row .pm-track-thumb:active{scale:.94}
+}
+@media(hover:hover){
+ .public-app .scroll-shelf [data-navigation-circle]:enabled:hover,
+ .public-app .song-row:not(.genre-song-card):hover{background-color:hsl(var(--foreground)/.085)}
+}

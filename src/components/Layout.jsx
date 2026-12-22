@@ -1,3 +1,4 @@
+import "./browse-surfaces.css";
 import {useGlassLens} from "@/components/glassLens";
 import {glassStyle,useNavigationGlass,useGlassReflections} from "@/components/NavigationGlass";
 import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";

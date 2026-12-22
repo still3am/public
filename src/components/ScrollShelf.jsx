@@ -20,10 +20,15 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
   const measure=()=>{
-   if(paged){
+   {
     const origin=element.getBoundingClientRect().left,padding=parseFloat(getComputedStyle(element).scrollPaddingLeft)||0;
     const end=Math.max(0,element.scrollWidth-element.clientWidth);
     targets.current=Array.from(element.children,child=>Math.max(0,Math.min(end,child.getBoundingClientRect().left-origin+element.scrollLeft-padding)));
+    if(!paged){
+     const stops=new Set([0,end]);
+     for(const target of targets.current)stops.add(Math.min(end,Math.max(0,target)));
+     targets.current=Array.from(stops).sort((a,b)=>a-b);
+    }
    }
    schedule();
   };
@@ -48,12 +53,18 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
  const move=direction=>{
   const element=rail.current;if(!element)return;
   if(paged)goTo((requested.current??state.index)+direction);
-  else element.scrollBy({left:direction*element.clientWidth*.85,behavior:behavior()});
+  else {
+   const stops=targets.current;
+   const current=stops[requested.current]??element.scrollLeft;
+   const target=shelfStep(stops,current,element.clientWidth,direction);
+   if(target===-1)element.scrollBy({left:direction*element.clientWidth*.85,behavior:behavior()});
+   else goTo(target);
+  }
  };
  const onKeyDown=event=>{
   if(event.target!==event.currentTarget||!state.overflow)return;
   if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();move(event.key==="ArrowLeft"?-1:1);}
-  else if(event.key==="Home"||event.key==="End"){event.preventDefault();if(paged)goTo(event.key==="Home"?0:state.count-1);else rail.current?.scrollTo({left:event.key==="Home"?0:rail.current.scrollWidth-rail.current.clientWidth,behavior:behavior()});}
+  else if(event.key==="Home"||event.key==="End"){event.preventDefault();if(paged)goTo(event.key==="Home"?0:state.count-1);else goTo(event.key==="Home"?0:targets.current.length-1);}
  };
  const finishDrag=event=>{
   const start=drag.current;if(!start||start.id!==event.pointerId)return;
@@ -82,11 +93,23 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
  const next=<button data-navigation-circle="" key="next" type="button" className={paged?"shelf-page-arrow":undefined} disabled={state.end} aria-label={"Next "+label} onClick={()=>move(1)}><ChevronRight size={17}/></button>;
  const dotsStart=Math.max(0,Math.min(state.index-3,state.count-7));
  const dots=paged?<div key="pages" className="shelf-page-dots" aria-label={label+" pages"}>{Array.from({length:Math.min(7,state.count)},(_,offset)=>{const index=dotsStart+offset;return <button key={index} type="button" aria-label={"Show item "+(index+1)+" in "+label} aria-pressed={index===state.index} onClick={()=>goTo(index)}><span/></button>;})}</div>:null;
- const controls=<div className={paged?"paged-shelf-controls":"desktop-shelf-controls"} hidden={!state.overflow}>{paged?[previous,dots,next]:[previous,next]}</div>;
+ const controls=<div className={paged?"paged-shelf-controls":"desktop-shelf-controls"} hidden={!state.overflow} data-shelf-controls="">{paged?[previous,dots,next]:[previous,next]}</div>;
  return <div className={"scroll-shelf"+(paged?" is-paged":"")}>{!paged&&controls}<div ref={rail} data-horizontal-scroll data-drag-scroll={dragScroll||undefined} data-dragging={dragging||undefined}
  onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
  onPointerLeave={event=>{if(drag.current&&!drag.current.moved)finishDrag(event);}}
  onClickCapture={event=>{if(event.detail>0&&Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}
  onDragStart={event=>{if(dragScroll)event.preventDefault();}}
- onKeyDown={onKeyDown} className={className} role="region" aria-label={label} tabIndex={0}>{children}</div>{paged&&controls}</div>;
+ onKeyDown={onKeyDown} className={className} role="region" aria-label={label} tabIndex={state.overflow?0:-1}>{children}</div>{paged&&controls}</div>;
+}
+
+// Keep one familiar edge of the last page in view. Wide single children
+// (a nested grid, for example) still need intermediate scroll positions.
+function shelfStep(stops,current,width,direction){
+ const reach=width*.94;
+ let best=-1,distance=0;
+ for(let i=0;i<stops.length;i++){
+  const delta=(stops[i]-current)*direction;
+  if(delta>2 && delta<=reach && delta>distance){best=i;distance=delta}
+ }
+ return best;
 }
