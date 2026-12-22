@@ -73,9 +73,10 @@ function RecordArtwork({ source, name }) {
 
 export default function PublicRecordsIndex() {
   const {user}=useAuth(),{ids,revision}=useLibrary();
-  const [view,setView]=useState("library"),[subscriptions,setSubscriptions]=useState([]);
+  const [view,setView]=useState("library");
   const [loadError,setLoadError]=useState(false);
-  const [artists, setArtists] = useState(null); // null = loading
+  const [directory, setArtists] = useState(null);
+  const artists = directory?.view === view && directory?.account === user?.id ? directory.rows : null; // null = loading
   const [owner,setOwner]=useState(user?.id);
   const [activeKey, setActiveKey] = useState("");
   const [query,setQuery]=useState("");
@@ -88,11 +89,13 @@ export default function PublicRecordsIndex() {
       const [records, catalog, followed] = await Promise.all([
       getArtists(fresh),
       getPublishedTracks(fresh),
-      user?.id ? readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:user.id},{...opts})) : Promise.resolve([])]
+      user?.id && view==="followed" ? readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:user.id},{...opts})) : Promise.resolve([])]
       );
-      const tracks=catalog.filter(track=>ids.has(track.id));
-      const known=new Set(tracks.map(track=>track.id)),missing=[...ids].filter(id=>!known.has(id));
+      if(request!==requestVersion.current)return;
+      const tracks=view==="followed"?[]:catalog.filter(track=>ids.has(track.id));
+      const known=new Set(tracks.map(track=>track.id)),missing=view==="followed"?[]:[...ids].filter(id=>!known.has(id));
       for(let offset=0;offset<missing.length;offset+=200){
+       if(request!==requestVersion.current)return;
        const extra=await readAllPages(opts=>base44.entities.Track.filter({id:{$in:missing.slice(offset,offset+200)}},{...opts}));tracks.push(...extra);
       }
       const recordByName = new Map();
@@ -134,16 +137,22 @@ export default function PublicRecordsIndex() {
 
       if(view==="followed"){
         map.clear();
+        const counts = new Map();
+        for(const track of catalog){
+          for(const key of new Set(splitNames(track.artist).map(name=>artistKey(name)))){
+            counts.set(key,(counts.get(key)||0)+1);
+          }
+        }
         for(const subscription of followed){
           const record=recordByName.get(artistKey(subscription.artist_name));
-          map.set(subscription.artist_key,{display:record?.name||subscription.artist_name,record:record||null,count:catalog.filter(t=>splitNames(t.artist).some(name=>artistKey(name)===subscription.artist_key)).length});
+          map.set(subscription.artist_key,{display:record?.name||subscription.artist_name,record:record||null,count:counts.get(subscription.artist_key)||0});
         }
       }
-      if(request===requestVersion.current)setSubscriptions(followed);
+      
       const list = [...map.values()].sort((a, b) =>
       norm(a.display).localeCompare(norm(b.display))
       );
-      if(request===requestVersion.current){setArtists(list);setOwner(user?.id);}
+      if(request===requestVersion.current){setArtists({view,account:user?.id,rows:list});setOwner(user?.id);}
     } catch {if(request===requestVersion.current)setLoadError(true);}
   };
 
@@ -245,22 +254,22 @@ export default function PublicRecordsIndex() {
     setDragLetter("");
   };
 
-  if(loadError&&artists===null)return <LoadError onRetry={()=>load(true)}/>;
+
   return (
     <div className="directory-page max-w-3xl mx-auto pb-10">
-      <header className="page-intro record-directory-intro"><p className="eyebrow"><BrandMark/> Record</p><h1>Behind the music.</h1><p>Artists from your saved music, together in one place.</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view==="library"?"in your library":"followed"}</span>}</header>
+      <header className="page-intro record-directory-intro"><p className="eyebrow"><BrandMark/> Record</p><h1>Behind the music.</h1><p>{view==="followed"?"Artists you follow on Public.":"Artists from your saved music."}</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view==="library"?"in your library":"followed"}</span>}</header>
       
 
       
 
-      <div className="view-switch mb-5" role="group" aria-label="Your artists"><button aria-pressed={view==="library"} onClick={()=>setView("library")}>Library</button><button aria-pressed={view==="followed"} onClick={()=>setView("followed")}>Followed{ subscriptions.length ? " · "+subscriptions.length : ""}</button></div>
+      <div className="view-switch mb-5" role="group" aria-label="Your artists"><button aria-pressed={view==="library"} onClick={()=>setView("library")}>Library</button><button aria-pressed={view==="followed"} onClick={()=>setView("followed")}>Followed</button></div>
       <div className="directory-toolbar">
       <div className="collection-tools"><input aria-label="Search the artist directory" placeholder="Find an artist" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}</div>
       {!!groups.length&&<nav className="directory-desktop-alphabet hidden md:flex" aria-label="Jump to artist letter">{allLetters.map(letter=><button type="button" key={letter} disabled={!letters.includes(letter)} aria-label={`Artists starting with ${letter}`} aria-current={activeKey===letter&&letters.includes(letter)?"location":undefined} onClick={()=>scrollToLetter(letter)}>{letter}</button>)}</nav>}
       </div>
       <PullToRefresh onRefresh={()=>load(true)}>
         {loadError && <LoadError message="Your artist directory couldn’t refresh." onRetry={() => load(true)} />}
-        {artists === null||owner!==user?.id ?
+        {loadError && artists===null ? null : artists === null||owner!==user?.id ?
         <div role="status" aria-label="Loading artists" className="flex justify-center py-20">
             <Loader2 className="animate-spin text-foreground/40" />
           </div> :

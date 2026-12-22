@@ -10,7 +10,7 @@ import ArtistRegistration from '@/pages/ArtistRegistration';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -162,6 +162,38 @@ const AuthenticatedApp = () => {
 };
 
 
+const pageNames = {
+  "": "Home",
+  "records": "Artists",
+  "top": "Top charts",
+  "recent": "Recently added",
+  "downloads": "Offline music",
+  "suggestions": "Ideas",
+  "support": "Help & support",
+  "upload": "Upload music",
+  "my-uploads": "Your uploads",
+  "artist": "Artist",
+  "settings": "Song transitions",
+  "mix": "Your mix",
+  "lounge": "Lounge",
+  "connect": "Connect",
+  "login": "Sign in",
+  "register": "Create account",
+  "mfa": "Verification",
+  "oauth-consent": "Authorize access",
+  "ownership": "Ownership"
+};
+function RouteTitle() {
+  const {pathname} = useLocation();
+  useEffect(() => {
+    const [,section,detail] = pathname.toLowerCase().split('/');
+    const name = section === 'records' && detail ? 'Artist' :
+      pageNames[section] ?? section.replace(/-/g,' ').replace(/^./, c=>c.toUpperCase());
+    document.title = name + ' | PUBLIC';
+  }, [pathname]);
+  return null;
+}
+
 function App() {
   if (window.location.pathname.replace(/\/$/, "") === "/tv") return <AuthProvider><SafetyProvider><PlayerProvider><TV/></PlayerProvider></SafetyProvider></AuthProvider>
 
@@ -169,6 +201,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
+          <RouteTitle />
           <ErrorBoundary><GlobalStatus/><DialogFocusManager/><SafetyProvider><PlayerProvider><TVProvider><LoungeHostProvider><PlayerTips/><ConnectEntry/><OfflineSyncManager/><MusicRequestSync/>
             <LibraryProvider>
               <UploadProvider>
