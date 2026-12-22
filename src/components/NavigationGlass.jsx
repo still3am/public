@@ -1,4 +1,4 @@
-import {useSyncExternalStore, useState, useRef} from "react";
+import {useEffect,useSyncExternalStore, useState, useRef} from "react";
 import {Droplets} from "lucide-react";
 import {useAuth} from "@/lib/AuthContext";
 import "./navigation-glass.css";
@@ -72,4 +72,61 @@ export function GlassControl({compact=false}){
    </label></div></div>
    {(temporary||notice) && <p role="status" className={temporary?"text-xs text-muted-foreground":"sr-only"}>{temporary?"Storage unavailable. This change lasts until reload.":"Applied immediately on this device."}</p>}
  </div>
+}
+
+// One passive listener set for the dock, search, player and live preview.
+export function useGlassReflections(){
+ useEffect(()=>{
+  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
+  const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+  let surface,frame=0,x,y,pressed=false,fade,bounce;
+  function clear(){
+    cancelAnimationFrame(frame);frame=0;pressed=false;
+    if(!surface)return;
+    const previous=surface;
+    surface=null;
+    const intensity=previous.style.getPropertyValue("--pm-glint");
+    previous.style.removeProperty("--pm-glint");
+    if(intensity && !reduced.matches && window.CSS?.registerProperty){
+      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:280,easing:"ease-out"});
+    }
+  }
+  function paint(){
+    frame=0;
+    const rect=surface.getBoundingClientRect();
+    surface.style.setProperty("--pm-x",Math.round(x-rect.left)+"px");
+    surface.style.setProperty("--pm-y",Math.round(y-rect.top)+"px");
+    surface.style.setProperty("--pm-glint",pressed?".21":".115");
+  }
+  function point(e){
+    if(!e.isPrimary || reduced.matches)return;
+    const next=e.target.closest?.(selector);
+    if(surface!==next)clear();
+    if(!next)return;
+    surface=next;
+    if(fade?.effect?.target===next){fade.cancel();fade=null;}
+    x=e.clientX;y=e.clientY;
+    if(e.type==="pointerdown" && e.button===0){
+      pressed=true;
+      const button=e.target.closest("button,a");
+      if(button && next.contains(button) && !button.disabled){
+        bounce?.cancel();
+        bounce=button.animate?.([{scale:"1"},{scale:".925 .9",offset:.27},{scale:"1.028 1.018",offset:.62},{scale:"1"}],{duration:355,easing:"ease-in-out"});
+      }
+    }
+    if(e.type==="pointerdown"){cancelAnimationFrame(frame);paint()}
+    else if(!frame)frame=requestAnimationFrame(paint);
+  }
+  function stop(){clear();fade?.cancel();bounce?.cancel()}
+  const events={pointerdown:point,pointermove:point,pointerup:clear,pointercancel:clear,blur:clear};
+  for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
+  document.documentElement.addEventListener("pointerleave",clear);
+  reduced.addEventListener?.("change",stop);
+  return ()=>{
+    stop();
+    for(const [type,fn] of Object.entries(events))window.removeEventListener(type,fn,true);
+    document.documentElement.removeEventListener("pointerleave",clear);
+    reduced.removeEventListener?.("change",stop);
+  };
+ },[]);
 }

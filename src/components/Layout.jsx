@@ -1,4 +1,4 @@
-import {glassStyle,useNavigationGlass} from "@/components/NavigationGlass";
+import {glassStyle,useNavigationGlass,useGlassReflections} from "@/components/NavigationGlass";
 import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
@@ -44,6 +44,7 @@ export default function Layout() {
   const artworkPage = /^\/(?:track\/[^/]+|album\/[^/]+|playlist\/[^/]+|mix\/[^/]+|recap\/[^/]+(?:\/[^/]+)?|records\/[^/]+|artist|profile(?:\/[^/]+)?)\/?$/.test(location.pathname);
   const { user } = useAuth();
   const glass=useNavigationGlass();
+  useGlassReflections();
   useEffect(() => {
     if (user?.id) preloadProfileSummary(user.id, user);
   }, [user]);
