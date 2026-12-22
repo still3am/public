@@ -7,7 +7,7 @@ import { useRef, useState, useEffect } from "react";
  * `consumeLongPress()` at the top of click handlers so the release after a
  * long-press doesn't also trigger play/navigation.
  */
-export function useLongPressMenu(disabled = false, { allowButtons = false, allowMouse = false } = {}) {
+export function useLongPressMenu(disabled = false, { allowButtons = false, allowMouse = false, songShortcuts = false } = {}) {
   const ref = useRef(null);
   const timer = useRef(null);
   const fired = useRef(false);
@@ -36,6 +36,16 @@ export function useLongPressMenu(disabled = false, { allowButtons = false, allow
     return was;
   };
 
+  const openOptions = (event) => {
+    if (!songShortcuts || disabled || event.defaultPrevented ||
+        !event.currentTarget.contains(event.target) ||
+        event.target.closest?.('input,textarea,select,[contenteditable=true],[data-song-menu-trigger]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel();
+    setSignal(n => n + 1);
+  };
+
   return {
     ref,
     signal,
@@ -46,7 +56,19 @@ export function useLongPressMenu(disabled = false, { allowButtons = false, allow
       onPointerUp: cancel,
       onPointerMove:event=>{const start=origin.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10)cancel();},
       onPointerCancel: cancel,
-      onContextMenu: (e) => e.preventDefault(),
+      onContextMenu: event=>{
+        if(!songShortcuts){event.preventDefault();return;}
+        if(disabled || !event.currentTarget.contains(event.target))return;
+        if(event.nativeEvent?.pointerType==="touch" || origin.current || fired.current){
+          event.preventDefault();
+          return;
+        }
+        if(event.target.closest?.("a"))return;
+        openOptions(event);
+      },
+      onKeyDownCapture: event=>{
+        if(!event.repeat && (event.key==="ContextMenu" || (event.shiftKey && event.key==="F10")))openOptions(event);
+      },
     },
   };
 }

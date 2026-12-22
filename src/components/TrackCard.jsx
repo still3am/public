@@ -13,7 +13,7 @@ export default function TrackCard({ track, selectable = false, selected = false,
   const isCurrent = p.currentTrack?.id === track.id;
   const isPlayingNow = isCurrent && p.isPlaying;
   const coverUrl = useCoverUrl(track.cover_art_url);
-  const lp = useLongPressMenu(selectable, {allowButtons:true});
+  const lp = useLongPressMenu(selectable, {allowButtons:true,songShortcuts:true});
   const menuUsed=()=>window.dispatchEvent(new CustomEvent('public:player-tip-used',{detail:'song-menu'}));
   const handlePlay = event => {
     event.stopPropagation();
@@ -39,7 +39,7 @@ export default function TrackCard({ track, selectable = false, selected = false,
       <div className="public-song-art-shade" aria-hidden="true" />
       {selectable ? <span className="public-song-selection" data-selected={selected} aria-hidden="true">{selected && <Check size={16} />}</span> : <>
         {isPlayingNow && <span className="public-song-playing" aria-label="Playing"><i /><i /><i /></span>}
-        <button type="button" className="public-song-play" onClick={handlePlay} aria-label={`${isPlayingNow ? "Pause" : "Play"} ${track.title || "song"}`}>
+        <button type="button" className="public-song-play" aria-keyshortcuts="Shift+F10" onClick={handlePlay} aria-label={`${isPlayingNow ? "Pause" : "Play"} ${track.title || "song"}`}>
           {isPlayingNow ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
         </button>
         <div className="public-song-menu" onClick={event => {event.stopPropagation();menuUsed();}} onPointerDown={event => event.stopPropagation()}>
@@ -48,7 +48,7 @@ export default function TrackCard({ track, selectable = false, selected = false,
       </>}
     </div>
     {selectable ? <div className="public-song-copy"><CardMeta track={track} /></div> :
-      <Link to={`/track/${track.id}`} className="public-song-copy" onClick={event => {event.stopPropagation();if (lp.consumeLongPress()) event.preventDefault();}}><CardMeta track={track} /></Link>}
+      <Link to={`/track/${track.id}`} className="public-song-copy" aria-current={isCurrent?"true":undefined} onClick={event => {event.stopPropagation();if (lp.consumeLongPress()) event.preventDefault();}}><CardMeta track={track} /></Link>}
   </div>;
 }
 

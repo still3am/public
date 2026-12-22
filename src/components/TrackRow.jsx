@@ -1,6 +1,6 @@
 import OverflowText from "@/components/OverflowText";
 import {useLongPressMenu} from '@/hooks/useLongPressMenu';
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, Music2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
 import { formatTime, timeAgo } from "@/lib/audio-utils";
@@ -22,7 +22,7 @@ export default function TrackRow({
   queueIndex,
 }) {
   const p = usePlayer();
-  const lp=useLongPressMenu(false,{allowButtons:true});
+  const lp=useLongPressMenu(false,{allowButtons:true,songShortcuts:true});
   const play=()=>{
     const list=queue?.length?queue:[track];
     const position=Number.isInteger(queueIndex)&&list[queueIndex]?.id===track.id?queueIndex:list.findIndex(row=>row.id===track.id);
@@ -39,7 +39,7 @@ export default function TrackRow({
     >
       {!genreShelf && <button type="button"
         className={`${showArt?"hidden md:grid":"grid"} place-items-center w-8 h-11 text-sm font-medium text-muted-foreground shrink-0`}
-        aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
+        aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
         onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}>
         {isCurrent ? (p.isPlaying?<Pause size={15}/>:<Play size={15}/>) :
           <><span className="song-row-position hidden md:block md:group-hover:hidden">{index!=null?index+1:""}</span><Play size={15} className="song-row-idle-play md:hidden md:group-hover:block"/></>}
@@ -48,9 +48,9 @@ export default function TrackRow({
       {showArt && (
         <button type="button"
           onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}
-          aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
+          aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
           className="pm-track-thumb relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
-          {coverUrl&&<img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/>}
+          {coverUrl ? <img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/> : <Music2 size={19} aria-hidden="true" className="text-muted-foreground"/>}
           <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "song-row-art-play absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1"}>
             {isCurrent&&p.isPlaying?<Pause size={12}/>:<Play size={12} fill="currentColor"/>}
           </span>

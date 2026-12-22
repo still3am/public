@@ -43,3 +43,18 @@
  .public-app .scroll-shelf [data-navigation-circle]:enabled:hover,
  .public-app .song-row:not(.genre-song-card):hover{background-color:hsl(var(--foreground)/.085)}
 }
+
+/* Reveal actions when tabbing into the same card as well as on hover. */
+.public-app :is(.public-song-card,.song-row):has(:focus-visible) :is(.song-menu-reveal,.public-song-menu,.public-song-play,.song-row-art-play){
+ opacity:1;visibility:visible;pointer-events:auto
+}
+.public-app .public-song-card .public-song-artist,
+.public-app .song-row .song-row-credit{line-height:1.4}
+.public-app .public-song-card .public-song-art-fallback{
+ background:radial-gradient(ellipse at 20% 0%,hsl(var(--foreground)/.085),transparent 75%),hsl(var(--muted));
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .public-app .public-song-card .public-song-art{transition:box-shadow .22s ease}
+ .public-app .public-song-card:hover .public-song-art{box-shadow:0 5px 16px rgb(0 0 0/.12)}
+ .public-app .public-song-card :is(.public-song-play,.public-song-menu-button):active{scale:.94}
+}
