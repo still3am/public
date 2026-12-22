@@ -224,7 +224,7 @@ function AccountDock({user}){
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
       <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
-       <MenuDots size={22} unread={unread > 0}/>
+       <MenuDots size={22} unread={unread} side={side} busy={more || editing || accountsOpen}/>
       </button>
      </PopoverTrigger>
      <PopoverContent aria-label="More destinations" side={side} sideOffset={14} collisionPadding={12} className="public-rail-menu rounded-3xl p-3">

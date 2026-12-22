@@ -4,6 +4,7 @@
  initial-value:0;
 }
 .glass-limited{display:none}
+.dark{--pm-neutral:22 22 25}
 html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
  background:hsl(var(--card))!important;
  color:hsl(var(--foreground));
@@ -11,6 +12,8 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
    background-color:hsl(var(--background) / var(--pm-glass-alpha,.46)) !important;
+   /* Preserve opacity while softening saturated palette backgrounds. */
+   background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
    background-image:
      radial-gradient(ellipse 82px 48px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
      radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,.33),transparent),
@@ -18,8 +21,8 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
      radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,.28),transparent),
      radial-gradient(ellipse 10px 42% at 100% 76%,rgba(255,255,255,.22),transparent),
      linear-gradient(122deg,rgba(255,255,255,.09),transparent 36%,transparent 72%,rgba(255,255,255,.055)) !important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(122%))!important;
-   backdrop-filter:var(--pm-lens,blur(16px) saturate(122%))!important;
+   -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
+   backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
    border-color:hsl(var(--foreground)/.12)!important;
    box-shadow:inset 0 1px 0 rgb(255 255 255/.52),inset 1px 0 1px rgb(255 255 255/.2),inset -1px -1px 1px rgb(255 255 255/.18),inset 0 0 7px rgb(255 255 255/.09),0 4px 12px rgb(0 0 0/.075)!important;
  }
@@ -116,4 +119,27 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 }
 @media(forced-colors:active){
  .pm-nav-editor button[data-glass-toggle]:focus-visible [data-glass-track]{outline-color:Highlight!important}
+}
+
+.pm-alert-count {
+ position:fixed;z-index:85;pointer-events:none;transform:translate(-50%,-50%);
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;
+ min-width:46px;height:32px;padding:0 10px;border-radius:20px;
+ background:#dc0939;color:white;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;
+ box-shadow:0 4px 14px #0002;
+}
+.pm-alert-count::before{
+ content:"";position:absolute;background:inherit;width:9px;height:9px;
+ border-radius:2px;transform:rotate(45deg);
+}
+.pm-alert-count[data-side=right]::before{left:-3px}
+.pm-alert-count[data-side=left]::before{right:-3px}
+.pm-alert-count[data-side=top]::before{bottom:-3px}
+.pm-alert-count[data-side=bottom]::before{top:-3px}
+@media(prefers-reduced-motion:no-preference){
+ .pm-alert-count{animation:pm-notice-in 2650ms ease-out both}
+ @keyframes pm-notice-in{
+  0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.88)}
+  7%,92%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+ }
 }

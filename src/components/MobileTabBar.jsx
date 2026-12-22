@@ -216,7 +216,7 @@ function PhoneBar({user}) {
             );
           })}
           <button {...hold} ref={menuRef} style={{WebkitTouchCallout:"none",userSelect:"none",touchAction:"manipulation"}} type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen||editing}>
-            <MenuDots size={23} unread={unread > 0}/>
+            <MenuDots size={23} unread={unread} busy={moreOpen || editing || expanded}/>
           </button>
         </div>
         <NavLink to="/search" onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
