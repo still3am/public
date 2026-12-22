@@ -25,15 +25,10 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
      linear-gradient(122deg,rgba(255,255,255,.09),transparent 36%,transparent 72%,rgba(255,255,255,.055)) !important;
    -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
    backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
-   border-color:hsl(var(--foreground)/.12)!important;
-   box-shadow:inset 0 1px 0 rgb(255 255 255/.52),inset 1px 0 1px rgb(255 255 255/.2),inset -1px -1px 1px rgb(255 255 255/.18),inset 0 0 7px rgb(255 255 255/.09),0 4px 12px rgb(0 0 0/.075)!important;
- }
- /* Keep the entire curve continuous at every dock width and orientation. */
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
    --pm-rim-top:.12;
    --pm-rim-side:.095;
    --pm-rim-end:.075;
-   border-radius:9999px!important;
+   border-radius:var(--pm-player-radius,9999px)!important;
    border-color:hsl(var(--foreground)/.085)!important;
    box-shadow:inset 0 0 2px rgb(255 255 255/.16),inset 0 1px 4px rgb(255 255 255/.12),
      inset 0 -1px 3px rgb(255 255 255/.09),

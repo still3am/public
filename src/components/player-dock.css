@@ -1,11 +1,11 @@
 
 /* Only the bottom player: no global button or page overrides. */
-.public-app .player-surface.player-dock{position:fixed;z-index:30;left:12px;right:12px;bottom:calc(var(--mobile-nav-bottom,8px) + var(--mobile-nav-height,64px) + 10px);width:auto;max-width:100%;margin:0 auto;padding:0;overflow:hidden;border:1px solid hsl(var(--border)/.85);border-radius:20px;background:hsl(var(--card));color:hsl(var(--foreground));box-shadow:0 7px 25px #00000015;backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:pan-x;transition:transform .2s ease}
-.public-app .player-surface.player-dock>.player-dock-mobile-progress{display:block;height:3px;margin:0;background:hsl(var(--foreground)/.08)}
+.public-app .player-surface.player-dock{position:fixed;z-index:30;left:12px;right:12px;bottom:calc(var(--mobile-nav-bottom,8px) + var(--mobile-nav-height,64px) + 10px);width:auto;max-width:100%;margin:0 auto;padding:0;overflow:hidden;--pm-player-radius:clamp(22px,5vw,30px);border:1px solid hsl(var(--border)/.62);border-radius:var(--pm-player-radius);background:hsl(var(--card));color:hsl(var(--foreground));box-shadow:0 7px 25px #00000015;backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:pan-x;transition:transform .2s ease}
+.public-app .player-surface.player-dock>.player-dock-mobile-progress{display:block;height:3px;margin:0 var(--pm-player-radius);border-radius:99px;background:hsl(var(--foreground)/.08)}
 .player-dock-mobile-progress>span{display:block;height:100%;max-width:100%;background:hsl(var(--foreground)/.65);border-radius:99px}
 .public-app .player-surface.player-dock>.player-dock-layout{display:flex;align-items:center;min-height:64px;padding:8px 10px;gap:8px;box-sizing:border-box}
-.public-app .player-surface.player-dock .player-dock-track{display:flex;align-items:center;flex:1;min-width:0;max-width:100%;gap:11px;min-height:48px;margin:0;padding:0;border:0;border-radius:10px;background:none;color:inherit;text-align:left;overflow:hidden}
-.public-app .player-surface.player-dock .player-dock-art{display:grid;place-items:center;position:relative;flex:0 0 44px;width:44px;height:44px;overflow:hidden;border-radius:10px;background:hsl(var(--muted));color:hsl(var(--muted-foreground))}
+.public-app .player-surface.player-dock .player-dock-track{display:flex;align-items:center;flex:1;min-width:0;max-width:100%;gap:11px;min-height:48px;margin:0;padding:0;border:0;border-radius:13px;background:none;color:inherit;text-align:left;overflow:hidden}
+.public-app .player-surface.player-dock .player-dock-art{display:grid;place-items:center;position:relative;flex:0 0 44px;width:44px;height:44px;overflow:hidden;border-radius:13px;background:hsl(var(--muted));color:hsl(var(--muted-foreground))}
 .public-app .player-surface.player-dock .player-dock-art>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .player-dock-meta{display:block;flex:1;min-width:0;overflow:hidden}
 .player-dock-title{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:650;line-height:1.4}
@@ -21,7 +21,7 @@
 .public-app .player-surface.player-dock :is(button,input):focus-visible{outline:2px solid hsl(var(--ring));outline-offset:-2px}
 .public-app .player-surface.player-dock button:disabled{opacity:.4}
 @media(min-width:768px){
-.public-app .player-surface.player-dock{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:none;margin:0;border-radius:22px;touch-action:auto}
+.public-app .player-surface.player-dock{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:none;margin:0;touch-action:auto}
 .public-app .player-surface.player-dock>.player-dock-mobile-progress{display:none}
 .public-app .player-surface.player-dock>.player-dock-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"meta center tools";align-items:center;gap:0 12px;padding:10px 14px;min-height:0}
 .public-app .player-surface.player-dock .player-dock-track{grid-area:meta;max-width:none;min-width:0}
