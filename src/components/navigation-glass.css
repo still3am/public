@@ -13,13 +13,13 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    background-color:hsl(var(--background) / var(--pm-glass-alpha,.46)) !important;
    background-image:
      radial-gradient(ellipse 82px 48px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
-     radial-gradient(ellipse 36% 10px at var(--pm-shine,22%) 0%,rgba(255,255,255,.46),transparent),
-     radial-gradient(ellipse 26% 8px at var(--pm-return,78%) 100%,rgba(255,255,255,.28),transparent),
-     radial-gradient(ellipse 10px 42% at 0% var(--pm-shine,22%),rgba(255,255,255,.28),transparent),
-     radial-gradient(ellipse 10px 42% at 100% var(--pm-return,78%),rgba(255,255,255,.22),transparent),
+     radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,.33),transparent),
+     radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,.28),transparent),
+     radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,.28),transparent),
+     radial-gradient(ellipse 10px 42% at 100% 76%,rgba(255,255,255,.22),transparent),
      linear-gradient(122deg,rgba(255,255,255,.09),transparent 36%,transparent 72%,rgba(255,255,255,.055)) !important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(9px) saturate(132%))!important;
-   backdrop-filter:var(--pm-lens,blur(9px) saturate(132%))!important;
+   -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(122%))!important;
+   backdrop-filter:var(--pm-lens,blur(16px) saturate(122%))!important;
    border-color:hsl(var(--foreground)/.12)!important;
    box-shadow:inset 0 1px 0 rgb(255 255 255/.52),inset 1px 0 1px rgb(255 255 255/.2),inset -1px -1px 1px rgb(255 255 255/.18),inset 0 0 7px rgb(255 255 255/.09),0 4px 12px rgb(0 0 0/.075)!important;
  }
@@ -116,16 +116,4 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 }
 @media(forced-colors:active){
  .pm-nav-editor button[data-glass-toggle]:focus-visible [data-glass-track]{outline-color:Highlight!important}
-}
-
-/* Keep all artwork under controls and outside hit testing. */
-.public-app[data-nav-glass=on] .mobile-nav-search:has(>.pm-artwork-rim){position:relative}
-.public-app[data-nav-glass=on] canvas.pm-artwork-rim{
- position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
- z-index:-1;border-radius:inherit;opacity:calc((1 - var(--pm-glass-alpha,.46)) * .88);
- filter:saturate(1.18) blur(.8px);user-select:none;
-}
-.public-app canvas.pm-artwork-rim[hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
- .public-app canvas.pm-artwork-rim{display:none!important}
 }
