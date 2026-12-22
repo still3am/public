@@ -16,7 +16,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
    background-image:
      radial-gradient(ellipse 66px 34px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
-     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-hit-x,50%) var(--pm-hit-y,0%),rgba(255,255,255,var(--pm-glint,0)),transparent),
+     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-hit-x,50%) var(--pm-hit-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,var(--pm-glint,0)) 16%,transparent 88%),
      radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-echo-x,50%) var(--pm-echo-y,100%),rgba(255,255,255,var(--pm-glint,0)),transparent),
      radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,var(--pm-rim-top,.33)),transparent),
      radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
@@ -160,4 +160,38 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
   0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.88)}
   7%,92%{opacity:1;transform:translate(-50%,-50%) scale(1)}
  }
+}
+
+/* Alpha-only studio reflection from a Blender bevel. Keep the art itself untouched. */
+.public-app .artist-album-cover{position:relative}
+.public-app :is(.artist-album-cover,.player-dock-art)::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAFG0lEQVR42u3aQW/bZACH8cdNcLayA5Rpkyb1SpnEjRP7DBz4CJz4XJw4c+AzsBMSB6RpO3CZVInRbhxGt4W25mCbup6duAgpTf/PT6oSxc47x3ufN4nboqoqOnaAGfARcAA8AvaabXeb2xJYdu6PGdtn2blf9h4vR8Yp14w79Nz/sl93+5Lx1zq037rXPPT8ZW+/Vc8bOz9jVp3PvinjDv2/rTumqxx//9ytm2OrxjsEHgNPgFfAn8ApUPV3nHfu7wALYB/4Gvi8dyBHwMsJJ0ratKfAcXN/AdwBXjMQQRtAO/m/AL4BPgN+42LyP+sNKl13L4AT4C/g7+axgl4ARVVVBXCLevJ/C9wHnjfbj6jfSo6bAaVtcAK8A94AZ9Qr/xlw3t9xTl3FPvBV81g7+bur/ovOoNJ1d0q96p9Rz9mKgc//UAewCzyk/pK75OKz/k9crPqvOoNK11131R+d/FAH8ID6ig+Mr/rdtxJpGwxe9embU6/+e9STf2jVf8vlmqRtMGWuFu1VoO4X3aFVf1JN0pYomp/ZnMtXeMZWfSe/boqC+pPPnCaAsVV/8LKRtMXav3SYN7e35/iRRxkKepMfWOxs+qikTTIARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARTMARZsD74A3wBlw2txWmz4w6X+0A8yo5/sMuA0sgN05lyf/KU5+3RxF89NO/lvN7cfN9ntFVVXtx6AKJ79ujoJ6sr+36gP3gE9oNp5fYUBpG3RX/Xbyt6v+Q+AA2AMez68w4NR9pU1bteofAJ8Cz4An6yZ1/zPUbNOvTJrgA3qf9YFH1Kv+3eaxp8DhqgDayb+gnvjtoNJ1N7bqA5TAIfAzcDI2oUcvG236lUkTDa36+8DvwI/AMQyv6O3kX1Cv+h9yUZO0DYZW/fvAc+A74Bfq33+dF1X13pXP9gvvHS5P/nZQ6brrrvplc/sr8D31O8C/v+8aegeomh3eNtt3qSf/l8CDKxzEsncAQ9vLzn6r9h17Ttnb1h9nObJPOTAunbHLkTGXI88tR+5PfV2rnjv2/LHxl2v2X3UsQ+dhymseOtax45jy7049Z2PncAkcNY+9BH4A/gBe0/tLh38AmAfsUXUEc2MAAAAASUVORK5CYII=") center/100% 100% no-repeat;
+ opacity:.38;
+}
+.public-app[data-nav-glass=on] :is(.artist-album-cover,.player-dock-art)::after{opacity:.66}
+@media(prefers-reduced-motion:no-preference){
+ .public-app .artist-album-card .artist-album-cover{
+  transition:transform 260ms cubic-bezier(.2,.78,.25,1),box-shadow 240ms ease;
+ }
+ .public-app :is(.artist-album-cover,.player-dock-art)::after{
+  transition:opacity 200ms ease;
+ }
+ .public-app .artist-album-card:active .artist-album-cover{
+  transform:scale(.974);transition-duration:95ms;
+ }
+ .public-app .player-dock-art>img{
+  animation:pm-art-arrive 280ms cubic-bezier(.2,.78,.25,1) both;
+ }
+ @keyframes pm-art-arrive{from{opacity:.5;transform:scale(1.085)}to{opacity:1;transform:scale(1)}}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .public-app .artist-album-card:hover:not(:active) .artist-album-cover{
+  transform:perspective(700px) translateY(-2px) rotateX(3deg) rotateY(-3deg) scale(.985);
+ }
+ .public-app .artist-album-card:hover .artist-album-cover::after,
+ .public-app .player-dock-track:hover .player-dock-art::after{opacity:.95}
+}
+@media(forced-colors:active),(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .public-app :is(.artist-album-cover,.player-dock-art)::after{display:none}
 }
