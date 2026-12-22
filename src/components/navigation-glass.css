@@ -15,7 +15,9 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    /* Preserve opacity while softening saturated palette backgrounds. */
    background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
    background-image:
-     radial-gradient(ellipse 82px 48px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
+     radial-gradient(ellipse 66px 34px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
+     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-hit-x,50%) var(--pm-hit-y,0%),rgba(255,255,255,var(--pm-glint,0)),transparent),
+     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-echo-x,50%) var(--pm-echo-y,100%),rgba(255,255,255,var(--pm-glint,0)),transparent),
      radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,var(--pm-rim-top,.33)),transparent),
      radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
      radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),

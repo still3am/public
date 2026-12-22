@@ -101,18 +101,33 @@ export function useGlassReflections(){
     if(!surface)return;
     const previous=surface;
     surface=null;
+    lightX=lightY=undefined;
     const intensity=previous.style.getPropertyValue("--pm-glint");
     previous.style.removeProperty("--pm-glint");
     if(intensity && !reduced.matches && window.CSS?.registerProperty){
       fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:390,easing:"ease-out"});
     }
   }
+  let lightX,lightY;
   function paint(){
     frame=0;
     const rect=surface.getBoundingClientRect();
-    surface.style.setProperty("--pm-x",Math.round(x-rect.left)+"px");
-    surface.style.setProperty("--pm-y",Math.round(y-rect.top)+"px");
-    surface.style.setProperty("--pm-glint",pressed?".16":".08");
+    const w=rect.width,h=rect.height;
+    if(!w || !h)return;
+    const tx=Math.max(0,Math.min(w,x-rect.left)),ty=Math.max(0,Math.min(h,y-rect.top));
+    lightX=lightX==null?tx:lightX+(tx-lightX)*.38;
+    lightY=lightY==null?ty:lightY+(ty-lightY)*.38;
+    const vertical=h>w;
+    const span=Math.min(112,Math.max(24,Math.max(w,h)*.30));
+    const px=(key,v)=>surface.style.setProperty("--pm-"+key,v.toFixed(1)+"px");
+    px("x",lightX);px("y",lightY);
+    px("ray-w",vertical?8:span);px("ray-h",vertical?span:8);
+    // Follow the long edge with a softer, wider reflection opposite it.
+    const ax=w*.11+lightX*.78,ay=h*.11+lightY*.78;
+    px("hit-x",vertical?1:ax);px("hit-y",vertical?ay:1);
+    px("echo-x",vertical?w+2:w-ax);px("echo-y",vertical?h-ay:h+2);
+    surface.style.setProperty("--pm-glint",pressed?".18":".10");
+    if(Math.abs(tx-lightX)+Math.abs(ty-lightY)>.45)frame=requestAnimationFrame(paint);
   }
   function point(e){
     if(!e.isPrimary || reduced.matches)return;
