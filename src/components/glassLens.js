@@ -118,14 +118,15 @@ export function useGlassLens(enabled){
     root.style.cssText="position:fixed;pointer-events:none";
     resize=new ResizeObserver(measure);
    }
-   if(!canBend && window.CanvasRenderingContext2D?.prototype.roundRect && (window.CSS?.supports("-webkit-backdrop-filter","blur(1px)")||window.CSS?.supports("backdrop-filter","blur(1px)")))artwork=observeArtwork(nodes);
+   if(!canBend && window.CanvasRenderingContext2D?.prototype.roundRect && (window.CSS?.supports("-webkit-backdrop-filter","blur(1px)")||window.CSS?.supports("backdrop-filter","blur(1px)"))){artwork=observeArtwork(nodes);if(window.ResizeObserver)resize=new ResizeObserver(artwork.schedule); }
    scan();
    observer=new MutationObserver(records=>{
+    if(artwork && records.some(r=>r.type==="attributes" && nodes.has(r.target)))artwork.dockMoved();
     if(artwork && records.some(r=>r.type==="childList" && [...r.addedNodes,...r.removedNodes].some(node=>node.nodeType===1 && (node.tagName==="IMG" || node.querySelector("img")))))artwork.schedule();
     if(scanFrame)return;
-    if(records.some(r=>r.type==="attributes"||Array.from(r.addedNodes).some(node=>node.nodeType===1&&(node.matches(targets)||node.querySelector(targets)))||Array.from(nodes.keys()).some(el=>!el.isConnected)))scanFrame=requestAnimationFrame(scan);
+    if(records.some(r=>(r.type==="attributes" && r.attributeName?.includes("glass"))||Array.from(r.addedNodes).some(node=>node.nodeType===1&&(node.matches(targets)||node.querySelector(targets)))||Array.from(nodes.keys()).some(el=>!el.isConnected)))scanFrame=requestAnimationFrame(scan);
    });
-   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-glass","data-nav-glass"]});
+   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-glass","data-nav-glass","data-edge","data-docked","data-dragging"]});
    document.addEventListener("scroll",scroll,{passive:true,capture:true});
   }
   start();reduce.addEventListener?.("change",start);

@@ -125,8 +125,8 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 .public-app[data-nav-glass=on] .mobile-nav-search:has(>.pm-artwork-rim){position:relative}
 .public-app[data-nav-glass=on] canvas.pm-artwork-rim{
  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
- z-index:-1;border-radius:inherit;opacity:calc((1 - var(--pm-glass-alpha,.46)) * .82);
- filter:saturate(1.28) blur(.55px);user-select:none;
+ z-index:-1;border-radius:inherit;opacity:calc((1 - var(--pm-glass-alpha,.46)) * .88);
+ filter:saturate(1.18) blur(.8px);user-select:none;
 }
 .public-app canvas.pm-artwork-rim[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){

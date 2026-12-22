@@ -2,17 +2,21 @@
 // Only visible artwork is drawn. No pixel readback, URL fetch or storage.
 export function drawRim(ctx,source,w,h,r){
  ctx.clearRect(0,0,w,h);
- const depth=Math.min(12,Math.min(w,h)*.19);
- for(let i=0;i<8;i++){
-   const t=i/8,a=depth*t,b=depth*(i+1)/8;
-   const bend=(1-t)**2*Math.min(depth*.9,10);
+ const depth=Math.min(14,Math.min(w,h)*.21);
+ // Keep the optical bands aligned to canvas pixels on long, downsampled bars.
+ const bands=Math.max(4,Math.min(10,Math.round(depth*source.width/w)));
+ for(let i=0;i<bands;i++){
+   const t=i/bands,a=depth*t,b=depth*(i+1)/bands;
+   const bend=Math.min(depth*.83,11)*(1-t)**2;
+   // Ease tangential distortion so the long edges don't stretch sideways.
+   const bx=bend*Math.max(.62,Math.min(1,1.75*h/w)),by=bend*Math.max(.62,Math.min(1,1.75*w/h));
    ctx.save();
    ctx.beginPath();
    ctx.roundRect(a,a,w-2*a,h-2*a,Math.max(0,r-a));
    ctx.roundRect(b,b,w-2*b,h-2*b,Math.max(0,r-b));
    ctx.clip("evenodd");
    ctx.globalAlpha=(1-t)**1.25;
-   ctx.drawImage(source,-bend,-bend,w+2*bend,h+2*bend);
+   ctx.drawImage(source,-bx,-by,w+2*bx,h+2*by);
    ctx.restore();
  }
 }
@@ -28,7 +32,7 @@ function artworkAt(x,y){
    if(rect.width<42||rect.height<42||x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return null;
    const style=getComputedStyle(image);
    if(style.visibility!=="visible"||Number(style.opacity)<.5)return null;
-   return {image,rect,fit:style.objectFit};
+   return {image,rect,fit:style.objectFit,position:style.objectPosition||"50% 50%",radius:style.borderTopLeftRadius||"0",src:image.currentSrc||image.src};
  }
  return null;
 }
@@ -50,8 +54,25 @@ function sample(el){
  return {box,w,h,radius,seen};
 }
 
+function aligned(space,value){
+ if(value?.endsWith("%"))return space*parseFloat(value)/100;
+ if(value?.endsWith("px"))return parseFloat(value);
+ return space/2;
+}
+function unchanged(previous,scene){
+ if(!previous || previous.w!==scene.w || previous.h!==scene.h || previous.radius!==scene.radius || previous.seen.size!==scene.seen.size)return false;
+ for(const [image,hit] of scene.seen){
+   const old=previous.seen.get(image);
+   if(!old || old.src!==hit.src || old.fit!==hit.fit || old.position!==hit.position || old.radius!==hit.radius ||
+      old.rect.width!==hit.rect.width || old.rect.height!==hit.rect.height ||
+      Math.abs((old.rect.left-previous.box.left)-(hit.rect.left-scene.box.left))>.5 ||
+      Math.abs((old.rect.top-previous.box.top)-(hit.rect.top-scene.box.top))>.5)return false;
+ }
+ return true;
+}
 function render(el,item,scene){
- if(!scene){if(item.rim)item.rim.hidden=true;return}
+ if(!scene){item.scene=null;if(item.rim)item.rim.hidden=true;return}
+ if(item.rim && !item.rim.hidden && unchanged(item.scene,scene))return;
  const {box,w,h,radius,seen}=scene;
  if(!item.rim){
    item.rim=document.createElement("canvas");
@@ -70,22 +91,26 @@ function render(el,item,scene){
  if(!input||!out||!out.roundRect){rim.hidden=true;return}
  input.setTransform(width/w,0,0,height/h,0,0);
  input.clearRect(0,0,w,h);
- for(const {image,rect,fit} of seen.values()){
+ for(const {image,rect,fit,position,radius:corner} of seen.values()){
    const x=rect.left-box.left,y=rect.top-box.top;
-   const ratio=fit==="cover"?Math.max(rect.width/image.naturalWidth,rect.height/image.naturalHeight):0;
+   const [px,py]=position.split(" ");
+   const sx=rect.width/image.naturalWidth,sy=rect.height/image.naturalHeight;
+   const ratio=fit==="cover"?Math.max(sx,sy):fit==="contain"?Math.min(sx,sy):0;
+   const curve=(parseFloat(corner)||0)*(corner.endsWith("%")?Math.min(rect.width,rect.height)/100:1);
    const dw=ratio?image.naturalWidth*ratio:rect.width,dh=ratio?image.naturalHeight*ratio:rect.height;
    input.save();
-   input.beginPath();input.rect(x,y,rect.width,rect.height);input.clip();
-   input.drawImage(image,x+(rect.width-dw)/2,y+(rect.height-dh)/2,dw,dh);
+   input.beginPath();input.roundRect(x,y,rect.width,rect.height,curve);input.clip();
+   input.drawImage(image,x+aligned(rect.width-dw,px),y+aligned(rect.height-dh,py),dw,dh);
    input.restore();
  }
  out.setTransform(width/w,0,0,height/h,0,0);
  drawRim(out,buffer,w,h,radius);
  rim.hidden=false;
+ item.scene=scene;
 }
 
 export function observeArtwork(nodes){
- let frame=0,last=-100;
+ let frame=0,last=-100,settleTimer;
  function paint(now){
    frame=0;
    if(document.hidden)return;
@@ -101,20 +126,27 @@ export function observeArtwork(nodes){
    }
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
+ function dockMoved(){schedule();clearTimeout(settleTimer);settleTimer=setTimeout(schedule,450)}
  function clearArtwork(){
-   for(const item of nodes.values())if(item.rim){item.rim.hidden=true;item.rim.width=0;item.buffer.width=0}
+   clearTimeout(settleTimer);cancelAnimationFrame(frame);frame=0;
+   for(const item of nodes.values())if(item.rim){item.scene=null;item.rim.hidden=true;item.rim.width=0;item.buffer.width=0}
  }
  window.addEventListener("account:cleared",clearArtwork);
  window.addEventListener("popstate",schedule);
+ function settled(e){if(nodes.has(e.target)||e.target.tagName==="IMG")schedule()}
+ document.addEventListener("transitionend",settled,true);
+ document.addEventListener("animationend",settled,true);
  document.addEventListener("pointerup",schedule,true);
  function loaded(e){if(e.target.tagName==="IMG")schedule()}
  document.addEventListener("load",loaded,true);
  window.addEventListener("resize",schedule);
  document.addEventListener("visibilitychange",schedule);
- return {schedule,stop(){
-   cancelAnimationFrame(frame);
+ return {schedule,dockMoved,stop(){
+   clearTimeout(settleTimer);cancelAnimationFrame(frame);
    window.removeEventListener("account:cleared",clearArtwork);
    window.removeEventListener("popstate",schedule);
+   document.removeEventListener("transitionend",settled,true);
+   document.removeEventListener("animationend",settled,true);
    document.removeEventListener("pointerup",schedule,true);
    document.removeEventListener("load",loaded,true);
    window.removeEventListener("resize",schedule);
