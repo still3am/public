@@ -1,3 +1,4 @@
+import {useGlassLens} from "@/components/glassLens";
 import {glassStyle,useNavigationGlass,useGlassReflections} from "@/components/NavigationGlass";
 import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";
 import {useContentClearance} from "@/hooks/useContentClearance";
@@ -45,6 +46,7 @@ export default function Layout() {
   const { user } = useAuth();
   const glass=useNavigationGlass();
   useGlassReflections();
+  useGlassLens(glass.enabled);
   useEffect(() => {
     if (user?.id) preloadProfileSummary(user.id, user);
   }, [user]);
