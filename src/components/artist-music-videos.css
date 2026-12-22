@@ -1,4 +1,4 @@
-.artist-music-videos{margin:30px auto;max-width:1120px;min-width:0;container-type:inline-size}
+.artist-music-videos{margin:30px 0;width:100%;max-width:none;min-width:0;container-type:inline-size}
 .artist-music-videos h2{margin-bottom:18px;font-size:25px;font-weight:700;letter-spacing:-.035em}
 .artist-video-shelf{display:flex;gap:16px;overflow-x:auto;padding:3px 0 12px;scroll-snap-type:x proximity;scrollbar-width:none}
 .artist-video-card{display:block;flex:0 0 var(--video-width,100%);min-width:0;scroll-snap-align:start}
