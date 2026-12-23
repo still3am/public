@@ -32,3 +32,35 @@
 @media(prefers-reduced-motion:reduce){
  .profile-settings-dialog .profile-settings-panel,.profile-settings-panel .pm-settings-jumps button{animation:none;transition:none}
 }
+
+/* One category at a time, with a stationary header. */
+.profile-settings-dialog .profile-settings-panel.pm-preferences{
+ width:100%;max-width:610px!important;height:auto!important;min-height:0;
+ max-height:min(92dvh,760px)!important;
+}
+.pm-preferences.profile-settings-panel>header{padding:16px 20px 14px;border:0}
+.pm-preferences.profile-settings-panel .pm-settings-jumps{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;
+}
+.pm-preferences.profile-settings-panel .pm-settings-jumps button{font-size:13px;min-width:0;padding:0}
+.pm-preferences.profile-settings-panel .pm-settings-jumps button[aria-current]{
+ background:hsl(var(--card));box-shadow:0 1px 5px #0001,inset 0 0 0 1px hsl(var(--foreground)/.08)
+}
+.profile-settings-dialog .pm-preferences .profile-settings-groups{
+ display:block;flex:0 1 auto;min-height:0;padding:4px 20px calc(20px + env(safe-area-inset-bottom));scrollbar-width:thin
+}
+.pm-preferences .profile-settings-groups>section{margin:0}
+.pm-preferences .profile-settings-groups>section+section{margin-top:20px}
+.pm-preferences .profile-settings-groups>section>div>*{min-height:64px}
+.pm-preferences .pm-settings-card{border-radius:20px}
+.pm-preferences .profile-settings-groups h3{margin:4px 4px 10px;letter-spacing:.09em}
+.pm-preferences [role=switch] span{transition-duration:180ms}
+@media(max-width:767px){
+ .profile-settings-dialog .pm-preferences.profile-settings-panel{max-width:100%!important}
+ .pm-preferences.profile-settings-panel>header{padding:10px 14px 12px}
+ .profile-settings-dialog .pm-preferences .profile-settings-groups{padding-inline:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pm-preferences [data-settings-section]{animation:pm-preferences-enter .18s ease-out}
+ @keyframes pm-preferences-enter{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
