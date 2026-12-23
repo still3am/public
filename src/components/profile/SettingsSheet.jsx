@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import "./settings-panel.css";
 import {withReadTimeout} from "@/lib/readTimeout";
 
@@ -88,19 +89,31 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const privateProfile=privacy?.owner===user?.id ? privacy?.value??null : null;
   const privacyVersion=useRef(0);
   const [privacyBusy,setPrivacyBusy]=useState(false),[privacyError,setPrivacyError]=useState("");
+  async function ownProfiles(){
+    const page=await withReadTimeout(base44.entities.PublicProfile.filter({user_id:user.id,visible:true},"-updated_date",100),12000);
+    const rows=Array.isArray(page)?page:page?.items;
+    if(!rows?.length||rows.length>=100||rows.some(row=>!row.id||row.user_id!==user.id))throw Error("Profile unavailable");
+    return rows;
+  }
   async function savePrivacy(enabled){
     if(lock.current||logoutLock.current||privateProfile===null)return;
     const request=++privacyVersion.current;
     lock.current=true;setPrivacyBusy(true);setPrivacyError("");
     try{
-      const result=await base44.functions.invoke("usersByIds",{action:"profile_privacy",enabled});
-      if(result.data?.enabled!==enabled)throw Error("Privacy update failed.");
+      const rows=await ownProfiles();
+      if(request!==privacyVersion.current)return;
+      for(const row of rows){
+        if(request!==privacyVersion.current)return;
+        if(row.profile_private!==enabled)await base44.entities.PublicProfile.update(row.id,{profile_private:enabled});
+      }
+      const saved=await ownProfiles();
+      if(saved.some(row=>row.profile_private!==enabled))throw Error("Privacy update failed.");
       if(request!==privacyVersion.current)return;
       setPrivacy({owner:user?.id,value:enabled});
       window.dispatchEvent(new Event("profiles:changed"));
     }catch{
       if(request===privacyVersion.current){
-        setPrivacy(null);setPrivacyError("Couldn’t confirm your change. Check the current setting before trying again.");
+        setPrivacy(null);setPrivacyError("Couldn’t confirm your change. Checking your profile…");
       }
     }
     finally{lock.current=false;setPrivacyBusy(false);}
@@ -109,13 +122,13 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     let active=true;
     setPrivacy(null);setPrivacyError("");
     if(!user?.id)return;
-    withReadTimeout(base44.functions.invoke("usersByIds",{action:"profile_privacy"}),12000).then(result=>{
-      if(typeof result.data?.enabled!=="boolean")throw Error("Privacy unavailable.");
-      if(active)setPrivacy({owner:user.id,value:result.data.enabled});
+    ownProfiles().then(rows=>{
+      const value=rows.every(row=>row.profile_private===true);
+      if(active)setPrivacy({owner:user.id,value});
     }).catch(error=>{
       if(!active)return;
       const status=error?.response?.status??error?.status;
-      setPrivacyError(status===404?"Your profile is unavailable.":status===401?"Sign in again to check privacy.":status===408?"The privacy check timed out.":"Couldn’t check your current setting.");
+      setPrivacyError(status===404?"Your profile is unavailable.":status===401?"Sign in again to check privacy.":status===408?"The privacy check timed out.":"Privacy is temporarily unavailable. Checking automatically…");
     });
     return()=>{active=false;privacyVersion.current++;};
   },[user?.id, privacyAttempt]);
@@ -168,7 +181,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
       <SettingRow icon={Orbit} title={<>Flow{appearance.hiddenPalette && appearance.wanted && <span className="pm-paused">Paused</span>}</>} description={appearance.hiddenPalette?(appearance.wanted?"Resumes with a standard palette.":"Available with a standard palette."):"Moving colors on the player and TV."}>
        <SettingSwitch label={appearance.hiddenPalette?"Flow preference for standard palettes":"Flow"} checked={appearance.wanted} busy={appearance.flowSaving} showSpinner={false} onChange={appearance.setFlow}/>
       </SettingRow>
-      {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<button type="button" className="ml-2 underline min-h-8" onClick={appearance.retryFlow}>Retry</button></div>}
+      {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<AutoRecover scope="flow" run={appearance.retryFlow}/></div>}
      </div>
      <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again." onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
@@ -193,7 +206,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
        privateProfile ? "Only you can see your full profile." : "Turn on to keep your full profile private."}>
        {privateProfile!==null ?
          <SettingSwitch label="Private profile" checked={privateProfile} onChange={savePrivacy} busy={privacyBusy}/> :
-         privacyError ? <button type="button" aria-label="Retry profile privacy" className="min-h-11 shrink-0 px-3 rounded-full text-sm font-semibold bg-foreground/[0.07] hover:bg-foreground/10" onClick={()=>{setPrivacyError("");retryPrivacy(n=>n+1);}}>Retry</button> :
+         privacyError ? <AutoRecover scope="privacy" run={()=>retryPrivacy(n=>n+1)}/> :
          <span aria-hidden="true" className="w-12 h-1 rounded-full bg-foreground/10"/>}
      </SettingRow>
      <SettingRow icon={Headphones} title="Support & copyright" description="Get help or send a copyright request" to="/support" onClick={onClose} />

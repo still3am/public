@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {FIRST_RECAP_YEAR, releasedRecapYear} from '@/lib/recapRelease';
 import {Link, Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Loader2} from 'lucide-react';
@@ -25,7 +26,7 @@ function RecapPlaylistContent({period, value}) {
   const {mix, error, retry} = useRecapData(user?.id, selection);
   const back = () => window.history.state?.idx > 0 ? navigate(-1) : navigate('/recap');
   if (!selection) return <div className="py-16 text-center"><h1>This recap could not be found</h1><Link to="/recap">Back to Recap</Link></div>;
-  if (error) return <div className="py-16 text-center"><p>Your recap could not load.</p><button className="playlist-action mt-4" onClick={retry}>Retry</button></div>;
+  if (error) return <div className="py-16 text-center"><p>Your recap could not load.</p><AutoRecover scope="RecapPlaylist.jsx1543" run={retry}/></div>;
   if (!mix) return <div className="py-20 grid place-items-center" role="status" aria-label="Loading your recap"><Loader2 className="animate-spin" /></div>;
   const now = new Date();
   const destination = next => '/recap/' + period + '/' + next + (period === 'year' ? '?view=playlist' : '');

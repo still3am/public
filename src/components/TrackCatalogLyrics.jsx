@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {usePlayer} from '@/context/PlayerContext';
 import { useEffect, useState, useRef } from 'react';
 import { findLyricsCatalog } from '@/lib/lyricsCatalog';
@@ -24,6 +25,6 @@ export default function TrackCatalogLyrics({ track }) {
     return () => controller.abort();
   }, [track.id, track.title, track.artist, track.duration_seconds, measuredDuration, revision, identity]);
   return <section className="track-page-section" aria-label="Song lyrics"><div className="track-lyrics-heading"><h2 className="text-lg font-extrabold tracking-tight mb-3">Lyrics</h2></div>
-  {state.loading ? <p role="status" className="text-sm text-muted-foreground">Loading lyrics…</p> : state.error ? <p role="status" className="text-sm text-muted-foreground">{state.error} <button className="underline" onClick={() => setRevision((v) => v + 1)}>Retry</button></p> : state.result?.available ? <><p className="text-xs text-muted-foreground mb-3 hidden">{state.result.record ? 'Synced lyrics available in the player' : 'Plain lyrics · timing unavailable'}</p><CollapsibleText text={state.result.text} className="track-page-lyrics selectable-content whitespace-pre-line leading-relaxed" clampClass="max-h-64" /></> : <p className="text-sm text-muted-foreground">{state.result?.instrumental ? 'This recording is marked instrumental.' : 'No matching lyrics available yet.'}</p>}
+  {state.loading ? <p role="status" className="text-sm text-muted-foreground">Loading lyrics…</p> : state.error ? <p role="status" className="text-sm text-muted-foreground">{state.error} <AutoRecover scope="TrackCatalogLyrics.jsx2435" run={() => setRevision((v) => v + 1)}/></p> : state.result?.available ? <><p className="text-xs text-muted-foreground mb-3 hidden">{state.result.record ? 'Synced lyrics available in the player' : 'Plain lyrics · timing unavailable'}</p><CollapsibleText text={state.result.text} className="track-page-lyrics selectable-content whitespace-pre-line leading-relaxed" clampClass="max-h-64" /></> : <p className="text-sm text-muted-foreground">{state.result?.instrumental ? 'This recording is marked instrumental.' : 'No matching lyrics available yet.'}</p>}
  </section>;
 }

@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import ArtworkViewer from "@/components/ArtworkViewer";
 import {useEffect,useState} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
@@ -33,7 +34,7 @@ export default function AlbumDetail(){
  const album=data.key===key?data.album:null,cover=useCoverUrl(album?.cover_art_url);
  useEffect(()=>setFailed(false),[cover]);
  if(data.loading||data.key!==key)return <div className="py-20 grid place-items-center" role="status" aria-label="Loading album"><Loader2 className="animate-spin"/></div>;
- if(data.error)return <div className="py-20 text-center"><p>This album could not load.</p><button className="playlist-action mt-4" onClick={()=>setRevision(n=>n+1)}>Retry</button></div>;
+ if(data.error)return <div className="py-20 text-center"><p>This album could not load.</p><AutoRecover scope="AlbumDetail.jsx2659" run={()=>setRevision(n=>n+1)}/></div>;
  if(!album)return <div className="py-20 text-center"><h1 className="text-2xl font-bold">Album unavailable</h1><p className="text-sm text-muted-foreground mt-3">There are no playable songs on this album right now.</p><Link to="/search" className="pm-recovery mt-4">Find music</Link></div>;
  const albumQueue=album.tracks.map(t=>({...t,album_id:'metadata:'+album.key}));
  const sameQueue=p.queue?.length===album.tracks.length&&album.tracks.every((t,i)=>p.queue[i]?.id===t.id),playing=sameQueue&&p.isPlaying;

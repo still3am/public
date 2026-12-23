@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {findSongInfo} from '@/lib/songInfo';
 import {unknownAlbum,rememberAlbumInfo} from '@/lib/albumEnrichment';
 import {useEffect,useMemo,useState} from 'react';
@@ -29,5 +30,5 @@ export default function ArtistAlbums({tracks,artistName}){
  },[tracks]);
  const albums=useMemo(()=>{const ids=new Set(tracks.map(t=>t.id));return groupAlbums(catalog,records).filter(album=>artistKey(album.artist)===artistKey(artistName)||album.tracks.some(t=>ids.has(t.id)));},[catalog,records,tracks,artistName,recoveredRevision]);
  if(!albums.length&&!error&&!identifying)return null;
- return <section className="artist-albums"><div className="artist-section-heading flex items-center justify-between gap-3"><h2>Albums</h2></div>{identifying&&<p role="status" className="text-xs text-muted-foreground mb-4">Identifying missing album details…</p>}{error&&<p className="text-xs text-muted-foreground mb-4">Some album tracks could not load. <button className="underline" onClick={()=>setRevision(n=>n+1)}>Retry</button></p>}<ScrollShelf label="Artist albums" className="artist-album-shelf">{albums.map(album=><AlbumCard key={album.key} album={album}/>)}</ScrollShelf></section>;
+ return <section className="artist-albums"><div className="artist-section-heading flex items-center justify-between gap-3"><h2>Albums</h2></div>{identifying&&<p role="status" className="text-xs text-muted-foreground mb-4">Identifying missing album details…</p>}{error&&<p className="text-xs text-muted-foreground mb-4">Some album tracks could not load. <AutoRecover scope="ArtistAlbums.jsx3035" run={()=>setRevision(n=>n+1)}/></p>}<ScrollShelf label="Artist albums" className="artist-album-shelf">{albums.map(album=><AlbumCard key={album.key} album={album}/>)}</ScrollShelf></section>;
 }

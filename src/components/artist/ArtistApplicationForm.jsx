@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Loader2,Mic2} from 'lucide-react';
 import {base44} from '@/api/base44Client';
@@ -22,7 +23,7 @@ export default function ArtistApplicationForm({user,onApproved}){
   lock.current=true;setBusy(true);setError('');try{const saved=await submitArtistApplication(base44,user.id,draft,draft.submission_key);if(alive.current){setApplication(saved);clearArtistDraft(user.id);}}catch(e){if(alive.current){if(e.fields)setErrors(e.fields);setError(applicationError(e));}}finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  return <main className="upload-redesign artist-application"><header className="upload-new-header"><div><span className="upload-kicker"><BrandMark/> FOR ARTISTS</span><h1>Your next chapter.</h1><p>Introduce your music. We’ll save your application for the review team.</p></div><Mic2 size={32}/></header>
-  {loading&&!application?<p role="status"><Loader2 className="inline animate-spin mr-2" size={18}/>Checking application status…</p>:loadFailed&&!application?<section className="upload-publish-panel"><p>We couldn’t check your application status. Your draft is preserved.</p><button type="button" className="upload-primary mt-4" onClick={load}>Retry status check</button></section>:['pending','approved'].includes(application?.status)?<ArtistApplicationStatus application={application} onRefresh={load}/>:<form onSubmit={submit} noValidate aria-busy={busy}>
+  {loading&&!application?<p role="status"><Loader2 className="inline animate-spin mr-2" size={18}/>Checking application status…</p>:loadFailed&&!application?<section className="upload-publish-panel"><p>We couldn’t check your application status. Your draft is preserved.</p><AutoRecover scope="ArtistApplicationForm.jsx4134" run={load}/></section>:['pending','approved'].includes(application?.status)?<ArtistApplicationStatus application={application} onRefresh={load}/>:<form onSubmit={submit} noValidate aria-busy={busy}>
    <nav className="upload-step-nav" aria-label="Artist registration steps">{['Artist profile','Your music','Review'].map((title,i)=><button type="button" key={title} disabled={busy||i>step} aria-current={i===step?'step':undefined} onClick={()=>setStep(i)}><span>{i+1}</span>{title}</button>)}</nav>
    {application?.status==='rejected'&&<p className="artist-review-note" role="status">Your previous application wasn’t approved. {application.review_note||'Add more information about your music and apply again.'}</p>}
    <section className="upload-publish-panel"><ArtistApplicationFields {...{step,draft,update,errors,busy}}/></section>

@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {useLongPressMenu} from '@/hooks/useLongPressMenu';
 import TrackOptionsMenu from '@/components/track/TrackOptionsMenu';
 import { Children, useEffect, useMemo, useRef, useState } from "react";
@@ -210,10 +211,10 @@ function MusicNews({ genre, tracks }) {
   if (failed) return <section aria-label="Music news">
     <h2 className="mb-2 text-xl font-bold tracking-tight">Music news</h2>
     <p className="text-sm text-muted-foreground">News couldn’t load.{" "}
-      <button type="button" className="font-semibold underline" onClick={() => {
+      <AutoRecover scope="GenreBrowse.jsx10377" run={() => {
         setFailed(false);
         setAttempt(value => value + 1);
-      }}>Retry</button>
+      }}/>
     </p>
   </section>;
   if (!stories.length) return null;

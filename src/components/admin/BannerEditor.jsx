@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {reportActionError} from "@/lib/actionError";
 import { useState, useEffect, useRef } from "react";
 import { Plus, Trash2, Loader2, Megaphone, RotateCcw } from "lucide-react";
@@ -47,7 +48,7 @@ export default function BannerEditor() {
 
   return (
     <div className="max-w-md space-y-4">
-      {error&&<div role="alert" className="border rounded-xl p-3 text-sm">Banner settings could not refresh. Your draft is kept. <button className="underline" onClick={reload}>Retry</button></div>}
+      {error&&<div role="alert" className="border rounded-xl p-3 text-sm">Banner settings could not refresh. Your draft is kept. <AutoRecover scope="BannerEditor.jsx1936" run={reload}/></div>}
       {/* Live preview */}
       <div className="rounded-2xl overflow-hidden ring-1 ring-inset ring-border">
         <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground/40 border-b border-border">

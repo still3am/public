@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {ChevronRight,Loader2,RefreshCw,MessageCircle} from 'lucide-react';
@@ -118,7 +119,7 @@ export default function HomeMomentBubbles({user}){
   {waiting&&!shelfPeople.length?Array.from({length:5},(_,index)=><div key={index} className="moment-bubble-skeleton" aria-hidden="true"/>):shelfPeople.map((person,index)=><div key={person.user_id} className="moment-bubble-item" style={{'--bubble-delay':Math.min(index,5)*25+'ms'}}>{avatar(person)}</div>)}
  </ScrollShelf>
  <span id="home-updates-share-help" className="sr-only">Press and hold, right-click, or press Shift+F10 for Note and Moment posting options.</span>
- {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">{error}{error!==MOMENTS_PAUSED_NOTICE&&<button type="button" onClick={load}><RefreshCw size={13}/>Retry</button>}</p>}
+ {waiting&&<span className="sr-only" role="status">Loading updates</span>}{error&&<p className="moment-bubble-message" role="status">{error}{error!==MOMENTS_PAUSED_NOTICE&&<AutoRecover scope="HomeMomentBubbles.jsx10258" run={load}/>}</p>}
  {composer==='choose'&&<ShareUpdateChooser hasNote={!!own?.note} hasDraft={!!getMomentDraft(uid)} onClose={finishCompose} onChoose={mode=>{if(mode==='moment'||mode==='draft')player.pausePlayback?.();setComposer(mode);}}/>}
  {composer&&composer!=='choose'&&<Suspense fallback={<div className="moment-bubble-message" role="status"><Loader2 size={16}/>Opening composer…<button onClick={finishCompose}>Cancel</button></div>}>
   {composer==='note'?<PublicNotes profileId={uid} isOwn presentation="home-compose" onComposerClose={finishCompose}/>:<MomentComposer key={uid} draftOwner={uid} resume={composer==='draft'} defaultLifetime="24h" artistId={user?.creator_role==='artist'?uid:undefined} onClose={finishCompose} onPublished={()=>{finishCompose();load();}}/>}

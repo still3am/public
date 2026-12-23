@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState} from 'react';
 import {Trash2,Flag} from 'lucide-react';
 import Avatar from '@/components/Avatar';
@@ -47,7 +48,7 @@ export function MomentThread({moment,discussion,parent,hasReplies,updated,onRepl
    {loading&&<p role="status">Loading replies…</p>}
    {!loading&&!error&&!items.length&&<p>No replies yet.</p>}
    {!loading&&!removing&&failedPage.current===null&&next!==null&&<button type="button" onClick={()=>load(next)}>View more replies</button>}
-   {error&&<p role="alert">{error} {failedPage.current!==null&&<button type="button" onClick={()=>load(failedPage.current)}>Retry</button>}</p>}
+   {error&&<p role="alert">{error} {failedPage.current!==null&&<AutoRecover scope="MomentReplies.jsx3155" run={()=>load(failedPage.current)}/>}</p>}
   </div>}
  </div>;
 }

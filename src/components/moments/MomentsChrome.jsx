@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { Link2, Send, Share2, X, Search } from 'lucide-react';
@@ -105,7 +106,7 @@ function ShareMoment({ share, close }) {
           {query&&<button type="button" aria-label="Clear people search" onClick={()=>{setQuery("");filter.current?.focus();}}><X size={16}/></button>}
         </div>}
         {loadFailed&&<div className="moment-share-failure" role="status">Couldn’t load people.
-          <button type="button" onClick={()=>{setLoadFailed(false);setPeople(null);setRetry(n=>n+1);}}>Retry</button>
+          <AutoRecover scope="MomentsChrome.jsx5108" run={()=>{setLoadFailed(false);setPeople(null);setRetry(n=>n+1);}}/>
         </div>}
         {people && !people.length && !loadFailed && <p>No one else can receive this Moment yet.</p>}
         {people?.length > 0 && !matching.length && <p>No people match your search.</p>}

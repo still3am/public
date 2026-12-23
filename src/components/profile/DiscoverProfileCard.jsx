@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Music, Play, Pause, Loader2, MapPin } from "lucide-react";
@@ -70,7 +71,7 @@ export default function DiscoverProfileCard({ person, active, direction, childre
    {children}
    <div className={"discover-mini-music " + (showMusic ? "is-music-expanded" : "")}>
     <h4>{person.top_tracks_label || "Their soundtrack"}</h4>
-    {loading ? <p className="discover-music-status" role="status"><Loader2 size={14} className="animate-spin" /> Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <button type="button" onClick={() => setRetry((n) => n + 1)}>Retry</button></p> : songs.length ? songs.map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
+    {loading ? <p className="discover-music-status" role="status"><Loader2 size={14} className="animate-spin" /> Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope="DiscoverProfileCard.jsx6193" run={() => setRetry((n) => n + 1)}/></p> : songs.length ? songs.map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
     {songs.length > 1 && <button type="button" className="discover-more-music" aria-expanded={showMusic} onClick={() => setShowMusic((value) => !value)}>{showMusic ? "Show less music" : "Explore " + (songs.length - 1) + " more " + (songs.length === 2 ? "song" : "songs")}</button>}
     {preview.trackId && <button type="button" className="discover-end-preview" onClick={preview.stop}>End preview · Return to your music</button>}
     {playError && <p className="profile-discover-error" role="alert">{playError}</p>}

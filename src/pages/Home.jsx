@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import HomeMomentBubbles from '@/components/moments/HomeMomentBubbles';
 import {BrandCopy} from '@/components/Logo';
 import MusicHeading from "../components/MusicHeading";
@@ -246,7 +247,7 @@ function HomeFeed({ user }) {
         <Section title="Discover" icon={Sparkles}>
             <CardRow tracks={feed.discover} onHide={user?.id ? dismissed.hide : null} hideBusy={dismissed.busy} />
             {dismissed.last && <p className="text-sm mt-3" role="status">Recommendation hidden. <button className="underline" disabled={dismissed.busy} onClick={dismissed.undo}>Undo</button></p>}
-            {dismissed.error && <p role="alert" className="text-sm mt-3">{dismissed.error} <button className="underline" onClick={dismissed.retry}>Retry</button></p>}
+            {dismissed.error && <p role="alert" className="text-sm mt-3">{dismissed.error} <AutoRecover scope="Home.jsx11482" run={dismissed.retry}/></p>}
           </Section>
         }
         {feed.fromFollowing.length > 0 &&

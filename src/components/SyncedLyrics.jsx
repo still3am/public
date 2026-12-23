@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {ListStart} from 'lucide-react';
 import {findLyricIndex,prepareLyricTimeline} from '@/lib/lyricClock';
 import {useLyricClock} from '@/hooks/useLyricClock';
@@ -152,7 +153,7 @@ export default function SyncedLyrics({ trackId, position, resolvedLyrics, onSeek
     <div className="public-lyrics-empty-mark" aria-hidden="true"><LyricInterlude active /></div>
     <h3>{current?.error ? 'Lyrics couldn’t load' : current?.instrumental ? 'An instrumental moment' : 'Lyrics aren’t here yet'}</h3>
     
-    <div className="public-lyrics-actions">{current?.error && <button type="button" onClick={onRetry}>Retry</button>}</div>
+    <div className="public-lyrics-actions">{current?.error && <AutoRecover scope="SyncedLyrics.jsx7946" run={onRetry}/>}</div>
   </div>;
 
 

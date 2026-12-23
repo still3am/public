@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import "./profile-edit-controls.css";
 import "./profile-rotation.css";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
@@ -77,7 +78,7 @@ export default function TopTracks({ trackIds = [], editMode, userTracks, onChang
  {!editMode && <div className="rotation-carousel" aria-busy={loading}>
   <HomeSpotlight carouselLabel={(label || "My rotation") + " carousel"} tracks={rotationItems} renderCover={renderCover} />
  </div>}
- {missing.length > 0 && <div className="rotation-feedback" role="status"><span>{missing.length} {missing.length === 1 ? "song couldn’t" : "songs couldn’t"} load. {onEdit || editMode ? "You can retry, replace or remove them." : "Try again later."}</span><button type="button" disabled={pending} onClick={() => setRevision((v) => v + 1)}><RefreshCw size={14} />Retry</button></div>}
+ {missing.length > 0 && <div className="rotation-feedback" role="status"><span>{missing.length} {missing.length === 1 ? "song couldn’t" : "songs couldn’t"} load. {onEdit || editMode ? "You can retry, replace or remove them." : "Try again later."}</span><AutoRecover scope="TopTracks.jsx8392" run={() => setRevision((v) => v + 1)} disabled={pending}/></div>}
  {error && <p role="alert" className="profile-editor-error">{error}</p>}
  {pickerOpen && <TrackPickerSheet title={replaceId ? "Replace this song" : "Choose your Top 8"} description={replaceId ? "Choose a different song. Your replacement stays in the same spot until you save." : undefined} selectedIds={trackIds} max={replaceId ? 1 : 8} tracks={userTracks} onToggle={toggle} onClose={() => {setPickerOpen(false);setReplaceId("");}} />}
  </section>;

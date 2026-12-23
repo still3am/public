@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import { useEffect, useState } from "react";
 import { usePlayer } from "@/context/PlayerContext";
 import Avatar from "@/components/Avatar";
@@ -128,7 +129,7 @@ export default function LoungeHostModal({ lounge, onClose }) {
 
         {/* QR */}
         <div className="profile-qr-code connect-qr-code">
-          {qrFailed ? <div className="profile-qr-retry"><p>QR code couldn’t load</p><button type="button" onClick={() => {setQrFailed(false);setQrAttempt((value) => value + 1);}}><RefreshCw size={16} />Retry</button></div> : <img key={qrAttempt} src={qrImageUrl(url, 480)} alt="Scan to join this Connect session" width="280" height="280" onError={() => setQrFailed(true)} />}
+          {qrFailed ? <div className="profile-qr-retry"><p>QR code couldn’t load</p><AutoRecover scope="LoungeHostModal.jsx6733" run={() => {setQrFailed(false);setQrAttempt((value) => value + 1);}}/></div> : <img key={qrAttempt} src={qrImageUrl(url, 480)} alt="Scan to join this Connect session" width="280" height="280" onError={() => setQrFailed(true)} />}
         </div>
         <p className="profile-qr-caption connect-qr-caption">Listen together<span>Scan the code or share an invite.</span></p>
         <div className="profile-qr-actions connect-qr-actions">

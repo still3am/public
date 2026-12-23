@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {useAuth} from "@/lib/AuthContext";
 import {setFollowState,followError} from "@/lib/followActions";
 import { createPortal } from "react-dom";
@@ -119,7 +120,7 @@ export default function FollowListModal({ userId, type, onClose }) {
         <div className="overflow-y-auto overscroll-contain min-h-0 flex-auto">
           {(error || partial) && <div role="status" className="mx-4 my-3 p-3 rounded-2xl bg-foreground/[.04] flex items-center justify-between gap-3 text-sm">
             <span>{loading?"Refreshing…":error?"Couldn’t refresh this list.":"Some profiles couldn’t load."}</span>
-            <button type="button" disabled={loading||!!saving} className="min-h-11 px-3 font-semibold rounded-full bg-foreground/[.07] shrink-0" onClick={()=>{if(!lock.current){setConfirm(null);setRetry(n=>n+1);}}}>Retry</button>
+            <AutoRecover scope="FollowListModal.jsx6609" run={()=>{if(!lock.current){setConfirm(null);setRetry(n=>n+1);}}} disabled={loading||!!saving}/>
           </div>}
           {loading && !users.length ?
           <div role="status" aria-label="Loading profiles" className="py-16 grid place-items-center">

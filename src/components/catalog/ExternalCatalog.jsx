@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import { useEffect, useState } from 'react';
 import { ExternalLink, Loader2, Music2 } from 'lucide-react';
 import { catalogDetails, catalogLink, searchExternalCatalog, uploadMetadata } from '@/lib/externalCatalog';
@@ -43,7 +44,7 @@ export default function ExternalCatalog({query, active = true, allowExplicit = f
   return <section className="external-catalog" aria-label="External music catalog">
     {!onSelect && <><h2>More search results</h2><p>Explore songs, artists, and albums on Deezer. Catalog details only; audio must be uploaded separately.</p>
     <div className="catalog-tabs" aria-label="Catalog category">{[['song','Songs'],['artist','Artists'],['album','Albums']].map(([key,label])=><button type="button" key={key} aria-pressed={kind===key} onClick={()=>{setKind(key);setSelected(null);}}>{label}</button>)}</div></>}
-    {term.length < 2 ? <p>Enter at least two characters to search.</p> : state.loading ? <p role="status"><Loader2 size={16} className="animate-spin"/> Searching Deezer…</p> : state.error ? <p role="alert">{state.error} <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p> : !rows.length ? <p>No catalog matches. Try another title or artist.</p> :
+    {term.length < 2 ? <p>Enter at least two characters to search.</p> : state.loading ? <p role="status"><Loader2 size={16} className="animate-spin"/> Searching Deezer…</p> : state.error ? <p role="alert">{state.error} <AutoRecover scope="ExternalCatalog.jsx3465" run={()=>setRetry(n=>n+1)}/></p> : !rows.length ? <p>No catalog matches. Try another title or artist.</p> :
     <ul className="catalog-results">{rows.map(row=>{const image=row.album?.cover_medium || row.cover_medium || row.picture_medium;return <li key={row.id}>
       {image ? <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer"/> : <Music2 size={36}/>}
       <div><strong>{row.title || row.name}</strong><span>{row.artist?.name || 'Artist'}{row.album?.title ? ` · ${row.album.title}` : ''}{row.explicit_lyrics ? ' · Explicit' : ''}</span></div>
@@ -51,7 +52,7 @@ export default function ExternalCatalog({query, active = true, allowExplicit = f
     </li>;})}</ul>}
     {selected && <div className="catalog-detail" aria-label="Catalog metadata">
       <button type="button" className="catalog-close" onClick={()=>setSelected(null)}>Close details</button>
-      {detail.loading ? <p role="status">Loading metadata…</p> : detail.error ? <p role="alert">{detail.error}<button type="button" onClick={()=>{setSelected(null);setRetry(n=>n+1);}}>Retry search</button></p> : value && <>
+      {detail.loading ? <p role="status">Loading metadata…</p> : detail.error ? <p role="alert">{detail.error}<AutoRecover scope="ExternalCatalog.jsx4522" run={()=>{setSelected(null);setRetry(n=>n+1);}}/></p> : value && <>
         <dl>{fields.map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
         {catalogLink(value.link) && <a href={catalogLink(value.link)} target="_blank" rel="noopener noreferrer">Open on Deezer <ExternalLink size={13}/></a>}
         {onSelect && <button type="button" className="playlist-action" disabled={disabled || (!allowExplicit && value.explicit_lyrics)} onClick={()=>onSelect(uploadMetadata(value))}>Use these details</button>}

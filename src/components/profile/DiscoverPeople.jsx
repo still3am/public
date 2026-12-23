@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, UserCheck, ChevronLeft, ChevronRight } from "lucide-react";
@@ -128,7 +129,7 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
   if (layout === "shelf") return <section className="profile-people-shelf" aria-label="Discover people">
     <header><div><h2>Discover People</h2><p>Find people through the music they love.</p></div></header>
     {!ready || state.loading && !people.length ? <div className="profile-people-skeleton" role="status" aria-label="Finding listeners">{[0, 1, 2, 3].map((item) => <div key={item} aria-hidden="true"><i /><span /><small /></div>)}</div> :
-    state.error && !people.length ? <div className="profile-discover-status" role="status"><p>People couldn’t load.</p><button type="button" onClick={() => setRetry((n) => n + 1)}>Try again</button></div> :
+    state.error && !people.length ? <div className="profile-discover-status" role="status"><p>People couldn’t load.</p><AutoRecover scope="DiscoverPeople.jsx9254" run={() => setRetry((n) => n + 1)}/></div> :
     <><ScrollShelf paged className="profile-people-track" label="Suggested listeners">
       {people.slice(0, 6).map((candidate) => {
           const label = candidate.display_name || candidate.full_name || candidate.username || "PUBLIC listener";
@@ -145,7 +146,7 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
     <header><div><h2>Discover People</h2><p>Different lives. Shared soundtracks.</p></div></header>
     {state.error && people.length > 0 && <p className="profile-discover-status" role="status">Couldn’t refresh suggestions. Your current list is still here.</p>}
     {!ready || state.loading && !people.length ? <div className="profile-discover-loading" role="status" aria-label="Finding listeners"><div className="discover-skeleton-cover" /><div><i /><span><i /><i /></span></div></div> :
-    state.error && !people.length ? <div className="profile-discover-status"><p>Couldn’t load people.</p><button type="button" onClick={() => setRetry((n) => n + 1)}>Try again</button></div> :
+    state.error && !people.length ? <div className="profile-discover-status"><p>Couldn’t load people.</p><AutoRecover scope="DiscoverPeople.jsx11532" run={() => setRetry((n) => n + 1)}/></div> :
     <>
       <div className="discover-swipe-area" tabIndex={0} aria-label="Suggested profile. Use left and right arrows to explore." onKeyDown={(event) => {if (event.target !== event.currentTarget) return;if (event.key === "ArrowRight" || event.key === "ArrowLeft") {event.preventDefault();navigate(event.key === "ArrowRight" ? 1 : -1);}}} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd}>
        <div style={{ transform: drag ? "translateX(" + drag + "px) rotate(" + drag / 35 + "deg)" : undefined, opacity: drag ? 1 - Math.abs(drag) / 350 : 1 }} className="discover-drag-frame">

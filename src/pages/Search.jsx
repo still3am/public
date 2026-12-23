@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {Link as DiscoveryLink} from "react-router-dom";
 import {ChartNoAxesColumn,Disc3,ChevronRight} from "lucide-react";
 import MusicHeading from "../components/MusicHeading";
@@ -214,7 +215,7 @@ export default function Search() {
           }
         </div>}
 
-        {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <button type="button" className="underline" onClick={refresh}>Retry</button></p>}
+        {hasQuery && anyResults > 0 && (failed || peopleFailed) && !searching && <p role="status" className="mb-4 text-sm text-muted-foreground">Some results couldn’t refresh. <AutoRecover scope="Search.jsx9666" run={refresh}/></p>}
         {!hasQuery && !genre && <nav className="pm-discovery-links" aria-label="Explore music">
           <DiscoveryLink to="/top" state={{fromDiscovery:true}}><ChartNoAxesColumn size={19} aria-hidden="true"/>Top Charts<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
           <DiscoveryLink to="/recent" state={{fromDiscovery:true}}><Disc3 size={19} aria-hidden="true"/>New releases<ChevronRight size={16} aria-hidden="true"/></DiscoveryLink>
@@ -245,7 +246,7 @@ export default function Search() {
         firstSearchInFlight ? loader :
         anyResults === 0 ?
         failed || peopleFailed ?
-        <div className="py-10 text-center space-y-3"><p className="text-sm text-muted-foreground">Search couldn’t connect. Please try again.</p><Button variant="outline" onClick={refresh}>Retry search</Button></div> :
+        <div className="py-10 text-center space-y-3"><p className="text-sm text-muted-foreground">Search couldn’t connect. Please try again.</p><AutoRecover scope="Search.jsx12179" run={refresh}/></div> :
         <EmptyState
           icon={SearchIcon}
           title="No matches found"

@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import IncrementalList from "@/components/IncrementalList";
 import { readAllPages } from "@/lib/readPages";
 import { Image } from "@/components/ui/image";
@@ -152,7 +153,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-10">
-        {loadError && <div role="alert" className="px-3 py-4 text-sm"><p>Couldn’t load your library. Your saved music is still there.</p><button className="playlist-action mt-3" disabled={loading} onClick={load}>Retry</button></div>}
+        {loadError && <div role="alert" className="px-3 py-4 text-sm"><p>Couldn’t load your library. Your saved music is still there.</p><AutoRecover scope="QueueLibraryPicker.jsx7152" run={load} disabled={loading}/></div>}
         {(playlist ? catalog === null : loading && tracks === null) ?
         <div className="flex justify-center py-16">
             <Loader2 className="animate-spin text-muted-foreground" />

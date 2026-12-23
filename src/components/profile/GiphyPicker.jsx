@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState} from "react";
 import {Loader2,Search,X} from "lucide-react";
 import {base44} from "@/api/base44Client";
@@ -64,7 +65,7 @@ export default function GiphyPicker({kind="avatar",onSelect,onClose,disabled=fal
    <div className="public-marketplace-giphy-categories" role="group" aria-label="GIF categories">
     {CATEGORIES.map(category=>{const term=category==="Trending"?"":category.toLowerCase();return <button type="button" key={category} aria-pressed={activeTerm===term} onClick={()=>{setQuery(term);void search(term);}}>{category}</button>;})}
    </div>
-   {status&&<p className="public-marketplace-giphy-status" role="status">{busy&&<Loader2 className="animate-spin" size={15}/>}<span>{status}</span>{failed&&<button type="button" onClick={()=>void search(activeTerm)}>Retry</button>}</p>}
+   {status&&<p className="public-marketplace-giphy-status" role="status">{busy&&<Loader2 className="animate-spin" size={15}/>}<span>{status}</span>{failed&&<AutoRecover scope="GiphyPicker.jsx5164" run={()=>void search(activeTerm)}/>}</p>}
    <div className="public-marketplace-giphy-results" role="region" aria-label="GIF results" aria-busy={status==="Loading GIFs…"} onScroll={onScroll} tabIndex={0}>
     {items.map(item=><button type="button" key={item.id} disabled={busy||disabled} onClick={()=>choose(item)} aria-label={"Use "+item.title+" as "+target} className={target==="banner"?"is-banner":""}>
      <img src={item.preview} alt={item.title||"GIPHY result"} loading="lazy" draggable="false"/><span>{item.title}{item.creatorName?" · "+item.creatorName:""}</span>

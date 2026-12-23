@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {Search,X} from 'lucide-react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogClose} from '@/components/ui/dialog';
 import {useEffect,useRef,useState} from 'react';
@@ -54,10 +55,10 @@ export default function MomentGifPicker({onSelect,onClose,inline=false,id=""}){
     return <button type="button" key={category} aria-pressed={activeTerm===term} onClick={()=>{setQuery(term);search(term);}}>{category}</button>;
    })}
   </div>
-  {status&&<p role="status">{status} {failed&&<button type="button" className="underline" onClick={()=>search(activeTerm)}>Retry</button>}</p>}
+  {status&&<p role="status">{status} {failed&&<AutoRecover scope="MomentGifPicker.jsx4160" run={()=>search(activeTerm)}/>}</p>}
   <div className="moment-gif-results" role="region" aria-label="GIF results" tabIndex={0} onScroll={handleResultsScroll}>{items.map(item=><button type="button" key={item.id} aria-label={'Choose '+item.title} onClick={()=>onSelect(item.id)}>
    <img src={item.preview} alt="" loading="lazy" draggable="false"/>
-  </button>)}{moreLoading&&<p className="moment-gif-loading" role="status">Loading more GIFs…</p>}{moreFailed&&<button type="button" className="moment-gif-retry" onClick={loadMore}>Retry loading GIFs</button>}</div>
+  </button>)}{moreLoading&&<p className="moment-gif-loading" role="status">Loading more GIFs…</p>}{moreFailed&&<AutoRecover scope="MomentGifPicker.jsx4679" run={loadMore}/>}</div>
   <small>Powered by GIPHY{hasMore?' · Scroll for more':''}</small>
  </>;
  if(inline)return <section id={id} className="moment-gif-picker moment-gif-inline" aria-label="Choose a GIF">

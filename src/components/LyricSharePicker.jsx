@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import LyricCoverGradient from '@/components/LyricCoverGradient';
 import {useCoverUrl} from '@/hooks/useCoverUrl';
 import {useEffect,useState} from 'react';
@@ -50,7 +51,7 @@ export default function LyricSharePicker({track,result=null,initialLine=null,onC
       <DialogDescription>{moment?'Pick the first line, then the last line of the section. Timed lyrics set where the song starts.':'Choose a starting line and up to three more consecutive lines.'}</DialogDescription>
       <div className={'min-h-0 overflow-auto overscroll-contain'+(moment?' moment-lyric-picker-list':'')}>
         {!resolved&&!error&&<p role="status">Finding lyrics…</p>}
-        {error&&<p role="alert">{error} <button type="button" className="underline" onClick={()=>setRetry(value=>value+1)}>Try again</button></p>}
+        {error&&<p role="alert">{error} <AutoRecover scope="LyricSharePicker.jsx3395" run={()=>setRetry(value=>value+1)}/></p>}
         {resolved&&!lyrics.length&&<p>No lyrics available for this song.</p>}
         {lyrics.map((line,index)=><button key={index} type="button" ref={index===initialIndex?node=>node?.scrollIntoView({block:"nearest"}):undefined} aria-pressed={start!==null&&index>=start&&index<=end}
           className={moment?'moment-pick-line':'block min-h-11 w-full rounded-lg px-3 py-2 text-left aria-pressed:bg-primary aria-pressed:text-primary-foreground'}

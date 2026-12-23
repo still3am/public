@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import './catalog-about.css';
 import { useEffect, useState } from 'react';
 import { findSongInfo } from '@/lib/songInfo';
@@ -29,7 +30,7 @@ export default function SongCatalogInfo({ track }) {
   return <div className="catalog-about track-song-info">
     {rows.length > 0 && <dl className="catalog-song-facts">{rows.map(([label,value]) => <div key={label} data-wide={value.length > 70}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     {loading && <p className="track-info-status" role="status">Loading additional credits…</p>}
-    {error && <p className="track-info-status" role="status">Additional credits couldn’t load. <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></p>}
+    {error && <p className="track-info-status" role="status">Additional credits couldn’t load. <AutoRecover scope="SongCatalogInfo.jsx2304" run={() => setRetry(value => value + 1)}/></p>}
     {!loading && !error && !rows.length && <p className="track-info-status">Song details haven’t been added yet.</p>}
   </div>;
 }

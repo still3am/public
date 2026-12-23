@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import PlayerTips from '@/components/PlayerTips';
 import {ConnectEntry} from "@/components/ConnectMenu";
 import TV,{TVProvider} from "@/components/TV"
@@ -83,7 +84,7 @@ const AuthenticatedApp = () => {
 
   // Handle authentication errors
   if (authError) {
-    if(['connection','unknown'].includes(authError.type))return <div className="p-8 text-center space-y-4"><p>{authError.message}</p><button className="underline" onClick={checkAppState}>Retry connection</button></div>;
+    if(['connection','unknown'].includes(authError.type))return <div className="p-8 text-center space-y-4"><p>{authError.message}</p><AutoRecover scope="App.jsx4144" run={checkAppState}/></div>;
     if(authError.type==='suspended' && !['/support','/privacy','/terms','/login'].includes(window.location.pathname)) return <div className="p-8 text-center space-y-4"><p>{authError.message}</p><a className="underline" href="/support">Contact support</a><button className="block mx-auto underline" onClick={()=>window.location.href='/login'}>Return to login</button></div>;
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;

@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {FIRST_RECAP_YEAR, releasedRecapYear} from '@/lib/recapRelease';
 import {useEffect} from 'react';
 import {Link, useNavigate, useParams} from 'react-router-dom';
@@ -29,7 +30,7 @@ export default function RecapPage() {
     </header>
     <div className="annual-recap-status-body">
       {!selection ? <><h1>Recap unavailable</h1><Link to="/recap">Open this year’s Recap</Link></> :
-       data.error ? <><h1>Your Recap couldn’t load</h1><button type="button" className="chrome-button" onClick={data.retry}>Try again</button></> :
+       data.error ? <><h1>Your Recap couldn’t load</h1><AutoRecover scope="RecapPage.jsx1680" run={data.retry}/></> :
        <div role="status"><Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> Loading your Recap</div>}
     </div>
   </main>;

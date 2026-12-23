@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { X, Share2, ScanLine, Copy, Check, RefreshCw } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function ProfileQRModal({ url, name, avatar, username, colors = [
 
       
    <div className="profile-qr-code">
-    {qrFailed ? <div className="profile-qr-retry"><p>Code couldn’t load</p><button type="button" onClick={() => {setQrFailed(false);setAttempt((n) => n + 1);}}><RefreshCw size={16} />Retry</button></div> : <img key={`${url}:${attempt}`} src={qrUrl} alt={`Scan to open ${name} on PUBLIC`} width="280" height="280" onError={() => setQrFailed(true)} />}
+    {qrFailed ? <div className="profile-qr-retry"><p>Code couldn’t load</p><AutoRecover scope="ProfileQRModal.jsx2894" run={() => {setQrFailed(false);setAttempt((n) => n + 1);}}/></div> : <img key={`${url}:${attempt}`} src={qrUrl} alt={`Scan to open ${name} on PUBLIC`} width="280" height="280" onError={() => setQrFailed(true)} />}
    </div>
    <p className="profile-qr-caption">Your music. Your people.<span>Scan to open this profile.</span></p>
    <div className="profile-qr-actions">

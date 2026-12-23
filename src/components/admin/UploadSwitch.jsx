@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import { useState } from "react";
 import { Ban, CheckCircle2, Loader2 } from "lucide-react";
 import { useUploadsEnabled } from "@/hooks/useUploadsEnabled";
@@ -27,7 +28,7 @@ export default function UploadSwitch() {
     );
   }
 
-  if(error)return <div className="border rounded-2xl p-5 space-y-3"><p className="text-sm">Couldn’t read upload access.</p><button className="playlist-action" onClick={reload}>Retry settings</button></div>;
+  if(error)return <div className="border rounded-2xl p-5 space-y-3"><p className="text-sm">Couldn’t read upload access.</p><AutoRecover scope="UploadSwitch.jsx1042" run={reload}/></div>;
   return (
     <div className="max-w-md rounded-2xl p-5 bg-card ring-1 ring-inset ring-border space-y-4">
       <div className="flex items-center gap-2 text-sm font-extrabold tracking-tight">

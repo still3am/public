@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState} from 'react';
 import {SmilePlus,Loader2} from 'lucide-react';
 import {base44} from '@/api/base44Client';
@@ -84,7 +85,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
         <NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>
       </PopoverContent>
     </Popover>}
-    {error&&(reel?<span className="sr-only" role="status">{error} Open reactions to retry.</span>:<button type="button" className="note-viewer-reaction-retry" title={error} onClick={()=>load(false)}>Retry reactions</button>)}
+    {error&&(reel?<span className="sr-only" role="status">{error} Open reactions to retry.</span>:<AutoRecover scope="NoteReactions.jsx7778" run={()=>load(false)}/>)}
   </div>;
  }
  return <section className="public-note-reactions" aria-label="Note reactions" aria-busy={busy}>
@@ -93,6 +94,6 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   {!loading&&!error&&!data.total&&<p className="public-note-reaction-empty">{canReact?'Send a little reaction.':'No reactions yet.'}</p>}
   {canReact&&<div className="public-note-reaction-quick" role="group" aria-label="React to this note">{quick.map(emoji=><button type="button" key={emoji} disabled={busy||loading} aria-label={'React '+emoji} aria-pressed={data.mine===emoji} onClick={()=>react(emoji)}>{emoji}</button>)}<button type="button" disabled={busy||loading} aria-label="More reaction emojis" aria-expanded={picker} onClick={()=>setPicker(value=>!value)}><SmilePlus size={21}/></button></div>}
   {canReact&&picker&&<NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>}
-  {error&&<p className="public-note-error" role="alert">{error} <button type="button" className="underline" disabled={busy} onClick={load}>Retry</button></p>}
+  {error&&<p className="public-note-error" role="alert">{error} <AutoRecover scope="NoteReactions.jsx9447" run={load} disabled={busy}/></p>}
  </section>;
 }
