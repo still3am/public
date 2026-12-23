@@ -67,10 +67,10 @@ function Section({ title, icon: Icon, children, seeAllTo }) {
 }
 
 /** @param {any} props */
-function CardRow({ tracks, onHide = null, hideBusy = false }) {
+function CardRow({ tracks,label="Recommended music", onHide = null, hideBusy = false }) {
   if (!tracks?.length) return null;
   return (
-    <ScrollShelf label="Recommended music" className="home-card-shelf flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
+    <ScrollShelf label={label} className="home-card-shelf flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
       {tracks.map((t) =>
       <div key={t.id} className="home-shelf-card snap-start shrink-0">
           <TrackCard track={t} queue={tracks} />
@@ -207,10 +207,22 @@ function HomeFeed({ user }) {
     };
   }, [load, uid]);
 
-  const feed = useMemo(() => buildHomeRecommendations(catalog, {
+  const ranked = useMemo(() => buildHomeRecommendations(catalog, {
     uid, taste, recent, sessions, followedIds, day,
     savedIds: ids, blockedIds: blocked, dismissedIds: dismissed.ids,
   }), [catalog, uid, taste, recent, sessions, followedIds, ids, blocked, dismissed.ids, day]);
+
+  // Keep the original ranking, reserving each recommendation for its first shelf.
+  const feed=useMemo(()=>{
+    const seen=new Set([...ranked.recent,...ranked.releases].map(t=>t.id));
+    function distinct(rows){
+      const fresh=rows.filter(t=>!seen.has(t.id));
+      const keep=fresh.length>=3?fresh:rows;
+      keep.forEach(t=>seen.add(t.id));
+      return keep;
+    }
+    return {...ranked,trending:distinct(ranked.trending),discover:distinct(ranked.discover)};
+  },[ranked]);
 
   const showSkeleton = loading && ((uid && !ready) || !feed.catalog.length);
   const allEmpty = !feed.catalog.length;
@@ -228,16 +240,16 @@ function HomeFeed({ user }) {
         </section>
         {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
         {showSkeleton ? <Skeleton /> : allEmpty ? (!loadError && (
-          <EmptyState icon={Music} title="Nothing here yet" description="Be the first to upload a song." action={
+          <EmptyState icon={Music} title="Nothing here yet" description="Upload a song for private listening." action={
             <Link to="/upload" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background text-sm font-semibold active:scale-95 transition">
               <Upload size={15} /> Upload music
             </Link>
           } />
         )) : <>
+        {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow label="Continue Listening" tracks={feed.recent} /></Section>}
         {feed.releases.length > 0 && <Section title={uid ? "New for You" : "New on PUBLIC"} icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={feed.releases} /></Section>}
         {user && <ListeningRecap user={user} />}
         <MadeForYou catalog={feed.recommendationCatalog} genres={taste?.genres || []} taste={taste} />
-        {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow tracks={feed.recent} /></Section>}
         <FollowingReleases />
         {feed.trending.length > 0 && <Section title={uid ? "Popular for You" : "Trending"} icon={TrendingUp} seeAllTo="/top">
           <CardRow tracks={feed.trending} />
@@ -245,7 +257,7 @@ function HomeFeed({ user }) {
 
         {(feed.discover.length > 0 || dismissed.last || dismissed.error) &&
         <Section title="Discover" icon={Sparkles}>
-            <CardRow tracks={feed.discover} onHide={user?.id ? dismissed.hide : null} hideBusy={dismissed.busy} />
+            <CardRow label="Discover" tracks={feed.discover} onHide={user?.id ? dismissed.hide : null} hideBusy={dismissed.busy} />
             {dismissed.last && <p className="text-sm mt-3" role="status">Recommendation hidden. <button className="underline" disabled={dismissed.busy} onClick={dismissed.undo}>Undo</button></p>}
             {dismissed.error && <p role="alert" className="text-sm mt-3">{dismissed.error} <AutoRecover scope="Home.jsx11482" run={dismissed.retry}/></p>}
           </Section>
@@ -259,7 +271,7 @@ function HomeFeed({ user }) {
         filter((sg) => sg.tracks.length > 0).
         map((sg) =>
         <Section key={sg.genre} title={sg.genre} seeAllTo={`/search?genre=${encodeURIComponent(sg.genre)}`}>
-              <CardRow tracks={sg.tracks} />
+              <CardRow label={sg.genre} tracks={sg.tracks} />
             </Section>
         )}
         <SharedWithYou catalog={feed.catalog} catalogReady={ready} />

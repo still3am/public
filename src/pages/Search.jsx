@@ -74,7 +74,7 @@ export default function Search() {
     peopleFailed,
     hasQuery,
     refresh } =
-  useGlobalSearch(q);
+  useGlobalSearch(active?q:"");
 
   useEffect(() => {
     if (!active || !hasQuery || searching || failed || peopleFailed) return;
@@ -93,7 +93,7 @@ export default function Search() {
     try {
       const tracks = await getPublishedTracks(fresh);
       if (request === catalogueRequest.current) setAllTracks(Array.isArray(tracks) ? tracks : []);
-    } catch {if (request === catalogueRequest.current) setBrowseError("The catalog is unavailable. Retry after checking your connection.");} finally {
+    } catch {if (request === catalogueRequest.current) setBrowseError("The catalog will refresh when the connection returns.");} finally {
       if (request === catalogueRequest.current) setLoadingAll(false);
     }
   }
@@ -163,7 +163,7 @@ export default function Search() {
   }, [active, mixId]);
 
   const anyResults =
-  trackResults.length || artistResults.length || people.length || playlists.length;
+  trackResults.length + artistResults.length + people.length + playlists.length;
   const firstSearchInFlight = hasQuery && searching && anyResults === 0;
 
   const loader =
@@ -175,6 +175,7 @@ export default function Search() {
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
       <div className={genreMix && !hasQuery ? "search-page search-genre-mix artwork-content" : "search-page"}>
+        <span className="sr-only" role="status">{hasQuery && !searching && !failed ? anyResults+" results for "+q : ""}</span>
         {(hasQuery || !genre) && <div className="page-intro"><MusicHeading>Search</MusicHeading><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
         
         
@@ -246,14 +247,14 @@ export default function Search() {
         firstSearchInFlight ? loader :
         anyResults === 0 ?
         failed || peopleFailed ?
-        <div className="py-10 text-center space-y-3"><p className="text-sm text-muted-foreground">Search couldn’t connect. Please try again.</p><AutoRecover scope="Search.jsx12179" run={refresh}/></div> :
+        <div className="py-10 text-center space-y-3"><p className="text-sm text-muted-foreground">Search will resume automatically.</p><AutoRecover scope="Search.jsx12179" run={refresh}/></div> :
         <EmptyState
           icon={SearchIcon}
           title="No matches found"
           action={<Button variant="outline" onClick={()=>{updateQuery("");desktopInputRef.current?.focus({preventScroll:true});}}>Clear search</Button>}
           description="Try an artist, song title, or a few words you remember from the lyrics." /> :
 
-        <SearchResults
+        <SearchResults key={JSON.stringify([user?.id,q.trim()])}
           tracks={trackResults}
           lyricMatchIds={lyricMatchIds}
           artists={artistResults}

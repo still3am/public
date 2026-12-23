@@ -1,3 +1,6 @@
+import {displaySearch} from "@/lib/displaySearch";
+import AutoRecover from "@/components/AutoRecover";
+import {useLocation} from "react-router-dom";
 import MusicHeading from "../components/MusicHeading";
 import {fuzzySongs} from '@/lib/fuzzySongs';
 import IncrementalList from "@/components/IncrementalList";
@@ -49,6 +52,7 @@ export default function Library() {
   const [showBulkPlaylist, setShowBulkPlaylist] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const { toast } = useToast();
+  const libraryActive=useLocation().pathname==="/library";
   const { playlists, reload: reloadPlaylists, error:playlistError } = useMyPlaylists();
 
   // Shown on the PUBLIC OFFLINE row so the row states how much is on the device.
@@ -193,18 +197,19 @@ export default function Library() {
   const [display, setDisplay] = useState("grid");
   const p = usePlayer();
   const visibleTracks = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const scoped = (tracks || []).filter((t) => (!folder || entryMap[t.id]?.folder === folder) && (!tagQuery || (entryMap[t.id]?.tags || []).some((tag) => tag.toLowerCase().includes(tagQuery.trim().toLowerCase()))));
-    let list=scoped.filter(t=>!term||[t.title,t.artist,t.uploader_name].some(value=>(value||'').toLowerCase().includes(term)));
+    const term = displaySearch(search);
+    const scoped = (tracks || []).filter((t) => (!folder || entryMap[t.id]?.folder === folder) && (!tagQuery || (entryMap[t.id]?.tags || []).some((tag) => displaySearch(tag).includes(displaySearch(tagQuery)))));
+    let list=scoped.filter(t=>!term||[t.title,t.artist,t.uploader_name,t.album,t.genre].some(value=>displaySearch(value).includes(term)));
     if(term&&!list.length)list=fuzzySongs(scoped,term,scoped.length);
     if (sort === "title") list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
     if (sort === "artist") list.sort((a, b) => (a.artist || "").localeCompare(b.artist || ""));
     return list;
   }, [tracks, folder, entryMap, tagQuery, search, sort]);
-  const matchingPlaylist = (pl) => !search.trim() || [pl.name, pl.description].some((value) => (value || "").toLowerCase().includes(search.trim().toLowerCase()));
+  const needle=displaySearch(search);
+  const matchingPlaylist = (pl) => !search.trim() || [pl.name, pl.description].some((value) => displaySearch(value).includes(needle));
   const ownPlaylists = (playlists || []).filter(matchingPlaylist);
   const otherPlaylists = (savedPlaylists || []).filter(matchingPlaylist);
-  const recent = recentlyPlayed.filter((t) => !search.trim() || [t.title, t.artist, t.uploader_name].some((value) => (value || "").toLowerCase().includes(search.trim().toLowerCase())));
+  const recent = recentlyPlayed.filter((t) => !search.trim() || [t.title, t.artist, t.uploader_name,t.album,t.genre].some((value) => displaySearch(value).includes(needle)));
   const activeFilters = !!folder || !!tagQuery || sort !== "saved";
   const chooseView = (value) => {setLibraryView(value);exitEditMode();setSearch("");};
   if (loadError && tracks === null) return <LoadError onRetry={load} />;
@@ -231,7 +236,8 @@ export default function Library() {
         )}
       </div>
       <div className="library-tools">
-        <div className="library-search"><Search size={17} aria-hidden="true" /><input aria-label="Search your library" placeholder={libraryView === "playlists" ? "Search playlists" : libraryView === "recent" ? "Search recently played" : "Search saved music"} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => {if (e.key === "Escape") setSearch("");}} />{search && <button aria-label="Clear library search" onClick={() => setSearch("")}><X size={16} /></button>}</div>
+        {needle && <span className="sr-only" role="status">{libraryView==="songs"?visibleTracks.length:libraryView==="playlists"?ownPlaylists.length+otherPlaylists.length:recent.length} matches</span>}
+        <div className="library-search"><Search size={17} aria-hidden="true" /><input aria-label="Search your library" placeholder={libraryView === "playlists" ? "Search playlists" : libraryView === "recent" ? "Search recently played" : "Song, artist, album or genre"} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => {if (e.key === "Escape") setSearch("");}} />{search && <button aria-label="Clear library search" onClick={() => setSearch("")}><X size={16} /></button>}</div>
         {libraryView === "songs" && <>
           <button className={`library-tool ${activeFilters ? "active" : ""}`} aria-label="Library filters" aria-expanded={showFilters} aria-controls="library-filters" onClick={() => setShowFilters((value) => !value)}><SlidersHorizontal size={17} /><span className="hidden sm:inline">Filters</span>{activeFilters && <span className="w-1.5 h-1.5 rounded-full bg-current" />}</button>
           <button className="library-tool" aria-pressed={display==="list"} title={display==="list"?"Switch to cards":"Switch to song list"} aria-label={display === "list" ? "Show music as cards" : "Show music as a list"} onClick={() => {setDisplay((value) => value === "list" ? "grid" : "list");}}>{display === "list" ? <LayoutGrid size={17} /> : <ListMusic size={17} />}</button>
@@ -273,7 +279,7 @@ export default function Library() {
           </section>}
           {libraryView === "playlists" && <>
             <section className="mb-8"><div className="library-section-heading"><h2>Your playlists <span>{ownPlaylists.length}</span></h2></div>
-              {!playlists ? <div className="py-8 grid place-items-center">{playlistError?<button className="playlist-action" onClick={()=>reloadPlaylists()}>Refresh playlists</button>:<Loader2 size={18} className="animate-spin" />}</div> : ownPlaylists.length ? <div className="library-playlist-grid">{ownPlaylists.map((pl) => <PlaylistCard key={pl.id} playlist={pl} />)}</div> : <EmptyState icon={ListMusic} title={search ? "No matching playlists" : "Your next mix starts here"} description={search ? "Try a different playlist name." : "Collect your favorites and make a playlist for any mood."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <button className="chrome-button" onClick={() => setShowCreate(true)}><Plus size={15} />Create playlist</button>} />}
+              {!playlists ? <div className="py-8 grid place-items-center">{playlistError?<span role="status">Playlists will refresh automatically.<AutoRecover scope="library-playlists" disabled={!libraryActive} run={()=>reloadPlaylists(true)}/></span>:<Loader2 size={18} className="animate-spin" />}</div> : ownPlaylists.length ? <div className="library-playlist-grid">{ownPlaylists.map((pl) => <PlaylistCard key={pl.id} playlist={pl} />)}</div> : <EmptyState icon={ListMusic} title={search ? "No matching playlists" : "Your next mix starts here"} description={search ? "Try a different playlist name." : "Collect your favorites and make a playlist for any mood."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <button className="chrome-button" onClick={() => setShowCreate(true)}><Plus size={15} />Create playlist</button>} />}
             </section>
             {otherPlaylists.length > 0 && <section><div className="library-section-heading"><h2>Saved playlists <span>{otherPlaylists.length}</span></h2></div><div className="library-playlist-grid">{otherPlaylists.map((pl) => <div key={pl.id} className="relative group/saved-playlist"><PlaylistCard playlist={pl} /><button onClick={(e) => {e.preventDefault();e.stopPropagation();unsavePlaylist(pl.id);}} disabled={unsavingIds.has(pl.id)} className={`absolute z-20 top-1 right-1 w-11 h-11 grid place-items-center rounded-full text-foreground transition disabled:opacity-60 ${editMode ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none group-hover/saved-playlist:opacity-100 group-hover/saved-playlist:pointer-events-auto group-focus-within/saved-playlist:opacity-100 group-focus-within/saved-playlist:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"}`} aria-label={`Remove ${pl.name} from saved playlists`} title="Remove saved playlist"><span className="w-6 h-6 rounded-full grid place-items-center bg-background/95 border border-border shadow-sm">{unsavingIds.has(pl.id) ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}</span></button></div>)}</div></section>}
           </>}
