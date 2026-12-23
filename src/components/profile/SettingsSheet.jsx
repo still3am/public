@@ -46,7 +46,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const groups = useRef(null);
   const [privacyAttempt, retryPrivacy] = useState(0);
   const [current,setCurrent]=useState("Listening & appearance");
-  const shortcuts=[["Listening","Listening & appearance"],["Privacy","Help & privacy"],["Account","Account"]];
+  const shortcuts=[["Listening","Listening & appearance"],["Theme","Appearance"],["Privacy","Help & privacy"],["Account","Account"]];
   function jumpTo(title){
     if(current===title)return;
     setCurrent(title);
@@ -136,7 +136,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     </nav>
    </header>
    <div ref={groups} data-view={current} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
-    {current==="Listening & appearance" && <SettingGroup title="Listening & appearance">
+    {current==="Listening & appearance" && <SettingGroup title="Playback">
      {player.nativeAudioMode&&<p className="px-4 text-xs text-muted-foreground" role="status">Standard audio is enabled for playback reliability. Sound effects and overlapping transitions are paused. On iPhone, use your device volume controls.</p>}
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title={<>Finish setting up <BrandMark/></>} description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <div>
@@ -146,14 +146,16 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
       {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
      </div>
 
+     <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again." onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
+     <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
+    </SettingGroup>}
+    {current==="Appearance" && <SettingGroup title="Appearance">
      <div>
       <SettingRow icon={Orbit} title={<>Flow{appearance.hiddenPalette && appearance.wanted && <span className="pm-paused">Paused</span>}</>} description={appearance.hiddenPalette?(appearance.wanted?"Resumes with a standard palette.":"Available with a standard palette."):"Moving colors on the player and TV."}>
        <SettingSwitch label={appearance.hiddenPalette?"Flow preference for standard palettes":"Flow"} checked={appearance.wanted} busy={appearance.flowSaving} onChange={appearance.setFlow}/>
       </SettingRow>
       {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<AutoRecover scope="flow" run={appearance.retryFlow}/></div>}
      </div>
-     <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again." onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
-     <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
      <ThemeToggle accountId={user?.id} renderTrigger={(props, dark) => (
        <button {...props} role="switch" aria-label="Appearance" aria-checked={dark}
          className="flex w-full min-h-[64px] touch-pan-y select-none items-center gap-3 px-4 py-3 text-left [-webkit-touch-callout:none]">
@@ -185,7 +187,8 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     {current==="Account" && <SettingGroup title="Account">
      {user && <div ref={accountRow}><SettingRow icon={LogIn} title="Switch or add account" description="Choose an account or add another" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setAccountsOpen(true)} /></div>}
      <SettingRow icon={LogOut} title={loggingOut ? "Signing out…" : "Log out"} description={listAccounts().length ? "Sign out and clear remembered accounts in this browser" : "Sign out on this device"} disabled={loggingOut || !!saving || !!unblocking} onClick={endSession} />
-     <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={privacyBusy || loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
+     </SettingGroup>}
+    {current==="Account" && <SettingGroup title="Permanent changes"><SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={privacyBusy || loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
     </SettingGroup>}
     <p className="text-center text-[11px] tracking-[.18em] text-muted-foreground/60 font-semibold hidden"><BrandMark/></p>
    </div>

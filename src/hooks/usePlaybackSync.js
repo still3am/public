@@ -39,8 +39,8 @@ export function usePlaybackSync() {
         uploader_id: t.uploader_id,
         uploader_name: t.uploader_name,
         cover_art_url: t.is_published ? t.cover_art_url : "",
-        audio_url: t._private_audio ? "" : t.audio_url,
-        _private_audio:!!t._private_audio,
+        audio_url: t.is_published===true && !t._private_audio ? t.audio_url : "",
+        _private_audio:t.is_published!==true || !!t._private_audio,
         duration_seconds: t.duration_seconds,
         genre: t.genre,
         explicit: t.explicit,
@@ -50,8 +50,10 @@ export function usePlaybackSync() {
       is_playing: !!playing && !!t,
       sampled_at: new Date().toISOString(),
     };
+    const signature=JSON.stringify([payload.track_id,payload.position_seconds,payload.is_playing,payload.track]);
     const task = scope.tail.then(async () => {
       if (scopeRef.current !== scope) return;
+      if(scope.lastSignature===signature && Date.now()-scope.writtenAt<1500)return;
       if (!scope.rowId) {
         const page = await base44.entities.PlaybackState.filter({user_id:scope.uid,device_id:deviceId},"-created_date",1);
         if (scopeRef.current !== scope) return;
@@ -65,6 +67,7 @@ export function usePlaybackSync() {
         const created=await base44.entities.PlaybackState.create(payload);
         if (scopeRef.current === scope) scope.rowId=created?.id || null;
       }
+      if(scope.rowId){scope.lastSignature=signature;scope.writtenAt=Date.now();}
     });
     // Serialize writes so rapid play/pause events cannot create duplicate rows
     // or let an older position finish after the newest one.
@@ -113,9 +116,13 @@ export function usePlaybackSync() {
       try {
         track = JSON.parse(other.track);
       } catch {}
-      if (!track) {
+      if (!track || track.id!==other.track_id || (track.is_published===false && track.uploader_id && track.uploader_id!==scope.uid)) {
         setRemote(null);
         return;
+      }
+      if(track.is_published!==true || track._private_audio){
+        track.audio_url="";track._private_audio=true;
+        if(track.is_published!==true)track.cover_art_url="";
       }
       // If the other device is still playing, its stored position is already
       // out of date — advance it by the time elapsed since it was sampled so
@@ -127,7 +134,7 @@ export function usePlaybackSync() {
         const dur = track.duration_seconds || 0;
         if (dur) at = Math.min(at, dur);
       }
-      setRemote({ owner:scope, value:{ ...other, trackObj: track, resumeAt: Math.round(at) } });
+      setRemote({ owner:scope, value:{ ...other,track:JSON.stringify(track), trackObj: track, resumeAt: Math.round(at) } });
     } catch {
       // Preserve confirmed same-account state on transient network failures.
     }

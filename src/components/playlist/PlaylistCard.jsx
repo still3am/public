@@ -10,6 +10,7 @@ export default function PlaylistCard({ playlist }) {
   const cover = usePlaylistCover(playlist);
   return (
     <Link
+      aria-label={(playlist.name||"Untitled playlist")+", "+count+(count===1?" song":" songs")}
       to={`/playlist/${playlist.id}`}
       className="playlist-card group relative block min-w-0 rounded-2xl p-2.5 sm:p-3 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] hover:bg-foreground/[0.04] motion-safe:active:scale-[0.98]"
     >
@@ -30,7 +31,7 @@ export default function PlaylistCard({ playlist }) {
         )}
       </div>
       <div title={playlist.name} className="truncate text-sm font-semibold">{playlist.name||"Untitled playlist"}</div>
-      <div className="text-xs text-muted-foreground truncate mt-0.5">
+      <div className="playlist-card-meta text-xs text-muted-foreground truncate mt-0.5">
         {count} {count === 1 ? "song" : "songs"}
       </div>
     </Link>

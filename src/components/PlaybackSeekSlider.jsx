@@ -7,6 +7,7 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
   const clamp = value => Math.min(limit, Math.max(0, Number(value) || 0));
   const [preview, setPreview] = useState(null);
   const dragging = useRef(false);
+  const pointer=useRef(null);
   const pending = useRef(0);
   const haptic = useRef({ touch: false, at: 0, step: 0 });
   const tick = next => {
@@ -22,13 +23,16 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
   const value = clamp(preview ?? position);
   const finish = event => {
     event.stopPropagation();
-    if (!dragging.current) return;
+    if (!dragging.current || pointer.current!==event.pointerId) return;
+    pointer.current=null;
     dragging.current = false;
     haptic.current.touch = false;
     onSeek(clamp(pending.current));
     setPreview(null);
   };
   const cancel = event => {
+    if(event.pointerId!=null && event.pointerId!==pointer.current)return;
+    pointer.current=null;
     event.stopPropagation();
     dragging.current = false;
     haptic.current.touch = false;
@@ -40,12 +44,21 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
       <div className="public-playback-seek-track" aria-hidden="true"><div /><i /></div>
       <input type="range" aria-label="Seek playback" aria-valuetext={formatTime(value) + ' of ' + formatTime(limit)}
         min={0} max={limit || 1} step="0.1" value={value} disabled={!limit}
+        onKeyDown={event=>{
+          if(dragging.current||event.altKey||event.metaKey||event.ctrlKey)return;
+          const direction={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[event.key];
+          if(!direction)return;
+          event.preventDefault();event.stopPropagation();
+          onSeek(clamp(value+direction*(event.shiftKey?1:5)));
+        }}
         onClick={event => event.stopPropagation()}
         onTouchStart={event => event.stopPropagation()}
         onTouchMove={event => event.stopPropagation()}
         onTouchEnd={event => event.stopPropagation()}
         onPointerDown={event => {
           event.stopPropagation();
+          if(event.button!==0||!event.isPrimary||dragging.current)return;
+          pointer.current=event.pointerId;
           dragging.current = true;
           haptic.current = { touch: event.pointerType === 'touch', at: 0, step: Math.round(value / (limit || 1) * 50) };
           pending.current = value;

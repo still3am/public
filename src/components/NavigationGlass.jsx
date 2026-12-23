@@ -101,22 +101,27 @@ export function useGlassReflections(){
     if(!surface)return;
     const previous=surface;
     surface=null;
-    lightX=lightY=undefined;
+    lightX=lightY=lastPaint=undefined;
     const intensity=previous.style.getPropertyValue("--pm-glint");
     previous.style.removeProperty("--pm-glint");
     if(intensity && !reduced.matches && window.CSS?.registerProperty){
       fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:390,easing:"ease-out"});
     }
   }
-  let lightX,lightY;
+  let lightX,lightY,lastPaint;
+  
   function paint(){
     frame=0;
+    if(!surface?.isConnected){clear();return;}
     const rect=surface.getBoundingClientRect();
     const w=rect.width,h=rect.height;
     if(!w || !h)return;
     const tx=Math.max(0,Math.min(w,x-rect.left)),ty=Math.max(0,Math.min(h,y-rect.top));
-    lightX=lightX==null?tx:lightX+(tx-lightX)*.38;
-    lightY=lightY==null?ty:lightY+(ty-lightY)*.38;
+    const now=performance.now();
+    const blend=1-Math.exp(-Math.min(64,Math.max(1,now-(lastPaint??now-16)))/42);
+    lastPaint=now;
+    lightX=lightX==null?tx:lightX+(tx-lightX)*blend;
+    lightY=lightY==null?ty:lightY+(ty-lightY)*blend;
     const vertical=h>w;
     const span=Math.min(112,Math.max(24,Math.max(w,h)*.30));
     const px=(key,v)=>surface.style.setProperty("--pm-"+key,v.toFixed(1)+"px");

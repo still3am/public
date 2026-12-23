@@ -39,7 +39,8 @@ export default function AlbumDetail(){
  const albumQueue=album.tracks.map(t=>({...t,album_id:'metadata:'+album.key}));
  const sameQueue=p.queue?.length===album.tracks.length&&album.tracks.every((t,i)=>p.queue[i]?.id===t.id),playing=sameQueue&&p.isPlaying;
  const genre=album.tracks.find(t=>t.genre)?.genre||null,minutes=album.duration>0?Math.max(1,Math.round(album.duration/60)):0;
- const facts=[['Artist',album.artist],['Released',album.year?String(album.year):''],['Genre',genre],['Songs',String(album.tracks.length)],['Runtime',minutes?minutes+' minutes':'']].filter(([,value])=>value);
+ const runtime=minutes>=60?Math.floor(minutes/60)+" hr"+(minutes%60?" "+minutes%60+" min":""):minutes+" min";
+ const facts=[['Artist',album.artist],['Released',album.year?String(album.year):''],['Genre',genre],['Songs',String(album.tracks.length)],['Runtime',minutes?runtime:'']].filter(([,value])=>value);
  async function play(shuffle=false){
   if(busy)return;setBusy(true);
   try{if(!shuffle&&sameQueue){p.togglePlay();return;}const queue=[...albumQueue];if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}p.setShuffle(false);await p.playTrackAt(queue,0);}catch(e){reportActionError(e,'This album could not start. Please retry.');}finally{setBusy(false);}
@@ -77,9 +78,9 @@ export default function AlbumDetail(){
     </section>
     <div className="track-detail-columns">
      <section className="track-page-section album-tracklist" aria-label="Album songs">
-      <h2 className="track-details-title">Tracklist</h2>
+      <h2 className="track-details-title">Tracklist <span className="pm-runtime">{album.tracks.length} {album.tracks.length===1?'song':'songs'}{minutes?' · '+runtime:''}</span></h2>
       <div className="album-song-list">{album.tracks.map((track,i)=><TrackRow key={track.id} track={track} index={i} showArt={false} compactRelease queue={albumQueue} queueIndex={i}/>)}</div>
-      <p className="album-song-count">{album.tracks.length} {album.tracks.length===1?'song':'songs'}{minutes?' · '+minutes+' minutes':''}</p>
+
      </section>
      <section className="release-credits album-credits" aria-label="About this album">
       <h2 className="track-details-title">About this album</h2>
