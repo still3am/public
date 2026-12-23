@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
 import { ImageOff, RotateCcw, Play, Pause, Volume2, VolumeX } from "lucide-react";
@@ -47,7 +48,7 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
             <button type="button" aria-label={muted ? "Unmute clip sound" : "Mute clip sound"} aria-pressed={muted} onClick={() => {const element = video.current;if (element) {element.muted = !element.muted;setMuted(element.muted);}}}>{muted ? <VolumeX size={21} /> : <Volume2 size={21} />}</button>
           </div>}
           {playError && <p className="profile-media-viewer-play-error" role="alert">{playError}</p>}
-          {failed && <div className="profile-media-viewer-error" role="alert"><p>This media couldn’t load.</p><button type="button" onClick={() => { setFailed(false);setAttempt((value) => value + 1); }}><RotateCcw size={15} /> Try again</button></div>}
+          {failed && <div className="profile-media-viewer-error" role="alert"><p>This media couldn’t load.</p><AutoRecover scope="ProfileMediaViewer.jsx4404" run={() => { setFailed(false);setAttempt((value) => value + 1); }}/></div>}
 
         </div>
         <DialogHeader className="profile-media-viewer-identity">
