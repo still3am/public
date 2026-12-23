@@ -39,7 +39,7 @@ export default function MyUploads() {
   const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[sort,setSort]=useState("newest");
   const visibleUploads=useMemo(()=>{
     const term=query.trim().toLowerCase();
-    const rows=(uploads||[]).filter(t=>(status==="all"||(t.approval_status||(t.is_published?"approved":"private"))===status)&&(!term||[t.title,t.artist,t.genre].some(value=>(value||"").toLowerCase().includes(term))));
+    const rows=(uploads||[]).filter(t=>(status==="all"||(t.is_published?"approved":"private")===status)&&(!term||[t.title,t.artist,t.genre].some(value=>(value||"").toLowerCase().includes(term))));
     if(sort==="title")rows.sort((a,b)=>(a.title||"").localeCompare(b.title||""));
     if(sort==="plays")rows.sort((a,b)=>(b.play_count||0)-(a.play_count||0));
     return rows;
@@ -47,20 +47,42 @@ export default function MyUploads() {
 
   const loadVersion = useRef(0);
   const [loadError, setLoadError] = useState(false);
+  const [progress,setProgress]=useState(null);
+  const copyLock=useRef(false);
+  const [copying,setCopying]=useState(null);
+  const account=useRef(owner);
+  useEffect(()=>{account.current=owner;setEditing(null);setShowBulkPlaylist(false);return()=>{account.current=null;};},[owner]);
+  async function editFile(track) {
+    if(copyLock.current)return;
+    if(!track.is_published){setEditing(track);return;}
+    copyLock.current=true;setCopying(track.id);
+    try{
+      const {data}=await base44.functions.invoke("mediaLibrary",{action:"fork",id:track.id});
+      if(account.current!==owner)return;
+      if(data?.error||!data?.track?.id)throw Error(data?.error||"Check your uploads before trying again.");
+      setEditing(data.track);
+      void load();
+    }catch(e){
+      if(account.current===owner)toast({title:"Couldn’t open the working copy",description:e.message,variant:"destructive"});
+    }finally{copyLock.current=false;setCopying(null);}
+  }
   const load = useCallback(async () => {
-    const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);
+    const request=++loadVersion.current;
+    setLoadError(false);setProgress({owner,count:0});
     if (!user?.id) {
       request === loadVersion.current && setUploadData({ owner, rows: [] });
       return;
     }
     try {
       // Follow the server cursor until every upload is in — no fixed row cap.
-      const rows = await readAllPages((options) =>
-      base44.entities.Track.filter(
-        { uploader_id: user.id },
-        { sort: "-created_date", ...options }
-      )
-      );
+      let count=0;
+      const rows = await readAllPages(async options=>{
+        if(request!==loadVersion.current) throw Error("Collection changed");
+        const page=await base44.entities.Track.filter({uploader_id:owner},{sort:"-created_date",...options});
+        count+=Array.isArray(page)?page.length:(page?.items?.length||0);
+        if(request===loadVersion.current && page?.has_more)setProgress({owner,count});
+        return page;
+      });
       request === loadVersion.current && setUploadData({ owner, rows });
     } catch {
       request === loadVersion.current && setLoadError(true);
@@ -167,8 +189,9 @@ export default function MyUploads() {
       <PullToRefresh onRefresh={load}>
         {loadError && <LoadError message="Your uploads couldn’t refresh." onRetry={load} />}
         {uploads === null && loadError ? null : uploads === null ?
-        <div role="status" aria-label="Loading your uploads" className="flex justify-center py-20">
-            <Loader2 className="animate-spin text-foreground/40" />
+        <div role="status" className="flex items-center justify-center gap-3 text-sm text-muted-foreground py-16">
+            <Loader2 size={18} aria-hidden="true" className="motion-safe:animate-spin" />
+            {progress?.owner===owner && progress?.count ? `Loading your uploads · ${progress.count.toLocaleString()} files so far` : "Loading your uploads…"}
           </div> :
         uploads.length === 0 ?
         <EmptyState
@@ -180,19 +203,19 @@ export default function MyUploads() {
         <section>
             <BulkPublicSubmitBar tracks={uploads} onSubmitted={markSubmitted} />
             <h2 className="text-sm font-bold text-foreground/70 uppercase tracking-wider mb-3">
-              {visibleUploads.length} {visibleUploads.length === 1 ? "Song" : "Songs"}
+              {visibleUploads.length} {visibleUploads.length === 1 ? "File" : "Files"}
             </h2>
             {!visibleUploads.length&&<EmptyState title="No matching uploads" description="Try another search or status." action={<button className="playlist-action" onClick={()=>{setQuery("");setStatus("all");}}>Reset filters</button>}/>}
-            <IncrementalList items={visibleUploads} resetKey={JSON.stringify([query,status,sort])} className="desktop-card-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" renderItem={(t) =>
+            <IncrementalList items={visibleUploads} resetKey={JSON.stringify([query,status,sort])} className="desktop-card-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" renderItem={(t,index) =>
             <div key={t.id} className="flex flex-col">
-                  <TrackCard queue={visibleUploads}
+                  <TrackCard queue={visibleUploads} queueIndex={index}
                 track={t}
                 selectable={editMode}
                 selected={selected.has(t.id)}
                 onToggleSelect={toggleSelect} />
               
                   {!editMode &&
-              <><button className="playlist-action text-xs mt-2" onClick={async()=>{if(!t.is_published){setEditing(t);return;}try{const {data}=await base44.functions.invoke("mediaLibrary",{action:"fork",id:t.id});if(data.error)throw Error(data.error);setEditing(data.track);load();}catch(e){toast({title:e.message,variant:"destructive"});}}}>{t.is_published?"Create private working copy":"Edit details"}</button><PublicSubmitButton track={t} onSubmitted={markSubmitted} /></>
+              <><button type="button" className="playlist-action text-xs mt-2 min-h-11 max-w-full whitespace-normal" disabled={!!copying} onClick={()=>editFile(t)}>{copying===t.id?"Creating copy…":t.is_published?"Create private working copy":"Edit details"}</button><PublicSubmitButton track={t} onSubmitted={markSubmitted} /></>
               }
                 </div>
             }/>
