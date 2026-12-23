@@ -2,7 +2,7 @@ import {fuzzySongs,fuzzyArtists} from './fuzzySongs.js';
 import {readAllPages} from "@/lib/readPages";
 import {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE} from "@/lib/searchMatching";
 import { base44 } from "@/api/base44Client";
-import { getPublishedTracks,getArtists,peekPublishedTracks } from "@/lib/catalogCache";
+import { audience,publishedPage,getPublishedTracks,getArtists,peekPublishedTracks } from "@/lib/catalogCache";
 import { splitArtistNames } from "@/lib/artistTracks";
 
 // Narrow on the server, then rank across title and artist together. Cached
@@ -128,7 +128,7 @@ async function artistCovers(names) {
   if(!wanted.size||[...wanted].every(name=>(map.get(name)?.length||0)>=3))return map;
   let cursor;
   for(let page=0;page<40;page++){
-    const res=await read(base44.entities.Track.filter({
+    const res=await read(publishedPage({
       cover_art_url:{$exists:true,$ne:""},
       $or:[...new Set(names.flatMap(name=>[name,...splitArtistNames(name,false)]))].flatMap(name=>{
         const pattern=creditPattern(name.trim()).replace(/\s+/g,"\\s+").replace(/[’‘]/g,"['’‘]");
@@ -152,27 +152,17 @@ export async function searchPeople(q) {
   if(term.length<2)return {data:{results:[]}};
   try{
     const pattern=escapeRegex(term);
+    const denied=new Set(await audience());
     const page=await base44.entities.PublicProfile.filter({visible:true,$or:[contains("display_name",pattern),contains("full_name",pattern),contains("username",pattern)]},{sort:"-updated_date",limit:50,fields:["user_id","display_name","full_name","username","avatar_url","is_public_admin","friends_family_badge","is_artist","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]});
     let candidates=rows(page);
     if(candidates.length<5&&term.length>=3){
       const broader=await readAllPages(opts=>base44.entities.PublicProfile.filter({visible:true},{...opts,fields:["user_id","display_name","full_name","username","avatar_url","is_public_admin","friends_family_badge","is_artist","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]}));
       candidates=[...new Map([...candidates,...broader.filter(row=>Math.max(searchScore(row.username,term),searchScore(row.display_name,term),searchScore(row.full_name,term))>0)].map(row=>[row.user_id,row])).values()];
     }
-    const results=candidates.map(row=>({id:row.user_id,username:row.username||"",display_name:row.display_name||row.full_name||"",avatar_url:row.avatar_url||"",is_public_admin:row.is_public_admin,friends_family_badge:row.friends_family_badge,is_artist:row.is_artist,creator_role:row.creator_role,profile_background_colors:row.profile_background_colors,profile_background_motion:row.profile_background_motion,profile_background_speed:row.profile_background_speed}));
+    const results=candidates.filter(row=>!denied.has(row.user_id)).map(row=>({id:row.user_id,username:row.username||"",display_name:row.display_name||row.full_name||"",avatar_url:row.avatar_url||"",is_public_admin:row.is_public_admin,friends_family_badge:row.friends_family_badge,is_artist:row.is_artist,creator_role:row.creator_role,profile_background_colors:row.profile_background_colors,profile_background_motion:row.profile_background_motion,profile_background_speed:row.profile_background_speed}));
     results.sort((a,b)=>Math.max(searchScore(b.username,term),searchScore(b.display_name,term))-Math.max(searchScore(a.username,term),searchScore(a.display_name,term)));results.splice(50);
     return {data:{results}};
-  }catch(primary){
-    try{
-      const response=await base44.functions.invoke("searchUsers",{q:term});
-      if(!Array.isArray(response?.data?.results))throw primary;
-      return {data:{results:response.data.results}};
-    }catch{
-      // Both server routes enforce the same authenticated public-profile policy.
-      const response=await base44.functions.invoke("securityGateway",{entity:"User",action:"searchPublic",args:[term]});
-      if(!Array.isArray(response?.data?.result))throw primary;
-      return {data:{results:response.data.result}};
-    }
-  }
+  }catch(primary){throw primary;}
 }
 
 async function runSearch(query,scope="all",uid="") {
@@ -194,7 +184,7 @@ async function runSearch(query,scope="all",uid="") {
   const personal=uid?await read(base44.entities.Track.filter({uploader_id:uid,is_published:false,library_status:{$ne:'removed'},$or:[contains('title',pattern),contains('artist',pattern)]},{sort:'-created_date',limit:40})):null;
   const [trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
     read(
-      base44.entities.Track.filter(
+      publishedPage(
         {
           is_published: true,
           $or: [

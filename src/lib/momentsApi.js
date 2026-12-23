@@ -1,5 +1,5 @@
 import {withMomentClock} from './momentStories';
-import {base44} from '@/api/base44Client';
+import {base44,playlistDatabase} from '@/api/base44Client';
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
 const rows = (result) => Array.isArray(result) ? result : result?.items || [];
 
@@ -66,7 +66,8 @@ async function viewerContext() {
 
 async function readMomentsDirectly(action, data) {
  const { viewer, blocked, follows } = await viewerContext();
- const { Moment, PublicProfile, Track } = base44.entities;
+ const { Moment, PublicProfile } = base44.entities;
+ const Track=playlistDatabase.entities.Track;
  const query = { status: 'published' };
  const scope = action === 'get' ? data.feed_scope : data.scope;
  if (data.recent) query.created_date = { $gte: new Date(Date.now() - 86400000).toISOString() };
@@ -169,7 +170,11 @@ async function readDirect(action, data) {
 
 export async function momentsApi(action,data={}){
  const read = READ_ACTIONS.has(action);
- const response=await base44.functions.invoke('moments',{action,...data}).catch(async error => {
+ let direct;
+ if(action==="get"){
+  try{direct=await readDirect(action,data);}catch{/* Expiring and protected posts require the service. */}
+ }
+ const response=direct?{data:direct}:await base44.functions.invoke('moments',{action,...data}).catch(async error => {
   if (!read || !momentsCreditError(error)) throw error;
   try { return { data: await readDirect(action, data) }; } catch {}
   const key = await snapshotKey(action, data);

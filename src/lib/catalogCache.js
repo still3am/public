@@ -1,4 +1,4 @@
-import { base44 } from "@/api/base44Client";
+import { base44, playlistDatabase } from "@/api/base44Client";
 import { readAllPages } from "@/lib/readPages";
 
 // The public catalog is read by several discovery screens (Home, Search, Public
@@ -7,6 +7,29 @@ import { readAllPages } from "@/lib/readPages";
 // full, following the server's cursor so the list is never cut off at one page —
 // and share the result for a short window, collapsing simultaneous calls into a
 // single request.
+import recovered from "@/data/recoveredAlbumMetadata.json";
+import {withRecoveredAlbumMetadata} from "@/lib/recoveredAlbums";
+const published={is_published:true,approval_status:"approved"};
+export async function audience(){
+ const user=await base44.auth.me().catch(error=>{
+  if((error.status??error.response?.status)===401)return null;
+  throw error;
+ });
+ if(user?.disabled||user?.is_blocked)throw Error("Account unavailable");
+ if(!user?.id)return [];
+ const blocks=await readAllPages(opts=>base44.entities.Block.filter({$or:[{user_id:user.id},{blocked_user_id:user.id}]},opts));
+ return [...new Set(blocks.map(b=>b.user_id===user.id?b.blocked_user_id:b.user_id).filter(Boolean))];
+}
+const allowed=ids=>ids.length?{uploader_id:{$nin:ids}}:{};
+export async function publishedPage(query,options,hidden){
+ const ids=hidden??await audience();
+ const page=await playlistDatabase.entities.Track.filter({$and:[published,query,allowed(ids)]},options);
+ const format=t=>{
+  const track=withRecoveredAlbumMetadata(t,recovered);
+  return !track.audio_url?{...track,_private_audio:true}:track;
+ };
+ return Array.isArray(page)?page.map(format):{...page,items:page.items.map(format)};
+}
 const resets=[];
 let catalogGeneration=0;
 const resetCaches=()=>{catalogGeneration++;resets.forEach(reset=>reset());};
@@ -51,7 +74,8 @@ window.addEventListener("account:cleared",()=>{completePublished=[];publishSnaps
 export const getPublishedTracks=makeCache(async()=>{
  const partial=[],startedGeneration=catalogGeneration;
  try{
- const all=await readAllPages(opts=>base44.entities.Track.filter({is_published:true},{sort:"-created_date",...opts}).then(page=>{
+ const denied=await audience();
+ const all=await readAllPages(opts=>publishedPage({is_published:true},{sort:"-created_date",...opts},denied).then(page=>{
   partial.push(...(Array.isArray(page)?page:page?.items||[]));
   if(startedGeneration===catalogGeneration)publishSnapshot([...new Map(partial.map(t=>[t.id,t])).values()]);
   return page;
@@ -71,10 +95,11 @@ export const getArtists = makeCache(() =>
   )
 );
 
-// The catalog size is counted server-side (and shared app-wide for an hour), but
-// still reuse the answer here for a while so navigating back and forth is free.
-export const getCatalogCount = makeCache(async () => {
-  const res = await base44.functions.invoke("trackCount", {});
-  const published = res?.data?.published;
-  return typeof published === "number" ? published : null;
-}, 15 * 60 * 1000);
+// Count only the approved catalog this listener can see.
+export const getCatalogCount=makeCache(async()=>{
+ const hidden=await audience();
+ const result=await playlistDatabase.entities.Track.count({...published,...allowed(hidden)});
+ const count=typeof result==="number"?result:result?.count;
+ if(!Number.isFinite(count))throw Error("Count unavailable");
+ return count;
+},15*60*1000);

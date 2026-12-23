@@ -1,4 +1,4 @@
-import { adminDatabase, base44 } from '@/api/base44Client';
+import { base44 } from '@/api/base44Client';
 
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
 const rowsOf = (result) => (Array.isArray(result) ? result : result?.items || []);
@@ -61,7 +61,7 @@ const GIF_PATTERN = '^https://media\\.giphy\\.com/media/';
 // their participants and messages only by their sender or recipients.
 async function readConversations(action, data, user) {
   const uid = user.id;
-  const { Block, Conversation, Follow, Message, PublicProfile } = adminDatabase.entities;
+  const { Block, Conversation, Follow, Message, PublicProfile } = base44.entities;
   const blockQuery = { $or: [{ user_id: uid }, { blocked_user_id: uid }] };
   const blocks = [];
   let cursor;
@@ -88,7 +88,7 @@ async function readConversations(action, data, user) {
   if (action === 'inbox') {
     const conversations = rowsOf(await Conversation.filter({ participant_ids: uid, dm_enabled: true }, { sort: '-last_message_at', limit: 100 }));
     const peerOf = (chat) => (chat.participant_ids || []).find(member => member !== uid);
-    const visible = conversations.filter(chat => chat.participant_ids?.includes(uid) && (chat.is_group || (peerOf(chat) && !denied.has(peerOf(chat)))));
+    const visible = conversations.filter(chat => chat.participant_ids?.includes(uid) && (chat.is_group ? !chat.participant_ids.some(id=>denied.has(id)) : (peerOf(chat) && !denied.has(peerOf(chat)))));
     const people = await peopleFor(visible.flatMap(chat => chat.participant_ids || []));
     const unread = visible.length
       ? rowsOf(await Message.filter({ conversation_id: { $in: visible.map(chat => chat.id) }, recipient_id: uid, read: false }, { limit: 500 }))
@@ -132,6 +132,7 @@ async function readConversations(action, data, user) {
   const chat = await Conversation.get(data.id).catch(() => null);
   if (!chat?.dm_enabled || !(chat.participant_ids || []).includes(uid)) throw unavailable();
   const peer = (chat.participant_ids || []).find(member => member !== uid);
+  if(chat.participant_ids.some(id=>denied.has(id))) throw unavailable();
   if (!chat.is_group && (!peer || denied.has(peer))) throw unavailable();
   if (chat.is_group && (chat.invited_ids || []).includes(uid)) {
     if (action !== 'read') throw unavailable();
@@ -153,7 +154,8 @@ async function readConversations(action, data, user) {
   const page = action === 'read'
     ? await Message.filter(query, { sort: '-created_date', limit: 100 })
     : await Message.filter(query, { sort: '-created_date', limit: action === 'shared' ? 40 : 100, ...(data.cursor ? { cursor: data.cursor } : {}) });
-  const messages = rowsOf(page).reverse();
+  const messages = rowsOf(page).filter(m=>m.conversation_id===chat.id && !denied.has(m.sender_id) &&
+    (m.sender_id===uid || m.recipient_id===uid || (Array.isArray(m.recipient_ids)&&m.recipient_ids.includes(uid)))).reverse();
   const people = await peopleFor([...(chat.participant_ids || []), ...messages.map(message => message.sender_id)]);
   return {
     nextCursor: typeof page?.next_cursor === 'string' ? page.next_cursor : null,
@@ -166,7 +168,19 @@ async function readConversations(action, data, user) {
   };
 }
 
+async function checkedRead(action,data,user){
+  const result=await readConversations(action,data,user);
+  const current=await base44.auth.me();
+  if(current?.id!==user.id||current.disabled||current.is_blocked)throw unavailable();
+  return result;
+}
+
 export async function messagesApi(action, data = {}) {
+  if(['contacts','history','shared'].includes(action)){
+    const user=await base44.auth.me();
+    if(!user?.id||user.disabled||user.is_blocked)throw unavailable();
+    return checkedRead(action,data,user);
+  }
   try {
     const result = await base44.functions.invoke('messages', { action, ...data });
     if (!result.data || result.data.error) throw Error(result.data?.error || 'Messages are unavailable.');
@@ -176,9 +190,9 @@ export async function messagesApi(action, data = {}) {
       status: error.response?.status || error.status,
     });
     if (statusOf(failure) === 402 && ['inbox', 'read', 'history', 'shared', 'contacts'].includes(action)) {
-      const user = await adminDatabase.auth.me().catch(() => null);
-      if (user?.id && user.role === 'admin' && !user.disabled && !user.is_blocked) {
-        return readConversations(action, data, user);
+      const user = await base44.auth.me().catch(() => null);
+      if (user?.id && !user.disabled && !user.is_blocked) {
+        return checkedRead(action,data,user);
       }
     }
     if (statusOf(failure) === 402) failure.message = 'Messages are temporarily unavailable. Please try again later.';

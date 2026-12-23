@@ -26,7 +26,9 @@ export function useRecapNotification(user) {
       busy = true;
       lastCheck = Date.now();
       try {
-        const {data} = await base44.functions.invoke('recapReady', {});
+        const existing=await base44.entities.Notification.filter({user_id:uid,source_key:'recap:'+year},'-created_date',1).catch(()=>null);
+        if(!active)return;
+        const {data} = (existing?.items??existing)?.length ? {data:{ready:true,year}} : await base44.functions.invoke('recapReady', {});
         if (!active || !data?.ready || data.year !== year) return;
         try { sessionStorage.setItem(key, '1'); } catch { /* A retry can safely recheck. */ }
         window.dispatchEvent(new Event('notifications:changed'));
