@@ -207,6 +207,8 @@ export default function PlayerBar(){
   const track=p.currentTrack;
   const percent=p.duration>0?Math.max(0,Math.min(100,(p.position||0)/p.duration*100)):0;
   const upcoming=Math.max(0,(p.queue?.length||0)-(p.currentIndex||0)-1);
+  const volumePercent=Math.round(Math.max(0,Math.min(1,p.muted?0:Number(p.volume)||0))*100);
+  const queueLabel=upcoming===1?"1 song up next":upcoming+" songs up next";
   const playLabel=p.isPlaying?"Pause":"Play";
 
   const visualFade=smoothStep(Math.max(0,Math.min(1,dragY/54)));
@@ -217,7 +219,7 @@ export default function PlayerBar(){
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>
       <div className="player-dock-mobile-progress" aria-hidden="true"><span style={{width:percent+"%"}}/></div>
       <div className="player-dock-layout">
-        <button type="button" className="player-dock-track" data-player-tip="expand" onClick={()=>{window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"expand"}));setFullOpen(true);}} aria-label="Open Now Playing" aria-haspopup="dialog" aria-expanded={fullOpen}>
+        <button type="button" className="player-dock-track" data-player-tip="expand" onClick={()=>{window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"expand"}));setFullOpen(true);}} aria-label="Open Now Playing" aria-description={[track.title,track.artist||track.uploader_name].filter(Boolean).join(" · ")} aria-haspopup="dialog" aria-expanded={fullOpen}>
           <span key={track.id} className="player-dock-art">{coverUrl&&!coverFailed?<img src={coverUrl} alt="" onError={()=>setCoverFailed(true)}/>:<ListMusic size={21}/>}</span>
           <span className="player-dock-meta">
             <span className="player-dock-title"><span><OverflowText text={track.title||"Untitled song"}/></span>{track.explicit&&<span className="player-dock-explicit" aria-label="Explicit">E</span>}<span className="player-dock-pure"><PureBadge compact/></span></span>
@@ -242,11 +244,11 @@ export default function PlayerBar(){
         <div className="player-dock-tools">{p.device?.kind==='tv'&&<button type="button" className="player-dock-button player-tv-connected" aria-label={p.device.connected?'Connected to Public TV. Open Connect':'Reconnecting to Public TV. Open Connect'} title={p.device.connected?'Connected to Public TV':'Reconnecting to Public TV'} onClick={()=>window.dispatchEvent(new Event('public:open-connect'))}><Tv size={19}/><i aria-hidden="true" data-connected={p.device.connected}/></button>}
           <div className="player-dock-volume">
             <button type="button" className="player-dock-button" onClick={toggleMute} aria-label={p.muted||p.volume===0?"Unmute":"Mute"} aria-pressed={p.muted||p.volume===0}>{p.muted||p.volume===0?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>
-            <input type="range" min={0} max={1} step={.01} value={p.muted?0:p.volume} onChange={event=>p.setVolume(Number(event.target.value))} disabled={p.device?.kind==='tv'&&!p.device.connected} aria-label="Volume" aria-valuetext={Math.round((p.muted?0:p.volume)*100)+" percent"}/>
+            <input type="range" min={0} max={1} step={.01} value={p.muted?0:p.volume} onChange={event=>p.setVolume(Number(event.target.value))} disabled={p.device?.kind==='tv'&&!p.device.connected} aria-label="Volume" title={volumePercent+"%"} style={{"--volume-fill":volumePercent+"%"}} aria-valuetext={volumePercent+" percent"}/>
           </div>
-          <button type="button" className="player-dock-button player-dock-queue" onClick={()=>setQueueOpen(true)} aria-label="Queue" aria-description={upcoming+" songs up next"} aria-expanded={queueOpen} aria-haspopup="dialog" title={upcoming+" songs up next"}><ListMusic size={20}/>{upcoming>0&&<i aria-hidden="true"/>}</button>
+          <button type="button" className="player-dock-button player-dock-queue" onClick={()=>setQueueOpen(true)} aria-label="Queue" aria-description={queueLabel} aria-expanded={queueOpen} aria-haspopup="dialog" title={queueLabel}><ListMusic size={20}/>{upcoming>0&&<i aria-hidden="true"/>}</button>
           <span className="player-dock-options"><TrackOptionsMenu track={track} size={19} buttonClassName="player-dock-button" /></span>
-          <button type="button" className="player-dock-button player-dock-close" onClick={p.clearQueue} aria-label="Close player" title="Close player"><X size={17}/></button>
+          <button type="button" className="player-dock-button player-dock-close" onClick={p.clearQueue} aria-label="Close player" title="Close player and clear queue" aria-description="Clears the current queue"><X size={17}/></button>
         </div>
       </div>
     </section>
