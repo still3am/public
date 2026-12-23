@@ -8,10 +8,14 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
  const [state,setState]=useState({overflow:false,start:true,end:false,index:0,count:0});
  useEffect(()=>{
   const element=rail.current;if(!element)return;
-  let frame=0;
+  let frame=0, needsMeasure=true;
+  let end=0;
   const update=()=>{
    frame=0;
-   const end=Math.max(0,element.scrollWidth-element.clientWidth);
+   if(needsMeasure){
+    needsMeasure=false;
+    measure();
+   }
    const left=Math.max(0,Math.min(end,element.scrollLeft));
    let index=0;
    if(paged)targets.current.forEach((target,i)=>{if(Math.abs(target-left)<Math.abs((targets.current[index]||0)-left))index=i;});
@@ -22,7 +26,7 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
   const measure=()=>{
    {
     const origin=element.getBoundingClientRect().left,padding=parseFloat(getComputedStyle(element).scrollPaddingLeft)||0;
-    const end=Math.max(0,element.scrollWidth-element.clientWidth);
+    end=Math.max(0,element.scrollWidth-element.clientWidth);
     targets.current=Array.from(element.children,child=>Math.max(0,Math.min(end,child.getBoundingClientRect().left-origin+element.scrollLeft-padding)));
     if(!paged){
      const stops=new Set([0,end]);
@@ -30,18 +34,27 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
      targets.current=Array.from(stops).sort((a,b)=>a-b);
     }
    }
-   schedule();
   };
   const reset=()=>{requested.current=null;};
-  measure();element.addEventListener("scroll",schedule,{passive:true});
+  const invalidate=()=>{needsMeasure=true;requested.current=null;schedule();};
+  element.addEventListener("scroll",schedule,{passive:true});
   element.addEventListener("scrollend",reset);
   element.addEventListener("pointerdown",reset,{passive:true});
   element.addEventListener("wheel",reset,{passive:true});
-  const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+  const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(invalidate):null;
   observer?.observe(element);for(const child of element.children)observer?.observe(child);
-  window.addEventListener("resize",measure);
-  return()=>{cancelAnimationFrame(frame);clearTimeout(settle.current);requested.current=null;element.removeEventListener("scroll",schedule);element.removeEventListener("scrollend",reset);element.removeEventListener("pointerdown",reset);element.removeEventListener("wheel",reset);observer?.disconnect();window.removeEventListener("resize",measure);};
- },[children,paged]);
+  const mutations=new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.removedNodes)if(node.nodeType===1)observer?.unobserve(node);
+      for(const node of record.addedNodes)if(node.nodeType===1)observer?.observe(node);
+    }
+    invalidate();
+  });
+  mutations.observe(element,{childList:true,attributes:true,attributeFilter:["class","style"]});
+  window.addEventListener("resize",invalidate);
+  schedule();
+  return()=>{cancelAnimationFrame(frame);clearTimeout(settle.current);requested.current=null;element.removeEventListener("scroll",schedule);element.removeEventListener("scrollend",reset);element.removeEventListener("pointerdown",reset);element.removeEventListener("wheel",reset);mutations.disconnect();observer?.disconnect();window.removeEventListener("resize",invalidate);};
+ },[paged]);
  const behavior=()=>window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
  const goTo=index=>{
   const element=rail.current;if(!element)return;
@@ -62,7 +75,7 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
   }
  };
  const onKeyDown=event=>{
-  if(event.target!==event.currentTarget||!state.overflow)return;
+  if(event.target!==event.currentTarget||!state.overflow||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
   if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();move(event.key==="ArrowLeft"?-1:1);}
   else if(event.key==="Home"||event.key==="End"){event.preventDefault();if(paged)goTo(event.key==="Home"?0:state.count-1);else goTo(event.key==="Home"?0:targets.current.length-1);}
  };
