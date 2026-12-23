@@ -84,3 +84,8 @@
 .moment-gif-categories button{flex:none;min-height:36px;padding:5px 12px;border-radius:999px;background:#ffffff12;font-size:12px;white-space:nowrap}
 .moment-gif-categories button[aria-pressed=true]{background:#8e9cff;color:#10131b}
 .reels-comments .moment-gif-inline{height:min(44dvh,340px)}
+
+.moment-inline-replies .moment-thread-action,.moment-inline-replies .moment-reply-body>button,.moment-inline-replies [role=alert] button{min-height:44px}
+.moment-inline-replies .moment-reply-row>button{align-self:start;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.moment-inline-replies .moment-reply-row>div{overflow-wrap:anywhere}
+.moment-inline-replies button:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:12px}

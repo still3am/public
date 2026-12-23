@@ -1,6 +1,6 @@
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
-import { Link2, Send, Share2 } from 'lucide-react';
+import { Link2, Send, Share2, X, Search } from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { copyText, shareOutsidePublic } from '@/lib/shareLink';
@@ -37,6 +37,8 @@ export default function MomentsChrome() {
 }
 
 function ShareMoment({ share, close }) {
+  const filter=useRef(null);
+  const [loadFailed,setLoadFailed]=useState(false);
   const [people, setPeople] = useState(null);
   const [query, setQuery] = useState('');
   const [sending, setSending] = useState('');
@@ -50,7 +52,7 @@ function ShareMoment({ share, close }) {
     momentsApi('share_people', { id: share.id }).then((result) => {
       if (current) setPeople(result.people ?? []);
     }).catch((error) => {
-      if (current) { setPeople([]); setError(momentError(error)); }
+      if (current) { setPeople([]); setLoadFailed(true); }
     });
     return () => { current = false; };
   }, [share.id, retry]);
@@ -71,7 +73,7 @@ function ShareMoment({ share, close }) {
   }
 
   async function external(copy) {
-    setError('');
+    setError('');setNotice('');
     try {
       if (copy) { await copyText(share.data.url); setNotice('Moment link copied.'); }
       else if (await shareOutsidePublic(share.data) === 'copied') setNotice('Moment link copied.');
@@ -79,10 +81,10 @@ function ShareMoment({ share, close }) {
   }
 
   const matching = people?.filter((person) =>
-    [person.display_name, person.username].some((value) => value?.toLowerCase().includes(query.trim().toLowerCase()))
+    [person.display_name, person.username].some((value) => value?.toLowerCase().includes(query.trim().replace(/^@/,"").toLowerCase()))
   );
   return <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className="moment-share-dialog" onOpenAutoFocus={(event) => { event.preventDefault(); document.getElementById('moment-share-title')?.focus(); }} onCloseAutoFocus={(event) => {
+    <DialogContent className="moment-share-dialog" onEscapeKeyDown={event=>{if(query){event.preventDefault();setQuery("");filter.current?.focus();}}} onOpenAutoFocus={(event) => { event.preventDefault(); document.getElementById('moment-share-title')?.focus(); }} onCloseAutoFocus={(event) => {
       event.preventDefault();
       if (share.trigger?.isConnected) share.trigger.focus({ preventScroll: true });
     }}>
@@ -97,17 +99,24 @@ function ShareMoment({ share, close }) {
       <div className="moment-share-people">
         <strong>Send in <BrandMark/></strong>
         {!people && <p role="status">Finding people…</p>}
-        {people?.length > 0 && <input aria-label="Find people" placeholder="Find people…" value={query} onChange={(event) => setQuery(event.target.value)} />}
-        {people && !people.length && !error && <p>No other accounts have access to this Moments preview yet.</p>}
+        {people?.length > 0 && <div className="moment-person-search">
+          <Search size={17} aria-hidden="true"/>
+          <input ref={filter} aria-label="Find people" placeholder="Name or @username" autoComplete="off" value={query} onChange={event=>setQuery(event.target.value)}/>
+          {query&&<button type="button" aria-label="Clear people search" onClick={()=>{setQuery("");filter.current?.focus();}}><X size={16}/></button>}
+        </div>}
+        {loadFailed&&<div className="moment-share-failure" role="status">Couldn’t load people.
+          <button type="button" onClick={()=>{setLoadFailed(false);setPeople(null);setRetry(n=>n+1);}}>Retry</button>
+        </div>}
+        {people && !people.length && !loadFailed && <p>No one else can receive this Moment yet.</p>}
         {people?.length > 0 && !matching.length && <p>No people match your search.</p>}
-        {matching?.map((person) => <div className="moment-share-person" key={person.user_id}>
+        <div className="moment-share-results">{matching?.map((person) => <div className="moment-share-person" key={person.user_id}>
           <Avatar user={person} size={34} />
           <span>{person.display_name}{person.username && <small>@{person.username}</small>}</span>
           <button type="button" disabled={!!sending || sent.has(person.user_id)} onClick={() => send(person)} aria-label={'Send Moment to ' + person.display_name}><Send size={14} />{sent.has(person.user_id) ? 'Sent' : sending === person.user_id ? 'Sending…' : 'Send'}</button>
-        </div>)}
+        </div>)}</div>
       </div>
       {notice && <p role="status">{notice}</p>}
-      {error && <div role="alert">{error}{people?.length === 0 && <button type="button" onClick={() => { setError(''); setPeople(null); setRetry((value) => value + 1); }}>Retry</button>}</div>}
+      {error && <div role="alert">{error}</div>}
     </DialogContent>
   </Dialog>;
 }
