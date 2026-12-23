@@ -40,12 +40,13 @@ export default function FollowListModal({ userId, type, onClose }) {
   const [retry, setRetry] = useState(0);
   const [query, setQuery] = useState("");
   const identity = useRef("");
+  const [unavailable,setUnavailable]=useState(false);
   const [partial, setPartial] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const key = [userId, type].join(":");
-    if (identity.current !== key) {identity.current = key;setUsers([]);setQuery("");setPartial(false);}
+    if (identity.current !== key) {identity.current = key;setUsers([]);setQuery("");setUnavailable(false);setPartial(false);}
     async function load() {
       setLoading(true);setError(false);
       try {
@@ -66,13 +67,13 @@ export default function FollowListModal({ userId, type, onClose }) {
         follows.map((f) => f.follower_id) :
         follows.map((f) => f.following_id);
         if (ids.length === 0) {
-          if (!cancelled) {setUsers([]);setPartial(false);}
+          if (!cancelled) {setUsers([]);setUnavailable(false);setPartial(false);}
           return;
         }
         const uniqueIds = [...new Set(ids.filter(Boolean))];
-        const details = await getUsersByIds(uniqueIds);
-        if (ids.length && !details.length) throw Error("Profile details could not be resolved");
-        if (!cancelled) {const byId = new Map(details.map((person) => [person.id, person]));setUsers(uniqueIds.map((id) => byId.get(id)).filter(Boolean));setPartial(details.length < uniqueIds.length);}
+        let incomplete=false;
+        const details = await getUsersByIds(uniqueIds,{fresh:retry>0,onIncomplete:()=>{incomplete=true;}});
+        if (!cancelled) {const byId = new Map(details.map((person) => [person.id, person]));setUsers(uniqueIds.map((id) => byId.get(id)).filter(Boolean));setPartial(incomplete);setUnavailable(!incomplete && !details.length);}
       } catch {if (!cancelled) setError(true);} finally {
         if (!cancelled) setLoading(false);
       }
@@ -117,8 +118,8 @@ export default function FollowListModal({ userId, type, onClose }) {
         {manage&&notice&&<p className="px-5 py-2 text-sm" role="status">{notice}</p>}
         <div className="overflow-y-auto overscroll-contain min-h-0 flex-auto">
           {(error || partial) && <div role="status" className="mx-4 my-3 p-3 rounded-2xl bg-foreground/[.04] flex items-center justify-between gap-3 text-sm">
-            <span>{loading?"Refreshing…":error?"Couldn’t refresh this list.":"Some profiles are unavailable."}</span>
-            <button type="button" disabled={loading} className="min-h-11 px-3 font-semibold rounded-full bg-foreground/[.07] shrink-0" onClick={()=>setRetry(n=>n+1)}>Retry</button>
+            <span>{loading?"Refreshing…":error?"Couldn’t refresh this list.":"Some profiles couldn’t load."}</span>
+            <button type="button" disabled={loading||!!saving} className="min-h-11 px-3 font-semibold rounded-full bg-foreground/[.07] shrink-0" onClick={()=>{if(!lock.current){setConfirm(null);setRetry(n=>n+1);}}}>Retry</button>
           </div>}
           {loading && !users.length ?
           <div role="status" aria-label="Loading profiles" className="py-16 grid place-items-center">
@@ -126,7 +127,7 @@ export default function FollowListModal({ userId, type, onClose }) {
             </div> :
           users.length === 0 && !error ?
           <div className="py-16 text-center text-sm text-foreground/50">
-              {type === "followers" ?
+              {unavailable ? "No profiles are available to display." : type === "followers" ?
             "No followers yet." :
             "Not following anyone yet."}
             </div> :

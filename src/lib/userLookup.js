@@ -29,12 +29,12 @@ function fetchChunk(ids, fresh = false) {
         .map(row=>({...row,id:row.user_id,created_date:row.joined_at||""}));
     }catch{/* Resolve the batch through usersByIds if the mirror is unavailable. */}
     const found=new Set(profiles.map(row=>row.id)),missing=ids.filter(id=>!found.has(id));
-    if(!missing.length)return profiles;
+    if(!missing.length)return {profiles};
     try{
       const res=await base44.functions.invoke("usersByIds",{ids:missing});
       if(!Array.isArray(res?.data?.users))throw Error("Profile lookup unavailable");
-      return [...profiles,...res.data.users];
-    }catch(error){if(profiles.length)return profiles;throw error;}
+      return {profiles:[...profiles,...res.data.users]};
+    }catch(error){if(profiles.length)return {profiles,incomplete:true};throw error;}
   })().finally(()=>{if(inflight.get(key)===req)inflight.delete(key);});
   inflight.set(key, req);
   return req;
@@ -44,14 +44,15 @@ function fetchChunk(ids, fresh = false) {
  * Resolve user details for a list of ids, preserving input order.
  * Unknown/blocked users are simply omitted.
  */
-export async function getUsersByIds(ids = [], { fresh = false } = {}) {
+export async function getUsersByIds(ids = [], { fresh = false, onIncomplete = undefined } = {}) {
   const unique = [...new Set((ids || []).filter(Boolean))];
   const started=generation;
   const missing = unique.filter((id) => fresh||!cache.has(id)||(expires.get(id)||0)<=Date.now());
   for (let i = 0; i < missing.length; i += CHUNK) {
     const chunk=missing.slice(i,i+CHUNK);
-    const users = await fetchChunk(chunk, fresh);
+    const {profiles:users,incomplete} = await fetchChunk(chunk, fresh);
     if(started!==generation)throw Error("Profile lookup changed while loading");
+    if(incomplete)onIncomplete?.();
     chunk.forEach(id=>{cache.delete(id);expires.delete(id);});
     users.forEach((u) => {
       if (u?.id){cache.set(u.id,withPresetAvatar(u));expires.set(u.id,Date.now()+TTL);}
