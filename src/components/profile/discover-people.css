@@ -175,3 +175,6 @@
   width: 20px;
   height: 20px;
 }
+
+/* Profile relationship controls live in the account's Following list. */
+.public-app .profile-actions button[aria-label="Unfollow"]:not(:disabled){display:none!important}

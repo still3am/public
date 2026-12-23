@@ -229,3 +229,30 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
   bottom:calc(150px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 170px - env(safe-area-inset-bottom,0px));overflow-y:auto;justify-content:flex-start;scrollbar-width:none;
  }
 }
+
+/* A short transport strip above bottom navigation. Other edges keep the full player. */
+@media(min-width:768px){
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-surface.player-dock{
+   bottom:calc(90px + env(safe-area-inset-bottom,0px) + var(--rail-lift,0px))!important;
+   max-width:1080px;margin-inline:auto;--pm-player-radius:28px;
+ }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock>.player-dock-layout{
+   grid-template-columns:minmax(0,1fr) minmax(260px,1.6fr) auto;
+   padding:9px 14px;gap:14px;
+ }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-center{
+   flex-direction:row;align-items:center;gap:14px;
+ }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-seek{
+   flex:1;min-width:0;
+ }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-transport{
+   order:-1;flex:none;
+ }
+}
+@media(min-width:768px) and (max-width:899px){
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock>.player-dock-layout{
+   grid-template-columns:minmax(0,1fr) minmax(236px,1.45fr) auto;gap:8px;padding-inline:10px;
+ }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-center{gap:8px}
+}
