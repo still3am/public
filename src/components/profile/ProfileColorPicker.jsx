@@ -1,4 +1,5 @@
-import {useRef,useState} from "react";
+import {createFlowRenderer,flowChannels} from "@/lib/flowRenderer";
+import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,Check,GripHorizontal,Plus,Shuffle,Undo2,X} from "lucide-react";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import MotionGradient from "@/components/MotionGradient";
@@ -111,6 +112,71 @@ const MAX_COLORS=5;
 const PALETTE_TONES=[[.76,.43],[.70,.86],[.37,.97],[.55,.69],[.43,.91]];
 const valid=color=>/^#[0-9a-f]{6}$/i.test(color);
 const normalize=text=>"#"+text.replace(/^#/,"").toLowerCase();
+
+// One shared Flow surface for the visible swatches. Keep the CSS fallback underneath.
+function FlowGrid({speed,children}){
+ const grid=useRef(null),rate=useRef(speed);
+ rate.current=speed;
+ useEffect(()=>{
+  const surface=document.createElement("canvas");
+  surface.width=160;surface.height=100;
+  let renderer;
+  try{renderer=createFlowRenderer(surface);}catch{return;}
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const tiles=Array.from(grid.current.querySelectorAll("canvas")).map((node,i)=>({
+   node,ctx:node.getContext("2d"),channels:flowChannels(PRESETS[i].colors),phase:4.6+i*2.3
+  })).filter(tile=>tile.ctx);
+  const visible=new Set();
+  let frame=0,previous=0,stopped=false;
+  function stop(){cancelAnimationFrame(frame);frame=0;previous=0;}
+  function tick(now){
+   frame=0;
+   if(stopped||document.hidden||!visible.size)return;
+   if(!previous||now-previous>=40){
+    const elapsed=previous?Math.min(100,now-previous):0;
+    previous=now;
+    try{
+     for(const tile of visible){
+      tile.phase+=elapsed*.001*(Number(rate.current)||1);
+      renderer.draw(tile.phase,3,tile.channels);
+      tile.ctx.drawImage(surface,0,0);
+      tile.node.style.opacity="1";
+      tile.node.previousElementSibling.style.animationPlayState="paused";
+     }
+    }catch{lost();return;}
+   }
+   if(!reduced.matches)frame=requestAnimationFrame(tick);
+  }
+  function wake(){
+   stop();
+   if(!stopped&&!document.hidden&&visible.size)frame=requestAnimationFrame(tick);
+  }
+  function lost(){
+   stopped=true;stop();
+   for(const {node} of tiles){node.style.opacity="0";node.previousElementSibling.style.animationPlayState="";}
+  }
+  surface.addEventListener("webglcontextlost",lost);
+  const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    const tile=tiles.find(t=>t.node===entry.target);
+    if(entry.isIntersecting)visible.add(tile);else visible.delete(tile);
+   }
+   wake();
+  }):null;
+  tiles.forEach(tile=>observer?observer.observe(tile.node):visible.add(tile));
+  document.addEventListener("visibilitychange",wake);
+  reduced.addEventListener("change",wake);
+  wake();
+  return ()=>{
+   stopped=true;stop();observer?.disconnect();
+   document.removeEventListener("visibilitychange",wake);
+   reduced.removeEventListener("change",wake);
+   surface.removeEventListener("webglcontextlost",lost);
+   renderer.dispose();
+  };
+ },[]);
+ return <div ref={grid} className="profile-color-presets">{children}</div>;
+}
 
 export default function ProfileColorPicker({coverUrl,colors,loading,value,onPreview,onSave,onClose,title="Your profile colors",description="Build your gradient with the color wheel, choose a palette, or follow your song.",availableModes=[["auto","Automatic"],["custom","Custom"],["off","No color"]],conversationMode=false}){
  const [draft,setDraft]=useState(()=>({mode:value.mode,colors:[...value.colors],motion:value.motion||"flow",speed:value.speed||1}));
@@ -275,7 +341,7 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
       {draft.colors.some(c=>!valid(c))&&<p className="profile-color-hint" role="status">Use a six-digit hex color, such as #6948a6.</p>}
       {draft.colors.length<MAX_COLORS&&<button type="button" className="profile-color-add" disabled={saving} onClick={addColor}><Plus size={16}/>Add color</button>}
      </details>
-     <section className="profile-color-section"><h3>Flow presets</h3><div className="profile-color-presets">{PRESETS.map((preset,i)=><button type="button" key={preset.name} disabled={saving} aria-pressed={draft.colors.join(",").toLowerCase()===preset.colors.join(",")} onClick={()=>{setActiveColor(0);update({...draft,colors:[...preset.colors],motion:"flow"});}}><span className="profile-color-preset-art" style={{backgroundColor:preset.colors[0]}}><span aria-hidden="true" className="pm-flow-art" style={{backgroundImage:presetGradient(preset.colors),animationDelay:(-i*1.7)+"s"}}/>{draft.colors.join(",").toLowerCase()===preset.colors.join(",")&&<span className="profile-color-preset-check"><Check size={14}/></span>}</span><span>{preset.name}</span></button>)}</div></section>
+     <section className="profile-color-section"><h3>Flow presets</h3><FlowGrid speed={draft.speed}>{PRESETS.map((preset,i)=><button type="button" key={preset.name} disabled={saving} aria-pressed={draft.colors.join(",").toLowerCase()===preset.colors.join(",")} onClick={()=>{setActiveColor(0);update({...draft,colors:[...preset.colors],motion:"flow"});}}><span className="profile-color-preset-art" style={{backgroundColor:preset.colors[0]}}><span aria-hidden="true" className="pm-flow-art" style={{backgroundImage:presetGradient(preset.colors),animationDelay:(-i*1.7)+"s"}}/><canvas aria-hidden="true" width={160} height={100} style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0,pointerEvents:"none"}}/>{draft.colors.join(",").toLowerCase()===preset.colors.join(",")&&<span className="profile-color-preset-check"><Check size={14}/></span>}</span><span>{preset.name}</span></button>)}</FlowGrid></section>
      {(colors.length>0||loading)&&<section className="profile-color-section"><h3>From your song cover</h3>{loading?<p className="profile-color-hint">Reading cover colors…</p>:<div className="profile-color-cover-swatches">{colors.map(color=><button type="button" key={color} disabled={saving} aria-label={`Use cover color ${color}`} aria-pressed={draft.colors.includes(color)} onClick={()=>toggle(color)} style={{backgroundColor:color}}>{draft.colors.includes(color)&&<Check size={16}/>}</button>)}</div>}</section>}
     </>}
     {draft.mode!=="off"&&<details className="profile-color-section profile-color-details"><summary>Movement &amp; speed</summary>
