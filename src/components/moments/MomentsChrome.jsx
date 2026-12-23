@@ -1,3 +1,4 @@
+import {displaySearch as normalize} from "@/lib/displaySearch";
 import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
@@ -81,9 +82,8 @@ function ShareMoment({ share, close }) {
     } catch { setError('Couldn’t share the link. Try again.'); }
   }
 
-  const matching = people?.filter((person) =>
-    [person.display_name, person.username].some((value) => value?.toLowerCase().includes(query.trim().replace(/^@/,"").toLowerCase()))
-  );
+  const term=normalize(query).replace(/^@/,'');
+  const matching=people?.filter(person=>!term||[person.display_name,person.username].some(value=>normalize(value).includes(term)));
   return <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
     <DialogContent className="moment-share-dialog" onEscapeKeyDown={event=>{if(query){event.preventDefault();setQuery("");filter.current?.focus();}}} onOpenAutoFocus={(event) => { event.preventDefault(); document.getElementById('moment-share-title')?.focus(); }} onCloseAutoFocus={(event) => {
       event.preventDefault();
@@ -99,7 +99,7 @@ function ShareMoment({ share, close }) {
       </div>
       <div className="moment-share-people">
         <strong>Send in <BrandMark/></strong>
-        {!people && <p role="status">Finding people…</p>}
+        {!people && !loadFailed && <p role="status">Finding people…</p>}
         {people?.length > 0 && <div className="moment-person-search">
           <Search size={17} aria-hidden="true"/>
           <input ref={filter} aria-label="Find people" placeholder="Name or @username" autoComplete="off" value={query} onChange={event=>setQuery(event.target.value)}/>
@@ -113,7 +113,7 @@ function ShareMoment({ share, close }) {
         <div className="moment-share-results">{matching?.map((person) => <div className="moment-share-person" key={person.user_id}>
           <Avatar user={person} size={34} />
           <span>{person.display_name}{person.username && <small>@{person.username}</small>}</span>
-          <button type="button" disabled={!!sending || sent.has(person.user_id)} onClick={() => send(person)} aria-label={'Send Moment to ' + person.display_name}><Send size={14} />{sent.has(person.user_id) ? 'Sent' : sending === person.user_id ? 'Sending…' : 'Send'}</button>
+          <button type="button" disabled={!!sending || sent.has(person.user_id)} onClick={() => send(person)} aria-label={(sent.has(person.user_id)?'Sent to ':'Send Moment to ') + (person.display_name||person.username)} data-sent={sent.has(person.user_id)||undefined}><Send size={14} />{sent.has(person.user_id) ? 'Sent' : sending === person.user_id ? 'Sending…' : 'Send'}</button>
         </div>)}</div>
       </div>
       {notice && <p role="status">{notice}</p>}

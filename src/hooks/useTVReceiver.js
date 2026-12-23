@@ -112,7 +112,7 @@ export default function useTVReceiver(player){
      const key=digits(6),candidate=new PeerClass(TV_PREFIX+key);peer=candidate;
      pairNonce=tvSessionId();pairExpiry=Date.now()+PAIR_TTL;
      setCode('');setPairSession(pairNonce);setExpires(pairExpiry);
-     startupTimer=setTimeout(()=>{if(peer===candidate&&!disposed){setStartup('error');setError('TV connection timed out. Check the internet connection, then choose Retry connection.');}},12000);
+     startupTimer=setTimeout(()=>{if(peer===candidate&&!disposed){setStartup('error');setError('TV connection timed out. Reconnecting automatically.');}},12000);
      candidate.on('open',()=>{if(peer===candidate){clearTimeout(startupTimer);setStartup('ready');setCode(key);setError('');}});
      candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){setStartup('reconnecting');setError('Reconnecting…');try{candidate.reconnect();}catch{}}});
      candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(error.type==='unavailable-id'){rotate();return;}clearTimeout(startupTimer);setStartup('error');setError('Connection unavailable. Check your network and try again.');});
@@ -150,8 +150,8 @@ export default function useTVReceiver(player){
    function boot(){
      if(PeerClass){rotate();return;}
      const version=++bootGeneration;setStartup('starting');setError('');clearTimeout(startupTimer);
-     startupTimer=setTimeout(()=>{if(!disposed&&version===bootGeneration){setStartup('error');setError('TV connection could not start. Choose Retry connection.');}},12000);
-     import('peerjs').then(({default:Peer})=>{if(!disposed&&version===bootGeneration){clearTimeout(startupTimer);PeerClass=Peer;rotate();}}).catch(()=>{if(!disposed&&version===bootGeneration){clearTimeout(startupTimer);setStartup('error');setError('Connection could not start. Check your browser and network, then retry.');}});
+     startupTimer=setTimeout(()=>{if(!disposed&&version===bootGeneration){setStartup('error');setError('TV connection could not start. Check your connection.');}},12000);
+     import('peerjs').then(({default:Peer})=>{if(!disposed&&version===bootGeneration){clearTimeout(startupTimer);PeerClass=Peer;rotate();}}).catch(()=>{if(!disposed&&version===bootGeneration){clearTimeout(startupTimer);setStartup('error');setError('Connection could not start. Check your connection.');}});
    }
    actions.current.retry=()=>{
      if(owner){if(peer?.disconnected){try{peer.reconnect();}catch{setError('Could not reconnect. Try again.');}}return;}

@@ -1,3 +1,4 @@
+import AutoRecover from "./AutoRecover";
 import PlayPauseButton from './PlayPauseButton';
 import PlaybackSeekSlider from './PlaybackSeekSlider';
 import TVQueue from './tv/TVQueue';
@@ -27,8 +28,9 @@ export default function TV() {
   const { code, pin, paired, error, preferences, accept, release } = receiver;
   const cover = useCoverUrl(t?.cover_art_url),colors = useColorPalette(cover, true, 5);
   return <main className="public-tv" style={preferences.theme} data-lyrics={paired && (preferences.lyrics || queueOpen) || undefined} data-hidden-palette={preferences.hiddenPalette || undefined}>
+   {!paired&&!pin&&receiver.startup==="error"&&<AutoRecover scope="tv-startup" run={receiver.retry}/>}
    {preferences.flow && !preferences.hiddenPalette && <MotionGradient colors={colors} speed={preferences.speed * .78} motion={preferences.motion} active className="public-tv-flow" />}
-   <header><Logo width="clamp(140px,14vw,250px)" /><button type="button" onClick={paired ? release : receiver.startup === 'error' ? receiver.retry : receiver.newCode}>{paired ? 'Disconnect' : receiver.startup === 'error' ? 'Retry connection' : 'New code'}</button></header>
+   <header><Logo width="clamp(140px,14vw,250px)" />{(paired||(!pin&&receiver.startup==="ready"))&&<button type="button" onClick={paired?release:receiver.newCode}>{paired?'Disconnect':'New code'}</button>}</header>
    {paired ? <>
     <div className="public-tv-stage">
      <section className="public-tv-song">
@@ -43,7 +45,7 @@ export default function TV() {
      
     </footer>
    </> : <section className="public-tv-pair">
-     {pin ? <><div className="public-tv-pair-mark" aria-hidden="true"><Check size={72} /></div><div><h1>{pin}</h1><p>Confirm this number matches your device.</p><button type="button" autoFocus onClick={accept}>Accept connection</button></div></> : <><div className="public-tv-qr">{code ? <QRCodeSVG value={pairingURL(location.origin, { code, session: receiver.pairSession, expires: receiver.expires })} size={320} marginSize={6} level="M" bgColor="#ffffff" fgColor="#000000" /> : <div className="public-tv-pair-loading" role="status">{receiver.startup === 'error' ? <span>Connection unavailable</span> : <><Loader2 size={36} className="animate-spin" /><span>Preparing your TV code…</span></>}</div>}</div><div><h1>Music on your TV.</h1><p>Scan the code or open Connect in your music player and choose Public TV.</p><strong className="public-tv-code">{code ? code.slice(0, 3) + ' ' + code.slice(3) : receiver.startup === 'error' ? 'Try reconnecting' : 'Connecting…'}</strong></div></>}
+     {pin ? <><div className="public-tv-pair-mark" aria-hidden="true"><Check size={72} /></div><div><h1>{pin}</h1><p>Confirm this number matches your device.</p><button type="button" autoFocus onClick={accept}>Accept connection</button></div></> : <><div className="public-tv-qr">{code ? <QRCodeSVG value={pairingURL(location.origin, { code, session: receiver.pairSession, expires: receiver.expires })} size={320} marginSize={6} level="M" bgColor="#ffffff" fgColor="#000000" /> : <div className="public-tv-pair-loading" role="status">{receiver.startup === 'error' ? <span>Connection unavailable</span> : <><Loader2 size={36} className="animate-spin" /><span>Preparing your TV code…</span></>}</div>}</div><div><h1>Music on your TV.</h1><p>Scan with your camera or enter the number in your player under Connect → Public TV.</p><strong className="public-tv-code" aria-live="polite" aria-atomic="true">{code ? code.slice(0, 3) + ' ' + code.slice(3) : receiver.startup === 'error' ? 'Reconnecting automatically' : 'Connecting…'}</strong></div></>}
    </section>}
    <p className="public-tv-status" role="status">{error}</p>
  </main>;

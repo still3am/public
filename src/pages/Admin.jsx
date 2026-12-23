@@ -1,6 +1,6 @@
+import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
-import { loadAdminMembers } from '@/lib/adminMembers';
-import { adminDatabase } from '@/api/base44Client';
+import { playlistDatabase } from '@/api/base44Client';
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LayoutDashboard, Music2, Flag, Users, LifeBuoy, Settings2, ChevronRight, RefreshCw, Loader2, ArrowUpRight } from "lucide-react";
@@ -35,13 +35,14 @@ const METRICS = [
 
 function Dashboard() {
   const [params, setParams] = useSearchParams(),[stats, setStats] = useState({}),[loading, setLoading] = useState(false),[failed, setFailed] = useState(false),[feedback, setFeedback] = useState(false);
-  const [musicView,setMusicView]=useState(0);
+  const musicView=Math.max(0,["submissions","reviews","genres"].indexOf(params.get("view")));
+  const setMusicView=index=>setParams({section:"music",view:["submissions","reviews","genres"][index]});
   const version = useRef(0),section = SECTIONS.find((item) => item.id === params.get("section")) || SECTIONS[0];
-  const choose = (id) => {if(id==="music")setMusicView(stats.catalog>0 && stats.submissions===0?1:0);setParams(id === "overview" ? {} : { section: id });};
+  const choose = id => {if(id==="music")return setMusicView(stats.catalog>0 && stats.submissions===0?1:0);setParams(id==="overview"?{}:{section:id});};
   useEffect(()=>{document.querySelector('.admin-section-nav [aria-current="page"]')?.scrollIntoView({block:"nearest",inline:"nearest"});},[section.id]);
   async function refresh() {
     const request = ++version.current;setLoading(true);setFailed(false);
-    const results = await Promise.allSettled([Promise.all([base44.entities.Track.count({ approval_status: "pending" }),base44.entities.CatalogSubmission.count({status:"pending"})]), base44.entities.Report.count({ status: "pending" }), base44.entities.SupportTicket.count({ status: "open" }), loadAdminMembers(adminDatabase).then((rows) => rows.length)]);
+    const results = await Promise.allSettled([Promise.all([playlistDatabase.entities.Track.count({ approval_status: "pending" }),base44.entities.CatalogSubmission.count({status:"pending"})]), base44.entities.Report.count({ status: "pending" }), base44.entities.SupportTicket.count({ status: "open" })]);
     if (request !== version.current) return;
     setStats(() => {const next = {};results.forEach((result, index) => {if(index===0 && result.status==="fulfilled"){next.catalog=result.value[0];next.submissions=result.value[1];next.pending=next.catalog+next.submissions;}else if (result.status === "fulfilled" && typeof result.value === "number") next[METRICS[index].key] = result.value;});return next;});
     setFailed(results.some((result) => result.status === "rejected"));setLoading(false);
@@ -52,7 +53,7 @@ function Dashboard() {
   <div className="admin-workspace-layout"><nav className="admin-section-nav" aria-label="Admin sections">{SECTIONS.map((item) => <button type="button" key={item.id} onClick={() => choose(item.id)} aria-current={section.id === item.id ? "page" : undefined}><item.icon size={18} /><span>{item.label}</span></button>)}</nav>
    <div className="admin-workspace-main"><header className="admin-section-heading"><div><h2 aria-live="polite" aria-atomic="true">{section.label}</h2>{section.description && <p>{section.description}</p>}</div>{section.id === "overview" && <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh dashboard counts"><RefreshCw size={17} className={loading ? "animate-spin" : ""} /></button>}</header>
     {section.id === "overview" ? <>
-     {failed && <p className="admin-refresh-note" role="status">Some counts are unavailable. Refresh to retry.</p>}
+     {failed && <p className="admin-refresh-note" role="status">Some counts are unavailable. Updating automatically.<AutoRecover scope="admin-counts" disabled={loading} run={refresh}/></p>}
      <section className="admin-inbox" aria-label="Review queues" aria-busy={loading}>
        {METRICS.slice(0,3).map(metric=><button key={metric.key} onClick={()=>choose(metric.section)}>
          <span className="admin-symbol"><metric.icon size={20}/></span>
@@ -63,7 +64,7 @@ function Dashboard() {
      </section>
      <h3 className="admin-group-title">Manage</h3>
      <div className="admin-manage">
-       <button onClick={()=>choose("members")}><Users size={20}/><span>Members<small>{stats.members?.toLocaleString() ?? "—"} registered</small></span><ChevronRight size={16}/></button>
+       <button onClick={()=>choose("members")}><Users size={20}/><span>Members<small>Manage accounts and access</small></span><ChevronRight size={16}/></button>
        <button onClick={()=>choose("requests")}><Music2 size={20}/><span>Song requests<small>See what listeners want</small></span><ChevronRight size={16}/></button>
        <Link to="/unfinished-uploads"><ArrowUpRight size={20}/><span>Unfinished uploads<small>Complete release details</small></span><ChevronRight size={16}/></Link>
        <button onClick={()=>choose("settings")}><Settings2 size={20}/><span>Settings<small>Access, ownership and banner</small></span><ChevronRight size={16}/></button>
