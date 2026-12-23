@@ -1,6 +1,6 @@
 import {BrandMark} from '@/components/Logo';
 import {serviceNotificationLink} from '@/lib/serviceNotificationLink';
-import {useState} from "react";
+import {useState,useRef} from "react";
 import LoadError from '@/components/LoadError';
 import SafetyControls from '@/components/SafetyControls';
 import {useSafety} from '@/context/SafetyContext';
@@ -61,6 +61,7 @@ export default function Notifications() {
   const [params,setParams]=useSearchParams();
   const view=["all","unread","music","shared"].includes(params.get("view"))?params.get("view"):"all";
   const setView=value=>setParams(previous=>{const next=new URLSearchParams(previous);if(value==="all")next.delete("view");else next.set("view",value);return next;},{replace:true});
+  const searchInput=useRef(null);
   const { notifications, loading, error, hasMore, reload, loadMore, unreadCount, markAllAsRead, markAsRead } =
   useNotifications();
 
@@ -102,21 +103,24 @@ export default function Notifications() {
 
       </aside>
       <section className="notifications-results" aria-label="Activity results">
-      <div className="notifications-search focus-within:border-foreground/40 flex items-center gap-3 rounded-2xl border border-border bg-card px-3"><Search size={18} aria-hidden="true"/><input className="min-w-0 flex-1 py-3 bg-transparent border-0 text-sm outline-none" type="search" aria-label="Search loaded activity" placeholder="Search loaded activity" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="w-10 h-10 grid place-items-center rounded-full shrink-0" aria-label="Clear activity search" onClick={()=>setQuery("")}><X size={16}/></button>}</div>
+      <div className="notifications-search focus-within:border-foreground/40 flex items-center gap-3 rounded-2xl border border-border bg-card px-3"><Search size={18} aria-hidden="true"/><input ref={searchInput} className="min-w-0 flex-1 py-3 bg-transparent border-0 text-sm outline-none" type="search" aria-label="Search loaded activity" placeholder="Search loaded activity" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="w-11 h-11 grid place-items-center rounded-full shrink-0" aria-label="Clear activity search" onClick={()=>{setQuery("");searchInput.current?.focus();}}><X size={16}/></button>}</div>
       {error && <LoadError message="Some activity couldn’t load." onRetry={reload} />}
       <p className="notifications-count text-xs text-muted-foreground my-4" role="status">{visibleNotifications.length} {visibleNotifications.length===1?"item":"items"} shown{hasMore?" · More activity available below":""}</p>
       {visibleNotifications.length === 0 ?
+      <>
       <EmptyState
         icon={Bell}
-        title={query.trim()?"No matching activity":hasMore?"No matches in this activity":view==="unread"?"You’re all caught up":view==="shared"?"No shared songs here yet":view==="music"?"No music activity here yet":"No notifications yet"}
-        description={query.trim()?(hasMore?"Try another name, song or message, or load older activity.":"Try another name, song or message."): "When someone follows you, likes your track, sends you a song, or comments on your profile, you’ll see it here."} /> :
+        title={query.trim()?"No matching activity":hasMore?"No matches in this activity":view==="unread"?"You’re all caught up":view==="shared"?"No shared songs or Moments yet":view==="music"?"No music activity here yet":"No notifications yet"}
+        description={query.trim()?(hasMore?"Try another name, song or message, or load older activity.":"Try another name, song or message."): "When someone follows you, likes your track, sends you a song, or comments on your profile, you’ll see it here."} />
+      {(query.trim()||view!=="all")&&<div className="flex justify-center"><button type="button" className="min-h-11 rounded-full bg-foreground/5 px-5 text-sm font-semibold hover:bg-foreground/10" onClick={()=>{setView("all");setQuery("");searchInput.current?.focus();}}>Show all activity</button></div>}
+      </> :
 
 
       <div className="notifications-grid space-y-1.5" data-view={view} role="list">
           {visibleNotifications.map((n) => {
           const Icon = ICONS[n.type] || Bell;
           const serviceLink=serviceNotificationLink(n),serviceNotice=!!serviceLink;
-          const profileLink = serviceNotice?null:n.subscription_id ? `/artist?name=${encodeURIComponent(n.actor_name)}` : n.actor_id ? `/profile/${encodeURIComponent(n.actor_id)}` : null;
+          const profileLink = serviceNotice?null:n.subscription_id && n.actor_name ? `/artist?name=${encodeURIComponent(n.actor_name)}` : n.actor_id ? `/profile/${encodeURIComponent(n.actor_id)}` : null;
           const handle = () => {if (!n.read) markAsRead(n.id);};
           const content =
           <div
@@ -175,7 +179,7 @@ export default function Notifications() {
         })}
         </div>
       }
-      {hasMore&&<button className="notification-load-more border rounded-full px-4 py-2 mt-4" disabled={loading} onClick={loadMore}>{loading?"Loading…":"Load older notifications"}</button>}
+      {hasMore&&<button className="notification-load-more min-h-11 border rounded-full px-4 py-2 mt-4" disabled={loading} onClick={loadMore}>{loading?"Loading…":"Load older notifications"}</button>}
       </section>
       </div>
     </div>);
