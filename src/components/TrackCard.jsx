@@ -28,7 +28,7 @@ export default function TrackCard({ track, selectable = false, selected = false,
   return <div ref={lp.ref} {...lp.handlers}
     role={selectable ? "checkbox" : "group"} tabIndex={selectable ? 0 : undefined}
     aria-checked={selectable ? selected : undefined}
-    aria-label={selectable ? `Select ${track.title || "song"}` : undefined}
+    aria-label={selectable ? `Select ${track.title || "song"}` : [track.title||"Untitled song",track.artist||track.uploader_name].filter(Boolean).join(" · ")}
     data-player-tip={selectable?undefined:"song-menu"} data-current={isCurrent} data-selected={selectable && selected}
     onKeyDown={event => {if (selectable && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {event.preventDefault();onToggleSelect?.(track);}}}
     onClick={selectable ? () => onToggleSelect?.(track) : handlePlay}

@@ -44,7 +44,7 @@ export default function ArtistCatalogInfo({ artist }) {
       </div>)}</dl>
     </div>}
     {loading && <p className="artist-about-status" role="status">Loading artist details…</p>}
-    {error && <div className="artist-about-status" role="status">Additional details couldn’t load. <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></div>}
+    {error && <div className="artist-about-status" role="status">Additional details couldn’t load. <button type="button" className="min-h-11 px-3 rounded-full underline underline-offset-4 hover:bg-foreground/5" aria-label="Retry artist details" onClick={() => setRetry(value => value + 1)}>Retry</button></div>}
     {officialWebsite && <a className="artist-official-link" href={officialWebsite} target="_blank" rel="noopener noreferrer">Official website ↗</a>}
   </div>;
 }

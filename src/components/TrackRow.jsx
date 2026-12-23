@@ -37,9 +37,10 @@ export default function TrackRow({
       className={`song-row song-menu-surface group ${genreShelf ? "genre-song-card genre-top-song" : ""} flex items-center gap-3 sm:gap-4 px-2.5 sm:px-3 py-3 rounded-xl hover:bg-foreground/[0.04] transition ${compactRelease ? "release-compact-row" : ""}`}
       onDoubleClick={event=>{if(event.target instanceof Element&&event.target.closest("a,button,input,select,textarea"))return;play();}}
     >
-      {!genreShelf && <button type="button"
-        className={`${showArt?"hidden md:grid":"grid"} place-items-center w-8 h-11 text-sm font-medium text-muted-foreground shrink-0`}
-        aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
+      {!genreShelf && showArt && index!=null && <span aria-hidden="true" className="song-row-position hidden md:grid place-items-center w-8 h-11 text-sm font-medium text-muted-foreground shrink-0 tabular-nums">{index+1}</span>}
+      {!genreShelf && !showArt && <button type="button"
+        className={`grid place-items-center w-11 h-11 text-sm font-medium text-muted-foreground shrink-0`}
+        aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title||"Untitled song"}`:`Play ${track.title||"Untitled song"}`}
         onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}>
         {isCurrent ? (p.isPlaying?<Pause size={15}/>:<Play size={15}/>) :
           <><span className="song-row-position hidden md:block md:group-hover:hidden">{index!=null?index+1:""}</span><Play size={15} className="song-row-idle-play md:hidden md:group-hover:block"/></>}
@@ -48,7 +49,7 @@ export default function TrackRow({
       {showArt && (
         <button type="button"
           onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}
-          aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title}`:`Play ${track.title}`}
+          aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title||"Untitled song"}`:`Play ${track.title||"Untitled song"}`}
           className="pm-track-thumb relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
           {coverUrl ? <img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/> : <Music2 size={19} aria-hidden="true" className="text-muted-foreground"/>}
           <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "song-row-art-play absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1"}>
@@ -63,7 +64,7 @@ export default function TrackRow({
           to={`/track/${track.id}`}
           className={`text-sm font-medium ${wrapTitle ? "song-row-title-wrap" : "truncate"} block ${isCurrent ? "text-foreground" : ""}`}
         >
-          <span className="song-row-name">{wrapTitle ? track.title : <OverflowText text={track.title}/>}</span>{compactRelease&&track.explicit&&<span className="release-row-explicit" aria-label="Explicit">E</span>}
+          <span className="song-row-name">{wrapTitle ? track.title||"Untitled song" : <OverflowText text={track.title||"Untitled song"}/>}</span>{compactRelease&&track.explicit&&<span className="release-row-explicit" aria-label="Explicit">E</span>}
         </Link>
         <div className="song-row-credit">{(() => {
           const artist = albumArtist || track.artist;
@@ -84,7 +85,7 @@ export default function TrackRow({
       </div>
 
       {track.explicit && !compactRelease && (
-        <span className="text-[9px] font-extrabold rounded bg-foreground/15 text-foreground/70 shrink-0 px-1">
+        <span aria-label="Explicit" className="text-[9px] font-extrabold rounded bg-foreground/15 text-foreground/70 shrink-0 px-1">
           E
         </span>
       )}
