@@ -4669,7 +4669,20 @@
     "profile_private": {
       "type": "boolean",
       "default": false,
-      "rls": {"write":{"user_condition":{"role":"admin"}}}
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "data.user_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "friends_family_badge": {
       "type": "boolean",
@@ -4690,8 +4703,21 @@
   "rls": {
     "read": {
       "$and": [
-        {"data.visible":true},
-        {"$or":[{"data.profile_private":{"$ne":true}},{"data.user_id":"{{user.id}}"}]}
+        {
+          "data.visible": true
+        },
+        {
+          "$or": [
+            {
+              "data.profile_private": {
+                "$ne": true
+              }
+            },
+            {
+              "data.user_id": "{{user.id}}"
+            }
+          ]
+        }
       ]
     },
     "create": {
