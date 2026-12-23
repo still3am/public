@@ -3,7 +3,7 @@ const PAGES = {
   records: "Artists", artist: "Artist page", top: "Top charts", recent: "Recently added",
   library: "Library", playlist: "Playlist", mix: "Mix", downloads: "Downloads",
   profile: "Profile", moments: "Moments", notifications: "Notifications",
-  upload: "Upload music", "my-uploads": "Your uploads", "artist-dashboard": "Artist dashboard",
+  upload: "Upload music", "my-uploads": "Your uploads",
   "music-requests": "Music requests", connect: "Connect", lounge: "Connect", support: "Support",
   settings: "Settings", "unfinished-uploads": "Unfinished uploads", "artist-registration": "Artist registration",
   suggestions: "Ideas & suggestions", privacy: "Privacy", terms: "Community & terms", admin: "Admin", recap: "Recap",

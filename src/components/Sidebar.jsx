@@ -2,14 +2,14 @@ import {usePlaylistShortcuts} from "./PlaylistShortcuts";
 import MenuDots from "./MenuDots";
 import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import {SlidersHorizontal} from "lucide-react";
-const compactNames={"/top":"Charts","/recent":"Recent","/downloads":"Offline","/notifications":"Alerts","/upload":"Upload","/my-uploads":"Files","/artist-dashboard":"Artist","/music-requests":"Requests","/suggestions":"Ideas"};
+const compactNames={"/top":"Charts","/recent":"Recent","/downloads":"Offline","/notifications":"Alerts","/upload":"Upload","/my-uploads":"Files","/music-requests":"Requests","/suggestions":"Ideas"};
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import AccountPicker from "@/components/profile/AccountPicker";
 import {Music2} from 'lucide-react';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { NavLink } from "react-router-dom";
-import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, CloudOff, FolderOpen, BarChart3, Shield, Lightbulb, LifeBuoy } from "lucide-react";
+import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, CloudOff, FolderOpen, Shield, Lightbulb, LifeBuoy } from "lucide-react";
 import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useAuth } from "@/lib/AuthContext";
@@ -172,7 +172,7 @@ function AccountDock({user}){
   const groups = [
   { label: "Discover", links: [["/", "Home", Home, true], ["/search", "Search", Search], ["/moments", "Moments", GalleryVerticalEnd], ["/top", "Top charts", TrendingUp], ["/recent", "Recently added", Clock], ["/records", "Artists", Disc3]] },
   ...(user ? [{ label: "Your music", links: [["/library", "Library", LibraryIcon], ["/downloads", "Offline music", CloudOff], ["/notifications", "Notifications", Bell]] }] : []),
-  { label: "Create & connect", links: [...(canUploadMusic(user)?[["/upload", "Upload music", Upload]]:[]), ...(canUploadMusic(user) ? [["/my-uploads", "Your uploads", FolderOpen], ...(user.creator_role=== "artist" ? [["/artist-dashboard", "Artist dashboard", BarChart3]] : [])] : []), ["/music-requests", "Music Requests", Music2], ["/suggestions", "Ideas", Lightbulb], ...(user?.role === "admin" ? [["/admin", "Admin", Shield]] : [])] }];
+  { label: "Create & connect", links: [...(canUploadMusic(user)?[["/upload", "Upload music", Upload]]:[]), ...(canUploadMusic(user) ? [["/my-uploads", "Your uploads", FolderOpen]] : []), ["/music-requests", "Music Requests", Music2], ["/suggestions", "Ideas", Lightbulb], ...(user?.role === "admin" ? [["/admin", "Admin", Shield]] : [])] }];
 
   const dock = useRailDock();
   const [more, setMore] = useState(false);

@@ -30,7 +30,7 @@ export function mobileDestinations(user){
   return [
     ...ITEMS,
     ...(user ? [{to:"/downloads",icon:CloudOff,label:"Offline music"}, { to: "/notifications", icon: Bell, label: "Notifications" }] : []),
-    ...(canUploadMusic(user) ? [{ to: "/upload", icon: Upload, label: "Upload music" },{to:"/my-uploads",icon:FolderOpen,label:"Your uploads"},...(user?.creator_role==="artist"?[{to:"/artist-dashboard",label:"Artist dashboard",icon:BarChart3}]:[])] : []),
+    ...(canUploadMusic(user) ? [{ to: "/upload", icon: Upload, label: "Upload music" },{to:"/my-uploads",icon:FolderOpen,label:"Your uploads"}] : []),
     {to:"/support",icon:LifeBuoy,label:"Help & support"},
     ...(user?.role === "admin" ? [{ to: "/admin", icon: Shield, label: "Admin" }] : []),
   ];

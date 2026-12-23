@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
-import { Orbit, AudioLines, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, BarChart3, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
+import { Orbit, AudioLines, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
 import { reportActionError } from "@/lib/actionError";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/AuthContext";
@@ -40,7 +40,6 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const player = usePlayer();
   const appearance=usePlaybackAppearance();
   const safety = useSafety(),{ user } = useAuth();
-  const artist=user?.creator_role==="artist";
   const [saving] = useState("");const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const accountRow = useRef(null);
@@ -184,7 +183,6 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     </SettingGroup>
     {safety.own.length > 0 && <SettingGroup title="Blocked accounts">{safety.own.map((row, i) => <SettingRow key={row.id} icon={Shield} title={"Blocked account " + (i + 1)} description="This account can’t interact with you."><button type="button" disabled={!!unblocking || loggingOut} className="min-h-11 px-3 rounded-full border text-xs font-semibold disabled:opacity-50 shrink-0" onClick={() => unblock(row)}>{unblocking === row.id ? "Unblocking…" : "Unblock"}</button></SettingRow>)}</SettingGroup>}</>}
     {current==="Account" && <SettingGroup title="Account">
-     {artist && user?.role!=="admin" && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
      {user && <div ref={accountRow}><SettingRow icon={LogIn} title="Switch or add account" description="Choose an account or add another" disabled={loggingOut || privacyBusy || !!unblocking} onClick={() => setAccountsOpen(true)} /></div>}
      <SettingRow icon={LogOut} title={loggingOut ? "Signing out…" : "Log out"} description={listAccounts().length ? "Sign out and clear remembered accounts in this browser" : "Sign out on this device"} disabled={loggingOut || !!saving || !!unblocking} onClick={endSession} />
      <SettingRow icon={Trash2} title="Delete account" description="Permanently remove your profile and uploads" danger disabled={privacyBusy || loggingOut || !!saving || !!unblocking} onClick={() => {onClose();onDeleteAccount();}} />
