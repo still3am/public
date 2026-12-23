@@ -11,7 +11,7 @@ export default function CoverPicker({ previewUrl, onPick, disabled, loading }) {
       <button
         type="button"
         onClick={() => !disabled && inputRef.current?.click()}
-        disabled={disabled}
+        disabled={disabled||loading} aria-busy={!!loading}
         className="group relative w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden bg-foreground/[0.06] grid place-items-center ring-1 ring-inset ring-border disabled:opacity-70"
         aria-label="Change cover image"
       >
@@ -26,14 +26,14 @@ export default function CoverPicker({ previewUrl, onPick, disabled, loading }) {
           </span>
         )}
         {!disabled && previewUrl && (
-          <span className="absolute inset-0 grid place-items-center gap-1 bg-black/55 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition">
+          <span className="absolute inset-0 grid place-items-center gap-1 bg-black/55 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity">
             <ImagePlus size={16} />
             Change
           </span>
         )}
       </button>
       <input
-        ref={inputRef}
+        ref={inputRef} aria-label="Choose cover image"
         type="file"
         accept={IMAGE_ACCEPT}
         className="hidden"

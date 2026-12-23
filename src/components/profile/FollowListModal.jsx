@@ -4,11 +4,12 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { getUsersByIds } from "@/lib/userLookup";
 import { readAllPages } from "@/lib/readPages";
-import { X, Loader2 } from "lucide-react";
+import { X, Search, Loader2 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 
 /** @param {any} props */
 export default function FollowListModal({ userId, type, onClose }) {
+  const searchRef=useRef(null);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -66,25 +67,36 @@ export default function FollowListModal({ userId, type, onClose }) {
     onClick={onClose}>
       
       <div
-        className="bg-card w-full max-w-md rounded-t-2xl md:rounded-2xl shadow-2xl flex flex-col max-h-[85dvh] md:max-h-[70vh] pb-[env(safe-area-inset-bottom)]"
+        className="bg-card w-full max-w-md rounded-t-3xl md:rounded-3xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 shadow-2xl flex flex-col max-h-[85dvh] md:max-h-[70vh] pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}>
         
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+        <div className="flex items-center justify-between px-5 py-2.5 border-b border-border">
           <h3 className="text-base font-extrabold tracking-tight">
             {type === "followers" ? "Followers" : "Following"}
           </h3>
           <button
             aria-label="Close follow list" onClick={onClose}
-            className="w-8 h-8 grid place-items-center rounded-full hover:bg-foreground/5 text-muted-foreground">
+            className="w-11 h-11 grid place-items-center rounded-full bg-foreground/[.04] hover:bg-foreground/10 text-muted-foreground">
             
             <X size={18} />
           </button>
         </div>
-        {users.length > 5 && <div className="px-5 py-3 border-b border-border"><input aria-label="Filter this follow list" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find someone in this list" className="w-full rounded-xl bg-foreground/5 px-3 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30" /></div>}
-        <div className="overflow-y-auto overscroll-contain flex-1">
-          {(error || partial) && <div className="p-5 text-sm hidden"><button className="underline font-semibold" onClick={() => setRetry((n) => n + 1)}>Refresh list</button></div>}
+        {(users.length > 5||query) && <div className="px-4 py-3">
+          <div className="relative">
+            <Search size={17} aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 pointer-events-none text-muted-foreground"/>
+            <input ref={searchRef} aria-label="Filter this follow list" value={query} autoComplete="off" onChange={event=>setQuery(event.target.value)}
+              onKeyDown={event=>{if(event.key==="Escape" && query){event.stopPropagation();setQuery("");}}}
+              placeholder="Find someone in this list" className="w-full min-h-11 rounded-full bg-foreground/5 pl-10 pr-12 text-base md:text-sm focus-visible:ring-2 focus-visible:ring-foreground/30"/>
+            {query && <button type="button" aria-label="Clear filter" className="absolute right-0 top-0 size-11 grid place-items-center rounded-full" onClick={()=>{setQuery("");searchRef.current?.focus();}}><X size={16}/></button>}
+          </div>
+        </div>}
+        <div className="overflow-y-auto overscroll-contain min-h-0 flex-auto">
+          {(error || partial) && <div role="status" className="mx-4 my-3 p-3 rounded-2xl bg-foreground/[.04] flex items-center justify-between gap-3 text-sm">
+            <span>{loading?"Refreshing…":error?"Couldn’t refresh this list.":"Some profiles are unavailable."}</span>
+            <button type="button" disabled={loading} className="min-h-11 px-3 font-semibold rounded-full bg-foreground/[.07] shrink-0" onClick={()=>setRetry(n=>n+1)}>Retry</button>
+          </div>}
           {loading && !users.length ?
-          <div className="py-16 grid place-items-center">
+          <div role="status" aria-label="Loading profiles" className="py-16 grid place-items-center">
               <Loader2 className="animate-spin text-foreground/30" />
             </div> :
           users.length === 0 && !error ?
@@ -95,7 +107,7 @@ export default function FollowListModal({ userId, type, onClose }) {
             </div> :
 
           <div className="divide-y divide-border">
-              {!visibleUsers.length && query.trim() && <p className="px-5 py-8 text-center text-sm text-muted-foreground">No matches in this list.</p>}
+              {!error && !visibleUsers.length && query.trim() && <p className="px-5 py-8 text-center text-sm text-muted-foreground">No matches in this list.</p>}
               {visibleUsers.map((u) =>
             <Link
               key={u.id}
@@ -109,7 +121,7 @@ export default function FollowListModal({ userId, type, onClose }) {
                       {u.display_name || u.full_name || "Unnamed"}
                     </div>
                     {u.bio &&
-                <div className="text-xs text-foreground/50 truncate">
+                <div className="text-xs text-muted-foreground truncate">
                         {u.bio}
                       </div>
                 }

@@ -3,12 +3,15 @@ export default function StatusMessage({ value, editMode, onChange, disabled=fals
   if (editMode) {
     return (
       <div className="mt-3 w-full max-w-2xl mx-auto md:mx-0">
-        <input disabled={disabled}
+        <div className="flex items-baseline justify-between mb-2 text-sm font-medium">
+          Profile status<span aria-hidden="true" className="text-xs font-normal text-muted-foreground tabular-nums">{(value||"").length} / 140</span>
+        </div>
+        <input aria-label="Profile status" disabled={disabled}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           placeholder="What's your current mood?"
           maxLength={140}
-          className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm italic" />
+          className="w-full min-h-11 px-3 py-2 rounded-xl bg-foreground/5 text-base md:text-sm" />
         
       </div>);
 

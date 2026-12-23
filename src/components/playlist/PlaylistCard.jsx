@@ -11,7 +11,7 @@ export default function PlaylistCard({ playlist }) {
   return (
     <Link
       to={`/playlist/${playlist.id}`}
-      className="playlist-card group relative block min-w-0 rounded-2xl p-2.5 sm:p-3 transition-all duration-300 hover:bg-foreground/[0.04] active:scale-[0.98]"
+      className="playlist-card group relative block min-w-0 rounded-2xl p-2.5 sm:p-3 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] hover:bg-foreground/[0.04] motion-safe:active:scale-[0.98]"
     >
       <div className="relative aspect-square rounded-xl overflow-hidden bg-foreground/[0.06] mb-2.5 shadow-sm">
         {playlist.flow_colors?.length ? (
@@ -21,7 +21,7 @@ export default function PlaylistCard({ playlist }) {
             src={cover}
             fittingType="fill"
             alt=""
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+            className="w-full h-full object-cover motion-safe:transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.035]"
           />
         ) : (
           <div className="w-full h-full grid place-items-center bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.03]">
@@ -29,8 +29,8 @@ export default function PlaylistCard({ playlist }) {
           </div>
         )}
       </div>
-      <div title={playlist.name} className="truncate text-sm font-semibold">{playlist.name}</div>
-      <div className="text-xs text-foreground/50 truncate mt-0.5">
+      <div title={playlist.name} className="truncate text-sm font-semibold">{playlist.name||"Untitled playlist"}</div>
+      <div className="text-xs text-muted-foreground truncate mt-0.5">
         {count} {count === 1 ? "song" : "songs"}
       </div>
     </Link>
