@@ -11,6 +11,7 @@ export default function ArtistNameEditor({ artist, canEdit, onSaved }) {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    if (saving) return;
     const name = value.trim();
     if (!name || name === artist.name) {
       setEditing(false);
@@ -32,11 +33,12 @@ export default function ArtistNameEditor({ artist, canEdit, onSaved }) {
   if (editing) {
     return (
       <div className="flex items-center justify-center gap-2">
-        <input
+        <input aria-label="Artist name" disabled={saving}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") save();
+            if (e.nativeEvent.isComposing || saving) return;
+            if (e.key === "Enter") {e.preventDefault();save();}
             if (e.key === "Escape") setEditing(false);
           }}
           autoFocus
@@ -45,7 +47,7 @@ export default function ArtistNameEditor({ artist, canEdit, onSaved }) {
         <button
           onClick={save}
           disabled={saving}
-          className="w-9 h-9 rounded-full bg-foreground text-background grid place-items-center shrink-0 active:scale-95"
+          className="w-11 h-11 rounded-full bg-foreground text-background grid place-items-center shrink-0 active:scale-95"
           aria-label="Save name">
           
           {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
@@ -55,8 +57,8 @@ export default function ArtistNameEditor({ artist, canEdit, onSaved }) {
             setValue(artist.name || "");
             setEditing(false);
           }}
-          className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center shrink-0 active:scale-95"
-          aria-label="Cancel">
+          className="w-11 h-11 rounded-full bg-foreground/[0.06] grid place-items-center shrink-0 active:scale-95"
+          disabled={saving} aria-label="Cancel">
           
           <X size={15} />
         </button>

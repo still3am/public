@@ -1,4 +1,5 @@
 import "./settings-panel.css";
+import {withReadTimeout} from "@/lib/readTimeout";
 
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
@@ -83,28 +84,40 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     section.scrollIntoView({block:"start", behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   }
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
-  const [privateProfile,setPrivateProfile]=useState(null);
+  const [privacy,setPrivacy]=useState(null);
+  const privateProfile=privacy?.owner===user?.id ? privacy?.value??null : null;
+  const privacyVersion=useRef(0);
   const [privacyBusy,setPrivacyBusy]=useState(false),[privacyError,setPrivacyError]=useState("");
   async function savePrivacy(enabled){
-    if(lock.current||logoutLock.current)return;
+    if(lock.current||logoutLock.current||privateProfile===null)return;
+    const request=++privacyVersion.current;
     lock.current=true;setPrivacyBusy(true);setPrivacyError("");
     try{
       const result=await base44.functions.invoke("usersByIds",{action:"profile_privacy",enabled});
       if(result.data?.enabled!==enabled)throw Error("Privacy update failed.");
-      setPrivateProfile(enabled);
+      if(request!==privacyVersion.current)return;
+      setPrivacy({owner:user?.id,value:enabled});
       window.dispatchEvent(new Event("profiles:changed"));
-    }catch{setPrivacyError("Could not save privacy. Try again.");}
+    }catch{
+      if(request===privacyVersion.current){
+        setPrivacy(null);setPrivacyError("Couldn’t confirm your change. Check the current setting before trying again.");
+      }
+    }
     finally{lock.current=false;setPrivacyBusy(false);}
   }
   useEffect(()=>{
     let active=true;
-    setPrivateProfile(null);
-    setPrivacyError("");
-    base44.functions.invoke("usersByIds",{action:"profile_privacy"}).then(result=>{
+    setPrivacy(null);setPrivacyError("");
+    if(!user?.id)return;
+    withReadTimeout(base44.functions.invoke("usersByIds",{action:"profile_privacy"}),12000).then(result=>{
       if(typeof result.data?.enabled!=="boolean")throw Error("Privacy unavailable.");
-      if(active)setPrivateProfile(result.data.enabled);
-    }).catch(()=>{if(active)setPrivacyError("Couldn’t load profile privacy.");});
-    return()=>{active=false;};
+      if(active)setPrivacy({owner:user.id,value:result.data.enabled});
+    }).catch(error=>{
+      if(!active)return;
+      const status=error?.response?.status??error?.status;
+      setPrivacyError(status===404?"Your profile is unavailable.":status===401?"Sign in again to check privacy.":status===408?"The privacy check timed out.":"Couldn’t check your current setting.");
+    });
+    return()=>{active=false;privacyVersion.current++;};
   },[user?.id, privacyAttempt]);
 
   useEffect(()=>{const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[]);
@@ -175,12 +188,14 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      {artist && <SettingRow icon={BarChart3} title="Artist dashboard" description="Plays, likes and followers" to="/artist-dashboard" onClick={onClose} />}
     </SettingGroup>}
     <SettingGroup title="Help & privacy">
-     <SettingRow icon={Shield} title="Private profile" description="Only you can see your full profile.">
-      <SettingSwitch label="Private profile" checked={privateProfile===true} onChange={savePrivacy} busy={privacyBusy||privateProfile===null} showSpinner={false}/>
+     <SettingRow icon={Shield} title="Private profile" description={privateProfile===null ?
+       <span role="status">{privacyError||"Checking your current setting…"}</span> :
+       privateProfile ? "Only you can see your full profile." : "Turn on to keep your full profile private."}>
+       {privateProfile!==null ?
+         <SettingSwitch label="Private profile" checked={privateProfile} onChange={savePrivacy} busy={privacyBusy}/> :
+         privacyError ? <button type="button" aria-label="Retry profile privacy" className="min-h-11 shrink-0 px-3 rounded-full text-sm font-semibold bg-foreground/[0.07] hover:bg-foreground/10" onClick={()=>{setPrivacyError("");retryPrivacy(n=>n+1);}}>Retry</button> :
+         <span aria-hidden="true" className="w-12 h-1 rounded-full bg-foreground/10"/>}
      </SettingRow>
-     {privacyError&&<p role="status" className="px-4 py-2 text-xs">{privacyError}
-       {privateProfile === null && <button type="button" className="pm-privacy-retry" onClick={() => retryPrivacy(value => value + 1)}>Retry</button>}
-     </p>}
      <SettingRow icon={Headphones} title="Support & copyright" description="Get help or send a copyright request" to="/support" onClick={onClose} />
      <SettingRow icon={Lightbulb} title="Ideas & suggestions" to="/suggestions" onClick={onClose} />
      <SettingRow icon={Shield} title="Privacy" to="/privacy" onClick={onClose} />
