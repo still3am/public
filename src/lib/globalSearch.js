@@ -1,7 +1,7 @@
 import {fuzzySongs,fuzzyArtists} from './fuzzySongs.js';
 import {readAllPages} from "@/lib/readPages";
 import {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE} from "@/lib/searchMatching";
-import { base44 } from "@/api/base44Client";
+import { base44,playlistDatabase } from "@/api/base44Client";
 import { audience,publishedPage,getPublishedTracks,getArtists,peekPublishedTracks } from "@/lib/catalogCache";
 import { splitArtistNames } from "@/lib/artistTracks";
 
@@ -147,12 +147,12 @@ function coversFor(artist,covers) {
   return [...new Set(keys.flatMap(key=>covers.get(key)||[]))];
 }
 
-export async function searchPeople(q) {
+export async function searchPeople(q,hidden) {
   const term=String(q||"").trim().replace(/^@/,"").slice(0,100);
   if(term.length<2)return {data:{results:[]}};
   try{
     const pattern=escapeRegex(term);
-    const denied=new Set(await audience());
+    const denied=new Set(Array.isArray(hidden)?hidden:await audience());
     const page=await base44.entities.PublicProfile.filter({visible:true,$or:[contains("display_name",pattern),contains("full_name",pattern),contains("username",pattern)]},{sort:"-updated_date",limit:50,fields:["user_id","display_name","full_name","username","avatar_url","is_public_admin","friends_family_badge","is_artist","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]});
     let candidates=rows(page);
     if(candidates.length<5&&term.length>=3){
@@ -181,8 +181,20 @@ async function runSearch(query,scope="all",uid="") {
     $or: ["title", "artist"].map(field => contains(field, escapeRegex(token))),
   }));
 
-  const personal=uid?await read(base44.entities.Track.filter({uploader_id:uid,is_published:false,library_status:{$ne:'removed'},$or:[contains('title',pattern),contains('artist',pattern)]},{sort:'-created_date',limit:40})):null;
-  const [trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
+  const hidden=await audience();
+  async function personalMatches(){
+    if(!uid)return [];
+    const me=await base44.auth.me();
+    if(!me?.id||me.id!==uid||me.disabled||me.is_blocked)throw Error("Account unavailable");
+    const page=await playlistDatabase.entities.Track.filter({
+      uploader_id:uid,is_published:false,library_status:{$ne:'removed'},
+      $or:[contains('title',pattern),contains('artist',pattern)]
+    },{sort:'-created_date',limit:40});
+    return rows(page).filter(t=>t.uploader_id===uid && t.is_published===false && t.library_status!=='removed')
+      .map(t=>({...t,_personal:true,_private_audio:!!t._private_audio||!t.audio_url}));
+  }
+  const [personal,trackRes, artistRes, peopleRes, playlistRes] = await Promise.all([
+    read(personalMatches()),
     read(
       publishedPage(
         {
@@ -194,7 +206,7 @@ async function runSearch(query,scope="all",uid="") {
             ...(tokens.length >= 2 && Q.length >= 5?[contains("lyrics_text", Q.split(/\s+/).map(escapeRegex).join("\\s+"))]:[]),
           ],
         },
-        { sort: "-play_count", limit: TRACK_LIMIT }
+        { sort: "-play_count", limit: TRACK_LIMIT },hidden
       )
     ),
     read(
@@ -210,7 +222,7 @@ async function runSearch(query,scope="all",uid="") {
         { sort: "-updated_date", limit: ARTIST_SCAN }
       )
     ),
-    read(searchPeople(lower)),
+    read(searchPeople(lower,hidden)),
     read(
       base44.entities.Playlist.filter(
         // A playlist belongs in the results only when the term matches the
@@ -275,12 +287,12 @@ async function runSearch(query,scope="all",uid="") {
   );
 
   return {
-    tracks:[...rows(personal?.value).map(t=>({...t,_personal:true})),...tracks],
+    tracks:[...rows(personal?.value),...tracks],
     lyricMatchIds,
     artists,
     people: peopleRes.value?.data?.results || [],
     playlists,
-    failed: !trackRes.ok&&!catalogOK,
+    failed: (!trackRes.ok&&!catalogOK)||!personal.ok,
     peopleFailed: !peopleRes.ok,
   };
 }
@@ -318,7 +330,7 @@ export function globalSearch(query, { fresh = false,scope="all",uid="" } = {}) {
     if (hit) return hit.promise;
   }
 
-  const promise = runSearch(Q,scope,uid).then(result=>{if(result.failed||result.peopleFailed)recent.delete(key);return result;}).catch(error=>{recent.delete(key);throw error;});
+  const promise = runSearch(Q,scope,uid).then(result=>{if((result.failed||result.peopleFailed)&&recent.get(key)?.promise===promise)recent.delete(key);return result;}).catch(error=>{if(recent.get(key)?.promise===promise)recent.delete(key);throw error;});
   recent.set(key, { at: now, promise, result:null });
   promise.then(result=>{const entry=recent.get(key);if(entry?.promise===promise)entry.result=result;}).catch(()=>{});
   return promise;
