@@ -1,3 +1,4 @@
+import {displaySearch} from "@/lib/displaySearch";
 import {actionError} from '@/lib/actionError';
 import {readAllPages} from '@/lib/readPages';
 import {addPlaylistTracks} from '@/lib/playlistActions';
@@ -48,7 +49,7 @@ export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
  useEffect(()=>setLimit(60),[query,scope]);
  const existing=useMemo(()=>new Set(playlist?.track_ids||[]),[playlist]);
  const ownIds=useMemo(()=>new Set(own.map(track=>track.id)),[own]);
- const filtered=useMemo(()=>{const term=query.trim().toLowerCase(),rows=[...new Map([...published,...own].filter(track=>track?.id).map(track=>[track.id,track])).values()];return rows.filter(track=>(scope!=='own'||ownIds.has(track.id))&&(!term||[track.title,track.artist,track.uploader_name,track.genre].some(value=>(value||'').toLowerCase().includes(term))));},[published,own,scope,query,ownIds]);
+ const filtered=useMemo(()=>{const term=displaySearch(query),rows=[...new Map([...published,...own].filter(track=>track?.id).map(track=>[track.id,track])).values()];return rows.filter(track=>(scope!=='own'||ownIds.has(track.id))&&(!term||[track.title,track.artist,track.uploader_name,track.genre,track.album].some(value=>displaySearch(value).includes(term))));},[published,own,scope,query,ownIds]);
  if(!playlist)return null;
  const selectable=filtered.filter(track=>!existing.has(track.id));
  const toggle=id=>setSelected(previous=>{const next=new Set(previous);next.has(id)?next.delete(id):next.add(id);return next;});

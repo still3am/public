@@ -26,7 +26,7 @@ export default function TrackRow({
   const play=()=>{
     const list=queue?.length?queue:[track];
     const position=Number.isInteger(queueIndex)&&list[queueIndex]?.id===track.id?queueIndex:list.findIndex(row=>row.id===track.id);
-    p.playTrackAt(list,Math.max(0,position));
+    if(position<0)p.playTrackAt([track],0);else p.playTrackAt(list,position);
   };
   const isCurrent = p.currentTrack?.id === track.id;
   const coverUrl = useCoverUrl(track.cover_art_url || albumCover);

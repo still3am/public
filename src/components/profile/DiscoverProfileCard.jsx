@@ -25,6 +25,7 @@ export default function DiscoverProfileCard({ person, active, direction, childre
   const preview = useNotePreview({ active, accountId: user?.id, scope: person.id, resumeOnEnd: true });
   const [songs, setSongs] = useState([]),[loading, setLoading] = useState(true),[failed, setFailed] = useState(false),[retry, setRetry] = useState(0),[playError, setPlayError] = useState("");
   const [showMusic, setShowMusic] = useState(false);
+  useEffect(()=>{setShowMusic(false);},[person.id]);
   const name = person.display_name || person.full_name || person.username || "PUBLIC listener";
   const ids = [...new Set([person.featured_track_id, ...(Array.isArray(person.top_track_ids) ? person.top_track_ids : [])].filter(Boolean))].slice(0, 3);
   const songKey = ids.join("|");
@@ -71,7 +72,7 @@ export default function DiscoverProfileCard({ person, active, direction, childre
    {children}
    <div className={"discover-mini-music " + (showMusic ? "is-music-expanded" : "")}>
     <h4>{person.top_tracks_label || "Their soundtrack"}</h4>
-    {loading ? <p className="discover-music-status" role="status"><Loader2 size={14} className="animate-spin" /> Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope="DiscoverProfileCard.jsx6193" run={() => setRetry((n) => n + 1)}/></p> : songs.length ? songs.map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
+    {loading ? <p className="discover-music-status" role="status"><Loader2 size={14} className="animate-spin" /> Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope="DiscoverProfileCard.jsx6193" run={() => setRetry((n) => n + 1)}/></p> : songs.length ? (showMusic?songs:songs.slice(0,1)).map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
     {songs.length > 1 && <button type="button" className="discover-more-music" aria-expanded={showMusic} onClick={() => setShowMusic((value) => !value)}>{showMusic ? "Show less music" : "Explore " + (songs.length - 1) + " more " + (songs.length === 2 ? "song" : "songs")}</button>}
     {preview.trackId && <button type="button" className="discover-end-preview" onClick={preview.stop}>End preview · Return to your music</button>}
     {playError && <p className="profile-discover-error" role="alert">{playError}</p>}

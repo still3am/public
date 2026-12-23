@@ -1,3 +1,4 @@
+import {useState} from "react";
 import { Link } from "react-router-dom";
 import { Users } from "lucide-react";
 import TrackCard from "@/components/TrackCard";
@@ -6,15 +7,24 @@ import ArtistRow from "@/components/search/ArtistRow";
 import PlaylistCard from "@/components/playlist/PlaylistCard";
 
 /** @param {any} props */
-function SectionTitle({ children }) {
-  return <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight mb-3">{children}</h2>;
+function SectionTitle({ children,count }) {
+  return <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight mb-3">{children}<span className="pm-result-count">{count}</span></h2>;
 }
 
 /** @param {any} props */
 export default function SearchResults({ tracks = [], lyricMatchIds = [], artists = [], people = [], playlists = [], dimmed }) {
+  const [choice,setChoice]=useState("All");
+  const lyricSet=new Set(lyricMatchIds);
+  const groups={Songs:tracks,Artists:artists,People:people,Playlists:playlists,"My uploads":tracks.filter(t=>t._personal),"Lyrics":tracks.filter(t=>lyricSet.has(t.id))};
+  const available=Object.keys(groups).filter(label=>groups[label].length>0);
+  const active=available.includes(choice)?choice:"All";
+  const songs=["My uploads","Lyrics"].includes(active)?groups[active]:tracks;
   return (
     <div aria-busy={!!dimmed} className={`search-results-workspace space-y-8 transition-opacity ${dimmed ? "opacity-60" : "opacity-100"}`}>
-      {artists.length > 0 &&
+      {available.length>1&&<div className="pm-results-switch" role="group" aria-label="Filter search results">
+        {["All",...available].map(label=><button type="button" key={label} aria-pressed={active===label} onClick={()=>setChoice(label)}>{label}{label!=="All"&&<span>{groups[label].length}</span>}</button>)}
+      </div>}
+      {(active==="All"||active==="Artists") && artists.length > 0 &&
       <section className="search-result-section search-result-artists" aria-label="Artists">
           <SectionTitle count={artists.length}>Artists</SectionTitle>
           <div className="search-result-rows space-y-1">
@@ -25,13 +35,14 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
         </section>
       }
 
-      {tracks.length > 0 &&
+      {["All","Songs","My uploads","Lyrics"].includes(active) && songs.length > 0 &&
       <section className="search-result-section search-result-tracks" aria-label="Songs">
-          <SectionTitle count={tracks.length}>Songs</SectionTitle>
+          <SectionTitle count={songs.length}>{active==="All"?"Songs":active}</SectionTitle>
           <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {tracks.map((t) =>
+            {songs.map((t) =>
           <div key={t.id} className="min-w-0">
-            <TrackCard track={t} queue={tracks} />
+            <TrackCard track={t} queue={songs} />
+            {t._personal && <span className="pm-private-scope">Only you</span>}
             {lyricMatchIds.includes(t.id) && <p className="mt-1 text-xs text-muted-foreground">Matches lyrics</p>}
           </div>
           )}
@@ -39,7 +50,7 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
         </section>
       }
 
-      {people.length > 0 &&
+      {(active==="All"||active==="People") && people.length > 0 &&
       <section className="search-result-section search-result-people" aria-label="People">
           <SectionTitle count={people.length}>
             <Users size={14} /> People
@@ -56,9 +67,9 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
                   <div className="text-sm font-semibold truncate">
                     {u.display_name || u.full_name || "Unnamed"}
                   </div>
-                  {(u.bio || u.location) &&
+                  {(u.username || u.bio || u.location) &&
               <div className="text-xs text-foreground/50 truncate">
-                      {u.bio || u.location}
+                      {u.username?"@"+u.username.replace(/^@/,""):u.bio || u.location}
                     </div>
               }
                 </div>
@@ -68,7 +79,7 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
         </section>
       }
 
-      {playlists.length > 0 &&
+      {(active==="All"||active==="Playlists") && playlists.length > 0 &&
       <section className="search-result-section search-result-playlists" aria-label="Playlists">
           <SectionTitle count={playlists.length}>Playlists</SectionTitle>
           <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">

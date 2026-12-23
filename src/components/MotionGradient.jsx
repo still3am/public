@@ -10,12 +10,12 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
  settings.current={palette,key,motion,speed:Math.max(.35,Math.min(1.6,Number(speed)||1)),active,pauseWhenCovered};
  useEffect(()=>{
   const element=canvas.current;
-  let renderer,raf=0,last=0,painted=0,visible=true,disposed=false,lost=false;
+  let renderer,raf=0,last=0,painted=0,visible=typeof IntersectionObserver==="undefined",disposed=false,lost=false,failed=false;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   let targetKey=settings.current.key,target=flowChannels(settings.current.palette);
   let current=target;
   setReady(false);
-  try{renderer=createFlowRenderer(element);}catch{return;}
+  // Allocate the graphics context only when this surface is visible.
   const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;last=0;painted=0;};
   let bounds=element.getBoundingClientRect();
   const measure=()=>{bounds=element.getBoundingClientRect();};
@@ -50,6 +50,11 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
    covered=checkCover();
    if(disposed||lost||document.hidden||!visible||!settings.current.active||covered)return;
    measure();
+   if(!bounds.width||!bounds.height||failed)return;
+   if(!renderer){
+    try{renderer=createFlowRenderer(element);draw(0,false);setReady(true);}
+    catch{failed=true;setReady(false);return;}
+   }
    raf=requestAnimationFrame(tick);
   };
   wake.current=resume;
@@ -62,12 +67,12 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
   const onCover=()=>{if(checkCover()!==covered)resume();};
   document.addEventListener("public:flow-visibility",onCover);
   const resize=typeof ResizeObserver!=="undefined"?new ResizeObserver(resume):null;resize?.observe(element);
-  draw(0,false);setReady(true);resume();
+  resume();
   return()=>{
    disposed=true;stop();wake.current=null;observer?.disconnect();resize?.disconnect();document.removeEventListener("public:flow-visibility",onCover);
    element.removeEventListener("webglcontextlost",onLost);element.removeEventListener("webglcontextrestored",onRestored);
    document.removeEventListener("visibilitychange",resume);reduced.removeEventListener("change",resume);
-   renderer.dispose();
+   renderer?.dispose();
   };
  },[version]);
  useEffect(()=>{wake.current?.();},[key,motion,speed,active,pauseWhenCovered]);

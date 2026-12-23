@@ -1,0 +1,131 @@
+/* Shared surface rhythm. Palette values come from the current Public theme. */
+.public-app,.profile-settings-dialog,.moment-share-dialog,.public-messages,.public-tv {
+ --pm-line:hsl(var(--foreground)/.09);
+ --pm-soft:hsl(var(--foreground)/.052);
+ --pm-ease:cubic-bezier(.2,.76,.22,1);
+ --pm-cover-radius:clamp(14px,1.3vw,22px);
+}
+.public-app :is(.home-section,.home-personal-section,.library-recently-added,.pl-section,.artist-music-videos){
+ margin-block-end:clamp(28px,4vw,60px);
+}
+.public-app :is(.home-section,.personal-section-heading,.library-section-heading,.genre-shelf-heading,.artist-music-videos,.pl-section-head) h2{
+ font-size:clamp(1.19rem,1rem + .65vw,1.72rem);
+ line-height:1.18;letter-spacing:-.036em;text-wrap:balance
+}
+.public-app .home-section>div:first-child{margin-bottom:12px}
+.public-app .home-section a[aria-label^="See all"]{color:hsl(var(--foreground)/.72);padding-inline:8px}
+.public-app .home-genre-links,.public-app .home-card-shelf{scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+.public-app .home-genre-links a{min-height:42px;display:inline-flex;align-items:center}
+.public-app .desktop-shelf-controls:not([hidden]) button{min-width:42px;min-height:42px}
+.public-app :is(.public-song-card .public-song-art,.playlist-card>div:first-child,.artist-album-card .artist-album-cover,.artist-video-card>div){
+ border-radius:var(--pm-cover-radius);overflow:hidden;
+ box-shadow:0 1px 2px rgb(0 0 0/.08),0 7px 20px -14px rgb(0 0 0/.32);
+}
+.public-app .public-song-card .public-song-copy{padding-top:9px;min-width:0}
+.public-app .public-song-card .public-song-title{letter-spacing:-.016em}
+.public-app .public-song-card .public-song-artist,.public-app .playlist-card-meta{color:hsl(var(--foreground)/.7);line-height:1.45}
+.public-app .music-card.public-song-card[data-playing=true] .public-song-art{outline:2px solid hsl(var(--foreground)/.62);outline-offset:-2px}
+.public-app .public-song-card .public-song-playing{pointer-events:none}
+.public-app .public-song-card .public-song-menu-button{min-width:40px;min-height:40px}
+.public-app .song-row,.public-app .public-song-card{scroll-margin-block:76px 185px}
+.public-app .home-section .recommendation-hide{min-height:38px;color:hsl(var(--foreground)/.68);font-size:.78rem;border-radius:20px}
+.public-app :is(.library-search,.moment-person-search,.public-messages-search):focus-within,
+:is(.moment-share-dialog,.public-messages) :is(.moment-person-search,.public-messages-search):focus-within{
+ box-shadow:0 0 0 2px hsl(var(--foreground)/.26)
+}
+.public-app .library-section-heading h2 span,.public-app .pm-runtime{
+ display:inline-block;vertical-align:middle;font-size:.78rem;font-weight:550;letter-spacing:0;color:hsl(var(--foreground)/.7);
+ margin-inline-start:6px;font-variant-numeric:tabular-nums
+}
+.public-app .album-tracklist .track-details-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.public-app .artist-video-card>div :is(img,video){width:100%;height:100%;object-fit:cover;object-position:center}
+.public-app .playlist-release-page .pl-desc{line-height:1.55;overflow-wrap:anywhere;text-wrap:pretty}
+.public-app .playlist-card .playlist-card-meta{font-variant-numeric:tabular-nums}
+.public-app .library-tool[aria-expanded=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.public-app .discover-mini-music :is(.discover-more-music,.discover-end-preview){min-height:44px;text-wrap:balance}
+.public-app .discover-mini-music .discover-end-preview{font-weight:600}
+.public-app .discover-mini-avatar img{object-fit:cover}
+.public-app .artist-video-shelf{scroll-snap-type:x proximity}
+.public-app .public-playback-seek-times,.public-tv .public-playback-seek-times{font-variant-numeric:tabular-nums}
+.public-app .player-surface.player-dock .player-dock-art{border-radius:24%;overflow:hidden}
+.public-app .player-dock-track .player-dock-meta{min-width:0;text-align:start}
+.public-app .player-dock .player-dock-volume input{touch-action:pan-y}
+.public-app .player-dock-button,.public-app .rail-action{-webkit-tap-highlight-color:transparent}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+ @media(prefers-contrast:no-preference) and (forced-colors:none){
+  html body .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,section.player-surface.player-dock.player-bar-mobile-bottom){
+   background-clip:padding-box;
+   box-shadow:inset 0 1px 1px rgb(255 255 255/.25),inset 0 -1px 1px rgb(255 255 255/.08),0 4px 18px -7px rgb(0 0 0/.2);
+  }
+ }
+}
+.profile-settings-dialog .profile-settings-panel.pm-preferences .pm-settings-jumps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button{flex:1 0 auto;padding-inline:6px;min-height:44px;white-space:nowrap}
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button[aria-current]{background:hsl(var(--background));box-shadow:0 1px 4px rgb(0 0 0/.11)}
+.profile-settings-dialog .pm-preferences .pm-settings-card{border-radius:20px;background:var(--pm-soft)}
+.profile-settings-dialog .pm-preferences .profile-settings-groups h3{font-size:.75rem;letter-spacing:.065em}
+.profile-settings-dialog .pm-preferences [data-settings-section="Permanent changes"] .pm-settings-card{background:rgb(235 68 68/.07)}
+.moment-share-dialog .moment-share-person{min-height:60px}
+.moment-share-dialog .moment-share-person button{min-height:42px;min-width:84px;border-radius:24px}
+.moment-share-dialog .moment-share-person button[data-sent]{background:var(--pm-soft);color:inherit;opacity:.78}
+.moment-share-dialog .moment-share-results{overscroll-behavior:contain;scroll-padding-block:8px}
+.public-messages .public-messages-row{min-height:64px;scroll-margin-block:8px}
+.public-messages .public-message-bubble{overflow-wrap:anywhere;line-height:1.42}
+.public-messages .public-messages-compose textarea{line-height:1.4;caret-color:currentColor}
+.public-messages .public-messages-thread-header{border-bottom:1px solid var(--pm-line)}
+.public-app .admin-workspace :is(.admin-inbox button,.admin-manage button,.admin-manage a){border-radius:18px;text-align:start}
+.public-app .admin-workspace .admin-inbox strong{font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.public-app .admin-workspace .admin-support-switch{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.public-app .admin-workspace .admin-support-switch button{min-height:44px;white-space:nowrap}
+.public-tv .public-tv-code{font-variant-numeric:tabular-nums;letter-spacing:.09em;white-space:nowrap}
+.public-tv .public-tv-pair p{max-width:34ch;line-height:1.4;text-wrap:pretty}
+.public-tv .public-tv-meta h1{line-height:1.1;letter-spacing:-.035em}
+@media(max-width:767px){
+ .public-app :is(.library-search,.search-page) input[type=search],.public-app .library-search input,
+ .public-messages .public-messages-compose textarea,.moment-share-dialog .moment-person-search input{font-size:16px}
+ .public-messages .public-messages-stream>.public-message-group{max-width:88%}
+ .profile-settings-dialog .pm-preferences .pm-settings-jumps button{font-size:clamp(.7rem,3.25vw,.84rem)}
+}
+@media(hover:hover) and (pointer:fine){
+ .public-app .home-section .recommendation-hide:hover,.public-messages .public-messages-row:hover,
+ .public-app .admin-manage :is(button,a):hover,.public-app .player-dock-button:not(.player-dock-play):hover{background-color:var(--pm-soft)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .public-app :is(.playlist-card,.artist-video-card,.admin-manage button,.admin-inbox button,.player-dock-button,.recommendation-hide),
+ .moment-share-dialog .moment-share-person button,.public-messages .public-messages-row{
+ transition:background-color .16s ease,scale .22s var(--pm-ease),box-shadow .22s var(--pm-ease)
+ }
+ .public-app :is(.artist-video-card,.admin-manage button,.admin-inbox button):active,.moment-share-dialog .moment-share-person button:active{scale:.98}
+ .profile-settings-dialog .pm-preferences .profile-settings-groups>section{animation:pm-section-in .19s var(--pm-ease)}
+ @keyframes pm-section-in{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+ .public-app .public-song-card .public-song-playing i,.profile-settings-panel.pm-preferences,.public-app .public-page-enter{animation:none!important}
+}
+:is(.public-app,.public-tv,.public-messages,.moment-share-dialog,.profile-settings-dialog) :is(button,a,[tabindex="0"]):focus-visible{
+ outline:2px solid currentColor;outline-offset:-3px
+}
+
+@media(prefers-reduced-motion:reduce){
+ .public-motion-gradient .motion-gradient-fallback{animation:none!important}
+ .public-motion-gradient canvas{transition:none!important}
+}
+.public-app .pm-video-options{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.public-app .pm-video-options button{border-radius:22px;min-height:44px;padding:8px 16px;background:var(--pm-soft)}
+.public-app .pm-video-options button[aria-pressed=true]{color:hsl(var(--background));background:hsl(var(--foreground))}
+
+.public-app .pm-results-switch{display:flex;gap:7px;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-block:3px}
+.public-app .pm-results-switch button{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding-inline:16px;font-size:.875rem;font-weight:600;border-radius:24px;background:var(--pm-soft);color:inherit}
+.public-app .pm-results-switch button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.public-app .pm-results-switch span,.public-app .pm-result-count{font-size:.78rem;font-weight:500;opacity:.76;font-variant-numeric:tabular-nums}
+.public-app .pm-private-scope{display:inline-block;font-size:.75rem;font-weight:550;padding:3px 9px;border-radius:14px;background:var(--pm-soft);margin-block-start:5px}
+.public-app .search-results-workspace .search-result-section h2{font-size:clamp(1.12rem,1rem + .6vw,1.5rem);letter-spacing:-.026em}
+
+.public-app .home-discovery .home-discovery-controls .home-discovery-arrows button.pm-rotate-control{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:84px;width:auto;min-height:44px;
+ padding-inline:12px;border-radius:24px;font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;
+ background:var(--pm-soft);border:1px solid var(--pm-line)
+}
+@media(prefers-reduced-motion:reduce){
+ .public-app .home-discovery .home-discovery-controls .home-discovery-arrows button.pm-rotate-control{display:none}
+}

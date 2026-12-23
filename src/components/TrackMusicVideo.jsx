@@ -9,6 +9,9 @@ import {trackYoutubeIds,youtubeEmbedUrl,youtubeThumbnail,youtubeWatchUrl} from "
 // tracks that carry both keep playing their own upload. Otherwise every link
 // the uploader added is available, with the first one playing by default.
 export default function TrackMusicVideo({track}){
+ return <VideoForTrack key={track.id} track={track}/>;
+}
+function VideoForTrack({track}){
  const { hash } = useLocation();
  const section = useRef(null);
  const p=usePlayer(),video=useRef(null),alive=useRef(true),lock=useRef(false);
@@ -21,11 +24,18 @@ export default function TrackMusicVideo({track}){
  // The video shows its own frame, never the song cover art.
  const poster=youtubeId?youtubeThumbnail(youtubeId):"";
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;video.current?.pause();};},[]);
- useEffect(()=>{if(p.isPlaying)video.current?.pause();},[p.isPlaying]);
+ useEffect(()=>{if(p.isPlaying){video.current?.pause();setEmbed(false);}},[p.isPlaying]);
  useEffect(()=>{if(url)video.current?.play().catch(()=>{});},[url]);
+ const playerRef=useRef(p);
+ playerRef.current=p;
+ function openEmbed(){
+  const current=playerRef.current;
+  if(current.isPlaying)current.togglePlay();
+  setEmbed(true);setNotice("");
+ }
  const watch = useCallback(async () => {
   if(lock.current)return;
-  if(!hasFile&&youtubeId){setEmbed(true);setNotice("");return;}
+  if(!hasFile&&youtubeId){openEmbed();return;}
   lock.current=true;setLoading(true);setNotice("");
   try{
    const result=(await base44.functions.invoke("securityGateway",{entity:"Track",action:"videoPlayback",args:[track.id]})).data?.result;
@@ -54,11 +64,12 @@ export default function TrackMusicVideo({track}){
     </div>
     {ids.length>1 && <div className="pm-video-options" role="group" aria-label="Choose music video">
       {ids.map((id,index)=><button key={id} type="button" aria-pressed={id===youtubeId}
-        onClick={()=>{setSelected(id);setNotice("");setEmbed(true);}}>
+        onClick={()=>{setSelected(id);openEmbed();}}>
         Video {index+1}
       </button>)}
     </div>}
     {notice&&<p role="status" className="music-video-notice">{notice}</p>}
+    {embed && youtubeId && <button type="button" className="mr-4 min-h-11 text-sm font-semibold" onClick={()=>setEmbed(false)}>Close video</button>}
     {embed && youtubeId && <a className="inline-flex items-center min-h-11 py-2 text-sm underline underline-offset-2"
       href={youtubeWatchUrl(youtubeId)} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>}
     </section>;
