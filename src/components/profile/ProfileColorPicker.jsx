@@ -6,18 +6,102 @@ import ProfileColorWheel,{hexToHsv,hsvToHex} from "./ProfileColorWheel";
 import "./profile-colors.css";
 
 const PRESETS=[
- {name:"Midnight",colors:["#172768","#9854ef","#56c9e2"]},
- {name:"Sunset",colors:["#f25340","#ffc179","#ae327d"]},
- {name:"Forest",colors:["#123f3c","#a9cd6b","#26a78c"]},
- {name:"Rose",colors:["#e7639a","#ffd0ac","#743e9b"]},
- {name:"Ocean",colors:["#154cb2","#5cd9dc","#453b9b"]},
- {name:"Chrome",colors:["#34465e","#e7eef4","#8eaec4"]},
- {name:"Aurora",colors:["#133c50","#68e2b5","#9164df"]},
- {name:"Ember",colors:["#68253e","#ff743f","#ffc467"]},
- {name:"Lavender",colors:["#7563d7","#edb1dc","#bfddeb"]},
- {name:"Lagoon",colors:["#12666d","#82dbb6","#f2cf86"]},
- {name:"Prism",colors:["#4059d8","#ec6bad","#ffa76e"]},
- {name:"Dune",colors:["#92604d","#edc79a","#849c91"]}
+ {
+  "name": "Afterglow",
+  "colors": [
+   "#7d154c",
+   "#ff682c",
+   "#ffd09a"
+  ]
+ },
+ {
+  "name": "Glacier",
+  "colors": [
+   "#1740bf",
+   "#86fff9",
+   "#e6edff"
+  ]
+ },
+ {
+  "name": "Sour",
+  "colors": [
+   "#174c32",
+   "#dfff43",
+   "#00c891"
+  ]
+ },
+ {
+  "name": "Velvet",
+  "colors": [
+   "#31092d",
+   "#fc145e",
+   "#aa58ff"
+  ]
+ },
+ {
+  "name": "Eclipse",
+  "colors": [
+   "#10111c",
+   "#535dff",
+   "#fc6038"
+  ]
+ },
+ {
+  "name": "Opal",
+  "colors": [
+   "#756f9d",
+   "#ffe5ec",
+   "#99ffea"
+  ]
+ },
+ {
+  "name": "Heatwave",
+  "colors": [
+   "#43000a",
+   "#ff091e",
+   "#ff9823"
+  ]
+ },
+ {
+  "name": "Deep sea",
+  "colors": [
+   "#041c41",
+   "#03b6c5",
+   "#6330ea"
+  ]
+ },
+ {
+  "name": "Honey",
+  "colors": [
+   "#743400",
+   "#fff49a",
+   "#f39808"
+  ]
+ },
+ {
+  "name": "Orchid",
+  "colors": [
+   "#482370",
+   "#e781ff",
+   "#93bcff"
+  ]
+ },
+ {
+  "name": "Graphite",
+  "colors": [
+   "#131418",
+   "#d0d6df",
+   "#525768"
+  ]
+ },
+ {
+  "name": "Daybreak",
+  "colors": [
+   "#4955ca",
+   "#ff8a9e",
+   "#ffe694"
+  ]
+ }
 ];
 // Broad color pools keep every palette legible at thumbnail size without extra WebGL canvases.
 /** @param {string[]} colors */
@@ -42,6 +126,14 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
  const update=next=>{if(saveLock.current)return;setError("");setBeforeRandomize(null);setDraft(next);onPreview({...next,colors:next.colors.filter(valid)});};
  const customColors=draft.colors.length?draft.colors:colors.slice(0,3).length?colors.slice(0,3):PRESETS[0].colors;
  const setColors=next=>update({...draft,mode:"custom",colors:next.slice(0,MAX_COLORS)});
+ const removeColor=index=>{
+  if(saveLock.current||!draft.colors[index])return;
+  const next=draft.colors.filter((_,i)=>i!==index);
+  if(!next.length&&availableModes.some(([mode])=>mode==="off"))update({...draft,mode:"off",colors:[]});
+  else setColors(next);
+  setActiveColor(Math.max(0,Math.min(activeIndex-(index<activeIndex?1:0),next.length-1)));
+  setBeforeRandomize({draft,activeIndex,removed:true});
+ };
  const moveColor=(from,to)=>{
   if(saveLock.current||from===to||to<0||to>=draft.colors.length)return;
   const next=[...draft.colors];
@@ -53,14 +145,15 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
   const slots=event.currentTarget.parentElement.parentElement.querySelectorAll("[data-profile-color-slot]");
   for(const slot of slots){
    const box=slot.getBoundingClientRect();
-   if(event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom)return Number(slot.dataset.profileColorSlot);
+   if(event.clientX>=box.left-3&&event.clientX<=box.right+3&&event.clientY>=box.top-36&&event.clientY<=box.bottom+36)return Number(slot.dataset.profileColorSlot);
   }
   return null;
  };
  const endDrag=event=>{
   if(drag.current?.pointer!==event.pointerId)return;
   const from=drag.current.index;
-  const to=event.type==="pointerup"?targetAt(event):null;
+  const to=event.type==="pointerup"&&drag.current.started?targetAt(event):null;
+  drag.current.slot.style.removeProperty("--drag-x");
   drag.current=null;
   setDragIndex(null);
   setDropIndex(null);
@@ -70,13 +163,19 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
   onPointerDown:event=>{
    if(event.button!==0||drag.current||draft.colors.length<2)return;
    ignoreClick.current=false;
-   drag.current={pointer:event.pointerId,index};
+   drag.current={pointer:event.pointerId,index,x:event.clientX,slot:event.currentTarget.parentElement};
    event.currentTarget.setPointerCapture(event.pointerId);
-   setDragIndex(index);
-   setDropIndex(index);
+
   },
   onPointerMove:event=>{
-   if(drag.current?.pointer===event.pointerId)setDropIndex(targetAt(event));
+   const d=drag.current;
+   if(!d||d.pointer!==event.pointerId)return;
+   const dx=event.clientX-d.x;
+   if(!d.started&&Math.abs(dx)<5)return;
+   d.started=true;
+   d.slot.style.setProperty("--drag-x",dx+"px");
+   setDragIndex(index);
+   setDropIndex(targetAt(event));
   },
   onPointerUp:endDrag,
   onPointerCancel:endDrag,
@@ -135,15 +234,16 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
 
     <div className="profile-color-random-actions">
      <button type="button" className="profile-color-create" disabled={saving} onClick={randomize}><Shuffle size={16}/>Shuffle colors</button>
-     {beforeRandomize&&<button type="button" className="profile-color-create" disabled={saving} onClick={undoRandomize}><Undo2 size={16}/>Undo shuffle</button>}
+     {beforeRandomize&&<button type="button" className="profile-color-create" disabled={saving} onClick={undoRandomize}><Undo2 size={16}/>Undo</button>}
     </div>
 </div><div className="profile-color-body" key={draft.mode}>
     {draft.mode==="custom"&&<>
      <section className="profile-color-section">
-      <h3>Palette <span>{draft.colors.length} / {MAX_COLORS}</span></h3>
-      {draft.colors.length>1&&<p className="profile-color-hint" id="profile-color-reorder">Select to edit. Drag to reorder.</p>}
+      <h3>Palette <span>{draft.colors.length} / {MAX_COLORS}</span>
+      {!!draft.colors.length&&<button type="button" className="pm-remove-stop" disabled={saving} onClick={()=>removeColor(activeIndex)} aria-label={`Remove selected color ${activeIndex+1}`}><X size={15}/>Remove</button>}</h3>
+      {draft.colors.length>1&&<p className="profile-color-hint" id="profile-color-reorder">Tap to edit or drag to reorder.</p>}
       <div className="profile-color-quick-stops" role="group" aria-label="Gradient colors">
-       {draft.colors.map((color,index)=><div className="profile-color-slot" data-profile-color-slot={index} data-drag-source={dragIndex===index} data-drop-target={dropIndex===index&&dragIndex!==index} key={index}>
+       {draft.colors.map((color,index)=><div className="profile-color-slot" data-profile-color-slot={index} data-shift={dropIndex!=null&&dragIndex!=null?(index>dragIndex&&index<=dropIndex?"left":index<dragIndex&&index>=dropIndex?"right":""):false} data-drag-source={dragIndex===index} data-drop-target={dropIndex===index&&dragIndex!==index} key={index}>
         <button type="button" disabled={saving} aria-label={`Edit gradient color ${index+1}`} aria-pressed={activeIndex===index} {...dragHandlers(index)} onClick={event=>{if(!event.detail||!ignoreClick.current)setActiveColor(index);ignoreClick.current=false;}}>
          <span style={{background:valid(color)?color:"#777777"}}>{activeIndex===index&&<Check size={16}/>}</span><small className="sr-only">Color {index+1}</small>
         </button>
@@ -170,12 +270,12 @@ export default function ProfileColorPicker({coverUrl,colors,loading,value,onPrev
       <div className="profile-color-stops">{draft.colors.map((color,index)=><div className="profile-color-stop" key={index}>
        <button type="button" className="profile-color-wheel profile-color-select" aria-label={`Edit color ${index+1} on the wheel`} aria-pressed={activeIndex===index} disabled={saving} style={{backgroundColor:valid(color)?color:"#777777"}} onClick={()=>setActiveColor(index)}>{activeIndex===index&&<Check size={16}/>}</button>
        <label className="profile-color-hex"><span>Color {index+1}</span><input aria-label={`Color ${index+1} hex code`} spellCheck={false} autoComplete="off" maxLength={7} value={color} disabled={saving} aria-invalid={!valid(color)} onChange={event=>setColors(draft.colors.map((c,i)=>i===index?normalize(event.target.value):c))}/></label>
-       <button type="button" disabled={saving} aria-label={`Remove color ${index+1}`} onClick={()=>setColors(draft.colors.filter((_,i)=>i!==index))}><X size={16}/></button>
+       <button type="button" disabled={saving} aria-label={`Remove color ${index+1}`} onClick={()=>removeColor(index)}><X size={16}/></button>
       </div>)}</div>
       {draft.colors.some(c=>!valid(c))&&<p className="profile-color-hint" role="status">Use a six-digit hex color, such as #6948a6.</p>}
       {draft.colors.length<MAX_COLORS&&<button type="button" className="profile-color-add" disabled={saving} onClick={addColor}><Plus size={16}/>Add color</button>}
      </details>
-     <section className="profile-color-section"><h3>Presets</h3><div className="profile-color-presets">{PRESETS.map(preset=><button type="button" key={preset.name} disabled={saving} aria-pressed={draft.colors.join(",").toLowerCase()===preset.colors.join(",")} onClick={()=>setColors([...preset.colors])}><span className="profile-color-preset-art" style={{backgroundImage:presetGradient(preset.colors),backgroundColor:preset.colors[0]}}>{draft.colors.join(",").toLowerCase()===preset.colors.join(",")&&<span className="profile-color-preset-check"><Check size={14}/></span>}</span><span>{preset.name}</span></button>)}</div></section>
+     <section className="profile-color-section"><h3>Flow presets</h3><div className="profile-color-presets">{PRESETS.map((preset,i)=><button type="button" key={preset.name} disabled={saving} aria-pressed={draft.colors.join(",").toLowerCase()===preset.colors.join(",")} onClick={()=>{setActiveColor(0);update({...draft,colors:[...preset.colors],motion:"flow"});}}><span className="profile-color-preset-art" style={{backgroundColor:preset.colors[0]}}><span aria-hidden="true" className="pm-flow-art" style={{backgroundImage:presetGradient(preset.colors),animationDelay:(-i*1.7)+"s"}}/>{draft.colors.join(",").toLowerCase()===preset.colors.join(",")&&<span className="profile-color-preset-check"><Check size={14}/></span>}</span><span>{preset.name}</span></button>)}</div></section>
      {(colors.length>0||loading)&&<section className="profile-color-section"><h3>From your song cover</h3>{loading?<p className="profile-color-hint">Reading cover colors…</p>:<div className="profile-color-cover-swatches">{colors.map(color=><button type="button" key={color} disabled={saving} aria-label={`Use cover color ${color}`} aria-pressed={draft.colors.includes(color)} onClick={()=>toggle(color)} style={{backgroundColor:color}}>{draft.colors.includes(color)&&<Check size={16}/>}</button>)}</div>}</section>}
     </>}
     {draft.mode!=="off"&&<details className="profile-color-section profile-color-details"><summary>Movement &amp; speed</summary>
