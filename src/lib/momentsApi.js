@@ -17,17 +17,27 @@ async function readAll(entity, query) {
 
 const READ_ACTIONS = new Set(['feed', 'get', 'bubbles']);
 export const MOMENTS_PAUSED_NOTICE = 'Refreshing Moments is paused while the workspace is out of integration credits. Showing what loaded earlier in this session.';
-export const momentsCreditError = (error) => statusOf(error) === 402 || /integration credit|Not available for the User entity/i.test(String(error?.response?.data?.error || error?.message || ''));
+export const momentsCreditError = error => {
+ const detail = error?.response?.data;
+ if ([401,403].includes(statusOf(error))) return false;
+ return statusOf(error) === 402 || [detail?.error,detail?.message,detail?.code,error?.code,error?.message]
+  .some(value => /integration[ _-]credits?|Not available for the User entity/i.test(String(value || '')));
+};
 
 // Last authorized read, kept in memory only and only for the same signed-in viewer.
 const snapshots = new Map();
+let generation = 0;
 let viewerPromise = null;
 const viewerId = () => (viewerPromise ??= base44.auth.me().then(user => user?.id || '').catch(() => ''));
 export function clearMomentsSnapshots() {
+ generation++;
  snapshots.clear();
  viewerPromise = null;
 }
-if (typeof window !== 'undefined') window.addEventListener('account:cleared', clearMomentsSnapshots);
+if (typeof window !== 'undefined') {
+ for (const event of ['account:cleared','moments:changed','follows:changed','blocks:changed'])
+  window.addEventListener(event, clearMomentsSnapshots);
+}
 
 async function snapshotKey(action, data) {
  const viewer = await viewerId();
@@ -39,37 +49,41 @@ const viewable = post => activeNow(post) && !(post.media || []).some(item => ite
 function keepPermanent(result) {
  if (Array.isArray(result?.items)) {
   const items = result.items
-   .map(item => item.posts ? { ...item, posts: item.posts.filter(activeNow) } : item)
-   .filter(item => item.posts ? item.posts.length : activeNow(item));
+   .map(item => item.posts ? { ...item, posts: item.posts.filter(viewable) } : item)
+   .filter(item => item.posts ? item.posts.length : viewable(item));
   return items.length ? { ...result, items } : null;
  }
- return activeNow(result?.post) ? result : null;
+ return viewable(result?.post) ? result : null;
 }
 function remember(key, result) {
  const kept = keepPermanent(result);
- if (!kept) return;
+ if (!kept) { snapshots.delete(key); return; }
  snapshots.set(key, kept);
  while (snapshots.size > 24) snapshots.delete(snapshots.keys().next().value);
 }
 
 // Reads the same published Moments the Moments service serves, through the app's
 // own access rules, so the shelf still renders while the service cannot run.
-async function viewerContext() {
- const user = await base44.auth.me().catch(() => null);
+async function viewerContext(needFollows = true) {
+ const user = await base44.auth.me().catch(error => {
+  if (statusOf(error) === 401) return null;
+  throw error;
+ });
+ if (user?.disabled || user?.is_blocked) throw Object.assign(Error('Account unavailable.'), {status:403});
  const viewer = user && !user.disabled && !user.is_blocked ? user : null;
  const { Block, Follow } = base44.entities;
  const blocks = viewer ? await readAll(Block, { $or: [{ user_id: viewer.id }, { blocked_user_id: viewer.id }] }) : [];
  const blocked = new Set(blocks.map(row => row.user_id === viewer.id ? row.blocked_user_id : row.user_id));
- const follows = viewer ? new Set((await readAll(Follow, { follower_id: viewer.id })).map(row => row.following_id)) : new Set();
+ const follows = viewer && needFollows ? new Set((await readAll(Follow, { follower_id: viewer.id })).map(row => row.following_id)) : new Set();
  return { viewer, blocked, follows };
 }
 
 async function readMomentsDirectly(action, data) {
- const { viewer, blocked, follows } = await viewerContext();
+ const scope = action === 'get' ? data.feed_scope : data.scope;
+ const { viewer, blocked, follows } = await viewerContext(scope === 'following');
  const { Moment, PublicProfile } = base44.entities;
  const Track=playlistDatabase.entities.Track;
  const query = { status: 'published' };
- const scope = action === 'get' ? data.feed_scope : data.scope;
  if (data.recent) query.created_date = { $gte: new Date(Date.now() - 86400000).toISOString() };
  if (action === 'get') query.id = data.id;
  if (scope === 'author') {
@@ -82,7 +96,9 @@ async function readMomentsDirectly(action, data) {
  }
  if (scope === 'following') {
   if (!viewer) throw Error('Sign in to join Moments.');
-  query.user_id = { $in: [...follows].filter(id => !blocked.has(id)) };
+  const ids = [...follows].filter(id => !blocked.has(id));
+  if (!ids.length && action === 'feed') return {items:[], next_offset:0, has_more:false};
+  query.user_id = { $in: ids };
  }
  if (query.user_id === undefined && blocked.size) query.user_id = { $nin: [...blocked] };
  if (data.track_id) query.track_id = String(data.track_id).slice(0, 100);
@@ -169,19 +185,33 @@ async function readDirect(action, data) {
 }
 
 export async function momentsApi(action,data={}){
+ const epoch = generation;
  const read = READ_ACTIONS.has(action);
  let direct;
  if(action==="get"){
-  try{direct=await readDirect(action,data);}catch{/* Expiring and protected posts require the service. */}
+  try{direct=await readDirect(action,data);}catch(error){
+   if ([401,403].includes(statusOf(error))) throw error;
+   // Expiring and protected posts require the service.
+  }
  }
- const response=direct?{data:direct}:await base44.functions.invoke('moments',{action,...data}).catch(async error => {
+ const response=direct?{data:direct}:await base44.functions.invoke('moments',{action,...data}).then(reply => {
+  if (reply?.data?.error || Number(reply?.status) >= 400) {
+   throw Object.assign(Error(reply?.data?.error || reply?.data?.message || 'Moments could not finish this request.'), {response:reply});
+  }
+  return reply;
+ }).catch(async error => {
   if (!read || !momentsCreditError(error)) throw error;
-  try { return { data: await readDirect(action, data) }; } catch {}
+  if (epoch !== generation) throw error;
+  if (action === 'get') throw error;
+  try { return { data: await readDirect(action, data) }; }
+   catch (failure) { if ([401,403,404].includes(statusOf(failure))) throw failure; }
   const key = await snapshotKey(action, data);
   const saved = key ? snapshots.get(key) : null;
-  if (!saved) throw error;
-  return { data: { ...saved, stale: true } };
+  const available = keepPermanent(saved);
+  if (!available || generation !== epoch) throw error;
+  return { data: { ...available, stale: true } };
  });
+ if(read && generation !== epoch) throw Error("Moments changed. Please refresh.");
  if(!response?.data||response.data.error)throw Error(response?.data?.error||'Moments could not finish this request.');
  const result=response.data,post=value=>value&&typeof value.id==='string'&&typeof value.user_id==='string';
  const valid=action==='bubbles'?Array.isArray(result.items)&&result.items.every(item=>typeof item.user_id==='string'&&item.author&&Array.isArray(item.posts)&&item.posts.every(value=>typeof value?.id==='string'&&typeof value.created_date==='string')):
@@ -192,14 +222,14 @@ export async function momentsApi(action,data={}){
  if(['get','publish'].includes(action))result.post=withMomentClock(result.post);
  if(action==='feed')result.items=result.items.map(value=>withMomentClock(value));
  if(action==='bubbles')result.items=result.items.map(item=>({...item,posts:item.posts.map(value=>withMomentClock(value,result.server_time))}));
- if(read&&!result.stale)snapshotKey(action,data).then(key=>{if(key)remember(key,result);}).catch(()=>{});
+ if(read && action !== 'get' && !result.stale)snapshotKey(action,data).then(key=>{if(key && generation === epoch)remember(key,result);}).catch(()=>{});
  return result;
 }
 export const momentError = (error) => {
  const message = error?.response?.data?.error || error?.message;
  if(statusOf(error)===429||/rate limit exceeded/i.test(String(message||'')))return 'PUBLIC is busy right now. Wait a few seconds, then try again.';
  if (momentsCreditError(error)) {
-  return 'The workspace is out of integration credits, so this action is paused. Browsing Moments still works.';
+  return 'Moments is temporarily limited. Please try again later.';
  }
  return message || 'Please try again.';
 };

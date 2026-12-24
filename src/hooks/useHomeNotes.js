@@ -5,10 +5,16 @@ import {withReadTimeout} from '@/lib/readTimeout';
 
 let homeSnapshot=null;
 const pendingNotes=new Map();
-function readNotesOnce(identity,action,options){
- if(pendingNotes.has(identity))return pendingNotes.get(identity);
+let session = 0;
+if(typeof window!=='undefined')window.addEventListener('account:cleared',()=>{
+ session++;
+ pendingNotes.clear();
+ homeSnapshot=null;
+});
+function readNotesOnce(identity,action,options,force=false){
+ if(!force&&pendingNotes.has(identity))return pendingNotes.get(identity);
  const request=withReadTimeout(requestPublicNote(base44,action,[options]),10000)
-  .finally(()=>pendingNotes.delete(identity));
+  .finally(()=>{if(pendingNotes.get(identity)===request)pendingNotes.delete(identity);});
  pendingNotes.set(identity,request);
  return request;
 }
@@ -28,27 +34,39 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
  const [loadedFor,setLoadedFor]=useState(()=>warmRows()?identity:null);
  useEffect(()=>{
   if(!userId||!enabled)return;
+  const epoch=session;
   let active=true,version=0;
+  const reset=()=>{
+   active=false;
+   version++;
+   setItems({identity:null,rows:[]});
+   setLoadedFor(null);
+   setFailedFor(null);
+  };
   const update=next=>setItems({identity,rows:next});
   const refresh=async(force=false)=>{
+   if(!active||epoch!==session)return;
    const warm=!force&&warmRows();
-   if(warm){update(warm);setNow(Date.now());setFailedFor(null);setLoadedFor(identity);return;}
+   if(warm){version++;update(warm);setNow(Date.now());setFailedFor(null);setLoadedFor(identity);return;}
    const current=++version;
    setFailedFor(null);
    try{
     const options={includeInactive:!discover,...(author?{onlyAuthor:author}:{}),...(sharedNote?{sharedNote}:{})};
-    const rows=await (force?withReadTimeout(requestPublicNote(base44,action,[options]),10000):readNotesOnce(identity,action,options));
+    const rows=await readNotesOnce(identity,action,options,force);
     if(!Array.isArray(rows))throw Error('Notes returned an incomplete response.');
     if(active&&current===version&&Array.isArray(rows)){
      const valid=rows.filter(row=>row?.user_id&&row.author);
-     if(!author&&!discover)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
+     if(!author&&!discover&&!sharedNote)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
      update(valid);
      setNow(Date.now());
     }
    }catch(error){
     if(active&&current===version){
      const status=error?.response?.status??error?.status;
-     if([401,403].includes(status))update([]);else setFailedFor(identity);
+     if([401,403].includes(Number(status))){
+      if(homeSnapshot?.viewer===userId)homeSnapshot=null;
+      update([]);
+     }else setFailedFor(identity);
     }
    }finally{
     if(active&&current===version)setLoadedFor(identity);
@@ -72,12 +90,14 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
   retry.current=()=>{if(!rows.length)setLoadedFor(null);void refresh(true);};
   refresh();
   const interval=setInterval(visible,60000);
+  window.addEventListener('account:cleared',reset);
   window.addEventListener('follows:changed',follow);
   window.addEventListener('public-notes:changed',edited);
   window.addEventListener('online',visible);
   document.addEventListener('visibilitychange',visible);
   return()=>{
    active=false;retry.current=null;clearInterval(interval);
+   window.removeEventListener('account:cleared',reset);
    window.removeEventListener('follows:changed',follow);
    window.removeEventListener('public-notes:changed',edited);
    window.removeEventListener('online',visible);
