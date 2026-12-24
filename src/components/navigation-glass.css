@@ -35,6 +35,20 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
      inset 0 0 9px rgb(255 255 255/.05),
      0 3px 14px rgb(0 0 0/.075)!important;
  }
+ /* Keep the moving light on the glass, behind icons and touch targets. */
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
+   --pm-shine:calc(var(--pm-glint,0) * var(--pm-front,.75));
+   --pm-return:calc(var(--pm-glint,0) * var(--pm-back,.42));
+   background-image:
+    radial-gradient(ellipse var(--pm-ray-w,76px) var(--pm-ray-h,5px) at var(--pm-hit-x,28%) var(--pm-hit-y,0%),rgb(255 255 255 / var(--pm-shine)),transparent 98%),
+    radial-gradient(ellipse var(--pm-soft-w,92px) var(--pm-soft-h,12px) at var(--pm-echo-x,74%) var(--pm-echo-y,100%),rgb(218 235 255 / var(--pm-return)),transparent),
+    radial-gradient(circle 54px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / calc(var(--pm-glint,0) * .26)),transparent),
+    radial-gradient(ellipse 55% 10px at 26% 0%,rgb(255 255 255 / .19),transparent),
+    radial-gradient(ellipse 12px 54% at 0% 25%,rgb(255 255 255 / .14),transparent),
+    radial-gradient(ellipse 11px 53% at 100% 82%,rgb(215 232 255 / .12),transparent),
+    linear-gradient(126deg,rgb(255 255 255 / .105),transparent 37%,transparent 66%,rgb(223 238 255 / .075))!important;
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .29),inset 0 -1px 0 rgb(255 255 255 / .14),inset 0 0 5px rgb(255 255 255 / .09),0 4px 15px rgb(0 0 0 / .08)!important;
+ }
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .glass-limited{display:block}
@@ -189,4 +203,22 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 }
 @media(forced-colors:active),(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  .public-app :is(.artist-album-cover,.player-dock-art)::after{display:none}
+}
+
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference){
+ .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
+ .public-app[data-nav-glass=on] .public-mini-rail:not([data-dragging]) .mini-rail-links::before{
+  transition:transform 350ms cubic-bezier(.21,.83,.24,1),opacity 150ms ease,width 190ms ease,height 190ms ease;
+ }
+ .public-app[data-nav-glass=on] .mobile-nav-pill[data-glide="a"]::after{animation:pm-glide-a 350ms ease-out}
+ .public-app[data-nav-glass=on] .mobile-nav-pill[data-glide="b"]::after{animation:pm-glide-b 350ms ease-out}
+ @keyframes pm-glide-a{0%,100%{scale:1}30%{scale:1.105 .945}73%{scale:.985 1.012}}
+ @keyframes pm-glide-b{0%,100%{scale:1}30%{scale:1.105 .945}73%{scale:.985 1.012}}
+}
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+ .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
+ .public-app[data-nav-glass=on] .public-mini-rail .mini-rail-links::before{
+  background:linear-gradient(145deg,rgb(255 255 255 / .17),transparent 54%,rgb(220 237 255 / .08)),hsl(var(--foreground)/.105);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / .28),inset 0 -1px 1px rgb(255 255 255 / .09),0 1px 4px rgb(0 0 0 / .045);
+ }
 }

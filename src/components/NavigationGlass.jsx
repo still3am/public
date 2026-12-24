@@ -79,6 +79,7 @@ export function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+  let navigation=false,level=0;
   let surface,frame=0,x,y,pressed=false,fade,compression,rebound;
   function release(cancelled){
     if(!compression)return;
@@ -102,30 +103,57 @@ export function useGlassReflections(){
     const previous=surface;
     surface=null;
     lightX=lightY=lastPaint=undefined;
+    level=0;
     const intensity=previous.style.getPropertyValue("--pm-glint");
     previous.style.removeProperty("--pm-glint");
     if(intensity && !reduced.matches && window.CSS?.registerProperty){
-      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:390,easing:"ease-out"});
+      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:navigation?490:390,easing:"cubic-bezier(.18,.64,.3,1)"});
     }
   }
   let lightX,lightY,lastPaint;
   
   function paint(){
     frame=0;
-    if(!surface?.isConnected){clear();return;}
+    if(!surface?.isConnected || !surface.matches(selector)){clear();return;}
     const rect=surface.getBoundingClientRect();
     const w=rect.width,h=rect.height;
     if(!w || !h)return;
     const tx=Math.max(0,Math.min(w,x-rect.left)),ty=Math.max(0,Math.min(h,y-rect.top));
     const now=performance.now();
-    const blend=1-Math.exp(-Math.min(64,Math.max(1,now-(lastPaint??now-16)))/42);
+    const dt=Math.min(64,Math.max(1,now-(lastPaint??now-16)));
+    const blend=1-Math.exp(-dt/(navigation?(pressed?28:55):42));
     lastPaint=now;
     lightX=lightX==null?tx:lightX+(tx-lightX)*blend;
     lightY=lightY==null?ty:lightY+(ty-lightY)*blend;
     const vertical=h>w;
     const span=Math.min(112,Math.max(24,Math.max(w,h)*.30));
-    const px=(key,v)=>surface.style.setProperty("--pm-"+key,v.toFixed(1)+"px");
+    const px=(key,v)=>{
+      const name="--pm-"+key,value=v.toFixed(1)+"px";
+      if(surface.style.getPropertyValue(name)!==value)surface.style.setProperty(name,value);
+    };
     px("x",lightX);px("y",lightY);
+    if(navigation){
+      // The bright rim follows the pointer. A broader image drifts across the opposite edge.
+      const length=vertical?h:w, depth=vertical?w:h;
+      const along=vertical?lightY:lightX;
+      const across=(vertical?lightX:lightY)/depth;
+      const inset=Math.min(depth*.32,length*.18);
+      const hit=inset+along*(1-2*inset/length);
+      const echo=length*.5+(length*.5-hit)*.58;
+      const radius=Math.min(span,depth*1.38);
+      px("ray-w",vertical?5:radius);px("ray-h",vertical?radius:5);
+      px("soft-w",vertical?12:radius*1.35);px("soft-h",vertical?radius*1.35:12);
+      px("hit-x",vertical?0:hit);px("hit-y",vertical?hit:0);
+      px("echo-x",vertical?w:echo);px("echo-y",vertical?echo:h);
+      surface.style.setProperty("--pm-front",(1-.64*across).toFixed(3));
+      surface.style.setProperty("--pm-back",(.24+.54*across).toFixed(3));
+      const goal=pressed ? .48 : .31;
+      level+=(goal-level)*(1-Math.exp(-dt/(pressed?22:70)));
+      surface.style.setProperty("--pm-glint",level.toFixed(3));
+      if(Math.abs(goal-level)>.003||Math.abs(tx-lightX)+Math.abs(ty-lightY)>.3)
+        frame=requestAnimationFrame(paint);
+      return;
+    }
     px("ray-w",vertical?8:span);px("ray-h",vertical?span:8);
     // Follow the long edge with a softer, wider reflection opposite it.
     const ax=w*.11+lightX*.78,ay=h*.11+lightY*.78;
@@ -141,7 +169,11 @@ export function useGlassReflections(){
     if(surface!==next)clear();
     if(!next)return;
     surface=next;
-    if(fade?.effect?.target===next){fade.cancel();fade=null;}
+    navigation=!next.matches("section.player-surface");
+    if(fade?.effect?.target===next){
+      if(navigation)level=parseFloat(getComputedStyle(next).getPropertyValue("--pm-glint"))||0;
+      fade.cancel();fade=null;
+    }
     x=e.clientX;y=e.clientY;
     if(e.type==="pointerdown" && e.button===0){
       pressed=true;
