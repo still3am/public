@@ -154,7 +154,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
   </div>
   <footer className="home-discovery-controls"><div className="home-discovery-progress hidden" role="progressbar" aria-label="Discovery position" aria-valuemin={1} aria-valuemax={queue.length} aria-valuenow={active + 1}><span style={{ width: (active + 1) / queue.length * 100 + '%' }} /></div><div className="home-discovery-arrows"><button data-navigation-circle="" type="button" aria-label={carouselLabel ? "Previous song" : "Previous discovery"} disabled={queue.length < 2} onClick={() => move(-1)}><ChevronLeft size={19} /></button>
   {autoRotate && queue.length>1 && !isPlaying && <button type="button" className="pm-rotate-control" aria-label={paused?"Resume carousel":"Pause carousel"} onClick={()=>setPaused(value=>!value)}>
-   {paused?<Play size={14} />:<Pause size={14}/>}<span aria-hidden="true">{active+1} / {queue.length}</span>
+   {paused?<Play size={14} />:<Pause size={14}/>}
   </button>}<button data-navigation-circle="" type="button" aria-label={carouselLabel ? "Next song" : "Next discovery"} disabled={queue.length < 2} onClick={() => move(1)}><ChevronRight size={19} /></button></div><p className="sr-only" aria-live={rotating?"off":"polite"}>{selected.title} by {selected.artist || selected.uploader_name || 'PUBLIC artist'}</p></footer>
  </section>;
 }
