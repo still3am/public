@@ -79,7 +79,14 @@ export function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  let navigation=false,level=0;
+  let navigation=false,level=0,echoX,echoY,settling=false;
+  // Map the final radius at either end onto a quarter circle. Both coordinates
+  // meet the straight section tangentially, even on a square search button.
+  function rimPoint(along,length,r){
+    const over=along-Math.min(length-r,Math.max(r,along));
+    const angle=over/r*Math.PI/2;
+    return [along-over+r*Math.sin(angle),r*(1-Math.cos(angle))];
+  }
   let surface,frame=0,x,y,pressed=false,fade,compression,rebound;
   function release(cancelled){
     if(!compression)return;
@@ -102,7 +109,8 @@ export function useGlassReflections(){
     if(!surface)return;
     const previous=surface;
     surface=null;
-    lightX=lightY=lastPaint=undefined;
+    lightX=lightY=echoX=echoY=lastPaint=undefined;
+    settling=false;
     level=0;
     const intensity=previous.style.getPropertyValue("--pm-glint");
     previous.style.removeProperty("--pm-glint");
@@ -117,7 +125,7 @@ export function useGlassReflections(){
     if(!surface?.isConnected || !surface.matches(selector)){clear();return;}
     const rect=surface.getBoundingClientRect();
     const w=rect.width,h=rect.height;
-    if(!w || !h)return;
+    if(!w || !h){clear();return;}
     const tx=Math.max(0,Math.min(w,x-rect.left)),ty=Math.max(0,Math.min(h,y-rect.top));
     const now=performance.now();
     const dt=Math.min(64,Math.max(1,now-(lastPaint??now-16)));
@@ -133,24 +141,27 @@ export function useGlassReflections(){
     };
     px("x",lightX);px("y",lightY);
     if(navigation){
-      // The bright rim follows the pointer. A broader image drifts across the opposite edge.
       const length=vertical?h:w, depth=vertical?w:h;
-      const along=vertical?lightY:lightX;
-      const across=(vertical?lightX:lightY)/depth;
-      const inset=Math.min(depth*.32,length*.18);
-      const hit=inset+along*(1-2*inset/length);
-      const echo=length*.5+(length*.5-hit)*.58;
-      const radius=Math.min(span,depth*1.38);
-      px("ray-w",vertical?5:radius);px("ray-h",vertical?radius:5);
-      px("soft-w",vertical?12:radius*1.35);px("soft-h",vertical?radius*1.35:12);
-      px("hit-x",vertical?0:hit);px("hit-y",vertical?hit:0);
-      px("echo-x",vertical?w:echo);px("echo-y",vertical?echo:h);
-      surface.style.setProperty("--pm-front",(1-.64*across).toFixed(3));
-      surface.style.setProperty("--pm-back",(.24+.54*across).toFixed(3));
-      const goal=pressed ? .48 : .31;
-      level+=(goal-level)*(1-Math.exp(-dt/(pressed?22:70)));
+      const along=vertical?lightY:lightX, across=(vertical?lightX:lightY)/depth;
+      const lag=1-Math.exp(-dt/78);
+      echoX=echoX==null?lightX:echoX+(lightX-echoX)*lag;
+      echoY=echoY==null?lightY:echoY+(lightY-echoY)*lag;
+      const trail=vertical?echoY:echoX;
+      const [hit,inset]=rimPoint(along,length,depth/2);
+      const [echo,returnInset]=rimPoint(length-trail,length,depth/2);
+      const radius=Math.min(span,depth*1.24);
+      px("ray-w",vertical?6:radius);px("ray-h",vertical?radius:6);
+      px("soft-w",vertical?11:radius*1.28);px("soft-h",vertical?radius*1.28:11);
+      px("hit-x",vertical?inset:hit);px("hit-y",vertical?hit:inset);
+      px("echo-x",vertical?w-returnInset:echo);px("echo-y",vertical?echo:h-returnInset);
+      px("rim-span",radius);
+      surface.style.setProperty("--pm-front",(1-.72*across).toFixed(3));
+      surface.style.setProperty("--pm-back",(.18+.72*across).toFixed(3));
+      const goal=settling?0:pressed ? .54 : .34;
+      level+=(goal-level)*(1-Math.exp(-dt/(settling?125:pressed?24:66)));
+      if(settling&&level<.006){surface.style.removeProperty("--pm-glint");clear();return;}
       surface.style.setProperty("--pm-glint",level.toFixed(3));
-      if(Math.abs(goal-level)>.003||Math.abs(tx-lightX)+Math.abs(ty-lightY)>.3)
+      if(Math.abs(goal-level)>.003||Math.abs(tx-lightX)+Math.abs(ty-lightY)>.3||Math.abs(along-trail)>.4)
         frame=requestAnimationFrame(paint);
       return;
     }
@@ -168,6 +179,7 @@ export function useGlassReflections(){
     const next=e.target.closest?.(selector);
     if(surface!==next)clear();
     if(!next)return;
+    settling=false;
     surface=next;
     navigation=!next.matches("section.player-surface");
     if(fade?.effect?.target===next){
@@ -186,8 +198,17 @@ export function useGlassReflections(){
     if(e.type==="pointerdown"){cancelAnimationFrame(frame);paint()}
     else if(!frame)frame=requestAnimationFrame(paint);
   }
+  function lift(event){
+    if(event.isPrimary===false)return;
+    if(!surface||!navigation||!pressed||reduced.matches){clear(event);return;}
+    release(false);
+    pressed=false;
+    // Keep the reflection moving through release instead of freezing it mid-drag.
+    settling=event.pointerType!=="mouse";
+    if(!frame)frame=requestAnimationFrame(paint);
+  }
   function stop(){clear();fade?.cancel();rebound?.cancel()}
-  const events={pointerdown:point,pointermove:point,pointerup:clear,pointercancel:clear,blur:clear};
+  const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
   reduced.addEventListener?.("change",stop);
