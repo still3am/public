@@ -6,33 +6,46 @@ import {momentsApi,momentError} from '@/lib/momentsApi';
 import {MomentGif} from './MomentGifPicker';
 import './moment-tools.css';
 
-export function MomentThread({moment,discussion,parent,hasReplies,updated,onReply,onReport}){
+export function MomentThread(props){
+ return <ReplyThread key={JSON.stringify([props.moment,props.parent])} {...props}/>;
+}
+function ReplyThread({moment,discussion,parent,hasReplies,updated,onReply,onReport}){
  const [open,setOpen]=useState(false),[items,setItems]=useState([]),[next,setNext]=useState(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState('');
  const [loaded,setLoaded]=useState(false);
+ const live=useRef(true),inFlight=useRef(null);
  const sequence=useRef(0),failedPage=useRef(null),deleteLock=useRef(false);
  const [removing,setRemoving]=useState(false);
- useEffect(()=>()=>{sequence.current++;},[]);
- async function load(offset=0){
+ useEffect(()=>{
+  live.current=true;
+  return()=>{live.current=false;sequence.current++;inFlight.current=null;};
+ },[]);
+ async function load(offset=0,force=false){
+  if(!live.current||(!force&&inFlight.current===offset))return;
+  inFlight.current=offset;
   const version=++sequence.current;
   failedPage.current=null;
   setLoading(true);setError('');
   try{
    const result=await momentsApi('replies',{id:moment,...discussion,parent_id:parent,offset});
    if(sequence.current!==version)return;
-   setItems(old=>offset?[...old,...result.items.filter(item=>!old.some(row=>row.id===item.id))]:result.items);
+   if(!Array.isArray(result?.items)||result.items.some(row=>!row?.id)||
+    (result.has_more&&(!Number.isSafeInteger(result.next_offset)||result.next_offset<=offset))){
+    throw Error('Couldn’t load replies. Please retry.');
+   }
+   setItems(old=>[...new Map([...(offset?old:[]),...result.items].map(row=>[row.id,row])).values()]);
    setNext(result.has_more?result.next_offset:null);
    setLoaded(true);
   }catch(error){if(sequence.current===version){failedPage.current=offset;setError(momentError(error));}}
-  finally{if(sequence.current===version)setLoading(false);}
+  finally{if(sequence.current===version){inFlight.current=null;setLoading(false);}}
  }
- useEffect(()=>{if(updated){setOpen(true);load();}},[updated]);
+ useEffect(()=>{if(updated){setOpen(true);load(0,true);}},[updated]);
  async function remove(item){
   if(deleteLock.current)return;
   deleteLock.current=true;setRemoving(true);failedPage.current=null;setError('');
-  try{await momentsApi('delete_comment',{id:moment,...discussion,comment_id:item.id});await load();}
-  catch(error){setError(momentError(error));}
-  finally{deleteLock.current=false;setRemoving(false); }
+  try{await momentsApi('delete_comment',{id:moment,...discussion,comment_id:item.id});if(!live.current)return;setItems(old=>old.filter(row=>row.id!==item.id));await load(0,true);}
+  catch(error){if(live.current)setError(momentError(error));}
+  finally{deleteLock.current=false;if(live.current)setRemoving(false); }
  }
  if(!(loaded ? items.length || next!==null : hasReplies) && !(open && (loading || error)))return null;
  return <div className="moment-inline-replies">
