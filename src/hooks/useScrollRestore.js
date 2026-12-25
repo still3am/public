@@ -17,10 +17,12 @@ export function useScrollRestore() {
     if (loc.hash) {
       try {
         const id = decodeURIComponent(loc.hash.slice(1));
-        window.setTimeout(() => {
-          document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+        const timer = window.setTimeout(() => {
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
         }, 50);
-        return;
+        // Navigation can change before a delayed anchor becomes visible.
+        return () => window.clearTimeout(timer);
       } catch {
         // fall through
       }
