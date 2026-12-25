@@ -23,13 +23,24 @@
 @media(min-width:768px){
 .public-app .player-surface.player-dock{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:none;margin:0;touch-action:auto}
 .public-app .player-surface.player-dock>.player-dock-mobile-progress{display:none}
-.public-app .player-surface.player-dock>.player-dock-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"meta center tools";align-items:center;gap:0 12px;padding:10px 14px;min-height:0}
+.public-app .player-surface.player-dock>.player-dock-layout{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"seek seek seek" "meta center tools";align-items:center;gap:0 12px;padding:4px 14px 8px;min-height:0}
 .public-app .player-surface.player-dock .player-dock-track{grid-area:meta;max-width:none;min-width:0}
-.player-dock-center{display:flex;grid-area:center;flex-direction:column;justify-content:center;min-width:0}
+.player-dock-center{display:contents}
 .player-dock-mobile-controls{display:none}
-.player-dock-transport{display:flex;align-items:center;justify-content:center;gap:4px}
-.player-dock-seek{min-width:0;margin:0}
-.player-dock-seek .public-playback-seek-times{display:flex;font-size:10px;line-height:1.2;font-variant-numeric:tabular-nums}
+.player-dock-transport{display:flex;grid-area:center;align-items:center;justify-content:center;gap:4px}
+/* A dedicated upper timeline stays inside the curved glass, even while seeking.
+   The two live timestamps replace the floating tooltip only in this mini-player. */
+.player-dock-seek{grid-area:seek;min-width:0;margin:0;padding-inline:4px}
+.player-dock-seek .public-playback-seek{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px}
+.player-dock-seek .public-playback-seek-control{grid-column:2;grid-row:1;min-width:0;height:32px}
+.player-dock-seek .public-playback-seek-control>input{height:32px!important}
+.player-dock-seek .public-playback-seek-track{inset:14px 12px}
+.player-dock-seek .public-playback-seek-times{display:contents;font-size:11px;line-height:1.2;font-weight:550;font-variant-numeric:tabular-nums}
+.player-dock-seek .public-playback-seek-times>span{grid-row:1;white-space:nowrap;min-width:5ch;opacity:.85}
+.player-dock-seek .public-playback-seek-times>span:first-child{grid-column:1;text-align:start}
+.player-dock-seek .public-playback-seek-times>span:last-child{grid-column:3;text-align:end}
+.player-dock-seek .pm-seek-time{display:none}
+.player-dock-seek .public-playback-seek[data-dragging=true] .public-playback-seek-times>span:first-child{opacity:1;font-weight:700}
 .player-dock-tools{display:flex;grid-area:tools;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
 .player-dock-volume{display:none}
 .player-dock-options{display:inline-flex;flex:none}
@@ -38,12 +49,7 @@
 .player-dock-queue>i{position:absolute;top:6px;right:6px;width:4px;height:4px;border-radius:50%;background:currentColor}
 }
 @media(min-width:1200px){
-.public-app .player-surface.player-dock>.player-dock-layout{grid-template-columns:minmax(160px,1fr) minmax(280px,1.2fr) minmax(160px,1fr);grid-template-areas:"meta center tools";gap:24px;padding:10px 18px}
-.player-dock-center{display:flex;grid-area:center;flex-direction:column;justify-content:center;gap:0;min-width:0}
-.player-dock-seek{width:100%}
-.player-dock-seek .public-playback-seek-control,.player-dock-seek .public-playback-seek-control>input{height:30px!important}
-.player-dock-seek .public-playback-seek-track{top:13px;bottom:13px}
-.player-dock-seek .public-playback-seek-times{display:flex;font-size:10px;line-height:1.2}
+.public-app .player-surface.player-dock>.player-dock-layout{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 24px;padding:4px 18px 10px}
 .player-dock-options{display:inline-flex;flex:none}
 .player-dock-volume{display:flex;align-items:center;gap:4px;min-width:0}
 
@@ -58,6 +64,8 @@
 
 }
 @media(pointer:coarse) and (min-width:768px){
+.player-dock-seek .public-playback-seek-control,.player-dock-seek .public-playback-seek-control>input{height:44px!important}
+.player-dock-seek .public-playback-seek-track{top:20px;bottom:20px}
 .public-app .player-surface.player-dock .player-dock-button{flex-basis:44px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;max-height:44px}
 }
 
