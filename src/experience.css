@@ -129,3 +129,20 @@
 @media(prefers-reduced-motion:reduce){
  .public-app .home-discovery .home-discovery-controls .home-discovery-arrows button.pm-rotate-control{display:none}
 }
+
+/* Compact desktop text fields must not trigger Safari's focus zoom on touch.
+   Scope to the existing search, filter and composer fields; leave sliders,
+   file pickers, verification codes and deliberately large display text alone. */
+@media(any-pointer:coarse){
+ :is(.library-search,.library-filters,.lounge-queue-search,.profile-track-search,
+     .queue-search-wrap,.profile-picker-search,.desktop-page-search,.notifications-search,
+     .upload-catalog-field,.upload-track-fields,.upload-extra-fields,.music-request-form,
+     .music-request-resolve,.music-request-toolbar,.music-request-search,.artist-song-search,
+     .artist-song-tools,.note-emoji-picker,.note-emoji-filters,.public-note-clip-editor,
+     .profile-conversation,.profile-comments-composer,.pl-search,.pl-field,
+     .moment-comments,.moment-inline-replies,.moment-clip-inputs)
+ :is(input:not([type=range],[type=file],[type=checkbox],[type=radio],[type=hidden]),textarea,select){
+  font-size:16px!important;
+  min-width:0;
+ }
+}
