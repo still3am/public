@@ -260,7 +260,7 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 }
 @media (forced-colors:none) and (prefers-contrast:no-preference){
  .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home,.rail-action)>svg{
-  filter:drop-shadow(0 0 1px hsl(var(--background)/.8));
+  filter:drop-shadow(0 0 1.4px var(--pm-halo,hsl(var(--background)/.85)));
  }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
@@ -280,8 +280,8 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
  }
 }
 @media(forced-colors:none) and (prefers-contrast:no-preference){
- .public-app[data-nav-glass=on] [data-pm-tone=dark]{--pm-day:.43;--pm-ink:#fafafa;--pm-shade:0 0 0}
- .public-app[data-nav-glass=on] [data-pm-tone=light]{--pm-day:.2;--pm-ink:#141518;--pm-shade:255 255 255}
+ .public-app[data-nav-glass=on] [data-pm-tone=dark]{--pm-day:.43;--pm-halo:#000a;--pm-ink:#fff;--pm-shade:0 0 0}
+ .public-app[data-nav-glass=on] [data-pm-tone=light]{--pm-day:.2;--pm-halo:#ffffffa6;--pm-ink:#101115;--pm-shade:255 255 255}
  .public-app[data-nav-glass=on] .player-dock-meta{
    color:var(--pm-ink,hsl(var(--foreground)));
    text-shadow:0 0 2px rgb(var(--pm-shade,0 0 0)/.28),0 1px 5px hsl(var(--background)/.8);
@@ -291,6 +291,7 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
  .public-app[data-nav-glass=on] .mobile-search-field input{
    background:radial-gradient(ellipse at 32% 50%,rgb(var(--pm-shade,0 0 0)/.12),transparent 76%);
  }
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.rail-action,.player-dock-button:not(.player-dock-play))[data-pm-tone],
  html body .public-app[data-nav-glass=on] [data-pm-tone] :is(.mobile-nav-tab,.rail-action,.player-dock-button:not(.player-dock-play),input[type=search]),
  html body .public-app[data-nav-glass=on] :is(.mobile-nav-search,.mobile-search-home)[data-pm-tone]{
    color:var(--pm-ink);
@@ -548,38 +549,69 @@ function useGlassReflections(){
   const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const activeSurfaces=new Set();
   let scrollFrame=0,rest=0,source,scanFrame=0;
-  function sample(el){
-    const box=el.getBoundingClientRect();
-    if(!box.width||!box.height||!el.isConnected)return;
-    const vertical=box.height>box.width;
-    const x=box.left+box.width*(vertical ? .5 : el.matches(".player-dock") ? .3 : .5);
-    const y=box.top+box.height*.5;
-    let tone="";
+  const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta";
+  // Evaluate ordinary opaque linear gradients in CSS pixels. Unknown artwork
+  // uses the theme and a narrow contrasting shadow, without a capture loop.
+  function gradientAt(image,node,x,y){
+    const angle=image.match(/^linear-gradient\(([-\d.]+)deg,/);
+    if(!angle||image.includes("rgba(")||image.includes("px")||image.includes("), linear-gradient"))return null;
+    const stops=Array.from(image.matchAll(/rgb\((\d+), (\d+), (\d+)\)(?: ([\d.]+)%)?/g));
+    if(stops.length<2||stops.slice(1,-1).some(s=>!s[4]))return null;
+    const rect=node.getBoundingClientRect();
+    const radians=Number(angle[1])*Math.PI/180,dx=Math.sin(radians),dy=-Math.cos(radians);
+    const length=Math.abs(dx)*rect.width+Math.abs(dy)*rect.height;
+    const at=50+100*((x-rect.left-rect.width/2)*dx+(y-rect.top-rect.height/2)*dy)/Math.max(1,length);
+    for(let i=1;i<stops.length;i++){
+      const a=stops[i-1],b=stops[i],lo=Number(a[4]??0),hi=Number(b[4]??100);
+      if(at>hi&&i<stops.length-1)continue;
+      const mix=Math.max(0,Math.min(1,(at-lo)/Math.max(.01,hi-lo)));
+      return [1,2,3].map(k=>Number(a[k])*(1-mix)+Number(b[k])*mix);
+    }
+  }
+  function toneAt(el,target){
+    const box=target.getBoundingClientRect();
+    if(!box.width||!box.height)return "";
+    const x=box.left+box.width*.5,y=box.top+box.height*.5;
     for(const node of document.elementsFromPoint(x,y)){
       if(el.contains(node)||node.closest(".mobile-tab-bar, .player-dock, .public-mini-rail"))continue;
       if(node.matches("img,video,canvas,picture"))break;
-      const css=getComputedStyle(node);
-      if(css.backgroundImage!=="none")break;
-      const rgb=css.backgroundColor.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/);
-      if(!rgb||Number(rgb[4]??1)<.88)continue;
-      const luma=(.2126*rgb[1]+.7152*rgb[2]+.0722*rgb[3])/255;
-      tone=luma>.58?"light":luma<.42?"dark":"";
-      break;
+      const css=getComputedStyle(node),image=css.backgroundImage;
+      if(image.startsWith("repeating-linear-gradient")&&css.backgroundColor==="rgba(0, 0, 0, 0)")continue;
+      let channels;
+      if(image!=="none"){
+        channels=gradientAt(image,node,x,y);
+        if(!channels)break;
+      }else{
+        const rgb=css.backgroundColor.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/);
+        if(!rgb||Number(rgb[4]??1)<.88)continue;
+        channels=rgb.slice(1,4).map(Number);
+      }
+      const [r,g,b]=channels.map(n=>n<10.32?n/3294.6:((n/255+.055)/1.055)**2.4);
+      const luma=.2126*r+.7152*g+.0722*b;
+      return luma>(target.dataset.pmTone==="light" ? .17 : .21)?"light":"dark";
     }
-    if(tone!==el.dataset.pmTone){
-      if(tone)el.dataset.pmTone=tone;
-      else el.removeAttribute("data-pm-tone");
-    }
+    return "";
+  }
+  function resetTone(el){
+    el.removeAttribute("data-pm-tone");
+    el.querySelectorAll("[data-pm-tone]").forEach(node=>node.removeAttribute("data-pm-tone"));
+    el.style.removeProperty("--pm-sun");
   }
   function refresh(){
     scanFrame=0;
     for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
-      el.removeAttribute("data-pm-tone");el.style.removeProperty("--pm-sun");activeSurfaces.delete(el);
+      resetTone(el);activeSurfaces.delete(el);
     }
     if(contrastMedia.matches)return;
+    const tones=[];
     for(const el of document.querySelectorAll(selector)){
       if(el.matches(".glass-sample"))continue;
-      activeSurfaces.add(el);sample(el);
+      activeSurfaces.add(el);
+      for(const target of [el,...el.querySelectorAll(controls)])tones.push([target,toneAt(el,target)]);
+    }
+    for(const [target,tone] of tones){
+      if(tone===(target.dataset.pmTone||""))continue;
+      if(tone)target.dataset.pmTone=tone;else target.removeAttribute("data-pm-tone");
     }
   }
   const queueScan=()=>{if(!scanFrame)scanFrame=requestAnimationFrame(refresh)};
@@ -596,7 +628,7 @@ function useGlassReflections(){
     });
   };
   const surfaces=new MutationObserver(records=>{
-    if(records.some(r=>r.type==="attributes"||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))||[...activeSurfaces].some(el=>!el.isConnected)))queueScan();
+    if(records.some(r=>r.type==="attributes"||r.target.closest?.("main")&&r.addedNodes.length>0&&r.addedNodes[0]?.nodeType===1&&r.addedNodes[0]?.matches?.("section,article,[data-page]")||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))||[...activeSurfaces].some(el=>!el.isConnected)))queueScan();
   });
   surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme"]});
   surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme"]});
@@ -615,7 +647,7 @@ function useGlassReflections(){
     window.removeEventListener("scroll",scroll,true);
     window.removeEventListener("resize",queueScan);
     contrastMedia.removeEventListener?.("change",queueScan);
-    for(const el of activeSurfaces){el.removeAttribute("data-pm-tone");el.style.removeProperty("--pm-sun")}
+    for(const el of activeSurfaces){resetTone(el)}
     for(const [type,fn] of Object.entries(events))window.removeEventListener(type,fn,true);
     document.documentElement.removeEventListener("pointerleave",clear);
     reduced.removeEventListener?.("change",stop);
