@@ -58,6 +58,16 @@ assert.equal(find("player-dock .player-dock-pure").display,"none","the mobile do
 const phone=source("src/components/player-dock.css");
 assert.match(phone,/@media\(max-width:767px\)/);
 assert.match(phone,/\.player-dock-mobile-controls\{display:none\}/,"desktop keeps the full player outside the bottom dock");
+const css=postcss.parse(phone);
+const desktop=css.nodes.find(node=>node.type==="atrule"&&node.params==="(min-width:768px)");
+const decl=(selector,prop)=>desktop.nodes.find(node=>node.type==="rule"&&node.selector===selector)?.nodes.find(node=>node.prop===prop)?.value;
+assert.equal(decl(".public-app .player-surface.player-dock>.player-dock-layout","grid-template-areas"),'"seek seek seek" "meta center tools"',"timeline is above all transport controls");
+assert.equal(decl(".player-dock-center","display"),"contents");
+assert.equal(decl(".player-dock-seek","grid-area"),"seek");
+assert.equal(decl(".player-dock-seek .pm-seek-time","display"),"none","no clipped floating time badge in the dock");
+assert.equal(decl(".player-dock-seek .public-playback-seek-times>span:first-child","grid-column"),"1");
+assert.equal(decl(".player-dock-seek .public-playback-seek-times>span:last-child","grid-column"),"3");
+assert.match(phone,/\.player-dock-seek .public-playback-seek-control>input\{height:44px!important\}/,"touch timeline has 44px hit area");
 assert.doesNotMatch(source("src/components/rail-dock.css"),/\[data-docked=(left|right|top)\][^{]*\.player-surface/,"side and top docks never restyle the player");
 
 // 4. Docking stays gesture-driven and cheap: no polling loops, edge is remembered.
