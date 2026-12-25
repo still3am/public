@@ -17,7 +17,8 @@ const load=async(source,stubs)=>{
 const current={id:"listener",display_name:"Listener",created_date:"2026-10-17",onboarding_completed:false};
 globalThis.__user=current;
 const common=`const Orbit=()=>null,usePlaybackAppearance=()=>({enabled:true,wanted:true,setFlow(){}});const useAvatarGallery=()=>({avatars:globalThis.__avatars,error:""});const React=globalThis.__React;const {useEffect,useRef,useState,useMemo,useDeferredValue}=React;const useAuth=()=>({user:globalThis.__user,checkUserAuth:async()=>{}});const useSafety=()=>({blocked:globalThis.__blocked||new Set(),own:[]});`;
-const settings=await load(fs.readFileSync("src/components/profile/SettingsSheet.jsx","utf8"),common+`
+const settingsCommon=common.replace("useEffect,useRef,useState,useMemo,useDeferredValue","useEffect,useRef,useMemo,useDeferredValue")+";const useState=value=>React.useState(value===\"Listening & appearance\"&&globalThis.__settingsSection?globalThis.__settingsSection:value);";
+const settings=await load(fs.readFileSync("src/components/profile/SettingsSheet.jsx","utf8"),settingsCommon+`
 const ThemeToggle=()=>null,usePlayer=()=>({}),PureControls=()=>null,useLiquidGlass=()=>({mode:"off"}),LiquidGlassControls=()=>null,ArrowLeft=()=>null,AudioLines=ArrowLeft,Play=ArrowLeft,Pause=ArrowLeft;
 const {onboardingComplete}=globalThis.__model;
 const Link=({children,...props})=>React.createElement("a",props,children);
@@ -27,7 +28,10 @@ const useTheme=()=>({isDark:true,toggle(){}}),reportActionError=()=>{},clearPers
 const readable=html=>html.replace(/<span [^>]*role="img" aria-label="PUBLIC"[^>]*>.*?<\/span>/g,"PUBLIC");
 const settingsMarkup=()=>readable(renderToStaticMarkup(React.createElement(settings.default,{onClose(){},onDeleteAccount(){}})));
 assert.match(settingsMarkup(),/Finish setting up PUBLIC/,"unfinished accounts retain setup");
-assert.match(settingsMarkup(),/<button\b(?:(?!<\/button>)[\s\S])*Switch or add account/, "signed-in users can start switching accounts from Settings");
+assert.match(settingsMarkup(),/aria-label="Settings sections"/);
+globalThis.__settingsSection="Account";
+assert.match(settingsMarkup(),/<button\b(?:(?!<\/button>)[\s\S])*Switch or add account/, "signed-in users can start switching accounts from Settings Account section");
+globalThis.__settingsSection=undefined;
 assert.doesNotMatch(settingsMarkup(),/Preview lab|Community preview/);
 current.onboarding_completed=true;
 assert.doesNotMatch(settingsMarkup(),/Finish setting up PUBLIC|Personalize your PUBLIC/,"completed accounts lose setup");
@@ -70,6 +74,7 @@ globalThis.__user=current;
 globalThis.__blocked=new Set(["blocked"]);
 const picker=await load(fs.readFileSync("src/components/profile/TrackPickerSheet.jsx","utf8"),common+`
 const useLibrary=()=>({ids:new Set()}),useCoverUrl=url=>url;
+const useNotePreview=()=>({playing:false,loading:false,play:async()=>{},stop(){}});
 const peekPublishedTracks=()=>[{id:"allowed",uploader_id:"friend",title:"Allowed song"},{id:"hidden",uploader_id:"blocked",title:"Blocked song"}];
 const getPublishedTracks=async()=>peekPublishedTracks(),subscribePublishedTracks=()=>()=>{};
 const Check=()=>null,Search=Check,Loader2=Check,Music2=Check,X=Check,Image=()=>null;
