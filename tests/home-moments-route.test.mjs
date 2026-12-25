@@ -41,7 +41,7 @@ assert.deepEqual(mergeUpdateReels(existing,samePerson,{author:'owner',openNote:t
 assert.match(moments,/const discoverNotes=mergedTab&&scope==='discover'/);
 assert.match(moments,/useHomeNotes[^\n]*discover:discoverNotes/);
 const loader=fs.readFileSync('src/hooks/useHomeNotes.js','utf8');
-assert.match(loader,/if\(!author&&!discover\)homeSnapshot/,'Discover records never enter the Home or Following cache');
+assert.match(loader,/if\(!author&&!discover&&!sharedNote\)homeSnapshot/,'Discover and shared-link records never enter the Home or Following cache');
 assert.match(loader,/discover\?'discoverNotes':'homeNotes'/);
 assert.match(moments,/data-moments-idle=\{chromeHidden/);
 assert.match(moments,/aria-label="Show Moments controls"/);
