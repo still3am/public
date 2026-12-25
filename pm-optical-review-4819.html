@@ -1,4 +1,4 @@
-<!doctype html><meta name="robots" content="noindex"><title>Public • Glass study</title><style>
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Public • Glass study</title><style>
 *{box-sizing:border-box}body{margin:0;background:#222;font:15px system-ui;display:grid;grid-template-columns:repeat(2,400px);gap:14px;padding:14px}
 article{height:264px;position:relative;overflow:auto;--foreground:220 20% 9%;--background:0 0% 100%;--card:0 0% 97%;--pm-glass-alpha:.46;scrollbar-width:none}
 .dark{--foreground:0 0% 99%;--background:225 16% 6%;--card:220 12% 14%}
@@ -24,54 +24,27 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
 html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
-   background-color:hsl(var(--background) / var(--pm-glass-alpha,.46)) !important;
-   /* Preserve opacity while softening saturated palette backgrounds. */
-   background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
-   background-image:
-     radial-gradient(ellipse 66px 34px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
-     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-hit-x,50%) var(--pm-hit-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,var(--pm-glint,0)) 16%,transparent 88%),
-     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-echo-x,50%) var(--pm-echo-y,100%),rgba(255,255,255,var(--pm-glint,0)),transparent),
-     radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,var(--pm-rim-top,.33)),transparent),
-     radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
-     radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
-     radial-gradient(ellipse 10px 42% at 100% 76%,rgba(255,255,255,var(--pm-rim-end,.22)),transparent),
-     linear-gradient(122deg,rgba(255,255,255,.09),transparent 36%,transparent 72%,rgba(255,255,255,.055)) !important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
-   backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
-   --pm-rim-top:.12;
-   --pm-rim-side:.095;
-   --pm-rim-end:.075;
-   border-radius:var(--pm-player-radius,9999px)!important;
-   border-color:hsl(var(--foreground)/.085)!important;
-   box-shadow:inset 0 0 2px rgb(255 255 255/.16),inset 0 1px 4px rgb(255 255 255/.12),
-     inset 0 -1px 3px rgb(255 255 255/.09),
-     inset 0 0 9px rgb(255 255 255/.05),
-     0 3px 14px rgb(0 0 0/.075)!important;
- }
- /* Keep the moving light on the glass, behind icons and touch targets. */
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
-   /* The player selector stays separate so its specificity cannot override the clear dock. */
-   --pm-clear:calc(var(--pm-glass-alpha,.46) * (.27 + .80 * var(--pm-glass-alpha,.46)));
+   /* The same transparent pane is used by the dock, transport, and preview. */
+   --pm-density:var(--pm-glass-alpha,.46);
+   --pm-clear:calc(var(--pm-density) * var(--pm-density) * var(--pm-density));
    background-color:hsl(var(--background) / var(--pm-clear))!important;
-   background-color:color-mix(in srgb,hsl(var(--background) / var(--pm-clear)) 28%,rgb(var(--pm-neutral,252 252 252) / var(--pm-clear)))!important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(7.5px) saturate(118%))!important;
-   backdrop-filter:var(--pm-lens,blur(7.5px) saturate(118%))!important;
+   border-color:transparent!important;
+   border-radius:var(--pm-player-radius,9999px)!important;
+   -webkit-backdrop-filter:var(--pm-lens,blur(2.75px) saturate(108%))!important;
+   backdrop-filter:var(--pm-lens,blur(2.75px) saturate(108%))!important;
    --pm-shine:calc(var(--pm-glint,0) * var(--pm-front,.75));
    --pm-return:calc(var(--pm-glint,0) * var(--pm-back,.42));
    background-image:
     radial-gradient(ellipse var(--pm-ray-w,76px) var(--pm-ray-h,5px) at var(--pm-hit-x,28%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * .65)),transparent 98%),
     radial-gradient(ellipse var(--pm-soft-w,92px) var(--pm-soft-h,12px) at var(--pm-echo-x,74%) var(--pm-echo-y,100%),rgb(218 235 255 / calc(var(--pm-return) * .52)),transparent),
     radial-gradient(circle 54px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / calc(var(--pm-glint,0) * .16)),transparent),
-    radial-gradient(ellipse 55% 10px at 26% 0%,rgb(255 255 255 / .12),transparent),
-    radial-gradient(ellipse 12px 54% at 0% 25%,rgb(255 255 255 / .09),transparent),
-    radial-gradient(ellipse 11px 53% at 100% 82%,rgb(215 232 255 / .08),transparent),
-    linear-gradient(126deg,rgb(255 255 255 / .03),transparent 31%,transparent 74%,rgb(223 238 255 / .025))!important;
-   border-color:rgb(255 255 255 / .13)!important;
-   box-shadow:inset 0 1px 0 rgb(255 255 255 / .2),inset 0 -1px 0 rgb(255 255 255 / .14),inset 0 0 5px rgb(255 255 255 / .09),0 3px 12px rgb(0 0 0 / .065)!important;
+    radial-gradient(ellipse 25% 5px at var(--pm-sun,33%) 0%,rgb(255 255 255 / var(--pm-day,.17)),transparent),
+    radial-gradient(ellipse 5px 28% at 0% var(--pm-sun,33%),rgb(255 255 255 / var(--pm-day,.17)),transparent)!important;
+   box-shadow:inset 0 1px 1px rgb(255 255 255 / .12),inset 0 -1px 1px rgb(0 0 0 / .08),0 3px 10px -3px rgb(0 0 0 / .17)!important;
  }
  /* A one-pixel reflection follows the capsule itself, never the label or artwork. */
  @supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
-  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before{
+  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{
    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;
    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
    -webkit-mask-composite:xor;
@@ -80,7 +53,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    background:
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-hit-x,25%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * 1.9)),transparent 96%),
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-echo-x,75%) var(--pm-echo-y,100%),rgb(226 243 255 / calc(var(--pm-return) * 1.55)),transparent),
-    linear-gradient(122deg,rgb(255 255 255 / .29),transparent 35%,transparent 62%,rgb(230 241 255 / .2));
+    radial-gradient(ellipse 55% 76% at var(--pm-sun,33%) 0%,rgb(255 255 255 / var(--pm-day,.36)),transparent),radial-gradient(ellipse 45% 60% at calc(100% - var(--pm-sun,33%)) 100%,rgb(242 250 255 / .23),transparent);
   }
  }
 }
@@ -89,7 +62,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .glass-limited{display:block}
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before{content:none}
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{content:none}
  html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
 html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
   background:hsl(var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
@@ -293,6 +266,36 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 @media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
  .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home,.rail-action)>svg{filter:none}
 }
+
+/* Let the compositor sample a damped spring without a permanent animation loop. */
+@supports (transition-timing-function:linear(0,1)){
+ @media (prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+  .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
+  .public-app[data-nav-glass=on] .public-mini-rail:not([data-dragging]) .mini-rail-links::before{
+    transition:transform 360ms linear(0,0.0351,0.1191,0.2272,0.3431,0.4561,0.56,0.6517,0.73,0.7951,0.848,0.89,0.9226,0.9475,0.966,0.9794,0.9889,0.9954,0.9997,1.0023,1.0037,1.0043,1.0044,1.0042,1.0038,1.0033,1.0028,1.0023,1.0018,1.0015,1),opacity 145ms ease,width 185ms ease,height 185ms ease;
+  }
+  .public-app[data-nav-glass=on] .mobile-tab-bar :is(.mobile-search-field,.mobile-nav-pill,.mobile-search-home,.mobile-nav-search){
+    transition:height 180ms ease,width 180ms ease,border-radius 180ms ease;
+  }
+ }
+}
+@media(forced-colors:none) and (prefers-contrast:no-preference){
+ .public-app[data-nav-glass=on] [data-pm-tone=dark]{--pm-day:.43;--pm-ink:#fafafa;--pm-shade:0 0 0}
+ .public-app[data-nav-glass=on] [data-pm-tone=light]{--pm-day:.2;--pm-ink:#141518;--pm-shade:255 255 255}
+ .public-app[data-nav-glass=on] .player-dock-meta{
+   color:var(--pm-ink,hsl(var(--foreground)));
+   text-shadow:0 0 2px rgb(var(--pm-shade,0 0 0)/.28),0 1px 5px hsl(var(--background)/.8);
+ }
+ .public-app[data-nav-glass=on] .player-surface.player-dock .player-dock-meta .player-dock-artist{color:inherit}
+ .public-app[data-nav-glass=on] .player-dock-meta,
+ .public-app[data-nav-glass=on] .mobile-search-field input{
+   background:radial-gradient(ellipse at 32% 50%,rgb(var(--pm-shade,0 0 0)/.12),transparent 76%);
+ }
+ html body .public-app[data-nav-glass=on] [data-pm-tone] :is(.mobile-nav-tab,.rail-action,.player-dock-button:not(.player-dock-play),input[type=search]),
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-search,.mobile-search-home)[data-pm-tone]{
+   color:var(--pm-ink);
+ }
+}
 </style><main hidden></main><script>
 for(const [i,color] of ['#f2f3f6','#11151e','linear-gradient(120deg,#ee4d52,#ffbe45 46%,#008eb0 53%,#251d69)','linear-gradient(150deg,#312060,#085c78 24%,#de365a 46%,#180844 70%)'].entries()){
  document.body.insertAdjacentHTML('beforeend','<article data-nav-glass="on" class="public-app '+(i%2?'dark':'')+'" style="background:'+color+'"><div class="stack"><section class="player-surface player-dock player-bar-mobile-bottom"><div class="art"></div><div class="player-dock-meta"><b>Open Water</b><span class="player-dock-artist">Public Music</span></div><button class="player-dock-button">Ⅱ</button><button class="player-dock-button">▶▸</button></section><div class="mobile-nav-pill pm-moving-tabs" data-selection="true">'+['⌂','◎','♫','♧','•••'].map(c=>'<button class="mobile-nav-tab">'+c+'</button>').join('')+'</div></div><div class="scene"><strong>Discover<br>New music<br>Playlists<br>Mixes<br>Featured<br>Artists</strong></div></article>')
@@ -314,7 +317,16 @@ function lensMap(w,h,r){
  const ctx=canvas.getContext("2d");
  if(!ctx)return null;
  const image=ctx.createImageData(width,height),pixels=image.data;
- const rim=Math.min(18,Math.min(w,h)*.27);
+ // Tabulate refraction through a rounded shoulder (air to water, n ≈ 1.33).
+ // The central pane is optically flat. Only the bevel changes its surface normal.
+ const rim=Math.min(r,16,Math.min(w,h)*.23);
+ const curve=new Float32Array(257);
+ for(let k=0;k<256;k++){
+   const t=k/256, angle=Math.asin(.975*(1-t)*(1-t));
+   const bent=angle-Math.asin(Math.sin(angle)/1.33);
+   const thickness=Math.min(15,rim*1.15)*(.72+.28*Math.cos(angle));
+   curve[k]=Math.min(126,255/20*thickness*Math.tan(bent));
+ }
  for(let y=0,i=0;y<height;y++){
    const dy=(y+.5)*h/height-h/2;
    const ny=Math.max(0,Math.abs(dy)-h/2+r);
@@ -323,7 +335,7 @@ function lensMap(w,h,r){
      const nx=Math.max(0,Math.abs(dx)-w/2+r);
      const length=Math.sqrt(nx*nx+ny*ny);
      const depth=Math.max(0,r-length);
-     const gain=length && depth<rim?122*(1-depth/rim)**2/length:0;
+     const gain=length && depth<rim?curve[Math.round(depth/rim*256)]/length:0;
      pixels[i]=128-Math.sign(dx)*nx*gain;
      pixels[i+1]=128-Math.sign(dy)*ny*gain;
      pixels[i+3]=255;
@@ -344,25 +356,27 @@ function useGlassLens(enabled){
   const reduce=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const chromium=/Chrome\/|Chromium\//.test(navigator.userAgent) && !/iPhone|iPad|iPod/.test(navigator.userAgent);
   // Touch devices use the compositor backdrop throughout momentum scrolling.
-  const canBend=chromium && !matchMedia("(any-pointer: coarse)").matches && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(11px)");
+  const canBend=chromium && !matchMedia("(any-pointer: coarse)").matches && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(1.25px)");
   let root,observer,resize,scanFrame=0;
   const nodes=new Map();
   function measure(entries){
    for(const {target:el} of entries){
     const item=nodes.get(el),w=el.offsetWidth,h=el.offsetHeight;
-    if(!item || !w || !h || item.size===w+"x"+h)continue;
+    if(!item || !w || !h)continue;
     const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||24);
+    const size=w+"x"+h+":"+radius;
+    if(item.size===size)continue;
     const map=lensMap(w,h,radius);
     if(!map)continue;
-    item.size=w+"x"+h;
+    item.size=size;
     if(!item.filter){
      const id="pm-lens-"+(++serial);
      item.filter=svg("filter",{id,x:"0%",y:"0%",width:"100%",height:"100%","color-interpolation-filters":"sRGB"},root);
      item.image=svg("feImage",{width:"100%",height:"100%",preserveAspectRatio:"none",result:"map"},item.filter);
-     svg("feDisplacementMap",{in:"SourceGraphic",in2:"map",scale:"14",xChannelSelector:"R",yChannelSelector:"G"},item.filter);
+     svg("feDisplacementMap",{in:"SourceGraphic",in2:"map",scale:"20",xChannelSelector:"R",yChannelSelector:"G"},item.filter);
     }
     item.image.setAttribute("href",map);
-    const finish=el.matches("section.player-surface")?"blur(11px) saturate(122%)":"blur(6px) saturate(118%)";
+    const finish="blur(1.25px) saturate(106%)";
     el.style.setProperty("--pm-lens","url(#"+item.filter.id+") "+finish);
    }
   }
@@ -406,7 +420,7 @@ function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  let navigation=false,level=0,echoX,echoY,settling=false;
+  let corner=0,navigation=false,level=0,echoX,echoY,settling=false;
   // Map the final radius at either end onto a quarter circle. Both coordinates
   // meet the straight section tangentially, even on a square search button.
   function rimPoint(along,length,r){
@@ -467,15 +481,15 @@ function useGlassReflections(){
       if(surface.style.getPropertyValue(name)!==value)surface.style.setProperty(name,value);
     };
     px("x",lightX);px("y",lightY);
-    if(navigation){
+    {
       const length=vertical?h:w, depth=vertical?w:h;
       const along=vertical?lightY:lightX, across=(vertical?lightX:lightY)/depth;
       const lag=1-Math.exp(-dt/58);
       echoX=echoX==null?lightX:echoX+(lightX-echoX)*lag;
       echoY=echoY==null?lightY:echoY+(lightY-echoY)*lag;
       const trail=vertical?echoY:echoX;
-      const [hit,inset]=rimPoint(along,length,depth/2);
-      const [echo,returnInset]=rimPoint(length-trail,length,depth/2);
+      const [hit,inset]=rimPoint(along,length,Math.min(corner||depth/2,depth/2));
+      const [echo,returnInset]=rimPoint(length-trail,length,Math.min(corner||depth/2,depth/2));
       const radius=Math.min(span,depth*1.24);
       px("ray-w",vertical?6:radius);px("ray-h",vertical?radius:6);
       px("soft-w",vertical?11:radius*1.28);px("soft-h",vertical?radius*1.28:11);
@@ -492,13 +506,6 @@ function useGlassReflections(){
         frame=requestAnimationFrame(paint);
       return;
     }
-    px("ray-w",vertical?8:span);px("ray-h",vertical?span:8);
-    // Follow the long edge with a softer, wider reflection opposite it.
-    const ax=w*.11+lightX*.78,ay=h*.11+lightY*.78;
-    px("hit-x",vertical?1:ax);px("hit-y",vertical?ay:1);
-    px("echo-x",vertical?w+2:w-ax);px("echo-y",vertical?h-ay:h+2);
-    surface.style.setProperty("--pm-glint",pressed?".18":".10");
-    if(Math.abs(tx-lightX)+Math.abs(ty-lightY)>.45)frame=requestAnimationFrame(paint);
   }
   function point(e){
     if(!e.isPrimary || reduced.matches)return;
@@ -507,17 +514,18 @@ function useGlassReflections(){
     if(surface!==next)clear();
     if(!next)return;
     settling=false;
+    if(!surface)corner=parseFloat(getComputedStyle(next).borderTopLeftRadius)||0;
     surface=next;
     navigation=!next.matches("section.player-surface");
     if(fade?.effect?.target===next){
-      if(navigation)level=parseFloat(getComputedStyle(next).getPropertyValue("--pm-glint"))||0;
+      level=parseFloat(getComputedStyle(next).getPropertyValue("--pm-glint"))||0;
       fade.cancel();fade=null;
     }
     x=e.clientX;y=e.clientY;
     if(e.type==="pointerdown" && e.button===0){
       pressed=true;
       const button=e.target.closest("button,a");
-      if(button && next.contains(button) && !button.disabled){
+      if(button && next.contains(button) && !button.disabled && !button.matches(".player-dock-track")){
         release(true);rebound?.cancel();
         compression=button.animate?.([{scale:"1"},{scale:".948 .915"}],{duration:navigation?85:125,fill:"forwards",easing:"cubic-bezier(.2,.75,.25,1)"});
       }
@@ -527,7 +535,7 @@ function useGlassReflections(){
   }
   function lift(event){
     if(event.isPrimary===false)return;
-    if(!surface||!navigation||!pressed||reduced.matches){clear(event);return;}
+    if(!surface||!pressed||reduced.matches){clear(event);return;}
     release(false);
     pressed=false;
     // Keep the reflection moving through release instead of freezing it mid-drag.
@@ -535,12 +543,79 @@ function useGlassReflections(){
     if(!frame)frame=requestAnimationFrame(paint);
   }
   function stop(){clear();fade?.cancel();rebound?.cancel()}
+  // Read the underlying DOM only at rest. Never copy page content or read video pixels.
+  // Mixed artwork keeps the theme ink with a local contrast halo.
+  const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+  const activeSurfaces=new Set();
+  let scrollFrame=0,rest=0,source,scanFrame=0;
+  function sample(el){
+    const box=el.getBoundingClientRect();
+    if(!box.width||!box.height||!el.isConnected)return;
+    const vertical=box.height>box.width;
+    const x=box.left+box.width*(vertical ? .5 : el.matches(".player-dock") ? .3 : .5);
+    const y=box.top+box.height*.5;
+    let tone="";
+    for(const node of document.elementsFromPoint(x,y)){
+      if(el.contains(node)||node.closest(".mobile-tab-bar, .player-dock, .public-mini-rail"))continue;
+      if(node.matches("img,video,canvas,picture"))break;
+      const css=getComputedStyle(node);
+      if(css.backgroundImage!=="none")break;
+      const rgb=css.backgroundColor.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/);
+      if(!rgb||Number(rgb[4]??1)<.88)continue;
+      const luma=(.2126*rgb[1]+.7152*rgb[2]+.0722*rgb[3])/255;
+      tone=luma>.58?"light":luma<.42?"dark":"";
+      break;
+    }
+    if(tone!==el.dataset.pmTone){
+      if(tone)el.dataset.pmTone=tone;
+      else el.removeAttribute("data-pm-tone");
+    }
+  }
+  function refresh(){
+    scanFrame=0;
+    for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
+      el.removeAttribute("data-pm-tone");el.style.removeProperty("--pm-sun");activeSurfaces.delete(el);
+    }
+    if(contrastMedia.matches)return;
+    for(const el of document.querySelectorAll(selector)){
+      if(el.matches(".glass-sample"))continue;
+      activeSurfaces.add(el);sample(el);
+    }
+  }
+  const queueScan=()=>{if(!scanFrame)scanFrame=requestAnimationFrame(refresh)};
+  const scroll=event=>{
+    if(!activeSurfaces.size||document.hidden)return;
+    clearTimeout(rest);rest=setTimeout(queueScan,130);
+    source=event.target===document?document.scrollingElement:event.target;
+    if(scrollFrame||reduced.matches)return;
+    scrollFrame=requestAnimationFrame(()=>{
+      scrollFrame=0;
+      const position=(source?.scrollTop||0)+(source?.scrollLeft||0);
+      const value=(33+17*Math.sin(position/245)).toFixed(1)+"%";
+      for(const el of activeSurfaces)if(el.style.getPropertyValue("--pm-sun")!==value)el.style.setProperty("--pm-sun",value);
+    });
+  };
+  const surfaces=new MutationObserver(records=>{
+    if(records.some(r=>r.type==="attributes"||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))||[...activeSurfaces].some(el=>!el.isConnected)))queueScan();
+  });
+  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme"]});
+  surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme"]});
+  queueScan();
+  contrastMedia.addEventListener?.("change",queueScan);
+  window.addEventListener("resize",queueScan);
+  window.addEventListener("scroll",scroll,{capture:true,passive:true});
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
   reduced.addEventListener?.("change",stop);
   return ()=>{
     stop();
+    surfaces.disconnect();clearTimeout(rest);
+    cancelAnimationFrame(scanFrame);cancelAnimationFrame(scrollFrame);
+    window.removeEventListener("scroll",scroll,true);
+    window.removeEventListener("resize",queueScan);
+    contrastMedia.removeEventListener?.("change",queueScan);
+    for(const el of activeSurfaces){el.removeAttribute("data-pm-tone");el.style.removeProperty("--pm-sun")}
     for(const [type,fn] of Object.entries(events))window.removeEventListener(type,fn,true);
     document.documentElement.removeEventListener("pointerleave",clear);
     reduced.removeEventListener?.("change",stop);
