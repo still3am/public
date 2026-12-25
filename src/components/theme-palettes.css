@@ -227,55 +227,19 @@ html.dark[data-public-palette] { --muted-foreground:0 0% 72%; }
 
 .palette-discovery-fan button:focus-visible { z-index: 1; outline: 2px solid currentColor; outline-offset: 2px; }
 
-/* The profile palette is applied to the visited page only. Keep the visitor's
-   dark/light mode and map the owner's hue to a readable surface when they differ. */
-.profile-page[data-profile-palette-mode] {
-  --background:var(--tone-background);
-  --card:var(--tone-card);
-  --muted:var(--tone-muted);
-  --accent:var(--tone-accent);
-  --border:var(--tone-border);
-  --input:var(--border);
-  --secondary:var(--muted);
-  --popover:var(--card);
-  --profile-palette-surface:var(--card);
-  --profile-palette-border:var(--border);
-  --public-card-fill:hsl(var(--card));
-  --public-card-highlight:hsl(var(--accent));
-  --public-card-text:hsl(var(--foreground));
-  --public-card-secondary-text:hsl(var(--muted-foreground));
-  background-color:hsl(var(--background)/.91);
-  border-radius:var(--radius);
-  color:hsl(var(--foreground));
-}
-html:not(.dark) .profile-page[data-profile-palette-mode="dark"] {
+/* Full-route profile palette uses the owner's hue without changing the
+   visitor's own light/dark preference. Existing artwork/FLOW stays unmodified. */
+html:not(.dark)[data-profile-palette-mode="dark"] {
   --background:var(--palette-hue) var(--palette-saturation) 96%;
   --card:var(--palette-hue) var(--palette-saturation) 89%;
   --muted:var(--palette-hue) var(--palette-saturation) 85%;
   --accent:var(--palette-hue) var(--palette-saturation) 82%;
   --border:var(--palette-hue) var(--palette-saturation) 70%;
 }
-html.dark .profile-page[data-profile-palette-mode="light"] {
+html.dark[data-profile-palette-mode="light"] {
   --background:var(--palette-hue) var(--palette-saturation) 10%;
   --card:var(--palette-hue) var(--palette-saturation) 18%;
   --muted:var(--palette-hue) var(--palette-saturation) 22%;
   --accent:var(--palette-hue) var(--palette-saturation) 28%;
   --border:var(--palette-hue) var(--palette-saturation) 39%;
-}
-.public-app .profile-page[data-profile-palette-mode] :is(.profile-overview .profile-identity,.profile-song-spotlight .profile-feature-song,.profile-song-spotlight .profile-song-edit-card,.profile-conversation) {
-  --card:var(--profile-palette-surface);
-  --profile-hero-surface:hsl(var(--card));
-  background:hsl(var(--card)) !important;
-  border-color:hsl(var(--profile-palette-border)) !important;
-}
-.public-app .profile-page[data-profile-palette-mode] :is(.music-card,.playlist-card,.artist-search-row) {
-  background-color:var(--public-card-fill);
-}
-.public-app .profile-page[data-profile-palette-mode] :is(.music-card,.playlist-card,.artist-search-row):is(:hover,:focus-visible) {
-  background-color:var(--public-card-highlight);
-}
-
-/* A palette must not cover the member's existing custom FLOW / artwork. */
-.profile-artwork-background ~ .profile-page[data-profile-palette-mode] {
-  background-color:transparent;
 }

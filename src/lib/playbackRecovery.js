@@ -21,6 +21,11 @@ export async function recoverPlaybackSource({track,failedUrl,online,getCached,ge
 }
 
 export function playbackErrorMessage(error) {
+ const status=Number(error?.response?.status??error?.status);
+ const detail=[error?.response?.data?.error,error?.response?.data?.code,error?.response?.data?.message,error?.code,error?.message].filter(Boolean).join(" ");
+ if(status===402||(![401,403].includes(status)&&/integration[ _-]credits?.*(limit|exhaust|reach|remain)|integration_credits_limit_reached/i.test(detail)))return 'Protected streaming is temporarily unavailable on PUBLIC. Downloaded songs and available public streams can still play.';
+ if(status===401)return 'Sign in again to play this song.';
+ if([403,404].includes(status))return 'This song is not available to your account.';
  if(error?.name==='NotAllowedError')return 'Tap Play to start this song.';
  if(error?.name==='NotSupportedError')return 'This audio file could not be played. Try another song or report it to PUBLIC.';
  return 'Playback could not start. Tap Play to retry.';

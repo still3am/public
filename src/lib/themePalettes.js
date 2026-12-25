@@ -56,10 +56,11 @@ export function profilePaletteMode(name) {
 }
 
 export function viewedProfilePalette(profile, {viewerId, targetId, active} = {}) {
-  if (!active || !targetId || viewerId === targetId || profile?.id !== targetId ||
-      profile.profile_private === true || profile.visible === false) return {};
-  const mode = profilePaletteMode(profile.theme_palette);
-  return mode ? {"data-public-palette": profile.theme_palette, "data-profile-palette-mode": mode} : {};
+  if (!active || !targetId || viewerId === targetId) return null;
+  // Original is an explicit neutral visitor scope, including loading, unavailable,
+  // private, and blocked profiles. Never inherit the visitor's local palette.
+  if (profile?.id !== targetId || profile.profile_private === true || profile.visible === false) return "Original";
+  return profilePaletteMode(profile.theme_palette) ? profile.theme_palette : "Original";
 }
 
 // Native owner-authorized entity path: one presentation field, no integrations,
@@ -75,6 +76,17 @@ export async function persistProfilePalette(client, ownerId, name, {onlyIfUnset 
   const row = (Array.isArray(page) ? page : page?.items || [])[0];
   if (!row || row.user_id !== ownerId || row.visible === false || !await authorized()) return false;
   if (row.theme_palette === name || (onlyIfUnset && row.theme_palette !== undefined && row.theme_palette !== null && row.theme_palette !== "")) return true;
-  await client.entities.PublicProfile.update(row.id, {theme_palette:name});
-  return current();
+  let failure;
+  try { await client.entities.PublicProfile.update(row.id, {theme_palette:name}); } catch(error) { failure=error; }
+  // Base44 may acknowledge updates while omitting unsupported or unavailable
+  // fields. Only clear a pending sync after the real owner row confirms it.
+  if (!await authorized()) return false;
+  const refreshed = await client.entities.PublicProfile.filter({user_id:ownerId, visible:true}, "-updated_date", 1);
+  const confirmed = (Array.isArray(refreshed) ? refreshed : refreshed?.items || [])[0];
+  if (!current()) return false;
+  if (confirmed?.id !== row.id || confirmed.user_id !== ownerId || confirmed.theme_palette !== name) {
+    if (failure) throw failure;
+    throw Error("Profile palette was not confirmed");
+  }
+  return true;
 }

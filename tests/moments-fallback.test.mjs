@@ -13,7 +13,7 @@ const match=(item,q)=>Object.entries(q).every(([key,condition])=>{
  if(condition&&typeof condition==='object')return Object.entries(condition).every(([op,bound])=>op==='$in'?bound.includes(value):op==='$nin'?!bound.includes(value):op==='$ne'?value!==bound:op==='$gt'?value>bound:false);
  return value===condition;
 });
-let user={id:'viewer',role:'admin'};
+let user={id:'viewer',role:'admin'},protectedAudio=false;
 const mock={
  functions:{invoke:async()=>{throw unavailable;}},
  auth:{me:async()=>user},
@@ -21,7 +21,7 @@ const mock={
   Block:{filter:async()=>[]},
   Follow:{filter:async()=>[{following_id:'following'}]},
   Moment:{filter:async(q,options={})=>{const all=posts.filter(row=>match(row,q));return all.slice(0,Number.isFinite(options?.limit)?options.limit:all.length);}},
-  Track:{filter:async()=>[{id:'song',uploader_id:'public-catalog-v1',title:'Song',is_published:true,approval_status:'approved'}]},
+  Track:{filter:async()=>[{id:'song',uploader_id:'public-catalog-v1',title:'Song',audio_url:'https://public.example.test/audio',...(protectedAudio?{audio_file_uri:'private/test-file'}:{}),is_published:true,approval_status:'approved'}]},
   PublicProfile:{filter:async()=>['viewer','following','stranger'].map(user_id=>({user_id,display_name:user_id}))}
  }
 };
@@ -37,6 +37,8 @@ assert.equal(feed.has_more,true);
 assert.ok(feed.items.every(row=>row.user_id==='following'));
 assert.equal(feed.items[0].flow_enabled,false);
 assert.equal(feed.items[0].lyric_style,'classic');
+assert.equal(feed.items[0].track.audio_url,'https://public.example.test/audio','already-authorized public audio is passed through without a function lookup');
+protectedAudio=true;const protectedFeed=await momentsApi('feed',{scope:'following'});assert.equal(protectedFeed.items[0].track.audio_url,undefined);assert.equal(protectedFeed.items[0].track.audio_file_uri,undefined,'private audio never leaks through the native Moments fallback');protectedAudio=false;
 assert.equal((await momentsApi('get',{id:'own',feed_scope:'mine'})).post.id,'own');
 await assert.rejects(momentsApi('get',{id:'other',feed_scope:'following'}),/unavailable/);
 await assert.rejects(momentsApi('get',{id:'anchor',feed_scope:'mine'}),/unavailable/);

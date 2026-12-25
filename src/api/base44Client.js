@@ -13,7 +13,36 @@ const { appId, token, functionsVersion, appBaseUrl } = appParams;
 const raw = createClient({appId,token,functionsVersion,serverUrl:'',requiresAuth:false,appBaseUrl});
 const guarded = new Set(['Track','Lyrics','LoungeSession','LoungeMember','LoungeQueueItem','ProfileComment','TrackAnnotation','Suggestion','Notification','Message','Conversation','Follow','Playlist']);
 const lounge = new Set(['LoungeSession','LoungeMember','LoungeQueueItem']);
-const gateway = async(entity,action,args) => {const response=await raw.functions.invoke('securityGateway',{entity,action,args});if(!response?.data || !Object.prototype.hasOwnProperty.call(response.data,'result'))throw new Error(response?.data?.error||'Invalid security gateway response');const result=response.data.result;if(entity==='Track'&&action!=='read')window.dispatchEvent(new Event('catalog:invalidate'));return result;};
+// A workspace integration-credit outage is not a connectivity failure. Keep a
+// single shared cooldown for metered function calls; native entity APIs remain
+// available and continue enforcing their existing RLS/field permissions.
+export function createServiceAwareInvoke(invoke,{now=Date.now,cooldownMs=120000}={}){
+ let pausedUntil=0,probe=null;
+ const limited=()=>Object.assign(new Error("PUBLIC’s integration service is temporarily limited."),{status:402,code:"integration_credits_limit_reached",response:{status:402,data:{error:"integration_credits_limit_reached"}}});
+ const isCreditFailure=value=>{
+  const status=Number(value?.response?.status??value?.status);
+  if([401,403].includes(status))return false;
+  const data=value?.response?.data??value?.data;
+  return status===402||[data?.error,data?.code,data?.message,value?.code,value?.message].some(text=>/integration[ _-]credits?.*(limit|exhaust|reach|remain)|integration_credits_limit_reached/i.test(String(text||"")));
+ };
+ return async(...args)=>{
+  if(now()<pausedUntil||probe)throw limited();
+  const probing=pausedUntil>0;
+  if(probing)probe={};
+  try{
+   const result=await invoke(...args);
+   if(isCreditFailure(result)){pausedUntil=now()+cooldownMs;throw limited();}
+   if(probing)pausedUntil=0;
+   return result;
+  }catch(error){
+   if(isCreditFailure(error)){pausedUntil=now()+cooldownMs;throw error;}
+   if(probing)pausedUntil=0;
+   throw error;
+  }finally{if(probing)probe=null;}
+ };
+}
+const serviceInvoke=createServiceAwareInvoke((...args)=>raw.functions.invoke(...args));
+const gateway = async(entity,action,args) => {const response=await serviceInvoke('securityGateway',{entity,action,args});if(!response?.data || !Object.prototype.hasOwnProperty.call(response.data,'result'))throw new Error(response?.data?.error||'Invalid security gateway response');const result=response.data.result;if(entity==='Track'&&action!=='read')window.dispatchEvent(new Event('catalog:invalidate'));return result;};
 const handlers = new Map();
 const entities = new Proxy(raw.entities,{get(target,name) {
   if(typeof name!=='string')return Reflect.get(target,name);
@@ -183,6 +212,7 @@ export async function saveProfileLinks(client, uid, input) {
 
 export const base44 = new Proxy(raw,{get(target,name) {
   if(name==='entities') return entities;
+  if(name==='functions')return {...target.functions,invoke:serviceInvoke};
   if(name==='auth') return {...target.auth,me:async()=>withPresetAvatar(await target.auth.me()),updateMe:async data=>{
     const galleryBanner=BANNER_PRESETS.find(item=>item.url===data?.banner_url||item.legacyUrls?.includes(data?.banner_url));
     if(galleryBanner&&data.banner_use_default!==true){
@@ -360,7 +390,7 @@ export const base44 = new Proxy(raw,{get(target,name) {
 
 
 // Native admin operations remain protected by entity and field permissions.
-export const adminDatabase={auth:{me:()=>raw.auth.me()},entities:raw.entities,functions:{invoke:(name,args)=>raw.functions.invoke(name,args)}};
+export const adminDatabase={auth:{me:()=>raw.auth.me()},entities:raw.entities,functions:{invoke:serviceInvoke}};
 export const notificationReadDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification,Track:raw.entities.Track}};
 // Native delivery and confirmation use no backend function. Sender receipt
 // access covers only song deliveries they created, never another inbox.

@@ -13,7 +13,7 @@ if(typeof window!=='undefined')window.addEventListener('account:cleared',()=>{
 });
 function readNotesOnce(identity,action,options,force=false){
  if(!force&&pendingNotes.has(identity))return pendingNotes.get(identity);
- const request=withReadTimeout(requestPublicNote(base44,action,[options],publicNoteDatabase),10000)
+ const request=withReadTimeout(requestPublicNote(base44,action,[options],publicNoteDatabase),18000)
   .finally(()=>{if(pendingNotes.get(identity)===request)pendingNotes.delete(identity);});
  pendingNotes.set(identity,request);
  return request;

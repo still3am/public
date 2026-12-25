@@ -11,7 +11,8 @@ import MomentFormatArt from './MomentFormatArt';
 import ArtworkFlow from '@/components/ArtworkFlow';
 import MotionGradient from '@/components/MotionGradient';
 import './moment-format.css';
-import { base44 } from '@/api/base44Client';
+import { base44,readPublishedProfileTracks } from '@/api/base44Client';
+import {momentNoteStream} from '@/lib/noteAudioSource';
 import { usePlayer } from '@/context/PlayerContext';
 
 // One audible Moment at a time. Scrolling away, opening a dialog, hiding
@@ -100,14 +101,31 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
     setLoading(true);
     async function load() {
       try {
-        const track = currentTrack.audio_url ? currentTrack : await base44.entities.Track.get(id);
-        if (!track.audio_url) throw Error('Song unavailable.');
-        songUrls.current.set(id, track.audio_url);
-        if (!cancelled) setLoadedSong({ id, url: track.audio_url });
+        // Published public media has a native metadata route. Do not spend
+        // a function call just to read an existing public URL.
+        let url=momentNoteStream(currentTrack,{reelSource:true});
+        if(!url&&!draftPreview){
+          try{
+            const [published]=await readPublishedProfileTracks([id]);
+            if(published?.id===id)url=momentNoteStream(published,{reelSource:true});
+          }catch(error){
+            if([401,403].includes(Number(error?.response?.status??error?.status)))throw error;
+          }
+        }
+        if(cancelled)return;
+        // Protected audio still goes through its authorized signing route.
+        if(!url){
+          const track=await base44.entities.Track.get(id);
+          if(!draftPreview&&(track?.is_published!==true||track?.approval_status!=="approved"))throw Error("Song unavailable.");
+          url=track?.audio_url;
+        }
+        if (!url) throw Error('Song unavailable.');
+        songUrls.current.set(id, url);
+        if (!cancelled) setLoadedSong({ id, url });
       } catch {
         if (!cancelled) {
           setLoadedSong({id,url:''});
-          if(!isVideo)setError('This photo’s song could not load.');
+          if(!isVideo)setError('This song is temporarily unavailable. You can still view the Moment.');
           onActive(false);
         }
       } finally { if (!cancelled) setLoading(false); }
@@ -177,7 +195,7 @@ export default function MomentMedia({ post, active, onActive, muted = false, onT
   async function startPlayback(resumeHold=false) {
     if(!viewerForeground||(holding&&!resumeHold))return;
     if(expired||expires<=Date.now()||Number.isNaN(expires)){stop();onActive(false);return;}
-    if (!source && !isVideo) {setError('The music is still loading. Please try again.');return;}
+    if (!source && !isVideo) {if(!error)setError(loading?'The music is loading.':'This song is temporarily unavailable. You can still view the Moment.');return;}
     setPausedGif(false);setError('');setNeedsTap(false);playerRef.current.pausePlayback?.();onActive(true);const version = ++request.current;
     try {
       const a = audio.current,v = video.current;if (a && source) {if (a.currentTime < start || a.currentTime >= start + length) a.currentTime = start;}

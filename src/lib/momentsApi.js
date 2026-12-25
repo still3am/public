@@ -72,9 +72,9 @@ async function viewerContext(needFollows = true) {
  if (user?.disabled || user?.is_blocked) throw Object.assign(Error('Account unavailable.'), {status:403});
  const viewer = user && !user.disabled && !user.is_blocked ? user : null;
  const { Block, Follow } = base44.entities;
- const blocks = viewer ? await readAll(Block, { $or: [{ user_id: viewer.id }, { blocked_user_id: viewer.id }] }) : [];
+ const [blocks,following] = await Promise.all([viewer ? readAll(Block,{ $or:[{user_id:viewer.id},{blocked_user_id:viewer.id}] }) : [],viewer&&needFollows ? readAll(Follow,{follower_id:viewer.id}) : []]);
  const blocked = new Set(blocks.map(row => row.user_id === viewer.id ? row.blocked_user_id : row.user_id));
- const follows = viewer && needFollows ? new Set((await readAll(Follow, { follower_id: viewer.id })).map(row => row.following_id)) : new Set();
+ const follows = new Set(following.map(row=>row.following_id));
  return { viewer, blocked, follows };
 }
 
@@ -83,7 +83,7 @@ async function readMomentsDirectly(action, data) {
  const { viewer, blocked, follows } = await viewerContext(scope === 'following');
  const { Moment, PublicProfile } = base44.entities;
  const Track=playlistDatabase.entities.Track;
- const query = { status: 'published' };
+ const query = { status: 'published', lifetime: { $ne: '24h' } };
  if (data.recent) query.created_date = { $gte: new Date(Date.now() - 86400000).toISOString() };
  if (action === 'get') query.id = data.id;
  if (scope === 'author') {
@@ -115,9 +115,14 @@ async function readMomentsDirectly(action, data) {
  const profileIds = [...new Set([...authorIds, ...tracks.map(track => track.uploader_id)].filter(id => id && !blocked.has(id)))];
  const profiles = profileIds.length ? await readAll(PublicProfile, { user_id: { $in: profileIds }, visible: true }) : [];
  const people = new Map(profiles.map(profile => [profile.user_id, profile]));
- const songs = new Map(tracks.filter(track => track.uploader_id === 'public-catalog-v1' || people.has(track.uploader_id)).map(track => [track.id, {
+ const publicStream=track=>{
+  if(track.audio_file_uri||track._private_audio||typeof track.audio_url!=="string")return "";
+  try{const url=new URL(track.audio_url);return url.protocol==="https:"&&!url.username&&!url.password?url.href:"";}catch{return "";}
+ };
+ const songs = new Map(tracks.filter(track => track.is_published===true&&track.approval_status==="approved"&&(track.uploader_id === 'public-catalog-v1' || people.has(track.uploader_id))).map(track => [track.id, {
   id: track.id, title: track.title, artist: track.artist || track.uploader_name || '',
   uploader_id: track.uploader_id, cover_art_url: track.cover_art_url || '', duration_seconds: track.duration_seconds || 0,
+  ...(publicStream(track)?{audio_url:publicStream(track)}:{}),is_published:true,approval_status:'approved',
  }]));
 
  const items = posts.filter(post => people.has(post.user_id)).map(post => {
@@ -162,7 +167,7 @@ async function readBubblesDirectly() {
  const { viewer, blocked, follows } = await viewerContext();
  const { Moment, PublicProfile, MomentView } = base44.entities;
  const cutoff = new Date(Date.now() - 86400000).toISOString();
- const recent = (await readAll(Moment, { status: 'published', created_date: { $gte: cutoff } }))
+ const recent = (await readAll(Moment, { status: 'published', lifetime: { $ne: '24h' }, created_date: { $gte: cutoff } }))
   .filter(post => !blocked.has(post.user_id) && viewable(post));
  const profileIds = [...new Set(recent.map(post => post.user_id))];
  const profiles = profileIds.length ? await readAll(PublicProfile, { user_id: { $in: profileIds }, visible: true }) : [];

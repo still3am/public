@@ -1,11 +1,12 @@
-import {useCallback,useEffect,useState} from "react";
-import {hasPaletteDiscovery,readThemePalette,themePaletteKey,THEME_PALETTES,persistProfilePalette} from "./themePalettes.js";
+import {useCallback,useEffect,useLayoutEffect,useState} from "react";
+import {hasPaletteDiscovery,readThemePalette,themePaletteKey,THEME_PALETTES,persistProfilePalette,profilePaletteMode} from "./themePalettes.js";
 
 const KEY="public-theme",EVENT="public-theme-change";
 const systemTheme=()=>{try{return window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{return "light";}};
 const stored=()=>{try{const value=localStorage.getItem(KEY);return ["dark","light"].includes(value)?value:null;}catch{return null;}};
 let current=stored()||systemTheme(),explicit=!!stored();
 let paletteAccountId = null;
+let viewedPaletteScope = null;
 let paletteSync = Promise.resolve(), paletteSyncVersion = 0;
 function queueProfilePalette(owner, name, onlyIfUnset=false) {
  if(!owner)return;
@@ -24,13 +25,36 @@ function queueProfilePalette(owner, name, onlyIfUnset=false) {
   }catch{/* Local appearance stays applied; pending selection retries on login. */}
  });
 }
+export const getPersonalThemePalette=()=>getPalette(current);
 const getPalette=mode=>{try{return readThemePalette(mode,window.localStorage,paletteAccountId);}catch{return "Original";}};
 function applyPalette(mode) {
- const palette=getPalette(mode);
- if(palette==="Original")document.documentElement.removeAttribute("data-public-palette");
- else document.documentElement.dataset.publicPalette=palette;
+ const scope = viewedPaletteScope?.viewerId === paletteAccountId ? viewedPaletteScope : null;
+ const palette = scope ? scope.name : getPalette(mode);
+ const root = document.documentElement;
+ const profileMode = scope && profilePaletteMode(palette);
+ if (profileMode) root.dataset.profilePaletteMode = profileMode;
+ else root.removeAttribute("data-profile-palette-mode");
+ if(palette==="Original")root.removeAttribute("data-public-palette");
+ else root.dataset.publicPalette=palette;
 }
 if(typeof document!=="undefined")applyPalette(current);
+// A temporary route presentation is never persisted and never changes useTheme's
+// selected palette. Cleanup is token-safe for transition/StrictMode overlaps.
+export function activateViewedProfilePalette(viewerId, name) {
+ if(name === null)return () => {};
+ const scope={viewerId:viewerId||null,name:profilePaletteMode(name)?name:"Original"};
+ viewedPaletteScope=scope;
+ applyPalette(current);
+ return () => {
+  if(viewedPaletteScope!==scope)return;
+  viewedPaletteScope=null;
+  applyPalette(current);
+ };
+}
+export function useViewedProfilePalette(viewerId, name) {
+ useLayoutEffect(() => activateViewedProfilePalette(viewerId,name),[viewerId,name]);
+}
+
 function apply(next,persist=false){
  current=next;
  if(persist){explicit=true;try{localStorage.setItem(KEY,next);}catch{}}

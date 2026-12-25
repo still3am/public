@@ -12,3 +12,7 @@ let resolve;const pending=new Promise(done=>resolve=done);let current=true;
 const lookup=recoverPlaybackSource({...base,failedUrl:'blob:bad',getFresh:()=>pending,isCurrent:()=>current});current=false;resolve({audio_url:'https://stale.example/song'});assert.equal(await lookup,null,'late source refresh cannot replace a new song');
 assert.match(playbackErrorMessage({name:'NotAllowedError'}),/Tap Play/);assert.match(playbackErrorMessage({name:'NotSupportedError'}),/audio file/);
 console.log('PASS fresh stream recovery, failed-cache fallback, offline operation, authorization, cancellation and clear playback errors');
+
+assert.match(playbackErrorMessage({status:402}),/Protected streaming is temporarily unavailable/);
+assert.match(playbackErrorMessage({response:{status:403,data:{error:'Access refused'}}}),/not available to your account/);
+assert.match(playbackErrorMessage({status:401}),/Sign in again/);

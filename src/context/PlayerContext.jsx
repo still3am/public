@@ -457,7 +457,7 @@ export function PlayerProvider({ children }) {
       if (!el) return;
       cancelCrossfade();
       const token = ++loadTokenRef.current;
-      let url;try{url = await resolveUrl(track, side,()=>token===loadTokenRef.current&&side===activeIdxRef.current);}catch{if(token!==loadTokenRef.current||side!==activeIdxRef.current)return;setIsPlaying(false);window.dispatchEvent(new CustomEvent("player:error",{detail:"This track is unavailable. Check your connection or sign in again."}));return;}
+      let url;try{url = await resolveUrl(track, side,()=>token===loadTokenRef.current&&side===activeIdxRef.current);}catch(error){if(token!==loadTokenRef.current||side!==activeIdxRef.current)return;setIsPlaying(false);window.dispatchEvent(new CustomEvent("player:error",{detail:playbackErrorMessage(error)}));return;}
       if (token !== loadTokenRef.current) return; // a newer load superseded us
       mirrorPlayback(el);
       el.src = url;

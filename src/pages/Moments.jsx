@@ -1,3 +1,4 @@
+import AutoRecover from '@/components/AutoRecover';
 import {momentAvailable,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
@@ -32,7 +33,7 @@ import {createMomentDoubleTap} from '@/lib/momentDoubleTap';
 import '@/components/moments/moments.css';
 import '@/components/moments/mobile-feed.css';
 const PublicNotes=lazy(()=>import('@/components/profile/PublicNotes'));
-const readMoments=(action,data)=>withReadTimeout(momentsApi(action,data),action==='get'?6500:10000,'Moments took too long to load. Try again.');
+const readMoments=(action,data)=>withReadTimeout(momentsApi(action,data),action==='get'?10000:18000,'Moments took too long to load. Try again.');
 const name = (p) => p?.display_name || p?.username || 'PUBLIC listener';
 function SongArtwork({ url }) {
   const fixed = useCoverUrl(url);
@@ -157,6 +158,7 @@ export function MomentsExperience() {
   const feedIdentity=JSON.stringify([user?.id,id,scope,trackFilter,authorFilter,recentOnly,startId,openNote,sharedNote,startNoteRaw,legacyHome]);
   const postsFor=useRef(feedIdentity);
   const [posts, setPosts] = useState([]),[loading, setLoading] = useState(true),[more, setMore] = useState(false),[offset, setOffset] = useState(0),[error, setError] = useState(''),[notice, setNotice] = useState(''),[composer, setComposer] = useState(false),[seed, setSeed] = useState(null),[active, setActive] = useState(null),[comments, setComments] = useState(new Set()),[report, setReport] = useState(null),[busy, setBusy] = useState(''),[following, setFollowing] = useState(new Set());
+  const quotaLimited=error==='Moments is temporarily limited. Please try again later.';
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {const mq = window.matchMedia('(max-width: 767px)');const update = () => setMobile(mq.matches);update();mq.addEventListener('change', update);return () => mq.removeEventListener('change', update);}, []);
   const generation = useRef(0),loadLock = useRef(false),actionLock = useRef(false),sentinel = useRef(null),feed = useRef(null),live = useRef(true),followingVersion = useRef(0);
@@ -497,8 +499,8 @@ export function MomentsExperience() {
       {openingHomeUpdate&&<p className="reels-state" role="status">{startNote?'Opening Note…':'Opening Moment…'}</p>}
       {!openingHomeUpdate&&loading&&<p className={reelCount?'reels-footer':'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />{reelCount?'Loading more Moments…':'Finding Moments…'}</p>}
       {!openingHomeUpdate&&waitingForNotes&&!loading&&!reelCount&&<p className="reels-state" role="status"><Loader2 size={20} className="animate-spin" />{openNote?'Opening Note…':'Finding Notes…'}</p>}
-      {mergedTab&&(homeNotes.failed||homeNotes.limited)&&<div className={reelCount?'reels-footer':'reels-state'} role="status"><p>{homeNotes.limited?"Showing available song Notes. Other Notes will return when service resumes.":"Refreshing Notes automatically. Available Moments are still shown."}</p></div>}
-      {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(retryAppend.current)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
+      {mergedTab&&!error&&(homeNotes.failed||homeNotes.limited)&&<div className={reelCount?'reels-footer':'reels-state'} role="status"><p>{homeNotes.limited?(reelCount?"Showing available song Notes and Moments.":"No available song Notes yet. Other updates will return when service resumes."):(reelCount?"Some Notes couldn’t refresh. Available updates are still shown.":"Notes are temporarily unavailable.")}</p></div>}
+      {error && <div className={reelCount ? 'reels-footer' : 'reels-state'} role="status"><p>{quotaLimited?(reelCount?"Showing the updates available right now.":"Some Moments and Notes are temporarily unavailable."):error}</p>{!quotaLimited&&<AutoRecover scope="moments-feed" disabled={loading} run={()=>load(retryAppend.current)}/>} {id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}
     </div>

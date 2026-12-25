@@ -100,62 +100,74 @@ function publicAuthor(row){
  author.moment_badge=row.friends_family_badge===true?"friends_family":row.is_public_admin===true?"admin":["artist","uploader"].includes(row.creator_role)?row.creator_role:null;
  return author;
 }
-// A quota failure is not an authorization failure. Recover only from the
-// already native public-profile song state, never the private Note/Moment
-// entities. PublicProfile visibility is also revoked by safety suspension.
-export async function readNativeFollowingNotes(db,options={}){
- if(!db.entities.Follow)return null;
- const user=await currentUser(db),only=options.onlyAuthor||'';
- if(only&&!/^[A-Za-z0-9_-]{1,100}$/.test(only))fail("Invalid profile",400);
- const following=only===user.id?[]:await readAllPages(opts=>db.entities.Follow.filter({follower_id:user.id,...(only?{following_id:only}:{})},{sort:"-created_date",...opts}));
- const allowed=new Set([user.id,...following.filter(row=>row.follower_id===user.id).map(row=>row.following_id)]);
- const owners=[...allowed].filter(id=>typeof id==="string"&&(!only||id===only));
- const result=[];
- for(let index=0;index<owners.length;index+=12){
-  const batch=await Promise.all(owners.slice(index,index+12).map(async owner=>{
-   try{
-    await checkBlock(db,user,owner);
-    const row=await profileRow(db,owner);
-    if(!row||row.user_id!==owner||row.visible!==true||(row.profile_private===true&&owner!==user.id))return null;
-    const state=row.public_song_note;
-    // Do not fetch a track when there isn't an active native song Note.
-    let note=null;
-    if(state?.mode==="song"&&state.track_id&&Date.parse(state.expires_at)>Date.now()){
-     try{note=songFromRow(row,await publicTrack(db,user,state.track_id));}
-     catch(error){if(![403,404,422].includes(error.status??error.response?.status))throw error;}
-    }
-    if(!note&&!options.includeInactive)return null;
-    return {user_id:owner,author:publicAuthor(row),note};
-   }catch(error){if([403,404].includes(error.status??error.response?.status))return null;throw error;}
-  }));
-  result.push(...batch.filter(Boolean));
+// A quota failure is not an authorization failure. Recover only the
+// existing public-profile song state. Batch the already-authorized rows so
+// Following does not send 2–3 requests per avatar and time out or rate limit.
+const profileFields=["id","user_id","visible","profile_private","updated_date","created_date","public_song_note","username","display_name","full_name","avatar_url","avatar_preset","avatar_video_url","avatar_gif_url","friends_family_badge","is_public_admin","creator_role"];
+const trackFields=["id","title","artist","uploader_name","uploader_id","cover_art_url","duration_seconds","audio_url","is_published","approval_status"];
+const validId=id=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(id);
+async function blockedOwners(db,uid){
+ const blocks=await readAllPages(opts=>db.entities.Block.filter({$or:[{user_id:uid},{blocked_user_id:uid}]},{sort:"-created_date",fields:["user_id","blocked_user_id"],...opts}));
+ return new Set(blocks.flatMap(row=>row.user_id===uid?[row.blocked_user_id]:row.blocked_user_id===uid?[row.user_id]:[]));
+}
+async function nativeNoteRows(db,user,profiles,blocked,includeInactive=false){
+ const now=Date.now(),seen=new Set();
+ const eligible=profiles.filter(row=>{
+  const owner=row?.user_id;
+  if(!validId(owner)||seen.has(owner))return false;
+  seen.add(owner);
+  return row.visible===true&&!blocked.has(owner)&&(row.profile_private!==true||owner===user.id);
+ });
+ const ids=[...new Set(eligible.filter(row=>row.public_song_note?.mode==="song"&&Date.parse(row.public_song_note.expires_at)>now).map(row=>row.public_song_note.track_id).filter(validId))];
+ const tracks=new Map();
+ for(let i=0;i<ids.length;i+=100){
+  const group=ids.slice(i,i+100),wanted=new Set(group);
+  const page=await readAllPages(opts=>db.entities.Track.filter({id:{$in:group},is_published:true,approval_status:"approved"},{sort:"-created_date",fields:trackFields,...opts}));
+  for(const track of page){
+   if(!wanted.has(track.id)||track.is_published!==true||track.approval_status!=="approved"||!track.uploader_id||blocked.has(track.uploader_id))continue;
+   const safe=Object.fromEntries(trackFields.filter(field=>Object.hasOwn(track,field)).map(field=>[field,track[field]]));
+   if(!safe.audio_url)safe._private_audio=true;
+   tracks.set(track.id,safe);
+  }
  }
  if((await currentUser(db)).id!==user.id)fail("Your account changed. Reopen your profile.",403);
+ // Recheck both-direction blocks after asynchronous catalog reads.
+ const latestBlocked=await blockedOwners(db,user.id);
+ if((await currentUser(db)).id!==user.id)fail("Your account changed. Reopen your profile.",403);
+ return eligible.filter(row=>!latestBlocked.has(row.user_id)).map(row=>{
+  const track=row.public_song_note?.mode==="song"&&tracks.get(row.public_song_note.track_id);
+  const note=track&&!latestBlocked.has(track.uploader_id)?songFromRow(row,track):null;
+  return {user_id:row.user_id,author:publicAuthor(row),note};
+ }).filter(row=>includeInactive||row.note);
+}
+export async function readNativeFollowingNotes(db,options={}){
+ if(!db.entities.Follow)return null;
+ const user=await currentUser(db),only=options.onlyAuthor||"";
+ if(only&&!validId(only))fail("Invalid profile",400);
+ const [following,blocked]=await Promise.all([
+  only===user.id?[]:readAllPages(opts=>db.entities.Follow.filter({follower_id:user.id,...(only?{following_id:only}:{})},{sort:"-created_date",fields:["follower_id","following_id"],...opts})),
+  blockedOwners(db,user.id)
+ ]);
+ const allowed=new Set([user.id,...following.filter(row=>row.follower_id===user.id).map(row=>row.following_id)]);
+ const owners=[...allowed].filter(id=>validId(id)&&!blocked.has(id)&&(!only||id===only)),profiles=[];
+ for(let i=0;i<owners.length;i+=100){
+  const group=owners.slice(i,i+100),wanted=new Set(group);
+  const page=await readAllPages(opts=>db.entities.PublicProfile.filter({user_id:{$in:group},visible:true},{sort:"-updated_date",fields:profileFields,...opts}));
+  profiles.push(...page.filter(row=>wanted.has(row.user_id)));
+ }
+ const result=await nativeNoteRows(db,user,profiles,blocked,options.includeInactive===true);
  result.sort((a,b)=>Number(b.user_id===user.id)-Number(a.user_id===user.id)||(Date.parse(b.note?.expires_at)||0)-(Date.parse(a.note?.expires_at)||0));
  return Object.assign(result,{nativePartial:true});
 }
-// Discover uses the same bounded public-profile projection as the normal
-// gateway, not raw Note records. Entity RLS, revocation, block and expiry
-// checks still apply; text/media Moments are not synthesized here.
+// Discover scans only active song notes on accessible, public profiles.
 export async function readNativeDiscoveryNotes(db){
  const user=await currentUser(db),now=Date.now();
- const fields=["id","user_id","visible","profile_private","updated_date","created_date","public_song_note","username","display_name","full_name","avatar_url","avatar_preset","avatar_video_url","avatar_gif_url","friends_family_badge","is_public_admin","creator_role"];
- const page=await db.entities.PublicProfile.filter({visible:true,profile_private:{$ne:true},"public_song_note.mode":"song","public_song_note.expires_at":{$gt:new Date(now).toISOString()}},"-updated_date",100,0,fields);
- const candidates=rows(page).slice(0,100),seen=new Set(),result=[];
- for(let i=0;i<candidates.length&&result.length<24;i+=8){
-  const batch=await Promise.all(candidates.slice(i,i+8).map(async row=>{
-   const owner=row?.user_id,state=row?.public_song_note;
-   if(typeof owner!=="string"||seen.has(owner)||row.visible!==true||row.profile_private===true||state?.mode!=="song"||!state.track_id||!(Date.parse(state.expires_at)>now))return null;
-   seen.add(owner);
-   try{
-    await checkBlock(db,user,owner);
-    const note=songFromRow(row,await publicTrack(db,user,state.track_id));
-    return note?{user_id:owner,author:publicAuthor(row),note}:null;
-   }catch(error){if([403,404,422].includes(error.status??error.response?.status))return null;throw error;}
-  }));
-  result.push(...batch.filter(Boolean));
- }
- if((await currentUser(db)).id!==user.id)fail("Your account changed. Reopen your profile.",403);
+ const [page,blocked]=await Promise.all([
+  db.entities.PublicProfile.filter({visible:true,profile_private:{$ne:true},"public_song_note.mode":"song","public_song_note.expires_at":{$gt:new Date(now).toISOString()}},"-updated_date",100,0,profileFields),
+  blockedOwners(db,user.id)
+ ]);
+ const candidates=rows(page).slice(0,100).filter(row=>row.profile_private!==true);
+ const result=await nativeNoteRows(db,user,candidates,blocked);
  result.sort((a,b)=>Date.parse(b.note.expires_at)-Date.parse(a.note.expires_at));
  return Object.assign(result.slice(0,24),{nativePartial:true});
 }

@@ -1,7 +1,8 @@
 import useFlowPreference from '@/hooks/useFlowPreference';
 import {useEffect,useState} from 'react';
 import {hiddenPlaybackPalette} from '@/lib/playbackAppearance';
-const applied=()=>document.documentElement.getAttribute('data-public-palette')||'Original';
+import {getPersonalThemePalette} from '@/lib/useTheme';
+const applied=getPersonalThemePalette;
 export default function usePlaybackAppearance(){
  const flow=useFlowPreference();
  const [palette,setPalette]=useState(applied);
