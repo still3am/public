@@ -69,13 +69,16 @@ const mobileNavigation=fs.readFileSync('src/components/MobileTabBar.jsx','utf8')
 assert(!/\bBell\b|to: "\/notifications"/.test(mobileNavigation));
 assert.match(mobileNavigation,/More pages, \$\{unread\} unread notifications/);
 assert.doesNotMatch(mobileNavigation,/99\+/, 'the menu button shows no unread number');
-assert.match(mobileNavigation,/notification-alert/);
-assert.match(mobileNavigation,/useNotificationRing\(unread\)/);
-assert.match(fs.readFileSync('src/index.css','utf8'),/\.notification-alert svg circle\{transform-box:fill-box;transform-origin:center;animation:public-notification-dots 1\.5s ease-in-out infinite\}/);
-assert.match(fs.readFileSync('src/index.css','utf8'),/@keyframes public-notification-dots\{0%,62%,100%\{opacity:\.38;transform:scale\(\.8\)\}26%\{opacity:1;transform:scale\(1\.9\)\}\}/);
-assert.match(mobileNavigation,/" notification-alert"/);
+assert.match(mobileNavigation,/<MenuDots size=\{23\} unread=\{unread\}/);
+const menuDots=fs.readFileSync('src/components/MenuDots.jsx','utf8');
+assert.match(menuDots,/unread>previous.current/);
+assert.match(menuDots,/setTimeout\(hide,2650\)/);
+assert.match(menuDots,/unread>0 && <span style=\{\{position:"absolute",right:-2,top:-1,width:7,height:7/);
+assert.match(menuDots,/pm-alert-count/);
+assert.match(fs.readFileSync('src/components/navigation-glass.css','utf8'),/\.pm-alert-count\{animation:pm-notice-in 2650ms/);
+assert.doesNotMatch(mobileNavigation,/notification-alert/,"the menu no longer pulses indefinitely");
 assert.match(fs.readFileSync('src/public-redesign.css','utf8'),/\.public-app \.mobile-nav-pill\s*\{\s*display:grid;grid-template-columns:repeat\(5,/);
-console.log('PASS mobile menu animates an unread alert, with five navigation slots, no bell tab and no number badge');
+console.log('PASS transient notice, stationary unread dot, five navigation slots, no extra bell tab');
 // Delivery reconciliation uses a stable draft ID, not the create response alone.
 const {sendTrack,sendTrackError}=await import('../src/lib/sendTrack.js');
 let sender={id:'sender',role:'user'},deliveries=[],createCalls=0,loseResponse=false,ignoreCreate=false,denyCreate=false,blockSend=false,publicTrack=true,lookupFails=false;
