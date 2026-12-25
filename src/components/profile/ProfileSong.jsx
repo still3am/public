@@ -1,12 +1,12 @@
-import {entityRows} from "@/lib/entityRows";
 import "./profile-edit-controls.css";
 import "./profile-song.css";
 import { Link } from "react-router-dom";
 import ArtistLinks from "@/components/ArtistLinks";
 import { useAuth } from "@/lib/AuthContext";
+import {useSafety} from "@/context/SafetyContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
-import { useEffect, useRef, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { useEffect, useState } from "react";
+import { readPublishedProfileTracks } from "@/api/base44Client";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { Image } from "@/components/ui/image";
 import { Play, Pause, X, Music2, Loader2 } from "lucide-react";
@@ -24,32 +24,25 @@ export default function ProfileSong({
   disabled = false,
   fillHeight = false
 }) {
-  const { user } = useAuth();
+  const { user } = useAuth(),{blocked}=useSafety();
   const preview = useNotePreview({ active: active && !editMode, accountId: user?.id, scope: trackId, resumeOnEnd: true });
   const [previewError, setPreviewError] = useState("");
-  const [track, setTrack] = useState(null);
-  const pickedTrack = useRef(null);
+  const [loaded,setLoaded]=useState({key:"",track:null});
+  const key=(user?.id||"")+":"+(trackId||"");
+  const track=loaded.key===key&&!blocked.has(loaded.track?.uploader_id)?loaded.track:null;
+  const [revision,setRevision]=useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const lp = useLongPressMenu(editMode, { allowButtons: true });
 
   useEffect(() => {
-    if (!trackId) {
-      setTrack(null);
-      return;
-    }
-    const available = (userTracks || []).find((row) => row.id === trackId) || (pickedTrack.current?.id === trackId ? pickedTrack.current : null);
-    setTrack((previous) => available || (previous?.id === trackId ? previous : null));
-    let active = true;
-    (async () => {try {
-        let song;
-        try {song = await base44.entities.Track.get(trackId);} catch (error) {
-          const status = error?.status ?? error?.response?.status;if (status === 403 || status === 404) throw error;
-          const page = await base44.entities.Track.filter({ id: trackId }, '-created_date', 1);song = (Array.isArray(page) ? page : entityRows(page) || [])[0];
-        }
-        if (active && song) setTrack(song);
-      } catch (error) {const status = error?.status ?? error?.response?.status;if (active && (status === 403 || status === 404)) setTrack(null);}})();
-    return () => {active = false;};
-  }, [trackId, userTracks]);
+    let active=true;setLoaded({key,track:null});
+    if(!trackId||!user?.id)return;
+    readPublishedProfileTracks([trackId],user.id).then(rows=>{
+      if(active)setLoaded({key,track:rows[0]||null});
+    }).catch(()=>{if(active)setLoaded({key,track:null});});
+    return ()=>{active=false;};
+  },[key,revision,blocked]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{const fresh=()=>setRevision(n=>n+1);window.addEventListener("catalog:invalidate",fresh);window.addEventListener("account:cleared",fresh);return()=>{window.removeEventListener("catalog:invalidate",fresh);window.removeEventListener("account:cleared",fresh);};},[]);
 
   const coverUrl = useCoverUrl(track?.cover_art_url);
   const isPlaying = preview.trackId === trackId && preview.playing;
@@ -125,7 +118,7 @@ export default function ProfileSong({
           </div> :
           null}
         {pickerOpen &&
-          <TrackPickerSheet
+          <TrackPickerSheet publicProfileOnly
             title="Choose profile song"
             selectedIds={trackId ? [trackId] : []}
             max={1}
@@ -133,7 +126,6 @@ export default function ProfileSong({
             onToggle={async (id, chosen) => {
               const saved = await onChange(id, chosen);
               if (saved === false) return;
-              pickedTrack.current = chosen;setTrack(chosen);
               setPickerOpen(false);
             }}
             onClose={() => setPickerOpen(false)} />
@@ -182,7 +174,7 @@ export default function ProfileSong({
           </button>
         }
         {pickerOpen &&
-        <TrackPickerSheet
+        <TrackPickerSheet publicProfileOnly
           title="Choose profile song"
           selectedIds={trackId ? [trackId] : []}
           max={1}
@@ -190,7 +182,6 @@ export default function ProfileSong({
           onToggle={async (id, chosen) => {
             const saved = await onChange(id, chosen);
             if (saved === false) return;
-            pickedTrack.current = chosen;setTrack(chosen);
             setPickerOpen(false);
           }}
           onClose={() => setPickerOpen(false)} />
