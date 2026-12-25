@@ -17,3 +17,50 @@ assert.equal(transfers,2);assert.equal(saves,3);assert.equal(items.find(t=>t.id=
 assert.equal(items[1].track.media_type,'video');assert.equal(items[1].track.music_video_file_uri,items[1].track.audio_file_uri);
 assert.equal(items[0].track.media_type,'audio');
 console.log('PASS batch audio/video, unsupported file, permission, recovery after save failure, stable request ID and repeated taps');
+
+// Dec 25: private-upload limits, account-switch safety, and continuous glass scroll.
+{
+ const policy=Function(source+';return validateMediaFile')();
+ const MB=1024*1024;
+ for(const [name,size,type] of [['track.MP3',50*MB,'audio'],['track.wav',50*MB,'audio'],['clip.mp4',100*MB,'video'],['clip.webm',100*MB,'video']])assert.equal(policy({name,size}),type);
+ assert.throws(()=>policy({name:'track.mp3',size:50*MB+1}),/50 MB/);
+ assert.throws(()=>policy({name:'clip.mp4',size:100*MB+1}),/100 MB/);
+ assert.throws(()=>policy({name:'track.mp3',size:0}),/non-empty/);
+ assert.throws(()=>policy({name:'track.exe',size:1024}),/Choose/);
+ assert.match(source,/await hashAudioFile\(item.file\);if\(!valid\(\)\)return/);
+ assert.match(source,/extractEmbeddedArtist\(item.file\).*?\]\);if\(!valid\(\)\)return/);
+ assert.match(source,/extractEmbeddedCover\(item.file\).*?;if\(!valid\(\)\)return/);
+ assert.match(source,/if\(!result\?\.file_uri\)throw Error/);
+ for(const path of ['src/pages/Upload.jsx','src/components/EditTrackModal.jsx']){
+  const ui=fs.readFileSync(path,'utf8');assert.match(ui,/50 MB/);assert.match(ui,/100 MB/);
+ }
+ const glass=fs.readFileSync('src/components/NavigationGlass.jsx','utf8');
+ const onscroll=glass.slice(glass.indexOf('const scroll=event=>'),glass.indexOf('const surfaces=new MutationObserver'));
+ assert.match(onscroll,/clearTimeout\(rest\);rest=setTimeout\(queueScan,130\)/);
+ assert.doesNotMatch(onscroll,/requestAnimationFrame|setProperty|scrollTop|scrollLeft|Math\.sin/);
+ assert.match(glass,/pointerdown:point,pointermove:point,pointerup:lift/);
+ const css=fs.readFileSync('src/components/navigation-glass.css','utf8');
+ assert.match(css,/backdrop-filter:var\(--pm-lens,blur\(2.75px\) saturate\(108%\)\)/);
+ assert.match(css,/prefers-reduced-transparency:reduce/);
+ let refs=[],refCursor=0,previousUser,transfers=0,saves=0,latest=[],resolveHash,hashStarted;
+ const enteredHash=new Promise(resolve=>{hashStarted=resolve});
+ const hashPromise=new Promise(resolve=>{resolveHash=resolve});
+ const api={
+  useState:value=>[value,next=>latest=next],
+  useRef:current=>refs[refCursor++]??(refs[refCursor-1]={current}),
+  useEffect:(fn,[id])=>{if(id!==previousUser){previousUser=id;fn()}},
+  canUploadMusic:()=>true,
+  hashAudioFile:()=>{hashStarted();return hashPromise},
+  deriveDefaultTitle:()=>'Sample',extractEmbeddedTitle:async()=>'',extractEmbeddedArtist:async()=>'',extractEmbeddedCover:async()=>null,
+  document:{createElement:()=>({duration:10,removeAttribute(){},load(){},set src(v){queueMicrotask(()=>this.onloadedmetadata?.())}})},
+  base44:{integrations:{Core:{UploadPrivateFile:async()=>{transfers++;return {}}}},entities:{Track:{create:async()=>{saves++;return {id:'never'}}}}},
+  window:{dispatchEvent(){}}
+ };
+ const fixtureHook=Function(...Object.keys(api),source+';return useUploadQueue;')(...Object.values(api));
+ function render(id){refCursor=0;return fixtureHook({user:{id,role:'user'}})}
+ const one=render('owner-A');const stale=one.addFiles([new File(['x'],'old.mp3')],{rightsConfirmed:true});await enteredHash;
+ const two=render('owner-B');resolveHash('fixture-hash');await stale;
+ assert.equal(transfers,0,'switching accounts during hashing must not upload');assert.equal(saves,0,'switching accounts during hashing must not save');
+ await two.addFiles([new File(['x'],'new.mp3')],{rightsConfirmed:true});assert.equal(transfers,1);assert.equal(saves,0,'a missing private file URI must not create a Track');assert.match(latest[0].error,/did not upload/);
+ console.log('PASS audio/video boundaries, asynchronous account isolation, missing file URI and continuous Glass scroll');
+}
