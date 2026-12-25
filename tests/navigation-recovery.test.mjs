@@ -31,5 +31,19 @@ const clearanceSource=fs.readFileSync("src/hooks/useContentClearance.js","utf8")
 const {contentClearance}=await import("data:text/javascript;base64,"+Buffer.from(clearanceSource).toString("base64"));
 assert.equal(contentClearance(844,[{width:350,height:72,top:740,bottom:812},{width:350,height:80,top:650,bottom:730}]),218);
 assert.equal(contentClearance(844,[{width:0,height:0,top:0,bottom:0}]),24);
+// Desktop rail moves without necessarily resizing. Its settled edge must invalidate clearance.
+assert.match(clearanceSource,/element\.dataset\.docked==='bottom'/);
+assert.match(clearanceSource,/attributeFilter:\['data-docked'\]/);
+assert.match(clearanceSource,/dockObserver\?\.disconnect\(\)/);
+assert.equal(contentClearance(720,[{width:400,height:64,top:642,bottom:706}]),102,"bottom navigation is accounted for without a player");
+assert.equal(contentClearance(720,[{width:400,height:64,top:642,bottom:706},{width:520,height:67,top:563,bottom:630}]),181,"stacked mini-player and navigation both clear page content");
+const desktopCss=fs.readFileSync("src/desktop.css","utf8");
+assert.match(desktopCss,/padding-bottom:max\(148px,var\(--public-bottom-dock-clearance,0px\),var\(--public-measured-clearance,0px\)\)/);
+const railCss=fs.readFileSync("src/components/rail-dock.css","utf8");
+assert.match(railCss,/padding-top:calc\(88px \+ env\(safe-area-inset-top,0px\)\)/);
+assert.doesNotMatch(railCss,/padding-block:0 var\(--rail-height\)/,"side rail does not introduce phantom bottom whitespace");
+const indexCss=fs.readFileSync("src/index.css","utf8");
+assert.match(indexCss,/html\{scroll-padding-bottom:var\(--public-measured-clearance,0px\)\}/);
+assert.match(indexCss,/\.public-app\.has-player:not\(\.moments-route\).*padding-bottom:max\(calc\(175px/);
 const fallback=fs.readFileSync("src/lib/PageNotFound.jsx","utf8");assert.match(fallback,/history.state\?\.idx>0/);assert.match(fallback,/to="\/search"/);assert.match(fallback,/to="\/"/);
 console.log("PASS expired-link recovery, password feedback, weekly chart ordering, invalid analytics responses, measured navigation/player clearance and safe missing-page navigation");
