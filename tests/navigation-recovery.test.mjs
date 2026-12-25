@@ -45,5 +45,12 @@ assert.doesNotMatch(railCss,/padding-block:0 var\(--rail-height\)/,"side rail do
 const indexCss=fs.readFileSync("src/index.css","utf8");
 assert.match(indexCss,/html\{scroll-padding-bottom:var\(--public-measured-clearance,0px\)\}/);
 assert.match(indexCss,/\.public-app\.has-player:not\(\.moments-route\).*padding-bottom:max\(calc\(175px/);
+// Anchor scroll respects motion settings and cannot run after route teardown.
+const scrollSource=fs.readFileSync("src/hooks/useScrollRestore.js","utf8");
+assert.match(scrollSource,/prefers-reduced-motion: reduce/);
+assert.match(scrollSource,/return \(\) => window.clearTimeout\(timer\)/);
+const experience=fs.readFileSync("src/experience.css","utf8");
+assert.match(experience,/@media\(any-pointer:coarse\)\{[\s\S]*?\.profile-picker-search[\s\S]*?\.moment-clip-inputs[\s\S]*?font-size:16px!important/);
+assert.match(experience,/input:not\(\[type=range\],\[type=file\],\[type=checkbox\],\[type=radio\],\[type=hidden\]\)/);
 const fallback=fs.readFileSync("src/lib/PageNotFound.jsx","utf8");assert.match(fallback,/history.state\?\.idx>0/);assert.match(fallback,/to="\/search"/);assert.match(fallback,/to="\/"/);
 console.log("PASS expired-link recovery, password feedback, weekly chart ordering, invalid analytics responses, measured navigation/player clearance and safe missing-page navigation");
