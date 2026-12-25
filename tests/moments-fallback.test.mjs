@@ -27,7 +27,7 @@ const mock={
 };
 globalThis.__fallbackFixture=mock;
 const src=fs.readFileSync('src/lib/momentsApi.js','utf8').replace(/^import[^;]+;/gm,'');
-const shim='const base44=globalThis.__fallbackFixture;const withMomentClock=value=>value;';
+const shim='const base44=globalThis.__fallbackFixture;const playlistDatabase={entities:{Track:base44.entities.Track}};const withMomentClock=value=>value;';
 const {momentsApi,clearMomentsSnapshots}=await import('data:text/javascript;base64,'+Buffer.from(shim+src).toString('base64'));
 
 const feed=await momentsApi('feed',{scope:'following',start_id:'anchor'});
