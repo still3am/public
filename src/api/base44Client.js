@@ -80,6 +80,45 @@ export const publicNoteDatabase = {
   auth: {me:()=>raw.auth.me()},
   entities: {PublicProfile:raw.entities.PublicProfile,Block:raw.entities.Block,Track:raw.entities.Track}
 };
+// A profile references approved public catalog metadata, not protected audio.
+// Signing URLs, moderation, private records and track mutation stay on their
+// existing authorized routes. Native reads enforce RLS and field permissions.
+const profileTrackFields=["id","title","artist","uploader_id","uploader_name","cover_art_url","audio_url","duration_seconds","genre","explicit","is_published","approval_status","album_id","album_name","album_artist","track_number","disc_number","release_year","is_downloadable"];
+const profileRows=page=>{
+  if(Array.isArray(page))return page;
+  if(Array.isArray(page?.items))return page.items;
+  throw Error("Song details could not load. Please retry.");
+};
+const validProfileTrackId=id=>typeof id==="string"&&id.length>0&&id.length<=100&&/^[a-zA-Z0-9_-]+$/.test(id);
+async function activeProfileAccount(client,expectedId){
+  const current=await client.auth.me();
+  if(!current?.id||current.disabled||current.is_blocked)throw Error("Account unavailable");
+  if(expectedId&&current.id!==expectedId)throw Error("Your account changed. Reopen your profile.");
+  return current;
+}
+export async function readNativeProfileTracks(client,ids,expectedId){
+  const requested=[...new Set((Array.isArray(ids)?ids:[]).filter(validProfileTrackId))];
+  if(requested.length>8)throw Error("Choose up to eight different songs.");
+  const current=await activeProfileAccount(client,expectedId);
+  if(!requested.length)return [];
+  const result=profileRows(await client.entities.Track.filter({id:{$in:requested},is_published:true,approval_status:"approved"},"-created_date",requested.length,0,profileTrackFields));
+  // Check each distinct uploader in both directions. An incomplete/failed
+  // block check must not leak a track or permit a new association.
+  const eligible=result.filter(t=>requested.includes(t?.id)&&t.is_published===true&&t.approval_status==="approved"&&t.uploader_id);
+  const uploaders=[...new Set(eligible.map(t=>t.uploader_id).filter(id=>id!==current.id))];
+  const blocked=new Set((await Promise.all(uploaders.map(async id=>{
+    const rows=profileRows(await client.entities.Block.filter({$or:[{user_id:current.id,blocked_user_id:id},{user_id:id,blocked_user_id:current.id}]},"-created_date",1,0,["user_id","blocked_user_id"]));
+    return rows.length?id:null;
+  }))).filter(Boolean));
+  await activeProfileAccount(client,current.id);
+  const byId=new Map(eligible.filter(t=>!blocked.has(t.uploader_id)).map(t=>{
+    const track=Object.fromEntries(profileTrackFields.filter(field=>t[field]!==undefined).map(field=>[field,t[field]]));
+    return [track.id,{...track,_private_audio:!track.audio_url}];
+  }));
+  return requested.map(id=>byId.get(id)).filter(Boolean);
+}
+export const readPublishedProfileTracks=(ids,expectedId)=>readNativeProfileTracks(raw,ids,expectedId);
+
 export const saveSyncedLyrics = input => saveTimedLyrics(raw, input, (action,args) => gateway("Lyrics",action,args));
 export async function saveManualLyrics(client,id,patch){
   if(typeof id!=="string"||!id||Object.keys(patch||{}).length!==1||typeof patch.lyrics_text!=="string"||patch.lyrics_text.length>100000)throw Object.assign(new Error("Lyrics must be text under 100,000 characters."),{status:422});
@@ -175,29 +214,44 @@ export const base44 = new Proxy(raw,{get(target,name) {
       return savePresetAvatar(target,avatar_url);
     }
 
-    // Song associations use the signed-in account API; no new text or media is submitted.
-    if(Object.keys(data||{}).length===1&&Object.hasOwn(data,"top_track_ids")){
-      const ids=data.top_track_ids;
-      if(!Array.isArray(ids)||ids.length>8||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=="string"||!id||id.length>100))throw new Error("Choose up to eight different songs.");
-      const current=await target.auth.me();
-      if(!current?.id||current.disabled||current.is_blocked)throw new Error("Account unavailable");
-      const old=new Set(current.top_track_ids||[]);
-      for(const id of ids.filter(id=>!old.has(id))){
-        const track=await entities.Track.get(id);
-        if(!track?.id)throw new Error("This song is unavailable. Choose another song.");
+    // Song associations use the signed-in account API. Validate new IDs
+    // against the approved public catalog, without invoking securityGateway.
+    const associationKeys=Object.keys(data||{});
+    if(associationKeys.length&&associationKeys.every(key=>["top_track_ids","featured_track_id"].includes(key))){
+      const patch={};
+      if(Object.hasOwn(data,"top_track_ids")){
+        const ids=data.top_track_ids;
+        if(!Array.isArray(ids)||ids.length>8||new Set(ids).size!==ids.length||ids.some(id=>!validProfileTrackId(id)))throw Error("Choose up to eight different songs.");
+        patch.top_track_ids=[...ids];
       }
-      const page=await target.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1);
-      const row=(Array.isArray(page)?page:entityRows(page)||[])[0];
-      if(!row)throw new Error("Your public profile could not be found. Please retry.");
-      if((await target.auth.me())?.id!==current.id)throw new Error("Your account changed. Reopen your profile.");
+      if(Object.hasOwn(data,"featured_track_id")){
+        const id=data.featured_track_id;
+        if(id!==""&&!validProfileTrackId(id))throw Error("Invalid profile song");
+        patch.featured_track_id=id;
+      }
+      const current=await activeProfileAccount(target);
+      const retained=new Set(current.top_track_ids||[]);
+      const added=new Set((patch.top_track_ids||[]).filter(id=>!retained.has(id)));
+      if(patch.featured_track_id&&patch.featured_track_id!==current.featured_track_id)added.add(patch.featured_track_id);
+      // There can be eight new rotation tracks plus one distinct featured song.
+      const needed=[...added],checked=[];
+      for(let i=0;i<needed.length;i+=8)checked.push(...await readNativeProfileTracks(target,needed.slice(i,i+8),current.id));
+      if(needed.some(id=>!checked.some(track=>track.id===id)))throw Error("Choose an available approved catalog song.");
+      const getMirror=async()=>profileRows(await target.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1))[0];
+      const row=await getMirror();
+      if(!row?.id||row.user_id!==current.id||row.visible!==true)throw Error("Your public profile could not be found. Please retry.");
+      const matches=record=>Object.entries(patch).every(([field,value])=>JSON.stringify(record?.[field])===JSON.stringify(value));
+      await activeProfileAccount(target,current.id);
       let failure;
-      try{await target.auth.updateMe({top_track_ids:ids});}catch(error){failure=error;}
-      const confirmed=await target.auth.me();
-      if(confirmed?.id!==current.id||JSON.stringify(confirmed.top_track_ids)!==JSON.stringify(ids))throw failure||new Error("Your songs were not confirmed. Please retry.");
+      try{await target.auth.updateMe(patch);}catch(error){failure=error;}
+      const confirmed=await activeProfileAccount(target,current.id);
+      if(!matches(confirmed))throw failure||Error("Your songs were not confirmed. Please retry.");
       failure=null;
-      try{await target.entities.PublicProfile.update(row.id,{top_track_ids:ids});}catch(error){failure=error;}
-      const result=await target.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1);
-      if(JSON.stringify((Array.isArray(result)?result:entityRows(result)||[])[0]?.top_track_ids)!==JSON.stringify(ids))throw failure||new Error("Your public songs were not confirmed. Please retry.");
+      await activeProfileAccount(target,current.id);
+      try{await target.entities.PublicProfile.update(row.id,patch);}catch(error){failure=error;}
+      const result=await getMirror();
+      await activeProfileAccount(target,current.id);
+      if(result?.id!==row.id||result.user_id!==current.id||!matches(result))throw failure||Error("Your public songs were not confirmed. Please retry.");
       return confirmed;
     }
 
@@ -285,7 +339,7 @@ export const base44 = new Proxy(raw,{get(target,name) {
       if(data.featured_track_id!==undefined){
         const id=data.featured_track_id;
         if(typeof id!=='string'||id.length>100||(id&&!/^[a-zA-Z0-9_-]+$/.test(id)))throw new Error('Invalid profile song');
-        if(id){const page=await target.entities.Track.filter({id},'-created_date',1);const rows=Array.isArray(page)?page:entityRows(page)||[];if(!rows.length)throw new Error('Song unavailable');}
+        if(id){const current=await activeProfileAccount(target);if(!(await readNativeProfileTracks(target,[id],current.id)).length)throw new Error('Song unavailable');}
       }
       const saved=await target.auth.updateMe(data);
       const publicAppearance=Object.fromEntries(['featured_track_id','profile_background_mode','profile_background_colors','profile_background_motion','profile_background_speed'].filter(key=>data[key]!==undefined).map(key=>[key,data[key]]));
