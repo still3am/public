@@ -5,12 +5,14 @@
 }
 .glass-limited{display:none}
 .dark{--pm-neutral:22 22 25}
-html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
+html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
  background:hsl(var(--card))!important;
  color:hsl(var(--foreground));
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
+ html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
    background-color:hsl(var(--background) / var(--pm-glass-alpha,.46)) !important;
    /* Preserve opacity while softening saturated palette backgrounds. */
    background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
@@ -37,23 +39,24 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
  }
  /* Keep the moving light on the glass, behind icons and touch targets. */
  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
-   /* Thin the tint most at midrange, retaining the opaque end of the slider. */
-   --pm-clear:calc(var(--pm-glass-alpha,.46) * (.50 + .55 * var(--pm-glass-alpha,.46)));
+   /* The player selector stays separate so its specificity cannot override the clear dock. */
+   --pm-clear:calc(var(--pm-glass-alpha,.46) * (.27 + .80 * var(--pm-glass-alpha,.46)));
    background-color:hsl(var(--background) / var(--pm-clear))!important;
    background-color:color-mix(in srgb,hsl(var(--background) / var(--pm-clear)) 28%,rgb(var(--pm-neutral,252 252 252) / var(--pm-clear)))!important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(10px) saturate(128%))!important;
-   backdrop-filter:var(--pm-lens,blur(10px) saturate(128%))!important;
+   -webkit-backdrop-filter:var(--pm-lens,blur(7.5px) saturate(118%))!important;
+   backdrop-filter:var(--pm-lens,blur(7.5px) saturate(118%))!important;
    --pm-shine:calc(var(--pm-glint,0) * var(--pm-front,.75));
    --pm-return:calc(var(--pm-glint,0) * var(--pm-back,.42));
    background-image:
     radial-gradient(ellipse var(--pm-ray-w,76px) var(--pm-ray-h,5px) at var(--pm-hit-x,28%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * .65)),transparent 98%),
     radial-gradient(ellipse var(--pm-soft-w,92px) var(--pm-soft-h,12px) at var(--pm-echo-x,74%) var(--pm-echo-y,100%),rgb(218 235 255 / calc(var(--pm-return) * .52)),transparent),
     radial-gradient(circle 54px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / calc(var(--pm-glint,0) * .16)),transparent),
-    radial-gradient(ellipse 55% 10px at 26% 0%,rgb(255 255 255 / .19),transparent),
-    radial-gradient(ellipse 12px 54% at 0% 25%,rgb(255 255 255 / .14),transparent),
-    radial-gradient(ellipse 11px 53% at 100% 82%,rgb(215 232 255 / .12),transparent),
-    linear-gradient(126deg,rgb(255 255 255 / .065),transparent 31%,transparent 74%,rgb(223 238 255 / .045))!important;
-   box-shadow:inset 0 1px 0 rgb(255 255 255 / .29),inset 0 -1px 0 rgb(255 255 255 / .14),inset 0 0 5px rgb(255 255 255 / .09),0 4px 15px rgb(0 0 0 / .08)!important;
+    radial-gradient(ellipse 55% 10px at 26% 0%,rgb(255 255 255 / .12),transparent),
+    radial-gradient(ellipse 12px 54% at 0% 25%,rgb(255 255 255 / .09),transparent),
+    radial-gradient(ellipse 11px 53% at 100% 82%,rgb(215 232 255 / .08),transparent),
+    linear-gradient(126deg,rgb(255 255 255 / .03),transparent 31%,transparent 74%,rgb(223 238 255 / .025))!important;
+   border-color:rgb(255 255 255 / .13)!important;
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .2),inset 0 -1px 0 rgb(255 255 255 / .14),inset 0 0 5px rgb(255 255 255 / .09),0 3px 12px rgb(0 0 0 / .065)!important;
  }
  /* A one-pixel reflection follows the capsule itself, never the label or artwork. */
  @supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
@@ -76,7 +79,8 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .glass-limited{display:block}
  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before{content:none}
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample{
+ html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
   background:hsl(var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
  }
 }
@@ -229,17 +233,52 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference){
  .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
  .public-app[data-nav-glass=on] .public-mini-rail:not([data-dragging]) .mini-rail-links::before{
-  transition:transform 350ms cubic-bezier(.21,.83,.24,1),opacity 150ms ease,width 190ms ease,height 190ms ease;
+  transition:transform 255ms cubic-bezier(.19,.85,.25,1),opacity 150ms ease,width 190ms ease,height 190ms ease;
  }
- .public-app[data-nav-glass=on] .mobile-nav-pill[data-glide="a"]::after{animation:pm-glide-a 350ms ease-out}
- .public-app[data-nav-glass=on] .mobile-nav-pill[data-glide="b"]::after{animation:pm-glide-b 350ms ease-out}
- @keyframes pm-glide-a{0%,100%{scale:1}30%{scale:1.105 .945}73%{scale:.985 1.012}}
- @keyframes pm-glide-b{0%,100%{scale:1}30%{scale:1.105 .945}73%{scale:.985 1.012}}
+ .public-app[data-nav-glass=on] .mobile-nav-pill[data-glide="a"]::after{animation:pm-glide-a 255ms ease-out}
+ .public-app[data-nav-glass=on] .mobile-nav-pill[data-glide="b"]::after{animation:pm-glide-b 255ms ease-out}
+ @keyframes pm-glide-a{0%,100%{scale:1}30%{scale:1.075 .967}73%{scale:.985 1.012}}
+ @keyframes pm-glide-b{0%,100%{scale:1}30%{scale:1.075 .967}73%{scale:.985 1.012}}
 }
 @media (forced-colors:none) and (prefers-contrast:no-preference){
  .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
  .public-app[data-nav-glass=on] .public-mini-rail .mini-rail-links::before{
-  background:linear-gradient(145deg,rgb(255 255 255 / .17),transparent 54%,rgb(220 237 255 / .08)),hsl(var(--foreground)/.105);
+  background:linear-gradient(145deg,rgb(255 255 255 / .13),transparent 50%,rgb(220 237 255 / .055)),hsl(var(--foreground)/.085);
   box-shadow:inset 0 1px 1px rgb(255 255 255 / .28),inset 0 -1px 1px rgb(255 255 255 / .09),0 1px 4px rgb(0 0 0 / .045);
  }
+}
+
+/* Match the search circle to the capsule and keep all five targets usable in split view. */
+@media(max-width:767px){
+ html .public-app[data-nav-glass=on] .mobile-tab-bar{
+  --pm-bar-size:clamp(56px,15.5vw,62px);
+  left:max(clamp(8px,calc(10vw - 24px),12px),env(safe-area-inset-left,0px));
+  right:max(clamp(8px,calc(10vw - 24px),12px),env(safe-area-inset-right,0px));
+  gap:clamp(5px,calc(5vw - 11px),9px);
+  height:var(--pm-bar-size);
+ }
+ html .public-app[data-nav-glass=on] .mobile-tab-bar :is(.mobile-nav-pill,.mobile-search-field){
+  height:var(--pm-bar-size);
+ }
+ html .public-app[data-nav-glass=on] .mobile-tab-bar :is(.mobile-nav-search,.mobile-search-home){
+  width:var(--pm-bar-size);height:var(--pm-bar-size);min-width:var(--pm-bar-size);min-height:var(--pm-bar-size);
+ }
+ html .public-app[data-nav-glass=on] .mobile-tab-bar .mobile-nav-tab{
+  height:calc(var(--pm-bar-size) - 10px);min-height:44px;touch-action:manipulation;
+ }
+ html .public-app[data-nav-glass=on] .mobile-tab-bar .mobile-nav-tab:not(.is-active){
+  color:hsl(var(--foreground)/.87);
+ }
+ html .public-app[data-nav-glass=on] .mobile-tab-bar :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home)>svg{
+  width:clamp(22px,6vw,24px);height:clamp(22px,6vw,24px);
+ }
+ html .public-app[data-nav-glass=on] .mobile-search-field{gap:6px;padding-inline:13px 6px}
+}
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+ .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home,.rail-action)>svg{
+  filter:drop-shadow(0 0 1px hsl(var(--background)/.8));
+ }
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+ .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home,.rail-action)>svg{filter:none}
 }

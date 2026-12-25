@@ -100,7 +100,7 @@ export function useGlassReflections(){
       {scale:(1+.014*depth)+" "+(1+.021*depth),offset:.42},
       {scale:(1-.002*depth)+" "+(1-.003*depth),offset:.74},
       {scale:"1"}
-    ],{duration:270,easing:"cubic-bezier(.23,.65,.35,1)"});
+    ],{duration:navigation?215:270,easing:"cubic-bezier(.23,.65,.35,1)"});
   }
   function clear(event){
     if(event?.isPrimary===false)return;
@@ -115,7 +115,7 @@ export function useGlassReflections(){
     const intensity=previous.style.getPropertyValue("--pm-glint");
     previous.style.removeProperty("--pm-glint");
     if(intensity && !reduced.matches && window.CSS?.registerProperty){
-      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:navigation?490:390,easing:"cubic-bezier(.18,.64,.3,1)"});
+      fade=previous.animate?.([{"--pm-glint":intensity},{"--pm-glint":"0"}],{duration:navigation?370:390,easing:"cubic-bezier(.18,.64,.3,1)"});
     }
   }
   let lightX,lightY,lastPaint;
@@ -129,7 +129,7 @@ export function useGlassReflections(){
     const tx=Math.max(0,Math.min(w,x-rect.left)),ty=Math.max(0,Math.min(h,y-rect.top));
     const now=performance.now();
     const dt=Math.min(64,Math.max(1,now-(lastPaint??now-16)));
-    const blend=1-Math.exp(-dt/(navigation?(pressed?28:55):42));
+    const blend=1-Math.exp(-dt/(navigation?(pressed?18:36):42));
     lastPaint=now;
     lightX=lightX==null?tx:lightX+(tx-lightX)*blend;
     lightY=lightY==null?ty:lightY+(ty-lightY)*blend;
@@ -143,7 +143,7 @@ export function useGlassReflections(){
     if(navigation){
       const length=vertical?h:w, depth=vertical?w:h;
       const along=vertical?lightY:lightX, across=(vertical?lightX:lightY)/depth;
-      const lag=1-Math.exp(-dt/78);
+      const lag=1-Math.exp(-dt/58);
       echoX=echoX==null?lightX:echoX+(lightX-echoX)*lag;
       echoY=echoY==null?lightY:echoY+(lightY-echoY)*lag;
       const trail=vertical?echoY:echoX;
@@ -158,7 +158,7 @@ export function useGlassReflections(){
       surface.style.setProperty("--pm-front",(1-.72*across).toFixed(3));
       surface.style.setProperty("--pm-back",(.18+.72*across).toFixed(3));
       const goal=settling?0:pressed ? .54 : .34;
-      level+=(goal-level)*(1-Math.exp(-dt/(settling?125:pressed?24:66)));
+      level+=(goal-level)*(1-Math.exp(-dt/(settling?100:pressed?16:48)));
       if(settling&&level<.006){surface.style.removeProperty("--pm-glint");clear();return;}
       surface.style.setProperty("--pm-glint",level.toFixed(3));
       if(Math.abs(goal-level)>.003||Math.abs(tx-lightX)+Math.abs(ty-lightY)>.3||Math.abs(along-trail)>.4)
@@ -192,7 +192,7 @@ export function useGlassReflections(){
       const button=e.target.closest("button,a");
       if(button && next.contains(button) && !button.disabled){
         release(true);rebound?.cancel();
-        compression=button.animate?.([{scale:"1"},{scale:".948 .915"}],{duration:125,fill:"forwards",easing:"cubic-bezier(.2,.75,.25,1)"});
+        compression=button.animate?.([{scale:"1"},{scale:".948 .915"}],{duration:navigation?85:125,fill:"forwards",easing:"cubic-bezier(.2,.75,.25,1)"});
       }
     }
     if(e.type==="pointerdown"){cancelAnimationFrame(frame);paint()}

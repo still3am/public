@@ -61,7 +61,7 @@ export function useGlassLens(enabled){
      svg("feDisplacementMap",{in:"SourceGraphic",in2:"map",scale:"14",xChannelSelector:"R",yChannelSelector:"G"},item.filter);
     }
     item.image.setAttribute("href",map);
-    const finish=el.matches("section.player-surface")?"blur(11px) saturate(122%)":"blur(8px) saturate(128%)";
+    const finish=el.matches("section.player-surface")?"blur(11px) saturate(122%)":"blur(6px) saturate(118%)";
     el.style.setProperty("--pm-lens","url(#"+item.filter.id+") "+finish);
    }
   }
