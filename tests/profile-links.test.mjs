@@ -7,7 +7,7 @@ function reset(){user={id:"member",instagram:"",twitter:"",website:"",soundcloud
 reset();
 const raw={
  auth:{me:async()=>({...user}),updateMe:async patch=>{writes.push(["account",patch]);if(mode!=="ignore-account")Object.assign(user,patch);if(mode==="switch")user.id="other";if(mode==="lost-account")throw Error("Lost response");return {...user};}},
- entities:{Track:{filter:async()=>[{id:"song"}]},PublicProfile:{
+ entities:{Track:{filter:async()=>[{id:"song",uploader_id:"member",is_published:true,approval_status:"approved"}]},PublicProfile:{
   filter:async()=>({items:[{...profile}]}),
   update:async(id,patch)=>{assert.equal(id,"mirror");writes.push(["public",patch]);if(mode!=="ignore-mirror")Object.assign(profile,patch);if(mode==="lost-mirror")throw Error("Lost response");}
  }},
