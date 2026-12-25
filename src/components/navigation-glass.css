@@ -272,6 +272,7 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 @media(forced-colors:none) and (prefers-contrast:no-preference){
  .public-app[data-nav-glass=on] [data-pm-tone=dark]{--pm-day:.43;--pm-halo:#000a;--pm-ink:#fff;--pm-shade:0 0 0}
  .public-app[data-nav-glass=on] [data-pm-tone=light]{--pm-day:.2;--pm-halo:#ffffffa6;--pm-ink:#101115;--pm-shade:255 255 255}
+ .public-app[data-nav-glass=on] .player-dock-seek .public-playback-seek,
  .public-app[data-nav-glass=on] .player-dock-meta{
    color:var(--pm-ink,hsl(var(--foreground)));
    text-shadow:0 0 2px rgb(var(--pm-shade,0 0 0)/.28),0 1px 5px hsl(var(--background)/.8);
