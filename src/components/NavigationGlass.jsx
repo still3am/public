@@ -149,15 +149,15 @@ export function useGlassReflections(){
       const trail=vertical?echoY:echoX;
       const [hit,inset]=rimPoint(along,length,Math.min(corner||depth/2,depth/2));
       const [echo,returnInset]=rimPoint(length-trail,length,Math.min(corner||depth/2,depth/2));
-      const radius=Math.min(span,depth*1.24);
-      px("ray-w",vertical?6:radius);px("ray-h",vertical?radius:6);
-      px("soft-w",vertical?11:radius*1.28);px("soft-h",vertical?radius*1.28:11);
+      const radius=Math.min(span,depth*1.42);
+      px("ray-w",vertical?8:radius);px("ray-h",vertical?radius:8);
+      px("soft-w",vertical?15:radius*1.35);px("soft-h",vertical?radius*1.35:15);
       px("hit-x",vertical?inset:hit);px("hit-y",vertical?hit:inset);
       px("echo-x",vertical?w-returnInset:echo);px("echo-y",vertical?echo:h-returnInset);
       px("rim-span",radius);
       surface.style.setProperty("--pm-front",(1-.72*across).toFixed(3));
       surface.style.setProperty("--pm-back",(.18+.72*across).toFixed(3));
-      const goal=settling?0:pressed ? .54 : .34;
+      const goal=settling?0:pressed ? .46 : .28;
       level+=(goal-level)*(1-Math.exp(-dt/(settling?100:pressed?16:48)));
       if(settling&&level<.006){surface.style.removeProperty("--pm-glint");clear();return;}
       surface.style.setProperty("--pm-glint",level.toFixed(3));
@@ -206,7 +206,7 @@ export function useGlassReflections(){
   // Mixed artwork keeps the theme ink with a local contrast halo.
   const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const activeSurfaces=new Set();
-  let rest=0,scanFrame=0;
+  let rest=0,scanFrame=0,scrollSource=null;
   const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta";
   // Evaluate ordinary opaque linear gradients in CSS pixels. Unknown artwork
   // uses the theme and a narrow contrasting shadow, without a capture loop.
@@ -253,6 +253,7 @@ export function useGlassReflections(){
   function resetTone(el){
     el.removeAttribute("data-pm-tone");
     el.querySelectorAll("[data-pm-tone]").forEach(node=>node.removeAttribute("data-pm-tone"));
+    el.style.removeProperty("--pm-sun");
   }
   function refresh(){
     scanFrame=0;
@@ -261,9 +262,12 @@ export function useGlassReflections(){
     }
     if(contrastMedia.matches)return;
     const tones=[];
+    const position=(scrollSource?.scrollTop||0)+(scrollSource?.scrollLeft||0);
+    const light=(33+12*Math.sin(position/260)).toFixed(1)+"%";
     for(const el of document.querySelectorAll(selector)){
       if(el.matches(".glass-sample"))continue;
       activeSurfaces.add(el);
+      if(!reduced.matches&&scrollSource&&el.style.getPropertyValue("--pm-sun")!==light)el.style.setProperty("--pm-sun",light);
       // At high opacity the app palette, rather than the page behind it, defines contrast.
       const opaque=parseFloat(getComputedStyle(el).getPropertyValue("--pm-glass-alpha"))>.74;
       for(const target of [el,...el.querySelectorAll(controls)])tones.push([target,opaque?"":toneAt(el,target)]);
@@ -280,6 +284,7 @@ export function useGlassReflections(){
     // Scroll lets the compositor move actual backdrop content beneath the pane.
     // Do not animate a synthetic highlight or write custom properties per frame:
     // that invalidates the same filtered surface during momentum scrolling.
+    scrollSource=event.target===document?document.scrollingElement:event.target;
     clearTimeout(rest);rest=setTimeout(queueScan,130);
   };
   const surfaces=new MutationObserver(records=>{
