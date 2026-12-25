@@ -134,6 +134,31 @@ export async function readNativeFollowingNotes(db,options={}){
  result.sort((a,b)=>Number(b.user_id===user.id)-Number(a.user_id===user.id)||(Date.parse(b.note?.expires_at)||0)-(Date.parse(a.note?.expires_at)||0));
  return Object.assign(result,{nativePartial:true});
 }
+// Discover uses the same bounded public-profile projection as the normal
+// gateway, not raw Note records. Entity RLS, revocation, block and expiry
+// checks still apply; text/media Moments are not synthesized here.
+export async function readNativeDiscoveryNotes(db){
+ const user=await currentUser(db),now=Date.now();
+ const fields=["id","user_id","visible","profile_private","updated_date","created_date","public_song_note","username","display_name","full_name","avatar_url","avatar_preset","avatar_video_url","avatar_gif_url","friends_family_badge","is_public_admin","creator_role"];
+ const page=await db.entities.PublicProfile.filter({visible:true,profile_private:{$ne:true},"public_song_note.mode":"song","public_song_note.expires_at":{$gt:new Date(now).toISOString()}},"-updated_date",100,0,fields);
+ const candidates=rows(page).slice(0,100),seen=new Set(),result=[];
+ for(let i=0;i<candidates.length&&result.length<24;i+=8){
+  const batch=await Promise.all(candidates.slice(i,i+8).map(async row=>{
+   const owner=row?.user_id,state=row?.public_song_note;
+   if(typeof owner!=="string"||seen.has(owner)||row.visible!==true||row.profile_private===true||state?.mode!=="song"||!state.track_id||!(Date.parse(state.expires_at)>now))return null;
+   seen.add(owner);
+   try{
+    await checkBlock(db,user,owner);
+    const note=songFromRow(row,await publicTrack(db,user,state.track_id));
+    return note?{user_id:owner,author:publicAuthor(row),note}:null;
+   }catch(error){if([403,404,422].includes(error.status??error.response?.status))return null;throw error;}
+  }));
+  result.push(...batch.filter(Boolean));
+ }
+ if((await currentUser(db)).id!==user.id)fail("Your account changed. Reopen your profile.",403);
+ result.sort((a,b)=>Date.parse(b.note.expires_at)-Date.parse(a.note.expires_at));
+ return Object.assign(result.slice(0,24),{nativePartial:true});
+}
 export async function setNativeNoteMode(db,owner,mode) {
  return writeState(db,owner,{mode,track_id:"",expires_at:new Date().toISOString()});
 }

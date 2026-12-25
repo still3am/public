@@ -30,6 +30,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
  const rows=items.identity===identity?items.rows:[];
  const [now,setNow]=useState(Date.now);
  const [failedFor,setFailedFor]=useState(null);
+ const [limitedFor,setLimitedFor]=useState(null);
  const retry=useRef(null);
  const [loadedFor,setLoadedFor]=useState(()=>warmRows()?identity:null);
  useEffect(()=>{
@@ -41,13 +42,13 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
    version++;
    setItems({identity:null,rows:[]});
    setLoadedFor(null);
-   setFailedFor(null);
+   setFailedFor(null);setLimitedFor(null);
   };
   const update=next=>setItems({identity,rows:next});
   const refresh=async(force=false)=>{
    if(!active||epoch!==session)return;
    const warm=!force&&warmRows();
-   if(warm){version++;update(warm);setNow(Date.now());setFailedFor(null);setLoadedFor(identity);return;}
+   if(warm){version++;update(warm);setNow(Date.now());setFailedFor(null);setLimitedFor(null);setLoadedFor(identity);return;}
    const current=++version;
    setFailedFor(null);
    try{
@@ -55,7 +56,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
     const rows=await readNotesOnce(identity,action,options,force);
     if(!Array.isArray(rows))throw Error('Notes returned an incomplete response.');
     if(active&&current===version&&Array.isArray(rows)){
-     if(rows.nativePartial)setFailedFor(identity);
+     setLimitedFor(rows.nativePartial?identity:null);
      const valid=rows.filter(row=>row?.user_id&&row.author);
      if(!rows.nativePartial&&!author&&!discover&&!sharedNote)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
      update(valid);
@@ -66,7 +67,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
      const status=error?.response?.status??error?.status;
      if([401,403].includes(Number(status))){
       if(homeSnapshot?.viewer===userId)homeSnapshot=null;
-      update([]);
+      setLimitedFor(null);update([]);
      }else setFailedFor(identity);
     }
    }finally{
@@ -111,5 +112,5 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
   const timeout=setTimeout(()=>setNow(Date.now()),Math.max(1,deadline-Date.now()+10));
   return()=>clearTimeout(timeout);
  },[rows,now]);
- return {people:userId?rows.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==identity,failed:!!identity&&failedFor===identity,retry:()=>retry.current?.()};
+ return {people:userId?rows.map(row=>Date.parse(row.note?.expires_at)>now?row:{...row,note:null}):[],loading:!!userId&&loadedFor!==identity,failed:!!identity&&failedFor===identity,limited:!!identity&&limitedFor===identity,retry:()=>retry.current?.()};
 }

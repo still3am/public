@@ -6,7 +6,7 @@ let user={id:"me"},blocked=false,published=true,drop=false,lost=false,calls=0,ba
 let row={id:"profile",user_id:"me",visible:true,updated_date:new Date().toISOString()};
 const copy=x=>structuredClone(x);
 const db={auth:{me:async()=>copy(user)},entities:{
- PublicProfile:{filter:async q=>q.user_id===row.user_id&&row.visible?[copy(row)]:[],update:async(id,data)=>{
+ PublicProfile:{filter:async q=>(q.user_id===row.user_id||q["public_song_note.mode"]==="song")&&row.visible?[copy(row)]:[],update:async(id,data)=>{
    assert.equal(id,"profile");assert.equal(user.id,row.user_id);if(drop)return {};
    Object.assign(row,copy(data),{updated_date:new Date().toISOString()});if(lost)throw Error("response lost");return copy(row);
  }},
@@ -42,6 +42,11 @@ assert.equal(following.nativePartial,true);
 assert.equal(following.find(x=>x.user_id==="me")?.note.id,note.id);
 row.profile_private=true;assert.equal((await requestPublicNote(client,"homeNotes",[{includeInactive:true}],db)).length,0);
 row.profile_private=false;blocked=true;assert.equal((await requestPublicNote(client,"homeNotes",[{includeInactive:true}],db)).length,0);blocked=false;
+const discover=await requestPublicNote(client,"discoverNotes",[{}],db);
+assert.equal(discover.nativePartial,true);assert.equal(discover[0].note.id,note.id);
+row.profile_private=true;assert.equal((await requestPublicNote(client,"discoverNotes",[{}],db)).length,0);row.profile_private=false;
+blocked=true;assert.equal((await requestPublicNote(client,"discoverNotes",[{}],db)).length,0);blocked=false;
+published=false;assert.equal((await requestPublicNote(client,"discoverNotes",[{}],db)).length,0);published=true;
 user={id:"me"};calls=0;
 await savePublicNote(client,"me",{track_id:"song",appearance:"cover_flow"},db);
 assert.equal((await requestPublicNote(client,"readNote",["me"],db)).appearance,"cover_flow","cover animation choice survives a database reload");

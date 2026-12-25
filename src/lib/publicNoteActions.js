@@ -1,4 +1,4 @@
-import {hasNativeNotes,readNativeSongNote,readNativeSharedSongNote,readNativeFollowingNotes,saveNativeSongNote,setNativeNoteMode} from "./nativeSongNotes.js";
+import {hasNativeNotes,readNativeSongNote,readNativeSharedSongNote,readNativeFollowingNotes,readNativeDiscoveryNotes,saveNativeSongNote,setNativeNoteMode} from "./nativeSongNotes.js";
 async function rawRequest(client, action, args) {
   const response = await client.functions.invoke("securityGateway", {entity:"PublicNote",action,args});
   if (!response?.data || !Object.prototype.hasOwnProperty.call(response.data,"result")) throw Error("Note not confirmed");
@@ -23,8 +23,8 @@ export async function requestPublicNote(client, action, args, database=client) {
   catch(error){
     const status=Number(error?.response?.status??error?.status);
     const detail=[error?.response?.data?.error,error?.response?.data?.code,error?.response?.data?.message,error?.code,error?.message].filter(Boolean).join(" ");
-    if(hasNativeNotes(database)&&action==="homeNotes"&&!args[0]?.sharedNote&&![401,403].includes(status)&&(status===402||/integration[ _-]credits?/i.test(detail))){
-      const native=await readNativeFollowingNotes(database,args[0]);
+    if(hasNativeNotes(database)&&["homeNotes","discoverNotes"].includes(action)&&!args[0]?.sharedNote&&![401,403].includes(status)&&(status===402||/integration[ _-]credits?/i.test(detail))){
+      const native=action==="discoverNotes"?await readNativeDiscoveryNotes(database):await readNativeFollowingNotes(database,args[0]);
       if(native)return native;
     }
     throw error;
