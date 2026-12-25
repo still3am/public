@@ -43,3 +43,31 @@ reset();switchDuringRead=true;await assert.rejects(base44.auth.updateMe({top_tra
 reset();await assert.rejects(base44.auth.updateMe({featured_track_id:"pending"}),/approved catalog song/);assert.equal(writes.length,0);
 reset();row.user_id="different";await assert.rejects(base44.auth.updateMe({top_track_ids:["a"]}),/public profile/);assert.equal(writes.length,0);
 console.log("PASS rotation removal with retained missing songs, ordered replacement, clear-all, confirmed public persistence, ignored writes, limits, suspension, track authorization and text moderation");
+
+// Profile lists and totals use the same native data, not paid gateway reads.
+// Test both own private rows and a visitor's published-only view.
+const summarySource=fs.readFileSync("src/lib/profileSummary.js","utf8").replace(/^import[^;]+;/gm,"");
+let summaryViewer={id:"viewer"},summaryHidden=false,summaryPrivate=false;
+const summaryDb={
+ auth:{me:async()=>({...summaryViewer})},
+ entities:{
+  PublicProfile:{filter:async()=>[{user_id:"artist",visible:true,profile_private:summaryPrivate}]},
+  Block:{filter:async()=>summaryHidden?[{user_id:"artist",blocked_user_id:"viewer"}]:[]},
+  Track:{filter:async query=>({items:[
+   {id:"approved",uploader_id:query.uploader_id,is_published:true,approval_status:"approved",play_count:4,like_count:2},
+   {id:"private",uploader_id:query.uploader_id,is_published:false,approval_status:"draft",play_count:3,like_count:1,audio_file_uri:"private/hidden"},
+   {id:"foreign",uploader_id:"different",is_published:true,approval_status:"approved"}
+  ]})}
+ }};
+globalThis.__summaryFixture=summaryDb;
+globalThis.window={addEventListener(){},dispatchEvent(){}};
+const pre="const playlistDatabase=globalThis.__summaryFixture,base44=playlistDatabase,cache={fetchQuery:({queryFn})=>queryFn()},readAllPages=async fn=>(await fn({limit:100})).items;";
+const {readProfileTracks,readProfileTotals}=await import("data:text/javascript;base64,"+Buffer.from(pre+summarySource).toString("base64"));
+assert.deepEqual((await readProfileTracks("viewer","artist")).map(t=>t.id),["approved"]);
+assert.deepEqual(await readProfileTotals("viewer","artist",()=>readProfileTracks("viewer","artist")),{plays:4,likes:2});
+const ownRows=await readProfileTracks("viewer","viewer");
+assert.deepEqual(ownRows.map(t=>t.id),["approved","private"]);
+assert.ok(!Object.hasOwn(ownRows[1],"audio_file_uri"));
+summaryHidden=true;await assert.rejects(readProfileTracks("viewer","artist"),/Profile unavailable/);summaryHidden=false;
+summaryPrivate=true;await assert.rejects(readProfileTracks("viewer","artist"),/Profile unavailable/);summaryPrivate=false;
+summaryViewer={id:"other"};await assert.rejects(readProfileTracks("viewer","artist"),/Account unavailable or changed/);
