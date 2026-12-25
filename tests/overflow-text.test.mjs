@@ -24,8 +24,8 @@ globalThis.__hooks={
  useState:initial=>{const slot=stateIndex++;return [state[slot]??initial,value=>{state[slot]=value;}];},
  useEffect:fn=>{effects.push(fn);}
 };
-globalThis.ResizeObserver=class{constructor(cb){resize=cb;}observe(){}disconnect(){}};
-globalThis.IntersectionObserver=class{constructor(cb){this.cb=cb;}observe(){this.cb([{isIntersecting:true}]);}disconnect(){}};
+globalThis.ResizeObserver=class{constructor(cb){resize=cb;}observe(){}unobserve(){}disconnect(){}};
+globalThis.IntersectionObserver=class{constructor(cb){this.cb=cb;}observe(){this.cb([{target:root,isIntersecting:true}]);}unobserve(){}disconnect(){}};
 globalThis.document={fonts:{ready:Promise.resolve()}};
 const Overflow=await compile("src/components/OverflowText.jsx",'const React=globalThis.__React,{useRef,useState,useEffect}=globalThis.__hooks;');
 function render(){stateIndex=0;refIndex=0;effects=[];return Overflow({text:"Complete long song title",children:React.createElement("link",null,"Complete long song title")});}
@@ -36,7 +36,7 @@ const duplicate=find(tree,node=>node.props?.["aria-hidden"]==="true")[0];
 assert.equal(duplicate.props.children,"Complete long song title");
 assert.equal(find(duplicate,node=>node.type==="link").length,0,"visual copy never duplicates focusable links");
 assert.equal(tree.props.style["--text-play"],"running");
-content.scrollWidth=80;resize();tree=render();
+content.scrollWidth=80;resize([{target:content}]);tree=render();
 assert.ok(!tree.props.className.includes("has-overflow"),"short text does not animate");
 assert.equal(find(tree,node=>node.props?.["aria-hidden"]==="true").length,0);
 cleanup();
