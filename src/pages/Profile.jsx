@@ -25,7 +25,7 @@ import {
 } from '@/lib/profileSummary';
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { base44, readPublishedProfileTracks } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getCachedUser, getUsersByIds } from "@/lib/userLookup";
 import SafetyControls from '@/components/SafetyControls';
@@ -163,12 +163,11 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     if (chosenProfileSong.current?.id === tid) {setFeaturedCoverUrl(chosenProfileSong.current.cover_art_url || "");return;}
     setFeaturedCoverUrl("");
     let cancelled = false;
-    base44.entities.Track.filter({ id: tid }, "-created_date", 1).then((page) => {
-      const rows = Array.isArray(page) ? page : entityRows(page) || [];
+    readPublishedProfileTracks([tid],me?.id).then((rows) => {
       if (!cancelled) setFeaturedCoverUrl(rows[0]?.cover_art_url || "");
     }).catch(() => {if (!cancelled) setFeaturedCoverUrl("");});
     return () => {cancelled = true;};
-  }, [profile?.featured_track_id, form.featured_track_id, editMode]);
+  }, [profile?.featured_track_id, form.featured_track_id, editMode,me?.id]);
 
   const coverUrl = useCoverUrl(featuredCoverUrl);
   const useDefaultBanner = editMode ? form.banner_use_default : profile?.banner_use_default;
