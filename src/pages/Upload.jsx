@@ -1,7 +1,7 @@
 import AutoRecover from "@/components/AutoRecover";
 import {useRef,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
-import {Upload as UploadIcon,Lock,RefreshCw} from 'lucide-react';
+import {Upload as UploadIcon,Lock} from 'lucide-react';
 import {useAuth} from '@/lib/AuthContext';
 import {useUpload} from '@/context/UploadContext';
 import {useUploadsEnabled} from '@/hooks/useUploadsEnabled';

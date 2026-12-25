@@ -2,7 +2,7 @@ import AutoRecover from "@/components/AutoRecover";
 import "./profile-edit-controls.css";
 import "./profile-rotation.css";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { GripVertical, Music2, Play, Pause, X, Plus, RefreshCw, ArrowLeftRight } from "lucide-react";
+import { GripVertical, Music2, Play, Pause, X, Plus, ArrowLeftRight } from "lucide-react";
 import { reorderTopTracks } from "@/lib/profileEditing";
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";

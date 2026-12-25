@@ -1,7 +1,7 @@
 import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from 'react';
-import { X, Share2, ScanLine, Copy, Check, RefreshCw } from 'lucide-react';
+import { X, Share2, ScanLine, Copy, Check } from 'lucide-react';
 import { copyText, shareLink } from '@/lib/shareLink';
 import { actionError } from '@/lib/actionError';
 import MotionGradient from '@/components/MotionGradient';

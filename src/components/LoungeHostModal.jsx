@@ -5,7 +5,7 @@ import Avatar from "@/components/Avatar";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { useColorPalette } from "@/hooks/useColorPalette";
 import { copyText, shareLink } from "@/lib/shareLink";
-import { Users, Check, X, Loader2, Power, Copy, Share2, ScanLine, Music2, RefreshCw } from "lucide-react";
+import { Users, Check, X, Loader2, Power, Copy, Share2, ScanLine, Music2 } from "lucide-react";
 import MotionGradient from "@/components/MotionGradient";
 import "./profile-qr.css";
 import "./connect-qr.css";

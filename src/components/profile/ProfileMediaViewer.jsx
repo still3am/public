@@ -1,7 +1,7 @@
 import AutoRecover from "@/components/AutoRecover";
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
-import { ImageOff, RotateCcw, Play, Pause, Volume2, VolumeX } from "lucide-react";
+import { ImageOff, Play, Pause, Volume2, VolumeX } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { usePlayer } from "@/context/PlayerContext";

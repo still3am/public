@@ -42,7 +42,6 @@ html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .d
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-sidebar-footer :is(a,button){width:44px;padding:0}
 html .public-app aside.desktop-sidebar:is([data-edge=top],[data-edge=bottom]) .desktop-nav-text{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 
-html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-surface.player-dock{bottom:calc(var(--rail-height) + 12px) !important}
 @media(prefers-reduced-motion:no-preference){
   html .public-app aside.desktop-sidebar[data-edge]{transition:scale .18s ease,opacity .18s ease}
 }
@@ -230,29 +229,32 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
  }
 }
 
-/* A short transport strip above bottom navigation. Other edges keep the full player. */
+/* With the navigation docked to the bottom, the player keeps the mobile compact
+   capsule above the dock instead of stretching across the viewport. Only the
+   presentation changes: the same transport, queue and expand routes stay live. */
 @media(min-width:768px){
  html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-surface.player-dock{
+   left:12px;right:12px;
    bottom:calc(90px + env(safe-area-inset-bottom,0px) + var(--rail-lift,0px))!important;
-   max-width:1080px;margin-inline:auto;--pm-player-radius:28px;
+   width:auto;max-width:min(520px,calc(100vw - 24px));margin-inline:auto;
+   --pm-player-radius:22px;touch-action:pan-x;
  }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock>.player-dock-mobile-progress{display:block}
  html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock>.player-dock-layout{
-   grid-template-columns:minmax(0,1fr) minmax(260px,1.6fr) auto;
-   padding:9px 14px;gap:14px;
+   display:flex;align-items:center;min-height:64px;padding:8px 10px;gap:8px;
+   grid-template-columns:none;grid-template-areas:none;
  }
- html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-center{
-   flex-direction:row;align-items:center;gap:14px;
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-track{grid-area:auto;max-width:none;gap:11px}
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-art{flex-basis:44px;width:44px;height:44px}
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-pure{display:none}
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-mobile-controls{display:flex;align-items:center;flex:none;gap:2px}
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock :is(.player-dock-center,.player-dock-tools){display:none}
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-button{
+   flex:0 0 44px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;max-height:44px;
  }
- html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-seek{
-   flex:1;min-width:0;
- }
- html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-transport{
-   order:-1;flex:none;
- }
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-play{background:hsl(var(--foreground));color:hsl(var(--background))}
 }
-@media(min-width:768px) and (max-width:899px){
- html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock>.player-dock-layout{
-   grid-template-columns:minmax(0,1fr) minmax(236px,1.45fr) auto;gap:8px;padding-inline:10px;
- }
- html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock-center{gap:8px}
+@media(min-width:768px) and (max-width:380px){
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock>.player-dock-layout{padding-inline:8px;gap:5px}
+ html .public-app:has(aside.desktop-sidebar[data-docked=bottom]) .player-dock .player-dock-art{flex-basis:38px;width:38px;height:38px}
 }
