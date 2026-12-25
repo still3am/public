@@ -17,7 +17,7 @@ function Cover({url}){
  const source=cdn?url:fixed;
  return source?<Image src={source} fittingType="fill" alt="" className="block w-full h-full" decoding="async"/>:<Music2 size={18}/>;
 }
-export default function TrackPickerSheet({title,description="",className="",selectedIds=[],max=1,tracks=noTracks,onToggle,onClose,momentMode=false}){
+export default function TrackPickerSheet({title,description="",className="",selectedIds=[],max=1,tracks=noTracks,onToggle,onClose,momentMode=false,publicProfileOnly=false}){
  const {user}=useAuth();
  const {ids:libraryIds}=useLibrary();
  const {blocked}=useSafety();
@@ -36,9 +36,9 @@ export default function TrackPickerSheet({title,description="",className="",sele
  useEffect(()=>{const refresh=()=>setRetry(n=>n+1);window.addEventListener("catalog:invalidate",refresh);window.addEventListener("account:cleared",refresh);return()=>{window.removeEventListener("catalog:invalidate",refresh);window.removeEventListener("account:cleared",refresh);};},[]);
  const indexed=useMemo(()=>{
   const merged=new Map();
-  for(const track of [...tracks,...published]){if(!track?.id||blocked.has(track.uploader_id)||(momentMode&&!isMomentSoundtrack(track)))continue;const previous=merged.get(track.id);merged.set(track.id,{...previous,...track,cover_art_url:track.cover_art_url||previous?.cover_art_url||""});}
+  for(const track of [...tracks,...published]){if(!track?.id||blocked.has(track.uploader_id)||(publicProfileOnly&&!(track.is_published===true&&track.approval_status==="approved"))||(momentMode&&!isMomentSoundtrack(track)))continue;const previous=merged.get(track.id);merged.set(track.id,{...previous,...track,cover_art_url:track.cover_art_url||previous?.cover_art_url||""});}
   return [...merged.values()].map(t=>({track:t,search:[t.title,t.artist,t.uploader_name,t.genre].filter(Boolean).join(" ").toLowerCase()}));
- },[tracks,published,blocked,momentMode]);
+ },[tracks,published,blocked,momentMode,publicProfileOnly]);
  const ownIds=useMemo(()=>new Set([...tracks.map(t=>t.id),...published.filter(t=>user?.id&&t.uploader_id===user.id).map(t=>t.id)]),[tracks,published,user?.id]);
  const filtered=useMemo(()=>{const term=deferred.trim().toLowerCase();const songs=indexed.filter(row=>(scope!=="own"||ownIds.has(row.track.id))&&(scope!=="library"||libraryIds.has(row.track.id))&&(!term||row.search.includes(term))).map(row=>row.track);return scope==="popular"?songs.sort((a,b)=>(Number(b.play_count)||0)-(Number(a.play_count)||0)):songs;},[indexed,deferred,scope,ownIds,libraryIds]);
  const choices=momentMode?[["all","Discover"],["popular","Popular"],["library","Saved"],["own","My releases"]]:[["all","All"],["library","Library"],["own","Uploads"]];
