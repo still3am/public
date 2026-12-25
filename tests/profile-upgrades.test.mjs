@@ -88,3 +88,13 @@ function fixture(){
  assert.equal(f.form.avatar_video_url,'');assert.equal(f.form.banner_gif_url,'');assert.equal(f.writes.length,0);
 }
 console.log('PASS crop coverage through all rotations/positions; Top 8 ordering; safe links and limits; song drafts, Cancel, combined saves, ignored writes, failed-save recovery and upload guards');
+
+
+// FLOW artwork can be almost black in the light visual theme. The exposed
+// headings and captions get a contrasting ink without changing the hero card.
+{
+ const css=fs.readFileSync("src/experience.css","utf8");
+ assert.match(css,/\.profile-artwork-background~\.profile-page\.profile-redesigned:not\(\.profile-is-editing\) \.profile-content[\s\S]*?\.profile-top8-heading h2[\s\S]*?color:#fff;/);
+ assert.match(css,/\.profile-playlist-caption :is\(h3,p\)[\s\S]*?text-shadow:0 1px 2px/);
+ assert.match(source,/profile-artwork-background fixed inset-0/);
+}
