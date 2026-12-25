@@ -47,8 +47,8 @@ globalThis.__searchMusic = {
 let source = fs.readFileSync('src/lib/globalSearch.js','utf8').replace("import {fuzzySongs,fuzzyArtists} from './fuzzySongs.js';",'const {fuzzySongs,fuzzyArtists}=globalThis.__fuzzy;')
   .replace(/import \{readAllPages\}[^;]*;/, 'const readAllPages=async fetch=>{const page=await fetch({});return Array.isArray(page)?page:page.items;};')
   .replace(/import \{scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE\}[^;]*;/,'const {scoreTrack,searchScore,normalizeSearch,hasProviderLyrics,LYRIC_MATCH_SCORE}=globalThis.__searchMusic.matching;')
-  .replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__searchMusic.api;')
-  .replace(/import \{ getPublishedTracks,getArtists,peekPublishedTracks \}[^;]*;/,'const getPublishedTracks=async()=>globalThis.__searchMusic.tracks,getArtists=async()=>[],peekPublishedTracks=()=>globalThis.__searchMusic.tracks;')
+  .replace(/import \{ base44,playlistDatabase \}[^;]*;/,'const base44=globalThis.__searchMusic.api,playlistDatabase=globalThis.__searchMusic.api;')
+  .replace(/import \{ audience,publishedPage,getPublishedTracks,getArtists,peekPublishedTracks \}[^;]*;/,'const audience=async()=>[],publishedPage=async query=>globalThis.__searchMusic.api.entities.Track.filter(query),getPublishedTracks=async()=>globalThis.__searchMusic.tracks,getArtists=async()=>[],peekPublishedTracks=()=>globalThis.__searchMusic.tracks;')
   .replace(/import \{ splitArtistNames \}[^;]*;/,'const splitArtistNames=(value,lower=true)=>value.split(/,\\s*/).map(name=>lower?name.toLowerCase():name);');
 const {globalSearch}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const combined=await globalSearch('Tems Lagos love',{fresh:true});

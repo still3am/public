@@ -22,14 +22,15 @@ class Component {constructor(props){this.props=props;}setState(patch){this.state
 const React={createElement:(type,props,...children)=>({type,props:{...props,children:children.flat(Infinity)}})};
 globalThis.__pageRecovery={Component,React};
 const compiled=ts.transpileModule(fs.readFileSync("src/components/ErrorBoundary.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {default:Boundary}=await import("data:text/javascript;base64,"+Buffer.from("const {Component,React}=globalThis.__pageRecovery;\n"+compiled).toString("base64"));
+const {default:Boundary}=await import("data:text/javascript;base64,"+Buffer.from("const {Component,React}=globalThis.__pageRecovery;const AutoRecover=()=>null;\n"+compiled).toString("base64"));
 const all=n=>n&&typeof n==="object"?[n,...(n.props?.children||[]).flatMap(all)]:[];
 const boundary=new Boundary({scope:"page",resetKey:"home",children:"page"});
 assert.equal(boundary.render(),"page");
 boundary.state=Boundary.getDerivedStateFromError();
 let fallback=boundary.render();assert.equal(fallback.props.role,"alert");
-const retry=all(fallback).find(n=>n.type==="button");
-retry.props.onClick();assert.equal(boundary.render(),"page","retry remounts only the failed page");
+const retry=all(fallback).find(n=>typeof n.props?.run==="function");
+assert.ok(retry,"a failed page offers automatic recovery");
+retry.props.run();assert.equal(boundary.render(),"page","retry remounts only the failed page");
 boundary.state=Boundary.getDerivedStateFromError();
 boundary.props={...boundary.props,resetKey:"search"};
 boundary.componentDidUpdate({resetKey:"home"});

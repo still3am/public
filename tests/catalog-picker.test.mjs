@@ -4,13 +4,22 @@ import ts from 'typescript';
 import * as React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readAllPages} from '../src/lib/readPages.js';
+import {withRecoveredAlbumMetadata} from '../src/lib/recoveredAlbums.js';
 const importText=source=>import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const events={};globalThis.window={addEventListener:(key,fn)=>(events[key]??=[]).push(fn)};
-const first={id:'own',title:'First song',artist:'Artist',uploader_id:'me'},second={id:'other',title:'Second song',uploader_id:'other'};
+const first={id:'own',title:'First song',artist:'Artist',uploader_id:'me',audio_url:'https://example.test/own.mp3'},second={id:'other',title:'Second song',uploader_id:'other',audio_url:'https://example.test/other.mp3'};
 let recover=false;
-globalThis.__catalogMock={entities:{Track:{filter:async(q,opts)=>{if(!recover&&opts.cursor)throw Error('later page unavailable');return recover?{items:[first,second],has_more:false}:{items:[first],has_more:true,next_cursor:'next'};}}}};
+globalThis.__catalogMock={auth:{me:async()=>({id:'me'})},entities:{
+ Track:{filter:async(q,opts)=>{if(!recover&&opts.cursor)throw Error('later page unavailable');return recover?{items:[first,second],has_more:false}:{items:[first],has_more:true,next_cursor:'next'};}},
+ Block:{filter:async()=>[]}
+}};
 globalThis.__readAllPages=readAllPages;
-const catalogSource=fs.readFileSync('src/lib/catalogCache.js','utf8').replace(/import \{ base44 \}[^;]*;/,'const base44=globalThis.__catalogMock;').replace(/import \{ readAllPages \}[^;]*;/,'const readAllPages=globalThis.__readAllPages;');
+globalThis.__recoveredAlbumMetadata=withRecoveredAlbumMetadata;
+const catalogSource=fs.readFileSync('src/lib/catalogCache.js','utf8')
+ .replace(/import \{ base44, playlistDatabase \}[^;]*;/,'const base44=globalThis.__catalogMock,playlistDatabase=globalThis.__catalogMock;')
+ .replace(/import \{ readAllPages \}[^;]*;/,'const readAllPages=globalThis.__readAllPages;')
+ .replace(/import recovered[^;]*;/,'const recovered={};')
+ .replace(/import \{withRecoveredAlbumMetadata\}[^;]*;/,'const withRecoveredAlbumMetadata=globalThis.__recoveredAlbumMetadata;');
 const catalog=await importText(catalogSource);
 await assert.rejects(catalog.getPublishedTracks());assert.deepEqual(catalog.peekPublishedTracks(),[first],'a later failed page must not erase songs already loaded');
 recover=true;assert.equal((await catalog.getPublishedTracks(true)).length,2,'retry can complete catalog');
@@ -18,7 +27,8 @@ for(const callback of events['account:cleared'])callback();assert.equal(catalog.
 let states=[],si=0,effects=[],fail=false;
 const state=initial=>{const i=si++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=typeof value==='function'?value(states[i]):value];};
 globalThis.__picker={React,state,effect:fn=>effects.push(fn),rows:[first,second],load:async()=>{if(fail)throw Error('offline');return [first,second];}};
-const prelude=`const {React,state:useState,effect:useEffect}=globalThis.__picker;const useRef=v=>({current:v}),useMemo=fn=>fn(),useDeferredValue=v=>v;const useAuth=()=>({user:{id:'me'}}),useSafety=()=>({blocked:new Set()}),useLibrary=()=>({ids:new Set(['other'])});const peekPublishedTracks=()=>globalThis.__picker.rows,subscribePublishedTracks=()=>()=>{},getPublishedTracks=()=>globalThis.__picker.load(),useCoverUrl=x=>x;const Check=()=>null,Search=Check,Loader2=Check,Music2=Check,X=Check,Image=()=>null;const Dialog=({children})=>React.createElement('div',null,children),DialogContent=({children,...p})=>React.createElement('section',p,children),DialogHeader=Dialog,DialogTitle=Dialog,DialogDescription=Dialog;`;
+const prelude=`const {React,state:useState,effect:useEffect}=globalThis.__picker;const useRef=v=>({current:v}),useMemo=fn=>fn(),useDeferredValue=v=>v;const useAuth=()=>({user:{id:'me'}}),useSafety=()=>({blocked:new Set()}),useLibrary=()=>({ids:new Set(['other'])});const peekPublishedTracks=()=>globalThis.__picker.rows,subscribePublishedTracks=()=>()=>{},getPublishedTracks=()=>globalThis.__picker.load(),useCoverUrl=x=>x;const Check=()=>null,Search=Check,Loader2=Check,Music2=Check,X=Check,Image=()=>null,AutoRecover=()=>null,ArrowRight=Check,Play=Check,Pause=Check;
+const useNotePreview=()=>({active:false}),isMomentSoundtrack=()=>false,MOMENT_PREVIEW_SECONDS=30;const Dialog=({children})=>React.createElement('div',null,children),DialogContent=({children,...p})=>React.createElement('section',p,children),DialogHeader=Dialog,DialogTitle=Dialog,DialogDescription=Dialog;`;
 const source=fs.readFileSync('src/components/profile/TrackPickerSheet.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const js=ts.transpileModule(prelude+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Picker=(await importText(js)).default;
@@ -26,7 +36,8 @@ const nodes=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.C
 const render=props=>{si=0;effects=[];return Picker({title:'Pick music',onToggle:async()=>{},onClose:()=>{},...props});};
 let tree=render();states[1]='own';tree=render();let html=renderToStaticMarkup(tree);assert.match(html,/First song/);assert.doesNotMatch(html,/Second song/,'Uploads finds owned songs without caller supplying tracks');
 states=[];globalThis.__picker.rows=[];fail=true;render();const cleanup=effects[1]();await new Promise(resolve=>setImmediate(resolve));tree=render();html=renderToStaticMarkup(tree);assert.match(html,/Music unavailable/);assert.doesNotMatch(html,/0 songs|No songs here yet/,'connection failures must not look like an empty catalog');
-const retryButton=nodes(tree,n=>n.type==='button'&&n.props.children==='Retry')[0];retryButton.props.onClick();assert.equal(states[8],1);cleanup();
+const recovery=nodes(tree,n=>n.props?.scope==='TrackPickerSheet.jsx6937')[0];
+assert.ok(recovery,'a failed catalog offers automatic recovery');recovery.props.run();assert.equal(states[8],1);cleanup();
 states=[];globalThis.__picker.rows=[first];fail=false;tree=render({onToggle:async()=>{throw Error('selection failed');}});await nodes(tree,n=>n.type==='button'&&n.props.className.includes('profile-picker-row'))[0].props.onClick();tree=render();assert.match(renderToStaticMarkup(tree),/song could not be selected/);
 console.log('PASS partial catalog retention, retry, account reset, automatic Uploads source, truthful load failure, retry control and song selection failure');
 // A platform routing restriction may use RLS-protected native reads; a real

@@ -14,7 +14,7 @@ const React=globalThis.__React,useState=globalThis.__pickerState,useRef=globalTh
 const useAuth=()=>({user:{id:"listener"}}),useLibrary=()=>({ids:new Set()}),usePlayer=()=>globalThis.__pickerPlayer;
 const readAllPages=async()=>{throw Error("network unavailable")};
 const base44={entities:{}};
-const X=()=>null,Plus=X,Check=X,Loader2=X,Search=X,ListMusic=X,Image=X,IncrementalList=()=>null;
+const X=()=>null,Plus=X,Check=X,Loader2=X,Search=X,ListMusic=X,Image=X,IncrementalList=()=>null,AutoRecover=()=>null;
 `;
 const code=ts.transpileModule(stubs+source.replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:Picker}=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));

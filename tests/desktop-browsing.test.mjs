@@ -24,12 +24,13 @@ assert.equal(items[0].id,"t0","rendering never mutates the complete collection")
 progress=undefined;tree=incremental.default({items,resetKey:"same-filter",renderItem});tree.props.children[1].props.children[1].props.onClick();tree=incremental.default({items:changed,resetKey:"same-filter",renderItem});assert.equal(tree.props.children[0].props.children.length,240,"updates within a filter preserve the expanded window");
 const results=await load("src/components/search/SearchResults.jsx",`
 const React=globalThis.__React,Link=({children,to,...props})=>React.createElement("a",{href:to,...props},children);
+const {useState}=React;
 const Users=()=>null,Avatar=Users,ArtistRow=({artist})=>React.createElement("p",null,artist.name),PlaylistCard=({playlist})=>React.createElement("p",null,playlist.name);
 const TrackCard=({track,queue})=>React.createElement("p",{"data-queue-size":queue.length},track.title);
 `);
 const html=renderToStaticMarkup(React.createElement(results.default,{dimmed:true,artists:[{id:"a",name:"Artist"}],people:[{id:"u",display_name:"Listener"}],playlists:[{id:"p",name:"Playlist"}],tracks:[{id:"t",title:"Song"},{id:"t2",title:"Another"}]}));
 for(const label of ["Artists","People","Playlists","Songs"])assert.ok(html.includes('aria-label="'+label+'"'));
-assert.match(html,/aria-busy="true"/);assert.match(html,/data-queue-size="2"/);assert.deepEqual(Array.from(html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g),m=>m[1].trim()),["Artists","Songs","People","Playlists"],"one heading per populated results group");
+assert.match(html,/aria-busy="true"/);assert.match(html,/data-queue-size="2"/);assert.deepEqual(Array.from(html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g),m=>m[1].replace(/<span[^>]*>[\s\S]*?<\/span>/g,"").replace(/<[^>]+>/g,"").trim()),["Artists","Songs","People","Playlists"],"one heading per populated results group");
 const calls=[];
 globalThis.__collectionCalls=calls;
 globalThis.__collectionPlayer={queue:items.slice(0,2),currentTrack:items[1],isPlaying:true,togglePlay:()=>calls.push("toggle"),setShuffle:value=>calls.push(["shuffle",value]),playTrackAt:(queue,index)=>calls.push(["play",queue,index])};

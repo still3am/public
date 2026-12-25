@@ -26,7 +26,9 @@ first.resolve([{id:'old-playlist'}]);await old;assert.equal(lock.current,true,'o
 second.resolve([{id:'new-playlist'}]);await current;assert.equal(lock.current,false);assert.equal(states.at(-1).rows[0].id,'new-playlist');
 let response={result:[]};
 globalThis.__moments={functions:{invoke:async()=>({data:response})}};
-const momentSource=fs.readFileSync('src/lib/momentsApi.js','utf8').replace(/^import[^;]+;/gm,'const base44=globalThis.__moments;');
+const momentSource=fs.readFileSync('src/lib/momentsApi.js','utf8')
+ .replace(/import \{withMomentClock\}[^;]*;/,'const withMomentClock=post=>post;')
+ .replace(/import \{base44,playlistDatabase\}[^;]*;/,'const base44=globalThis.__moments,playlistDatabase=globalThis.__moments;');
 const {momentsApi}=await import('data:text/javascript;base64,'+Buffer.from(momentSource).toString('base64'));
 for(const action of ['feed','get','publish','comments'])await assert.rejects(momentsApi(action),/incomplete response/);
 response={items:[]};assert.deepEqual((await momentsApi('feed')).items,[]);

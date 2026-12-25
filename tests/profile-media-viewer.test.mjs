@@ -21,7 +21,7 @@ assert.equal(profileViewerMedia(null).source,"/avatars/default-headphones.webp")
 
 let states=[],si=0,refs=[],ri=0,effects=[],musicPauses=0,closed=0,restored=0;
 const useState=initial=>{const i=si++;if(!(i in states))states[i]=initial;return [states[i],next=>{states[i]=typeof next==="function"?next(states[i]):next;}];};
-const deps={React,useState,useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:effect=>effects.push(effect),useCoverUrl:url=>url,usePlayer:()=>({isPlaying:false,pausePlayback:()=>musicPauses++}),profileViewerMedia,profileMediaKey,Dialog:"dialog-root",DialogContent:"dialog-content",DialogHeader:"header",DialogTitle:"h2",DialogDescription:"p",ImageOff:"image-off",RotateCcw:"retry-icon",Play:"play-icon",Pause:"pause-icon",Volume2:"volume-icon",VolumeX:"muted-icon",ProfileComments:"comments",PublicNotes:"public-notes"};
+const deps={React,useState,useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:effect=>effects.push(effect),useCoverUrl:url=>url,usePlayer:()=>({isPlaying:false,pausePlayback:()=>musicPauses++}),profileViewerMedia,profileMediaKey,Dialog:"dialog-root",DialogContent:"dialog-content",DialogHeader:"header",DialogTitle:"h2",DialogDescription:"p",ImageOff:"image-off",RotateCcw:"retry-icon",Play:"play-icon",Pause:"pause-icon",Volume2:"volume-icon",VolumeX:"muted-icon",ProfileComments:"comments",PublicNotes:"public-notes",AutoRecover:()=>null};
 globalThis.__profileMediaViewer=deps;
 const source=ts.transpileModule(fs.readFileSync("src/components/profile/ProfileMediaViewer.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:Viewer}=await import("data:text/javascript;base64,"+Buffer.from("const {"+Object.keys(deps).join(",")+"}=globalThis.__profileMediaViewer;\n"+source).toString("base64"));
@@ -42,7 +42,7 @@ refs[0].current={pause:()=>mediaPauses++};
 notes.props.onView();assert.equal(mediaPauses,1,"opening a note pauses the profile clip");mediaPauses=0;
 const cleanup=effects[0]();document.hidden=true;visibility();assert.equal(mediaPauses,1);cleanup();assert.equal(mediaPauses,2,"closing pauses media");delete globalThis.document;
 video.props.onError();tree=render(clip);assert.ok(all(tree).some(node=>node.props?.role==="alert"));
-all(tree).find(node=>node.type==="button" && !node.props["aria-label"]).props.onClick();tree=render(clip);assert.ok(!all(tree).some(node=>node.props?.role==="alert"),"failed media can retry");
+all(tree).find(node=>typeof node.props?.run==="function").props.run();tree=render(clip);assert.ok(!all(tree).some(node=>node.props?.role==="alert"),"failed media can retry");
 states=[];tree=render({id:"person",avatar_url:"/poster.jpg",avatar_gif_url:"/original.gif"});
 assert.equal(all(tree).find(node=>node.type==="img").props.src,"/original.gif","viewer displays the GIF bytes, not the static poster");
 assert.ok(!all(tree).some(node=>node.type==="video"));

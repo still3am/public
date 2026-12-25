@@ -14,7 +14,7 @@ globalThis.__activity={loading:false,error:false,hasMore:true,unreadCount:2,noti
 {id:"blocked",type:"track_shared",actor_id:"blocked",actor:{display_name:"Hidden"},read:false}
 ],markAsRead:id=>globalThis.__read=id,reload(){},loadMore(){},markAllAsRead(){}};
 const stubs=`
-const React=globalThis.__React,useState=()=>[globalThis.__query,value=>globalThis.__query=value];
+const React=globalThis.__React,useState=()=>[globalThis.__query,value=>globalThis.__query=value],useRef=initial=>({current:initial});
 const useSafety=()=>({blocked:new Set(["blocked"])}),useSearchParams=()=>[globalThis.__params,()=>{}],useNotifications=()=>globalThis.__activity;
 const formatDistanceToNow=()=>"Recently";const serviceNotificationLink=globalThis.__serviceNotificationLink;
 const Bell=()=>null,Heart=Bell,UserPlus=Bell,Music=Bell,MessageCircle=Bell,CheckCheck=Bell,Send=Bell,Loader2=Bell,Search=Bell,X=Bell,Avatar=Bell,Image=Bell,SafetyControls=Bell;
