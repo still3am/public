@@ -13,7 +13,16 @@ function lensMap(w,h,r){
  const ctx=canvas.getContext("2d");
  if(!ctx)return null;
  const image=ctx.createImageData(width,height),pixels=image.data;
- const rim=Math.min(18,Math.min(w,h)*.27);
+ // Tabulate refraction through a rounded shoulder (air to water, n ≈ 1.33).
+ // The central pane is optically flat. Only the bevel changes its surface normal.
+ const rim=Math.min(r,16,Math.min(w,h)*.23);
+ const curve=new Float32Array(257);
+ for(let k=0;k<256;k++){
+   const t=k/256, angle=Math.asin(.975*(1-t)*(1-t));
+   const bent=angle-Math.asin(Math.sin(angle)/1.33);
+   const thickness=Math.min(15,rim*1.15)*(.72+.28*Math.cos(angle));
+   curve[k]=Math.min(126,255/20*thickness*Math.tan(bent));
+ }
  for(let y=0,i=0;y<height;y++){
    const dy=(y+.5)*h/height-h/2;
    const ny=Math.max(0,Math.abs(dy)-h/2+r);
@@ -22,7 +31,7 @@ function lensMap(w,h,r){
      const nx=Math.max(0,Math.abs(dx)-w/2+r);
      const length=Math.sqrt(nx*nx+ny*ny);
      const depth=Math.max(0,r-length);
-     const gain=length && depth<rim?122*(1-depth/rim)**2/length:0;
+     const gain=length && depth<rim?curve[Math.round(depth/rim*256)]/length:0;
      pixels[i]=128-Math.sign(dx)*nx*gain;
      pixels[i+1]=128-Math.sign(dy)*ny*gain;
      pixels[i+3]=255;
@@ -43,30 +52,32 @@ export function useGlassLens(enabled){
   const reduce=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const chromium=/Chrome\/|Chromium\//.test(navigator.userAgent) && !/iPhone|iPad|iPod/.test(navigator.userAgent);
   // Touch devices use the compositor backdrop throughout momentum scrolling.
-  const canBend=chromium && !matchMedia("(any-pointer: coarse)").matches && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(11px)");
+  const canBend=chromium && !matchMedia("(any-pointer: coarse)").matches && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(1.25px)");
   let root,observer,resize,scanFrame=0;
   const nodes=new Map();
   function measure(entries){
    for(const {target:el} of entries){
     const item=nodes.get(el),w=el.offsetWidth,h=el.offsetHeight;
-    if(!item || !w || !h || item.size===w+"x"+h)continue;
+    if(!item || !w || !h)continue;
     const radius=Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||24);
+    const size=w+"x"+h+":"+radius;
+    if(item.size===size)continue;
     const map=lensMap(w,h,radius);
     if(!map)continue;
-    item.size=w+"x"+h;
+    item.size=size;
     if(!item.filter){
      const id="pm-lens-"+(++serial);
      item.filter=svg("filter",{id,x:"0%",y:"0%",width:"100%",height:"100%","color-interpolation-filters":"sRGB"},root);
      item.image=svg("feImage",{width:"100%",height:"100%",preserveAspectRatio:"none",result:"map"},item.filter);
-     svg("feDisplacementMap",{in:"SourceGraphic",in2:"map",scale:"14",xChannelSelector:"R",yChannelSelector:"G"},item.filter);
+     svg("feDisplacementMap",{in:"SourceGraphic",in2:"map",scale:"20",xChannelSelector:"R",yChannelSelector:"G"},item.filter);
     }
     item.image.setAttribute("href",map);
-    const finish=el.matches("section.player-surface")?"blur(11px) saturate(122%)":"blur(6px) saturate(118%)";
+    const finish="blur(1.25px) saturate(106%)";
     el.style.setProperty("--pm-lens","url(#"+item.filter.id+") "+finish);
    }
   }
   function remove(el,item){
-   resize?.unobserve(el);item.filter?.remove();nodes.delete(el);
+   clearTimeout(item.timer);resize?.unobserve(el);item.filter?.remove();nodes.delete(el);
    el.style.removeProperty("--pm-lens");
   }
   function scan(){
@@ -86,7 +97,17 @@ export function useGlassLens(enabled){
    if(!enabled || reduce.matches || !canBend)return;
     root=svg("svg",{width:0,height:0,"aria-hidden":"true"},document.body);
     root.style.cssText="position:fixed;pointer-events:none";
-    resize=new ResizeObserver(measure);
+    // Keep the existing normalized map while the dock resizes. Rebuild once
+    // dimensions settle, instead of encoding a fresh PNG every transition frame.
+    resize=new ResizeObserver(entries=>{
+     for(const entry of entries){
+      const item=nodes.get(entry.target);
+      if(!item)continue;
+      clearTimeout(item.timer);
+      if(!item.size)measure([entry]);
+      else item.timer=setTimeout(()=>measure([entry]),90);
+     }
+    });
 
    scan();
    observer=new MutationObserver(records=>{

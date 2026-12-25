@@ -13,54 +13,27 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
 html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
-   background-color:hsl(var(--background) / var(--pm-glass-alpha,.46)) !important;
-   /* Preserve opacity while softening saturated palette backgrounds. */
-   background-color:color-mix(in srgb, hsl(var(--background) / var(--pm-glass-alpha,.46)) 42%, rgb(var(--pm-neutral,252 252 252) / var(--pm-glass-alpha,.46))) !important;
-   background-image:
-     radial-gradient(ellipse 66px 34px at var(--pm-x,30%) var(--pm-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,0)),
-     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-hit-x,50%) var(--pm-hit-y,0%),rgba(255,255,255,var(--pm-glint,0)),rgba(255,255,255,var(--pm-glint,0)) 16%,transparent 88%),
-     radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,7px) at var(--pm-echo-x,50%) var(--pm-echo-y,100%),rgba(255,255,255,var(--pm-glint,0)),transparent),
-     radial-gradient(ellipse 45% 9px at 24% 0%,rgba(255,255,255,var(--pm-rim-top,.33)),transparent),
-     radial-gradient(ellipse 36% 8px at 76% 100%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
-     radial-gradient(ellipse 10px 42% at 0% 24%,rgba(255,255,255,var(--pm-rim-side,.28)),transparent),
-     radial-gradient(ellipse 10px 42% at 100% 76%,rgba(255,255,255,var(--pm-rim-end,.22)),transparent),
-     linear-gradient(122deg,rgba(255,255,255,.09),transparent 36%,transparent 72%,rgba(255,255,255,.055)) !important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
-   backdrop-filter:var(--pm-lens,blur(16px) saturate(110%))!important;
-   --pm-rim-top:.12;
-   --pm-rim-side:.095;
-   --pm-rim-end:.075;
-   border-radius:var(--pm-player-radius,9999px)!important;
-   border-color:hsl(var(--foreground)/.085)!important;
-   box-shadow:inset 0 0 2px rgb(255 255 255/.16),inset 0 1px 4px rgb(255 255 255/.12),
-     inset 0 -1px 3px rgb(255 255 255/.09),
-     inset 0 0 9px rgb(255 255 255/.05),
-     0 3px 14px rgb(0 0 0/.075)!important;
- }
- /* Keep the moving light on the glass, behind icons and touch targets. */
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
-   /* The player selector stays separate so its specificity cannot override the clear dock. */
-   --pm-clear:calc(var(--pm-glass-alpha,.46) * (.27 + .80 * var(--pm-glass-alpha,.46)));
+   /* The same transparent pane is used by the dock, transport, and preview. */
+   --pm-density:var(--pm-glass-alpha,.46);
+   --pm-clear:calc(var(--pm-density) * var(--pm-density) * var(--pm-density));
    background-color:hsl(var(--background) / var(--pm-clear))!important;
-   background-color:color-mix(in srgb,hsl(var(--background) / var(--pm-clear)) 28%,rgb(var(--pm-neutral,252 252 252) / var(--pm-clear)))!important;
-   -webkit-backdrop-filter:var(--pm-lens,blur(7.5px) saturate(118%))!important;
-   backdrop-filter:var(--pm-lens,blur(7.5px) saturate(118%))!important;
+   border-color:transparent!important;
+   border-radius:var(--pm-player-radius,9999px)!important;
+   -webkit-backdrop-filter:var(--pm-lens,blur(2.75px) saturate(108%))!important;
+   backdrop-filter:var(--pm-lens,blur(2.75px) saturate(108%))!important;
    --pm-shine:calc(var(--pm-glint,0) * var(--pm-front,.75));
    --pm-return:calc(var(--pm-glint,0) * var(--pm-back,.42));
    background-image:
     radial-gradient(ellipse var(--pm-ray-w,76px) var(--pm-ray-h,5px) at var(--pm-hit-x,28%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * .65)),transparent 98%),
     radial-gradient(ellipse var(--pm-soft-w,92px) var(--pm-soft-h,12px) at var(--pm-echo-x,74%) var(--pm-echo-y,100%),rgb(218 235 255 / calc(var(--pm-return) * .52)),transparent),
     radial-gradient(circle 54px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / calc(var(--pm-glint,0) * .16)),transparent),
-    radial-gradient(ellipse 55% 10px at 26% 0%,rgb(255 255 255 / .12),transparent),
-    radial-gradient(ellipse 12px 54% at 0% 25%,rgb(255 255 255 / .09),transparent),
-    radial-gradient(ellipse 11px 53% at 100% 82%,rgb(215 232 255 / .08),transparent),
-    linear-gradient(126deg,rgb(255 255 255 / .03),transparent 31%,transparent 74%,rgb(223 238 255 / .025))!important;
-   border-color:rgb(255 255 255 / .13)!important;
-   box-shadow:inset 0 1px 0 rgb(255 255 255 / .2),inset 0 -1px 0 rgb(255 255 255 / .14),inset 0 0 5px rgb(255 255 255 / .09),0 3px 12px rgb(0 0 0 / .065)!important;
+    radial-gradient(ellipse 25% 5px at var(--pm-sun,33%) 0%,rgb(255 255 255 / var(--pm-day,.17)),transparent),
+    radial-gradient(ellipse 5px 28% at 0% var(--pm-sun,33%),rgb(255 255 255 / var(--pm-day,.17)),transparent)!important;
+   box-shadow:inset 0 1px 1px rgb(255 255 255 / .12),inset 0 -1px 1px rgb(0 0 0 / .08),0 3px 10px -3px rgb(0 0 0 / .17)!important;
  }
  /* A one-pixel reflection follows the capsule itself, never the label or artwork. */
  @supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
-  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before{
+  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{
    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;
    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
    -webkit-mask-composite:xor;
@@ -69,7 +42,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    background:
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-hit-x,25%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * 1.9)),transparent 96%),
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-echo-x,75%) var(--pm-echo-y,100%),rgb(226 243 255 / calc(var(--pm-return) * 1.55)),transparent),
-    linear-gradient(122deg,rgb(255 255 255 / .29),transparent 35%,transparent 62%,rgb(230 241 255 / .2));
+    radial-gradient(ellipse 55% 76% at var(--pm-sun,33%) 0%,rgb(255 255 255 / var(--pm-day,.36)),transparent),radial-gradient(ellipse 45% 60% at calc(100% - var(--pm-sun,33%)) 100%,rgb(242 250 255 / .23),transparent);
   }
  }
 }
@@ -78,7 +51,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .glass-limited{display:block}
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before{content:none}
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{content:none}
  html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
 html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),.glass-sample{
   background:hsl(var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
@@ -276,9 +249,40 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 }
 @media (forced-colors:none) and (prefers-contrast:no-preference){
  .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home,.rail-action)>svg{
-  filter:drop-shadow(0 0 1px hsl(var(--background)/.8));
+  filter:drop-shadow(0 0 1.4px var(--pm-halo,hsl(var(--background)/.85)));
  }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
  .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.mobile-nav-search,.mobile-search-home,.rail-action)>svg{filter:none}
+}
+
+/* Let the compositor sample a damped spring without a permanent animation loop. */
+@supports (transition-timing-function:linear(0,1)){
+ @media (prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+  .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
+  .public-app[data-nav-glass=on] .public-mini-rail:not([data-dragging]) .mini-rail-links::before{
+    transition:transform 360ms linear(0,0.0351,0.1191,0.2272,0.3431,0.4561,0.56,0.6517,0.73,0.7951,0.848,0.89,0.9226,0.9475,0.966,0.9794,0.9889,0.9954,0.9997,1.0023,1.0037,1.0043,1.0044,1.0042,1.0038,1.0033,1.0028,1.0023,1.0018,1.0015,1),opacity 145ms ease,width 185ms ease,height 185ms ease;
+  }
+  .public-app[data-nav-glass=on] .mobile-tab-bar :is(.mobile-search-field,.mobile-nav-pill,.mobile-search-home,.mobile-nav-search){
+    transition:height 180ms ease,width 180ms ease,border-radius 180ms ease;
+  }
+ }
+}
+@media(forced-colors:none) and (prefers-contrast:no-preference){
+ .public-app[data-nav-glass=on] [data-pm-tone=dark]{--pm-day:.43;--pm-halo:#000a;--pm-ink:#fff;--pm-shade:0 0 0}
+ .public-app[data-nav-glass=on] [data-pm-tone=light]{--pm-day:.2;--pm-halo:#ffffffa6;--pm-ink:#101115;--pm-shade:255 255 255}
+ .public-app[data-nav-glass=on] .player-dock-meta{
+   color:var(--pm-ink,hsl(var(--foreground)));
+   text-shadow:0 0 2px rgb(var(--pm-shade,0 0 0)/.28),0 1px 5px hsl(var(--background)/.8);
+ }
+ .public-app[data-nav-glass=on] .player-surface.player-dock .player-dock-meta .player-dock-artist{color:inherit}
+ .public-app[data-nav-glass=on] .player-dock-meta,
+ .public-app[data-nav-glass=on] .mobile-search-field input{
+   background:radial-gradient(ellipse at 32% 50%,rgb(var(--pm-shade,0 0 0)/.09),transparent 76%);
+ }
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-tab,.rail-action,.player-dock-button:not(.player-dock-play))[data-pm-tone],
+ html body .public-app[data-nav-glass=on] [data-pm-tone] :is(.mobile-nav-tab,.rail-action,.player-dock-button:not(.player-dock-play),input[type=search]),
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-search,.mobile-search-home)[data-pm-tone]{
+   color:var(--pm-ink);
+ }
 }

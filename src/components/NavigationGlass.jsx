@@ -79,7 +79,7 @@ export function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  let navigation=false,level=0,echoX,echoY,settling=false;
+  let corner=0,navigation=false,level=0,echoX,echoY,settling=false;
   // Map the final radius at either end onto a quarter circle. Both coordinates
   // meet the straight section tangentially, even on a square search button.
   function rimPoint(along,length,r){
@@ -140,15 +140,15 @@ export function useGlassReflections(){
       if(surface.style.getPropertyValue(name)!==value)surface.style.setProperty(name,value);
     };
     px("x",lightX);px("y",lightY);
-    if(navigation){
+    {
       const length=vertical?h:w, depth=vertical?w:h;
       const along=vertical?lightY:lightX, across=(vertical?lightX:lightY)/depth;
       const lag=1-Math.exp(-dt/58);
       echoX=echoX==null?lightX:echoX+(lightX-echoX)*lag;
       echoY=echoY==null?lightY:echoY+(lightY-echoY)*lag;
       const trail=vertical?echoY:echoX;
-      const [hit,inset]=rimPoint(along,length,depth/2);
-      const [echo,returnInset]=rimPoint(length-trail,length,depth/2);
+      const [hit,inset]=rimPoint(along,length,Math.min(corner||depth/2,depth/2));
+      const [echo,returnInset]=rimPoint(length-trail,length,Math.min(corner||depth/2,depth/2));
       const radius=Math.min(span,depth*1.24);
       px("ray-w",vertical?6:radius);px("ray-h",vertical?radius:6);
       px("soft-w",vertical?11:radius*1.28);px("soft-h",vertical?radius*1.28:11);
@@ -165,13 +165,6 @@ export function useGlassReflections(){
         frame=requestAnimationFrame(paint);
       return;
     }
-    px("ray-w",vertical?8:span);px("ray-h",vertical?span:8);
-    // Follow the long edge with a softer, wider reflection opposite it.
-    const ax=w*.11+lightX*.78,ay=h*.11+lightY*.78;
-    px("hit-x",vertical?1:ax);px("hit-y",vertical?ay:1);
-    px("echo-x",vertical?w+2:w-ax);px("echo-y",vertical?h-ay:h+2);
-    surface.style.setProperty("--pm-glint",pressed?".18":".10");
-    if(Math.abs(tx-lightX)+Math.abs(ty-lightY)>.45)frame=requestAnimationFrame(paint);
   }
   function point(e){
     if(!e.isPrimary || reduced.matches)return;
@@ -180,17 +173,18 @@ export function useGlassReflections(){
     if(surface!==next)clear();
     if(!next)return;
     settling=false;
+    if(!surface)corner=parseFloat(getComputedStyle(next).borderTopLeftRadius)||0;
     surface=next;
     navigation=!next.matches("section.player-surface");
     if(fade?.effect?.target===next){
-      if(navigation)level=parseFloat(getComputedStyle(next).getPropertyValue("--pm-glint"))||0;
+      level=parseFloat(getComputedStyle(next).getPropertyValue("--pm-glint"))||0;
       fade.cancel();fade=null;
     }
     x=e.clientX;y=e.clientY;
     if(e.type==="pointerdown" && e.button===0){
       pressed=true;
       const button=e.target.closest("button,a");
-      if(button && next.contains(button) && !button.disabled){
+      if(button && next.contains(button) && !button.disabled && !button.matches(".player-dock-track")){
         release(true);rebound?.cancel();
         compression=button.animate?.([{scale:"1"},{scale:".948 .915"}],{duration:navigation?85:125,fill:"forwards",easing:"cubic-bezier(.2,.75,.25,1)"});
       }
@@ -200,7 +194,7 @@ export function useGlassReflections(){
   }
   function lift(event){
     if(event.isPrimary===false)return;
-    if(!surface||!navigation||!pressed||reduced.matches){clear(event);return;}
+    if(!surface||!pressed||reduced.matches){clear(event);return;}
     release(false);
     pressed=false;
     // Keep the reflection moving through release instead of freezing it mid-drag.
@@ -208,12 +202,125 @@ export function useGlassReflections(){
     if(!frame)frame=requestAnimationFrame(paint);
   }
   function stop(){clear();fade?.cancel();rebound?.cancel()}
+  // Read the underlying DOM only at rest. Never copy page content or read video pixels.
+  // Mixed artwork keeps the theme ink with a local contrast halo.
+  const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+  const activeSurfaces=new Set();
+  let scrollFrame=0,rest=0,source,scanFrame=0;
+  const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta";
+  // Evaluate ordinary opaque linear gradients in CSS pixels. Unknown artwork
+  // uses the theme and a narrow contrasting shadow, without a capture loop.
+  function gradientAt(image,node,x,y){
+    const angle=image.match(/^linear-gradient\(([-\d.]+)deg,/);
+    if(!angle||image.includes("rgba(")||image.includes("px")||image.includes("), linear-gradient"))return null;
+    const stops=Array.from(image.matchAll(/rgb\((\d+), (\d+), (\d+)\)(?: ([\d.]+)%)?/g));
+    if(stops.length<2||stops.slice(1,-1).some(s=>!s[4]))return null;
+    const rect=node.getBoundingClientRect();
+    const radians=Number(angle[1])*Math.PI/180,dx=Math.sin(radians),dy=-Math.cos(radians);
+    const length=Math.abs(dx)*rect.width+Math.abs(dy)*rect.height;
+    const at=50+100*((x-rect.left-rect.width/2)*dx+(y-rect.top-rect.height/2)*dy)/Math.max(1,length);
+    for(let i=1;i<stops.length;i++){
+      const a=stops[i-1],b=stops[i],lo=Number(a[4]??0),hi=Number(b[4]??100);
+      if(at>hi&&i<stops.length-1)continue;
+      const mix=Math.max(0,Math.min(1,(at-lo)/Math.max(.01,hi-lo)));
+      return [1,2,3].map(k=>Number(a[k])*(1-mix)+Number(b[k])*mix);
+    }
+  }
+  function toneAt(el,target){
+    const box=target.getBoundingClientRect();
+    if(!box.width||!box.height)return "";
+    const x=box.left+box.width*.5,y=box.top+box.height*.5;
+    for(const node of document.elementsFromPoint(x,y)){
+      if(el.contains(node)||node.closest(".mobile-tab-bar, .player-dock, .public-mini-rail"))continue;
+      if(node.matches("img,video,canvas,picture"))break;
+      const css=getComputedStyle(node),image=css.backgroundImage;
+      if(image.startsWith("repeating-linear-gradient")&&css.backgroundColor==="rgba(0, 0, 0, 0)")continue;
+      let channels;
+      if(image!=="none"){
+        channels=gradientAt(image,node,x,y);
+        if(!channels)break;
+      }else{
+        const rgb=css.backgroundColor.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/);
+        if(!rgb||Number(rgb[4]??1)<.88)continue;
+        channels=rgb.slice(1,4).map(Number);
+      }
+      const [r,g,b]=channels.map(n=>n<10.32?n/3294.6:((n/255+.055)/1.055)**2.4);
+      const luma=.2126*r+.7152*g+.0722*b;
+      return luma>(target.dataset.pmTone==="light" ? .17 : .21)?"light":"dark";
+    }
+    return "";
+  }
+  function resetTone(el){
+    el.removeAttribute("data-pm-tone");
+    el.querySelectorAll("[data-pm-tone]").forEach(node=>node.removeAttribute("data-pm-tone"));
+    el.style.removeProperty("--pm-sun");
+  }
+  function refresh(){
+    scanFrame=0;
+    for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
+      resetTone(el);activeSurfaces.delete(el);
+    }
+    if(contrastMedia.matches)return;
+    const tones=[];
+    for(const el of document.querySelectorAll(selector)){
+      if(el.matches(".glass-sample"))continue;
+      activeSurfaces.add(el);
+      // At high opacity the app palette, rather than the page behind it, defines contrast.
+      const opaque=parseFloat(getComputedStyle(el).getPropertyValue("--pm-glass-alpha"))>.74;
+      for(const target of [el,...el.querySelectorAll(controls)])tones.push([target,opaque?"":toneAt(el,target)]);
+    }
+    for(const [target,tone] of tones){
+      if(tone===(target.dataset.pmTone||""))continue;
+      if(tone)target.dataset.pmTone=tone;else target.removeAttribute("data-pm-tone");
+    }
+  }
+  const queueScan=()=>{if(!scanFrame)scanFrame=requestAnimationFrame(refresh)};
+  const scroll=event=>{
+    if(!activeSurfaces.size||document.hidden)return;
+    if(event.target!==document && event.target.closest?.(".player-dock-meta"))return;
+    clearTimeout(rest);rest=setTimeout(queueScan,130);
+    source=event.target===document?document.scrollingElement:event.target;
+    if(scrollFrame||reduced.matches)return;
+    scrollFrame=requestAnimationFrame(()=>{
+      scrollFrame=0;
+      const position=(source?.scrollTop||0)+(source?.scrollLeft||0);
+      const value=(33+17*Math.sin(position/245)).toFixed(1)+"%";
+      for(const el of activeSurfaces){
+        if(el.style.getPropertyValue("--pm-sun")!==value)el.style.setProperty("--pm-sun",value);
+      }
+    });
+  };
+  const surfaces=new MutationObserver(records=>{
+    const changed=records.some(record=>{
+      if(record.type==="attributes")return true;
+      for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        if(node.matches("main,section,article,[data-page]")||node.matches(selector)||node.querySelector(selector))return true;
+      }
+      return false;
+    });
+    if(changed||[...activeSurfaces].some(el=>!el.isConnected))queueScan();
+  });
+  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme"]});
+  surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme"]});
+  queueScan();
+  contrastMedia.addEventListener?.("change",queueScan);
+  window.addEventListener("resize",queueScan);
+  window.addEventListener("public:navigation-glass",queueScan);
+  window.addEventListener("scroll",scroll,{capture:true,passive:true});
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
   reduced.addEventListener?.("change",stop);
   return ()=>{
     stop();
+    surfaces.disconnect();clearTimeout(rest);
+    cancelAnimationFrame(scanFrame);cancelAnimationFrame(scrollFrame);
+    window.removeEventListener("scroll",scroll,true);
+    window.removeEventListener("resize",queueScan);
+    window.removeEventListener("public:navigation-glass",queueScan);
+    contrastMedia.removeEventListener?.("change",queueScan);
+    for(const el of activeSurfaces){resetTone(el)}
     for(const [type,fn] of Object.entries(events))window.removeEventListener(type,fn,true);
     document.documentElement.removeEventListener("pointerleave",clear);
     reduced.removeEventListener?.("change",stop);
