@@ -1,4 +1,4 @@
-import { base44 } from '@/api/base44Client';
+import { base44, playlistDatabase } from '@/api/base44Client';
 import { queryClientInstance as cache } from '@/lib/query-client';
 import { readAllPages } from '@/lib/readPages';
 import { withReadTimeout } from '@/lib/readTimeout';
@@ -7,6 +7,11 @@ const STALE_TIME = 30_000;
 const key = (viewerId, targetId, field) => ['profile-summary', viewerId, targetId, field];
 
 window.addEventListener('account:cleared', () => cache.removeQueries({ queryKey: ['profile-summary'] }));
+window.addEventListener('catalog:invalidate',()=>{
+ const query={queryKey:['profile-summary'],predicate:({queryKey:[,,,field]})=>field==='tracks'||field==='totals'};
+ void cache.cancelQueries(query);
+ cache.removeQueries(query);
+});
 window.addEventListener('follows:changed', (event) => {
   const change = /** @type {CustomEvent} */ (event).detail;
   /** @type {import("@tanstack/react-query").QueryFilters} */
@@ -76,36 +81,48 @@ export function readProfileRelationship(viewerId, targetId, fresh = false) {
   }, fresh);
 }
 
-export function readProfileTotals(viewerId, targetId, readTracks, fresh = false) {
-  const query = viewerId === targetId ? { uploader_id: targetId } : { uploader_id: targetId, is_published: true };
-  return readSummary(viewerId, targetId, 'totals', async () => {
-    try {
-      const result = await withReadTimeout(base44.entities.Track.aggregate({
-        query, sum: ['play_count', 'like_count'],
-      }), 5000);
-      const row = result?.rows?.[0];
-      if (Array.isArray(result?.rows) && (result.rows.length === 0 || row?.count === 0)) {
-        return { plays: 0, likes: 0 };
-      }
-      if (Number.isFinite(row?.sum_play_count) && Number.isFinite(row?.sum_like_count)) {
-        return { plays: row.sum_play_count, likes: row.sum_like_count };
-      }
-    } catch {
-      // The track list can still provide exact totals when aggregation is unavailable.
-    }
-    const rows = await readTracks();
-    return rows.reduce((totals, track) => ({
-      plays: totals.plays + (Number(track.play_count) || 0),
-      likes: totals.likes + (Number(track.like_count) || 0),
-    }), { plays: 0, likes: 0 });
-  }, fresh);
+// Profile summaries do not need private file signing or a backend function.
+const profileFields=['id','title','artist','uploader_id','uploader_name','cover_art_url','audio_url','duration_seconds','genre','explicit','is_published','approval_status','play_count','like_count','album_id','album_name','album_artist','track_number','disc_number','release_year','is_downloadable','media_type','hide_from_release_feeds'];
+const summaryRows=value=>{
+ if(Array.isArray(value))return value;
+ if(Array.isArray(value?.items))return value.items;
+ throw Error('Profile information could not load.');
+};
+async function requireProfileViewer(db,viewerId){
+ const u=await db.auth.me();
+ if(!viewerId||u?.id!==viewerId||u.disabled||u.is_blocked)throw Error('Account unavailable or changed.');
+ return u;
 }
-
-export function readProfileTracks(viewerId, targetId, fresh = false) {
-  const filter = viewerId === targetId ? { uploader_id: targetId } : { uploader_id: targetId, is_published: true };
-  return readSummary(viewerId, targetId, 'tracks', () =>
-    readAllPages((options) => base44.entities.Track.filter(filter, { ...options, sort: '-created_date' })), fresh
-  );
+export async function nativeProfileTrackRows(db,viewerId,targetId){
+ await requireProfileViewer(db,viewerId);
+ const own=viewerId===targetId;
+ if(!own){
+  const [profile,blocks]=await Promise.all([
+   db.entities.PublicProfile.filter({user_id:targetId,visible:true,profile_private:{$ne:true}},'-updated_date',1,0,['user_id','visible','profile_private']),
+   db.entities.Block.filter({$or:[{user_id:viewerId,blocked_user_id:targetId},{user_id:targetId,blocked_user_id:viewerId}]},'-created_date',1,0,['user_id','blocked_user_id'])
+  ]);
+  const row=summaryRows(profile)[0];
+  if(!row||row.user_id!==targetId||row.visible!==true||row.profile_private===true||summaryRows(blocks).length)throw Error('Profile unavailable.');
+ }
+ const filter=own?{uploader_id:targetId}:{uploader_id:targetId,is_published:true,approval_status:'approved'};
+ const tracks=await readAllPages(options=>db.entities.Track.filter(filter,{...options,sort:'-created_date',fields:profileFields}));
+ await requireProfileViewer(db,viewerId);
+ return tracks.filter(t=>t?.id&&t.uploader_id===targetId&&(own||t.is_published===true&&t.approval_status==='approved')).map(t=>{
+  const safe=Object.fromEntries(profileFields.filter(field=>t[field]!==undefined).map(field=>[field,t[field]]));
+  return {...safe,_private_audio:!safe.audio_url};
+ });
+}
+export function readProfileTotals(viewerId,targetId,readTracks,fresh=false){
+ return readSummary(viewerId,targetId,'totals',async()=>{
+  const tracks=await readTracks();
+  return tracks.reduce((totals,track)=>({
+   plays:totals.plays+(Number(track.play_count)||0),
+   likes:totals.likes+(Number(track.like_count)||0)
+  }),{plays:0,likes:0});
+ },fresh);
+}
+export function readProfileTracks(viewerId,targetId,fresh=false){
+ return readSummary(viewerId,targetId,'tracks',()=>nativeProfileTrackRows(playlistDatabase,viewerId,targetId),fresh);
 }
 
 export function preloadProfileSummary(viewerId, profile) {
