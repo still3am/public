@@ -206,7 +206,7 @@ export function useGlassReflections(){
   // Mixed artwork keeps the theme ink with a local contrast halo.
   const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const activeSurfaces=new Set();
-  let scrollFrame=0,rest=0,source,scanFrame=0;
+  let rest=0,scanFrame=0;
   const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta";
   // Evaluate ordinary opaque linear gradients in CSS pixels. Unknown artwork
   // uses the theme and a narrow contrasting shadow, without a capture loop.
@@ -253,7 +253,6 @@ export function useGlassReflections(){
   function resetTone(el){
     el.removeAttribute("data-pm-tone");
     el.querySelectorAll("[data-pm-tone]").forEach(node=>node.removeAttribute("data-pm-tone"));
-    el.style.removeProperty("--pm-sun");
   }
   function refresh(){
     scanFrame=0;
@@ -278,17 +277,10 @@ export function useGlassReflections(){
   const scroll=event=>{
     if(!activeSurfaces.size||document.hidden)return;
     if(event.target!==document && event.target.closest?.(".player-dock-meta"))return;
+    // Scroll lets the compositor move actual backdrop content beneath the pane.
+    // Do not animate a synthetic highlight or write custom properties per frame:
+    // that invalidates the same filtered surface during momentum scrolling.
     clearTimeout(rest);rest=setTimeout(queueScan,130);
-    source=event.target===document?document.scrollingElement:event.target;
-    if(scrollFrame||reduced.matches)return;
-    scrollFrame=requestAnimationFrame(()=>{
-      scrollFrame=0;
-      const position=(source?.scrollTop||0)+(source?.scrollLeft||0);
-      const value=(33+17*Math.sin(position/245)).toFixed(1)+"%";
-      for(const el of activeSurfaces){
-        if(el.style.getPropertyValue("--pm-sun")!==value)el.style.setProperty("--pm-sun",value);
-      }
-    });
   };
   const surfaces=new MutationObserver(records=>{
     const changed=records.some(record=>{
@@ -315,7 +307,7 @@ export function useGlassReflections(){
   return ()=>{
     stop();
     surfaces.disconnect();clearTimeout(rest);
-    cancelAnimationFrame(scanFrame);cancelAnimationFrame(scrollFrame);
+    cancelAnimationFrame(scanFrame);
     window.removeEventListener("scroll",scroll,true);
     window.removeEventListener("resize",queueScan);
     window.removeEventListener("public:navigation-glass",queueScan);
