@@ -3,9 +3,15 @@ import {useEffect} from "react";
 const targets=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
 const ns="http://www.w3.org/2000/svg";
 let serial=0;
+const mapCache=new Map();
+const MAX_MAPS=8;
 
 // Encode the inward normal of a rounded rectangle, fading to neutral at the center.
 function lensMap(w,h,r){
+ const key=w+"x"+h+":"+r;
+ if(mapCache.has(key)){
+  const cached=mapCache.get(key);mapCache.delete(key);mapCache.set(key,cached);return cached;
+ }
  const canvas=document.createElement("canvas");
  const scale=Math.min(1,900/Math.max(w,h));
  const width=canvas.width=Math.max(1,Math.round(w*scale));
@@ -15,10 +21,10 @@ function lensMap(w,h,r){
  const image=ctx.createImageData(width,height),pixels=image.data;
  // Tabulate refraction through a rounded shoulder (air to water, n ≈ 1.33).
  // The central pane is optically flat. Only the bevel changes its surface normal.
- const rim=Math.min(r,16,Math.min(w,h)*.23);
+ const rim=Math.max(1,Math.min(r,17,Math.min(w,h)*.23));
  const curve=new Float32Array(257);
  for(let k=0;k<256;k++){
-   const t=k/256, angle=Math.asin(.975*(1-t)*(1-t));
+   const t=k/256, shoulder=1-t*t*(3-2*t), angle=Math.asin(.94*shoulder*shoulder);
    const bent=angle-Math.asin(Math.sin(angle)/1.33);
    const thickness=Math.min(15,rim*1.15)*(.72+.28*Math.cos(angle));
    curve[k]=Math.min(126,255/20*thickness*Math.tan(bent));
@@ -31,14 +37,18 @@ function lensMap(w,h,r){
      const nx=Math.max(0,Math.abs(dx)-w/2+r);
      const length=Math.sqrt(nx*nx+ny*ny);
      const depth=Math.max(0,r-length);
-     const gain=length && depth<rim?curve[Math.round(depth/rim*256)]/length:0;
+     const at=Math.min(256,depth/rim*256),low=Math.floor(at),high=Math.min(256,low+1);
+     const gain=length && depth<rim?(curve[low]+(curve[high]-curve[low])*(at-low))/length:0;
      pixels[i]=128-Math.sign(dx)*nx*gain;
      pixels[i+1]=128-Math.sign(dy)*ny*gain;
+     pixels[i+2]=128;
      pixels[i+3]=255;
    }
  }
  ctx.putImageData(image,0,0);
- return canvas.toDataURL();
+ const result=canvas.toDataURL();mapCache.set(key,result);
+ while(mapCache.size>MAX_MAPS)mapCache.delete(mapCache.keys().next().value);
+ return result;
 }
 function svg(tag,attrs,parent){
  const el=document.createElementNS(ns,tag);
@@ -52,7 +62,7 @@ export function useGlassLens(enabled){
   const reduce=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const chromium=/Chrome\/|Chromium\//.test(navigator.userAgent) && !/iPhone|iPad|iPod/.test(navigator.userAgent);
   // Touch devices use the compositor backdrop throughout momentum scrolling.
-  const canBend=chromium && !matchMedia("(any-pointer: coarse)").matches && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(1.25px)");
+  const canBend=chromium && !matchMedia("(any-pointer: coarse)").matches && window.ResizeObserver && window.CSS?.supports("backdrop-filter","url(#lens) blur(.55px)");
   let root,observer,resize,scanFrame=0;
   const nodes=new Map();
   function measure(entries){
@@ -72,7 +82,7 @@ export function useGlassLens(enabled){
      svg("feDisplacementMap",{in:"SourceGraphic",in2:"map",scale:"20",xChannelSelector:"R",yChannelSelector:"G"},item.filter);
     }
     item.image.setAttribute("href",map);
-    const finish="blur(1.25px) saturate(106%)";
+    const finish="blur(.55px) saturate(103%)";
     el.style.setProperty("--pm-lens","url(#"+item.filter.id+") "+finish);
    }
   }
