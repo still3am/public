@@ -146,3 +146,17 @@
   min-width:0;
  }
 }
+
+/* Profile FLOW is a moving artwork surface, not a light-theme card.
+   Keep the native theme on the identity/editor card and apply contrast only
+   to words drawn directly over the artwork. No full-screen scrim or blur. */
+@media(forced-colors:none){
+ .public-app .profile-artwork-background~.profile-page.profile-redesigned:not(.profile-is-editing) .profile-content
+ :is(.profile-top8-heading h2,.rotation-caption strong,.rotation-caption>span,
+     .profile-section-heading :is(h2,p),.profile-community-heading :is(h2,p),
+     .profile-people-shelf>header :is(h2,p),.profile-person-identity>strong,
+     .profile-playlists-heading h2,.profile-playlist-caption :is(h3,p)){
+  color:#fff;
+  text-shadow:0 1px 2px rgb(0 0 0/.95),0 0 1px rgb(0 0 0/.95),0 2px 9px rgb(0 0 0/.75);
+ }
+}
