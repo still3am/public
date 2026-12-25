@@ -25,8 +25,8 @@ const start=source.indexOf("  const load = async"),end=source.indexOf("  useEffe
 const getLoad=new Function("user","ids","view","requestVersion","getArtists","getPublishedTracks","readAllPages","base44","artistKey","norm","splitNames","setLoadError","setSubscriptions","setArtists","setOwner",source.slice(start,end)+";return load;");
 const catalog=[{id:"saved",artist:"Alias",cover_art_url:"cover"},{id:"unsaved",artist:"Unrelated"}],records=[{id:"canonical",name:"Artist",aliases:["Alias"]},{id:"unrelated",name:"Unrelated"}];
 const load=view=>getLoad({id:"me"},new Set(["saved"]),view,{current:0},async()=>records,async()=>catalog,async fn=>fn({}),{entities:{ArtistSubscription:{filter:async()=>[{artist_name:"Followed",artist_key:"followed"}]}}},value=>value.toLowerCase(),value=>(value||"").trim().toLowerCase(),value=>[value],()=>{},()=>{},value=>directory=value,()=>{});
-await load("library")();assert.equal(directory.length,1);assert.equal(directory[0].display,"Artist");assert.equal(directory[0].count,1);
-await load("followed")();assert.equal(directory.length,1);assert.equal(directory[0].display,"Followed");
+await load("library")();assert.equal(directory.view,"library");assert.equal(directory.account,"me");assert.equal(directory.rows.length,1);assert.equal(directory.rows[0].display,"Artist");assert.equal(directory.rows[0].count,1);
+await load("followed")();assert.equal(directory.view,"followed");assert.equal(directory.account,"me");assert.equal(directory.rows.length,1);assert.equal(directory.rows[0].display,"Followed");
 assert.match(fs.readFileSync("src/pages/Search.jsx","utf8"),/if\s*\(\s*active\s*\)\s*setQ\(urlQ\)/);
 assert.match(fs.readFileSync("src/components/Layout.jsx","utf8"),/useContentClearance/);
 console.log("PASS persistent recommendation hiding, undo, lost responses, account isolation, private recent searches, recap card composition and library-only/followed artist selection");
