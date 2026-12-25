@@ -207,7 +207,7 @@ export function useGlassReflections(){
   const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const activeSurfaces=new Set();
   let rest=0,scanFrame=0,scrollSource=null;
-  const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta";
+  const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta,.player-dock-seek";
   // Evaluate ordinary opaque linear gradients in CSS pixels. Unknown artwork
   // uses the theme and a narrow contrasting shadow, without a capture loop.
   function gradientAt(image,node,x,y){
