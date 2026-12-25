@@ -40,8 +40,25 @@ console.log('PASS batch audio/video, unsupported file, permission, recovery afte
  assert.doesNotMatch(onscroll,/requestAnimationFrame|setProperty|scrollTop|scrollLeft|Math\.sin/);
  assert.match(glass,/pointerdown:point,pointermove:point,pointerup:lift/);
  const css=fs.readFileSync('src/components/navigation-glass.css','utf8');
- assert.match(css,/backdrop-filter:var\(--pm-lens,blur\(2.75px\) saturate\(108%\)\)/);
+ assert.match(css,/backdrop-filter:var\(--pm-lens,blur\(1.1px\) saturate\(104%\)\)/);
  assert.match(css,/prefers-reduced-transparency:reduce/);
+ assert.match(css,/--pm-density\) \* var\(--pm-density\) \* var\(--pm-density\) \* var\(--pm-density\)/);
+ const lens=fs.readFileSync('src/components/glassLens.js','utf8');
+ assert.match(lens,/MAX_MAPS=8/);assert.match(lens,/curve\[high\]-curve\[low\]/);
+ assert.match(glass,/scrollSource\?\.scrollTop/);
+ // A real map fixture proves the flat center, curved edge, and bounded reuse.
+ let generated=0,lastImage;
+ const canvasDocument={createElement:()=>({width:0,height:0,getContext(){return {
+  createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+  putImageData:image=>{lastImage=image;}
+ }},toDataURL(){return "fixture-map-"+(++generated)}})};
+ const map=Function("document",lens.replace(/^import .*$/gm,"").replaceAll("export ","")+";return lensMap;")(canvasDocument);
+ const initial=map(80,40,20),image=lastImage,center=(20*80+40)*4,edge=(20*80)*4;
+ assert.deepEqual(Array.from(image.data.slice(center,center+3)),[128,128,128],"clear center is neutral");
+ assert.notEqual(image.data[edge],128,"edge bends the background");
+ assert.equal(map(80,40,20),initial);assert.equal(generated,1,"repeated dimensions reuse a map");
+ for(let i=0;i<8;i++)map(90+i,40,20);
+ assert.notEqual(map(80,40,20),initial,"older cached sizes are evicted");
  let refs=[],refCursor=0,previousUser,transfers=0,saves=0,latest=[],resolveHash,hashStarted;
  const enteredHash=new Promise(resolve=>{hashStarted=resolve});
  const hashPromise=new Promise(resolve=>{resolveHash=resolve});
