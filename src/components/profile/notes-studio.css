@@ -121,7 +121,9 @@
 .note-viewer-corner-reactions>span{font-size:20px;line-height:1;white-space:nowrap;filter:drop-shadow(0 2px 3px #0004)}
 .note-viewer-corner-reactions small{font-size:10px;margin-inline-start:2px}
 .note-viewer-react-trigger{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border))}
-.note-viewer-reaction-picker{z-index:95;max-width:var(--radix-popover-content-available-width);max-height:var(--radix-popover-content-available-height);overflow:auto}
+[data-radix-popper-content-wrapper]:has(.note-viewer-reaction-picker),[data-radix-popper-content-wrapper]:has(.note-viewer-reaction-tray){z-index:96!important;pointer-events:auto}
+.note-viewer-reaction-tray{z-index:96!important;pointer-events:auto}
+.note-viewer-reaction-picker{z-index:96!important;pointer-events:auto;max-width:var(--radix-popover-content-available-width);max-height:var(--radix-popover-content-available-height);overflow:auto}
 .note-viewer-reaction-retry{font-size:11px;background:hsl(var(--card));padding:4px 6px;border-radius:8px}
 
 .public-note-viewer .public-note-art{overflow:visible}

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {base44} from '@/api/base44Client';
+import {base44,publicNoteDatabase} from '@/api/base44Client';
 import {requestPublicNote} from '@/lib/publicNoteActions';
 import {withReadTimeout} from '@/lib/readTimeout';
 
@@ -13,7 +13,7 @@ if(typeof window!=='undefined')window.addEventListener('account:cleared',()=>{
 });
 function readNotesOnce(identity,action,options,force=false){
  if(!force&&pendingNotes.has(identity))return pendingNotes.get(identity);
- const request=withReadTimeout(requestPublicNote(base44,action,[options]),10000)
+ const request=withReadTimeout(requestPublicNote(base44,action,[options],publicNoteDatabase),10000)
   .finally(()=>{if(pendingNotes.get(identity)===request)pendingNotes.delete(identity);});
  pendingNotes.set(identity,request);
  return request;
@@ -55,8 +55,9 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
     const rows=await readNotesOnce(identity,action,options,force);
     if(!Array.isArray(rows))throw Error('Notes returned an incomplete response.');
     if(active&&current===version&&Array.isArray(rows)){
+     if(rows.nativePartial)setFailedFor(identity);
      const valid=rows.filter(row=>row?.user_id&&row.author);
-     if(!author&&!discover&&!sharedNote)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
+     if(!rows.nativePartial&&!author&&!discover&&!sharedNote)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
      update(valid);
      setNow(Date.now());
     }

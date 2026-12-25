@@ -67,7 +67,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
     {(canReact&&compact||reel)&&<>
       <Popover open={quickOpen} onOpenChange={setQuickOpen}>
         {reel?<PopoverAnchor asChild><span className="reel-reaction-anchor" ref={anchor}><ReelHeart liked={data.mine==='❤️'} reaction={data.mine} count={!moment&&error&&!data.total?'–':data.total} disabled={!canReact||!active||busy||(!moment&&loading)||moment?.busy} open={quickOpen} onHold={()=>setQuickOpen(true)} onClick={()=>!moment&&error?setQuickOpen(true):react('❤️')}/></span></PopoverAnchor>:<PopoverTrigger asChild><button ref={trigger} type="button" className="note-viewer-react-trigger" aria-label="React to note" disabled={!active||busy||loading}><SmilePlus size={18}/></button></PopoverTrigger>}
-        <PopoverContent side="top" align="end" collisionPadding={12} sideOffset={7} aria-label={moment?"Quick Moment reactions":"Quick note reactions"} className="note-reel-reaction-tray" onCloseAutoFocus={event=>{if(openingFull.current||reel)event.preventDefault();if(reel&&!openingFull.current)anchor.current?.querySelector('button')?.focus({preventScroll:true});}}>
+        <PopoverContent side="top" align="end" collisionPadding={12} sideOffset={7} aria-label={moment?"Quick Moment reactions":"Quick note reactions"} className={reel?"note-reel-reaction-tray":"note-reel-reaction-tray note-viewer-reaction-tray z-[96]"} onCloseAutoFocus={event=>{if(openingFull.current||reel)event.preventDefault();if(reel&&!openingFull.current)anchor.current?.querySelector('button')?.focus({preventScroll:true});}}>
           {error&&reel?<div className="note-reel-reaction-status" role="status">{error}<button className="underline" type="button" disabled={loading} onClick={()=>load(false)}>{loading?'Loading…':'Retry'}</button></div>:<div className="note-reel-reaction-options">{quick.map(emoji=><button key={emoji} type="button" aria-label={'React '+emoji} aria-pressed={data.mine===emoji} disabled={busy} onClick={()=>react(emoji)}>{emoji}</button>)}
           <button type="button" aria-label="More reaction emojis" onClick={()=>{openingFull.current=true;setQuickOpen(false);setPicker(true);}}><SmilePlus size={18}/></button></div>}
         </PopoverContent>
@@ -81,7 +81,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
     </>}
     {canReact&&!compact&&<Popover open={picker} onOpenChange={setPicker}>
       <PopoverTrigger asChild><button type="button" className="note-viewer-react-trigger" aria-label="React to note" disabled={busy||loading}><SmilePlus size={18}/></button></PopoverTrigger>
-      <PopoverContent side="bottom" align="start" collisionPadding={12} aria-label="Choose a reaction" className="note-viewer-reaction-picker">
+      <PopoverContent side="bottom" align="start" collisionPadding={12} aria-label="Choose a reaction" className="note-viewer-reaction-picker z-[96]">
         <NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>
       </PopoverContent>
     </Popover>}

@@ -1,4 +1,4 @@
-import {hasNativeNotes,readNativeSongNote,saveNativeSongNote,setNativeNoteMode} from "./nativeSongNotes.js";
+import {hasNativeNotes,readNativeSongNote,readNativeSharedSongNote,readNativeFollowingNotes,saveNativeSongNote,setNativeNoteMode} from "./nativeSongNotes.js";
 async function rawRequest(client, action, args) {
   const response = await client.functions.invoke("securityGateway", {entity:"PublicNote",action,args});
   if (!response?.data || !Object.prototype.hasOwnProperty.call(response.data,"result")) throw Error("Note not confirmed");
@@ -6,6 +6,10 @@ async function rawRequest(client, action, args) {
 }
 export async function requestPublicNote(client, action, args, database=client) {
   if(hasNativeNotes(database)) {
+    if(action==="homeNotes"&&args[0]?.onlyAuthor&&args[0]?.sharedNote) {
+      const native=await readNativeSharedSongNote(database,args[0].onlyAuthor,args[0].sharedNote);
+      if(native.handled)return native.rows;
+    }
     if(action==="readNote") {
       const native=await readNativeSongNote(database,args[0]);
       if(native.handled)return native.note;
@@ -15,7 +19,16 @@ export async function requestPublicNote(client, action, args, database=client) {
       if(await setNativeNoteMode(database,owner,"none"))return true;
     }
   }
-  return rawRequest(client,action,args);
+  try{return await rawRequest(client,action,args);}
+  catch(error){
+    const status=Number(error?.response?.status??error?.status);
+    const detail=[error?.response?.data?.error,error?.response?.data?.code,error?.response?.data?.message,error?.code,error?.message].filter(Boolean).join(" ");
+    if(hasNativeNotes(database)&&action==="homeNotes"&&!args[0]?.sharedNote&&![401,403].includes(status)&&(status===402||/integration[ _-]credits?/i.test(detail))){
+      const native=await readNativeFollowingNotes(database,args[0]);
+      if(native)return native;
+    }
+    throw error;
+  }
 }
 export async function savePublicNote(client, profileId, draft, database=client) {
   const expected={emoji:draft.emoji||"",track_id:draft.track_id||"",caption:String(draft.caption||"").trim(),appearance:draft.appearance||"classic",playback_mode:draft.playback_mode||"full",clip_start:draft.playback_mode==="clip"?draft.clip_start:0,clip_length:draft.playback_mode==="clip"?draft.clip_length:30};

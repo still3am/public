@@ -78,7 +78,7 @@ export const playlistDatabase = {
 };
 export const publicNoteDatabase = {
   auth: {me:()=>raw.auth.me()},
-  entities: {PublicProfile:raw.entities.PublicProfile,Block:raw.entities.Block,Track:raw.entities.Track}
+  entities: {PublicProfile:raw.entities.PublicProfile,Block:raw.entities.Block,Track:raw.entities.Track,Follow:raw.entities.Follow}
 };
 // A profile references approved public catalog metadata, not protected audio.
 // Signing URLs, moderation, private records and track mutation stay on their

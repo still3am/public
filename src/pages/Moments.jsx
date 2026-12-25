@@ -497,7 +497,7 @@ export function MomentsExperience() {
       {openingHomeUpdate&&<p className="reels-state" role="status">{startNote?'Opening Note…':'Opening Moment…'}</p>}
       {!openingHomeUpdate&&loading&&<p className={reelCount?'reels-footer':'reels-state'} role="status"><Loader2 size={20} className="animate-spin" />{reelCount?'Loading more Moments…':'Finding Moments…'}</p>}
       {!openingHomeUpdate&&waitingForNotes&&!loading&&!reelCount&&<p className="reels-state" role="status"><Loader2 size={20} className="animate-spin" />{openNote?'Opening Note…':'Finding Notes…'}</p>}
-      {mergedTab&&homeNotes.failed&&<div className={reelCount?'reels-footer':'reels-state'} role="status"><p>Couldn’t load Notes. Moments are still available.</p><button type="button" onClick={homeNotes.retry}>Retry Notes</button></div>}
+      {mergedTab&&homeNotes.failed&&<div className={reelCount?'reels-footer':'reels-state'} role="status"><p>Some Notes may be unavailable. Available Notes and Moments are still shown.</p><button type="button" onClick={homeNotes.retry}>Retry Notes</button></div>}
       {error && <div className={visiblePosts.length ? 'reels-footer' : 'reels-state'} role="alert"><p>{error}</p><button type="button" onClick={() => load(retryAppend.current)}>Try again</button>{id && <Link to="/moments">Browse moments</Link>}</div>}
       <div ref={sentinel} className="reels-sentinel" />
       {more && !loading && !error && <div className="reels-footer"><button type="button" onClick={() => load(true)}>Load more moments</button></div>}

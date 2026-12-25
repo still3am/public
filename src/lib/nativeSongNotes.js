@@ -1,4 +1,5 @@
 import {NOTE_EMOJI_VALUES} from "./noteEmojis.js";
+import {readAllPages} from "./readPages.js";
 const DAY=86400000;
 const rows=page=>Array.isArray(page)?page:page?.items||[];
 const fail=(message,status=403)=>{throw Object.assign(Error(message),{status});};
@@ -19,10 +20,9 @@ async function checkBlock(db,user,other) {
 }
 async function publicTrack(db,user,id) {
  const track=rows(await db.entities.Track.filter({id,is_published:true,approval_status:"approved"},"-created_date",1))[0];
- if(!track)fail("Choose an available published song",422);
+ if(!track||track.id!==id||track.is_published!==true||track.approval_status!=="approved")fail("Choose an available published song",422);
  if(track.uploader_id)await checkBlock(db,user,track.uploader_id);
- const safe={...track};
- delete safe.audio_file_uri;delete safe.music_video_file_uri;delete safe.audio_sha256;
+ const safe=Object.fromEntries(["id","title","artist","uploader_name","uploader_id","cover_art_url","duration_seconds","audio_url","is_published","approval_status"].filter(key=>Object.hasOwn(track,key)).map(key=>[key,track[key]]));
  if(!safe.audio_url)safe._private_audio=true;
  return safe;
 }
@@ -65,12 +65,74 @@ export async function readNativeSongNote(db,owner) {
  const user=await currentUser(db);
  await checkBlock(db,user,owner);
  const row=await profileRow(db,owner),state=row?.public_song_note;
+ if(row&&(row.user_id!==owner||row.visible!==true||(row.profile_private===true&&user.id!==owner)))return {handled:true,note:null};
  if(!state||state.mode==="server")return {handled:false};
  if(state.mode==="none")return {handled:true,note:null};
  if(state.mode!=="song"||!state.track_id)return {handled:true,note:null};
  if(Date.parse(state.expires_at)<=Date.now())return {handled:true,note:null};
  try{return {handled:true,note:songFromRow(row,await publicTrack(db,user,state.track_id))};}
  catch(error){if([403,404,422].includes(error.status??error.response?.status))return {handled:true,note:null};throw error;}
+}
+
+// Exact shared song-note links use the same already-authorized profile data as
+// the profile viewer. Text notes and general feed visibility remain server-owned.
+export async function readNativeSharedSongNote(db,owner,key) {
+ if(typeof owner!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(owner)||typeof key!=="string"||key.length>350)return {handled:false};
+ let link;try{link=JSON.parse(key);}catch{return {handled:false};}
+ if(!Array.isArray(link)||link.length!==2||typeof link[0]!=="string"||!/^native:[A-Za-z0-9_-]{1,100}$/.test(link[0]))return {handled:false};
+ const user=await currentUser(db);
+ if(typeof link[1]!=="string"||Date.parse(link[1])<=Date.now()||!Number.isFinite(Date.parse(link[1])))return {handled:true,rows:[]};
+ await checkBlock(db,user,owner);
+ const row=await profileRow(db,owner),state=row?.public_song_note;
+ if(!row||row.user_id!==owner||row.visible!==true||(row.profile_private===true&&user.id!==owner)||state?.mode!=="song"||"native:"+row.id!==link[0]||!state.track_id)return {handled:true,rows:[]};
+ let note;
+ try{note=songFromRow(row,await publicTrack(db,user,state.track_id));}
+ catch(error){if([403,404,422].includes(error.status??error.response?.status))return {handled:true,rows:[]};throw error;}
+ if(!note||JSON.stringify([note.id,note.expires_at])!==key)return {handled:true,rows:[]};
+ const latest=await currentUser(db);
+ if(latest.id!==user.id)fail("Your account changed. Reopen your profile.",403);
+ await checkBlock(db,latest,owner);
+ return {handled:true,rows:[{user_id:owner,author:publicAuthor(row),note}]};
+}
+
+function publicAuthor(row){
+ const author=Object.fromEntries(["user_id","display_name","full_name","username","avatar_url","avatar_preset","avatar_video_url","avatar_gif_url"].filter(field=>Object.hasOwn(row,field)).map(field=>[field,row[field]]));
+ author.moment_badge=row.friends_family_badge===true?"friends_family":row.is_public_admin===true?"admin":["artist","uploader"].includes(row.creator_role)?row.creator_role:null;
+ return author;
+}
+// A quota failure is not an authorization failure. Recover only from the
+// already native public-profile song state, never the private Note/Moment
+// entities. PublicProfile visibility is also revoked by safety suspension.
+export async function readNativeFollowingNotes(db,options={}){
+ if(!db.entities.Follow)return null;
+ const user=await currentUser(db),only=options.onlyAuthor||'';
+ if(only&&!/^[A-Za-z0-9_-]{1,100}$/.test(only))fail("Invalid profile",400);
+ const following=only===user.id?[]:await readAllPages(opts=>db.entities.Follow.filter({follower_id:user.id,...(only?{following_id:only}:{})},{sort:"-created_date",...opts}));
+ const allowed=new Set([user.id,...following.filter(row=>row.follower_id===user.id).map(row=>row.following_id)]);
+ const owners=[...allowed].filter(id=>typeof id==="string"&&(!only||id===only));
+ const result=[];
+ for(let index=0;index<owners.length;index+=12){
+  const batch=await Promise.all(owners.slice(index,index+12).map(async owner=>{
+   try{
+    await checkBlock(db,user,owner);
+    const row=await profileRow(db,owner);
+    if(!row||row.user_id!==owner||row.visible!==true||(row.profile_private===true&&owner!==user.id))return null;
+    const state=row.public_song_note;
+    // Do not fetch a track when there isn't an active native song Note.
+    let note=null;
+    if(state?.mode==="song"&&state.track_id&&Date.parse(state.expires_at)>Date.now()){
+     try{note=songFromRow(row,await publicTrack(db,user,state.track_id));}
+     catch(error){if(![403,404,422].includes(error.status??error.response?.status))throw error;}
+    }
+    if(!note&&!options.includeInactive)return null;
+    return {user_id:owner,author:publicAuthor(row),note};
+   }catch(error){if([403,404].includes(error.status??error.response?.status))return null;throw error;}
+  }));
+  result.push(...batch.filter(Boolean));
+ }
+ if((await currentUser(db)).id!==user.id)fail("Your account changed. Reopen your profile.",403);
+ result.sort((a,b)=>Number(b.user_id===user.id)-Number(a.user_id===user.id)||(Date.parse(b.note?.expires_at)||0)-(Date.parse(a.note?.expires_at)||0));
+ return Object.assign(result,{nativePartial:true});
 }
 export async function setNativeNoteMode(db,owner,mode) {
  return writeState(db,owner,{mode,track_id:"",expires_at:new Date().toISOString()});

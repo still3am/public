@@ -10,6 +10,7 @@ const db={auth:{me:async()=>copy(user)},entities:{
    assert.equal(id,"profile");assert.equal(user.id,row.user_id);if(drop)return {};
    Object.assign(row,copy(data),{updated_date:new Date().toISOString()});if(lost)throw Error("response lost");return copy(row);
  }},
+ Follow:{filter:async q=>q.follower_id==="another"?[{follower_id:"another",following_id:"me"}]:[]},
  Block:{filter:async()=>blocked?[{user_id:"me",blocked_user_id:"other"}]:[]},
  Track:{filter:async q=>published&&q.is_published===true&&q.approval_status==="approved"?[{id:q.id,title:"Song",uploader_id:"other",audio_url:"https://audio",audio_file_uri:"secret",is_published:true,approval_status:"approved"}]:[]}
 }};
@@ -22,6 +23,26 @@ assert.equal(note.track_id,"song");assert.equal(calls,0,"song save never calls a
 assert.equal(note.track.audio_file_uri,undefined,"private file identifiers are not exposed");
 assert.equal((await requestPublicNote(client,"readNote",["me"],db)).id,"native:profile");
 assert.equal(calls,0,"native note reloads across sessions without integration calls");
+const key=JSON.stringify([note.id,note.expires_at]);
+user={id:"another"};
+const exact=await requestPublicNote(client,"homeNotes",[{onlyAuthor:"me",sharedNote:key}],db);
+assert.equal(exact[0].note.id,note.id);
+assert.equal(exact[0].author.user_id,"me");
+assert.equal(exact[0].author.public_song_note,undefined);
+assert.deepEqual(await requestPublicNote(client,"homeNotes",[{onlyAuthor:"me",sharedNote:JSON.stringify([note.id,new Date(Date.now()+60000).toISOString()])}],db),[]);
+row.profile_private=true;
+assert.deepEqual(await requestPublicNote(client,"homeNotes",[{onlyAuthor:"me",sharedNote:key}],db),[]);
+row.profile_private=false;
+blocked=true;await assert.rejects(requestPublicNote(client,"homeNotes",[{onlyAuthor:"me",sharedNote:key}],db),/unavailable/);blocked=false;
+user={id:"me"};
+assert.equal(calls,0,"native share links do not call the gateway");
+user={id:"another"};
+const following=await requestPublicNote(client,"homeNotes",[{includeInactive:true}],db);
+assert.equal(following.nativePartial,true);
+assert.equal(following.find(x=>x.user_id==="me")?.note.id,note.id);
+row.profile_private=true;assert.equal((await requestPublicNote(client,"homeNotes",[{includeInactive:true}],db)).length,0);
+row.profile_private=false;blocked=true;assert.equal((await requestPublicNote(client,"homeNotes",[{includeInactive:true}],db)).length,0);blocked=false;
+user={id:"me"};calls=0;
 await savePublicNote(client,"me",{track_id:"song",appearance:"cover_flow"},db);
 assert.equal((await requestPublicNote(client,"readNote",["me"],db)).appearance,"cover_flow","cover animation choice survives a database reload");
 assert.equal(calls,0,"cover-style song notes still avoid integrations");

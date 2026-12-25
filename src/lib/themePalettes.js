@@ -47,3 +47,34 @@ export function claimPaletteDiscovery(accountId) {
   }
   return true;
 }
+
+// PUBLIC profile appearance is presentation data only. The visitor keeps
+// their own device theme and never writes the owner's palette into storage.
+export function profilePaletteMode(name) {
+  if (!name || name === "Original") return undefined;
+  return Object.keys(THEME_PALETTES).find(mode => THEME_PALETTES[mode].includes(name));
+}
+
+export function viewedProfilePalette(profile, {viewerId, targetId, active} = {}) {
+  if (!active || !targetId || viewerId === targetId || profile?.id !== targetId ||
+      profile.profile_private === true || profile.visible === false) return {};
+  const mode = profilePaletteMode(profile.theme_palette);
+  return mode ? {"data-public-palette": profile.theme_palette, "data-profile-palette-mode": mode} : {};
+}
+
+// Native owner-authorized entity path: one presentation field, no integrations,
+// service role, visibility changes, or profile creation.
+export async function persistProfilePalette(client, ownerId, name, {onlyIfUnset = false, current = () => true} = {}) {
+  if (!ownerId || (name !== "Original" && !profilePaletteMode(name)) || !current()) return false;
+  const authorized = async () => {
+    const account = await client.auth.me();
+    return current() && account?.id === ownerId && !account.disabled && !account.is_blocked;
+  };
+  if (!await authorized()) return false;
+  const page = await client.entities.PublicProfile.filter({user_id:ownerId, visible:true}, "-updated_date", 1);
+  const row = (Array.isArray(page) ? page : page?.items || [])[0];
+  if (!row || row.user_id !== ownerId || row.visible === false || !await authorized()) return false;
+  if (row.theme_palette === name || (onlyIfUnset && row.theme_palette !== undefined && row.theme_palette !== null && row.theme_palette !== "")) return true;
+  await client.entities.PublicProfile.update(row.id, {theme_palette:name});
+  return current();
+}

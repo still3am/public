@@ -1,11 +1,29 @@
 import {useCallback,useEffect,useState} from "react";
-import {hasPaletteDiscovery,readThemePalette,themePaletteKey,THEME_PALETTES} from "./themePalettes.js";
+import {hasPaletteDiscovery,readThemePalette,themePaletteKey,THEME_PALETTES,persistProfilePalette} from "./themePalettes.js";
 
 const KEY="public-theme",EVENT="public-theme-change";
 const systemTheme=()=>{try{return window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{return "light";}};
 const stored=()=>{try{const value=localStorage.getItem(KEY);return ["dark","light"].includes(value)?value:null;}catch{return null;}};
 let current=stored()||systemTheme(),explicit=!!stored();
 let paletteAccountId = null;
+let paletteSync = Promise.resolve(), paletteSyncVersion = 0;
+function queueProfilePalette(owner, name, onlyIfUnset=false) {
+ if(!owner)return;
+ const version=++paletteSyncVersion;
+ const key="public-profile-palette-pending:"+owner;
+ if(!onlyIfUnset)try{window.localStorage.setItem(key,name);}catch{}
+ const current=()=>owner===paletteAccountId&&version===paletteSyncVersion;
+ paletteSync=paletteSync.catch(()=>{}).then(async()=>{
+  if(!current())return;
+  try {
+   const {base44}=await import("@/api/base44Client");
+   if(await persistProfilePalette(base44,owner,name,{onlyIfUnset,current})&&current()){
+    if(!onlyIfUnset)try{window.localStorage.removeItem(key);}catch{}
+    window.dispatchEvent(new Event("profiles:changed"));
+   }
+  }catch{/* Local appearance stays applied; pending selection retries on login. */}
+ });
+}
 const getPalette=mode=>{try{return readThemePalette(mode,window.localStorage,paletteAccountId);}catch{return "Original";}};
 function applyPalette(mode) {
  const palette=getPalette(mode);
@@ -25,6 +43,7 @@ export function setThemePaletteAccount(accountId) {
  const next = accountId || null;
  if (next === paletteAccountId) return;
  paletteAccountId = next;
+ paletteSyncVersion++;
  if (next) {
   try {
    const storage = window.localStorage;
@@ -41,6 +60,18 @@ export function setThemePaletteAccount(accountId) {
   }
  }
  apply(current);
+ if(next){
+  try{
+   const pending=window.localStorage.getItem("public-profile-palette-pending:"+next);
+   if(pending)queueProfilePalette(next,pending);
+   else{
+    const own=getPalette(current);
+    const alternate=getPalette(current==="dark"?"light":"dark");
+    const selected=own!=="Original"?own:alternate;
+    if(selected!=="Original")queueProfilePalette(next,selected,true);
+   }
+  }catch{}
+ }
 }
 
 export function applyDiscoveredPalette(accountId, mode, name) {
@@ -52,6 +83,7 @@ export function applyDiscoveredPalette(accountId, mode, name) {
   return false;
  }
  apply(mode, mode !== current);
+ queueProfilePalette(owner,name);
  return true;
 }
 
@@ -74,6 +106,7 @@ export function useTheme(){
   if(!THEME_PALETTES[current].includes(value))return;
   try{window.localStorage.setItem(themePaletteKey(current,paletteAccountId),value);}catch{return;}
   apply(current);
+  queueProfilePalette(paletteAccountId,value);
  },[]);
  return {theme,setTheme,toggle,palette,setPalette,isDark:theme==="dark"};
 }

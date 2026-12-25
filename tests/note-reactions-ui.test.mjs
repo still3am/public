@@ -80,3 +80,11 @@ externalHeart('🔥',{moment:false});
 await Promise.resolve();
 assert.deepEqual(requests[0],{action:'reactNote',args:['owner',JSON.stringify([note.id,note.expires_at]),'❤️']});
 console.log('PASS double tap uses the same Moment and Note reactions without toggling off a heart');
+
+// The nested profile popup must be above the parent dialog's overlay/content.
+state=[confirmed,false,false,'',true,false];slot=0;
+tree=Component({profileId:'owner',note,canReact:true,corner:true});
+assert.match(find(tree,n=>n.props?.['aria-label']==='Choose a reaction')[0].props.className,/z-\[96\]/);
+const overlayCss=fs.readFileSync('src/components/profile/notes-studio.css','utf8');
+assert.match(overlayCss,/data-radix-popper-content-wrapper.*note-viewer-reaction-picker.*z-index:96!important/);
+console.log('PASS nested reaction picker stacking above parent dialog');
