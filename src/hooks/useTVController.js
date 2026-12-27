@@ -141,7 +141,7 @@ export default function useTVController(local){
  useEffect(()=>{const owner=live.current;if(owner&&owner.user!==undefined&&owner.user!==user?.id)disconnect(false);if(owner)owner.user=user?.id;},[user?.id,disconnect]);
  const present=useCallback((key,value)=>{
    presentation.current={...presentation.current,[key]:value};
-   if(key==='flowRequested')presentation.current.flow=!!value&&!appearanceRef.current.hiddenPalette;
+   if(key==='flowRequested')presentation.current.flow=!!value;
    if(send('presentation',presentation.current)&&snapshot.current)update({...snapshot.current,position:remoteClock(snapshot.current),...presentation.current});
  },[send,update]);
  useEffect(()=>{

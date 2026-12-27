@@ -151,8 +151,8 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     </SettingGroup>}
     {current==="Appearance" && <SettingGroup title="Appearance">
      <div>
-      <SettingRow icon={Orbit} title={<>Flow{appearance.hiddenPalette && appearance.wanted && <span className="pm-paused">Paused</span>}</>} description={appearance.hiddenPalette?(appearance.wanted?"Resumes with a standard palette.":"Available with a standard palette."):"Moving colors on the player and TV."}>
-       <SettingSwitch label={appearance.hiddenPalette?"Flow preference for standard palettes":"Flow"} checked={appearance.wanted} busy={appearance.flowSaving} onChange={appearance.setFlow}/>
+      <SettingRow icon={Orbit} title="Flow" description={appearance.hiddenPalette?"Blend moving artwork colors with your palette on the player and TV.":"Moving colors on the player and TV."}>
+       <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowSaving} onChange={appearance.setFlow}/>
       </SettingRow>
       {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<AutoRecover scope="flow" run={appearance.retryFlow}/></div>}
      </div>

@@ -99,12 +99,19 @@ controller.result.facade.tv.setLyrics(true);await tick(200);assert.equal(receive
 const owner=[...peers.values()].find(p=>p.id.startsWith('phone-'));owner.channels.at(-1).close();await settle();assert.equal(controller.result.connected,false);controller.result.reconnect();await tick(2500);assert.equal(controller.result.connected,true);assert.equal(receiver.result.pin,'');assert.equal(controller.result.facade.currentTrack.id,'b');console.log('PASS reconnect resumes the existing session without another confirmation or duplicate queue transfer');
 saved.set('public-hidden-palettes-found:listener','1');window.dispatchEvent(new Event('public-theme-change'));await tick(100);assert.equal(controller.result.facade.flow.available,true,'unlocking alone does not disable Flow');
 appliedPalette='Black Cherry';window.dispatchEvent(new Event('public-theme-change'));await tick(200);
-assert.equal(controller.result.facade.flow.available,false);assert.equal(receiver.result.preferences.hiddenPalette,true);assert.equal(receiver.result.preferences.flow,false);
+assert.equal(controller.result.facade.flow.available,true);
+assert.equal(controller.result.facade.flow.enabled,true);
+assert.equal(receiver.result.preferences.hiddenPalette,true);
+assert.equal(receiver.result.preferences.flow,true,'Black Cherry retains Flow');
+flowEnabled=false;controller.schedule();await tick(600);
+assert.equal(receiver.result.preferences.flow,false,'switch off on hidden palette');
+flowEnabled=true;controller.schedule();await tick(600);
+assert.equal(receiver.result.preferences.flow,true,'switch on without switching palettes');
 appliedPalette=null;window.dispatchEvent(new Event('public-theme-change'));await tick(200);assert.equal(controller.result.facade.flow.available,true);assert.equal(receiver.result.preferences.hiddenPalette,false);
 receiver.result.setPresentation({lyrics:false,flowRequested:true});await tick(600);assert.equal(controller.result.facade.tv.lyrics,false);assert.equal(controller.result.facade.flow.enabled,true);
 tv.setVolume(.45);tv.setRepeat('all');tv.setShuffle(false);
 receiver.result.seek(22);await tick(600);assert.equal(controller.result.facade.volume,.45);assert.equal(controller.result.facade.repeat,'all');assert.equal(controller.result.facade.shuffle,false);assert.ok(Math.abs(controller.result.facade.position-22)<.8);
-console.log('PASS active hidden palettes suppress Flow on both devices, restoration retains preference, and TV changes update the phone');
+console.log('PASS active hidden palettes preserve Flow on both devices and follow the account switch');
 flowEnabled=false;controller.schedule();await tick(600);assert.equal(controller.result.facade.flow.enabled,false);assert.equal(receiver.result.preferences.flow,false);
 // Clock reports cannot turn an account preference back on.
 await tick(1000);assert.equal(receiver.result.preferences.flow,false);assert.equal(controller.result.facade.flow.enabled,false);

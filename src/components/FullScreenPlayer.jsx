@@ -265,7 +265,7 @@ export default function FullScreenPlayer({ onClose }) {
     data-hidden-palette={p.appearance?.hiddenPalette||undefined} className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
     ref={collapse.screen} style={{background:"#101116",transformOrigin:"top center"}}>
 
-      {p.flow?.enabled!==false&&!p.appearance?.hiddenPalette&&<MotionGradient colors={playerPalette} speed={.65} active className="absolute inset-0 z-0" />}
+      {p.flow?.enabled!==false&&<MotionGradient style={p.appearance?.hiddenPalette?{opacity:0.44}:undefined} colors={playerPalette} speed={.65} active className="absolute inset-0 z-0" />}
 
 
 

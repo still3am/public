@@ -24,6 +24,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    --pm-shine:calc(var(--pm-glint,0) * var(--pm-front,.75));
    --pm-return:calc(var(--pm-glint,0) * var(--pm-back,.42));
    background-image:
+    var(--pm-palette-rays,linear-gradient(transparent,transparent)),
     radial-gradient(ellipse var(--pm-ray-w,76px) var(--pm-ray-h,5px) at var(--pm-hit-x,28%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * .42)) 0%,rgb(255 255 255 / calc(var(--pm-shine) * .14)) 43%,transparent 100%),
     radial-gradient(ellipse var(--pm-soft-w,92px) var(--pm-soft-h,12px) at var(--pm-echo-x,74%) var(--pm-echo-y,100%),rgb(218 235 255 / calc(var(--pm-return) * .32)) 0%,rgb(218 235 255 / calc(var(--pm-return) * .09)) 48%,transparent 100%),
     radial-gradient(circle 54px at var(--pm-x,30%) var(--pm-y,0%),rgb(255 255 255 / calc(var(--pm-glint,0) * .10)),transparent 96%),
@@ -41,6 +42,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
    mask-composite:exclude;
    background:
+    var(--pm-palette-rim,linear-gradient(transparent,transparent)),
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-hit-x,25%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * 1.15)) 0%,rgb(255 255 255 / calc(var(--pm-shine) * .42)) 42%,transparent 100%),
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-echo-x,75%) var(--pm-echo-y,100%),rgb(226 243 255 / calc(var(--pm-return) * .95)) 0%,rgb(226 243 255 / calc(var(--pm-return) * .28)) 48%,transparent 100%),
     radial-gradient(ellipse 62% 85% at var(--pm-sun,33%) 0%,rgb(255 255 255 / calc(var(--pm-day,.36) * .72)) 0%,rgb(255 255 255 / calc(var(--pm-day,.36) * .25)) 48%,transparent 100%),radial-gradient(ellipse 50% 67% at calc(100% - var(--pm-sun,33%)) 100%,rgb(242 250 255 / .15) 0%,rgb(242 250 255 / .045) 50%,transparent 100%);
@@ -287,4 +289,32 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
  html body .public-app[data-nav-glass=on] :is(.mobile-nav-search,.mobile-search-home)[data-pm-tone]{
    color:var(--pm-ink);
  }
+}
+
+/* Follow the applied palette (including a temporarily viewed profile).
+   Restrict the pigment to the curved edges so the center stays clear. */
+html[data-public-palette] .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge]),
+html[data-public-palette] .glass-sample{
+ --pm-hue:var(--palette-hue,0);
+ --pm-sat:var(--palette-saturation,0%);
+ --pm-color:var(--pm-hue) var(--pm-sat) 62%;
+ --pm-pearl:var(--pm-hue) var(--pm-sat) 80%;
+ --pm-palette-rays:
+  radial-gradient(ellipse var(--pm-ray-w,80px) var(--pm-ray-h,9px) at var(--pm-hit-x,22%) var(--pm-hit-y,0%),hsl(var(--pm-color)/calc(.08 + var(--pm-shine,0)*.68)),transparent),
+  radial-gradient(ellipse var(--pm-soft-w,95px) var(--pm-soft-h,10px) at var(--pm-echo-x,76%) var(--pm-echo-y,100%),hsl(var(--pm-color)/calc(.09 + var(--pm-return,0)*.65)),transparent),
+  radial-gradient(ellipse 42% 8px at var(--pm-sun,33%) 0%,hsl(var(--pm-color)/.16),transparent),
+  radial-gradient(ellipse 9px 46% at 0% var(--pm-sun,33%),hsl(var(--pm-color)/.16),transparent);
+ --pm-palette-rim:
+  radial-gradient(ellipse 55% 100% at var(--pm-sun,33%) 0%,hsl(var(--pm-pearl)/.58),transparent),
+  radial-gradient(ellipse 60% 100% at calc(100% - var(--pm-sun,33%)) 100%,hsl(var(--pm-color)/.46),transparent);
+}
+@media(forced-colors:none) and (prefers-contrast:no-preference){
+ html[data-public-palette] .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
+ html[data-public-palette] .public-app[data-nav-glass=on] .public-mini-rail .mini-rail-links::before{
+  background:linear-gradient(150deg,hsl(var(--pm-pearl)/.34),transparent 54%,hsl(var(--pm-color)/.21)),hsl(var(--foreground)/.085);
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html[data-public-palette] .public-app[data-nav-glass=on] .mobile-nav-pill.pm-moving-tabs[data-selection=true]::after,
+ html[data-public-palette] .public-app[data-nav-glass=on] .public-mini-rail .mini-rail-links::before{background:hsl(var(--muted))}
 }

@@ -26,7 +26,7 @@ export default function useTVReceiver(player){
        const value=v.theme?.[key]??v.theme?.['--'+key];if(typeof value==='string'&&/^[-+\d.%\s]+$/.test(value)&&value.length<60)theme['--'+key]=value;
      }
      const hiddenPalette=!!v.hiddenPalette,flowRequested=v.flowRequested!==false;
-     const next={lyrics:!!v.lyrics,hiddenPalette,flowRequested,flow:flowRequested&&!hiddenPalette,motion:v.motion==='still'?'still':'flow',speed:clamp(v.speed||.85,.35,1.6),theme};
+     const next={lyrics:!!v.lyrics,hiddenPalette,flowRequested,flow:flowRequested,motion:v.motion==='still'?'still':'flow',speed:clamp(v.speed||.85,.35,1.6),theme};
      settings.current=next;setPreferences(next);
    }
    async function replace(v,version){
