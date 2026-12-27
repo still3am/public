@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useLayoutEffect,useState} from "react";
-import {hasPaletteDiscovery,readThemePalette,themePaletteKey,THEME_PALETTES,persistProfilePalette,profilePaletteMode} from "./themePalettes.js";
+import {customSets,customKey,flowKey,hexHsl,hslHex,readThemePalette,themePaletteKey,THEME_PALETTES,persistProfilePalette,profilePaletteMode} from "./themePalettes.js";
 
 const KEY="public-theme",EVENT="public-theme-change";
 const systemTheme=()=>{try{return window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{return "light";}};
@@ -9,7 +9,7 @@ let paletteAccountId = null;
 let viewedPaletteScope = null;
 let paletteSync = Promise.resolve(), paletteSyncVersion = 0;
 function queueProfilePalette(owner, name, onlyIfUnset=false) {
- if(!owner)return;
+ if(!owner||name?.startsWith("custom-"))return;
  const version=++paletteSyncVersion;
  const key="public-profile-palette-pending:"+owner;
  if(!onlyIfUnset)try{window.localStorage.setItem(key,name);}catch{}
@@ -34,6 +34,25 @@ function applyPalette(mode) {
  const profileMode = scope && profilePaletteMode(palette);
  if (profileMode) root.dataset.profilePaletteMode = profileMode;
  else root.removeAttribute("data-profile-palette-mode");
+ const custom=palette?.startsWith("custom-")?getCustomSets().find(p=>p.id===palette):null;
+ if(root.dataset.pmCustom){
+  for(const key of ["palette-hue","palette-saturation","palette-ink","tone-background","tone-card","tone-muted","tone-accent","tone-border"])root.style.removeProperty("--"+key);
+  delete root.dataset.pmCustom;
+ }
+ if(custom){
+  root.dataset.pmCustom="true";
+  const [h,s]=hexHsl(custom.colors[0]);
+  const [h2,s2]=hexHsl(custom.colors[1]);
+  const [h3,s3]=hexHsl(custom.colors.at(-1));
+  const dark=mode==="dark";
+  const vars={"palette-hue":h,"palette-saturation":s+"%","palette-ink":custom.colors[0],
+    "tone-background":h+" "+s*.76+"% "+(dark?9:96)+"%",
+    "tone-card":h+" "+s*.56+"% "+(dark?15:90)+"%",
+    "tone-muted":h2+" "+s2*.48+"% "+(dark?18:87)+"%",
+    "tone-accent":h2+" "+s2*.68+"% "+(dark?25:82)+"%",
+    "tone-border":h3+" "+s3*.62+"% "+(dark?35:72)+"%"};
+  for(const [key,value] of Object.entries(vars))root.style.setProperty("--"+key,String(value));
+ }
  if(palette==="Original")root.removeAttribute("data-public-palette");
  else root.dataset.publicPalette=palette;
 }
@@ -100,7 +119,7 @@ export function setThemePaletteAccount(accountId) {
 
 export function applyDiscoveredPalette(accountId, mode, name) {
  const owner = accountId || null;
- if (owner !== paletteAccountId || !hasPaletteDiscovery(owner) || !THEME_PALETTES[mode]?.includes(name)) return false;
+ if (owner !== paletteAccountId || !THEME_PALETTES[mode]?.includes(name)) return false;
  try {
   window.localStorage.setItem(themePaletteKey(mode, owner), name);
  } catch {
@@ -116,7 +135,7 @@ export function useTheme(){
  const [palette,setPaletteState]=useState(()=>getPalette(current));
  useEffect(()=>{
   const update=event=>{const mode=event.detail?.theme||current;setState(mode);setPaletteState(getPalette(mode));};
-  const storage=event=>{if(event.key!==KEY&&event.key!==null&&!Object.keys(THEME_PALETTES).some(mode=>themePaletteKey(mode,paletteAccountId)===event.key))return;explicit=!!stored();apply(stored()||systemTheme());};
+  const storage=event=>{if(event.key!==KEY&&event.key!==customKey(paletteAccountId)&&event.key!==flowKey(paletteAccountId)&&event.key!==null&&!Object.keys(THEME_PALETTES).some(mode=>themePaletteKey(mode,paletteAccountId)===event.key))return;explicit=!!stored();apply(stored()||systemTheme());};
   const media=window.matchMedia?.("(prefers-color-scheme: dark)");
   const os=()=>{if(!explicit)apply(systemTheme());};
   window.addEventListener(EVENT,update);window.addEventListener("storage",storage);media?.addEventListener?.("change",os);
@@ -127,10 +146,48 @@ export function useTheme(){
  const setTheme=useCallback(value=>apply(value==="dark"?"dark":"light",true),[]);
  const toggle=useCallback(()=>apply(current==="dark"?"light":"dark",true),[]);
  const setPalette=useCallback(value=>{
-  if(!THEME_PALETTES[current].includes(value))return;
+  if(!THEME_PALETTES[current].includes(value)&&!getCustomSets().some(p=>p.id===value))return;
   try{window.localStorage.setItem(themePaletteKey(current,paletteAccountId),value);}catch{return;}
   apply(current);
   queueProfilePalette(paletteAccountId,value);
  },[]);
  return {theme,setTheme,toggle,palette,setPalette,isDark:theme==="dark"};
+}
+
+export function getCustomSets(){
+ try{return customSets(window.localStorage,paletteAccountId)}catch{return []}
+}
+export function saveCustomSets(sets,selected){
+ const store=window.localStorage;
+ store.setItem(customKey(paletteAccountId),JSON.stringify(sets));
+ for(const mode of Object.keys(THEME_PALETTES)){
+  const key=themePaletteKey(mode,paletteAccountId);
+  const previous=store.getItem(key);
+  if(previous?.startsWith("custom-")&&!sets.some(p=>p.id===previous))store.removeItem(key);
+ }
+ if(selected)store.setItem(themePaletteKey(current,paletteAccountId),selected);
+ apply(current);
+}
+export function setFlowSource(source){
+ window.localStorage.setItem(flowKey(paletteAccountId),source==="palette"?"palette":"cover");
+ window.dispatchEvent(new CustomEvent(EVENT,{detail:{theme:current}}));
+}
+export function getFlowStyle(){
+ let source="cover";
+ try{if(window.localStorage.getItem(flowKey(paletteAccountId))==="palette")source="palette"}catch{}
+ if(source==="cover")return {source,colors:null};
+ const name=getPalette(current);
+ const custom=getCustomSets().find(p=>p.id===name);
+ if(custom)return {source,colors:custom.colors};
+ if(name==="Original")return {source,colors:current==="dark"?["#101116","#363845","#626572"]:["#e5e6ec","#a4a7b0","#fafafa"]};
+ // Resolve the listener's preset independently of a visited profile.
+ const swatch=document.createElement("span");
+ swatch.dataset.publicPalette=name;swatch.hidden=true;
+ document.documentElement.appendChild(swatch);
+ try{
+  const css=getComputedStyle(swatch);
+  const h=parseFloat(css.getPropertyValue("--palette-hue"))||0;
+  const s=parseFloat(css.getPropertyValue("--palette-saturation"))||0;
+  return {source,colors:[hslHex(h,s,19),hslHex(h,s,51),hslHex((h+343)%360,s,32),hslHex((h+12)%360,s,62)]};
+ }finally{swatch.remove()}
 }

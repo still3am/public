@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { claimPaletteDiscovery, THEME_PALETTES } from "@/lib/themePalettes";
-import { useTheme } from "@/lib/useTheme";
+import { THEME_PALETTES } from "@/lib/themePalettes";
+import { useTheme, getCustomSets } from "@/lib/useTheme";
 
 /** @param {any} props */
-export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "", renderTrigger, accountId }) {
+export default function ThemeToggle({ className = "", withLabel = true, labelClassName = "", renderTrigger }) {
   const { theme, toggle, setTheme, palette, setPalette } = useTheme();
   const [open, setOpen] = useState(false);
-  const [discovered, setDiscovered] = useState(false);
   const [query, setQuery] = useState("");
   const search = query.trim().toLowerCase();
   const matches = THEME_PALETTES[theme].filter(name => name.toLowerCase().includes(search));
@@ -17,10 +16,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
   const press = useRef(null);
   const held = useRef(false);
   const dark = theme === "dark";
-  const fanColors = dark
-    ? ["Bubblegum Pink", "Gold Leaf", "Aquamarine", "Cerulean", "Violet"]
-    : ["Cherry Red", "Papaya", "Spearmint", "Electric Blue", "Periwinkle"];
-
+  const activeName=getCustomSets().find(p=>p.id===palette)?.name||palette;
   function cancelHold() {
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
@@ -30,13 +26,12 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
 
   function reveal() {
     if (open) return;
-    setDiscovered(claimPaletteDiscovery(accountId));
     setOpen(true);
   }
 
   useEffect(() => {
     if (open) title.current?.focus({ preventScroll: true });
-  }, [open, discovered]);
+  }, [open]);
 
   function beginHold(event) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -95,15 +90,14 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       {dark ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
       {withLabel && <span className={labelClassName}>{dark ? "Light mode" : "Dark mode"}</span>}
     </button>}
+    {renderTrigger && <button type="button" aria-haspopup="dialog" onClick={reveal} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-sm font-semibold">
+     Color palettes <span className="truncate text-xs font-normal text-muted-foreground">{activeName} ›</span>
+    </button>}
     <Dialog open={open} onOpenChange={next => {
-      if (!next && discovered) {
-        setDiscovered(false);
-        return;
-      }
       setOpen(next);
       if (!next) setQuery("");
     }}>
-      <DialogContent data-public-dialog className={discovered ? "max-w-sm gap-3 overflow-y-auto px-7 py-8 text-center" : "flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"}
+      <DialogContent data-public-dialog className={"flex max-h-[min(44rem,calc(100dvh-2rem))] max-w-[540px] flex-col overflow-hidden p-0"}
         onOpenAutoFocus={event => {
           event.preventDefault();
           title.current?.focus({ preventScroll: true });
@@ -112,24 +106,10 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
           event.preventDefault();
           trigger.current?.focus({ preventScroll: true });
         }}>
-        {discovered ? <>
-          <div role="group" aria-label="Try a palette" className="palette-discovery-fan">
-            {fanColors.map((name, i) => (
-              <button type="button" key={name} data-public-palette={name} aria-label={name} title={name}
-                aria-pressed={palette === name} onClick={() => setPalette(name)}
-                style={{ "--tilt": ((i - 2) * 15) + "deg" }}>
-                <span aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-          <DialogTitle ref={title} tabIndex={-1} className="mt-3 text-3xl font-bold">YOU FOUND ME</DialogTitle>
-          <DialogDescription aria-live="polite">{fanColors.includes(palette) ? palette + " selected." : "Tap a swatch to try a palette."}</DialogDescription>
-          <button type="button" onClick={() => setDiscovered(false)} className="mt-2 min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Explore palettes</button>
-        </> : <>
         <header className="palette-picker-header shrink-0 space-y-4 px-5 pt-5 sm:px-6">
           <div className="pr-12">
-            <DialogTitle ref={title} tabIndex={-1}>Hidden palettes</DialogTitle>
-            <DialogDescription className="mt-1" aria-live="polite">Active palette · {palette}</DialogDescription>
+            <DialogTitle ref={title} tabIndex={-1}>Color palettes</DialogTitle>
+            <DialogDescription className="mt-1" aria-live="polite">Active palette · {activeName}</DialogDescription>
           </div>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance mode">
             {["light", "dark"].map(mode => (
@@ -160,7 +140,6 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
         <footer className="flex shrink-0 justify-end border-t border-border px-5 pb-4 pt-3 sm:px-6">
           <DialogClose className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background">Done</DialogClose>
         </footer>
-        </>}
       </DialogContent>
     </Dialog>
   </>;

@@ -102,7 +102,7 @@ export default function useTVController(local){
          }else{
            const p=localRef.current;
            const state=playerSnapshot(p);state.duration=p.duration||p.currentTrack?.duration_seconds||0;
-           presentation.current={...presentation.current,theme:theme(),hiddenPalette:appearanceRef.current.hiddenPalette,flow:appearanceRef.current.enabled,flowRequested:appearanceRef.current.wanted};
+           presentation.current={...presentation.current,theme:theme(),flowColors:appearanceRef.current.colors,hiddenPalette:appearanceRef.current.hiddenPalette,flow:appearanceRef.current.enabled,flowRequested:appearanceRef.current.wanted};
            const payload=replacePayload(p,presentation.current);
            localRef.current.setExternalPlayback(bridge.current);
            update({...state,...presentation.current});
@@ -155,9 +155,9 @@ export default function useTVController(local){
  },[]);
  useEffect(()=>{
    const value=appearanceRef.current;
-   presentation.current={...presentation.current,hiddenPalette:value.hiddenPalette,flow:value.enabled,flowRequested:value.wanted,theme:theme()};
+   presentation.current={...presentation.current,flowColors:value.colors,hiddenPalette:value.hiddenPalette,flow:value.enabled,flowRequested:value.wanted,theme:theme()};
    if(snapshot.current){send('presentation',presentation.current);update({...snapshot.current,position:remoteClock(snapshot.current),...presentation.current});}
- },[appearance.hiddenPalette,appearance.wanted,send,update]);
+ },[appearance.colors,appearance.hiddenPalette,appearance.wanted,send,update]);
  useEffect(()=>{
    if(!isLoadingAuth&&pending.current?.code===code&&pending.current.expires>Date.now()&&!live.current&&!connecting)connect();
  },[code,isLoadingAuth,user?.id]);
@@ -220,7 +220,7 @@ export default function useTVController(local){
    acquireNotePreview:()=>{throw Error('Choose this device in Connect to preview audio here.');},
    getAnalyser:()=>null,enableAnalyser:()=>{},
  }:{...local};
- facade.flow={available:appearance.available,enabled:appearance.enabled};
+ facade.flow={colors:appearance.colors,source:appearance.source,available:appearance.available,enabled:appearance.enabled};
  facade.appearance={hiddenPalette:appearance.hiddenPalette,theme:session?.theme};
  facadeRef.current=facade;
  useEffect(()=>{

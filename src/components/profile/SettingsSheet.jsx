@@ -1,3 +1,4 @@
+import PaletteStudio from "./PaletteStudio";
 import AutoRecover from "@/components/AutoRecover";
 import "./settings-panel.css";
 import {withReadTimeout} from "@/lib/readTimeout";
@@ -149,9 +150,9 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again." onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
      <SettingRow icon={GitMerge} title="Song transitions" description="Crossfade and gapless playback" to="/settings/transitions" onClick={onClose} />
     </SettingGroup>}
-    {current==="Appearance" && <SettingGroup title="Appearance">
+    {current==="Appearance" && <><SettingGroup title="Appearance">
      <div>
-      <SettingRow icon={Orbit} title="Flow" description={appearance.hiddenPalette?"Blend moving artwork colors with your palette on the player and TV.":"Moving colors on the player and TV."}>
+      <SettingRow icon={Orbit} title="Flow" description="Animate colors on the player and TV.">
        <SettingSwitch label="Flow" checked={appearance.wanted} busy={appearance.flowSaving} onChange={appearance.setFlow}/>
       </SettingRow>
       {appearance.flowError&&<div className="px-4 pb-3 text-xs text-muted-foreground" role="status">{appearance.flowError}<AutoRecover scope="flow" run={appearance.retryFlow}/></div>}
@@ -161,13 +162,13 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
          className="flex w-full min-h-[64px] touch-pan-y select-none items-center gap-3 px-4 py-3 text-left [-webkit-touch-callout:none]">
          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.06]">{dark ? <Moon size={18} /> : <Sun size={18} />}</span>
          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Appearance</span>
-           <span className="block text-xs text-muted-foreground">{dark ? "Dark mode · Hold for palettes" : "Light mode · Hold for palettes"}</span></span>
+           <span className="block text-xs text-muted-foreground">{dark ? "Dark mode" : "Light mode"}</span></span>
          <span aria-hidden="true" className={"relative mx-1 h-7 w-12 shrink-0 rounded-full " + (dark ? "bg-foreground" : "bg-foreground/20")}>
            <span className={"absolute left-1 top-1 h-5 w-5 rounded-full bg-background shadow-sm transition-transform " + (dark ? "translate-x-5" : "")} />
          </span>
        </button>
      )} />
-    </SettingGroup>}
+    </SettingGroup><PaletteStudio key={user?.id||"guest"} appearance={appearance}/></>}
 
     {current==="Help & privacy" && <><SettingGroup title="Help & privacy">
      <SettingRow icon={Shield} title="Private profile" description={privateProfile===null ?

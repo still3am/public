@@ -48,7 +48,7 @@ class FakePeer extends EventEmitter {
 }
 globalThis.window=new EventTarget();globalThis.CustomEvent=class extends Event{constructor(name,init){super(name);this.detail=init?.detail;}};
 globalThis.location={hash:'',pathname:'/',search:'',host:'public.test',origin:'https://public.test'};globalThis.history={replaceState(){},state:null};
-let appliedPalette=null;
+let flowColors=null,appliedPalette=null;
 const saved=new Map([['public:player-flow','false']]);globalThis.localStorage=globalThis.sessionStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)};
 globalThis.MutationObserver=class {observe(){}disconnect(){}};
 globalThis.document={documentElement:{getAttribute:()=>appliedPalette},querySelector:()=>null};globalThis.getComputedStyle=()=>({getPropertyValue:()=> '0 0% 8%'});
@@ -56,7 +56,7 @@ const catalog=id=>({id,title:'Track '+id,artist:'Artist',audio_url:'https://audi
 let fetchCount=0;
 const base44={entities:{Track:{get:async id=>{fetchCount++;if(id==='private')return {...catalog(id),is_published:false};return catalog(id);}}}};
 const {makeRecentTracker,getRecentPlays}=await import('../src/lib/recentPlays.js');
-function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={getPersonalThemePalette:()=>appliedPalette||"Original",useFlowPreference:()=>({enabled:flowEnabled}),getRecommendationTaste:async()=>({autoplay_enabled:true}),rememberSkip:async()=>{},makeRecentTracker,...protocol,digits:n=>n===6&&reservedCodes.length?reservedCodes.shift():protocol.digits(n),...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
+function load(path){const source=fs.readFileSync(path,'utf8').replace(/^import[^;]+;/gm,'').replaceAll("import('peerjs')","Promise.resolve({default:FakePeer})");const env={getFlowStyle:()=>({source:flowColors?"palette":"cover",colors:flowColors}),setFlowSource:()=>{},getPersonalThemePalette:()=>appliedPalette||"Original",useFlowPreference:()=>({enabled:flowEnabled}),getRecommendationTaste:async()=>({autoplay_enabled:true}),rememberSkip:async()=>{},makeRecentTracker,...protocol,digits:n=>n===6&&reservedCodes.length?reservedCodes.shift():protocol.digits(n),...pairing,...appearanceRules,...React,FakePeer,base44,usePlaybackAppearance:()=>useAppearance(),useAuth:()=>({user:{id:'listener'}})};const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const module={exports:{}};new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));return module.exports.default;}
 useAppearance=load('src/hooks/usePlaybackAppearance.js');
 const useController=load('src/hooks/useTVController.js'),useReceiver=load('src/hooks/useTVReceiver.js');
 function player(initial){let notify=()=>{};const p={queue:[],currentIndex:-1,position:0,duration:0,isPlaying:false,volume:.6,muted:false,repeat:'off',shuffle:false,autoPlayNext:true,playbackRate:1,sleepTimerEndsAt:null,...initial};
@@ -103,6 +103,13 @@ assert.equal(controller.result.facade.flow.available,true);
 assert.equal(controller.result.facade.flow.enabled,true);
 assert.equal(receiver.result.preferences.hiddenPalette,true);
 assert.equal(receiver.result.preferences.flow,true,'Black Cherry retains Flow');
+assert.equal(controller.result.facade.flow.colors,null);
+assert.equal(receiver.result.preferences.flowColors,null);
+flowColors=['#123456','#abcdef'];window.dispatchEvent(new Event('public-theme-change'));await tick(500);
+assert.deepEqual(receiver.result.preferences.flowColors,flowColors);
+assert.deepEqual(controller.result.facade.flow.colors,flowColors);
+flowColors=null;window.dispatchEvent(new Event('public-theme-change'));await tick(500);
+assert.equal(receiver.result.preferences.flowColors,null);
 flowEnabled=false;controller.schedule();await tick(600);
 assert.equal(receiver.result.preferences.flow,false,'switch off on hidden palette');
 flowEnabled=true;controller.schedule();await tick(600);

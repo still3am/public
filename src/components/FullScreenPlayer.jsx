@@ -262,10 +262,10 @@ export default function FullScreenPlayer({ onClose }) {
       if (showQueue) setShowQueue(false);
       else if (lyricsMode || showLyricsPanel) {setLyricsMode(false);setShowLyricsPanel(false);}
       else onClose?.();}}}
-    data-hidden-palette={p.appearance?.hiddenPalette||undefined} className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
+    data-hidden-palette={p.flow?.enabled===false && p.appearance?.hiddenPalette||undefined} className="full-player-screen fixed inset-0 z-50 text-white animate-[fadeIn_.25s_ease-out] flex flex-col overflow-hidden"
     ref={collapse.screen} style={{background:"#101116",transformOrigin:"top center",isolation:"isolate"}}>
 
-      {p.flow?.enabled!==false&&<MotionGradient style={p.appearance?.hiddenPalette ? {mixBlendMode:"overlay",opacity:0.68} : undefined} colors={playerPalette} speed={.65} active className="absolute inset-0 z-0" />}
+      {p.flow?.enabled!==false&&<MotionGradient colors={p.flow?.colors || playerPalette} speed={.65} active className="absolute inset-0 z-0" />}
 
 
 

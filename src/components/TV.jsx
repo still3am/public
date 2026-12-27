@@ -27,9 +27,9 @@ export default function TV() {
   const [queueOpen, setQueueOpen] = useState(false);
   const { code, pin, paired, error, preferences, accept, release } = receiver;
   const cover = useCoverUrl(t?.cover_art_url),colors = useColorPalette(cover, true, 5);
-  return <main className="public-tv" style={preferences.theme} data-lyrics={paired && (preferences.lyrics || queueOpen) || undefined} data-hidden-palette={preferences.hiddenPalette || undefined}>
+  return <main className="public-tv" style={preferences.theme} data-lyrics={paired && (preferences.lyrics || queueOpen) || undefined} data-hidden-palette={!preferences.flow && preferences.hiddenPalette || undefined}>
    {!paired&&!pin&&receiver.startup==="error"&&<AutoRecover scope="tv-startup" run={receiver.retry}/>}
-   {preferences.flow && <MotionGradient style={preferences.hiddenPalette?{opacity:0.44}:undefined} colors={colors} speed={preferences.speed * .78} motion={preferences.motion} active className="public-tv-flow" />}
+   {preferences.flow && <MotionGradient colors={preferences.flowColors || colors} speed={preferences.speed * .78} motion={preferences.motion} active className="public-tv-flow" />}
    <header><Logo width="clamp(140px,14vw,250px)" />{(paired||(!pin&&receiver.startup==="ready"))&&<button type="button" onClick={paired?release:receiver.newCode}>{paired?'Disconnect':'New code'}</button>}</header>
    {paired ? <>
     <div className="public-tv-stage">
