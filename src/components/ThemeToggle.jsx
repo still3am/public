@@ -1,3 +1,4 @@
+import {CustomColors} from "@/components/profile/PaletteStudio";
 import { useEffect, useRef, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -124,6 +125,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
             className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground" />
         </header>
         <div key={theme} className="grid min-h-0 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain px-5 py-1 min-[500px]:grid-cols-3 sm:px-6" aria-label={dark ? "Dark mode palettes" : "Light mode palettes"} role="group">
+          <CustomColors />
           {matches.length === 0 && <p role="status" className="col-span-full py-4 text-center text-sm text-muted-foreground">No matching palettes in {theme} mode.</p>}
           {matches.map(name => (
             <button key={name} type="button" aria-pressed={palette === name} onClick={() => setPalette(name)}
