@@ -1,0 +1,52 @@
+/* The filter strip must never share a grid row with a result card. */
+.public-app .search-results-workspace.pm-search-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:24px;
+  align-items:start;
+  min-width:0;
+}
+.public-app .pm-search-layout > .pm-results-switch {
+  grid-column:1/-1;
+  align-items:center;
+  width:100%;
+  min-width:0;
+  padding-block:3px;
+  margin:0;
+}
+.public-app .pm-search-layout > .pm-results-switch button {
+  white-space:nowrap;
+  min-height:44px;
+  padding-block:8px;
+}
+.public-app .pm-search-layout > .search-result-section {
+  grid-column:1/-1;
+  min-width:0;
+  margin:0;
+}
+.public-app .pm-search-layout .search-result-rows {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:4px;
+}
+.public-app .pm-search-layout .search-result-grid > * {min-width:0}
+@media(min-width:768px){
+  .public-app .search-results-workspace.pm-search-layout {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:28px 24px;
+  }
+  .public-app .pm-search-layout > .pm-results-switch {flex-wrap:wrap;overflow:visible}
+  .public-app .pm-search-layout:has(> .search-result-artists + .search-result-people) > :is(.search-result-artists,.search-result-people) {
+    grid-column:auto;
+  }
+  .public-app .pm-search-layout:not(:has(> .search-result-artists + .search-result-people)) .search-result-rows {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
+    column-gap:16px;
+  }
+  /* Fill a short row while keeping one or two covers at normal card size. */
+  .public-app .pm-search-layout .search-result-grid:has(> :nth-child(4)) {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(156px,14vw,216px)),1fr));
+    gap:22px 16px;
+  }
+}

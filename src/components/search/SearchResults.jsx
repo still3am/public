@@ -1,3 +1,4 @@
+import "./search-results-layout.css";
 import {useState} from "react";
 import { Link } from "react-router-dom";
 import { Users } from "lucide-react";
@@ -20,31 +21,16 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
   const active=available.includes(choice)?choice:"All";
   const songs=["My uploads","Lyrics"].includes(active)?groups[active]:tracks;
   return (
-    <div aria-busy={!!dimmed} className={`search-results-workspace space-y-8 transition-opacity ${dimmed ? "opacity-60" : "opacity-100"}`}>
+    <div aria-busy={!!dimmed} className={`search-results-workspace pm-search-layout transition-opacity ${dimmed ? "opacity-60" : "opacity-100"}`}>
       {available.length>1&&<div className="pm-results-switch" role="group" aria-label="Filter search results">
         {["All",...available].map(label=><button type="button" key={label} aria-pressed={active===label} onClick={()=>setChoice(label)}>{label}{label!=="All"&&<span>{groups[label].length}</span>}</button>)}
       </div>}
       {(active==="All"||active==="Artists") && artists.length > 0 &&
       <section className="search-result-section search-result-artists" aria-label="Artists">
           <SectionTitle count={artists.length}>Artists</SectionTitle>
-          <div className="search-result-rows space-y-1">
+          <div className="search-result-rows">
             {artists.map((a) =>
           <ArtistRow key={a.id} artist={a} />
-          )}
-          </div>
-        </section>
-      }
-
-      {["All","Songs","My uploads","Lyrics"].includes(active) && songs.length > 0 &&
-      <section className="search-result-section search-result-tracks" aria-label="Songs">
-          <SectionTitle count={songs.length}>{active==="All"?"Songs":active}</SectionTitle>
-          <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {songs.map((t) =>
-          <div key={t.id} className="min-w-0">
-            <TrackCard track={t} queue={songs} />
-            {t._personal && <span className="pm-private-scope">Only you</span>}
-            {lyricMatchIds.includes(t.id) && <p className="mt-1 text-xs text-muted-foreground">Matches lyrics</p>}
-          </div>
           )}
           </div>
         </section>
@@ -55,7 +41,7 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
           <SectionTitle count={people.length}>
             <Users size={14} /> People
           </SectionTitle>
-          <div className="search-result-rows space-y-1">
+          <div className="search-result-rows">
             {people.map((u) =>
           <Link
             key={u.id}
@@ -74,6 +60,21 @@ export default function SearchResults({ tracks = [], lyricMatchIds = [], artists
               }
                 </div>
               </Link>
+          )}
+          </div>
+        </section>
+      }
+
+      {["All","Songs","My uploads","Lyrics"].includes(active) && songs.length > 0 &&
+      <section className="search-result-section search-result-tracks" aria-label="Songs">
+          <SectionTitle count={songs.length}>{active==="All"?"Songs":active}</SectionTitle>
+          <div className="search-result-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {songs.map((t) =>
+          <div key={t.id} className="min-w-0">
+            <TrackCard track={t} queue={songs} />
+            {t._personal && <span className="pm-private-scope">Only you</span>}
+            {lyricMatchIds.includes(t.id) && <p className="mt-1 text-xs text-muted-foreground">Matches lyrics</p>}
+          </div>
           )}
           </div>
         </section>
