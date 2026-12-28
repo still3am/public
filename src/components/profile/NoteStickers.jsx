@@ -148,6 +148,6 @@ export default function NoteStickers({owner,viewer,note}){
   };
  },[owner,viewer,noteId,until]);
  return <span ref={marker} className="pm-note-stickers" aria-hidden={!items.length} role={items.length?"img":undefined} aria-label={items.length?"Note reactions, "+items.map(r=>r.emoji+" "+(r.pending?"pending":r.count)).join(", "):undefined}>
-  {items.map(({emoji,pending})=><span key={emoji} aria-hidden="true" style={pending?{outline:"2px dotted currentColor",opacity:.74}:undefined}>{emoji}</span>)}
+  {items.map(({emoji,pending})=><span key={emoji} aria-hidden="true" style={pending?{opacity:.8}:undefined}>{emoji}</span>)}
  </span>;
 }

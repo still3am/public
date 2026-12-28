@@ -18,14 +18,14 @@
 .profile-avatar-frame{border-radius:50%}
 .profile-avatar-frame>.profile-desktop-avatar{border-radius:50%;aspect-ratio:1;object-fit:cover;overflow:hidden}
 
-.profile-avatar-frame>.pm-note-stickers,.moment-bubble-ring>.pm-note-stickers{
+.public-note-avatar-bubble>.pm-note-stickers,.moment-bubble-ring>.pm-note-stickers{
  position:absolute;inset:0;z-index:2;pointer-events:none;user-select:none;container-type:inline-size;overflow:visible;
 }
 .pm-note-stickers>span{
  position:absolute;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;
  width:38%;left:-13%;top:5%;--tilt:-16deg;transform:rotate(var(--tilt));
  font:normal 29px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
- font-size:30cqi;background:#fff;box-shadow:0 2px 6px #0003,0 0 0 1px #0000000a;
+ background:transparent;border:0;box-shadow:none;filter:drop-shadow(0 1px 2px #0004);
 }
 .pm-note-stickers>span:nth-child(2){width:34%;left:auto;right:-7%;top:66%;--tilt:13deg;font-size:26px;font-size:27cqi}
 .pm-note-stickers>span:nth-child(3){width:27%;left:-9%;top:54%;--tilt:-10deg;font-size:21px;font-size:21cqi}
@@ -40,3 +40,21 @@
 .moment-bubble-ring>.pm-note-stickers>span{left:auto;right:-4%;top:1%;width:32%;font-size:18px;--tilt:12deg}
 .moment-bubble-ring>.pm-note-stickers>span:nth-child(2){right:auto;left:-3%;top:68%;width:29%;font-size:16px;--tilt:-13deg}
 .moment-bubble-ring>.pm-note-stickers>span:nth-child(3){right:-5%;left:auto;top:39%;width:24%;font-size:14px;--tilt:9deg}
+
+.profile-avatar-notes button.public-note-avatar-bubble{overflow:visible}
+.profile-avatar-notes button.public-note-avatar-bubble>.pm-note-stickers{
+ display:block;position:absolute;inset:0;z-index:4;overflow:visible;
+ -webkit-line-clamp:unset;pointer-events:none;line-height:1;
+}
+.public-note-avatar-bubble>.pm-note-stickers>span:nth-child(n){
+ inset:auto;left:auto;right:-8px;top:-15px;width:26px;font-size:24px;--tilt:12deg
+}
+.public-note-avatar-bubble>.pm-note-stickers>span:nth-child(2){
+ right:16px;top:-19px;width:22px;font-size:20px;--tilt:-9deg
+}
+.public-note-avatar-bubble>.pm-note-stickers>span:nth-child(3){
+ right:37px;top:-14px;width:19px;font-size:17px;--tilt:8deg
+}
+.public-note-dialog.public-note-viewer[role=dialog] .note-viewer-corner-reactions>span:not(.pm-emoji-feedback,.pm-sync-note){
+ background:transparent;box-shadow:none;border:none;padding:3px
+}

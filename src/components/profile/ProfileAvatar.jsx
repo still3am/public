@@ -6,7 +6,8 @@ import {useCoverUrl} from "@/hooks/useCoverUrl";
 import ProfileMarketplace from "./ProfileMarketplace";
 import {useAuth} from "@/lib/AuthContext";
 import NoteStickers from "./NoteStickers";
-import {useRef,useState} from "react";
+import {createPortal} from "react-dom";
+import {useEffect,useRef,useState} from "react";
 import {Camera,Loader2} from "lucide-react";
 import Avatar from "@/components/Avatar";
 
@@ -14,13 +15,24 @@ import Avatar from "@/components/Avatar";
 export default function ProfileAvatar({user,editing=false,busy=false,onUpload,onMotionUpload,onSelect,onSelectBanner,active=true,onView,gallery,setGallery}){
  const {user:viewer}=useAuth();
  const owner=user?.user_id||user?.id;
- const input=useRef(null);
+ const input=useRef(null),frame=useRef(null);
+ const [bubble,setBubble]=useState(null);
+ useEffect(()=>{
+  const host=frame.current?.closest(".profile-avatar-notes");
+  if(!host||editing||!active){setBubble(null);return}
+  // Notes load asynchronously and the bubble is removed when a note expires.
+  const locate=()=>setBubble(host.querySelector("button.public-note-avatar-bubble"));
+  locate();
+  const observer=new MutationObserver(locate);
+  observer.observe(host,{childList:true,subtree:true});
+  return ()=>observer.disconnect();
+ },[owner,editing,active]);
  const [file,setFile]=useState(null),[error,setError]=useState("");
  const source=useCoverUrl(user?.avatar_url);
  async function editPhoto(){try{const response=await fetch(source);if(!response.ok)throw Error();const blob=await response.blob();setFile(new File([blob],"profile-photo",{type:blob.type}));setGallery(null);setError("");}catch{setError("Couldn’t open this photo. Upload the original to adjust its crop.");}}
- return <div className="profile-avatar-frame relative shrink-0">
+ return <div ref={frame} className="profile-avatar-frame relative shrink-0">
   <Avatar user={user} showBadge={false} size={96} className="profile-desktop-avatar" motion active={active}/>
-  {!editing && active && owner && viewer?.id && <NoteStickers key={viewer.id+":"+owner} owner={owner} viewer={viewer.id}/>}
+  {!editing && active && owner && viewer?.id && bubble && createPortal(<NoteStickers key={viewer.id+":"+owner} owner={owner} viewer={viewer.id}/>,bubble)}
   {!editing && onView && <button type="button" className="profile-avatar-view-trigger" aria-label={"View " + (user?.display_name || user?.full_name || "user") + " profile media"} onClick={onView} />}
   {editing&&<>
    <button type="button" aria-label={busy?"Uploading profile image":"Choose profile image"} disabled={busy} onClick={()=>setGallery("avatars")} className="profile-edit-circle profile-avatar-upload absolute bottom-1 right-1 w-10 h-10 rounded-full bg-foreground text-background grid place-items-center border-2 border-card shadow-sm disabled:opacity-60" title="Change profile image">
