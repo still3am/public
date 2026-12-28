@@ -39,10 +39,12 @@
 /* Home only. Reserve the lower right for the profile verification badge. */
 .home-updates .moment-bubble-ring{overflow:visible}
 .home-updates .moment-bubble-rail{padding-top:17px}
-.home-updates .pm-caption-emoji{display:none}
-.home-updates .moment-bubble-ring:has(.pm-note-stickers>span) .home-update-note-badge{display:none}
-.home-updates .home-update-avatar:has(.pm-note-stickers>span) .pm-caption-emoji{
- display:inline;margin-inline-end:3px;font-size:12px;line-height:1;vertical-align:-1px
+.home-updates .moment-bubble-ring>.home-update-note-badge[data-emoji=true]{
+ top:-9px;left:-5px;right:auto;transform:rotate(-18deg);transform-origin:50% 60%;
+ width:28px;height:28px;font-size:25px;background:transparent;border:0
+}
+.home-updates .moment-bubble-ring:has(.pm-note-stickers>span)>.home-update-note-badge{
+ left:auto;right:-5px;top:-9px;transform:rotate(18deg)
 }
 .home-updates .home-update-avatar .home-update-label{margin-top:3px;font-weight:700;font-size:12px;letter-spacing:-.02em}
 .home-updates .home-update-avatar .home-update-caption{font-size:11px;line-height:16px}
@@ -58,7 +60,7 @@
  left:-9px;right:auto;top:48%;width:25px;height:25px;font-size:22px;--tilt:10deg
 }
 .home-updates .moment-bubble-ring>.pm-note-stickers>span:nth-child(3){
- left:auto;right:-8px;top:13%;width:28px;height:28px;font-size:25px;--tilt:14deg
+ left:auto;right:-9px;top:34%;width:23px;height:23px;font-size:21px;--tilt:10deg
 }
 .home-updates .moment-bubble-ring:not(:has(.moment-compact-badge))>.pm-note-stickers>span:nth-child(3){
  top:64%;right:-4px;width:27px;height:27px;font-size:24px
