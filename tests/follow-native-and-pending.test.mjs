@@ -28,3 +28,10 @@ account={id:'mine',role:'user'};await syncPendingFollows(client,'mine');assert.e
 await setFollowState(client,'mine','other',false);assert.equal(match(q).length,0);
 Date.now=realNow;
 console.log('PASS owner-only native removals, protected creation, credit outbox, account isolation, cancellation, bounded retries and confirmed reconciliation');
+
+let t=Date.now();const oldKey='public:follow-pending:mine';db.set(oldKey,JSON.stringify({other:{token:'old-release',created:t-1000,next:t+600000}}));
+account={id:'mine',role:'user'};credit=false;
+assert.equal(isFollowPending('mine','other'),true);
+await syncPendingFollows(client,'mine');assert.equal(match(q).length,1,'older queued follow resumes immediately under the upgraded relationship service');
+assert.equal(isFollowPending('mine','other'),false);
+console.log('PASS pending requests from the old release resume immediately on the new route');
