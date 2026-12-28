@@ -45,7 +45,14 @@
  padding:23px 20px 12px;background:var(--wash);color:var(--ink)!important;box-shadow:none;
 }
 .public-note-studio .note-studio-bubble::after{display:none}
-.public-note-studio .note-studio-stage .note-studio-bubble-flow{opacity:.37;pointer-events:none;overflow:hidden}
+.public-note-studio .note-studio-stage .note-studio-bubble[data-flow=true]{
+ --ink:#fff;background:#101014;color-scheme:dark;
+}
+.public-note-studio .note-studio-stage .note-studio-bubble-flow{
+ opacity:1;filter:brightness(.39);pointer-events:none;overflow:hidden;
+}
+.public-note-studio.public-note-composer .note-studio-stage .note-studio-bubble[data-flow=true] textarea::placeholder,
+.public-note-studio .note-studio-stage .note-studio-bubble[data-flow=true] .note-studio-count{color:var(--ink);opacity:.92}
 .public-note-studio .note-studio-stage .note-studio-emoji{
  top:-13px;left:-6px;transform:rotate(-14deg);font-size:31px;pointer-events:none;
 }
