@@ -6,7 +6,8 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useSafety } from "@/context/SafetyContext";
 import { readAllPages } from "@/lib/readPages";
-import { setFollowState, followError } from "@/lib/followActions";
+import { requestFollowState, followError } from "@/lib/followActions";
+import { usePendingFollows } from "@/hooks/usePendingFollows";
 import DiscoverProfileCard from "./DiscoverProfileCard";
 import Avatar from "@/components/Avatar";
 import ScrollShelf from "@/components/ScrollShelf";
@@ -39,6 +40,7 @@ function DiscoverAvatar({ person, active }) {
 export default function DiscoverPeople({ profileId, active = true, layout = "deck" }) {
   const { user } = useAuth(),{ blocked } = useSafety();
   const uid = user?.id || "",scope = uid + ":" + profileId;
+  const pendingFollows=usePendingFollows(uid);
   const current = useRef(scope);current.current = scope;
   const locks = useRef(new Set());
   const mounted = useRef(false);
@@ -78,9 +80,13 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
     locks.current.add(key);
     if(changes.scope===scope && changes.following[person.id]){locks.current.delete(key);return;}
     const desired=true;
+    if(pendingFollows.isPending(person.id)){
+      const cancelled=pendingFollows.cancel(person.id);locks.current.delete(key);
+      setChanges(old=>({...old,scope,errors:{...old.errors,[person.id]:cancelled?"Pending follow cancelled.":"Follow is syncing. Please wait."}}));return;
+    }
     setChanges((old) => ({ ...old, scope, busy: { ...old.busy, [person.id]: true }, errors: { ...old.errors, [person.id]: "" } }));
     try {
-      const result = await setFollowState(base44, uid, person.id, desired);
+      const result = await requestFollowState(base44, uid, person.id, desired);
       if(result.changed)window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid,followingId:person.id,following:result.following}}));
       if (mounted.current && current.current === scope) setChanges((old) => ({ ...old, following: { ...old.following, [person.id]: result.following } }));
     } catch (error) {
@@ -93,7 +99,7 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
   useEffect(()=>{
     const sync=({detail})=>{
       if(detail?.uid!==uid||!detail.followingId||typeof detail.following!=="boolean")return;
-      setChanges(old=>old.scope===scope?{...old,following:{...old.following,[detail.followingId]:detail.following}}:old);
+      setChanges(old=>old.scope===scope?{...old,following:{...old.following,[detail.followingId]:detail.following},errors:{...old.errors,[detail.followingId]:""}}:old);
     };
     window.addEventListener("follows:changed",sync);
     return()=>window.removeEventListener("follows:changed",sync);
@@ -133,10 +139,10 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
     <><ScrollShelf paged className="profile-people-track" label="Suggested listeners">
       {people.slice(0, 6).map((candidate) => {
           const label = candidate.display_name || candidate.full_name || candidate.username || "PUBLIC listener";
-          const isFollowing = !!local.following[candidate.id],pending = !!local.busy[candidate.id];
+          const isFollowing = !!local.following[candidate.id],pending = !!local.busy[candidate.id],queued=pendingFollows.isPending(candidate.id);
           return <article className="profile-person-tile" key={scope + ":" + candidate.id}>
         <Link to={"/profile/" + encodeURIComponent(candidate.id)} className="profile-person-identity" aria-label={"Open " + label + " profile"}><DiscoverAvatar person={candidate} active={active} /><strong>{candidate.username ? "@" + candidate.username.replace(/^@/, "") : label}</strong></Link>
-        {isFollowing ? <span role="status" className="sr-only">Followed {label}</span> : uid ? <button type="button" className="profile-discover-follow" disabled={pending || state.loading} aria-label={(isFollowing ? "Unfollow " : "Follow ") + label} aria-pressed={isFollowing} onClick={() => follow(candidate)}>{pending ? <Loader2 size={14} className="animate-spin" /> : isFollowing ? <UserCheck size={14} /> : null}{pending ? "Saving…" : isFollowing ? "Following" : "Follow"}</button> : <Link className="profile-discover-follow" to="/login">Sign in to follow</Link>}
+        {isFollowing ? <span role="status" className="sr-only">Followed {label}</span> : uid ? <button type="button" className="profile-discover-follow" disabled={pending || state.loading} aria-label={(queued ? "Cancel pending follow of " : isFollowing ? "Unfollow " : "Follow ") + label} aria-pressed={isFollowing} onClick={() => follow(candidate)}>{pending ? <Loader2 size={14} className="animate-spin" /> : isFollowing ? <UserCheck size={14} /> : null}{pending ? "Saving…" : queued ? "Pending · cancel" : isFollowing ? "Following" : "Follow"}</button> : <Link className="profile-discover-follow" to="/login">Sign in to follow</Link>}
         {local.errors[candidate.id] && <p className="profile-discover-error" role="alert">{local.errors[candidate.id]}</p>}
        </article>;
         })}
@@ -153,7 +159,7 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
         <DiscoverProfileCard key={scope + ":" + person.id} person={person} active={active} direction={direction}>
          <div className="discover-profile-actions">
           <Link className="discover-view-profile" to={"/profile/" + encodeURIComponent(person.id)}>View profile</Link>
-          {following ? <span role="status" className="sr-only">Followed {name}</span> : uid && <button type="button" className="profile-discover-follow" aria-label={(following ? "Unfollow " : "Follow ") + name} aria-pressed={following} disabled={busy || state.loading} onClick={() => follow(person)}>{busy ? <Loader2 size={16} className="animate-spin" /> : following ? <UserCheck size={16} /> : null}{busy ? "Saving…" : following ? "Following" : "Follow"}</button>}
+          {following ? <span role="status" className="sr-only">Followed {name}</span> : uid && <button type="button" className="profile-discover-follow" aria-label={(pendingFollows.isPending(person.id) ? "Cancel pending follow of " : following ? "Unfollow " : "Follow ") + name} aria-pressed={following} disabled={busy || state.loading} onClick={() => follow(person)}>{busy ? <Loader2 size={16} className="animate-spin" /> : following ? <UserCheck size={16} /> : null}{busy ? "Saving…" : pendingFollows.isPending(person.id) ? "Pending · cancel" : following ? "Following" : "Follow"}</button>}
          </div>
          {local.errors[person.id] && <p className="profile-discover-error" role="alert">{local.errors[person.id]}</p>}
         </DiscoverProfileCard>
