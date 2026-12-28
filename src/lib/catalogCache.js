@@ -39,24 +39,28 @@ const TTL = 2 * 60 * 1000;
 const RETRY_AFTER_ERROR = 30 * 1000;
 
 function makeCache(fetcher, ttl = TTL) {
-  let hasValue=false,value=null,expiresAt=0,inflight=null,version=0;
-  resets.push(()=>{version++;hasValue=false;value=null;expiresAt=0;inflight=null;});
+  let hasValue=false,value=null,expiresAt=0,inflight=null,version=0,retryAt=0,lastFailure=null;
+  resets.push(()=>{version++;hasValue=false;value=null;expiresAt=0;inflight=null;retryAt=0;lastFailure=null;});
   const read=async(fresh=false)=>{
+    if(inflight)return inflight;
+    // A missing initial snapshot used to bypass the error cooldown entirely.
+    // Do not fire another request in a cold failure storm, even on focus.
+    if(Date.now()<retryAt){if(hasValue)return value;throw lastFailure||Error('The music catalog is temporarily unavailable.');}
     if(fresh)expiresAt=0;
     if(hasValue&&Date.now()<expiresAt)return value;
-    if(inflight)return inflight;
     const requestVersion=version;
     let request;
     request=fetcher().then(next=>{
       // A read started before a preference/account change cannot repopulate
       // the cache with the previous account's catalogue visibility.
       if(requestVersion!==version)return read();
-      value=next;hasValue=true;expiresAt=Date.now()+ttl;return next;
-    }).catch(()=>{
+      value=next;hasValue=true;expiresAt=Date.now()+ttl;retryAt=0;lastFailure=null;return next;
+    }).catch(error=>{
       if(requestVersion!==version)return read();
-      expiresAt=Date.now()+RETRY_AFTER_ERROR;
+      retryAt=Date.now()+RETRY_AFTER_ERROR;expiresAt=retryAt;
+      lastFailure=Object.assign(new Error("The music catalog is temporarily unavailable."),{status:error?.response?.status??error?.status});
       if(hasValue)return value;
-      throw new Error("The music catalog is unavailable. Please check your connection.");
+      throw lastFailure;
     }).finally(()=>{if(inflight===request)inflight=null;});
     inflight=request;return request;
   };
