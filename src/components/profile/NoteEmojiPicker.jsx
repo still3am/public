@@ -3,7 +3,24 @@ import {NOTE_EMOJIS} from "@/lib/noteEmojis";
 const recentKey="public:note-recent-emojis";
 const catalogValues=new Set(NOTE_EMOJIS.map(row=>row[0]));
 function readRecent(){try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");return Array.isArray(saved)?saved.filter(value=>catalogValues.has(value)).slice(0,12):[];}catch{return [];}}
-const categories=["All emojis",...new Set(NOTE_EMOJIS.map(row=>row[2]))];
+// Emoji 17.0. Keep the eight new designs ahead of their variant families.
+const latest=["🫪","🫯","🫈","🧑‍🩰","🫍","🛘","🪊","🪎"];
+const aliases=["distorted face panic shocked","fight cloud brawl","hairy creature bigfoot yeti sasquatch","ballet dancer ballerina","orca killer whale","landslide avalanche rocks","trombone brass jazz","treasure chest gold loot"];
+const byGlyph=new Map(NOTE_EMOJIS.map(row=>[row[0],row]));
+const additions=NOTE_EMOJIS.filter(([glyph,label])=>!latest.includes(glyph)&&/[🏻-🏿]/u.test(glyph)&&/ballet dancer|bunny ears|wrestling/i.test(label));
+export const newEmojiRows=[...latest.map(g=>byGlyph.get(g)).filter(Boolean),...additions];
+export function emojiMatch([glyph,label,category],term){
+ if(["new","apple","ios","ios 26.4"].includes(term))return latest.includes(glyph)||(/[🏻-🏿]/u.test(glyph)&&/ballet dancer|bunny ears|wrestling/i.test(label));
+ const index=latest.indexOf(glyph);
+ const keywords=index<0?"":aliases[index]+" apple new ios";
+ return glyph.includes(term)||term.split(/\s+/).every(word=>(label+" "+category+" "+keywords).toLowerCase().includes(word));
+}
+export function recentRows(){return readRecent().map(g=>byGlyph.get(g)).filter(Boolean)}
+export function rememberEmoji(glyph){
+ if(!catalogValues.has(glyph))return;
+ try{localStorage.setItem(recentKey,JSON.stringify([glyph,...readRecent().filter(g=>g!==glyph)].slice(0,12)))}catch{}
+}
+const categories=["All emojis","New",...new Set(NOTE_EMOJIS.map(row=>row[2]))];
 const tones=["","🏻","🏼","🏽","🏾","🏿"];
 const toneNames=["Default","Light","Medium light","Medium","Medium dark","Dark"];
 const withoutTone=emoji=>emoji.replace(/[\u{1F3FB}-\u{1F3FF}]/gu,"");
@@ -12,11 +29,11 @@ NOTE_EMOJIS.forEach(row=>{const key=withoutTone(row[0]);if(!variants.has(key))va
 export default function NoteEmojiPicker({selected,onSelect,disabled=false}) {
  const [query,setQuery]=useState(""),[category,setCategory]=useState("All emojis"),[tone,setTone]=useState("all");
  const [recent]=useState(readRecent);
- function choose(value){try{localStorage.setItem(recentKey,JSON.stringify([value,...readRecent().filter(item=>item!==value)].slice(0,12)));}catch{/* Private browsing may disable storage. */}onSelect(value);}
+ function choose(value){rememberEmoji(value);onSelect(value);}
  const term=query.trim().toLowerCase();
- const choices=NOTE_EMOJIS.filter(([emoji,label,group])=>{
-  if(term)return emoji.includes(term)||label.toLowerCase().includes(term);
-  if(category!=="All emojis"&&group!==category)return false;
+ const choices=(!term&&category==="New"?newEmojiRows:NOTE_EMOJIS).filter(([emoji,label,group])=>{
+  if(term)return emojiMatch([emoji,label,group],term);
+  if(category!=="All emojis"&&category!=="New"&&group!==category)return false;
   if(tone==="all")return true;
   const family=variants.get(withoutTone(emoji));
   const preferred=tone&&family.find(([value])=>value.includes(tone));

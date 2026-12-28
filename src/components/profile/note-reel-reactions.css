@@ -82,3 +82,7 @@
 .pm-globe [data-glyph]:first-child{background:radial-gradient(ellipse at 35% 10%,#ffffff38,transparent 78%);box-shadow:inset 0 1px 1px #fff5,0 4px 16px #0003}
 @media(hover:hover){.pm-globe [data-glyph]:hover{outline:2px solid #ffffffa8}}
 @media(max-height:360px){.pm-globe-wrap{grid-template-columns:1fr 1fr;align-items:center}.pm-globe{grid-row:1/3;--orb:min(44vw,65dvh,210px)}.pm-orb-categories{align-self:end}.pm-globe-wrap input.pm-orb-search{align-self:start}}
+
+.pm-orb-categories button[data-new]::before{content:"✦";display:inline-block;margin-right:6px;color:#ffc967}
+.pm-orb-categories button[data-new][aria-pressed=true]::before{color:#7547b8}
+.pm-orb-pending{color:white;background:#16161ddd;font-size:12px;border-radius:20px;padding:6px 12px;line-height:1.4;text-align:center}

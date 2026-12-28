@@ -2,6 +2,7 @@ import {publishStickers,noteChoice} from "./NoteStickers";
 import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {SmilePlus,Loader2} from 'lucide-react';
+import {newEmojiRows,emojiMatch,recentRows,rememberEmoji} from "./NoteEmojiPicker";
 import {NOTE_EMOJIS} from '@/lib/noteEmojis';
 import {useAuth} from '@/lib/AuthContext';
 
@@ -71,16 +72,27 @@ function globePoints(x,y,count){
 function EmojiGlobe({selected,disabled,onSelect}){
  const [query,search]=useState("");
  const [group,setGroup]=useState("");
+ const recent=useMemo(()=>recentRows(),[]);
  const groups=useMemo(()=>Array.from(new Set(NOTE_EMOJIS.map(row=>row[2]))),[]);
  const initial=useMemo(()=>Math.max(0,NOTE_EMOJIS.findIndex(row=>row[0]===selected)),[]);
  const [position,setPosition]=useState({x:initial%7,y:Math.floor(initial/7)});
  const surface=useRef(null),motion=useRef({...position,vx:0,vy:0,frame:0});
  const term=query.trim().toLowerCase();
  const rows=useMemo(()=>{
-  const filtered=group?NOTE_EMOJIS.filter(row=>row[2]===group):NOTE_EMOJIS;
-  if(!term)return filtered;
-  return filtered.filter(([emoji,name,category])=>emoji.includes(term)||term.split(/\s+/).every(word=>(name+" "+category).toLowerCase().includes(word)));
- },[term,group]);
+  if(term)return NOTE_EMOJIS.filter(row=>emojiMatch(row,term));
+  if(group==="Recent")return recent;
+  if(group==="New"){
+   // Lay out the release highlights around the front of the sphere.
+   const rows=newEmojiRows.slice();
+   if(rows.length>=16){
+    const placements=[8,7,9,1,15,0,2,14];
+    const extra=rows.slice(8);
+    return rows.map((_,i)=>placements.includes(i)?rows[placements.indexOf(i)]:extra.shift());
+   }
+   return rows;
+  }
+  return group?NOTE_EMOJIS.filter(row=>row[2]===group):NOTE_EMOJIS;
+ },[term,group,recent]);
  const points=globePoints(position.x,position.y,rows.length);
  const m=motion.current;
  function paint(){setPosition({x:m.x,y:m.y})}
@@ -166,12 +178,12 @@ function EmojiGlobe({selected,disabled,onSelect}){
    {!points.length&&<span role="status">No matches</span>}
   </div>
   <div className="pm-orb-categories" role="group" aria-label="Emoji categories">
-   {["",...groups].map(category=><button type="button" key={category} aria-pressed={category===group} onClick={e=>{
-    reset();setGroup(category);search("");
+   {["","New",...(recent.length?["Recent"]:[]),...groups].map(category=><button type="button" key={category} data-new={category==="New"||undefined} aria-pressed={category===group} onClick={e=>{
+    reset();if(category==="New"&&newEmojiRows.length>=16){m.x=m.y=1;paint()}setGroup(category);search("");
     e.currentTarget.scrollIntoView({block:"nearest",inline:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
    }}>{category||"All"}</button>)}
   </div>
-  <input className="pm-orb-search" type="search" aria-label="Search all emojis" placeholder="Search emojis" value={query} onChange={e=>{reset();search(e.target.value)}}/>
+  <input className="pm-orb-search" type="search" aria-label="Search all emojis" placeholder="Search emojis" value={query} onChange={e=>{reset();setGroup("");search(e.target.value)}}/>
  </div>
 }
 
@@ -217,13 +229,14 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
  async function react(emoji,ensure=false){
   if(!canReact||lock.current||!active||ensure&&data.mine===emoji)return;
   const next=ensure?emoji:data.mine===emoji?'':emoji;
-  if(moment){setPicker(false);setQuickOpen(false);return onMomentReact?.(next);}
+  if(moment){setPicker(false);setQuickOpen(false);const saved=await onMomentReact?.(next);if(next&&saved!==false&&typeof rememberEmoji==="function")rememberEmoji(next);return saved;}
   if(!user?.id)return;
   clearTimeout(readAgain.current);
   const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');
   try{
    const result=await noteChoice(uid,profileId,key,next);
    if(alive.current&&current===version.current&&account.current===uid){setPicker(false);setQuickOpen(false)}
+   if(next&&typeof rememberEmoji==="function")rememberEmoji(next);
    publishStickers(uid,profileId,key,result);
    if(alive.current&&current===version.current&&account.current===uid)setData(result);
   }catch(e){if(alive.current&&current===version.current)setError((e?.response?.status??e?.status)===402?"Public can’t save reactions right now.":e?.response?.status===409||e?.response?.status===404?'This note changed or expired. Close it and open the latest note.':'Couldn’t save your reaction. Please try again.');}
@@ -245,7 +258,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
        <Sheet.Title className="sr-only">{moment?'Moment reactions':'Note reactions'}</Sheet.Title>
        <Sheet.Description className="sr-only">Swipe through emojis. Tap your current reaction to remove it.</Sheet.Description>
        {error&&<div className="pm-emoji-message" role="alert">{error}</div>}
-       {data.pending&&!busy&&<div className="pm-emoji-message" role="status">Only on this device until synced</div>}
+       {data.pending&&!busy&&<div className="pm-orb-pending" role="status">Pending sync · visible only to you</div>}
        {busy&&<div className="pm-emoji-message" role="status">Saving reaction…</div>}
        {!picker&&<ReactionArc selected={data.mine} disabled={busy||moment?.busy} onSelect={react}/>}
        {picker&&<EmojiGlobe selected={data.mine} disabled={busy||moment?.busy} onSelect={react}/>} 
