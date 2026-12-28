@@ -100,10 +100,19 @@
  top:-12px;left:-8px;font-size:20px;width:23px;height:23px;background:none;border:0
 }
 @media(min-width:768px){
- .public-app .profile-avatar-notes>.public-notes.public-notes-on-avatar:not(.public-notes-empty){
-  width:184px;align-self:flex-start;margin-inline-start:-8px
+ /* Size the note and its grid column together. Keep the compact column without a note. */
+ .public-app .profile-page.profile-redesigned .profile-identity-row:has(.profile-avatar-notes .public-note-avatar-bubble){
+  --note-column:clamp(164px,22vw,184px);
+  grid-template-columns:var(--note-column) minmax(0,1fr);
+  column-gap:max(26px,2vw)
  }
- .profile-avatar-notes button.public-note-avatar-bubble::after{left:64px}
+ .public-app .profile-page.profile-redesigned .profile-identity-row .profile-avatar-notes:has(.public-note-avatar-bubble){
+  width:var(--note-column,164px)
+ }
+ .public-app .profile-avatar-notes>.public-notes.public-notes-on-avatar:not(.public-notes-empty){
+  width:100%;max-width:100%;align-self:center;margin-inline:0
+ }
+ .profile-avatar-notes button.public-note-avatar-bubble{box-sizing:border-box;max-width:100%}
 }
 .profile-avatar-notes button.public-note-avatar-bubble>.pm-note-stickers{
  display:block;position:absolute;inset:0;z-index:4;overflow:visible;
