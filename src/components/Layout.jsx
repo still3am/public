@@ -9,6 +9,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import DesktopHeader from "@/components/DesktopHeader";
+import MessageShareProvider from "@/components/messages/MessageShareProvider";
 import MomentsChrome from "@/components/moments/MomentsChrome";
 import FriendsFamilyProfileBadge from "@/components/profile/FriendsFamilyProfileBadge";
 
@@ -166,6 +167,7 @@ export default function Layout() {
       <PlayerBar />
       {!momentsRoute && <MobileTabBar />}
       <NewMemberOnboarding/>
+      <MessageShareProvider/>
     </div>
     </MelodyPanelProvider>
   );
