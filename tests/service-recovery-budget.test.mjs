@@ -30,3 +30,16 @@ assert.equal(recoveryDelay({at:0,count:3},10000),290000);
 assert.match(auto,/account:cleared/);
 assert.match(client,/if\(name==='functions'\)return \{\.\.\.target\.functions,invoke:serviceInvoke\}/);
 console.log('PASS cross-page quota circuit, one probe, authorization isolation, and bounded recovery backoff');
+
+// A reload or second tab should respect an already-confirmed service outage.
+const values=new Map(),storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+let clock=20000,sent=0,exhausted=true;
+const invoke=async()=>{sent++;if(exhausted)throw Object.assign(Error('integration credits limit'),{status:402});return {data:{result:true}};};
+let tabA=createServiceAwareInvoke(invoke,{now:()=>clock,storage,storageKey:'app'});
+await assert.rejects(tabA('moments'),e=>e.status===402);
+let tabB=createServiceAwareInvoke(invoke,{now:()=>clock,storage,storageKey:'app'});
+await assert.rejects(tabB('securityGateway'),e=>e.status===402);
+assert.equal(sent,1,'persisted cooldown prevents a new tab or reload from repeating the outage');
+clock+=120001;exhausted=false;assert.equal((await tabB('securityGateway')).data.result,true);assert.equal(sent,2);
+assert.equal(values.has('app'),false,'successful probe clears an expired marker');
+console.log('PASS service cooldown survives tab reload without suppressing restored service');
