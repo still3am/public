@@ -357,11 +357,11 @@ export default function FullScreenPlayer({ onClose }) {
 
           {/* controls */}
           <div className="full-player-transport flex items-center justify-center gap-12 my-4 shrink-0">
-            <button onClick={() => p.prev()} className="p-2 active:scale-90 transition disabled:opacity-25 disabled:cursor-default" aria-label="Previous">
+            <button onClick={() => p.prev()} className="p-2 rounded-full active:scale-90 transition disabled:opacity-25 disabled:cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Previous">
               <SkipBack size={30} fill="white" strokeWidth={1.5} />
             </button>
             <PlayPauseButton isPlaying={p.isPlaying} onClick={() => p.togglePlay()} />
-            <button onClick={() => p.next()} className="p-2 active:scale-90 transition disabled:opacity-25 disabled:cursor-default" aria-label="Next">
+            <button onClick={() => p.next()} className="p-2 rounded-full active:scale-90 transition disabled:opacity-25 disabled:cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Next">
               <SkipForward size={30} fill="white" strokeWidth={1.5} />
             </button>
           </div>
