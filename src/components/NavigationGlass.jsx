@@ -299,7 +299,7 @@ export function useGlassReflections(){
     if(changed||[...activeSurfaces].some(el=>!el.isConnected))queueScan();
   });
   surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme"]});
-  surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme"]});
+  surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-public-palette","data-profile-palette-mode"]});
   queueScan();
   contrastMedia.addEventListener?.("change",queueScan);
   window.addEventListener("resize",queueScan);
