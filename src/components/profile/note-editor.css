@@ -42,13 +42,16 @@
 }
 .public-note-studio .note-studio-song-top>span{display:none}
 .public-note-studio .note-studio-song-top button.public-note-clear-song{
- width:44px;height:44px;min-width:44px;padding:0;font-size:0;display:grid;place-items:center;
+ width:44px;height:44px;min-width:44px;padding:0;font-size:0;line-height:0;position:relative;display:block;
  border-radius:50%;color:var(--ink);background:var(--wash);
 }
 .public-note-studio .note-studio-song-top button.public-note-clear-song::before{
- content:"";width:16px;height:16px;background:
- linear-gradient(45deg,transparent 45%,currentColor 46% 54%,transparent 55%),
- linear-gradient(-45deg,transparent 45%,currentColor 46% 54%,transparent 55%);
+ content:"";position:absolute;inset:0;margin:auto;width:16px;height:1.6px;
+ border-radius:2px;background:currentColor;transform:rotate(45deg);pointer-events:none;
+}
+.public-note-studio .note-studio-song-top button.public-note-clear-song::after{
+ content:"";position:absolute;inset:0;margin:auto;width:16px;height:1.6px;
+ border-radius:2px;background:currentColor;transform:rotate(-45deg);pointer-events:none;
 }
 @media(max-width:380px){
  .public-note-studio .note-studio-song .note-studio-song-info{gap:7px}
