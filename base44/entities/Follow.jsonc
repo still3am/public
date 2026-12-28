@@ -26,9 +26,16 @@
       }
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.follower_id": "{{user.id}}"
+        }
+      ]
     }
   }
 }
