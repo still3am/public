@@ -40,11 +40,12 @@ assert.equal(ranked[0].tracks[0].id,"song");assert.ok(!ranked.some(m=>m.id==="ro
 
 // Exercise real save/skip/completion handlers with a mocked service, without writing to live users.
 const component=read("src/components/NewMemberOnboarding.jsx");
+const {rememberPendingProfileName,clearPendingProfileName,readPendingProfileName}=await import("../src/lib/profileSavePlan.js");
 const handlers=component.slice(component.indexOf(" async function owner()"),component.indexOf(" async function upload("));
 function flow(step,{sharingChanged=false,shareFavorites=false,failure=false,switched=false,ignored=false,preferencesReady=true,loading=false,musicReady=true,refreshUnmounts=false,mode="custom",avatar="",name="Listener",avatarFailure=false}={}){
  let draft={step,name,username:"listener",avatar,genres:["Pop"],trackIds:["song"],artists:["Artist"],profileTrack:"",mode,colors:["#000000","#ffffff","#303030"],sharingChanged,shareFavorites};
  const state={error:"",done:false,patches:[],preferences:[],busy:false,navigated:false};const alive={current:true};let account={id:"a",top_track_ids:["existing"],onboarding_completed:false};
- const args={base44:{auth:{me:async()=>switched?{id:"other"}:account,updateMe:async patch=>{if(failure)throw Error("save failed");if(avatarFailure&&Object.hasOwn(patch,"avatar_url"))throw Error("avatar save failed");state.patches.push(patch);if(!ignored)Object.assign(account,patch);return account;}}},user:{id:"a",display_name:"Listener",username:"listener"},draft,step,byId:new Map(catalog.map(t=>[t.id,t])),artistOptions:[{name:"Artist"}],lock:{current:false},followLock:{current:false},alive,setBusy:v=>state.busy=v,setError:v=>state.error=v,setDraft:fn=>{draft=fn(draft);state.step=draft.step;},checkUserAuth:async()=>{if(refreshUnmounts)alive.current=false;},onDone:()=>state.done=true,nav:()=>{state.navigated=true;},saveUserMusicPreferences:async patch=>{if(failure)throw Error("save failed");state.preferences.push(patch);},cleanHandle:model.cleanHandle,validHandle:model.validHandle,errorText:e=>e.message,draftKey:model.draftKey,preferencesReady,loading,musicReady,loadError:""};
+ const args={rememberPendingProfileName,clearPendingProfileName,base44:{auth:{me:async()=>switched?{id:"other"}:account,updateMe:async patch=>{if(failure)throw Error("save failed");if(avatarFailure&&Object.hasOwn(patch,"avatar_url"))throw Error("avatar save failed");state.patches.push(patch);if(!ignored)Object.assign(account,patch);return account;}}},user:{id:"a",display_name:"Listener",username:"listener"},draft,step,byId:new Map(catalog.map(t=>[t.id,t])),artistOptions:[{name:"Artist"}],lock:{current:false},followLock:{current:false},alive,setBusy:v=>state.busy=v,setError:v=>state.error=v,setDraft:fn=>{draft=fn(draft);state.step=draft.step;},checkUserAuth:async()=>{if(refreshUnmounts)alive.current=false;},onDone:()=>state.done=true,nav:()=>{state.navigated=true;},saveUserMusicPreferences:async patch=>{if(failure)throw Error("save failed");state.preferences.push(patch);},cleanHandle:model.cleanHandle,validHandle:model.validHandle,errorText:e=>e.message,draftKey:model.draftKey,preferencesReady,loading,musicReady,loadError:""};
  const api=new Function(...Object.keys(args),handlers+";return {next,complete};")(...Object.values(args));return {api,state};
 }
 let f=flow(2);await f.api.next();assert.deepEqual(f.state.preferences,[{genres:["Pop"]}]);assert.equal(f.state.step,3);
@@ -71,6 +72,7 @@ assert.equal(await model.withOnboardingDeadline(Promise.resolve("ready"),5),"rea
 await assert.rejects(model.withOnboardingDeadline(new Promise(()=>{}),5),/too long/);
 storage.set("public:onboarded:a","1");assert.equal(model.onboardingComplete({id:"a",onboarding_completed:false}),true);assert.equal(model.onboardingComplete({id:"b",onboarding_completed:false}),false);storage.delete("public:onboarded:a");
 f=flow(6,{sharingChanged:true,shareFavorites:true,musicReady:false});await f.api.complete();assert.equal(f.state.patches.length,0);assert.equal(f.state.done,false);assert.match(f.state.error,/aren’t available/);
+f=flow(6,{sharingChanged:true,shareFavorites:true,musicReady:false});await f.api.complete(true);assert.deepEqual(f.state.patches,[{onboarding_completed:true}]);assert.equal(f.state.done,true,"optional sharing cannot trap a new listener in onboarding");
 f=flow(6,{ignored:true});await f.api.complete();assert.equal(f.state.done,false);assert.match(f.state.error,/not confirmed/);
 f=flow(5,{ignored:true});await f.api.next();assert.equal(f.state.step,undefined);assert.match(f.state.error,/not confirmed/);
 f=flow(6,{refreshUnmounts:true});await f.api.complete();assert.equal(f.state.navigated,true,"completion must reach Home even if auth refresh hides onboarding");
@@ -107,6 +109,7 @@ for(const avatar of AVATAR_PRESETS){
 f=flow(1,{avatar:AVATAR_PRESETS[0].url,avatarFailure:true});await f.api.next();assert.equal(f.state.step,undefined);assert.equal(f.state.error,'avatar save failed');assert.equal(f.state.busy,false);
 f=flow(1,{avatar:AVATAR_PRESETS[0].url});await f.api.next(true);assert.equal(f.state.patches.length,0);assert.equal(f.state.step,2);
 f=flow(1,{avatar:AVATAR_PRESETS[0].url,ignored:true});await f.api.next();assert.equal(f.state.step,undefined);
+f=flow(1,{name:'NOVA',failure:true});await f.api.next();assert.equal(f.state.step,undefined);await f.api.next(true);assert.equal(f.state.step,2);assert.equal(readPendingProfileName('a'),'NOVA');assert.equal(readPendingProfileName('b'),'');clearPendingProfileName('a');
 console.log('PASS onboarding avatar and name saves, gallery choices, failures, unconfirmed saves and skip');
 
 storage.set(model.draftKey("palette"),JSON.stringify({uid:"palette",colors:["#112233"],motion:"still",speed:.6}));
