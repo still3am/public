@@ -14,6 +14,7 @@ import { validateMotionFile, validateMotionDuration } from "@/lib/profileMotion"
 import ProfileBannerEditor from '@/components/profile/ProfileBannerEditor';
 import ProfileDetailsEditor from '@/components/profile/ProfileDetailsEditor';
 import { normalizeProfileDraft } from '@/lib/profileEditing';
+import { saveProfileGroups, profileGroupError } from '@/lib/profileSavePlan';
 import '@/components/profile/profile-upgrades.css';
 import { setFollowState, followError } from '@/lib/followActions';
 import { shareLink } from '@/lib/shareLink';
@@ -427,11 +428,20 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     if (!Object.keys(changes).length) {setEditMode(false);return;}
     const key = identity.current;saveLock.current = true;setSaving(true);setSaveError("");
     try {
-      await base44.auth.updateMe(changes);
-      const confirmed = await base44.auth.me();
-      if (identity.current !== key || confirmed.id !== targetId) return;
-      const saved = formFromProfile(confirmed);
-      if (Object.entries(changes).some(([field, value]) => JSON.stringify(saved[field]) !== JSON.stringify(value))) throw Error('Some changes were not confirmed. Your draft is still here.');
+      const {completed,failures,account:confirmed}=await saveProfileGroups(base44,targetId,changes,formFromProfile);
+      if(identity.current!==key||confirmed.id!==targetId)return;
+      const saved=formFromProfile(confirmed);
+      if(failures.length){
+        // Keep only confirmed groups in the baseline. A rejected moderation
+        // request must not discard the reader’s draft or report a false save.
+        const applied=Object.fromEntries(Object.keys(completed).map(field=>[field,saved[field]]));
+        if(Object.hasOwn(applied,'avatar_url'))applied.avatar_preset=confirmed.avatar_preset;
+        if(Object.hasOwn(applied,'banner_url')||Object.hasOwn(applied,'banner_use_default'))applied.banner_preset=confirmed.banner_preset;
+        setProfile(previous=>({...previous,...applied}));
+        setForm(previous=>({...previous,...Object.fromEntries(Object.keys(completed).map(field=>[field,saved[field]]))}));
+        setSaveError(profileGroupError(failures,completed,actionError));
+        return;
+      }
       setProfile(confirmed);setForm(saved);setBackgroundDraft(null);setEditMode(false);
       window.dispatchEvent(new Event('profiles:changed'));await checkUserAuth({ silent: true });
     } catch (error) {if (identity.current === key) setSaveError(actionError(error, 'Your profile changes could not save.') + ' Your draft is still here. Retry Save changes.');} finally
