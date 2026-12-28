@@ -50,3 +50,15 @@ export function profileGroupError(failures,completed,formatError){
  const detail=limited?"Some changes need PUBLIC’s safety service, which is temporarily unavailable.":formatError(failures[0]?.error,"Your profile changes could not save.");
  return (Object.keys(completed).length?"Other changes were saved. ":"")+labels+" not confirmed. "+detail+" Your unsaved edits are still here.";
 }
+
+const pendingNameKey=uid=>"public:pending-onboarding-name:"+uid;
+export function rememberPendingProfileName(uid,name,storage=globalThis.localStorage){
+ if(typeof uid!=="string"||!uid||typeof name!=="string"||name.trim().length<2||name.trim().length>60)return;
+ try{storage?.setItem(pendingNameKey(uid),name.trim());}catch{}
+}
+export function readPendingProfileName(uid,storage=globalThis.localStorage){
+ try{const value=uid&&storage?.getItem(pendingNameKey(uid));return typeof value==="string"&&value.trim().length>=2&&value.trim().length<=60?value.trim():"";}catch{return "";}
+}
+export function clearPendingProfileName(uid,storage=globalThis.localStorage){
+ try{if(uid)storage?.removeItem(pendingNameKey(uid));}catch{}
+}
