@@ -32,13 +32,43 @@
 .pm-emoji-message{max-width:92%;padding:10px 16px}
 .pm-emoji-message button{text-decoration:underline;min-height:44px}
 .pm-emoji-feedback{position:fixed;left:5%;right:5%;bottom:15%;z-index:99;background:#17171bef;color:white;border-radius:18px;font-size:13px;padding:10px;text-align:center;pointer-events:none}
-.pm-emoji-arc.pm-all-arc{--step:56px;margin-top:-16px;height:108px}
-.pm-arc-track{position:relative;flex:none;height:100%;pointer-events:none}
-.pm-all-arc .pm-arc-track button{position:absolute;top:0;width:56px;pointer-events:auto}
-.pm-emoji-dock input.pm-arc-search{display:block;width:min(80%,310px);height:42px;flex:none;border:0;border-radius:999px;background:#1d1d23eb;color:white;font-size:16px;padding:0 18px;margin:-4px auto 12px}
-.pm-emoji-dock input.pm-arc-search::placeholder{color:#ffffffbc}
 .pm-sync-note{position:absolute;top:100%;right:0;width:max-content;color:white;background:#111e;padding:3px 8px;border-radius:12px;font-size:11px}
-@media(max-height:480px){.pm-emoji-dock[role=dialog]{overflow-y:auto}.pm-emoji-dock .pm-emoji-arc{--step:50px;height:88px}.pm-emoji-dock .pm-all-arc{--step:56px}}
+@media(max-height:480px){.pm-emoji-dock[role=dialog]{overflow-y:auto}.pm-emoji-dock .pm-emoji-arc{--step:50px;height:88px}}
 @media(prefers-reduced-motion:no-preference){.pm-emoji-arc button span{transition:transform .1s ease-out}.pm-emoji-dock{animation:pm-arc-in .22s ease-out}}
 @keyframes pm-arc-in{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-transparency:reduce){.pm-emoji-arc button span,.pm-emoji-tools button:first-child{background:#24252b}}
+
+.pm-emoji-dock[role=dialog][data-globe]{top:50%;bottom:auto;transform:translateY(-50%);animation:none;overflow-y:auto;overscroll-behavior:contain;padding:10px 0;max-height:calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px)}
+.pm-emoji-shade:has(+.pm-emoji-dock[data-globe]){background:rgba(5,6,14,.61);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pm-globe-wrap{display:grid;justify-items:center;gap:18px;width:100%;flex:none;padding:14px 0}
+.pm-globe{
+ --orb:min(87vw,60dvh,424px);--h:var(--palette-hue,252);
+ width:var(--orb);height:var(--orb);position:relative;isolation:isolate;display:grid;place-items:center;
+ border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;
+ color:white;background:
+ radial-gradient(ellipse at 32% 15%,hsl(var(--h) 90% 81%/.26),transparent 51%),
+ radial-gradient(circle at 64% 62%,#06061033 34%,hsl(var(--h) 72% 56%/.19) 73%,transparent 85%),
+ hsl(var(--h) 40% 10%/.86);
+ box-shadow:inset 0 2px 2px #ffffff63,inset -3px -7px 24px hsl(var(--h) 85% 70%/.28),inset 1px 0 1px #ffffff4a,0 20px 55px #0005
+}
+.pm-globe:active{cursor:grabbing}
+.pm-globe:focus-visible{outline:2px solid #fff;outline-offset:5px}
+.pm-globe [data-glyph]{
+ display:grid;place-items:center;position:absolute;width:18%;height:18%;border-radius:50%;
+ font:normal calc(var(--orb)*.112)/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+ cursor:pointer;background:radial-gradient(circle at 50% 36%,#ffffff21,#ffffff08 74%);
+ box-shadow:inset 0 1px 1px #fff2,0 3px 10px #0002
+}
+.pm-globe [data-glyph][aria-selected=true]{outline:2px solid white;background:#ffffff38}
+.pm-globe:focus-visible [data-glyph]:first-child{box-shadow:0 0 0 3px #fff8}
+.pm-globe-wrap input.pm-orb-search{width:min(76%,300px);border:1px solid #ffffff2b;border-radius:999px;background:#171720da;color:white;font-size:16px;height:44px;padding:0 19px;text-align:center}
+.pm-globe-wrap input.pm-orb-search::placeholder{color:#ffffffbf}
+@media(max-height:480px){
+ .pm-globe-wrap{gap:8px;padding:5px 0}
+ .pm-globe{--orb:min(76vw,clamp(168px,calc(100dvh - 154px),300px))}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pm-globe{animation:pm-orb-pop .32s cubic-bezier(.21,.81,.27,1.12)}
+ @keyframes pm-orb-pop{from{opacity:0;transform:translateY(24px) scale(.78)}}
+}
+@media(prefers-reduced-transparency:reduce){.pm-globe{background:#191923}}

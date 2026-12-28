@@ -1,6 +1,6 @@
 import {publishStickers,noteChoice} from "./NoteStickers";
 import AutoRecover from "@/components/AutoRecover";
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,useMemo} from 'react';
 import {SmilePlus,Loader2} from 'lucide-react';
 import {NOTE_EMOJIS} from '@/lib/noteEmojis';
 import {useAuth} from '@/lib/AuthContext';
@@ -49,35 +49,114 @@ function ReactionArc({selected,disabled,onSelect}){
  </div>
 }
 
-function AllEmojiArc({selected,disabled,onSelect}){
+// Project only the visible hemisphere. Recycle the far side through the catalog.
+function globePoints(x,y,count){
+ if(!count)return [];
+ const points=[],step=Math.PI/7;
+ for(let r=Math.ceil(y-3.5);r<=y+3.5;r++){
+  const lat=(r-y)*step,ring=Math.cos(lat);
+  for(let col=Math.ceil(x-3.5);col<=x+3.5;col++){
+   const lon=(col-x)*step,z=ring*Math.cos(lon);
+   if(z<.07)continue;
+   const index=((r*7+col)%count+count)%count;
+   points.push({index,x:Math.sin(lon)*ring,y:Math.sin(lat),z});
+  }
+ }
+ points.sort((a,b)=>b.z-a.z);
+ const seen=new Set();
+ return points.filter(p=>!seen.has(p.index)&&seen.add(p.index));
+}
+
+function EmojiGlobe({selected,disabled,onSelect}){
  const [query,search]=useState("");
- const [at,move]=useState(0);
- const ref=useRef(null);
+ const [position,setPosition]=useState({x:0,y:0});
+ const surface=useRef(null),motion=useRef({x:0,y:0,vx:0,vy:0,frame:0});
  const term=query.trim().toLowerCase();
- const rows=term?NOTE_EMOJIS.filter(([emoji,name,group])=>emoji.includes(term)||(name+" "+group).toLowerCase().includes(term)):NOTE_EMOJIS;
- const start=Math.max(0,Math.min(rows.length-1,Math.floor(at))-9);
- const step=56;
- return <>
-  <div ref={ref} role="group" aria-label="All reactions" className="pm-emoji-arc pm-all-arc" dir="ltr"
-   onScroll={e=>move(e.currentTarget.scrollLeft/step)}
-   onKeyDown={e=>{
-    if(!["ArrowRight","ArrowLeft"].includes(e.key))return;
-    e.preventDefault();
-    const i=Number(e.target.dataset.index)+(e.key==="ArrowLeft"?-1:1);
-    const next=ref.current.querySelector('[data-index="'+i+'"]');
-    if(next){next.focus({preventScroll:true});ref.current.scrollLeft=i*step}
-   }}>
-   <div className="pm-arc-track" style={{width:Math.max(1,rows.length)*step}}>
-    {rows.slice(start,start+21).map(([emoji,name],j)=>{
-     const i=start+j,d=Math.min(4,Math.abs(i-at));
-     return <button type="button" data-index={i} key={emoji} disabled={disabled} aria-label={name+" "+emoji} aria-pressed={selected===emoji}
-       style={{left:i*step,"--drop":Math.round(d*d*4)+"px","--size":Math.max(.71,1-.16*d)}} onClick={()=>onSelect(emoji)}><span>{emoji}</span></button>;
-    })}
-   </div>
+ const rows=useMemo(()=>term?NOTE_EMOJIS.filter(([emoji,name,group])=>emoji.includes(term)||(name+" "+group).toLowerCase().includes(term)):NOTE_EMOJIS,[term]);
+ const points=globePoints(position.x,position.y,rows.length);
+ const m=motion.current;
+ function paint(){setPosition({x:m.x,y:m.y})}
+ function stop(){cancelAnimationFrame(m.frame);m.frame=0;m.vx=m.vy=0}
+ function settle(){
+  cancelAnimationFrame(m.frame);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+   m.x=Math.round(m.x);m.y=Math.round(m.y);paint();return;
+  }
+  let last=performance.now();
+  function tick(now){
+   const dt=Math.min(40,Math.max(1,now-last));last=now;
+   const decay=Math.exp(-dt/210);
+   m.vx*=decay;m.vy*=decay;
+   if(Math.hypot(m.vx,m.vy)>.002){
+    m.x+=dt*m.vx;m.y+=dt*m.vy;
+   }else{
+    const dx=Math.round(m.x)-m.x,dy=Math.round(m.y)-m.y;
+    if(Math.hypot(dx,dy)<.005){m.x=Math.round(m.x);m.y=Math.round(m.y);stop();paint();return}
+    const k=1-Math.exp(-dt/65);m.x+=dx*k;m.y+=dy*k;
+   }
+   paint();m.frame=requestAnimationFrame(tick);
+  }
+  m.frame=requestAnimationFrame(tick);
+ }
+ useEffect(()=>{
+  const node=surface.current;
+  function wheel(e){
+   e.preventDefault();if(m.drag)return;
+   stop();
+   const unit=e.deltaMode===1?16:e.deltaMode===2?180:1;
+   m.x+=Math.max(-3,Math.min(3,e.deltaX*unit/80));
+   m.y+=Math.max(-3,Math.min(3,e.deltaY*unit/80));
+   paint();clearTimeout(m.timer);m.timer=setTimeout(settle,100);
+  }
+  node.addEventListener("wheel",wheel,{passive:false});
+  return ()=>{node.removeEventListener("wheel",wheel);clearTimeout(m.timer);stop()};
+ },[]);
+ function start(e){
+  if(!e.isPrimary||e.button!==0)return;
+  clearTimeout(m.timer);stop();
+  const node=e.currentTarget;
+  m.drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,unit:node.clientWidth*.18,emoji:e.target.closest("[data-glyph]")?.dataset.glyph};
+  node.setPointerCapture(e.pointerId);
+ }
+ function drag(e){
+  const d=m.drag;if(!d||e.pointerId!==d.id)return;
+  const dx=d.x-e.clientX,dy=d.y-e.clientY;
+  if(!d.moved&&Math.hypot(dx,dy)<6)return;
+  d.moved=true;
+  const dt=Math.max(8,e.timeStamp-d.t);
+  m.x+=dx/d.unit;m.y+=dy/d.unit;
+  const velocity=delta=>Math.max(-.024,Math.min(.024,delta/d.unit/dt));
+  m.vx=.35*m.vx+.65*velocity(dx);m.vy=.35*m.vy+.65*velocity(dy);
+  d.x=e.clientX;d.y=e.clientY;d.t=e.timeStamp;paint();
+ }
+ function end(e){
+  const d=m.drag;if(!d||d.id!==e.pointerId)return;
+  m.drag=null;
+  if(e.type==="pointerup"&&!d.moved&&Math.hypot(d.x-e.clientX,d.y-e.clientY)<6&&d.emoji&&!disabled){onSelect(d.emoji);return}
+  if(e.type!=="pointerup"||e.timeStamp-d.t>85)stop();
+  settle();
+ }
+ function keys(e){
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;
+  e.preventDefault();clearTimeout(m.timer);stop();
+  if(e.key==='Enter'||e.key===' '){if(!disabled&&points.length)onSelect(rows[points[0].index][0]);return}
+  m.x=Math.round(m.x)+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+  m.y=Math.round(m.y)+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');paint();
+ }
+ return <div className="pm-globe-wrap">
+  <div className="pm-globe" ref={surface} role="listbox" tabIndex={0} aria-label="Emoji globe. Swipe or use arrow keys. Enter selects the center emoji." aria-disabled={!!disabled}
+    aria-activedescendant={points.length?"pm-orb-"+points[0].index:undefined}
+    onKeyDown={keys} onPointerDown={start} onPointerMove={drag} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
+   {points.map(({index,x,y,z})=>{
+    const [emoji,name]=rows[index];
+    return <span key={emoji} id={"pm-orb-"+index} role="option" aria-label={name} aria-selected={selected===emoji} aria-posinset={index+1} aria-setsize={rows.length}
+      data-glyph={emoji} onClick={e=>{if(e.detail===0&&!e.nativeEvent.pointerType&&!disabled)onSelect(emoji)}}
+      style={{left:(50+x*45)+"%",top:(50+y*45)+"%",zIndex:Math.round(z*100),opacity:Math.min(1,z*1.6),transform:"translate(-50%,-50%) scale("+(.22+.78*z)+")"}}>{emoji}</span>
+   })}
+   {!points.length&&<span role="status">No matching emojis</span>}
   </div>
-  <input className="pm-arc-search" type="search" aria-label="Search all emojis" placeholder="Search emojis" value={query} onChange={e=>{ref.current.scrollLeft=0;move(0);search(e.target.value)}}/>
-  {!rows.length&&<span role="status">No matching emojis</span>}
- </>;
+  <input className="pm-orb-search" type="search" aria-label="Search all emojis" placeholder="Search emojis" value={query} onChange={e=>{clearTimeout(m.timer);stop();m.drag=null;m.x=m.y=0;paint();search(e.target.value)}}/>
+ </div>
 }
 
 export default function NoteReactions({profileId,note,canReact,active=true,corner=false,compact=false,reel=false,reactionRequest=0,heartRequest=0,moment=undefined,onMomentReact=undefined}){
@@ -144,7 +223,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
     {canReact&&<Sheet.Root open={active&&quickOpen} onOpenChange={open=>{setQuickOpen(open);if(!open)setPicker(false)}}>
      <Sheet.Portal>
       <Sheet.Overlay className="pm-emoji-shade"/>
-      <Sheet.Content className="pm-emoji-dock" aria-label="Choose a reaction" onOpenAutoFocus={e=>{e.preventDefault();e.currentTarget?.focus?.({preventScroll:true})}}
+      <Sheet.Content className="pm-emoji-dock" data-globe={picker||undefined} aria-label="Choose a reaction" onOpenAutoFocus={e=>{e.preventDefault();e.currentTarget?.focus?.({preventScroll:true})}}
         onCloseAutoFocus={e=>{e.preventDefault();(reel?anchor.current?.querySelector('button'):trigger.current)?.focus({preventScroll:true})}}
         onEscapeKeyDown={e=>{if(picker){e.preventDefault();setPicker(false)}}}>
        <Sheet.Title className="sr-only">{moment?'Moment reactions':'Note reactions'}</Sheet.Title>
@@ -152,8 +231,8 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
        {error&&<div className="pm-emoji-message" role="alert">{error}</div>}
        {data.pending&&!busy&&<div className="pm-emoji-message" role="status">Only on this device until synced</div>}
        {busy&&<div className="pm-emoji-message" role="status">Saving reaction…</div>}
-       <ReactionArc selected={data.mine} disabled={busy||moment?.busy} onSelect={react}/>
-       {picker&&<AllEmojiArc selected={data.mine} disabled={busy||moment?.busy} onSelect={react}/>} 
+       {!picker&&<ReactionArc selected={data.mine} disabled={busy||moment?.busy} onSelect={react}/>}
+       {picker&&<EmojiGlobe selected={data.mine} disabled={busy||moment?.busy} onSelect={react}/>} 
        <div className="pm-emoji-tools">
         <button type="button" aria-expanded={picker} onClick={()=>setPicker(value=>!value)}><SmilePlus size={18}/>{picker?'Quick reactions':'All emojis'}</button>
         <Sheet.Close>Done</Sheet.Close>
@@ -170,7 +249,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   {data.counts.length>0&&<div className="public-note-reaction-counts">{data.counts.map(({emoji,count})=>canReact?<button type="button" key={emoji} disabled={busy||loading} aria-pressed={data.mine===emoji} aria-label={emoji+' · '+count+(data.mine===emoji?' · remove your reaction':' · react')} onClick={()=>react(emoji)}><span>{emoji}</span><small>{count}</small></button>:<span className="public-note-reaction-count" key={emoji}><span>{emoji}</span><small>{count}</small></span>)}</div>}
   {!loading&&!error&&!data.total&&<p className="public-note-reaction-empty">{canReact?'Send a little reaction.':'No reactions yet.'}</p>}
   {canReact&&<div className="public-note-reaction-quick" role="group" aria-label="React to this note">{quick.map(emoji=><button type="button" key={emoji} disabled={busy||loading} aria-label={'React '+emoji} aria-pressed={data.mine===emoji} onClick={()=>react(emoji)}>{emoji}</button>)}<button type="button" disabled={busy||loading} aria-label="More reaction emojis" aria-expanded={picker} onClick={()=>setPicker(value=>!value)}><SmilePlus size={21}/></button></div>}
-  {canReact&&picker&&<AllEmojiArc selected={data.mine} disabled={busy} onSelect={react}/>}
+  {canReact&&picker&&<EmojiGlobe selected={data.mine} disabled={busy} onSelect={react}/>}
   {error&&<p className="public-note-error" role="alert">{error} <AutoRecover scope="NoteReactions.jsx9447" run={load} disabled={busy}/></p>}
  </section>;
 }
