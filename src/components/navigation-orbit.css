@@ -23,18 +23,28 @@
    --pm-cross:calc(50% - 50% * cos(var(--pm-edge-turn)));
    --pm-edge-x:var(--pm-long);
    --pm-edge-y:var(--pm-cross);
+   /* The orbit yields to the existing finger reflection, then returns on release. */
+   --pm-glint:inherit;
+   --pm-intensity:clamp(.36,calc(.82 - var(--pm-glint,0)),.82);
+   --pm-wake-x:calc(var(--pm-edge-x) - 22px * cos(var(--pm-edge-turn)));
+   --pm-wake-y:calc(var(--pm-edge-y) - 22px * sin(var(--pm-edge-turn)));
    --pm-orbit:
-    radial-gradient(circle 74px at var(--pm-edge-x) var(--pm-edge-y),
-     rgb(255 255 255 / .87),rgb(255 255 255 / .78) 6%,rgb(255 255 255 / .56) 17%,
+    radial-gradient(circle 58px at var(--pm-edge-x) var(--pm-edge-y),
+     rgb(255 255 255 / var(--pm-intensity)),rgb(255 255 255 / calc(var(--pm-intensity) * .91)) 6%,rgb(255 255 255 / calc(var(--pm-intensity) * .63)) 17%,
      hsl(var(--pm-pearl,200 72% 85%)/.4) 36%,hsl(var(--pm-color,210 64% 68%)/.16) 63%,
      hsl(var(--pm-color,210 64% 68%)/.04) 84%,transparent),
+    radial-gradient(circle 65px at var(--pm-wake-x) var(--pm-wake-y),
+     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * .32)),
+     hsl(var(--pm-color,210 64% 68%)/.09) 53%,transparent),
     radial-gradient(circle 48px at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
-     hsl(var(--pm-pearl,205 80% 90%)/.28),hsl(var(--pm-color,210 64% 68%)/.12) 45%,transparent);
+     hsl(var(--pm-pearl,205 80% 90%)/.21),hsl(var(--pm-color,210 64% 68%)/.12) 45%,transparent);
    animation:pm-edge-lap 7.6s linear infinite;
   }
   .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::before{
    --pm-edge-x:calc(100% - var(--pm-cross));
    --pm-edge-y:var(--pm-long);
+   --pm-wake-x:calc(var(--pm-edge-x) + 22px * sin(var(--pm-edge-turn)));
+   --pm-wake-y:calc(var(--pm-edge-y) - 22px * cos(var(--pm-edge-turn)));
   }
  }
  }
