@@ -250,3 +250,6 @@
 
 .home-header-actions .home-message-entry{width:44px;height:44px;min-width:44px;border-radius:50%;color:hsl(var(--foreground));background:hsl(var(--foreground)/.055);flex:none;}
 .public-app .rail-action:has(.public-message-dot),.public-app .mobile-nav-tab:has(.public-message-dot){position:relative;}
+
+.pm-saved-message-icon{width:44px;height:44px;flex:none;border-radius:50%;background:hsl(var(--foreground)/.1);color:hsl(var(--foreground));display:grid;place-items:center;}
+.pm-saved-message-row{border-radius:18px;background:hsl(var(--foreground)/.035);padding:9px 8px;}

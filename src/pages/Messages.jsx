@@ -165,7 +165,7 @@ function AccountMessages({uid}){
  };
  const handleNew=id=>{pickChat(id);void refreshInbox(true);};
  const currentThread=thread?.chat?.id===selected?thread:null;
- return <div className="public-messages-page" data-thread={!!selected}>
+ return <div className="public-messages-page rr-block" data-private="true" data-thread={!!selected}>
    <div className="public-messages-shell">
     <MessagesInbox uid={uid} conversations={conversations} selected={selected} tab={tab} setTab={setTab} query={query} onQuery={setQuery} onOpen={pickChat} onNew={()=>setNewOpen(true)} onSettings={()=>setPrivacyOpen(true)} loading={inboxLoading} error={inboxError} more={more!=null} onMore={()=>refreshInbox(true,more)} count={count} share={share} onClearShare={clearShare}/>
     <MessagesThread uid={uid} selected={selected} thread={currentThread} loading={threadLoading} error={threadError} onBack={leave} onNew={()=>setNewOpen(true)} onLoadOlder={loadOlder} olderBusy={olderBusy} perform={perform} onLeave={leave} onNotice={notify}

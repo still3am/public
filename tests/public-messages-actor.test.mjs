@@ -4,9 +4,9 @@ import crypto from 'node:crypto';
 if(!globalThis.crypto)globalThis.crypto=crypto.webcrypto;
 const source=fs.readFileSync(new URL('../base44/actors/PublicMessages/entry.ts',import.meta.url),'utf8')
  .replace(/^import.*$/gm,'').replace('export default class PublicMessages','class PublicMessages');
-class Actor{constructor(){this.client={asServiceRole:{entities:db}};}}
+class Actor{constructor(){this.client={asServiceRole:{entities:db,integrations:{Core:{CreateFileSignedUrl:async({file_uri})=>file_uri==='private/a/example.png'?{signed_url:'https://test.invalid/recipient-link'}:{}}}}};}}
 class ActorError extends Error{constructor(status,message){super(message);this.status=status;}}
-const createClientFromRequest=req=>({auth:{me:async()=>data.User.find(x=>x.id===req.uid)}});
+const createClientFromRequest=req=>({auth:{me:async()=>data.User.find(x=>x.id===req.uid)},integrations:{Core:{CreateFileSignedUrl:async({file_uri})=>file_uri==='private/a/example.png'?{signed_url:'https://test.invalid/short-lived'}:{}}}});
 let serial=0, clock=Date.now()-20000;
 const time=()=>new Date(clock+=100).toISOString();
 const data={User:['a','b','c','d','e','f','g','h'].map(id=>({id,display_name:id.toUpperCase(),role:'user',disabled:id==='h'})),
@@ -58,12 +58,17 @@ await reject(call('a','inbox',{}, {type:'anonymous'}),401);
 await reject(call('a','inbox',{}, {type:'authenticated',userId:'b'}),403);
 await reject(call('h','inbox'),403);
 assert.equal((await call('a','inbox')).count,0);
+const saved=(await call('a','start_self')).id;assert.equal((await call('a','start_self')).id,saved);
+const savedMessage=await send('a',saved,'Note to self');assert.equal((await call('a','read',{id:saved})).chat.is_self,true);
+assert.equal((await call('a','read',{id:saved})).messages[0].text,'Note to self');await reject(call('b','read',{id:saved}),404);
+assert.equal((await call('a','badge')).count,0);data.Message.splice(data.Message.findIndex(m=>m.id===savedMessage.messageId),1);data.Conversation.splice(data.Conversation.findIndex(c=>c.id===saved),1);
 assert.ok((await call('a','contacts')).people.some(x=>x.id==='b'));
 assert.equal((await call('a','search_people',{query:'listener_c'})).people[0].id,'c');
 assert.equal((await call('a','search_people',{query:'[.*'})).people.length,0);
 const direct=(await call('a','start',{recipientId:'b'})).id;
 assert.equal((await call('b','start',{recipientId:'a'})).id,direct);
-assert.equal(data.Conversation[0].dm_status,'accepted');
+assert.equal(data.Conversation.find(c=>c.id===direct).dm_status,'accepted');
+assert.ok(!(await call('b','inbox')).conversations.some(c=>c.id===direct),'opening a blank thread must not notify the recipient');
 await reject(call('c','read',{id:direct}),404);
 await reject(send('c',direct,'unauthorized'),404);
 const requestId=rid();
@@ -115,10 +120,11 @@ await call('a','typing',{id:direct,typing:false});assert.deepEqual((await call('
 await call('b','report',{id:direct,messageId:song.messageId,reason:'Synthetic report testing'});
 assert.equal(data.Report.length,1);assert.equal(data.Report[0].target_id,'a');assert.match(data.Report[0].reason,/PUBLIC message/);
 await reject(call('a','report',{id:direct,messageId:song.messageId,reason:'self'}),422);
-const pending=(await call('a','start',{recipientId:'c'})).id;assert.equal(data.Conversation.find(c=>c.id===pending).dm_status,'pending');
+const pending=(await call('a','start',{recipientId:'c'})).id;
+assert.ok(!(await call('c','inbox')).conversations.some(c=>c.id===pending));assert.equal(data.Conversation.find(c=>c.id===pending).dm_status,'pending');
 await reject(call('a','respond',{id:pending,accept:true}),403);
 await reject(send('c',pending,'Before accepting'),403);
-await send('a',pending,'Request');await reject(send('a',pending,'Spam'),403);
+await send('a',pending,'Request');assert.ok((await call('c','inbox')).conversations.some(c=>c.id===pending&&c.unread));await reject(send('a',pending,'Spam'),403);
 await call('c','respond',{id:pending,accept:true});await send('c',pending,'Accepted');
 const privateThread=(await call('a','start',{recipientId:'d'})).id;assert.equal(data.Conversation.find(c=>c.id===privateThread).dm_status,'pending');
 await call('e','set_preferences',{policy:'off'});await reject(call('a','start',{recipientId:'e'}),403);
@@ -140,6 +146,15 @@ let after=await send('b',group,'Everyone now');
 assert.equal((await call('c','read',{id:group})).messages[0].text,'Everyone now');
 await reject(call('b','group_update',{id:group,name:'No admin'}),403);
 await call('a','group_update',{id:group,name:'Renamed'});assert.equal((await call('c','read',{id:group})).chat.group_name,'Renamed');
+await Promise.all([call('b','mute',{id:group,enabled:true}),call('c','mute',{id:group,enabled:true})]);assert.ok(data.Conversation.find(c=>c.id===group).muted_ids.includes('b')&&data.Conversation.find(c=>c.id===group).muted_ids.includes('c'));
+await Promise.all([call('b','mark_read',{id:group,messageIds:[after.messageId]}),call('c','mark_read',{id:group,messageIds:[after.messageId]})]);assert.ok(JSON.parse(data.Conversation.find(c=>c.id===group).group_reads).c);
+await call('a','group_admin',{id:group,memberId:'b'});assert.ok(data.Conversation.find(c=>c.id===group).admin_ids.includes('b'));
+await call('a','group_invite',{id:group,memberId:'g'});assert.equal((await call('g','read',{id:group})).chat.invited,true);await call('g','group_respond',{id:group,accept:false});await reject(call('g','read',{id:group}),404);
+await call('a','set_background',{id:direct,background:{type:'preset',value:'aurora'}});assert.equal((await call('b','read',{id:direct})).chat.background.value,'aurora');
+await reject(call('a','set_background',{id:direct,background:{type:'color',value:'url(evil)'}}),422);
+const media=await send('a',direct,'',{media:{type:'image',uri:'private/a/example.png'}});assert.equal((await call('b','read',{id:direct})).messages.at(-1).legacy_attachment,'image');assert.ok(!JSON.stringify((await call('b','read',{id:direct})).messages).includes('private/a/example.png'));assert.equal((await call('b','open_media',{id:direct,messageId:media.messageId})).url,'https://test.invalid/recipient-link');await reject(call('c','open_media',{id:direct,messageId:media.messageId}),404);
+for(let i=0;i<55;i++)await db.Message.create({conversation_id:direct,sender_id:'b',recipient_id:'a',text:'Synthetic history '+i,read:true});const latest=await call('a','read',{id:direct});assert.equal(latest.messages.length,50);assert.ok(latest.nextCursor);const history=await call('a','history',{id:direct,cursor:latest.nextCursor});assert.ok(history.messages.length>0);assert.equal(new Set([...history.messages,...latest.messages].map(x=>x.id)).size,history.messages.length+latest.messages.length);await reject(call('c','history',{id:direct,cursor:latest.nextCursor}),404);
+const mediaPage=await call('a','shared',{id:direct,kind:'media'});assert.equal(mediaPage.messages[0].id,media.messageId);
 await call('a','group_remove',{id:group,memberId:'c'});await reject(call('c','read',{id:group}),404);
 await call('b','group_leave',{id:group});await reject(call('b','read',{id:group}),404);
 await reject(call('g','resolve_share',{id:direct,messageId:song.messageId}),404);
