@@ -1,5 +1,6 @@
 import {BrandMark} from '@/components/Logo';
-import {setFollowState,followError} from "@/lib/followActions";
+import {requestFollowState as setFollowState,followError} from "@/lib/followActions";
+import {usePendingFollows} from "@/hooks/usePendingFollows";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {ArrowRight,ArrowLeft,Check,Loader2,Camera,Search,Music2,ShieldCheck,Plus} from "lucide-react";
@@ -40,10 +41,12 @@ function initialDraft(user){
 }
 export function WelcomeFlow({user,onDone}){
  const nav=useNavigate(),{checkUserAuth}=useAuth(),{blocked}=useSafety();
+ const pendingFollows=usePendingFollows(user.id);
  const [draft,setDraft]=useState(()=>initialDraft(user)),[busy,setBusy]=useState(false),[error,setError]=useState(""),[catalog,setCatalog]=useState([]),[profiles,setProfiles]=useState([]),[following,setFollowing]=useState(new Set()),[loading,setLoading]=useState(true),[musicReady,setMusicReady]=useState(false),[loadError,setLoadError]=useState(""),[followBusy,setFollowBusy]=useState(""),[query,setQuery]=useState(""),[genreQuery,setGenreQuery]=useState(""),[musicTab,setMusicTab]=useState("artists"),[limit,setLimit]=useState(8),[allGenres,setAllGenres]=useState(false),[colorEditor,setColorEditor]=useState(false),[colorPreview,setColorPreview]=useState(null),[market,setMarket]=useState(null);
  const lock=useRef(false),alive=useRef(true),content=useRef(null),fileInput=useRef(null),heading=useRef(null),request=useRef(0),followLock=useRef(false);
 
  const step=Math.max(0,Math.min(6,Number(draft.step)||0));
+ useEffect(()=>{const sync=({detail})=>{if(detail?.uid===user.id&&detail.followingId&&typeof detail.following==="boolean"){setFollowing(old=>{const next=new Set(old);if(detail.following)next.add(detail.followingId);else next.delete(detail.followingId);return next;});setError("");}};window.addEventListener("follows:changed",sync);return()=>window.removeEventListener("follows:changed",sync);},[user.id]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;request.current++;};},[]);
  const update=patch=>{if(lock.current||followLock.current)return;setError("");setDraft(old=>({...old,...patch,editedFields:[...new Set([...(old.editedFields||[]),...Object.keys(patch).filter(key=>["genres","trackIds","artists"].includes(key))])]}));};
  const defer=()=>{if(lock.current||followLock.current)return;try{localStorage.setItem(draftKey(user.id),JSON.stringify({...draft,uid:user.id}));}catch{}onDone();};
@@ -155,7 +158,7 @@ export function WelcomeFlow({user,onDone}){
   catch(e){if(alive.current)setError(errorText(e));}finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  async function follow(profile){
-  if(lock.current||followLock.current)return;followLock.current=true;const uid=profile.user_id;setFollowBusy(uid);setError("");
+  if(lock.current||followLock.current)return;const uid=profile.user_id;if(!following.has(uid)&&pendingFollows.isPending(uid)){setError(pendingFollows.cancel(uid)?"Pending follow cancelled.":"Follow is syncing. Please wait.");return;}followLock.current=true;setFollowBusy(uid);setError("");
   try{await owner();const was=following.has(uid);await setFollowState(base44,user.id,uid,!was);
    await owner();
    if(alive.current){setFollowing(old=>{const value=new Set(old);if(was)value.delete(uid);else value.add(uid);return value;});window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid:user.id,followingId:uid,following:!was}}));}
@@ -203,7 +206,7 @@ export function WelcomeFlow({user,onDone}){
      <p className="onboarding-note">A few picks help shape your first mixes.</p>
     </>}
     {step===4&&<div className="onboarding-people">
-     {suggestions.slice(0,limit).map(profile=><div className="onboarding-person" key={profile.user_id}><div className="onboarding-person-avatar"><Avatar user={profile} size={48} motion/></div><span className="onboarding-person-copy"><strong>{profile.display_name?.trim()||profile.username?.trim()||profile.full_name?.trim()}</strong><small>{profile.reason}</small></span><button type="button" disabled={busy||!!followBusy} aria-pressed={following.has(profile.user_id)} onClick={()=>follow(profile)}>{followBusy===profile.user_id?<Loader2 size={16} className="animate-spin"/>:following.has(profile.user_id)?<><Check size={14}/>Following</>:"Follow"}</button></div>)}
+     {suggestions.slice(0,limit).map(profile=><div className="onboarding-person" key={profile.user_id}><div className="onboarding-person-avatar"><Avatar user={profile} size={48} motion/></div><span className="onboarding-person-copy"><strong>{profile.display_name?.trim()||profile.username?.trim()||profile.full_name?.trim()}</strong><small>{profile.reason}</small></span><button type="button" disabled={busy||!!followBusy} aria-pressed={following.has(profile.user_id)} aria-label={pendingFollows.isPending(profile.user_id)&&!following.has(profile.user_id)?"Cancel pending follow":following.has(profile.user_id)?"Unfollow":"Follow"} onClick={()=>follow(profile)}>{followBusy===profile.user_id?<Loader2 size={16} className="animate-spin"/>:following.has(profile.user_id)?<><Check size={14}/>Following</>:pendingFollows.isPending(profile.user_id)?"Pending · cancel":"Follow"}</button></div>)}
      {!suggestions.length&&<p className="onboarding-note">{loading?"Finding your people…":"Find friends in Search whenever you’re ready."}</p>}
      {suggestions.length>limit&&<button type="button" className="onboarding-text-button" onClick={()=>setLimit(n=>n+8)}>More people</button>}
      <p className="onboarding-note">Follow anyone you like, or keep exploring solo.</p>

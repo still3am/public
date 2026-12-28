@@ -3,6 +3,7 @@ import {setThemePaletteAccount} from "./useTheme.js";
 import {withReadTimeout} from "./readTimeout.js";
 import { base44 } from '@/api/base44Client';
 import {syncPendingLikes} from "@/lib/likeActions";
+import {syncPendingFollows} from "@/lib/followActions";
 import {clearPersonalData} from '@/lib/clearPersonalData';
 import {scopeMomentDraft} from '@/lib/momentDrafts';
 import {forgetAccounts,listAccounts,rememberAccount} from '@/lib/accountSessions';
@@ -197,6 +198,24 @@ export const AuthProvider = ({ children }) => {
     const sync=async()=>{if(running||stopped)return;running=true;try{await syncPendingLikes(base44,user.id);}catch{}finally{running=false;}};
     sync();window.addEventListener("online",sync);window.addEventListener("focus",sync);
     return()=>{stopped=true;window.removeEventListener("online",sync);window.removeEventListener("focus",sync);};
+  },[user?.id]);
+
+  // Recover only explicit, account-scoped follow requests while this account
+  // is active. The outbox controls its own per-request cooldown.
+  useEffect(()=>{
+    if(!user?.id)return;
+    const uid=user.id;
+    let stopped=false,running=false;
+    const isActive=()=>!stopped&&account.current===uid;
+    const sync=async()=>{
+      if(running||!isActive()||document.hidden||!navigator.onLine)return;
+      running=true;try{await syncPendingFollows(base44,uid,{isActive});}catch{}finally{running=false;}
+    };
+    const clear=()=>{stopped=true;};
+    sync();const timer=setInterval(sync,60000);
+    window.addEventListener("online",sync);window.addEventListener("focus",sync);
+    document.addEventListener("visibilitychange",sync);window.addEventListener("account:cleared",clear);
+    return()=>{stopped=true;clearInterval(timer);window.removeEventListener("online",sync);window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",sync);window.removeEventListener("account:cleared",clear);};
   },[user?.id]);
 
   const logout = async (shouldRedirect = true) => {

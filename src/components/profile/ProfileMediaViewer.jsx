@@ -6,7 +6,8 @@ import { copyText, shareLink } from "@/lib/shareLink";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { readProfileRelationship } from "@/lib/profileSummary";
-import { setFollowState, followError } from "@/lib/followActions";
+import { requestFollowState as setFollowState, followError } from "@/lib/followActions";
+import { usePendingFollows } from "@/hooks/usePendingFollows";
 import { useEffect, useRef, useState } from "react";
 import { ImageOff, Play, Pause, Volume2, VolumeX } from "lucide-react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
@@ -23,6 +24,7 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
   const url=new URL("/profile/"+encodeURIComponent(target),window.location.origin).href;
   const [qr,setQR]=useState(false);
   const [following,setFollowing]=useState(null);
+  const pendingFollows=usePendingFollows(uid),followPending=!following&&pendingFollows.isPending(target);
   const [busy,setBusy]=useState(false);
   const [message,notify]=useState("");
   const lock=useRef(false);
@@ -31,7 +33,9 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
     let alive=true;
     setFollowing(null);
     readProfileRelationship(uid,target).then(value=>{if(alive)setFollowing(value)}).catch(()=>{});
-    return ()=>{alive=false};
+    const sync=({detail})=>{if(alive&&detail?.uid===uid&&detail?.followingId===target&&typeof detail.following==="boolean"){setFollowing(detail.following);notify("");}};
+    window.addEventListener("follows:changed",sync);
+    return ()=>{alive=false;window.removeEventListener("follows:changed",sync);};
   },[uid,target,canFollow]);
 
   async function follow(){
@@ -101,7 +105,7 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
         {qr&&<div className="pm-portrait-code"><QRCodeSVG value={url} size={320} level="M" title={name+" profile QR code"}/></div>}
         <div className="pm-portrait-actions">
           {message&&<p role="status">{message}</p>}
-          {canFollow&&<button type="button" aria-pressed={!!following} disabled={busy} onClick={follow}><span>{following?<UserCheck/>:<UserPlus/>}</span>{following?"Following":"Follow"}</button>}
+          {canFollow&&<button type="button" aria-pressed={!!following} aria-label={followPending?"Cancel pending follow":following?"Unfollow":"Follow"} disabled={busy} onClick={followPending?()=>notify(pendingFollows.cancel(target)?"Pending follow cancelled.":"Follow is syncing. Please wait."):follow}><span>{following?<UserCheck/>:<UserPlus/>}</span>{followPending?"Pending · cancel":following?"Following":"Follow"}</button>}
           <button type="button" onClick={()=>send(false)}><span><Share2/></span>Share</button>
           <button type="button" onClick={()=>send(true)}><span><Link2/></span>Copy link</button>
           <button type="button" aria-pressed={qr} onClick={()=>{video.current?.pause();notify("");setQR(!qr)}}><span>{qr?<Image/>:<QrCode/>}</span>{qr?"Photo":"QR code"}</button>
