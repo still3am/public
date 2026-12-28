@@ -14,10 +14,7 @@ html .public-app:has(aside.desktop-sidebar[data-docked])>.desktop-workspace>:is(
 html .public-app .artwork-content .artist-page.artist-editorial.artist-redesigned.artist-sections-v2 :is(.artist-albums,.artist-discography,.artist-appears-on,.artist-about,.artist-similar,.artist-music-videos){
  width:100%;max-width:none;margin-inline:0;box-sizing:border-box;
 }
-/* Reserve only the edge occupied by the settled rail. Side rails stay floating. */
-html .public-app:has(aside.desktop-sidebar[data-docked=top]){
- padding-top:calc(88px + env(safe-area-inset-top,0px));
-}
+/* Top navigation floats over the page. Scroll padding below protects focus targets. */
 html .public-app:has(aside.desktop-sidebar[data-docked=bottom]){
  --public-bottom-dock-clearance:calc(102px + env(safe-area-inset-bottom,0px) + var(--rail-lift,0px));
 }
