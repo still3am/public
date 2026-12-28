@@ -37,7 +37,7 @@ export default function useRailDock(){
   if(!e.isPrimary||e.button!==0||e.target.closest('.desktop-account-link,[data-customize-dock],footer button,[role=dialog]'))return;
   cleanup.current?.();suppress.current=false;
   const el=e.currentTarget,id=e.pointerId,x=e.clientX,y=e.clientY;
-  let active=false,next=edge,frame=0,base,grabX,grabY,px=x,py=y,fade;
+  let active=false,next=edge,frame=0,base,grabX,grabY,px=x,py=y,along,across;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function measure(){
    el.style.translate='';
@@ -52,11 +52,9 @@ export default function useRailDock(){
     el.dataset.target=next;
     el.dataset.edge=next;
     measure();
-    grabX=base.width/2;grabY=base.height/2;
-    if(!reduced && el.animate){
-     fade?.cancel();
-     fade=el.animate([{opacity:.72,scale:'.965'},{opacity:.96,scale:'1'}],{duration:175,easing:'ease-out'});
-    }
+    const vertical=next==='left'||next==='right';
+    grabX=base.width*(vertical?across:along);
+    grabY=base.height*(vertical?along:across);
    }
    const left=Math.max(0,Math.min(innerWidth-base.width,px-grabX));
    const top=Math.max(0,Math.min(innerHeight-base.height,py-grabY));
@@ -66,6 +64,9 @@ export default function useRailDock(){
    if(!el.isConnected)return stop();
    try{el.setPointerCapture(id)}catch{return stop()}
    measure();grabX=x-base.left;grabY=y-base.top;
+   const vertical=edge==='left'||edge==='right';
+   along=vertical?grabY/base.height:grabX/base.width;
+   across=vertical?grabX/base.width:grabY/base.height;
    active=true;suppress.current=true;el.dataset.dragging='true';el.dataset.target=edge;
    window.base44NativeBridge?.haptics?.impact('light');
   },340);
@@ -85,7 +86,7 @@ export default function useRailDock(){
    if(p?.type==='pointerup' && (frame || Math.hypot(p.clientX-x,p.clientY-y)>8)){
     px=p.clientX;py=p.clientY;render();
    }
-   fade?.cancel();
+
    const rect=el.getBoundingClientRect();
    el.dataset.edge=p?.type==='pointerup'?next:edge;
    el.dataset.docked=el.dataset.edge;delete el.dataset.dragging;delete el.dataset.target;el.style.translate='';
@@ -99,7 +100,13 @@ export default function useRailDock(){
     if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=item.left-box.left+(item.width-box.width)/2;
     if(nav.scrollHeight>nav.clientHeight)nav.scrollTop+=item.top-box.top+(item.height-box.height)/2;
    }
-   if(!reduced && el.animate && el.isConnected)el.animate([{transform:`translate(${rect.left+rect.width/2-end.left-end.width/2}px,${rect.top+rect.height/2-end.top-end.height/2}px) scale(.96)`,opacity:.85},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
+   if(!reduced && el.animate && el.isConnected){
+    const dx=rect.left+rect.width/2-end.left-end.width/2;
+    const dy=rect.top+rect.height/2-end.top-end.height/2;
+    const distance=Math.hypot(dx,dy);
+    if(distance>0.5)el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+     {duration:Math.min(440,240+distance*.32),easing:'cubic-bezier(.18,.78,.28,1)'});
+   }
   }
   const cancel=()=>stop();cleanup.current=cancel;
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',stop);window.addEventListener('pointercancel',stop);window.addEventListener('blur',cancel);
