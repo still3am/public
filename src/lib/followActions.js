@@ -126,6 +126,7 @@ export function setFollowState(client,uid,target,desired,{canWrite=()=>true}={})
 // Only the original server-authorized path can commit a queued relationship.
 const FOLLOW_PENDING_PREFIX='public:follow-pending:';
 const EXPIRES=7*24*60*60*1000,RETRY=15*60*1000,MAX_PENDING=40;
+const FOLLOW_ROUTE_VERSION='realtime-v1';
 const keyFor=uid=>FOLLOW_PENDING_PREFIX+encodeURIComponent(uid);
 const statusOf=e=>Number(e?.response?.status??e?.status??0);
 function pendingStore(uid,now=Date.now()){
@@ -161,7 +162,7 @@ async function queueFollow(client,uid,target){
  if(current?.id!==uid||current.disabled||current.is_blocked)throw invalid('Account changed or unavailable.');
  const list=pendingStore(uid),now=Date.now();
  if(!list[target]&&Object.keys(list).length>=MAX_PENDING)throw Error('Too many pending follows. Cancel one before adding another.');
- list[target]={token:now+':'+Math.random(),created:now,next:now+RETRY};
+ list[target]={token:now+':'+Math.random(),created:now,next:now+RETRY,routeVersion:FOLLOW_ROUTE_VERSION};
  if(!writePending(uid,list))return false;
  pendingEvent(uid,target,'queued','Follow pending on this device. It will sync automatically when PUBLIC can confirm it.');
  return true;
@@ -184,13 +185,15 @@ export async function syncPendingFollows(client,uid,{isActive=()=>true}={}){
  if(!validId(uid)||!isActive()||typeof navigator!=='undefined'&&navigator.onLine===false||syncJobs.has(uid))return;
  const job=(async()=>{
   for(const [target,item] of Object.entries(pendingStore(uid)).slice(0,MAX_PENDING)){
-   if(!isActive()||item.next>Date.now())continue;
+   // One immediate recovery after upgrading from the old metered-only route.
+   // Once attempted, the ordinary cooldown resumes; no uncontrolled retries.
+   if(!isActive()||(item.next>Date.now()&&item.routeVersion===FOLLOW_ROUTE_VERSION))continue;
    const account=await client.auth.me();
    if(account?.id!==uid||account.disabled||account.is_blocked||!isActive())return;
    if(pendingStore(uid)[target]?.token!==item.token)continue;
    // Space retries out across tabs and reloads. Never hammer the credit limit.
    const list=pendingStore(uid);
-   list[target]={...item,next:Date.now()+RETRY,processingUntil:Date.now()+45000};
+   list[target]={...item,next:Date.now()+RETRY,processingUntil:Date.now()+45000,routeVersion:FOLLOW_ROUTE_VERSION};
    if(!writePending(uid,list)||!isActive())return;
    try{
     const result=await setFollowState(client,uid,target,true,{canWrite:()=>isActive()&&pendingStore(uid)[target]?.token===item.token});

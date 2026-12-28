@@ -104,8 +104,9 @@ export default function DiscoverPeople({ profileId, active = true, layout = "dec
     window.addEventListener("follows:changed",sync);
     return()=>window.removeEventListener("follows:changed",sync);
   },[uid,scope]);
-  const ready = state.scope === scope,people = ready ? rankDiscoverPeople(state.people.filter((p) => !blocked.has(p.id)), user) : [];
   const local = changes.scope === scope ? changes : { following: {}, busy: {}, errors: {} };
+  // Confirmed follows leave discovery immediately. Keep pending requests visible so they can be cancelled.
+  const ready = state.scope === scope,people = ready ? rankDiscoverPeople(state.people.filter((p) => !blocked.has(p.id)&&!local.following[p.id]), user) : [];
   const position = Math.max(0, people.findIndex((person) => person.id === selectedId));
   const person = people[position];
   function navigate(step) {
