@@ -25,7 +25,7 @@
    --pm-edge-y:var(--pm-cross);
    /* The orbit yields to the existing finger reflection, then returns on release. */
    --pm-glint:inherit;
-   --pm-intensity:clamp(.36,calc(.82 - var(--pm-glint,0)),.82);
+   --pm-intensity:clamp(.36,calc(.86 - var(--pm-glint,0)),.86);
    --pm-wake-x:calc(var(--pm-edge-x) - 32px * cos(var(--pm-edge-turn)));
    --pm-wake-y:calc(var(--pm-edge-y) - 32px * sin(var(--pm-edge-turn)));
    --pm-orbit:
@@ -88,12 +88,12 @@
    --pm-end-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-end-travel) + var(--r-edge) * sin(var(--pm-end-edge-turn)));
    --pm-end-cross:calc(50% - 50% * cos(var(--pm-end-edge-turn)));
    --pm-end-point:var(--pm-end-long) var(--pm-end-cross);
-   --pm-wake:radial-gradient(circle 62px at var(--pm-silk-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.48)),
-     hsl(var(--pm-color,210 64% 68%)/0.22) 49%,transparent),
-    radial-gradient(circle 64px at var(--pm-tail-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.4)),
-     hsl(var(--pm-color,210 64% 68%)/0.18) 49%,transparent),
+   --pm-wake:radial-gradient(circle 79px at var(--pm-silk-point),
+     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.53)),
+     hsl(var(--pm-color,210 64% 68%)/0.26) 52%,transparent),
+    radial-gradient(circle 76px at var(--pm-tail-point),
+     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.45)),
+     hsl(var(--pm-color,210 64% 68%)/0.21) 52%,transparent),
     radial-gradient(circle 66px at var(--pm-fade-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.3)),
      hsl(var(--pm-color,210 64% 68%)/0.13) 49%,transparent),
