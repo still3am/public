@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs';import ts from 
 import {cropGeometry} from '../src/lib/profileCrop.js';
 import {validateMotionFile,validateMotionDuration} from "../src/lib/profileMotion.js";
 import {normalizeProfileDraft,reorderTopTracks} from '../src/lib/profileEditing.js';
+import {saveProfileGroups,profileGroupError,readPendingProfileName,rememberPendingProfileName,clearPendingProfileName} from '../src/lib/profileSavePlan.js';
 const source=fs.readFileSync('src/pages/Profile.jsx','utf8'),ast=ts.createSourceFile('profile.jsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
 function fn(name,env={}){let code;function visit(n){if(ts.isFunctionDeclaration(n)&&n.name?.text===name)code=n.getText(ast);ts.forEachChild(n,visit);}visit(ast);assert.ok(code);return new Function(...Object.keys(env),code+';return '+name)(...Object.values(env));}
 const formFromProfile=fn('formFromProfile');
@@ -21,8 +22,8 @@ for(const rotation of [0,90,180,270])for(const x of [-1,0,1])for(const y of [-1,
 }
 function fixture(){
  let profile={id:'me',...base,featured_track_id:'old'},form={...base,featured_track_id:'old'},edit=true,writes=[],errors=[],saving=false;
- const env={formFromProfile,normalizeProfileDraft,isOwn:true,editMode:true,saving:false,uploadingAvatar:false,uploadingBanner:false,me:{id:'me'},targetId:'me',identity:{current:'me:me'},saveLock:{current:false},avatarBusy:{current:false},bannerBusy:{current:false},avatarVersion:{current:0},bannerVersion:{current:0},chosenProfileSong:{current:null},
- setForm:value=>{form=typeof value==='function'?value(form):value;env.form=form;},setProfile:value=>{profile=value;env.profile=profile;},setEditMode:value=>edit=value,setBackgroundDraft(){},setUploadingAvatar(){},setUploadingBanner(){},setSaving:value=>saving=value,
+ const env={saveProfileGroups,profileGroupError,readPendingProfileName,rememberPendingProfileName,clearPendingProfileName,formFromProfile,normalizeProfileDraft,isOwn:true,editMode:true,saving:false,uploadingAvatar:false,uploadingBanner:false,me:{id:'me'},targetId:'me',identity:{current:'me:me'},saveLock:{current:false},avatarBusy:{current:false},bannerBusy:{current:false},avatarVersion:{current:0},bannerVersion:{current:0},chosenProfileSong:{current:null},
+ setForm:value=>{form=typeof value==='function'?value(form):value;env.form=form;},setProfile:value=>{profile=typeof value==='function'?value(profile):value;env.profile=profile;},setEditMode:value=>edit=value,setBackgroundDraft(){},setUploadingAvatar(){},setUploadingBanner(){},setSaving:value=>saving=value,
  setSaveError:m=>{if(m)errors.push(m);},actionError:e=>e?.message||'Failed',reportActionError:(e,m)=>errors.push(e?.message||m),window:{dispatchEvent(){}},Event:class{},checkUserAuth:async()=>{},base44:{auth:{updateMe:async patch=>{writes.push(patch);Object.assign(profile,patch);},me:async()=>({...profile})}}};
  env.form=form;env.profile=profile;
  return {env,get form(){return form;},get edit(){return edit;},get writes(){return writes;},get errors(){return errors;},get saving(){return saving;}};
@@ -33,11 +34,17 @@ function fixture(){
 }
 {
  const f=fixture();f.env.setForm({...f.form,featured_track_id:'new',top_tracks_label:'Night drives',banner_mobile_url:'https://test/mobile'});
- await fn('saveProfile',f.env)();assert.equal(f.writes.length,1);assert.equal(f.writes[0].featured_track_id,'new');assert.equal(f.writes[0].top_tracks_label,'Night drives');assert.equal(f.edit,false);
+ await fn('saveProfile',f.env)();assert.deepEqual(f.writes,[{featured_track_id:'new'},{banner_mobile_url:'https://test/mobile'},{top_tracks_label:'Night drives'}]);assert.equal(f.edit,false);
 }
 {
  const f=fixture();f.env.setForm({...f.form,bio:'Unsaved'});f.env.base44.auth.updateMe=async()=>{throw Error('Network');};
  await fn('saveProfile',f.env)();assert.equal(f.form.bio,'Unsaved');assert.equal(f.edit,true);assert.equal(f.saving,false);assert.equal(f.env.saveLock.current,false);
+}
+{
+ const f=fixture();f.env.setForm({...f.form,featured_track_id:'new',bio:'Pending moderation'});
+ const original=f.env.base44.auth.updateMe;
+ f.env.base44.auth.updateMe=async patch=>{if(Object.hasOwn(patch,'bio'))throw Object.assign(Error('Moderation unavailable'),{status:402});return original(patch);};
+ await fn('saveProfile',f.env)();assert.equal(f.env.profile.featured_track_id,'new');assert.equal(f.env.profile.bio,'');assert.equal(f.form.bio,'Pending moderation');assert.equal(f.edit,true);assert.match(f.errors[0],/Other changes were saved/);
 }
 {
  const f=fixture();f.env.setForm({...f.form,bio:'Unsaved'});f.env.base44.auth.updateMe=async()=>{};
