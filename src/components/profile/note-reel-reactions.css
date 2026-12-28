@@ -86,3 +86,13 @@
 .pm-orb-categories button[data-new]::before{content:"✦";display:inline-block;margin-right:6px;color:#ffc967}
 .pm-orb-categories button[data-new][aria-pressed=true]::before{color:#7547b8}
 .pm-orb-pending{color:white;background:#16161ddd;font-size:12px;border-radius:20px;padding:6px 12px;line-height:1.4;text-align:center}
+
+/* Shared globe: fits the existing Notes editor, with room for search and categories. */
+.pm-orb-search-row{display:flex;gap:8px;align-items:center;justify-content:center;width:min(94%,420px);min-width:0}
+.pm-globe-wrap .pm-orb-search-row input.pm-orb-search{flex:1;width:100%;min-width:0}
+.pm-orb-tone{height:44px;min-width:68px;max-width:105px;border:1px solid #ffffff2b;border-radius:999px;padding:0 10px;background:#171720;color:#fff;font-size:13px}
+.note-emoji-globe .pm-globe-wrap{max-width:100%;min-width:0}
+.note-emoji-globe .pm-globe{--orb:clamp(170px,min(80vw,100dvh - 230px),330px);max-width:100%;height:auto;aspect-ratio:1}
+.note-emoji-globe .pm-orb-categories{max-width:100%;padding-inline:3px}
+@media(max-height:480px){.note-emoji-globe .pm-globe{--orb:clamp(145px,min(70vw,100dvh - 160px),260px)}}
+@media(max-height:360px){.pm-orb-search-row{align-self:start}.note-emoji-globe .pm-globe-wrap{grid-template-columns:minmax(0,1fr)}.note-emoji-globe .pm-globe{grid-row:auto}}
