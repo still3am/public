@@ -117,6 +117,7 @@ export default function Layout() {
   }
 
   const momentsRoute = !user?.disabled && !user?.is_blocked && /^\/moments(?:\/[^/]+)?\/?$/.test(location.pathname);
+  const messagesRoute = /^\/messages\/?$/.test(location.pathname);
   useScrollRestore();
   useContentClearance(currentTrack?.id,location.pathname);
 
@@ -129,13 +130,12 @@ export default function Layout() {
 
   return (
     <MelodyPanelProvider>
-    <div data-nav-glass={glass.enabled?"on":"off"} style={glassStyle(glass.strength)} onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""}`}>
+    <div data-nav-glass={glass.enabled?"on":"off"} style={glassStyle(glass.strength)} onPointerOver={preloadLinkedProfile} onPointerDown={preloadLinkedProfile} onFocus={preloadLinkedProfile} className={`public-app flex min-h-screen bg-background text-foreground ${currentTrack?"has-player":""} ${momentsRoute?"moments-route":""} ${messagesRoute?"messages-route":""}`}>
       <div aria-hidden="true" className="public-status-bar-shield" />
       <a href="#main-content" className="public-skip-link">Skip to content</a>
-      <Sidebar />
+      {!messagesRoute && <Sidebar />}
       <div className="desktop-workspace flex-1 flex flex-col min-w-0">
-        <ScrollingBanner />
-        <DesktopHeader />
+        {!messagesRoute && <><ScrollingBanner /><DesktopHeader /></>}
         <main id="main-content" tabIndex={-1} className={`flex-1 w-full mx-auto main-content app-content ${artworkPage ? "artwork-content" : ""} ${/^\/(?:mix\/[^/]+|recap\/[^/]+(?:\/[^/]+)?)\/?$/.test(location.pathname) ? "mix-content" : ""}`}>
 
           {TABS.map(({ path, Page, requiresAuth }) =>
@@ -163,9 +163,9 @@ export default function Layout() {
       </div>
       {momentsRoute && <MomentsChrome key={location.pathname} />}
       {/^\/profile(?:\/[^/]+)?\/?$/.test(location.pathname) && <FriendsFamilyProfileBadge key={location.pathname} />}
-      <ResumePlaybackBanner />
+      {!messagesRoute && <ResumePlaybackBanner />}
       <PlayerBar />
-      {!momentsRoute && <MobileTabBar />}
+      {!momentsRoute && !messagesRoute && <MobileTabBar />}
       <NewMemberOnboarding/>
       <MessageShareProvider/>
     </div>

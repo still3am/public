@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
-import {Image as ImageIcon,Music2,Send,Smile,X,CornerUpLeft,FileVideo,Edit3} from 'lucide-react';
+import {Image as ImageIcon,Music2,ArrowUp,Plus,Smile,X,CornerUpLeft,FileVideo,Edit3} from 'lucide-react';
 import MessageMusicPicker from './MessageMusicPicker';
 const EMOJI=['❤️','🔥','😂','🎧','✨','🎶','🥹','🫶','👍','👀','😭','💿'];
 
 export default function MessageComposer({uid,text,onText,share,onShare,reply,onReply,editing,onCancelEdit,file,onFile,onSend,busy,disabled,placeholder,error,onTyping,onFileError}){
- const [picker,setPicker]=useState(false),[emoji,setEmoji]=useState(false);
- const input=useRef(null),fileInput=useRef(null);
+ const [picker,setPicker]=useState(false),[emoji,setEmoji]=useState(false),[toolsOpen,setToolsOpen]=useState(false);
+ const input=useRef(null),fileInput=useRef(null),toolAnchor=useRef(null);
+ useEffect(()=>{if(!toolsOpen)return;const close=e=>{if(!toolAnchor.current?.contains(e.target))setToolsOpen(false);};const escape=e=>{if(e.key==='Escape'){setToolsOpen(false);toolAnchor.current?.querySelector('button')?.focus();}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape);};},[toolsOpen]);
+ useEffect(()=>{if(disabled||busy||editing){setToolsOpen(false);setEmoji(false);}},[disabled,busy,editing]);
  useEffect(()=>{if(reply||editing)input.current?.focus({preventScroll:true});},[reply?.id,editing?.id]);
  useEffect(()=>{const el=input.current;if(el){el.style.height='auto';el.style.height=Math.min(116,el.scrollHeight)+'px';}},[text]);
  const selectFile=e=>{
@@ -26,9 +28,8 @@ export default function MessageComposer({uid,text,onText,share,onShare,reply,onR
   {file&&!editing&&<div className="pm-reply-preview">{file.type==='video'?<FileVideo size={20}/>:<ImageIcon size={20}/>}<span><strong>{file.file.name}</strong><small>Private {file.type} · uploaded when you send</small></span><button className="pm-message-icon small" aria-label="Remove attachment" onClick={()=>onFile(null)}><X size={16}/></button></div>}
   {emoji&&<div className="pm-composer-emoji" role="group" aria-label="Choose emoji">{EMOJI.map(e=><button key={e} type="button" onClick={()=>{onText((text+e).slice(0,2000));input.current?.focus({preventScroll:true});}}>{e}</button>)}</div>}
   <form className="pm-message-composer" onSubmit={submit}>
-   {!editing&&<><button type="button" className="pm-message-icon composer-tool" disabled={disabled||busy} onClick={()=>setPicker(true)} aria-label="Attach PUBLIC music"><Music2 size={21}/></button><button type="button" className="pm-message-icon composer-tool" disabled={disabled||busy} onClick={()=>fileInput.current?.click()} aria-label="Attach photo or video"><ImageIcon size={21}/></button><input type="file" ref={fileInput} accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" onChange={selectFile} hidden/></>}
-   <div className="pm-message-input"><textarea ref={input} rows={1} maxLength={2000} aria-label="Message" placeholder={placeholder||'Message…'} value={text} disabled={disabled||busy} onChange={e=>{onText(e.target.value);onTyping(e.target.value);}} onBlur={()=>onTyping('')} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent?.isComposing&&window.matchMedia('(min-width:768px)').matches){e.preventDefault();submit();}}}/><button type="button" className="pm-message-icon small" disabled={disabled||busy} aria-label="Choose emoji" aria-expanded={emoji} onClick={()=>setEmoji(v=>!v)}><Smile size={20}/></button></div>
-   <button type="submit" className="pm-message-send" disabled={!canSend} aria-label={editing?'Save edit':'Send message'}><Send size={21}/></button>
+   {!editing&&<div className="pm-compose-attachment" ref={toolAnchor}><button type="button" className="pm-message-icon pm-compose-add" disabled={disabled||busy} aria-label="Add to message" aria-expanded={toolsOpen} onClick={()=>{setToolsOpen(v=>!v);setEmoji(false);}}><Plus size={24}/></button>{toolsOpen&&<div className="pm-composer-tools-popup" role="group" aria-label="Message attachments"><button type="button" onClick={()=>{setToolsOpen(false);setPicker(true);}}><Music2 size={20}/><span>Music & Moments</span></button><button type="button" onClick={()=>{setToolsOpen(false);fileInput.current?.click();}}><ImageIcon size={20}/><span>Photo or video</span></button></div>}<input type="file" ref={fileInput} accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" onChange={selectFile} hidden/></div>}
+   <div className="pm-message-input"><textarea ref={input} rows={1} maxLength={2000} aria-label="Message" placeholder={placeholder||'Message…'} value={text} disabled={disabled||busy} onChange={e=>{onText(e.target.value);onTyping(e.target.value);}} onBlur={()=>onTyping('')} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent?.isComposing&&window.matchMedia('(min-width:768px)').matches){e.preventDefault();submit();}}}/><button type="button" className="pm-message-icon small" disabled={disabled||busy} aria-label="Choose emoji" aria-expanded={emoji} onClick={()=>{setToolsOpen(false);setEmoji(v=>!v);}}><Smile size={20}/></button><button type="submit" className="pm-message-send" disabled={!canSend} aria-label={editing?'Save edit':'Send message'}><ArrowUp size={20} strokeWidth={2.5}/></button></div>
   </form>
   <MessageMusicPicker uid={uid} open={picker} onClose={()=>setPicker(false)} onPick={item=>{onShare(item);onFile(null);}}/>
  </div>;
