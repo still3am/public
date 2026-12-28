@@ -101,8 +101,15 @@ export default function HomeMomentBubbles({user}){
   const name=owner?'Your updates':label(person.author);
   const status=hasMoment&&note?'Note + Moment':hasMoment?'Moment':note?'Note':'';
   const summary=note?.caption?.trim()||note?.track?.title||status;
-  const bubbleAuthor=owner?user||{display_name:'You'}:person.author;
-  const art=<><span className="moment-bubble-ring"><Avatar user={bubbleAuthor} size={62} active={false} loading={owner?undefined:'lazy'}/>{note&&<span className="home-update-note-badge" data-emoji={note.emoji?true:undefined} aria-hidden="true">{note.emoji||<MessageCircle size={11}/>}</span>}{note?.id&&uid&&pathname==="/"&&<NoteStickers key={JSON.stringify([uid,person.user_id,note.id,note.expires_at])} owner={person.user_id} viewer={uid} note={note}/>}</span><span className="home-update-label">{name}</span>{hasUpdate&&<span className="home-update-caption" aria-hidden="true">{summary}</span>}</>;
+  const current=followedById.get(owner?uid:person.user_id)?.author;
+  const base=owner?user:person.author;
+  const media=owner&&(user?.avatar_url||user?.avatar_preset)?user:
+    current?.avatar_url||current?.avatar_preset?current:base;
+  const fallback=media===base?current:base;
+  const samePhoto=media?.avatar_url&&media.avatar_url===fallback?.avatar_url?fallback:null;
+  const bubbleAuthor={...base,...current,...(owner?user:{}),avatar_url:media?.avatar_url,
+   avatar_preset:media?.avatar_preset,avatar_video_url:media?.avatar_video_url??samePhoto?.avatar_video_url,avatar_gif_url:media?.avatar_gif_url??samePhoto?.avatar_gif_url};
+  const art=<><span className="moment-bubble-ring"><Avatar user={bubbleAuthor} size={62} motion active={!composer} loading={owner?undefined:'lazy'}/>{note&&<span className="home-update-note-badge" data-emoji={note.emoji?true:undefined} aria-hidden="true">{note.emoji||<MessageCircle size={11}/>}</span>}{note?.id&&uid&&pathname==="/"&&<NoteStickers key={JSON.stringify([uid,person.user_id,note.id,note.expires_at])} owner={person.user_id} viewer={uid} note={note}/>}</span><span className="home-update-label">{name}</span>{hasUpdate&&<span className="home-update-caption" aria-hidden="true">{summary}</span>}</>;
   const updateLabel=hasUpdate?name+', '+status+(person.has_unseen?', new Moment':''):undefined;
   if(owner)return <button ref={ownButton} type="button" className="moment-bubble home-update-avatar home-update-owner" data-unseen={person?.has_unseen||undefined}
    aria-label={updateLabel||(uid?'Your updates, view your profile':'Your updates, sign in to share')} aria-haspopup="dialog" aria-expanded={composer==='choose'} aria-keyshortcuts="Shift+F10" aria-describedby="home-updates-share-help"

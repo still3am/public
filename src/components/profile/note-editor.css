@@ -13,47 +13,36 @@
 .public-note-studio .note-studio-heading p{font-size:13px;margin-top:3px}
 .public-note-studio .note-studio-scroll{
  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:18px;
- padding:4px var(--edge) 18px;scroll-padding:18px;
+ padding:8px var(--edge) 18px;scroll-padding:18px;
 }
 .public-note-studio .note-studio-scroll>*{min-width:0}
+
 .public-note-studio .note-studio-stage{
- position:relative;isolation:isolate;min-height:0;padding:0;gap:0;justify-content:center;
+ display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:14px 8px;
+ padding:14px 0 0;min-height:0;
 }
 .public-note-studio .note-studio-stage>:is(img,.pfp-boy,.public-profile-media,.public-badged-avatar),
-.public-note-studio .note-studio-stage>.public-badged-avatar>:first-child{
- width:66px!important;height:66px!important;
-}
-.public-note-studio .note-studio-stage>:not(.note-studio-tools,.note-studio-bubble){
- position:absolute;top:12px;left:calc(50% - 33px);z-index:1;border-radius:50%;
- background:var(--paper);box-shadow:0 0 0 3px var(--paper);
-}
+.public-note-studio .note-studio-stage>.public-badged-avatar>:first-child{width:48px!important;height:48px!important}
 .public-note-studio .note-studio-stage .note-studio-bubble{
- width:100%;margin:0;padding:100px 0 0;color:var(--ink)!important;
- background:none;border:0;box-shadow:none;outline:0;
+ grid-column:1/-1;width:100%;margin:0;border:none;border-radius:26px 26px 26px 6px;
+ padding:23px 20px 12px;background:var(--wash);color:var(--ink)!important;box-shadow:none;
 }
 .public-note-studio .note-studio-bubble::after{display:none}
-.public-note-studio .note-studio-bubble .note-studio-bubble-flow{
- position:absolute;inset:5px auto auto calc(50% - 40px);width:80px!important;height:80px!important;
- border-radius:50%;overflow:hidden;pointer-events:none;
-}
+.public-note-studio .note-studio-stage .note-studio-bubble-flow{opacity:.18;pointer-events:none;overflow:hidden}
 .public-note-studio .note-studio-stage .note-studio-emoji{
- top:2px;left:calc(50% + 28px);font-size:32px;transform:rotate(14deg);filter:drop-shadow(0 2px 3px #0002);
+ top:-13px;left:-6px;transform:rotate(-14deg);font-size:31px;pointer-events:none;
 }
 .public-note-studio.public-note-composer .note-studio-stage .note-studio-bubble textarea{
- width:100%;font-size:clamp(19px,2.7vw,24px);line-height:1.28;letter-spacing:-.035em;
- font-weight:600;text-align:center;min-height:2.56em;height:2.56em;max-height:6.4em;
- color:var(--ink);caret-color:var(--ink);text-shadow:none;overflow:auto;
+ text-align:start;line-height:1.3;font-size:clamp(18px,2.6vw,23px);letter-spacing:-.025em;
+ min-height:2.6em;height:2.6em;max-height:6.5em;overflow:auto;color:var(--ink);text-shadow:none;
 }
 @supports(field-sizing:content){
  .public-note-studio.public-note-composer .note-studio-stage .note-studio-bubble textarea{height:auto;field-sizing:content}
 }
-.public-note-studio .note-studio-stage .note-studio-bubble textarea::placeholder{color:var(--ink);opacity:.62}
-.public-note-studio .note-studio-stage .note-studio-bubble .note-studio-count{
- text-align:center;color:var(--ink);opacity:.64;font-size:11px;margin:6px auto 0;
-}
-.public-note-studio .note-studio-bubble:focus-within .note-studio-count{opacity:1}
-.public-note-studio .note-studio-tools{margin-top:14px;gap:8px}
-.public-note-studio .note-studio-tools button{background:var(--wash);border:0;font-size:13px;min-height:44px;padding-inline:14px}
+.public-note-studio .note-studio-stage .note-studio-bubble textarea::placeholder{color:var(--ink);opacity:.72}
+.public-note-studio .note-studio-stage .note-studio-bubble .note-studio-count{text-align:right;font-size:11px;color:var(--ink);opacity:.7}
+.public-note-studio .note-studio-tools{margin:0;gap:6px;justify-content:flex-end}
+.public-note-studio .note-studio-tools button{background:var(--wash);border:0;font-size:13px;min-height:44px;padding-inline:11px}
 .public-note-studio .note-studio-tools button:is(:hover,[aria-expanded=true]){background:var(--rule)}
 .public-note-studio .note-studio-emoji-panel{grid-column:1/-1;padding:0;border:0;background:none;margin:0}
 .public-note-studio .note-studio-song{padding:0;background:none;border:none;border-radius:0;border-top:1px solid var(--rule)}
@@ -71,29 +60,20 @@
 .public-note-studio.public-note-composer .public-note-composer-actions button{font-size:14px;min-height:46px}
 .public-note-studio.public-note-composer .public-note-composer-actions button:not(.public-note-post):enabled{color:var(--ink);opacity:1}
 .public-note-studio.public-note-composer .public-note-composer-actions button.public-note-post{background:var(--ink);color:var(--paper);min-width:40%;border-radius:99px}
-@media(min-width:768px){
- .public-note-dialog.public-note-composer.public-note-studio[role=dialog]:has(.note-studio-song,.note-studio-emoji-panel){width:min(740px,94vw);max-width:740px!important}
- .public-note-studio .note-studio-scroll:has(.note-studio-song,.note-studio-emoji-panel){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
- .public-note-studio .note-studio-scroll:has(.note-studio-song,.note-studio-emoji-panel) .note-studio-stage{align-self:center;padding-bottom:12px;grid-area:1/1}
- .public-note-studio .note-studio-scroll:has(.note-studio-song,.note-studio-emoji-panel)>:is(.note-studio-song,.note-studio-emoji-panel){grid-area:1/2;border-top:0;border-left:1px solid var(--rule);padding-left:24px}
- .public-note-studio .note-studio-song-info{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:16px}
- .public-note-studio .note-studio-song-info>.public-note-choice-art{
- grid-column:1/-1;justify-self:center;width:clamp(108px,22dvh,182px);height:auto;aspect-ratio:1;
- border-radius:20px;box-shadow:0 9px 20px #0002;
- }
-}
-@media(max-height:520px){
- .public-note-studio .note-studio-song-info{display:flex}
- .public-note-studio .note-studio-song-info>.public-note-choice-art{width:56px;height:56px;flex-basis:56px}
-}
 
-/* Keep the active tool next to the draft. Preserve playback access below. */
-@media(min-width:768px){
- .public-note-studio .note-studio-scroll:has(.note-studio-emoji-panel)>.note-studio-song[aria-label]{
-   grid-area:2/1/3/-1;border-left:0;border-top:1px solid var(--rule);padding:0;
+@media(min-width:700px){
+ .public-note-dialog.public-note-composer.public-note-studio[role=dialog]{width:min(480px,92vw);max-width:480px!important}
+ .public-note-dialog.public-note-composer.public-note-studio[role=dialog]:has(.note-studio-emoji-panel){width:min(790px,94vw);max-width:790px!important}
+ .public-note-studio .note-studio-scroll:has(.note-studio-emoji-panel){
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 24px;grid-template-rows:auto 1fr;
  }
- .public-note-studio .note-studio-emoji-panel~.note-studio-song .note-studio-song-info{display:flex}
- .public-note-studio .note-studio-emoji-panel~.note-studio-song .public-note-choice-art{width:56px;height:56px;flex-basis:56px}
+ .public-note-studio .note-studio-scroll>.note-studio-emoji-panel{
+   grid-area:1/2/3/3;padding-left:20px;border-left:1px solid var(--rule);border-radius:0;align-self:start;
+ }
+ .public-note-studio .note-studio-scroll .note-studio-song{grid-column:1}
+}
+@media(max-width:380px),(min-width:700px) and (max-width:795px){
+ .public-note-studio .note-studio-tools button{font-size:12px;gap:4px;padding-inline:8px}
 }
 .public-note-studio .note-emoji-picker input[type=search]{font-size:16px;min-height:44px}
 .public-note-studio .note-emoji-picker .note-emoji-grid{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:2px;max-height:clamp(140px,28dvh,246px)}
@@ -110,21 +90,10 @@
  .public-note-studio.public-note-composer>button:last-child{top:8px}
  .public-note-studio.public-note-composer .public-note-composer-actions{padding-block:6px max(6px,env(safe-area-inset-bottom))}
  .public-note-studio .note-studio-scroll{gap:12px;padding-bottom:8px}
- .public-note-studio .note-studio-stage .note-studio-bubble{padding-top:86px}
+ .public-note-studio .note-studio-stage .note-studio-bubble{padding-top:14px}
  .public-note-studio .note-studio-tools{margin-top:6px}
 }
 
-/* The sticker follows the caption, independently of avatar size. */
-.public-note-studio .note-studio-scroll .note-studio-stage{padding-top:100px}
-.public-note-studio .note-studio-scroll .note-studio-stage .note-studio-bubble{
- width:min(100%,310px);padding:20px 16px 8px;background:var(--wash);border-radius:24px;overflow:visible;
-}
-.public-note-studio .note-studio-stage .note-studio-bubble .note-studio-bubble-flow{
- inset:0;width:100%!important;height:100%!important;border-radius:inherit;opacity:.13;pointer-events:none;
-}
-.public-note-studio .note-studio-stage .note-studio-bubble .note-studio-emoji{
- left:-7px;right:auto;top:-14px;font-size:30px;line-height:1;transform:rotate(-14deg);pointer-events:none;background:none;
-}
 .public-note-studio .note-studio-emoji-panel>div:first-child{margin-bottom:5px}
 .studio-library .emoji-search-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
 .public-note-studio .studio-library .emoji-search-row input{border:0;background:var(--wash);border-radius:22px;padding:8px 16px;color:var(--ink)}
@@ -136,7 +105,7 @@
 .studio-library .emoji-tabs button{font-size:12px;font-weight:600;background:var(--wash);padding:0 14px;border-radius:24px}
 .studio-library .emoji-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .public-note-studio .studio-library :is(.emoji-rail:not(.emoji-tabs),.note-emoji-grid) button[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 0 0 2px var(--ink)}
-.public-note-studio .studio-library.note-emoji-picker .note-emoji-grid{margin-top:5px;max-height:clamp(138px,calc(80dvh - 360px),276px);grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.public-note-studio .studio-library.note-emoji-picker .note-emoji-grid{margin-top:5px;max-height:clamp(138px,calc(92dvh - 398px),276px);grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
 .public-note-studio .studio-library .note-emoji-grid button.emoji-more{grid-column:1/-1;font-size:13px;max-width:none;background:var(--wash)}
 .studio-library label:focus-within,.studio-library button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media(hover:hover){.studio-library button:not([aria-pressed=true]):hover{background:var(--wash)}}
