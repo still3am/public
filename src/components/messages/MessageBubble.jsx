@@ -7,12 +7,13 @@ import {usePlayer} from '@/context/PlayerContext';
 import {useSafety} from '@/context/SafetyContext';
 import {base44} from '@/api/base44Client';
 import {messagesApi,messageError} from '@/lib/messagesApi';
+import {messageDate} from '@/lib/messageTime';
 import {copyText} from '@/lib/shareLink';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 
 const REACTIONS=['❤️','👍','😂','🔥','😢','‼️','❓','👎'];
 const ICONS={track:Music2,playlist:ListMusic,album:Disc3,moment:Play};
-const formatTime=stamp=>{const d=new Date(stamp);return Number.isFinite(d.getTime())?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';};
+const formatTime=stamp=>{const d=messageDate(stamp);return Number.isFinite(d.getTime())?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';};
 
 function MusicCard({uid,chatId,message,onError}){
  const share=message.share,nav=useNavigate(),p=usePlayer(),{blocked}=useSafety(),[busy,setBusy]=useState(false),[coverFailed,setCoverFailed]=useState(false);

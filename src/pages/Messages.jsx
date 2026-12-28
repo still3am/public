@@ -5,6 +5,7 @@ import {useAuth} from '@/lib/AuthContext';
 import {useSafety} from '@/context/SafetyContext';
 import {messagesApi,messageError,messagesChanged,isMessageId} from '@/lib/messagesApi';
 import {readMessageDrafts,writeMessageDrafts} from '@/components/messages/messageDrafts';
+import {messageTimestamp} from '@/lib/messageTime';
 import {mergeEarlierMessages,mergeLatestMessages} from '@/components/messages/messageHistory';
 import MessagesInbox from '@/components/messages/MessagesInbox';
 import MessagesThread from '@/components/messages/MessagesThread';
@@ -14,7 +15,7 @@ import './public-messages.css';
 
 const SHARE_KINDS=['track','album','playlist','moment'];
 const draftStorage=()=>{try{return sessionStorage;}catch{return null;}};
-const mergeInbox=(current,next)=>[...new Map([...current,...next].map(c=>[c.id,c])).values()].sort((a,b)=>Number(b.pinned)-Number(a.pinned)||String(b.last_message_at||'').localeCompare(String(a.last_message_at||'')));
+const mergeInbox=(current,next)=>[...new Map([...current,...next].map(c=>[c.id,c])).values()].sort((a,b)=>Number(b.pinned)-Number(a.pinned)||messageTimestamp(b.last_message_at)-messageTimestamp(a.last_message_at));
 export default function Messages(){
  const {user}=useAuth();
  if(!user?.id)return null;
@@ -122,7 +123,7 @@ function AccountMessages({uid}){
   if(!id)throw Error('Choose a conversation.');
   const r=await messagesApi(action,{id,...data},uid);
   if(action==='block'){await reloadSafety().catch(()=>{});messagesChanged(uid);void refreshInbox(true);}
-  else{messagesChanged(uid);await Promise.all([refreshInbox(true),refreshThread(id,true)]);}
+  else{if((action==='respond'||action==='group_respond')&&data.accept)setTab('all');messagesChanged(uid);await Promise.all([refreshInbox(true),refreshThread(id,true)]);}
   return r;
  };
  const clearShare=()=>{setShare(null);shareGuard.current='';if(params.get('shareKind')){const next=new URLSearchParams(params);['shareKind','shareRef','albumKey'].forEach(k=>next.delete(k));setParams(next,{replace:true});}};

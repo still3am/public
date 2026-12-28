@@ -6,6 +6,7 @@ import MessageBubble from './MessageBubble';
 import MessageComposer from './MessageComposer';
 import ThreadSettings from './MessageSettings';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import {messageDate} from '@/lib/messageTime';
 import {messagesApi,messageError} from '@/lib/messagesApi';
 
 const THEME={flow:'linear-gradient(145deg,#15212928,#7753a032,#233f6024)',aurora:'linear-gradient(145deg,#0b48602e,#397c562e)',sky:'linear-gradient(145deg,#aacfea48,#455e9638)',water:'linear-gradient(145deg,#1a547135,#7faab43a)',dusk:'linear-gradient(145deg,#473b6c38,#b0607934)',dawn:'linear-gradient(145deg,#8f4b6433,#e3a96b40)',sunset:'linear-gradient(145deg,#d4836040,#8c485c35)'};
@@ -15,8 +16,8 @@ function threadStyle(theme){
  if(theme?.type==='gradient')try{const g=JSON.parse(theme.value);if(Array.isArray(g.colors)&&g.colors.length<=5&&g.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c)))return {backgroundImage:'linear-gradient(145deg,'+[...g.colors.map(c=>c+'33'),'transparent'].join(',')+')'};}catch{}
  return {};
 }
-function dayOf(x){const d=new Date(x);return Number.isFinite(d.getTime())?d.toDateString():'';}
-function dayLabel(x){const d=new Date(x);if(!Number.isFinite(d.getTime()))return '';return d.toDateString()===new Date().toDateString()?'Today':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
+function dayOf(x){const d=messageDate(x);return Number.isFinite(d.getTime())?d.toDateString():'';}
+function dayLabel(x){const d=messageDate(x);if(!Number.isFinite(d.getTime()))return '';return d.toDateString()===new Date().toDateString()?'Today':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
 function SharedItems({uid,id,open,onClose}){
  const [items,setItems]=useState([]),[cursor,setCursor]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('music');
  const request=useRef(0);const load=async(next=null)=>{const version=++request.current;setLoading(true);setError('');try{const r=await messagesApi('shared',{id,kind,...(next?{cursor:next}:{})},uid);if(version!==request.current)return;setItems(old=>next?[...new Map([...old,...r.messages].map(x=>[x.id,x])).values()]:r.messages||[]);setCursor(r.nextCursor||null);}catch(e){if(version===request.current)setError(messageError(e));}finally{if(version===request.current)setLoading(false);}};
@@ -45,12 +46,12 @@ export default function MessagesThread({uid,thread,selected,loading,error,onBack
  return <section className="pm-message-thread" aria-label={'Conversation with '+name} style={threadStyle(chat.background)}>
   <header className="pm-thread-header"><button className="pm-message-icon pm-thread-back" onClick={onBack} aria-label="Back to conversations"><ArrowLeft size={23}/></button><ThreadAvatar chat={chat} size={44}/><span className="pm-thread-title">{!chat.is_group&&!chat.is_self&&chat.peer?.id?<Link to={'/profile/'+chat.peer.id}><h2>{name}</h2></Link>:<h2>{name}</h2>}<small>{chat.is_group?chat.invited?'Group invitation':(chat.participant_ids?.length||0)+' members':chat.is_self?'Your private collection':chat.peer?.username?'@'+chat.peer.username:'PUBLIC listener'}</small></span><button className="pm-message-icon" onClick={()=>setSettings(true)} aria-label="Conversation details"><MoreHorizontal size={24}/></button></header>
   {(incoming||outgoing||chat.dm_status==='declined')&&<div className="pm-request-banner"><ShieldCheck size={21}/><span><strong>{chat.invited?'Group invitation':incoming?'Message request':outgoing?'Message request sent':'Request declined'}</strong><small>{chat.invited?'Accept to receive future messages.':incoming?'Accept to start chatting. Your read receipt stays private until acceptance.':outgoing?messages.length?'You can send one introduction before they accept.':'Send one introduction to request a conversation.':'You can no longer send messages here.'}</small></span>{incoming&&<div><button disabled={responding} className="pm-message-primary" onClick={()=>respond(true)}>Accept</button><button disabled={responding} className="pm-message-secondary" onClick={()=>respond(false)}>Decline</button></div>}</div>}
-  <div className="pm-thread-scroll" ref={scroll} onScroll={()=>{const el=scroll.current;if(el)setNearBottom(el.scrollHeight-el.clientHeight-el.scrollTop<90);}} role="log" aria-label="Messages" aria-live="off">
+  <div className="pm-thread-scroll" ref={scroll} onScroll={()=>{const el=scroll.current;if(el)setNearBottom(el.scrollHeight-el.clientHeight-el.scrollTop<90);}} role="log" aria-label="Messages" aria-live="off"><div className="pm-thread-content">
    {thread.nextCursor&&<button className="pm-load-history" disabled={olderBusy} onClick={history}>{olderBusy?'Loading…':'Load earlier messages'}</button>}
    {!messages.length&&!incoming&&<div className="pm-thread-intro"><ThreadAvatar chat={chat} size={68}/><h3>{name}</h3><p>{chat.is_self?'Keep discoveries, links and thoughts here. Only you can see this chat in the app.':chat.is_group?'Share music with your group once they join.':'This is the beginning of your conversation.'}</p><span><ShieldCheck size={15}/> Participant-only messages</span></div>}
    {messages.map((m,i)=><div key={m.id}>{(i===0||dayOf(messages[i-1]?.created_date)!==dayOf(m.created_date))&&<div className="pm-message-day"><span>{dayLabel(m.created_date)}</span></div>}<MessageBubble uid={uid} chat={chat} message={m} previous={messages[i-1]} next={messages[i+1]} lastOwn={lastOwn} onReply={composer.onReply} onEdit={composer.onEdit} onDelete={m=>perform('delete_message',{messageId:m.id})} onReact={(m,emoji)=>perform('react',{messageId:m.id,emoji})} onReport={async(m,reason)=>{await perform('report',{messageId:m.id,reason});onNotice('Report received.');}} onError={onNotice}/></div>)}
    {thread.typing?.length>0&&<div className="pm-typing-indicator" role="status"><span className="pm-typing-dots"><i/><i/><i/></span>{thread.typing.join(', ')} {thread.typing.length===1?'is':'are'} typing…</div>}
-  </div>
+  </div></div>
   {!nearBottom&&<button className="pm-jump-bottom" onClick={goBottom} aria-label="Jump to latest message"><ChevronDown size={21}/></button>}
   {error&&<p className="pm-message-error pm-thread-recovery" role="status">{error}</p>}
   {!incoming&&chat.dm_status!=='declined'&&<MessageComposer {...composer} uid={uid} disabled={disabled} placeholder={outgoing&&messages.length?'Waiting for acceptance…':disabled?'Waiting for group members…':'Message…'}/>}

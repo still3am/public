@@ -253,3 +253,8 @@
 
 .pm-saved-message-icon{width:44px;height:44px;flex:none;border-radius:50%;background:hsl(var(--foreground)/.1);color:hsl(var(--foreground));display:grid;place-items:center;}
 .pm-saved-message-row{border-radius:18px;background:hsl(var(--foreground)/.035);padding:9px 8px;}
+
+/* Keep the conversation list beyond the floating rail, not behind it. */
+@media(min-width:768px){.public-app:has(aside.desktop-sidebar[data-docked="left"]) .public-messages-page{padding-left:max(36px,calc(82px - 3vw));}.public-app:has(aside.desktop-sidebar[data-docked="right"]) .public-messages-page{padding-right:max(36px,calc(82px - 3vw));}}
+.pm-thread-content{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;}
+.pm-thread-content>.pm-thread-intro{margin:auto 0;}
