@@ -15,7 +15,7 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve
 function fixture(){
  const calls=[],state={},audio={src:'old',pause(){calls.push('pause');},removeAttribute(){this.src='';},load(){calls.push('load');},play(){calls.push('play');return Promise.resolve();}};
  const ref=current=>({current});
- const env={nativeAudio:ref(false),setAutoplayLoading:v=>state.autoplayLoading=v,recommendationRef:ref(null),autoEnabled:ref(true),externalPlaybackRef:ref(null),withReadTimeout:read=>read,cancelNotePreviewRef:ref(()=>false),loadTokenRef:ref(0),cancelCrossfade:()=>calls.push('cancel'),queueRef:ref([{id:'song'}]),currentIndexRef:ref(0),
+ const env={nativeAudio:ref(false),protectPlaybackRate,requestedRate:ref(1),setAutoplayLoading:v=>state.autoplayLoading=v,recommendationRef:ref(null),autoEnabled:ref(true),externalPlaybackRef:ref(null),withReadTimeout:read=>read,cancelNotePreviewRef:ref(()=>false),loadTokenRef:ref(0),cancelCrossfade:()=>calls.push('cancel'),queueRef:ref([{id:'song'}]),currentIndexRef:ref(0),
  pendingSeekRef:ref(null),autoPlayOnLoadRef:ref(true),els:()=>[audio],blobUrlRefs:[ref(null)],sideLoadedIdRef:[ref('old')],sideReadyRef:[ref(true)],
  sleepTimerRef:ref(null),clearTimeout:()=>calls.push('clearTimer'),URL:{revokeObjectURL:url=>calls.push('revoke:'+url)},
  setQueue:v=>state.queue=v,setCurrentIndex:v=>state.index=v,setIsPlaying:v=>state.playing=v,setPosition:v=>state.position=v,setDuration:v=>state.duration=v,setDismissed:v=>state.dismissed=v,setSleepTimerEndsAt:v=>state.sleep=v,
@@ -135,8 +135,10 @@ console.log('PASS offline artwork follows track/account identity and ignores sta
 {
  const {env,state,audio}=fixture(),pending=deferred();
  Object.assign(env,{activeEl:()=>audio,syncPositionState:()=>{},crossfadingRef:{current:false},navigator:{userAgent:'Chrome'},playbackErrorMessage:()=> 'Try again'});
+ audio.playbackRate=.75;audio.defaultPlaybackRate=.75;audio.preservesPitch=false;
  audio.play=()=>pending.promise;
  const resume=callback('resumeAndPlay',env),request=resume(audio);
+ assert.equal(audio.playbackRate,1,'resume restores normal speed before audio starts');assert.equal(audio.defaultPlaybackRate,1);assert.equal(audio.preservesPitch,true);
  env.loadTokenRef.current++;state.playing=false;pending.resolve();await request;
  assert.equal(state.playing,false,'a stale resume cannot mark a newer track playing');
  console.log('PASS delayed resume cannot overwrite a newer playback request');
