@@ -3,7 +3,7 @@ import '@/components/rail-dock.css';
 const edges=['left','right','top','bottom'];
 export default function useRailDock(){
  const [edge,setEdge]=useState(()=>{try{return edges.find(e=>e===localStorage.getItem('rail-edge'))||'left'}catch{return 'left'}});
- const cleanup=useRef(null), suppress=useRef(false);
+ const settling=useRef(null),cleanup=useRef(null), suppress=useRef(false);
  useEffect(()=>()=>cleanup.current?.(),[]);
  useEffect(()=>{
   const viewport=window.visualViewport;
@@ -47,7 +47,9 @@ export default function useRailDock(){
    frame=0;
    const distances=[px,innerWidth-px,py,innerHeight-py];
    const closest=distances.indexOf(Math.min(...distances));
-   if(distances[closest]+24<distances[edges.indexOf(next)]){
+   // Resist diagonal jitter in the middle, but allow precise corner placement.
+   const threshold=Math.min(46,10+Math.max(0,distances[closest])*.15);
+   if(distances[closest]+threshold<distances[edges.indexOf(next)]){
     next=edges[closest];
     el.dataset.target=next;
     el.dataset.edge=next;
@@ -56,14 +58,33 @@ export default function useRailDock(){
     grabX=base.width*(vertical?across:along);
     grabY=base.height*(vertical?along:across);
    }
-   const left=Math.max(0,Math.min(innerWidth-base.width,px-grabX));
-   const top=Math.max(0,Math.min(innerHeight-base.height,py-grabY));
+   // Attract only the axis perpendicular to the destination edge.
+   const vertical=next==='left'||next==='right';
+   function position(raw,home,limit,magnetic){
+    const delta=raw-home;
+    const t=Math.max(0,1-Math.abs(delta)/(magnetic?54:76));
+    const pull=t*t*(3-2*t)*(magnetic ? .68 : .14);
+    return Math.max(0,Math.min(Math.max(0,limit),raw-delta*pull));
+   }
+   const left=position(px-grabX,base.left,innerWidth-base.width,vertical);
+   const top=position(py-grabY,base.top,innerHeight-base.height,!vertical);
    el.style.translate=(left-base.left)+'px '+(top-base.top)+'px';
+  }
+  function resize(){
+   if(!active)return;
+   measure();
+   const vertical=next==='left'||next==='right';
+   grabX=base.width*(vertical?across:along);
+   grabY=base.height*(vertical?along:across);
+   cancelAnimationFrame(frame); render();
   }
   const timer=setTimeout(()=>{
    if(!el.isConnected)return stop();
    try{el.setPointerCapture(id)}catch{return stop()}
-   measure();grabX=x-base.left;grabY=y-base.top;
+   settling.current?.cancel();
+   measure();grabX=px-base.left;grabY=py-base.top;
+   el.addEventListener('lostpointercapture',stop);
+   window.addEventListener('resize',resize);
    const vertical=edge==='left'||edge==='right';
    along=vertical?grabY/base.height:grabX/base.width;
    across=vertical?grabX/base.width:grabY/base.height;
@@ -73,8 +94,8 @@ export default function useRailDock(){
   function move(p){
    if(p.pointerId!==id)return;
    const dx=p.clientX-x,dy=p.clientY-y;
-   if(!active){if(Math.hypot(dx,dy)>8)stop();return}
    px=p.clientX;py=p.clientY;
+   if(!active){if(Math.hypot(dx,dy)>(p.pointerType==='touch'?11:8))stop();return}
    if(!frame)frame=requestAnimationFrame(render);
   }
   function stop(p){
@@ -82,6 +103,8 @@ export default function useRailDock(){
    clearTimeout(timer);cleanup.current=null;
    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('pointercancel',stop);window.removeEventListener('blur',cancel);
    if(!active)return;
+   el.removeEventListener('lostpointercapture',stop);
+   window.removeEventListener('resize',resize);
    cancelAnimationFrame(frame);
    if(p?.type==='pointerup' && (frame || Math.hypot(p.clientX-x,p.clientY-y)>8)){
     px=p.clientX;py=p.clientY;render();
@@ -104,8 +127,8 @@ export default function useRailDock(){
     const dx=rect.left+rect.width/2-end.left-end.width/2;
     const dy=rect.top+rect.height/2-end.top-end.height/2;
     const distance=Math.hypot(dx,dy);
-    if(distance>0.5)el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
-     {duration:Math.min(440,240+distance*.32),easing:'cubic-bezier(.18,.78,.28,1)'});
+    if(distance>0.5)settling.current=el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+     {duration:Math.min(465,170+Math.sqrt(distance)*11),easing:'cubic-bezier(.22,.72,.25,1)'});
    }
   }
   const cancel=()=>stop();cleanup.current=cancel;
