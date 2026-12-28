@@ -10,6 +10,7 @@ globalThis.__noteRequest=async(_client,action,args)=>{requests.push({action,args
 const stubs=`
 const React=globalThis.__react,useState=globalThis.__noteState,useRef=value=>({current:value}),useEffect=globalThis.__reactionEffect;
 const useAuth=()=>({user:{id:'viewer'}}),base44={},requestPublicNote=(...args)=>globalThis.__noteRequest(...args);
+const noteChoice=(uid,owner,key,emoji)=>requestPublicNote(base44,emoji===undefined?'noteReactions':'reactNote',emoji===undefined?[owner,key]:[owner,key,emoji]);
 const NoteEmojiPicker="emoji-picker",SmilePlus="smile",Loader2="spinner";
 const Sheet={Root:"root",Portal:"portal",Overlay:"overlay",Content:"content",Title:"title",Description:"description",Close:"close"},publishStickers=()=>{},AutoRecover="recover";
 const ReelHeart="reel-heart",PopoverAnchor="popover-anchor",Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
@@ -58,9 +59,9 @@ tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true,re
 assert.equal(find(tree,n=>n.type==='reel-heart')[0].props.count,'–','a failed load does not show a false zero');
 assert.equal(find(tree,n=>n.props?.className==='note-reaction-retry-icon').length,0);
 const failedTray=find(tree,n=>n.props?.['aria-label']==='Choose a reaction')[0];
-assert.equal(find(failedTray,n=>n.type==='button'&&n.props.children==='Retry').length,1);
-assert.equal(find(failedTray,n=>n.props?.['aria-label']==='React ❤️').length,0,'wait for confirmed reaction state before submitting');
-console.log('PASS failed Note reactions retry in the tray without covering artwork');
+assert.equal(find(failedTray,n=>n.props?.role==='alert').length,1);
+assert.equal(find(failedTray,n=>n.type?.name==='ReactionArc')[0].props.disabled,undefined);
+console.log('PASS the reaction arc remains available after a failed load');
 
 let sent=[];
 function externalHeart(mine,{canReact=true,active=true,moment=true}={}){

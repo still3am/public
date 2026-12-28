@@ -32,11 +32,13 @@
 .pm-emoji-message{max-width:92%;padding:10px 16px}
 .pm-emoji-message button{text-decoration:underline;min-height:44px}
 .pm-emoji-feedback{position:fixed;left:5%;right:5%;bottom:15%;z-index:99;background:#17171bef;color:white;border-radius:18px;font-size:13px;padding:10px;text-align:center;pointer-events:none}
-.pm-emoji-library{width:min(94%,410px);min-height:0;overflow-y:auto;overscroll-behavior:contain;max-height:min(54dvh,500px);background:hsl(var(--card));color:hsl(var(--foreground));padding:16px;border-radius:24px;margin-bottom:8px;box-shadow:0 6px 32px #0003}
-.pm-emoji-library .note-emoji-picker{width:100%;max-width:none}
-.pm-emoji-library .note-emoji-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));max-height:25dvh;overflow:auto}
-.pm-emoji-library input{font-size:16px}
-@media(max-height:480px){.pm-emoji-dock:has(.pm-emoji-library) .pm-emoji-arc{display:none}.pm-emoji-library{max-height:65dvh}}
+.pm-emoji-arc.pm-all-arc{--step:56px;margin-top:-16px;height:108px}
+.pm-arc-track{position:relative;flex:none;height:100%;pointer-events:none}
+.pm-all-arc .pm-arc-track button{position:absolute;top:0;width:56px;pointer-events:auto}
+.pm-emoji-dock input.pm-arc-search{display:block;width:min(80%,310px);height:42px;flex:none;border:0;border-radius:999px;background:#1d1d23eb;color:white;font-size:16px;padding:0 18px;margin:-4px auto 12px}
+.pm-emoji-dock input.pm-arc-search::placeholder{color:#ffffffbc}
+.pm-sync-note{position:absolute;top:100%;right:0;width:max-content;color:white;background:#111e;padding:3px 8px;border-radius:12px;font-size:11px}
+@media(max-height:480px){.pm-emoji-dock[role=dialog]{overflow-y:auto}.pm-emoji-dock .pm-emoji-arc{--step:50px;height:88px}.pm-emoji-dock .pm-all-arc{--step:56px}}
 @media(prefers-reduced-motion:no-preference){.pm-emoji-arc button span{transition:transform .1s ease-out}.pm-emoji-dock{animation:pm-arc-in .22s ease-out}}
 @keyframes pm-arc-in{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-transparency:reduce){.pm-emoji-arc button span,.pm-emoji-tools button:first-child{background:#24252b}}
