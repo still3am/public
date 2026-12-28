@@ -1,3 +1,4 @@
+@import "./navigation-orbit.css";
 @property --pm-glint {
  syntax:"<number>";
  inherits:false;
@@ -42,6 +43,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
    mask-composite:exclude;
    background:
+    var(--pm-orbit,linear-gradient(transparent,transparent)),
     var(--pm-palette-rim,linear-gradient(transparent,transparent)),
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-hit-x,25%) var(--pm-hit-y,0%),rgb(255 255 255 / calc(var(--pm-shine) * 1.15)) 0%,rgb(255 255 255 / calc(var(--pm-shine) * .42)) 42%,transparent 100%),
     radial-gradient(circle var(--pm-rim-span,62px) at var(--pm-echo-x,75%) var(--pm-echo-y,100%),rgb(226 243 255 / calc(var(--pm-return) * .95)) 0%,rgb(226 243 255 / calc(var(--pm-return) * .28)) 48%,transparent 100%),
