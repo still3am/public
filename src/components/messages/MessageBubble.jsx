@@ -48,7 +48,7 @@ export default function MessageBubble({uid,chat,message,previous,next,lastOwn,on
  const openMedia=async()=>{if(mediaBusy)return;setMediaBusy(true);try{const r=await messagesApi('open_media',{id:chat.id,messageId:message.id},uid);if(!r.url||!r.url.startsWith('https://'))throw Error('Attachment unavailable.');setMedia(r);}catch(e){onError(messageError(e));}finally{setMediaBusy(false);}};
  const reportNow=async()=>{if(reporting||reason.trim().length<3)return;setReporting(true);try{await onReport(message,reason.trim());setReport(false);setReason('');}catch(e){onError(messageError(e));}finally{setReporting(false);}};
  const nextSame=next?.sender_id===message.sender_id&&!next?.deleted;
- const receipt=own&&!deleted&&lastOwn===message.id?(chat.is_group?(message.seen_count?'Seen by '+message.seen_count:'Sent'):(message.read?'Seen':'Sent')):'';
+ const receipt=own&&!deleted&&lastOwn===message.id?(chat.is_self?'Saved':chat.is_group?(message.seen_count?'Seen by '+message.seen_count:'Sent'):(message.read?'Seen':'Sent')):'';
  return <div className="pm-message-run" data-own={own} data-same-previous={previous?.sender_id===message.sender_id} data-same-next={nextSame}>
   {chat.is_group&&!own&&<span className="pm-message-avatar-slot">{showAvatar&&<Avatar user={message.sender} size={29}/>}</span>}
   <div className="pm-message-bubble-stack">

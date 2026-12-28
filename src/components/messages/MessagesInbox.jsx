@@ -1,9 +1,10 @@
-import {Search,Plus,Settings2,MessageCircle,Pin,BellOff,Users,ChevronRight,X} from 'lucide-react';
+import {Search,Plus,Settings2,MessageCircle,Pin,BellOff,Users,ChevronRight,X,Bookmark} from 'lucide-react';
 import Avatar from '@/components/Avatar';
 
 const titleOf=c=>c.is_group?c.group_name||'Group':c.peer?.display_name||'PUBLIC listener';
 function shortTime(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const today=new Date();if(d.toDateString()===today.toDateString())return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toLocaleDateString([],{month:'short',day:'numeric'});}
 export function ThreadAvatar({chat,size=46}){
+ if(chat.is_self)return <span className="pm-saved-message-icon" style={{width:size,height:size}}><Bookmark size={Math.round(size*.48)}/></span>;
  if(!chat.is_group)return <Avatar user={chat.peer||{display_name:'Listener'}} size={size}/>;
  const listed=(chat.members||[]).slice(0,2);
  return <span className="pm-group-avatar" style={{width:size,height:size}} aria-hidden="true">{listed.length>=2?<><Avatar user={listed[0]} size={Math.round(size*.66)} showBadge={false}/><Avatar user={listed[1]} size={Math.round(size*.66)} showBadge={false}/></>:<Users size={Math.round(size*.55)}/>}</span>;

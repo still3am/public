@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Search,UserRound,Users,Check,X,ChevronRight} from 'lucide-react';
+import {Search,UserRound,Users,Check,X,ChevronRight,Bookmark} from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {messagesApi,messageError} from '@/lib/messagesApi';
@@ -47,6 +47,7 @@ export default function NewMessageDialog({uid,open,onClose,onChoose,onGroup,grou
  return <Dialog open={open} onOpenChange={v=>{if(!v&&!busy)onClose();}}><DialogContent className="public-message-dialog public-message-new-dialog">
   <DialogHeader><DialogTitle>{groupInvite?'Invite to group':'New message'}</DialogTitle><DialogDescription>{groupInvite?'Find a listener to invite.':'Start with someone you know, or discover a new listener.'}</DialogDescription></DialogHeader>
   {!groupInvite&&<div className="pm-message-segment" role="group" aria-label="Conversation type"><button type="button" data-active={mode==='direct'} onClick={()=>setMode('direct')}><UserRound size={17}/>Direct</button><button type="button" data-active={mode==='group'} onClick={()=>setMode('group')}><Users size={17}/>Group</button></div>}
+  {mode==='direct'&&!groupInvite&&!query&&<button type="button" className="pm-person-row pm-saved-message-row" onClick={saved} disabled={busy}><span className="pm-saved-message-icon"><Bookmark size={22}/></span><span><strong>Saved for later</strong><small>Send songs and notes to yourself</small></span><ChevronRight size={19}/></button>}
   {mode==='group'&&<div className="pm-group-create"><label>Group name<input maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="After hours, listening club…" /></label>
    {chosen.length>0&&<div className="pm-person-chips">{chosen.map(p=><button key={p.id} onClick={()=>setChosen(x=>x.filter(item=>item.id!==p.id))}><Avatar user={p} size={22}/>{p.display_name}<X size={13}/></button>)}</div>}
   </div>}
