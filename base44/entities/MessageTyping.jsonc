@@ -2,16 +2,59 @@
   "name": "MessageTyping",
   "type": "object",
   "properties": {
-    "conversation_id": {"type":"string"},
-    "user_id": {"type":"string"},
-    "typing": {"type":"boolean","default":false},
-    "updated_at": {"type":"string","format":"date-time"}
+    "conversation_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "typing": {
+      "type": "boolean",
+      "default": false
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recipient_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
   },
-  "required": ["conversation_id","user_id","typing","updated_at"],
+  "required": [
+    "conversation_id",
+    "user_id",
+    "typing",
+    "updated_at"
+  ],
   "rls": {
-    "create": {"user_condition":{"role":"admin"}},
-    "read": {"user_condition":{"role":"admin"}},
-    "update": {"user_condition":{"role":"admin"}},
-    "delete": {"user_condition":{"role":"admin"}}
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.recipient_ids": "{{user.id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
   }
 }
