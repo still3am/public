@@ -18,7 +18,7 @@
 .profile-avatar-frame{border-radius:50%}
 .profile-avatar-frame>.profile-desktop-avatar{border-radius:50%;aspect-ratio:1;object-fit:cover;overflow:hidden}
 
-.profile-avatar-frame>.pm-note-stickers{
+.profile-avatar-frame>.pm-note-stickers,.moment-bubble-ring>.pm-note-stickers{
  position:absolute;inset:0;z-index:2;pointer-events:none;user-select:none;container-type:inline-size;overflow:visible;
 }
 .pm-note-stickers>span{
@@ -35,3 +35,8 @@
  .pm-note-stickers>span:nth-child(3){animation-delay:105ms}
 }
 @keyframes pm-sticker-in{from{opacity:0;transform:translateY(4px) rotate(0) scale(.55)}}
+
+.home-updates .moment-bubble-ring{overflow:visible}
+.moment-bubble-ring>.pm-note-stickers>span{left:auto;right:-4%;top:1%;width:32%;font-size:18px;--tilt:12deg}
+.moment-bubble-ring>.pm-note-stickers>span:nth-child(2){right:auto;left:-3%;top:68%;width:29%;font-size:16px;--tilt:-13deg}
+.moment-bubble-ring>.pm-note-stickers>span:nth-child(3){right:-5%;left:auto;top:39%;width:24%;font-size:14px;--tilt:9deg}

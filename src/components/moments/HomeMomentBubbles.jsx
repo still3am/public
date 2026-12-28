@@ -1,3 +1,4 @@
+import NoteStickers from "@/components/profile/NoteStickers";
 import AutoRecover from "@/components/AutoRecover";
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
@@ -40,9 +41,10 @@ export default function HomeMomentBubbles({user}){
  },[uid,pathname]);
  const followed=useMemo(()=>{
   const notes=new Map(following.people.map(row=>[row.user_id,row.note||null]));
-  const base=followedProfiles.length?followedProfiles:following.people;
+  const self=following.people.find(row=>row.user_id===uid);
+  const base=followedProfiles.length?[...(self?[self]:[]),...followedProfiles.filter(row=>row.user_id!==uid)]:following.people;
   return base.map(row=>({...row,note:notes.get(row.user_id)??row.note??null})).filter(row=>!blocked.has(row.user_id));
- },[followedProfiles,following.people,blocked]);
+ },[followedProfiles,following.people,blocked,uid]);
  const [snapshot,setSnapshot]=useState(null),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
  const shelf=snapshot?.viewer===uid?snapshot:null;
  const items=shelf?.items||[],error=shelf?.error||'',loading=!!uid&&(!shelf||shelf.loading);
@@ -100,7 +102,7 @@ export default function HomeMomentBubbles({user}){
   const status=hasMoment&&note?'Note + Moment':hasMoment?'Moment':note?'Note':'';
   const summary=note?.caption?.trim()||note?.track?.title||status;
   const bubbleAuthor=owner?user||{display_name:'You'}:person.author;
-  const art=<><span className="moment-bubble-ring"><Avatar user={bubbleAuthor} size={62} active={false} loading={owner?undefined:'lazy'}/>{note&&<span className="home-update-note-badge" data-emoji={note.emoji?true:undefined} aria-hidden="true">{note.emoji||<MessageCircle size={11}/>}</span>}</span><span className="home-update-label">{name}</span>{hasUpdate&&<span className="home-update-caption" aria-hidden="true">{summary}</span>}</>;
+  const art=<><span className="moment-bubble-ring"><Avatar user={bubbleAuthor} size={62} active={false} loading={owner?undefined:'lazy'}/>{note&&<span className="home-update-note-badge" data-emoji={note.emoji?true:undefined} aria-hidden="true">{note.emoji||<MessageCircle size={11}/>}</span>}{note?.id&&uid&&pathname==="/"&&<NoteStickers key={JSON.stringify([uid,person.user_id,note.id,note.expires_at])} owner={person.user_id} viewer={uid} note={note}/>}</span><span className="home-update-label">{name}</span>{hasUpdate&&<span className="home-update-caption" aria-hidden="true">{summary}</span>}</>;
   const updateLabel=hasUpdate?name+', '+status+(person.has_unseen?', new Moment':''):undefined;
   if(owner)return <button ref={ownButton} type="button" className="moment-bubble home-update-avatar home-update-owner" data-unseen={person?.has_unseen||undefined}
    aria-label={updateLabel||(uid?'Your updates, view your profile':'Your updates, sign in to share')} aria-haspopup="dialog" aria-expanded={composer==='choose'} aria-keyshortcuts="Shift+F10" aria-describedby="home-updates-share-help"
