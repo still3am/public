@@ -31,3 +31,29 @@ export function protectPlaybackRate(audio, requested=1){
  }
  return speed;
 }
+
+
+// Keep both the current and preloaded media elements at their requested speed
+// when browsers reset properties during a source, audio-session or output
+// change. This is event-driven; it doesn't seek, pause or poll the media.
+export function installPlaybackRateGuard(audio,getRequested=()=>1){
+ if(!audio?.addEventListener)return ()=>{};
+ let disposed=false,applying=false,lastMismatch="",lastAttempt=-Infinity;
+ const sync=()=>{
+  if(disposed||applying)return;
+  let requested=1;try{requested=getRequested();}catch{}
+  const speed=Number.isFinite(requested)&&requested>=.5&&requested<=2?requested:1;
+  const mismatch=audio.playbackRate!==speed||audio.defaultPlaybackRate!==speed;
+  const fingerprint=String(audio.playbackRate)+":"+String(audio.defaultPlaybackRate)+":"+speed;
+  // A browser which refuses writes must not trigger a synchronous or
+  // asynchronous ratechange event loop.
+  const now=Date.now();
+  if(mismatch&&fingerprint===lastMismatch&&now-lastAttempt<100)return;
+  if(mismatch){lastMismatch=fingerprint;lastAttempt=now;}else lastMismatch="";
+  applying=true;try{protectPlaybackRate(audio,speed);if(audio.playbackRate===speed&&audio.defaultPlaybackRate===speed)lastMismatch="";}finally{applying=false;}
+ };
+ const events=['ratechange','loadstart','loadedmetadata','canplay','play','playing'];
+ for(const event of events)audio.addEventListener(event,sync);
+ sync();
+ return ()=>{disposed=true;for(const event of events)audio.removeEventListener(event,sync);};
+}
