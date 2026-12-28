@@ -17,3 +17,21 @@
 /* The frame casts a shadow on mobile too; keep its outline circular in every theme. */
 .profile-avatar-frame{border-radius:50%}
 .profile-avatar-frame>.profile-desktop-avatar{border-radius:50%;aspect-ratio:1;object-fit:cover;overflow:hidden}
+
+.profile-avatar-frame>.pm-note-stickers{
+ position:absolute;inset:0;z-index:2;pointer-events:none;user-select:none;container-type:inline-size;overflow:visible;
+}
+.pm-note-stickers>span{
+ position:absolute;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;
+ width:38%;left:-13%;top:5%;--tilt:-16deg;transform:rotate(var(--tilt));
+ font:normal 29px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+ font-size:30cqi;background:#fff;box-shadow:0 2px 6px #0003,0 0 0 1px #0000000a;
+}
+.pm-note-stickers>span:nth-child(2){width:34%;left:auto;right:-7%;top:66%;--tilt:13deg;font-size:26px;font-size:27cqi}
+.pm-note-stickers>span:nth-child(3){width:27%;left:-9%;top:54%;--tilt:-10deg;font-size:21px;font-size:21cqi}
+@media(prefers-reduced-motion:no-preference){
+ .pm-note-stickers>span{animation:pm-sticker-in .32s cubic-bezier(.2,.85,.3,1.18) backwards}
+ .pm-note-stickers>span:nth-child(2){animation-delay:55ms}
+ .pm-note-stickers>span:nth-child(3){animation-delay:105ms}
+}
+@keyframes pm-sticker-in{from{opacity:0;transform:translateY(4px) rotate(0) scale(.55)}}

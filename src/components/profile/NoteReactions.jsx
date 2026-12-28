@@ -55,6 +55,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');setPicker(false);setQuickOpen(false);
   try{
    const result=await requestPublicNote(base44,'reactNote',[profileId,key,next]);
+   window.dispatchEvent(new CustomEvent("public-notes:reacted",{detail:{owner:profileId,viewer:uid,key,data:result}}));
    if(alive.current&&current===version.current&&account.current===uid)setData(result);
   }catch(e){if(alive.current&&current===version.current)setError(e?.response?.status===409||e?.response?.status===404?'This note changed or expired. Close it and open the latest note.':'Couldn’t save your reaction. Please try again.');}
   finally{lock.current=false;if(alive.current){setBusy(false);if(current===version.current)setLoading(false);else if(activeRef.current)load();}}
