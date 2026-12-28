@@ -1,0 +1,44 @@
+{
+  "name": "MessagePreference",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "policy": {
+      "type": "string",
+      "enum": [
+        "requests",
+        "following",
+        "mutual",
+        "off"
+      ],
+      "default": "requests"
+    }
+  },
+  "required": [
+    "user_id",
+    "policy"
+  ],
+  "rls": {
+    "read": {
+      "data.user_id": "{{user.id}}"
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
