@@ -6,7 +6,7 @@ import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery
 import {withReadTimeout} from '@/lib/readTimeout';
 import {momentNoteStream} from '@/lib/noteAudioSource';
 import {sampleListening} from "@/lib/listeningHistory";
-import {protectPlaybackRate,commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
+import {protectPlaybackRate,installPlaybackRateGuard,commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
 import {DEFAULT_PURE,readPure,createPureGraph} from "@/lib/pureAudio";
 import {readAppSetting} from "@/lib/appSettings";
 import {useAudioOutput} from "@/hooks/useAudioOutput";
@@ -725,6 +725,7 @@ export function PlayerProvider({ children }) {
         if(token!==loadTokenRef.current||side!==activeIdxRef.current)return;
         setIsPlaying(false);window.dispatchEvent(new CustomEvent('player:error',{detail:'This track could not load. Check your connection or choose another song.'}));
       };
+      const stopRateGuard=installPlaybackRateGuard(a,()=>requestedRate.current);
       a.addEventListener('error',onError);
         a.addEventListener("timeupdate", onTime);
       a.addEventListener("durationchange", onDur);
@@ -733,6 +734,7 @@ export function PlayerProvider({ children }) {
       a.addEventListener("pause", onPause);
       a.addEventListener("ended", onEnded);
       return () => {
+        stopRateGuard();
         a.removeEventListener('error',onError);
         a.removeEventListener("timeupdate", onTime);
         a.removeEventListener("durationchange", onDur);
@@ -1036,10 +1038,12 @@ export function PlayerProvider({ children }) {
       const ctx = audioCtxRef.current;
       const run = () => {
         if(!valid())return;
+        protectPlaybackRate(a,requestedRate.current);
         if (!crossfadingRef.current) setGainImmediate(activeIdxRef.current, 1);
         return withReadTimeout(a.play(),15000,'This song took too long to start. Tap Play to retry.')
           .then(() => {
             if(!valid())return;
+            protectPlaybackRate(a,requestedRate.current);
             setIsPlaying(true);
             syncPositionState(a);
             // iOS WebKit leaves a MediaElementSource-routed element SILENT
@@ -1453,10 +1457,12 @@ export function PlayerProvider({ children }) {
   // the foreground, re-arm the context and resume the track if it was playing.
   useEffect(() => {
     const onVis = () => {
-      if(externalPlaybackRef.current||notePreviewRef.current||document.visibilityState!=="visible"||!isPlayingRef.current)return;
+      if(externalPlaybackRef.current||notePreviewRef.current||document.visibilityState!=="visible")return;
+      els().forEach(a=>protectPlaybackRate(a,requestedRate.current));
+      if(!isPlayingRef.current)return;
       configurePlaybackSession();
       const ctx=audioCtxRef.current;
-      if(ctx&&(ctx.state==="suspended"||ctx.state==="interrupted"))ctx.resume().catch(()=>{});
+      if(ctx&&(ctx.state==="suspended"||ctx.state==="interrupted"))ctx.resume().then(()=>els().forEach(a=>protectPlaybackRate(a,requestedRate.current))).catch(()=>{});
       const a = activeEl();
       if (a && a.paused && !a.ended && !a.error && a.src && sideLoadedIdRef[activeIdxRef.current].current===queueRef.current[currentIndexRef.current]?.id) {
         if (!crossfadingRef.current) setGainImmediate(activeIdxRef.current, 1);
