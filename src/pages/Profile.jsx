@@ -16,7 +16,9 @@ import ProfileDetailsEditor from '@/components/profile/ProfileDetailsEditor';
 import { normalizeProfileDraft } from '@/lib/profileEditing';
 import { saveProfileGroups, profileGroupError, readPendingProfileName, rememberPendingProfileName, clearPendingProfileName } from '@/lib/profileSavePlan';
 import '@/components/profile/profile-upgrades.css';
-import { setFollowState, followError } from '@/lib/followActions';
+import { requestFollowState as setFollowState, followError } from '@/lib/followActions';
+import { usePendingFollows } from '@/hooks/usePendingFollows';
+import AutoRecover from '@/components/AutoRecover';
 import { shareLink } from '@/lib/shareLink';
 import { actionError, reportActionError } from '@/lib/actionError';
 import LoadError from '@/components/LoadError';
@@ -132,6 +134,8 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
   const [initialSummary] = useState(() => cachedProfileSummary(me?.id, targetId));
   const [following, setFollowing] = useState(initialSummary.relationship === true);
   const [followReady, setFollowReady] = useState(initialSummary.relationship !== null);
+  const pendingFollows=usePendingFollows(me?.id);
+  const followPending=!following&&pendingFollows.isPending(targetId);
   const identity = useRef("");identity.current = [me?.id, targetId].join(":");
   const [stats, setStats] = useState(initialSummary);
   const [editMode, setEditMode] = useState(false);
@@ -318,6 +322,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
       if (!isOwn && change?.followingId === targetId && typeof change.following === 'boolean') {
         setFollowing(change.following);
         setFollowReady(true);
+        setFollowMessage("");
       } else if (!isOwn && !change) {
         reads.push(readProfileRelationship(me.id, targetId, true).then((relation) => {
           if (current()) { setFollowing(relation); setFollowReady(true); }
@@ -602,7 +607,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
                 {stats.likes !== null && <span className={stats.likes > 0 ? "" : "profile-zero-stat"}><span className="font-bold">{formatNumber(stats.likes)}</span> <span className="text-foreground/50">likes</span></span>}
               </div>}
               {!editMode && sectionError && <p role="status" className="mt-2 text-sm text-muted-foreground">
-                Some profile information couldn’t refresh. <button type="button" onClick={refreshProfile} className="underline underline-offset-2">Retry</button>
+                Some profile information is temporarily unavailable. <AutoRecover scope="profile-sections" run={refreshProfile} disabled={!isCurrentPage||loading||followingBusy||editMode||saving}/>
               </p>}
 
               {editMode ?
@@ -672,14 +677,14 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
                       className="profile-primary-action playlist-action">
                     <Pencil size={16} /><span>Edit profile</span>
                   </button> :
-                    followReady && <button
-                      disabled={followingBusy} onClick={toggleFollow}
-                      title={following ? "Following (click to unfollow)" : "Follow"}
+                    (followReady||followPending) && <button
+                      disabled={followingBusy} onClick={followPending?()=>setFollowMessage(pendingFollows.cancel(targetId)?"Pending follow cancelled.":"Follow is syncing. Please wait."):toggleFollow}
+                      title={followPending ? "Cancel pending follow" : following ? "Following (click to unfollow)" : "Follow"}
                       aria-describedby={followMessage ? "profile-follow-message" : undefined}
-                      aria-label={following ? "Unfollow" : "Follow"}
+                      aria-label={followPending ? "Cancel pending follow" : following ? "Unfollow" : "Follow"}
                       className={`profile-primary-action playlist-action transition ${
                       following ? "border border-border" : "bg-foreground text-background"}`}>
-                    {followingBusy ? <Loader2 size={16} className="animate-spin" /> : following ? <UserCheck size={16} /> : <UserPlus size={16} />}<span>{followingBusy ? "Saving…" : following ? "Following" : "Follow"}</span>
+                    {followingBusy ? <Loader2 size={16} className="animate-spin" /> : following ? <UserCheck size={16} /> : <UserPlus size={16} />}<span>{followingBusy ? "Saving…" : followPending ? "Pending · cancel" : following ? "Following" : "Follow"}</span>
                   </button>
                     }
                 {!isOwn && followMessage && <p id="profile-follow-message" role="status" className="basis-full text-xs text-muted-foreground leading-relaxed text-center">{followMessage} <button type="button" onClick={() => setFollowMessage("")} className="underline underline-offset-2" aria-label="Dismiss follow message">Dismiss</button></p>}
