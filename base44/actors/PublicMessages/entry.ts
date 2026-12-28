@@ -155,6 +155,7 @@ export default class PublicMessages extends Actor {
      last_message_text:isInvited?'Group invitation':last?messageSummary(last):isGroup?'Group conversation':clean(chat.last_message_text,160),
      last_message_at:isInvited?chat.created_date:last?.created_date||chat.last_message_at||chat.created_date,
      last_sender_id:last?.sender_id||(!isGroup?chat.last_sender_id:''),
+     background:isInvited?{type:'none'}:['none','preset','color','gradient'].includes(chat.background?.type)?{type:chat.background.type,...(typeof chat.background.value==='string'?{value:chat.background.value.slice(0,1024)}:{})}:{type:'none'},
      unread:!list(chat.muted_ids).includes(uid)&&unread};
    };
    const allChats=async(offset=0)=>{
@@ -166,13 +167,15 @@ export default class PublicMessages extends Actor {
    };
    const inbox=async(onlyCount=false)=>{
     const offset=onlyCount?0:Number.isSafeInteger(args.offset)&&args.offset>=0?Math.min(1000,args.offset):0;
-    const {chats,nextOffset}=await allChats(offset);
+    const pageOfChats=await allChats(offset);let chats=pageOfChats.chats;const {nextOffset}=pageOfChats;
     const ids=chats.filter(c=>!invited(c,uid)).map(c=>c.id);
     const messages=ids.length?rows(await db.Message.filter({$and:[{conversation_id:{$in:ids}},audienceQuery(uid)]},'-created_date',300)).filter(m=>ids.includes(m.conversation_id)&&audience(m,uid)):[];
     const byChat=new Map();
     for(const m of messages){if(!byChat.has(m.conversation_id))byChat.set(m.conversation_id,m);}
+    // Merely opening a profile's Message button must not send an empty request.
+    chats=chats.filter(c=>c.is_group||c.dm_requester===uid||byChat.has(c.id)||!!c.last_sender_id);
     const directIds=chats.filter(c=>!c.is_group).map(c=>c.id);
-    const unreadRows=directIds.length?rows(await db.Message.filter({conversation_id:{$in:directIds},recipient_id:uid,read:false},'-created_date',300)):[];
+    const unreadRows=directIds.length?rows(await db.Message.filter({conversation_id:{$in:directIds},recipient_id:uid,read:{$ne:true}},'-created_date',300)):[];
     const unreadDirect=new Set(unreadRows.filter(m=>directIds.includes(m.conversation_id)&&m.recipient_id===uid&&!m.read).map(m=>m.conversation_id));
     const needsAttention=c=>{
      if(list(c.muted_ids).includes(uid)||c.dm_status==='declined')return false;
@@ -185,9 +188,13 @@ export default class PublicMessages extends Actor {
     const people=await peopleFor(chats.flatMap(c=>c.participant_ids));
     return {conversations:chats.map(c=>chatProjection(c,people,byChat.get(c.id),needsAttention(c))).sort((a,b)=>Number(b.pinned)-Number(a.pinned)||timestamp(b.last_message_at)-timestamp(a.last_message_at)),count:chats.filter(needsAttention).length,nextOffset};
    };
-   const action=args.action;
+   const action=args.action==='group_mute'?'mute':args.action;
    if(action==='inbox'||action==='badge'){const result=await inbox(action==='badge');await current();return result;}
    if(action==='preferences')return {policy:await preference(uid)};
+   if(action==='blocked_list'){
+    const records=rows(await db.Block.filter({user_id:uid},'-created_date',100)).filter(b=>b.user_id===uid&&validId(b.blocked_user_id));
+    const ids=unique(records.map(b=>b.blocked_user_id)),people=await peopleFor(ids);return {people:ids.map(id=>people.get(id)||{id,display_name:'PUBLIC listener',username:'',avatar_url:''})};
+   }
    if(action==='set_preferences'){
     if(!policies.includes(args.policy))fail(422,'Choose a valid privacy setting.');
     const found=rows(await db.MessagePreference.filter({user_id:uid},'-updated_date',10)).filter(p=>p.user_id===uid);
@@ -230,7 +237,7 @@ export default class PublicMessages extends Actor {
    }
    if(action==='create_group'){
     const ids=list(args.memberIds),name=clean(args.name,81);
-    if(!uuid(args.requestId)||!name||name.length>80||ids.length<2||ids.length>9||new Set(ids).size!==ids.length||ids.some(id=>!validId(id)||id===uid))fail(422,'Choose a group name and 2–9 listeners.');
+    if(!uuid(args.requestId)||!name||name.length>80||ids.length<2||ids.length>19||new Set(ids).size!==ids.length||ids.some(id=>!validId(id)||id===uid))fail(422,'Choose a group name and 2–19 listeners.');
     const key='group:'+uid+':'+args.requestId;
     const old=rows(await db.Conversation.filter({dm_key:key,is_group:true},'created_date',1))[0];
     if(old&&member(old,uid))return {id:old.id};
@@ -332,7 +339,7 @@ export default class PublicMessages extends Actor {
     }
     const quote=original&&audience(original,uid)&&original.conversation_id===id?{id:original.id,sender_name:people.get(original.sender_id)?.display_name||'PUBLIC listener',text:original.deleted?'Message removed':messageSummary(original)}:m.reply_to_id?{id:m.reply_to_id,text:'Original message unavailable'}:null;
     return {id:m.id,conversation_id:id,sender_id:m.sender_id,recipient_id:m.recipient_id||'',created_date:m.created_date||'',updated_date:m.updated_date||'',sender:people.get(m.sender_id)||{id:m.sender_id,display_name:clean(m.sender_name,80)||'PUBLIC listener'},
-     text:mDeleted?'':str(m.text),deleted:mDeleted,edited:!mDeleted&&m.edited===true,read:m.read===true,share,quote,
+     text:mDeleted?'':str(m.text),deleted:mDeleted,edited:!mDeleted&&m.edited===true,read:m.read===true,seen_count:chat.is_group?active(chat).filter(p=>p!==m.sender_id&&audience(m,p)&&timestamp(json(chat.group_reads)[p])>=timestamp(m.created_date)).length:undefined,share,quote,
      legacy_attachment:!mDeleted&&!share&&m.media_type?clean(m.media_type,20):'',reactions:mDeleted?{}:reactionMap(m),send_request_id:m.sender_id===uid?clean(m.send_request_id,36):''};
    };
    if(action==='group_respond'){
@@ -340,7 +347,7 @@ export default class PublicMessages extends Actor {
     await current();
     const saved=await change(id,c=>{
      if(!invited(c,uid)){if(args.accept&&active(c).includes(uid))return {};fail(409,'The invitation is no longer pending.');}
-     if(args.accept)return {invited_ids:list(c.invited_ids).filter(x=>x!==uid),group_reads:JSON.stringify({...json(c.group_reads),[uid]:now()}),last_message_text:'Group conversation'};
+     if(args.accept)return {invited_ids:list(c.invited_ids).filter(x=>x!==uid),group_reads:JSON.stringify({...json(c.group_reads),[uid]:now()}),last_message_text:'Group conversation',...(!active(c).length?{admin_ids:[uid]}:{})};
      return {invited_ids:list(c.invited_ids).filter(x=>x!==uid),participant_ids:list(c.participant_ids).filter(x=>x!==uid),participant_names:list(c.participant_names).filter((_,i)=>c.participant_ids[i]!==uid)};
     },{allowInvited:true,allowBlocked:!args.accept});
     return {ok:true,accepted:args.accept&&!invited(saved,uid)};
@@ -355,6 +362,16 @@ export default class PublicMessages extends Actor {
      return {dm_status:args.accept?'accepted':'declined'};
     });
     return {ok:true,status:saved.dm_status};
+   }
+   if(action==='set_background'){
+    canInteract(chat);const background=args.background;
+    if(!background||typeof background!=='object'||Array.isArray(background)||Object.keys(background).some(k=>!['type','value'].includes(k)))fail(422,'Choose a conversation theme.');
+    const presets=['sky','water','aurora','dawn','sunset','dusk','flow'];
+    const valid=background.type==='none'&&background.value===undefined||background.type==='preset'&&presets.includes(background.value)||background.type==='color'&&typeof background.value==='string'&&/^#[0-9a-f]{6}$/i.test(background.value);
+    const g=background.type==='gradient'?json(background.value):{};
+    const gradient=background.type==='gradient'&&Array.isArray(g.colors)&&g.colors.length>=1&&g.colors.length<=5&&g.colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))&&['flow','still'].includes(g.motion)&&Number.isFinite(g.speed)&&g.speed>=.35&&g.speed<=1.6;
+    if(!valid&&!gradient)fail(422,'Choose a valid conversation theme.');
+    const saved=await change(id,()=>({background}));return {ok:true,background:saved.background};
    }
    if(['pin','mute','archive'].includes(action)){
     if(typeof args.enabled!=='boolean')fail(422,'Choose a setting.');
@@ -378,7 +395,7 @@ export default class PublicMessages extends Actor {
      }
      if(action==='group_invite'){
       if(members.includes(target))return {};
-      if(members.length>=10)fail(422,'This group is full.');
+      if(members.length>=20)fail(422,'This group is full.');
       return {participant_ids:[...members,target],participant_names:[...list(c.participant_names),person(targetProfile).display_name],invited_ids:[...pending,target],last_message_text:'Group conversation'};
      }
      if(action==='group_admin'){
@@ -428,7 +445,7 @@ export default class PublicMessages extends Actor {
      if(newest)await change(id,c=>{const reads=json(c.group_reads);return timestamp(reads[uid])>=timestamp(newest)?{}:{group_reads:JSON.stringify({...reads,[uid]:newest})};});
     }else{
      const unread=found.filter(m=>m.recipient_id===uid&&!m.read).map(m=>m.id);
-     if(unread.length)await db.Message.updateMany({id:{$in:unread},conversation_id:id,recipient_id:uid,read:false},{$set:{read:true}});
+     if(unread.length)await db.Message.updateMany({id:{$in:unread},conversation_id:id,recipient_id:uid,read:{$ne:true}},{$set:{read:true}});
     }
     return {ok:true};
    }
@@ -437,10 +454,19 @@ export default class PublicMessages extends Actor {
     const found=rows(await db.MessageTyping.filter({conversation_id:id,user_id:uid},'-updated_at',1))[0];
     // Skip redundant low-value churn within a short window.
     if(found?.conversation_id===id&&found.user_id===uid&&found.typing===args.typing&&Date.now()-timestamp(found.updated_at)<3000)return {ok:true};
-    const patch={typing:args.typing,updated_at:now()};
+    const patch={typing:args.typing,updated_at:now(),recipient_ids:active(chat).filter(x=>x!==uid)};
     if(found?.conversation_id===id&&found.user_id===uid)await db.MessageTyping.update(found.id,patch);
     else if(args.typing)await db.MessageTyping.create({conversation_id:id,user_id:uid,...patch});
     return {ok:true};
+   }
+   if(action==='open_media'){
+    const m=await findMessage(args.messageId);if(invited(chat,uid)||m.deleted||!['image','video'].includes(m.media_type)||!m.media_url)fail(404,'Attachment unavailable.');
+    if(m.media_type==='image'&&/^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9]+\/giphy\.gif$/.test(m.media_url))return {url:m.media_url,type:'image'};
+    // Only platform-verified private file handles are signed, for this recipient and fifteen minutes.
+    if(/^[a-z][a-z0-9+.-]*:/i.test(m.media_url)||m.media_url.length>2048)fail(404,'Attachment unavailable.');
+    const signed=await this.client.asServiceRole.integrations.Core.CreateFileSignedUrl({file_uri:m.media_url,expires_in:900});
+    if(!signed?.signed_url?.startsWith('https://'))fail(503,'Attachment service unavailable.');
+    await current();await checkChat(id);return {url:signed.signed_url,type:m.media_type};
    }
    if(action==='resolve_share'){
     const m=await findMessage(args.messageId);if(invited(chat,uid)||m.deleted)fail(404,'Shared item unavailable.');
@@ -491,14 +517,15 @@ export default class PublicMessages extends Actor {
    }
    if(action!=='send')fail(404,'This Messages action is unavailable.');
    if(invited(chat,uid)||chat.dm_status==='declined')fail(403,'This conversation is not active.');
-   if(typeof args.text!=='string'||args.text.length>2000||!uuid(args.requestId)||(!args.text.trim()&&!args.share))fail(422,'Write a message or choose an attachment.');
+   if(typeof args.text!=='string'||args.text.length>2000||!uuid(args.requestId)||(!args.text.trim()&&!args.share&&!args.media))fail(422,'Write a message or choose an attachment.');
    if(args.replyId&&!validId(args.replyId))fail(422,'Choose a valid reply.');
+   if(args.media&&(!['image','video'].includes(args.media.type)||typeof args.media.uri!=='string'||!args.media.uri.trim()||args.media.uri.length>2048||/^[a-z][a-z0-9+.-]*:/i.test(args.media.uri)||args.share))fail(422,'Choose a valid photo or video.');
    const text=args.text.trim();
    const previous=async()=>rows(await db.Message.filter({conversation_id:id,sender_id:uid,send_request_id:args.requestId},'created_date',20)).filter(m=>m.conversation_id===id&&m.sender_id===uid&&m.send_request_id===args.requestId);
    const old=await previous();
    if(old.length){
     const prior=old[0],kind=prior.share_kind||(prior.track_id?'track':''),ref=prior.share_ref||prior.track_id||'';
-    if(prior.deleted||prior.text!==text||(prior.reply_to_id||'')!==(args.replyId||'')||kind!==(args.share?.kind||'')||ref!==(args.share?.ref||''))fail(409,'This send request already belongs to another message.');
+    if(prior.deleted||prior.text!==text||(prior.reply_to_id||'')!==(args.replyId||'')||kind!==(args.share?.kind||'')||ref!==(args.share?.ref||'')||(prior.media_url||'')!==(args.media?.uri||'')||(prior.media_type||'')!==(args.media?.type||''))fail(409,'This send request already belongs to another message.');
     await updatePreview(id);return {ok:true,messageId:prior.id};
    }
    if(!chat.is_group&&chat.dm_status!=='accepted'){
@@ -513,6 +540,7 @@ export default class PublicMessages extends Actor {
    if(chat.is_group&&!recipients.length)fail(403,'Wait for someone to accept the group invitation.');
    if(chat.is_group&&recipients.length){const users=rows(await db.User.filter({id:{$in:recipients}},'-created_date',20));if(recipients.some(x=>!users.some(u=>u.id===x&&!u.disabled&&!u.is_blocked)))fail(403,'A group member is unavailable.');}
    const shared=args.share?await verifyShare(args.share,recipients):null;
+   if(args.media){const signed=await scoped.integrations.Core.CreateFileSignedUrl({file_uri:args.media.uri,expires_in:60});if(!signed?.signed_url?.startsWith('https://'))fail(422,'Could not verify your attachment.');}
    const reply=args.replyId?await findMessage(args.replyId):null;
    if(reply?.deleted)fail(404,'The original message was removed.');
    // Re-check membership, requests, and blocks immediately before commit.
@@ -533,6 +561,7 @@ export default class PublicMessages extends Actor {
    const created=await db.Message.create({conversation_id:id,sender_id:uid,recipient_id:chat.is_group?'':peer,recipient_ids:chat.is_group?actual:[],
      sender_name:clean(me.display_name||me.full_name,80)||'PUBLIC listener',text,send_request_id:args.requestId,
      ...(shared?{share_kind:shared.kind,share_ref:shared.ref,share_snapshot:JSON.stringify(shared),...(shared.kind==='track'?{track_id:shared.ref,track:JSON.stringify({title:shared.title,artist:shared.subtitle,cover_art_url:shared.cover})}:{})}:{}),
+     ...(args.media?{media_type:args.media.type,media_url:args.media.uri}:{}),
      ...(reply?{reply_to_id:reply.id,reply_preview:JSON.stringify({sender_name:clean(reply.sender_name,80),text:messageSummary(reply)})}:{})});
    if(!validId(created?.id)||created.conversation_id!==id||created.sender_id!==uid)fail(503,'Message was not confirmed.');
    try{
