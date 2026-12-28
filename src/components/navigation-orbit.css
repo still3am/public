@@ -1,18 +1,12 @@
-/* A narrow moving reflection on the existing hollow glass rim. */
-@property --pm-long {syntax:"<length-percentage>";inherits:false;initial-value:0px}
-@property --pm-cross {syntax:"<length-percentage>";inherits:false;initial-value:0px}
+/* Slide between cap centers and turn through a true semicircle at each end. */
+@property --pm-edge-center {syntax:"<length-percentage>";inherits:false;initial-value:30px}
+@property --pm-edge-turn {syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes pm-edge-lap {
- 0% {--pm-long:30px;--pm-cross:0%}
- 38% {--pm-long:calc(100% - 30px);--pm-cross:0%}
- 41% {--pm-long:calc(100% - 9px);--pm-cross:15%}
- 44% {--pm-long:100%;--pm-cross:50%}
- 47% {--pm-long:calc(100% - 9px);--pm-cross:85%}
- 50% {--pm-long:calc(100% - 30px);--pm-cross:100%}
- 88% {--pm-long:30px;--pm-cross:100%}
- 91% {--pm-long:9px;--pm-cross:85%}
- 94% {--pm-long:0%;--pm-cross:50%}
- 97% {--pm-long:9px;--pm-cross:15%}
- 100% {--pm-long:30px;--pm-cross:0%}
+ 0% {--pm-edge-center:30px;--pm-edge-turn:0deg}
+ 39% {--pm-edge-center:calc(100% - 30px);--pm-edge-turn:0deg}
+ 50% {--pm-edge-center:calc(100% - 30px);--pm-edge-turn:180deg}
+ 89% {--pm-edge-center:30px;--pm-edge-turn:180deg}
+ 100% {--pm-edge-center:30px;--pm-edge-turn:360deg}
 }
 @supports (mask-composite:exclude) or (-webkit-mask-composite:xor){
  .pm-nav-preview .glass-sample{position:relative}
@@ -24,16 +18,28 @@
   mask-composite:exclude;
   background:var(--pm-orbit,transparent);
  }
+ @supports (width:calc(1px * sin(1rad))){
  @media(prefers-reduced-motion:no-preference){
   .public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before,
   .pm-nav-preview .glass-sample::before{
-   --pm-orbit-point:var(--pm-long) var(--pm-cross);
-   --pm-orbit:radial-gradient(circle 66px at var(--pm-orbit-point),#fffffff5 0%,#ffffffba 10%,hsl(var(--pm-pearl,195 86% 84%)/.6) 30%,hsl(var(--pm-color,210 74% 62%)/.27) 58%,transparent 100%);
-   animation:pm-edge-lap 6.8s linear infinite;
+   --pm-long:calc(var(--pm-edge-center) + 30px * sin(var(--pm-edge-turn)));
+   --pm-cross:calc(50% - 50% * cos(var(--pm-edge-turn)));
+   --pm-edge-x:var(--pm-long);
+   --pm-edge-y:var(--pm-cross);
+   --pm-orbit:
+    radial-gradient(circle 74px at var(--pm-edge-x) var(--pm-edge-y),
+     rgb(255 255 255 / .87),rgb(255 255 255 / .78) 6%,rgb(255 255 255 / .56) 17%,
+     hsl(var(--pm-pearl,200 72% 85%)/.4) 36%,hsl(var(--pm-color,210 64% 68%)/.16) 63%,
+     hsl(var(--pm-color,210 64% 68%)/.04) 84%,transparent),
+    radial-gradient(circle 48px at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
+     hsl(var(--pm-pearl,205 80% 90%)/.28),hsl(var(--pm-color,210 64% 68%)/.12) 45%,transparent);
+   animation:pm-edge-lap 7.6s linear infinite;
   }
   .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::before{
-   --pm-orbit-point:calc(100% - var(--pm-cross)) var(--pm-long);
+   --pm-edge-x:calc(100% - var(--pm-cross));
+   --pm-edge-y:var(--pm-long);
   }
+ }
  }
  @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
   .pm-nav-preview .glass-sample::before,.public-app[data-nav-glass=on] :is(.mobile-nav-pill,aside.public-mini-rail[data-edge])::before{content:none!important;animation:none!important}
