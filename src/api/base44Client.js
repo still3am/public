@@ -21,7 +21,7 @@ if(typeof window!=='undefined'){
  window.addEventListener('profiles:changed',()=>nativeReadGuard.invalidate('PublicProfile'));
  window.addEventListener('follows:changed',()=>nativeReadGuard.invalidate('Follow'));
 }
-const guarded = new Set(['Track','Lyrics','LoungeSession','LoungeMember','LoungeQueueItem','ProfileComment','TrackAnnotation','Suggestion','Notification','Message','Conversation','Follow','Playlist']);
+const guarded = new Set(['Track','Lyrics','LoungeSession','LoungeMember','LoungeQueueItem','ProfileComment','TrackAnnotation','Suggestion','Notification','Follow','Playlist']);
 const lounge = new Set(['LoungeSession','LoungeMember','LoungeQueueItem']);
 // A workspace integration-credit outage is not a connectivity failure. Keep a
 // single shared cooldown for metered function calls; native entity APIs remain
