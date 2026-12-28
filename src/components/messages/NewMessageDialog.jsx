@@ -33,6 +33,7 @@ export default function NewMessageDialog({uid,open,onClose,onChoose,onGroup,grou
    onChoose(c.id);onClose();
   }catch(e){setError(messageError(e));}finally{setBusy(false);}
  };
+ const saved=async()=>{if(busy)return;setBusy(true);setError('');try{const r=await messagesApi('start_self',{},uid);if(!r.id)throw Error('Saved chat could not open.');onChoose(r.id);onClose();}catch(e){setError(messageError(e));}finally{setBusy(false);}};
  const create=async()=>{
   if(busy||chosen.length<2||!name.trim())return;
   setBusy(true);setError('');
