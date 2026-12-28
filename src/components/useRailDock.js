@@ -34,7 +34,10 @@ export default function useRailDock(){
   return ()=>nav.removeEventListener('wheel',wheel);
  },[edge]);
  function start(e){
-  if(!e.isPrimary||e.button!==0||!e.target.closest('.desktop-sidebar-brand'))return;
+  if(!e.isPrimary||e.button!==0)return;
+  const handle=e.target.closest('.desktop-sidebar-brand');
+  suppress.current=false;
+  if(!handle)return;
   cleanup.current?.();suppress.current=false;
   const el=e.currentTarget,id=e.pointerId,x=e.clientX,y=e.clientY;
   const landing=settling.current;
@@ -75,38 +78,46 @@ export default function useRailDock(){
    grabY=base.height*(vertical?along:across);
    cancelAnimationFrame(frame); render();
   }
-  const timer=setTimeout(()=>{
+  // Capture on the actual button during pointerdown, while the pointer is live.
+  // Window capture listeners still work if the browser rejects capture.
+  try{handle.setPointerCapture(id)}catch{}
+  const timer=setTimeout(begin,300);
+  function begin(){
+   clearTimeout(timer);
    if(!el.isConnected)return stop();
-   try{el.setPointerCapture(id)}catch{return stop()}
+
    const held=el.getBoundingClientRect();
    landing?.cancel();
    measure();
-   if(!base.width||!base.height){el.releasePointerCapture(id);stop();return}
+   if(!base.width||!base.height){stop();return}
    grabX=x-held.left;grabY=y-held.top;
    el.style.translate=(held.left-base.left)+'px '+(held.top-base.top)+'px';
-   el.addEventListener('lostpointercapture',stop);
+
    window.addEventListener('resize',resize);
    const vertical=edge==='left'||edge==='right';
    along=vertical?grabY/base.height:grabX/base.width;
    across=vertical?grabX/base.width:grabY/base.height;
    active=true;suppress.current=true;el.dataset.dragging='true';el.dataset.target=edge;
    window.base44NativeBridge?.haptics?.impact('light');
-  },340);
+  }
   function move(p){
    if(p.pointerId!==id)return;
    const dx=p.clientX-x,dy=p.clientY-y;
    px=p.clientX;py=p.clientY;
-   if(!active){if(Math.hypot(dx,dy)>(p.pointerType==='touch'?11:8))stop();return}
+   if(!active){
+    if(Math.hypot(dx,dy)<(p.pointerType==='touch'?9:6))return;
+    begin();
+    if(!active)return;
+   }
+   if(p.cancelable)p.preventDefault();
    if(!frame)frame=requestAnimationFrame(()=>render());
   }
   function stop(p){
    if(p&&p.pointerId!==id)return;
-   // Ignore the child button's implicit capture loss on transfer.
-   if(p?.type==='lostpointercapture'&&(p.target!==el||el.hasPointerCapture(id)))return;
    clearTimeout(timer);cleanup.current=null;
-   window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('pointercancel',stop);window.removeEventListener('blur',cancel);
+   window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',stop,true);window.removeEventListener('pointercancel',stop,true);window.removeEventListener('blur',cancel);
    if(!active){if(landing?.playState==='paused')landing.play();return}
-   el.removeEventListener('lostpointercapture',stop);
+
    window.removeEventListener('resize',resize);
    cancelAnimationFrame(frame);
    if(p?.type==='pointerup' && (frame || Math.hypot(p.clientX-x,p.clientY-y)>8)){
@@ -116,7 +127,7 @@ export default function useRailDock(){
    const rect=el.getBoundingClientRect();
    el.dataset.edge=p?.type==='pointerup'?next:edge;
    el.dataset.docked=el.dataset.edge;delete el.dataset.dragging;delete el.dataset.target;el.style.translate='';
-   if(el.hasPointerCapture(id))el.releasePointerCapture(id);
+   if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id);
    if(p?.type==='pointerup'){setEdge(next);el.dataset.edge=next;try{localStorage.setItem('rail-edge',next)}catch{}window.base44NativeBridge?.haptics?.impact('light')}
    const end=el.getBoundingClientRect();
    const nav=el.querySelector('.desktop-sidebar-nav');
@@ -135,7 +146,7 @@ export default function useRailDock(){
    }
   }
   const cancel=()=>stop();cleanup.current=cancel;
-  window.addEventListener('pointermove',move);window.addEventListener('pointerup',stop);window.addEventListener('pointercancel',stop);window.addEventListener('blur',cancel);
+  window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',stop,true);window.addEventListener('pointercancel',stop,true);window.addEventListener('blur',cancel);
  }
- return {'data-docked':edge,'data-edge':edge,onPointerDownCapture:start,onDragStartCapture:e=>e.preventDefault(),onContextMenuCapture:e=>{if(suppress.current)e.preventDefault()},onClickCapture:e=>{if(suppress.current&&e.detail){e.preventDefault();e.stopPropagation();suppress.current=false}}};
+ return {'data-docked':edge,'data-edge':edge,onPointerDownCapture:start,onDragStartCapture:e=>e.preventDefault(),onContextMenuCapture:e=>{if(suppress.current)e.preventDefault()},onClickCapture:e=>{if(suppress.current&&e.detail&&e.target.closest('.desktop-sidebar-brand')){e.preventDefault();e.stopPropagation();suppress.current=false}}};
 }
