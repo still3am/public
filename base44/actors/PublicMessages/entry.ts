@@ -230,7 +230,7 @@ export default class PublicMessages extends Actor {
    if(action==='start'){
     const target=args.recipientId,p=await availablePeer(target);
     const pair=[uid,target].sort(),key=pair.join(':');
-    const lookup=async()=>rows(await db.Conversation.filter({dm_key:key,dm_enabled:true},'created_date',30)).filter(c=>!c.is_group&&list(c.participant_ids).length===2&&pair.every(id=>c.participant_ids.includes(id)));
+    const lookup=async()=>{const exact=c=>c?.dm_enabled===true&&!c.is_group&&!c.is_self&&list(c.participant_ids).length===2&&pair.every(id=>c.participant_ids.includes(id));const canonical=rows(await db.Conversation.filter({dm_key:key,dm_enabled:true},'created_date',30)).filter(exact);if(canonical.length)return canonical;return rows(await db.Conversation.filter({$and:[{dm_enabled:true,is_group:{$ne:true}},{participant_ids:pair[0]},{participant_ids:pair[1]}]},'created_date',30)).filter(exact);};
     const existing=await lookup();if(existing.length){await current();return {id:existing[0].id};}
     const recent=rows(await db.Conversation.filter({dm_requester:uid,created_date:{$gte:new Date(Date.now()-3600000).toISOString()}},'-created_date',25));
     if(recent.length>=25)fail(429,'Please wait before starting another conversation.');
