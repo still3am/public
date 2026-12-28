@@ -1,19 +1,60 @@
 import AutoRecover from "@/components/AutoRecover";
-import {BrandMark} from '@/components/Logo';
+import * as Dialog from "@radix-ui/react-dialog";
+import { QRCodeSVG } from "qrcode.react";
+import { X, UserPlus, UserCheck, Share2, Link2, QrCode, Image } from "lucide-react";
+import { copyText, shareLink } from "@/lib/shareLink";
+import { useAuth } from "@/lib/AuthContext";
+import { base44 } from "@/api/base44Client";
+import { readProfileRelationship } from "@/lib/profileSummary";
+import { setFollowState, followError } from "@/lib/followActions";
 import { useEffect, useRef, useState } from "react";
 import { ImageOff, Play, Pause, Volume2, VolumeX } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { usePlayer } from "@/context/PlayerContext";
-import { profileViewerMedia, profileMediaKey } from "@/lib/profileViewerMedia";
-import ProfileComments from "./ProfileComments";
-import PublicNotes from "./PublicNotes";
+import { profileViewerMedia } from "@/lib/profileViewerMedia";
 import "./profile-media-viewer.css";
 
 export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose, onReturnFocus }) {
   const media = profileViewerMedia(profile);
   const poster = useCoverUrl(media.poster);
-  const mediaKey = profileMediaKey(media);
+  const {user}=useAuth();
+  const uid=user?.id, target=profileId || profile?.id;
+  const canFollow=!!uid && !!target && !isOwn && uid!==target;
+  const url=new URL("/profile/"+encodeURIComponent(target),window.location.origin).href;
+  const [qr,setQR]=useState(false);
+  const [following,setFollowing]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [message,notify]=useState("");
+  const lock=useRef(false);
+  useEffect(()=>{
+    if(!canFollow)return;
+    let alive=true;
+    setFollowing(null);
+    readProfileRelationship(uid,target).then(value=>{if(alive)setFollowing(value)}).catch(()=>{});
+    return ()=>{alive=false};
+  },[uid,target,canFollow]);
+
+  async function follow(){
+    if(lock.current||!canFollow)return;
+    lock.current=true;setBusy(true);notify("");
+    try{
+      const current=following??await readProfileRelationship(uid,target,true);
+      if(following===null && current){setFollowing(true);return}
+      const result=await setFollowState(base44,uid,target,!current);
+      setFollowing(result.following);
+      window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid,followingId:target,following:result.following}}));
+      if(result.changed&&result.following)base44.entities.Notification.create({user_id:target,type:"new_follower",actor_id:uid}).catch(()=>{});
+    }catch(error){notify(followError(error))}
+    finally{lock.current=false;setBusy(false)}
+  }
+
+  async function send(copy){
+    notify("");
+    try{
+      if(copy){await copyText(url);notify("Link copied")}
+      else if(await shareLink({title:name+" on PUBLIC",url})==="copied")notify("Link copied");
+    }catch{notify("Couldn’t copy the link.")}
+  }
   const player = usePlayer();
   const video = useRef(null), content = useRef(null);
   const [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
@@ -36,11 +77,17 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
     catch {setPlayError("Couldn’t play this clip. Tap play to retry.");}
   }
 
-  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent ref={content} className="profile-media-viewer" onOpenAutoFocus={(event) => { event.preventDefault();content.current?.querySelector(":scope > button:last-child")?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault();onReturnFocus?.(); }}>
-      <div className="profile-media-viewer-topbar"><span className="profile-media-viewer-brand"><BrandMark/></span></div>
-      <div className="profile-media-viewer-layout">
-        <div className="profile-media-viewer-stage">
+  return <Dialog.Root open onOpenChange={open=>{if(!open)onClose()}}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="pm-portrait-backdrop"/>
+      <Dialog.Content className="pm-portrait" ref={content}
+        onCloseAutoFocus={e=>{e.preventDefault();onReturnFocus?.()}}
+        onEscapeKeyDown={e=>{if(qr){e.preventDefault();setQR(false)}}}
+        onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
+        <Dialog.Title className="sr-only">{name}’s profile picture</Dialog.Title>
+        <Dialog.Description className="sr-only">View or share this profile. Tap outside the picture to close.</Dialog.Description>
+        <Dialog.Close className="pm-portrait-close" aria-label="Close preview"><X size={20}/></Dialog.Close>
+        <div className="pm-portrait-photo" hidden={qr}>
           {media.type === "video" ? <video key={media.source + attempt} ref={video} src={media.source} poster={poster || undefined} controls={false} muted={muted} playsInline loop preload="metadata" aria-label={name + " profile clip"} onPlay={() => {setPlaying(true);setPlayError("");player?.pausePlayback?.();}} onPause={() => setPlaying(false)} onVolumeChange={(event) => {setMuted(event.currentTarget.muted);if (!event.currentTarget.muted && !event.currentTarget.paused) player?.pausePlayback?.();}} onError={() => setFailed(true)} /> :
             !failed ? <img key={media.source + attempt} src={(media.type === "gif" ? media.source : poster) || undefined} alt={name + " profile " + (media.type === "gif" ? "GIF" : "photo")} onError={() => setFailed(true)} /> : <ImageOff size={40} aria-hidden="true" />}
           {media.type === "video" && !failed && <div className="profile-media-viewer-controls" role="group" aria-label="Profile clip controls">
@@ -51,15 +98,15 @@ export default function ProfileMediaViewer({ profile, profileId, isOwn, onClose,
           {failed && <div className="profile-media-viewer-error" role="alert"><p>This media couldn’t load.</p><AutoRecover scope="ProfileMediaViewer.jsx4404" run={() => { setFailed(false);setAttempt((value) => value + 1); }}/></div>}
 
         </div>
-        <DialogHeader className="profile-media-viewer-identity">
-          <DialogTitle>{name}</DialogTitle>
-          <DialogDescription className="sr-only">View {name}’s profile {media.type === "video" ? "clip. Use the play and sound controls." : media.type === "gif" ? "GIF." : "photo."}</DialogDescription>
-        </DialogHeader>
-        <PublicNotes key={profileId} profileId={profileId} isOwn={isOwn} presentation="popup" onView={() => video.current?.pause()} />
-        <section className="profile-media-viewer-conversation" aria-label="Profile comments">
-          <ProfileComments key={mediaKey} profileId={profileId} mediaKey={mediaKey} isOwn={isOwn} description="" emptyMessage="Start the conversation." onNavigate={onClose} presentation="media" />
-        </section>
-      </div>
-    </DialogContent>
-  </Dialog>;
+        {qr&&<div className="pm-portrait-code"><QRCodeSVG value={url} size={320} level="M" title={name+" profile QR code"}/></div>}
+        <div className="pm-portrait-actions">
+          {message&&<p role="status">{message}</p>}
+          {canFollow&&<button type="button" aria-pressed={!!following} disabled={busy} onClick={follow}><span>{following?<UserCheck/>:<UserPlus/>}</span>{following?"Following":"Follow"}</button>}
+          <button type="button" onClick={()=>send(false)}><span><Share2/></span>Share</button>
+          <button type="button" onClick={()=>send(true)}><span><Link2/></span>Copy link</button>
+          <button type="button" aria-pressed={qr} onClick={()=>{video.current?.pause();notify("");setQR(!qr)}}><span>{qr?<Image/>:<QrCode/>}</span>{qr?"Photo":"QR code"}</button>
+        </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
 }
