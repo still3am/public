@@ -5,9 +5,13 @@ import "./profile-edit-controls.css";
 
 function topReactions(result){
  const seen=new Set();
- return [...(Array.isArray(result?.counts)?result.counts:[])].filter(item=>item?.count>0&&typeof item.emoji==="string"&&item.emoji.trim())
+ const ranked=[...(Array.isArray(result?.counts)?result.counts:[])].filter(item=>item?.count>0&&typeof item.emoji==="string"&&item.emoji.trim())
   .sort((a,b)=>b.count-a.count)
-  .filter(({emoji})=>!seen.has(emoji)&&seen.add(emoji)).slice(0,3);
+  .filter(({emoji})=>!seen.has(emoji)&&seen.add(emoji));
+ const top=ranked.slice(0,3);
+ const mine=ranked.find(item=>item.emoji===result?.mine);
+ if(mine&&!top.includes(mine))top[2]=mine;
+ return top;
 }
 
 
@@ -19,7 +23,7 @@ export function publishStickers(viewer,owner,key,data){
  const items=topReactions(data);
  recent.set(id,{items,at:Date.now()});
  if(recent.size>100)recent.delete(recent.keys().next().value);
- window.dispatchEvent(new CustomEvent("public-notes:reacted",{detail:{id,items}}));
+ window.dispatchEvent(new CustomEvent("public-notes:reacted",{detail:{id,items,viewer,owner}}));
 }
 
 export default function NoteStickers({owner,viewer,note}){
@@ -47,7 +51,7 @@ export default function NoteStickers({owner,viewer,note}){
     expiry=setTimeout(()=>{run++;selected="";setItems([])},Math.min(2147483647,ttl));
     if(cached&&Date.now()-cached.at<10000)return;
     const result=await requestPublicNote(base44,"noteReactions",[owner,key]);
-    if(valid(seq))publishStickers(viewer,owner,key,result);
+    if(valid(seq)&&recent.get(id)===cached)publishStickers(viewer,owner,key,result);
    }catch(error){
     if(valid(seq)&&[401,403,404,409].includes(error?.response?.status??error?.status)){
      recent.delete(selected);selected="";setItems([]);
@@ -61,6 +65,7 @@ export default function NoteStickers({owner,viewer,note}){
   }
   function reacted({detail}){
    if(detail?.id===selected){run++;setItems(detail.items)}
+   else if(!noteId&&detail?.viewer===viewer&&detail?.owner===owner)refresh();
   }
   function resume(){if(Date.now()-last>5000)refresh()}
   function watch(show){

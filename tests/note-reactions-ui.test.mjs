@@ -11,6 +11,7 @@ const stubs=`
 const React=globalThis.__react,useState=globalThis.__noteState,useRef=value=>({current:value}),useEffect=globalThis.__reactionEffect;
 const useAuth=()=>({user:{id:'viewer'}}),base44={},requestPublicNote=(...args)=>globalThis.__noteRequest(...args);
 const NoteEmojiPicker="emoji-picker",SmilePlus="smile",Loader2="spinner";
+const Sheet={Root:"root",Portal:"portal",Overlay:"overlay",Content:"content",Title:"title",Description:"description",Close:"close"},publishStickers=()=>{},AutoRecover="recover";
 const ReelHeart="reel-heart",PopoverAnchor="popover-anchor",Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
 `;
 const source=fs.readFileSync('src/components/profile/NoteReactions.jsx','utf8').replace(/^import[^;]+;/gm,'');
@@ -22,27 +23,27 @@ const render=(data,canReact=true)=>{slot=0;state=[data,false,false,'',false];ret
 let tree=render({counts:[],mine:'',total:0});
 await find(tree,n=>n.props?.['aria-label']==='React 🔥')[0].props.onClick();
 assert.equal(requests[0].args[2],'🔥');assert.equal(state[0].mine,'🔥');
-tree=render(reply);
+tree=render(reply);const original=reply;reply={counts:[],mine:"",total:0};
 await find(tree,n=>n.props?.['aria-label']==='React 🔥')[0].props.onClick();
 assert.equal(requests.at(-1).args[2],'','tapping selected reaction removes it');
-const confirmed=reply;reply=Error('offline');tree=render(confirmed);
+assert.equal(state[0].mine,"");const confirmed=original;reply=Error('offline');tree=render(confirmed);
 await find(tree,n=>n.props?.['aria-label']==='React ❤️')[0].props.onClick();
 assert.equal(state[0],confirmed,'failed write preserves confirmed reaction');assert.match(state[3],/Couldn’t save/);
 let finish;reply=confirmed;requests=[];
 globalThis.__noteRequest=(_client,action,args)=>{requests.push({action,args});return new Promise(resolve=>finish=resolve);};
 tree=render(confirmed);const button=find(tree,n=>n.props?.['aria-label']==='React ❤️')[0];
-const pending=button.props.onClick();await button.props.onClick();assert.equal(requests.length,1);finish(confirmed);await pending;
+const pending=button.props.onClick();await button.props.onClick();assert.equal(requests.length,1);finish({counts:[{emoji:"❤️",count:1}],mine:"❤️",total:1});await pending;
 tree=render(confirmed,false);assert.equal(find(tree,n=>n.props?.className==='public-note-reaction-quick').length,0,'owner sees counts without self-reaction controls');
 console.log('PASS reaction UI persists selection, removes selected emoji, keeps confirmed state on failure, prevents duplicate writes and separates owner controls');
 
 state=[{counts:[],mine:'',total:0},false,false,'',false,false];slot=0;
 tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true});
-assert.equal(find(tree,n=>n.props?.['aria-label']==='Quick note reactions').length,1);
-assert.equal(find(tree,n=>n.props?.['aria-label']==='Choose a reaction').length,0,'no tall anchor popup in a reel');
-find(tree,n=>n.props?.['aria-label']==='More reaction emojis')[0].props.onClick();
-assert.equal(state[5],false,'opening the full picker closes the compact tray');
-assert.equal(state[4],true,'the full picker opens separately');
-console.log('PASS compact Note reactions and explicit More picker');
+find(tree,n=>n.props?.['aria-label']==='React to note')[0].props.onClick();
+assert.equal(state[5],true);
+find(tree,n=>n.type==='button'&&n.props?.['aria-expanded']===false&&!n.props['aria-label'])[0].props.onClick();
+assert.equal(state[4],true);
+assert.equal(state[5],true);
+console.log('PASS arc and searchable picker share one dialog');
 
 state=[confirmed,false,false,'',false,false];slot=0;
 tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true,reel:true});
@@ -56,7 +57,7 @@ state=[{counts:[],mine:'',total:0},false,false,'Couldn’t load reactions.',fals
 tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true,reel:true});
 assert.equal(find(tree,n=>n.type==='reel-heart')[0].props.count,'–','a failed load does not show a false zero');
 assert.equal(find(tree,n=>n.props?.className==='note-reaction-retry-icon').length,0);
-const failedTray=find(tree,n=>n.props?.['aria-label']==='Quick note reactions')[0];
+const failedTray=find(tree,n=>n.props?.['aria-label']==='Choose a reaction')[0];
 assert.equal(find(failedTray,n=>n.type==='button'&&n.props.children==='Retry').length,1);
 assert.equal(find(failedTray,n=>n.props?.['aria-label']==='React ❤️').length,0,'wait for confirmed reaction state before submitting');
 console.log('PASS failed Note reactions retry in the tray without covering artwork');
@@ -81,10 +82,4 @@ await Promise.resolve();
 assert.deepEqual(requests[0],{action:'reactNote',args:['owner',JSON.stringify([note.id,note.expires_at]),'❤️']});
 console.log('PASS double tap uses the same Moment and Note reactions without toggling off a heart');
 
-// The nested profile popup must be above the parent dialog's overlay/content.
-state=[confirmed,false,false,'',true,false];slot=0;
-tree=Component({profileId:'owner',note,canReact:true,corner:true});
-assert.match(find(tree,n=>n.props?.['aria-label']==='Choose a reaction')[0].props.className,/z-\[96\]/);
-const overlayCss=fs.readFileSync('src/components/profile/notes-studio.css','utf8');
-assert.match(overlayCss,/data-radix-popper-content-wrapper.*note-viewer-reaction-picker.*z-index:96!important/);
-console.log('PASS nested reaction picker stacking above parent dialog');
+assert.match(fs.readFileSync('src/components/profile/note-reel-reactions.css','utf8'),/scroll-snap-type:x mandatory/);

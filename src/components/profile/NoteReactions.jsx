@@ -5,18 +5,56 @@ import {SmilePlus,Loader2} from 'lucide-react';
 import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {requestPublicNote} from '@/lib/publicNoteActions';
-import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import * as Sheet from '@radix-ui/react-dialog';
 import './note-reel-reactions.css';
-import {Popover,PopoverAnchor,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
+
 import {ReelHeart} from '@/components/moments/ReelActions';
 import NoteEmojiPicker from './NoteEmojiPicker';
 const quick=['❤️','🔥','😂','😍','👏','🥹'];
+const arc=['👏','🥹','😂','😍','🥰','🥵','❤️','💯','🔥','😘','😭','🤩','😮','🙌','💜'];
+function ReactionArc({selected,disabled,onSelect}){
+ const scroller=useRef(null);
+ const choices=selected&&!arc.includes(selected)?[...arc.slice(0,6),selected,...arc.slice(6)]:arc;
+ useEffect(()=>{
+  const el=scroller.current;
+  if(!el)return;
+  const buttons=Array.from(el.children);
+  const index=Math.max(0,choices.indexOf(selected||'❤️'));
+  function center(i){const b=buttons[i];el.scrollLeft=b.offsetLeft+(b.offsetWidth-el.clientWidth)/2}
+  let frame=0;
+  function draw(){
+   frame=0;
+   const midpoint=el.scrollLeft+el.clientWidth/2;
+   for(const b of buttons){
+    const x=Math.min(4,Math.abs(b.offsetLeft+b.offsetWidth/2-midpoint)/b.offsetWidth);
+    b.style.setProperty('--drop',Math.round(x*x*4)+'px');
+    b.style.setProperty('--size',String(Math.max(.71,1-.17*Math.min(1,x)-.05*Math.max(0,x-1))));
+   }
+  }
+  function scroll(){if(!frame)frame=requestAnimationFrame(draw)}
+  center(index);draw();
+  el.addEventListener('scroll',scroll,{passive:true});
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(scroll):null;
+  observer?.observe(el);
+  return ()=>{observer?.disconnect();cancelAnimationFrame(frame);el.removeEventListener('scroll',scroll)};
+ },[selected]);
+ return <div className="pm-emoji-arc" ref={scroller} role="group" aria-label="Swipe for reactions" dir="ltr"
+  onKeyDown={e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+   e.preventDefault();
+   const next=e.key==='ArrowLeft'?e.target.previousElementSibling:e.target.nextElementSibling;
+   next?.focus({preventScroll:true});next?.scrollIntoView({inline:'center',block:'nearest'});
+  }}>
+  {choices.map(emoji=><button key={emoji} type="button" disabled={disabled} aria-label={'React '+emoji} aria-pressed={selected===emoji} onClick={()=>onSelect(emoji)}><span>{emoji}</span></button>)}
+ </div>
+}
+
 export default function NoteReactions({profileId,note,canReact,active=true,corner=false,compact=false,reel=false,reactionRequest=0,heartRequest=0,moment=undefined,onMomentReact=undefined}){
  const {user}=useAuth(),key=JSON.stringify([note?.id,note?.expires_at]);
  const [noteData,setData]=useState({counts:[],mine:'',total:0}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[picker,setPicker]=useState(false);
  const data=moment?.reactions??noteData;
  const [quickOpen,setQuickOpen]=useState(false);
- const trigger=useRef(null),openingFull=useRef(false),anchor=useRef(null),lastRequest=useRef(0),lastHeart=useRef(0);
+ const trigger=useRef(null),anchor=useRef(null),lastRequest=useRef(0),lastHeart=useRef(0);
  const version=useRef(0),lock=useRef(false),account=useRef(user?.id),alive=useRef(true),activeRef=useRef(active),readAgain=useRef(null);
  account.current=user?.id;activeRef.current=active;
  async function load(retry=true){
@@ -47,18 +85,31 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   lastHeart.current=heartRequest;
   if(active&&canReact&&!busy&&!moment?.busy)void react('❤️',true);
  },[reel,active,canReact,heartRequest]);
+ useEffect(()=>{if(!active){setQuickOpen(false);setPicker(false)}},[active]);
  async function react(emoji,ensure=false){
   if(!canReact||lock.current||!active||ensure&&data.mine===emoji)return;
   const next=ensure?emoji:data.mine===emoji?'':emoji;
   if(moment){setPicker(false);setQuickOpen(false);return onMomentReact?.(next);}
   if(!user?.id)return;
   clearTimeout(readAgain.current);
-  const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');setPicker(false);setQuickOpen(false);
+  const uid=user.id,current=++version.current;lock.current=true;setBusy(true);setError('');
   try{
-   const result=await requestPublicNote(base44,'reactNote',[profileId,key,next]);
+   let result;
+   try{result=await requestPublicNote(base44,'reactNote',[profileId,key,next]);}
+   catch(writeError){
+    const status=writeError?.response?.status??writeError?.status;
+    if(status&&status<500)throw writeError;
+    result=await requestPublicNote(base44,'noteReactions',[profileId,key]);
+    if((result?.mine||'')!==next)throw writeError;
+   }
+   if(!Array.isArray(result?.counts)||(result.mine||'')!==next){
+    result=await requestPublicNote(base44,'noteReactions',[profileId,key]);
+    if(!Array.isArray(result?.counts)||(result.mine||'')!==next)throw Error('Unconfirmed reaction');
+   }
+   if(alive.current&&current===version.current&&account.current===uid){setPicker(false);setQuickOpen(false)}
    publishStickers(uid,profileId,key,result);
    if(alive.current&&current===version.current&&account.current===uid)setData(result);
-  }catch(e){if(alive.current&&current===version.current)setError(e?.response?.status===409||e?.response?.status===404?'This note changed or expired. Close it and open the latest note.':'Couldn’t save your reaction. Please try again.');}
+  }catch(e){if(alive.current&&current===version.current)setError((e?.response?.status??e?.status)===402?"Public can’t save reactions right now.":e?.response?.status===409||e?.response?.status===404?'This note changed or expired. Close it and open the latest note.':'Couldn’t save your reaction. Please try again.');}
   finally{lock.current=false;if(alive.current){setBusy(false);if(current===version.current)setLoading(false);else if(activeRef.current)load();}}
  }
  if(corner||reel){
@@ -66,28 +117,28 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   if(!reel&&!canReact&&!reactions.length&&!error)return null;
   return <div className="note-viewer-corner-reactions" aria-label={moment?"Moment reactions":"Note reactions"} aria-busy={busy||moment?.busy}>
     {!reel&&reactions}
-    {(canReact&&compact||reel)&&<>
-      <Popover open={quickOpen} onOpenChange={setQuickOpen}>
-        {reel?<PopoverAnchor asChild><span className="reel-reaction-anchor" ref={anchor}><ReelHeart liked={data.mine==='❤️'} reaction={data.mine} count={!moment&&error&&!data.total?'–':data.total} disabled={!canReact||!active||busy||(!moment&&loading)||moment?.busy} open={quickOpen} onHold={()=>setQuickOpen(true)} onClick={()=>!moment&&error?setQuickOpen(true):react('❤️')}/></span></PopoverAnchor>:<PopoverTrigger asChild><button ref={trigger} type="button" className="note-viewer-react-trigger" aria-label="React to note" disabled={!active||busy||loading}><SmilePlus size={18}/></button></PopoverTrigger>}
-        <PopoverContent side="top" align="end" collisionPadding={12} sideOffset={7} aria-label={moment?"Quick Moment reactions":"Quick note reactions"} className={reel?"note-reel-reaction-tray":"note-reel-reaction-tray note-viewer-reaction-tray z-[96]"} onCloseAutoFocus={event=>{if(openingFull.current||reel)event.preventDefault();if(reel&&!openingFull.current)anchor.current?.querySelector('button')?.focus({preventScroll:true});}}>
-          {error&&reel?<div className="note-reel-reaction-status" role="status">{error}<button className="underline" type="button" disabled={loading} onClick={()=>load(false)}>{loading?'Loading…':'Retry'}</button></div>:<div className="note-reel-reaction-options">{quick.map(emoji=><button key={emoji} type="button" aria-label={'React '+emoji} aria-pressed={data.mine===emoji} disabled={busy} onClick={()=>react(emoji)}>{emoji}</button>)}
-          <button type="button" aria-label="More reaction emojis" onClick={()=>{openingFull.current=true;setQuickOpen(false);setPicker(true);}}><SmilePlus size={18}/></button></div>}
-        </PopoverContent>
-      </Popover>
-      <Dialog open={picker} onOpenChange={open=>{if(!open)setPicker(false);}}>
-        <DialogContent className="note-reel-emoji-sheet" onCloseAutoFocus={event=>{event.preventDefault();openingFull.current=false;(reel?anchor.current?.querySelector('button'):trigger.current)?.focus({preventScroll:true});}}>
-          <DialogHeader><DialogTitle>{moment?"React to this Moment":"React to this Note"}</DialogTitle><DialogDescription>Choose an emoji. Tap your current reaction again to remove it.</DialogDescription></DialogHeader>
-          <NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>
-        </DialogContent>
-      </Dialog>
-    </>}
-    {canReact&&!compact&&<Popover open={picker} onOpenChange={setPicker}>
-      <PopoverTrigger asChild><button type="button" className="note-viewer-react-trigger" aria-label="React to note" disabled={busy||loading}><SmilePlus size={18}/></button></PopoverTrigger>
-      <PopoverContent side="bottom" align="start" collisionPadding={12} aria-label="Choose a reaction" className="note-viewer-reaction-picker z-[96]">
-        <NoteEmojiPicker selected={data.mine} disabled={busy} onSelect={react}/>
-      </PopoverContent>
-    </Popover>}
-    {error&&(reel?<span className="sr-only" role="status">{error} Open reactions to retry.</span>:<AutoRecover scope="NoteReactions.jsx7778" run={()=>load(false)}/>)}
+    {reel?<span className="reel-reaction-anchor" ref={anchor}><ReelHeart liked={data.mine==='❤️'} reaction={data.mine} count={!moment&&error&&!data.total?'–':data.total} disabled={!canReact||!active||busy||(!moment&&loading&&!data.total)||moment?.busy} open={quickOpen} onHold={()=>setQuickOpen(true)} onClick={()=>!moment&&error?setQuickOpen(true):react('❤️')}/></span>
+      :canReact&&<button ref={trigger} type="button" className="note-viewer-react-trigger" aria-label="React to note" aria-expanded={quickOpen} disabled={!active||busy} onClick={()=>setQuickOpen(true)}><SmilePlus size={18}/></button>}
+    {canReact&&<Sheet.Root open={active&&quickOpen} onOpenChange={open=>{setQuickOpen(open);if(!open)setPicker(false)}}>
+     <Sheet.Portal>
+      <Sheet.Overlay className="pm-emoji-shade"/>
+      <Sheet.Content className="pm-emoji-dock" aria-label="Choose a reaction" onOpenAutoFocus={e=>{e.preventDefault();e.currentTarget?.focus?.({preventScroll:true})}}
+        onCloseAutoFocus={e=>{e.preventDefault();(reel?anchor.current?.querySelector('button'):trigger.current)?.focus({preventScroll:true})}}
+        onEscapeKeyDown={e=>{if(picker){e.preventDefault();setPicker(false)}}}>
+       <Sheet.Title className="sr-only">{moment?'Moment reactions':'Note reactions'}</Sheet.Title>
+       <Sheet.Description className="sr-only">Swipe through emojis. Tap your current reaction to remove it.</Sheet.Description>
+       {error&&<div className="pm-emoji-message" role="alert">{error} <button type="button" disabled={loading} onClick={()=>load(false)}>Retry</button></div>}
+       {busy&&<div className="pm-emoji-message" role="status">Saving reaction…</div>}
+       {picker&&<div className="pm-emoji-library"><NoteEmojiPicker selected={data.mine} disabled={busy||loading||!!error||moment?.busy} onSelect={react}/></div>}
+       <ReactionArc selected={data.mine} disabled={busy||loading||!!error||moment?.busy} onSelect={react}/>
+       <div className="pm-emoji-tools">
+        <button type="button" aria-expanded={picker} onClick={()=>setPicker(value=>!value)}><SmilePlus size={18}/>{picker?'Quick reactions':'All emojis'}</button>
+        <Sheet.Close>Done</Sheet.Close>
+       </div>
+      </Sheet.Content>
+     </Sheet.Portal>
+    </Sheet.Root>}
+    {error&&!quickOpen&&<span role="alert" className="pm-emoji-feedback">{error}</span>}
   </div>;
  }
  return <section className="public-note-reactions" aria-label="Note reactions" aria-busy={busy}>
