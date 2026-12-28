@@ -38,6 +38,23 @@ export async function followWrite(client, method, args, fallback) {
   }
   throw Error("Follow removal could not be confirmed.");
  }
+ // The first-party realtime relationship service verifies the authenticated
+ // follower and target on the server, including both directions of blocks.
+ // It never accepts a caller-supplied role or writes a foreign follow.
+ if(typeof client.actors?.FollowGraph==="function"){
+  try{
+   await current();
+   const result=await client.actors.FollowGraph(user.id+"-"+query.following_id).followPublicProfile({targetId:query.following_id});
+   await current();
+   if(!validId(result?.id)||result.follower_id!==user.id||result.following_id!==query.following_id)throw Error("Follow was not confirmed.");
+   return result;
+  }catch(error){
+   // Only an explicitly unavailable actor endpoint permits the legacy route.
+   // Authorization denials, quota failures and uncertain writes do not bypass it.
+   const status=Number(error?.response?.status??error?.status??error?.statusCode??0);
+   if(![404,501].includes(status))throw error;
+  }
+ }
  if(user.role!=="admin")return fallback();
  const available=async()=>{
   if((await current()).role!=="admin")throw invalid("Account changed or unavailable.");
