@@ -110,3 +110,13 @@
 }
 
 .shared-song-cover.shared-song-art-link{display:none}
+
+/* Home mixes scale independently from the full playlist view. */
+.public-app .home-personal-section:has(.personal-mix-shelf) .personal-section-heading{flex-wrap:wrap;row-gap:4px}
+.public-app .home-personal-section:has(.personal-mix-shelf) .personal-section-heading h2{font-size:clamp(26px,2.6vw,36px)}
+.public-app .personal-mix-shelf .personal-mix-card{
+ flex-basis:min(81vw,clamp(320px,28vw,400px));
+ container-type:inline-size;
+}
+.public-app .personal-mix-shelf .personal-mix-art>strong{font-size:clamp(36px,14cqw,56px);text-wrap:balance}
+.public-app .personal-mix-shelf .personal-mix-artists{font-size:clamp(13px,4.2cqw,16px)}
