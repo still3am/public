@@ -198,18 +198,7 @@
         }
       ]
     },
-    "read": {
-      "$and": [
-        {
-          "data.participant_ids": "{{user.id}}"
-        },
-        {
-          "data.invited_ids": {
-            "$ne": "{{user.id}}"
-          }
-        }
-      ]
-    },
+    "read": false,
     "update": {
       "$and": [
         {

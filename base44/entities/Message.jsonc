@@ -137,19 +137,7 @@
         }
       ]
     },
-    "read": {
-      "$or": [
-        {
-          "data.recipient_ids": "{{user.id}}"
-        },
-        {
-          "data.sender_id": "{{user.id}}"
-        },
-        {
-          "data.recipient_id": "{{user.id}}"
-        }
-      ]
-    },
+    "read": false,
     "update": {
       "$and": [
         {

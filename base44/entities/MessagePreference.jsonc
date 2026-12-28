@@ -22,9 +22,7 @@
     "policy"
   ],
   "rls": {
-    "read": {
-      "data.user_id": "{{user.id}}"
-    },
+    "read": false,
     "create": {
       "$and": [
         {
