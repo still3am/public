@@ -34,8 +34,26 @@
  .public-note-studio details.note-studio-style::details-content{display:block;content-visibility:visible}
  .public-note-studio details.note-studio-style>summary{display:none}
 }
-.public-note-studio .note-studio-song-top{border-top:1px solid var(--rule);padding-top:4px;margin-top:6px}
-.public-note-studio .note-studio-song-info{margin:0}
+.public-note-studio .note-studio-song .note-studio-song-info{
+ grid-area:4/1/5/3;margin:0;padding-inline-end:50px;min-width:0;
+}
+.public-note-studio .note-studio-song .note-studio-song-top{
+ grid-area:4/1/5/3;justify-self:end;align-self:center;z-index:1;margin:0;padding:0;border:0;
+}
+.public-note-studio .note-studio-song-top>span{display:none}
+.public-note-studio .note-studio-song-top button.public-note-clear-song{
+ width:44px;height:44px;min-width:44px;padding:0;font-size:0;display:grid;place-items:center;
+ border-radius:50%;color:var(--ink);background:var(--wash);
+}
+.public-note-studio .note-studio-song-top button.public-note-clear-song::before{
+ content:"";width:16px;height:16px;background:
+ linear-gradient(45deg,transparent 45%,currentColor 46% 54%,transparent 55%),
+ linear-gradient(-45deg,transparent 45%,currentColor 46% 54%,transparent 55%);
+}
+@media(max-width:380px){
+ .public-note-studio .note-studio-song .note-studio-song-info{gap:7px}
+ .public-note-studio .note-studio-song .public-note-choice-art{width:48px;height:48px;flex-basis:48px}
+}
 .public-note-studio .note-studio-song .note-studio-playback-status{margin:0}
 
 .public-note-studio .note-studio-stage>:is(img,.pfp-boy,.public-profile-media,.public-badged-avatar),
@@ -70,9 +88,6 @@
 .public-note-studio .note-studio-tools button:is(:hover,[aria-expanded=true]){background:var(--rule)}
 .public-note-studio .note-studio-emoji-panel{grid-column:1/-1;padding:0;border:0;background:none;margin:0}
 .public-note-studio .note-studio-song{padding:0;background:none;border:none;border-radius:0;border-top:1px solid var(--rule)}
-.public-note-studio .note-studio-song-top{margin:0}
-.public-note-studio .note-studio-song-top span{font-size:12px;color:var(--ink);letter-spacing:0}
-.public-note-studio .note-studio-song-top button.public-note-clear-song{font-size:12px;min-width:48px;color:var(--ink)}
 .public-note-studio .note-studio-song-info{gap:12px}
 .public-note-studio .note-studio-song-info>.public-note-choice-art{width:64px;height:64px;flex:0 0 64px;border-radius:15px;overflow:hidden}
 .public-note-studio .note-studio-song-info>.public-note-choice-art img{display:block;width:100%;height:100%;object-fit:cover}
