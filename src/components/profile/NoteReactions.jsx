@@ -248,7 +248,7 @@ export default function NoteReactions({profileId,note,canReact,active=true,corne
   return <div className="note-viewer-corner-reactions" aria-label={moment?"Moment reactions":"Note reactions"} aria-busy={busy||moment?.busy}>
     {!reel&&reactions}
     {reel?<span className="reel-reaction-anchor" ref={anchor}><ReelHeart liked={data.mine==='❤️'} reaction={data.mine} count={!moment&&(data.pending||error&&!data.total)?'–':data.total} disabled={!canReact||!active||busy||moment?.busy} open={quickOpen} onHold={()=>setQuickOpen(true)} onClick={()=>!moment&&error?setQuickOpen(true):react('❤️')}/></span>
-      :canReact&&<button ref={trigger} type="button" className="note-viewer-react-trigger" aria-label="React to note" aria-expanded={quickOpen} disabled={!active||busy} onClick={()=>setQuickOpen(true)}><SmilePlus size={18}/></button>}
+      :canReact&&<button ref={trigger} type="button" className="note-viewer-react-trigger" aria-label="React to note" aria-expanded={quickOpen} disabled={!active||busy} onClick={()=>setQuickOpen(true)}><SmilePlus size={18}/><span className="pm-note-react-label">React</span></button>}
     {canReact&&<Sheet.Root open={active&&quickOpen} onOpenChange={open=>{setQuickOpen(open);if(!open)setPicker(false)}}>
      <Sheet.Portal>
       <Sheet.Overlay className="pm-emoji-shade"/>
