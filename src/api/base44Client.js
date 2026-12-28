@@ -1,5 +1,6 @@
 import {BANNER_PRESETS,savePresetBanner} from "@/lib/bannerPresets";
 import {entityRows} from "@/lib/entityRows";
+import {createNativeReadGuard} from "@/lib/nativeReadGuard";
 import {followWrite} from "@/lib/followActions";
 import {loungeAction} from "@/lib/adminLounge";
 import {saveTimedLyrics} from "@/lib/saveTimedLyrics";
@@ -11,13 +12,25 @@ import { createClient } from '@base44/sdk';
 import { appParams } from '@/lib/app-params';
 const { appId, token, functionsVersion, appBaseUrl } = appParams;
 const raw = createClient({appId,token,functionsVersion,serverUrl:'',requiresAuth:false,appBaseUrl});
+// Constrain native read pressure without altering any request or permissions.
+const nativeReadGuard=createNativeReadGuard(raw.entities);
+const nativeEntities=nativeReadGuard.entities;
+if(typeof window!=='undefined'){
+ window.addEventListener('account:cleared',()=>nativeReadGuard.reset());
+ window.addEventListener('catalog:invalidate',()=>nativeReadGuard.invalidate('Track'));
+ window.addEventListener('profiles:changed',()=>nativeReadGuard.invalidate('PublicProfile'));
+ window.addEventListener('follows:changed',()=>nativeReadGuard.invalidate('Follow'));
+}
 const guarded = new Set(['Track','Lyrics','LoungeSession','LoungeMember','LoungeQueueItem','ProfileComment','TrackAnnotation','Suggestion','Notification','Message','Conversation','Follow','Playlist']);
 const lounge = new Set(['LoungeSession','LoungeMember','LoungeQueueItem']);
 // A workspace integration-credit outage is not a connectivity failure. Keep a
 // single shared cooldown for metered function calls; native entity APIs remain
 // available and continue enforcing their existing RLS/field permissions.
-export function createServiceAwareInvoke(invoke,{now=Date.now,cooldownMs=120000}={}){
+export function createServiceAwareInvoke(invoke,{now=Date.now,cooldownMs=120000,storage=null,storageKey="public:service-cooldown"}={}){
  let pausedUntil=0,probe=null;
+ const persisted=()=>{try{const value=Number(storage?.getItem(storageKey)||0);return Number.isFinite(value)&&value>0?Math.min(value,now()+cooldownMs):0;}catch{return 0;}};
+ const pause=()=>{pausedUntil=now()+cooldownMs;try{storage?.setItem(storageKey,String(pausedUntil));}catch{}};
+ const clear=()=>{pausedUntil=0;try{if(persisted()<=now())storage?.removeItem(storageKey);}catch{}};
  const limited=()=>Object.assign(new Error("PUBLIC’s integration service is temporarily limited."),{status:402,code:"integration_credits_limit_reached",response:{status:402,data:{error:"integration_credits_limit_reached"}}});
  const isCreditFailure=value=>{
   const status=Number(value?.response?.status??value?.status);
@@ -26,25 +39,27 @@ export function createServiceAwareInvoke(invoke,{now=Date.now,cooldownMs=120000}
   return status===402||[data?.error,data?.code,data?.message,value?.code,value?.message].some(text=>/integration[ _-]credits?.*(limit|exhaust|reach|remain)|integration_credits_limit_reached/i.test(String(text||"")));
  };
  return async(...args)=>{
+  pausedUntil=Math.max(pausedUntil,persisted());
   if(now()<pausedUntil||probe)throw limited();
   const probing=pausedUntil>0;
   if(probing)probe={};
   try{
    const result=await invoke(...args);
-   if(isCreditFailure(result)){pausedUntil=now()+cooldownMs;throw limited();}
-   if(probing)pausedUntil=0;
+   if(isCreditFailure(result)){pause();throw limited();}
+   if(probing)clear();
    return result;
   }catch(error){
-   if(isCreditFailure(error)){pausedUntil=now()+cooldownMs;throw error;}
-   if(probing)pausedUntil=0;
+   if(isCreditFailure(error)){pause();throw error;}
+   if(probing)clear();
    throw error;
   }finally{if(probing)probe=null;}
  };
 }
-const serviceInvoke=createServiceAwareInvoke((...args)=>raw.functions.invoke(...args));
+const serviceStorage=()=>{try{return typeof window!=="undefined"?window.localStorage:null;}catch{return null;}};
+const serviceInvoke=createServiceAwareInvoke((...args)=>raw.functions.invoke(...args),{storage:serviceStorage(),storageKey:"public:service-cooldown:"+appId});
 const gateway = async(entity,action,args) => {const response=await serviceInvoke('securityGateway',{entity,action,args});if(!response?.data || !Object.prototype.hasOwnProperty.call(response.data,'result'))throw new Error(response?.data?.error||'Invalid security gateway response');const result=response.data.result;if(entity==='Track'&&action!=='read')window.dispatchEvent(new Event('catalog:invalidate'));return result;};
 const handlers = new Map();
-const entities = new Proxy(raw.entities,{get(target,name) {
+const entities = new Proxy(nativeEntities,{get(target,name) {
   if(typeof name!=='string')return Reflect.get(target,name);
   if(name==="PublicProfile"){
    if(!handlers.has(name))handlers.set(name,new Proxy(target[name],{get(h,method){
@@ -103,11 +118,11 @@ const entities = new Proxy(raw.entities,{get(target,name) {
 // Names, ownership, artwork and visibility remain on the moderated gateway.
 export const playlistDatabase = {
   auth:{me:()=>raw.auth.me()},
-  entities:{Playlist:raw.entities.Playlist,Track:raw.entities.Track,Block:raw.entities.Block,PlaylistCollaboration:raw.entities.PlaylistCollaboration,PublicProfile:raw.entities.PublicProfile}
+  entities:{Playlist:nativeEntities.Playlist,Track:nativeEntities.Track,Block:nativeEntities.Block,PlaylistCollaboration:nativeEntities.PlaylistCollaboration,PublicProfile:nativeEntities.PublicProfile}
 };
 export const publicNoteDatabase = {
   auth: {me:()=>raw.auth.me()},
-  entities: {PublicProfile:raw.entities.PublicProfile,Block:raw.entities.Block,Track:raw.entities.Track,Follow:raw.entities.Follow}
+  entities: {PublicProfile:nativeEntities.PublicProfile,Block:nativeEntities.Block,Track:nativeEntities.Track,Follow:nativeEntities.Follow}
 };
 // A profile references approved public catalog metadata, not protected audio.
 // Signing URLs, moderation, private records and track mutation stay on their
@@ -391,7 +406,7 @@ export const base44 = new Proxy(raw,{get(target,name) {
 
 // Native admin operations remain protected by entity and field permissions.
 export const adminDatabase={auth:{me:()=>raw.auth.me()},entities:raw.entities,functions:{invoke:serviceInvoke}};
-export const notificationReadDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification,Track:raw.entities.Track}};
+export const notificationReadDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:nativeEntities.Notification,Track:nativeEntities.Track}};
 // Native delivery and confirmation use no backend function. Sender receipt
 // access covers only song deliveries they created, never another inbox.
 export const notificationSendDatabase={auth:{me:()=>raw.auth.me()},entities:{Notification:raw.entities.Notification,Track:raw.entities.Track,Block:raw.entities.Block}};
