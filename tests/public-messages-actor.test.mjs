@@ -21,6 +21,7 @@ const eq=(a,b)=>Array.isArray(a)?a.some(v=>eq(v,b)):a===b;
 function compare(a,b){if(b&&typeof b==='object'&&!Array.isArray(b)){
  for(const [k,v] of Object.entries(b)){
   if(k==='$in'&&!v.some(i=>eq(a,i)))return false;
+  if(k==='$all'&&!v.every(i=>eq(a,i)))return false;
   if(k==='$nin'&&v.some(i=>eq(a,i)))return false;
   if(k==='$ne'&&eq(a,v))return false;
   if(k==='$exists'&&(a!==undefined)!==v)return false;
@@ -65,7 +66,8 @@ assert.equal((await call('a','badge')).count,0);data.Message.splice(data.Message
 assert.ok((await call('a','contacts')).people.some(x=>x.id==='b'));
 assert.equal((await call('a','search_people',{query:'listener_c'})).people[0].id,'c');
 assert.equal((await call('a','search_people',{query:'[.*'})).people.length,0);
-const direct=(await call('a','start',{recipientId:'b'})).id;
+const legacy=await db.Conversation.create({dm_enabled:true,participant_ids:['a','b'],dm_requester:'a',dm_status:'accepted',last_message_at:time()});
+const direct=(await call('a','start',{recipientId:'b'})).id;assert.equal(legacy.id,direct,'legacy conversation without key must be reused');
 assert.equal((await call('b','start',{recipientId:'a'})).id,direct);
 assert.equal(data.Conversation.find(c=>c.id===direct).dm_status,'accepted');
 assert.ok(!(await call('b','inbox')).conversations.some(c=>c.id===direct),'opening a blank thread must not notify the recipient');
