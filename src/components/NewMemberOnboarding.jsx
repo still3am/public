@@ -14,6 +14,7 @@ import {useCoverPalette} from "@/hooks/useCoverPalette";
 import {useAuth} from "@/lib/AuthContext";
 import {useSafety} from "@/context/SafetyContext";
 import {base44} from "@/api/base44Client";
+import {rememberPendingProfileName,clearPendingProfileName} from "@/lib/profileSavePlan";
 import {GENRES} from "@/lib/audio-utils";
 import {getPublishedTracks} from "@/lib/catalogCache";
 import {getUserMusicPreferences,saveUserMusicPreferences} from "@/lib/userGenres";
@@ -26,7 +27,7 @@ const FEATURED_GENRES=["Hip-Hop","R&B","Pop","Afrobeats","Latin","Dance","Indie"
 const TITLES=["Welcome to PUBLIC.","Make it yours.","What’s your sound?","Choose your favorites.","Find your people.","Set the mood.","Ready when you are."];
 const DESCRIPTIONS=["Your music. Your people. Make yourself at home.","Choose how people see you.","Pick a few favorites. Explore everything.","Start with the artists and songs you love.","Good music is better together.","Give your profile its own feeling.","One last choice before the music."];
 const rows=page=>Array.isArray(page)?page:Array.isArray(page?.items)?page.items:[];
-const errorText=error=>(error?.response?.status===402||error?.status===402)?"This save is temporarily unavailable. Your choices are kept. Please retry.":error?.response?.data?.error||error?.message||"This step could not save. Your choices are kept.";
+const errorText=error=>(error?.response?.status===402||error?.status===402)?"This change needs PUBLIC’s safety service, which is temporarily unavailable. You can continue without saving this optional step. Your draft stays on this device.":error?.response?.data?.error||error?.message||"This step could not save. Your choices are kept.";
 // Keep one complete accessible phrase; only its decorative copy is split into letters.
 function OnboardingLetters({text,delay=0,className=""}){
  let index=0;
@@ -116,13 +117,14 @@ export function WelcomeFlow({user,onDone}){
   if(lock.current||followLock.current)return;if(step===6){await complete(skip);return;}
   lock.current=true;setBusy(true);setError("");
   try{
-   await owner();
+   const currentOwner=await owner();
+   if(skip&&step===1){const pending=draft.name.trim();if(pending.length>=2&&pending.length<=60&&pending!==(currentOwner.display_name||currentOwner.full_name||""))rememberPendingProfileName(user.id,pending);}
    if(!skip&&step===1){
     const name=draft.name.trim();
     if(name.length<2||name.length>60)throw Error("Use a display name between 2 and 60 characters.");
     const current=await owner(),patch={};if(name!==(current.display_name||current.full_name||""))patch.display_name=name;
     let changed=false;
-    if(Object.keys(patch).length){const saved=await base44.auth.updateMe(patch);if(saved?.id!==user.id||Object.keys(patch).some(key=>saved[key]!==patch[key]))throw Error("Profile was not confirmed. Please retry.");changed=true;}
+    if(Object.keys(patch).length){const saved=await base44.auth.updateMe(patch);if(saved?.id!==user.id||Object.keys(patch).some(key=>saved[key]!==patch[key]))throw Error("Profile was not confirmed. Please retry.");changed=true;clearPendingProfileName(user.id);}
     if(draft.avatar!==(current.avatar_url||"")||draft.avatarGif){await owner();const saved=await base44.auth.updateMe({avatar_url:draft.avatar,avatar_video_url:"",avatar_gif_url:draft.avatarGif||""});if(saved?.id!==user.id||saved.avatar_url!==draft.avatar)throw Error("Avatar was not confirmed. Please retry.");changed=true;}
     if(draft.banner){
      const banner=draft.banner;
@@ -221,7 +223,7 @@ export function WelcomeFlow({user,onDone}){
     </div>}
     {loadError&&step>1&&step<5&&<div className="onboarding-load-error" role="status"><p>{loadError}</p><button type="button" disabled={loading} onClick={load}>Retry</button></div>}
    </main>
-   <footer className="onboarding-footer">{error&&<p role="alert">{error}</p>}<div className="onboarding-buttons">{step>0&&step<6&&<button className="onboarding-skip" type="button" disabled={busy||!!followBusy} onClick={()=>next(true)}>Skip</button>}<button type="button" className="onboarding-next" disabled={busy||!!followBusy||(step===2&&!preferencesReady)} onClick={()=>next()}>{busy?<Loader2 size={18} className="animate-spin"/>:null}{busy?"Saving…":step===0?"Let’s go":step===6?"Start listening":"Continue"}{!busy&&<ArrowRight size={18}/>}</button></div></footer>
+   <footer className="onboarding-footer">{error&&<p role="alert">{error}</p>}<div className="onboarding-buttons">{step>0&&step<6&&<button className="onboarding-skip" type="button" disabled={busy||!!followBusy} onClick={()=>next(true)}>{error?"Continue without saving":"Skip"}</button>}{step===6&&error&&<button className="onboarding-skip" type="button" disabled={busy||!!followBusy} onClick={()=>complete(true)}>Finish without sharing</button>}<button type="button" className="onboarding-next" disabled={busy||!!followBusy||(step===2&&!preferencesReady)} onClick={()=>next()}>{busy?<Loader2 size={18} className="animate-spin"/>:null}{busy?"Saving…":step===0?"Let’s go":step===6?"Start listening":"Continue"}{!busy&&<ArrowRight size={18}/>}</button></div></footer>
    {colorEditor&&<ProfileColorPicker coverUrl={artworkUrl} colors={artworkColors} loading={artworkLoading} value={{mode:draft.mode,colors:draft.colors,motion:draft.motion,speed:draft.speed}} onPreview={setColorPreview} onSave={async value=>update({mode:value.mode,colors:value.colors,motion:value.motion,speed:value.speed})} onClose={()=>{setColorEditor(false);setColorPreview(null);}}/>}
    {market&&<ProfileMarketplace kind={market} user={{...user,avatar_url:draft.avatar,avatar_gif_url:draft.avatarGif||""}} busy={busy}
      onClose={()=>setMarket(null)}
