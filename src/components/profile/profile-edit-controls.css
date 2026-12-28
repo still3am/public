@@ -36,10 +36,36 @@
 }
 @keyframes pm-sticker-in{from{opacity:0;transform:translateY(4px) rotate(0) scale(.55)}}
 
+/* Home only. Reserve the lower right for the profile verification badge. */
 .home-updates .moment-bubble-ring{overflow:visible}
-.moment-bubble-ring>.pm-note-stickers>span{left:auto;right:-4%;top:1%;width:32%;font-size:18px;--tilt:12deg}
-.moment-bubble-ring>.pm-note-stickers>span:nth-child(2){right:auto;left:-3%;top:68%;width:29%;font-size:16px;--tilt:-13deg}
-.moment-bubble-ring>.pm-note-stickers>span:nth-child(3){right:-5%;left:auto;top:39%;width:24%;font-size:14px;--tilt:9deg}
+.home-updates .moment-bubble-rail{padding-top:16px}
+.home-updates .moment-bubble-ring:has(.pm-note-stickers>span) .home-update-note-badge{
+ inset-inline-start:auto;inset-inline-end:0;top:-4px
+}
+.home-updates .moment-bubble-ring>.pm-note-stickers>span{
+ left:-9px;right:auto;top:-9px;width:34px;height:34px;
+ font-size:30px;--tilt:-14deg;transform-origin:55% 64%;
+ filter:drop-shadow(0 1px 1px rgb(0 0 0/.45)) drop-shadow(0 2px 3px rgb(0 0 0/.20))
+}
+.home-updates .moment-bubble-ring>.pm-note-stickers>span:nth-child(2){
+ left:-8px;right:auto;top:55%;width:26px;height:26px;font-size:23px;--tilt:12deg
+}
+.home-updates .moment-bubble-ring>.pm-note-stickers>span:nth-child(3){
+ left:auto;right:-8px;top:34%;width:24px;height:24px;font-size:21px;--tilt:9deg
+}
+.home-updates .moment-bubble-ring:not(:has(.moment-compact-badge))>.pm-note-stickers>span:nth-child(3){
+ top:64%;right:-4px;width:27px;height:27px;font-size:24px
+}
+@media(prefers-reduced-motion:no-preference){
+ .home-updates .pm-note-stickers>span{animation-name:pm-reaction-arrive;animation-duration:.37s}
+ .home-updates .home-update-avatar:active .pm-note-stickers>span{scale:.94}
+ .home-updates .pm-note-stickers>span{transition:scale .16s ease-out}
+}
+@keyframes pm-reaction-arrive{
+ 0%{opacity:0;transform:translateY(5px) rotate(0) scale(.52)}
+ 72%{opacity:1;transform:rotate(var(--tilt)) scale(1.06)}
+ 100%{transform:rotate(var(--tilt)) scale(1)}
+}
 
 .profile-avatar-notes button.public-note-avatar-bubble{overflow:visible}
 .profile-avatar-notes button.public-note-avatar-bubble>.pm-note-stickers{
