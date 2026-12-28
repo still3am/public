@@ -29,14 +29,14 @@
    --pm-wake-x:calc(var(--pm-edge-x) - 32px * cos(var(--pm-edge-turn)));
    --pm-wake-y:calc(var(--pm-edge-y) - 32px * sin(var(--pm-edge-turn)));
    --pm-orbit:
-    radial-gradient(circle 80px at var(--pm-edge-x) var(--pm-edge-y),
+    radial-gradient(circle 108px at var(--pm-edge-x) var(--pm-edge-y),
      rgb(255 255 255 / var(--pm-intensity)),rgb(255 255 255 / calc(var(--pm-intensity) * .91)) 6%,rgb(255 255 255 / calc(var(--pm-intensity) * .63)) 17%,
      hsl(var(--pm-pearl,200 72% 85%)/.4) 36%,hsl(var(--pm-color,210 64% 68%)/.16) 63%,
      hsl(var(--pm-color,210 64% 68%)/.04) 84%,transparent),
-    var(--pm-wake,radial-gradient(circle 105px at var(--pm-wake-x) var(--pm-wake-y),
+    var(--pm-wake,radial-gradient(circle 137px at var(--pm-wake-x) var(--pm-wake-y),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * .32)),
      hsl(var(--pm-color,210 64% 68%)/.09) 53%,transparent)),
-    radial-gradient(circle 48px at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
+    radial-gradient(circle 65px at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
      hsl(var(--pm-pearl,205 80% 90%)/.21),hsl(var(--pm-color,210 64% 68%)/.12) 45%,transparent);
    animation:pm-edge-lap 7.6s linear infinite;
   }
@@ -88,19 +88,19 @@
    --pm-end-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-end-travel) + var(--r-edge) * sin(var(--pm-end-edge-turn)));
    --pm-end-cross:calc(50% - 50% * cos(var(--pm-end-edge-turn)));
    --pm-end-point:var(--pm-end-long) var(--pm-end-cross);
-   --pm-wake:radial-gradient(circle 79px at var(--pm-silk-point),
+   --pm-wake:radial-gradient(circle 105px at var(--pm-silk-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.53)),
      hsl(var(--pm-color,210 64% 68%)/0.26) 52%,transparent),
-    radial-gradient(circle 76px at var(--pm-tail-point),
+    radial-gradient(circle 101px at var(--pm-tail-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.45)),
      hsl(var(--pm-color,210 64% 68%)/0.21) 52%,transparent),
-    radial-gradient(circle 66px at var(--pm-fade-point),
+    radial-gradient(circle 90px at var(--pm-fade-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.3)),
      hsl(var(--pm-color,210 64% 68%)/0.13) 49%,transparent),
-    radial-gradient(circle 68px at var(--pm-mist-point),
+    radial-gradient(circle 94px at var(--pm-mist-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.19)),
      hsl(var(--pm-color,210 64% 68%)/0.08) 49%,transparent),
-    radial-gradient(circle 72px at var(--pm-end-point),
+    radial-gradient(circle 100px at var(--pm-end-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.09)),
      hsl(var(--pm-color,210 64% 68%)/0.04) 49%,transparent);
   }
