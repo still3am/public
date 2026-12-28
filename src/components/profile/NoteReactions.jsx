@@ -52,14 +52,15 @@ function ReactionArc({selected,disabled,onSelect}){
 // Project only the visible hemisphere. Recycle the far side through the catalog.
 function globePoints(x,y,count){
  if(!count)return [];
- const points=[],step=Math.PI/7;
- for(let r=Math.ceil(y-3.5);r<=y+3.5;r++){
-  const lat=(r-y)*step,ring=Math.cos(lat);
-  for(let col=Math.ceil(x-3.5);col<=x+3.5;col++){
-   const lon=(col-x)*step,z=ring*Math.cos(lon);
-   if(z<.07)continue;
+ const points=[];
+ // Equal angular distance from the center avoids compressed polar rows.
+ for(let r=Math.ceil(y-3.3);r<=y+3.3;r++){
+  for(let col=Math.ceil(x-3.3);col<=x+3.3;col++){
+   const dx=col-x,dy=r-y,d=Math.hypot(dx,dy);
+   if(d>=3.3)continue;
+   const angle=d*Math.PI/7,scale=d?Math.sin(angle)/d:0;
    const index=((r*7+col)%count+count)%count;
-   points.push({index,x:Math.sin(lon)*ring,y:Math.sin(lat),z});
+   points.push({index,x:dx*scale,y:dy*scale,z:Math.cos(angle)});
   }
  }
  points.sort((a,b)=>b.z-a.z);
@@ -69,14 +70,22 @@ function globePoints(x,y,count){
 
 function EmojiGlobe({selected,disabled,onSelect}){
  const [query,search]=useState("");
- const [position,setPosition]=useState({x:0,y:0});
- const surface=useRef(null),motion=useRef({x:0,y:0,vx:0,vy:0,frame:0});
+ const [group,setGroup]=useState("");
+ const groups=useMemo(()=>Array.from(new Set(NOTE_EMOJIS.map(row=>row[2]))),[]);
+ const initial=useMemo(()=>Math.max(0,NOTE_EMOJIS.findIndex(row=>row[0]===selected)),[]);
+ const [position,setPosition]=useState({x:initial%7,y:Math.floor(initial/7)});
+ const surface=useRef(null),motion=useRef({...position,vx:0,vy:0,frame:0});
  const term=query.trim().toLowerCase();
- const rows=useMemo(()=>term?NOTE_EMOJIS.filter(([emoji,name,group])=>emoji.includes(term)||(name+" "+group).toLowerCase().includes(term)):NOTE_EMOJIS,[term]);
+ const rows=useMemo(()=>{
+  const filtered=group?NOTE_EMOJIS.filter(row=>row[2]===group):NOTE_EMOJIS;
+  if(!term)return filtered;
+  return filtered.filter(([emoji,name,category])=>emoji.includes(term)||term.split(/\s+/).every(word=>(name+" "+category).toLowerCase().includes(word)));
+ },[term,group]);
  const points=globePoints(position.x,position.y,rows.length);
  const m=motion.current;
  function paint(){setPosition({x:m.x,y:m.y})}
- function stop(){cancelAnimationFrame(m.frame);m.frame=0;m.vx=m.vy=0}
+ function reset(){stop();m.drag=null;m.x=m.y=0;paint()}
+ function stop(){clearTimeout(m.timer);cancelAnimationFrame(m.frame);m.frame=0;m.vx=m.vy=0}
  function settle(){
   cancelAnimationFrame(m.frame);
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -85,14 +94,14 @@ function EmojiGlobe({selected,disabled,onSelect}){
   let last=performance.now();
   function tick(now){
    const dt=Math.min(40,Math.max(1,now-last));last=now;
-   const decay=Math.exp(-dt/210);
+   const decay=Math.exp(-dt/176);
    m.vx*=decay;m.vy*=decay;
-   if(Math.hypot(m.vx,m.vy)>.002){
+   if(Math.hypot(m.vx,m.vy)>.0012){
     m.x+=dt*m.vx;m.y+=dt*m.vy;
    }else{
     const dx=Math.round(m.x)-m.x,dy=Math.round(m.y)-m.y;
     if(Math.hypot(dx,dy)<.005){m.x=Math.round(m.x);m.y=Math.round(m.y);stop();paint();return}
-    const k=1-Math.exp(-dt/65);m.x+=dx*k;m.y+=dy*k;
+    const k=1-Math.exp(-dt/50);m.x+=dx*k;m.y+=dy*k;
    }
    paint();m.frame=requestAnimationFrame(tick);
   }
@@ -101,7 +110,7 @@ function EmojiGlobe({selected,disabled,onSelect}){
  useEffect(()=>{
   const node=surface.current;
   function wheel(e){
-   e.preventDefault();if(m.drag)return;
+   if(e.ctrlKey||m.drag)return;e.preventDefault();
    stop();
    const unit=e.deltaMode===1?16:e.deltaMode===2?180:1;
    m.x+=Math.max(-3,Math.min(3,e.deltaX*unit/80));
@@ -113,9 +122,10 @@ function EmojiGlobe({selected,disabled,onSelect}){
  },[]);
  function start(e){
   if(!e.isPrimary||e.button!==0)return;
-  clearTimeout(m.timer);stop();
+  const braking=!!m.frame&&Math.hypot(m.vx,m.vy)>.004;
+  stop();
   const node=e.currentTarget;
-  m.drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,unit:node.clientWidth*.18,emoji:e.target.closest("[data-glyph]")?.dataset.glyph};
+  m.drag={braking,id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,unit:Math.max(1,node.clientWidth*.2),emoji:e.target.closest("[data-glyph]")?.dataset.glyph};
   node.setPointerCapture(e.pointerId);
  }
  function drag(e){
@@ -132,8 +142,8 @@ function EmojiGlobe({selected,disabled,onSelect}){
  function end(e){
   const d=m.drag;if(!d||d.id!==e.pointerId)return;
   m.drag=null;
-  if(e.type==="pointerup"&&!d.moved&&Math.hypot(d.x-e.clientX,d.y-e.clientY)<6&&d.emoji&&!disabled){onSelect(d.emoji);return}
-  if(e.type!=="pointerup"||e.timeStamp-d.t>85)stop();
+  if(e.type==="pointerup"&&!d.braking&&!d.moved&&Math.hypot(d.x-e.clientX,d.y-e.clientY)<6&&d.emoji&&!disabled){onSelect(d.emoji);return}
+  if(e.type!=="pointerup"||e.timeStamp-d.t>70)stop();
   settle();
  }
  function keys(e){
@@ -151,11 +161,17 @@ function EmojiGlobe({selected,disabled,onSelect}){
     const [emoji,name]=rows[index];
     return <span key={emoji} id={"pm-orb-"+index} role="option" aria-label={name} aria-selected={selected===emoji} aria-posinset={index+1} aria-setsize={rows.length}
       data-glyph={emoji} onClick={e=>{if(e.detail===0&&!e.nativeEvent.pointerType&&!disabled)onSelect(emoji)}}
-      style={{left:(50+x*45)+"%",top:(50+y*45)+"%",zIndex:Math.round(z*100),opacity:Math.min(1,z*1.6),transform:"translate(-50%,-50%) scale("+(.22+.78*z)+")"}}>{emoji}</span>
+      style={{left:(50+x*45)+"%",top:(50+y*45)+"%",zIndex:Math.round(z*100),opacity:Math.min(1,(z-.08)*2.6),transform:"translate(-50%,-50%) scale("+(.19+.81*z)+")"}}>{emoji}</span>
    })}
-   {!points.length&&<span role="status">No matching emojis</span>}
+   {!points.length&&<span role="status">No matches</span>}
   </div>
-  <input className="pm-orb-search" type="search" aria-label="Search all emojis" placeholder="Search emojis" value={query} onChange={e=>{clearTimeout(m.timer);stop();m.drag=null;m.x=m.y=0;paint();search(e.target.value)}}/>
+  <div className="pm-orb-categories" role="group" aria-label="Emoji categories">
+   {["",...groups].map(category=><button type="button" key={category} aria-pressed={category===group} onClick={e=>{
+    reset();setGroup(category);search("");
+    e.currentTarget.scrollIntoView({block:"nearest",inline:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+   }}>{category||"All"}</button>)}
+  </div>
+  <input className="pm-orb-search" type="search" aria-label="Search all emojis" placeholder="Search emojis" value={query} onChange={e=>{reset();search(e.target.value)}}/>
  </div>
 }
 

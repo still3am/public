@@ -40,9 +40,9 @@
 
 .pm-emoji-dock[role=dialog][data-globe]{top:50%;bottom:auto;transform:translateY(-50%);animation:none;overflow-y:auto;overscroll-behavior:contain;padding:10px 0;max-height:calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 16px)}
 .pm-emoji-shade:has(+.pm-emoji-dock[data-globe]){background:rgba(5,6,14,.61);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.pm-globe-wrap{display:grid;justify-items:center;gap:18px;width:100%;flex:none;padding:14px 0}
+.pm-globe-wrap{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;width:100%;flex:none;padding:8px 0}
 .pm-globe{
- --orb:min(87vw,60dvh,424px);--h:var(--palette-hue,252);
+ --orb:min(89vw,calc(100dvh - 260px),440px);--h:var(--palette-hue,252);
  width:var(--orb);height:var(--orb);position:relative;isolation:isolate;display:grid;place-items:center;
  border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;
  color:white;background:
@@ -54,21 +54,31 @@
 .pm-globe:active{cursor:grabbing}
 .pm-globe:focus-visible{outline:2px solid #fff;outline-offset:5px}
 .pm-globe [data-glyph]{
- display:grid;place-items:center;position:absolute;width:18%;height:18%;border-radius:50%;
- font:normal calc(var(--orb)*.112)/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
- cursor:pointer;background:radial-gradient(circle at 50% 36%,#ffffff21,#ffffff08 74%);
+ display:grid;place-items:center;position:absolute;width:18.6%;height:18.6%;border-radius:50%;
+ font:normal calc(var(--orb)*.127)/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+ cursor:pointer;background:radial-gradient(circle at 40% 15%,#ffffff24,#ffffff06 76%);
  box-shadow:inset 0 1px 1px #fff2,0 3px 10px #0002
 }
 .pm-globe [data-glyph][aria-selected=true]{outline:2px solid white;background:#ffffff38}
 .pm-globe:focus-visible [data-glyph]:first-child{box-shadow:0 0 0 3px #fff8}
-.pm-globe-wrap input.pm-orb-search{width:min(76%,300px);border:1px solid #ffffff2b;border-radius:999px;background:#171720da;color:white;font-size:16px;height:44px;padding:0 19px;text-align:center}
+.pm-globe-wrap input.pm-orb-search{width:min(90%,370px);border:1px solid #ffffff2b;border-radius:999px;background:#171720da;color:white;font-size:16px;height:44px;padding:0 19px;text-align:center}
 .pm-globe-wrap input.pm-orb-search::placeholder{color:#ffffffbf}
 @media(max-height:480px){
  .pm-globe-wrap{gap:8px;padding:5px 0}
- .pm-globe{--orb:min(76vw,clamp(168px,calc(100dvh - 154px),300px))}
+ .pm-globe{--orb:min(76vw,clamp(168px,calc(100dvh - 201px),300px))}
 }
 @media(prefers-reduced-motion:no-preference){
  .pm-globe{animation:pm-orb-pop .32s cubic-bezier(.21,.81,.27,1.12)}
  @keyframes pm-orb-pop{from{opacity:0;transform:translateY(24px) scale(.78)}}
 }
 @media(prefers-reduced-transparency:reduce){.pm-globe{background:#191923}}
+
+.pm-orb-categories{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 14px;scroll-padding-inline:14px;touch-action:pan-x}
+.pm-orb-categories::-webkit-scrollbar{display:none}
+.pm-orb-categories button{flex:none;min-height:44px;border:0;border-radius:999px;background:rgb(19 20 29/.86);font-size:13px;line-height:1;font-weight:550;white-space:nowrap;color:#fff;padding:0 15px}
+.pm-orb-categories button[aria-pressed=true]{background:#fff;color:#101017}
+.pm-orb-categories button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.pm-globe::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:105;box-shadow:inset -1px -1px 3px hsl(var(--h) 88% 80%/.32),inset 4px 6px 16px #ffffff0b}
+.pm-globe [data-glyph]:first-child{background:radial-gradient(ellipse at 35% 10%,#ffffff38,transparent 78%);box-shadow:inset 0 1px 1px #fff5,0 4px 16px #0003}
+@media(hover:hover){.pm-globe [data-glyph]:hover{outline:2px solid #ffffffa8}}
+@media(max-height:360px){.pm-globe-wrap{grid-template-columns:1fr 1fr;align-items:center}.pm-globe{grid-row:1/3;--orb:min(44vw,65dvh,210px)}.pm-orb-categories{align-self:end}.pm-globe-wrap input.pm-orb-search{align-self:start}}
