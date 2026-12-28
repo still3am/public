@@ -28,19 +28,23 @@
    --pm-intensity:clamp(.36,calc(.86 - var(--pm-glint,0)),.86);
    --pm-wake-x:calc(var(--pm-edge-x) - 32px * cos(var(--pm-edge-turn)));
    --pm-wake-y:calc(var(--pm-edge-y) - 32px * sin(var(--pm-edge-turn)));
+   --halo-axis:ellipse 118px 44px;
+   --halo-echo:ellipse 80px 32px;
    --pm-orbit:
-    radial-gradient(circle 108px at var(--pm-edge-x) var(--pm-edge-y),
-     rgb(255 255 255 / var(--pm-intensity)),rgb(255 255 255 / calc(var(--pm-intensity) * .91)) 6%,rgb(255 255 255 / calc(var(--pm-intensity) * .63)) 17%,
-     hsl(var(--pm-pearl,200 72% 85%)/.4) 36%,hsl(var(--pm-color,210 64% 68%)/.16) 63%,
+    radial-gradient(var(--halo-axis) at var(--pm-edge-x) var(--pm-edge-y),
+     rgb(255 255 255 / var(--pm-intensity)),rgb(255 255 255 / calc(var(--pm-intensity) * .96)) 9%,rgb(255 255 255 / calc(var(--pm-intensity) * .68)) 21%,
+     hsl(var(--pm-pearl,200 72% 85%)/.44) 40%,hsl(var(--pm-color,210 64% 68%)/.16) 63%,
      hsl(var(--pm-color,210 64% 68%)/.04) 84%,transparent),
     var(--pm-wake,radial-gradient(circle 137px at var(--pm-wake-x) var(--pm-wake-y),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * .32)),
      hsl(var(--pm-color,210 64% 68%)/.09) 53%,transparent)),
-    radial-gradient(circle 65px at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
-     hsl(var(--pm-pearl,205 80% 90%)/.21),hsl(var(--pm-color,210 64% 68%)/.12) 45%,transparent);
+    radial-gradient(var(--halo-echo) at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
+     hsl(var(--pm-pearl,205 80% 90%)/.29),hsl(var(--pm-color,210 64% 68%)/.14) 48%,transparent);
    animation:pm-edge-lap 7.6s linear infinite;
   }
   .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::before{
+   --halo-axis:ellipse 44px 118px;
+   --halo-echo:ellipse 32px 80px;
    --pm-edge-x:calc(100% - var(--pm-cross));
    --pm-edge-y:var(--pm-long);
    --pm-wake-x:calc(var(--pm-edge-x) + 32px * sin(var(--pm-edge-turn)));
@@ -63,53 +67,70 @@
    --pm-silk-edge-turn:calc(180deg * (clamp(0,(var(--pm-silk-lap) - var(--s-edge)) / (1 - var(--s-edge)),1) + clamp(0,(var(--pm-silk-lap) - 1 - var(--s-edge)) / (1 - var(--s-edge)),1)));
    --pm-silk-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-silk-travel) + var(--r-edge) * sin(var(--pm-silk-edge-turn)));
    --pm-silk-cross:calc(50% - 50% * cos(var(--pm-silk-edge-turn)));
+   --halo-silk:ellipse 120px 42px;
    --pm-silk-point:var(--pm-silk-long) var(--pm-silk-cross);
    --pm-tail-lap:mod(var(--pm-lap) - 0.17, 2);
    --pm-tail-travel:calc(clamp(0,var(--pm-tail-lap) / var(--s-edge),1) - clamp(0,(var(--pm-tail-lap) - 1) / var(--s-edge),1));
    --pm-tail-edge-turn:calc(180deg * (clamp(0,(var(--pm-tail-lap) - var(--s-edge)) / (1 - var(--s-edge)),1) + clamp(0,(var(--pm-tail-lap) - 1 - var(--s-edge)) / (1 - var(--s-edge)),1)));
    --pm-tail-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-tail-travel) + var(--r-edge) * sin(var(--pm-tail-edge-turn)));
    --pm-tail-cross:calc(50% - 50% * cos(var(--pm-tail-edge-turn)));
+   --halo-tail:ellipse 116px 42px;
    --pm-tail-point:var(--pm-tail-long) var(--pm-tail-cross);
    --pm-fade-lap:mod(var(--pm-lap) - 0.255, 2);
    --pm-fade-travel:calc(clamp(0,var(--pm-fade-lap) / var(--s-edge),1) - clamp(0,(var(--pm-fade-lap) - 1) / var(--s-edge),1));
    --pm-fade-edge-turn:calc(180deg * (clamp(0,(var(--pm-fade-lap) - var(--s-edge)) / (1 - var(--s-edge)),1) + clamp(0,(var(--pm-fade-lap) - 1 - var(--s-edge)) / (1 - var(--s-edge)),1)));
    --pm-fade-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-fade-travel) + var(--r-edge) * sin(var(--pm-fade-edge-turn)));
    --pm-fade-cross:calc(50% - 50% * cos(var(--pm-fade-edge-turn)));
+   --halo-fade:ellipse 111px 42px;
    --pm-fade-point:var(--pm-fade-long) var(--pm-fade-cross);
    --pm-mist-lap:mod(var(--pm-lap) - 0.34, 2);
    --pm-mist-travel:calc(clamp(0,var(--pm-mist-lap) / var(--s-edge),1) - clamp(0,(var(--pm-mist-lap) - 1) / var(--s-edge),1));
    --pm-mist-edge-turn:calc(180deg * (clamp(0,(var(--pm-mist-lap) - var(--s-edge)) / (1 - var(--s-edge)),1) + clamp(0,(var(--pm-mist-lap) - 1 - var(--s-edge)) / (1 - var(--s-edge)),1)));
    --pm-mist-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-mist-travel) + var(--r-edge) * sin(var(--pm-mist-edge-turn)));
    --pm-mist-cross:calc(50% - 50% * cos(var(--pm-mist-edge-turn)));
+   --halo-mist:ellipse 106px 42px;
    --pm-mist-point:var(--pm-mist-long) var(--pm-mist-cross);
    --pm-end-lap:mod(var(--pm-lap) - 0.425, 2);
    --pm-end-travel:calc(clamp(0,var(--pm-end-lap) / var(--s-edge),1) - clamp(0,(var(--pm-end-lap) - 1) / var(--s-edge),1));
    --pm-end-edge-turn:calc(180deg * (clamp(0,(var(--pm-end-lap) - var(--s-edge)) / (1 - var(--s-edge)),1) + clamp(0,(var(--pm-end-lap) - 1 - var(--s-edge)) / (1 - var(--s-edge)),1)));
    --pm-end-long:calc(var(--r-edge) + (100% - 2 * var(--r-edge)) * var(--pm-end-travel) + var(--r-edge) * sin(var(--pm-end-edge-turn)));
    --pm-end-cross:calc(50% - 50% * cos(var(--pm-end-edge-turn)));
+   --halo-end:ellipse 101px 42px;
    --pm-end-point:var(--pm-end-long) var(--pm-end-cross);
-   --pm-wake:radial-gradient(circle 105px at var(--pm-silk-point),
+   --pm-wake:radial-gradient(var(--halo-silk) at var(--pm-silk-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.53)),
      hsl(var(--pm-color,210 64% 68%)/0.26) 52%,transparent),
-    radial-gradient(circle 101px at var(--pm-tail-point),
+    radial-gradient(var(--halo-tail) at var(--pm-tail-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.45)),
      hsl(var(--pm-color,210 64% 68%)/0.21) 52%,transparent),
-    radial-gradient(circle 90px at var(--pm-fade-point),
+    radial-gradient(var(--halo-fade) at var(--pm-fade-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.3)),
      hsl(var(--pm-color,210 64% 68%)/0.13) 49%,transparent),
-    radial-gradient(circle 94px at var(--pm-mist-point),
+    radial-gradient(var(--halo-mist) at var(--pm-mist-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.19)),
      hsl(var(--pm-color,210 64% 68%)/0.08) 49%,transparent),
-    radial-gradient(circle 100px at var(--pm-end-point),
+    radial-gradient(var(--halo-end) at var(--pm-end-point),
      hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.09)),
      hsl(var(--pm-color,210 64% 68%)/0.04) 49%,transparent);
   }
   .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::before{
+   --halo-silk:ellipse 42px 120px;
    --pm-silk-point:calc(100% - var(--pm-silk-cross)) var(--pm-silk-long);
+   --halo-tail:ellipse 42px 116px;
    --pm-tail-point:calc(100% - var(--pm-tail-cross)) var(--pm-tail-long);
+   --halo-fade:ellipse 42px 111px;
    --pm-fade-point:calc(100% - var(--pm-fade-cross)) var(--pm-fade-long);
+   --halo-mist:ellipse 42px 106px;
    --pm-mist-point:calc(100% - var(--pm-mist-cross)) var(--pm-mist-long);
+   --halo-end:ellipse 42px 101px;
    --pm-end-point:calc(100% - var(--pm-end-cross)) var(--pm-end-long);
   }
  }
+}
+
+.pm-halo-mark{
+ display:inline-block;width:13px;height:13px;border-radius:50%;
+ background:conic-gradient(from 35deg,currentColor,transparent 35%,currentColor 70%,transparent 88%,currentColor);
+ -webkit-mask:radial-gradient(closest-side,transparent 65%,#000 76%);
+ mask:radial-gradient(closest-side,transparent 65%,#000 76%);
 }
