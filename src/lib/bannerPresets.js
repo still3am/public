@@ -14,14 +14,14 @@ export async function savePresetBanner(client,url){
  if(banner.ownerId&&current.id!==banner.ownerId)throw Error("This signature banner belongs to another profile.");
  const owner=async()=>{const user=await client.auth.me();if(user?.id!==current.id||user.disabled||user.is_blocked)throw Error("Your account changed. Reopen your profile.");return user;};
  const row=rows(await client.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1))[0];
- if(!row)throw Error("Finish setting up your public profile first.");
+ if(!row?.id||row.user_id!==current.id)throw Error("Finish setting up your public profile first.");
  const patch={banner_preset:url,banner_use_default:false};let failure;
  await owner();try{await client.auth.updateMe(patch);}catch(error){failure=error;}
  const confirmed=await owner();
  if(confirmed.banner_preset!==url||confirmed.banner_use_default!==false)throw failure||Error("Your banner was not confirmed. Please retry.");
  failure=null;await owner();try{await client.entities.PublicProfile.update(row.id,patch);}catch(error){failure=error;}
  await owner();const publicRow=rows(await client.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1))[0];
- if(publicRow?.banner_preset!==url||publicRow?.banner_use_default!==false)throw failure||Error("Your public banner was not confirmed. Please retry.");
+ if(publicRow?.id!==row.id||publicRow.user_id!==current.id||publicRow.banner_preset!==url||publicRow?.banner_use_default!==false)throw failure||Error("Your public banner was not confirmed. Please retry.");
  if(typeof window!=="undefined")window.dispatchEvent(new Event("profiles:changed"));
  return withPresetBanner(confirmed);
 }

@@ -19,15 +19,17 @@ export async function savePresetAvatar(client,url){
  if(preset?.ownerId&&current.id!==preset.ownerId)throw Error("This signature avatar belongs to another profile.");
  const value=url||"initials";
  const profiles=await client.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1);
- const row=rows(profiles)[0];if(!row)throw Error("Finish setting up your public profile first.");
+ const row=rows(profiles)[0];if(!row?.id||row.user_id!==current.id)throw Error("Finish setting up your public profile first.");
  let failure;
  try{await client.auth.updateMe({avatar_preset:value});}catch(error){failure=error;}
  const confirmed=await client.auth.me();
  if(confirmed?.id!==current.id||confirmed.avatar_preset!==value){if(failure)throw failure;throw Error("Your avatar wasn’t confirmed. Please retry.");}
  failure=null;
+ const owner=await client.auth.me();if(owner?.id!==current.id||owner.disabled||owner.is_blocked)throw Error("Your account changed. Reopen your profile.");
  try{await client.entities.PublicProfile.update(row.id,{avatar_preset:value});}catch(error){failure=error;}
  const publicRow=rows(await client.entities.PublicProfile.filter({user_id:current.id,visible:true},"-updated_date",1))[0];
- if(publicRow?.avatar_preset!==value){if(failure)throw failure;throw Error("Your public avatar wasn’t confirmed. Please retry.");}
+ const latest=await client.auth.me();if(latest?.id!==current.id||latest.disabled||latest.is_blocked)throw Error("Your account changed. Reopen your profile.");
+ if(publicRow?.id!==row.id||publicRow.user_id!==current.id||publicRow.avatar_preset!==value){if(failure)throw failure;throw Error("Your public avatar wasn’t confirmed. Please retry.");}
  if(typeof window!=="undefined")window.dispatchEvent(new Event("profiles:changed"));
  return withPresetAvatar(confirmed);
 }

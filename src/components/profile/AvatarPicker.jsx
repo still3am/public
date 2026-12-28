@@ -11,7 +11,7 @@ import "./marketplace-dialog.css";
 export default function AvatarPicker({user,busy=false,onClose,onSelect,onUpload,onEditPhoto,error,allowMotion=false,onOpenGiphy,onGiphySelect,backgroundMode=false}){
  const {user:viewer}=useAuth();
  const {avatars:sharedAvatars,loading,error:galleryError,deleting,remove}=useAvatarGallery();
- const avatars=[...(!backgroundMode&&viewer?.id===user?.id?AVATAR_PRESETS.filter(item=>item.ownerId===viewer.id):[]),...sharedAvatars];
+ const avatars=[...(!backgroundMode&&viewer?.id&&viewer.id===user?.id?AVATAR_PRESETS.filter(item=>item.ownerId===viewer.id):[]),...sharedAvatars];
  const [pendingDelete,setPendingDelete]=useState(null);
  const [selected,setSelected]=useState(user?.avatar_url||""),[showGiphy,setShowGiphy]=useState(false),[selectedGiphy,setSelectedGiphy]=useState(null);
  const [category,setCategory]=useState(AVATAR_PRESETS.some(item=>item.url===user?.avatar_url&&(item.gifUrl||item.videoUrl))?"gifs":"pfp");
