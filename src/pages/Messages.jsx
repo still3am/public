@@ -12,6 +12,7 @@ import MessagesThread from '@/components/messages/MessagesThread';
 import NewMessageDialog from '@/components/messages/NewMessageDialog';
 import {MessagePrivacyDialog} from '@/components/messages/MessageSettings';
 import './public-messages.css';
+import './messages-classic.css';
 
 const SHARE_KINDS=['track','album','playlist','moment'];
 const draftStorage=()=>{try{return sessionStorage;}catch{return null;}};
@@ -23,6 +24,14 @@ export default function Messages(){
 }
 function AccountMessages({uid}){
  const [params,setParams]=useSearchParams(),selected=isMessageId(params.get('chat'))?params.get('chat'):null;
+ const viewportSurface=useRef(null);
+ useEffect(()=>{
+  const el=viewportSurface.current;if(!el)return;
+  const viewport=window.visualViewport;
+  const sync=()=>{const h=viewport?.height??window.innerHeight;el.style.setProperty('--pm-viewport-height',Math.round(h)+'px');el.style.setProperty('--pm-viewport-top',Math.round(viewport?.offsetTop??0)+'px');el.dataset.compact=String(h<420);};
+  sync();viewport?.addEventListener('resize',sync);viewport?.addEventListener('scroll',sync);window.addEventListener('resize',sync);
+  return()=>{viewport?.removeEventListener('resize',sync);viewport?.removeEventListener('scroll',sync);window.removeEventListener('resize',sync);};
+ },[]);
  const [conversations,setConversations]=useState([]),[count,setCount]=useState(0),[more,setMore]=useState(null),[inboxLoading,setInboxLoading]=useState(true),[inboxError,setInboxError]=useState('');
  const [tab,setTab]=useState('all'),[query,setQuery]=useState(''),[newOpen,setNewOpen]=useState(false),[privacyOpen,setPrivacyOpen]=useState(false);
  const [thread,setThread]=useState(null),[threadLoading,setThreadLoading]=useState(false),[threadError,setThreadError]=useState(''),[olderBusy,setOlderBusy]=useState(false);
@@ -166,7 +175,7 @@ function AccountMessages({uid}){
  };
  const handleNew=id=>{pickChat(id);void refreshInbox(true);};
  const currentThread=thread?.chat?.id===selected?thread:null;
- return <div className="public-messages-page rr-block" data-private="true" data-thread={!!selected}>
+ return <div ref={viewportSurface} className="public-messages-page rr-block" data-private="true" data-thread={!!selected}>
    <div className="public-messages-shell">
     <MessagesInbox uid={uid} conversations={conversations} selected={selected} tab={tab} setTab={setTab} query={query} onQuery={setQuery} onOpen={pickChat} onNew={()=>setNewOpen(true)} onSettings={()=>setPrivacyOpen(true)} loading={inboxLoading} error={inboxError} more={more!=null} onMore={()=>refreshInbox(true,more)} count={count} share={share} onClearShare={clearShare}/>
     <MessagesThread uid={uid} selected={selected} thread={currentThread} loading={threadLoading} error={threadError} onBack={leave} onNew={()=>setNewOpen(true)} onLoadOlder={loadOlder} olderBusy={olderBusy} perform={perform} onLeave={leave} onNotice={notify}

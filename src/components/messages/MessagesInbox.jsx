@@ -1,5 +1,6 @@
-import {Search,Plus,Settings2,MessageCircle,Pin,BellOff,Users,ChevronRight,X,Bookmark} from 'lucide-react';
+import {Search,SquarePen,Settings2,MessageCircle,Pin,BellOff,Users,ChevronLeft,X,Bookmark} from 'lucide-react';
 import Avatar from '@/components/Avatar';
+import {Link} from 'react-router-dom';
 import {messageDate} from '@/lib/messageTime';
 
 const titleOf=c=>c.is_group?c.group_name||'Group':c.peer?.display_name||'PUBLIC listener';
@@ -21,17 +22,17 @@ export default function MessagesInbox({conversations,selected,tab,setTab,query,o
   return !term||[titleOf(c),c.peer?.username,c.last_message_text].some(v=>String(v||'').toLowerCase().includes(term));
  });
  return <aside className="pm-message-inbox" aria-label="Conversations">
-  <header className="pm-inbox-heading"><div><span className="pm-message-kicker">PUBLIC. / Connect</span><h1>Messages {count>0&&<sup>{count>99?'99+':count}</sup>}</h1><p>Music brings people together.</p></div><div className="pm-inbox-header-actions"><button className="pm-message-icon" onClick={onSettings} title="Message privacy" aria-label="Message privacy settings"><Settings2 size={21}/></button><button className="pm-new-message" onClick={onNew} aria-label="New message" title="New message"><Plus size={23}/></button></div></header>
+  <header className="pm-inbox-heading"><Link to="/" className="pm-inbox-back" aria-label="Back to PUBLIC"><ChevronLeft size={19} strokeWidth={2}/><span>PUBLIC.</span></Link><div className="pm-inbox-title-row"><h1>Messages {count>0&&<sup>{count>99?'99+':count}</sup>}</h1><div className="pm-inbox-header-actions"><button className="pm-message-icon" onClick={onSettings} title="Message privacy" aria-label="Message privacy settings"><Settings2 size={21}/></button><button className="pm-new-message" onClick={onNew} aria-label="New message" title="New message"><SquarePen size={21}/></button></div></div></header>
   {share&&<div className="pm-share-pending"><span><strong>Sharing {share.kind}</strong><small>{share.title||'Choose a conversation'}</small></span><button className="pm-message-icon small" onClick={onClearShare} aria-label="Cancel sharing"><X size={17}/></button></div>}
   <label className="pm-message-search pm-inbox-search"><Search size={18}/><input aria-label="Search conversations" placeholder="Find a conversation" value={query} onChange={e=>onQuery(e.target.value)}/>{query&&<button type="button" className="pm-message-icon small" aria-label="Clear conversations search" onClick={()=>onQuery('')}><X size={16}/></button>}</label>
-  <div className="pm-inbox-tabs" role="group" aria-label="Conversation filters">{[['all','Chats'],['requests','Requests'],['archived','Archived']].map(([id,label])=><button type="button" key={id} data-active={tab===id} onClick={()=>setTab(id)}>{label}{id==='requests'&&requests>0&&<small>{requests}</small>}</button>)}</div>
+  <div className="pm-inbox-tabs" role="group" aria-label="Conversation filters">{[['all','Chats'],['requests','Requests'],['archived','Archived']].map(([id,label])=><button type="button" key={id} data-active={tab===id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{id==='requests'&&requests>0&&<small>{requests}</small>}</button>)}</div>
   {error&&<p role="status" className="pm-message-error pm-inbox-state">{error}</p>}
   <div className="pm-inbox-list" aria-busy={loading}>
    {loading&&!conversations.length?<div className="pm-inbox-skeleton" aria-label="Loading conversations" role="status">{[0,1,2,3].map(n=><div key={n}><span/><i/></div>)}</div>:filtered.length?filtered.map(c=><button key={c.id} className="pm-conversation-row" type="button" data-active={selected===c.id} onClick={()=>onOpen(c.id)} aria-current={selected===c.id?'true':undefined}>
-     <ThreadAvatar chat={c}/><span className="pm-conversation-text"><strong>{titleOf(c)}{c.pinned&&<Pin size={12}/>} {c.muted&&<BellOff size={12}/>}</strong><small>{c.invited?'Group invitation':c.dm_status==='pending'?'Message request':c.dm_status==='declined'?'Request declined':c.last_message_text||'Say hello'}</small></span><span className="pm-conversation-meta"><time>{shortTime(c.last_message_at)}</time>{c.unread&&<i aria-label="Unread"/>}</span><ChevronRight size={16} className="pm-inbox-chevron"/>
+     <ThreadAvatar chat={c}/><span className="pm-conversation-text"><strong>{titleOf(c)}{c.pinned&&<Pin size={12}/>} {c.muted&&<BellOff size={12}/>}</strong><small>{c.invited?'Group invitation':c.dm_status==='pending'?'Message request':c.dm_status==='declined'?'Request declined':c.last_message_text||'Say hello'}</small></span><span className="pm-conversation-meta"><time>{shortTime(c.last_message_at)}</time>{c.unread&&<i aria-label="Unread"/>}</span>
     </button>):<div className="pm-inbox-empty"><span><MessageCircle size={29}/></span><h2>{term?'No conversations found':tab==='requests'?'No message requests':tab==='archived'?'No archived chats':'Start a conversation'}</h2><p>{term?'Try a different search.':tab==='all'?'Send a thought, share a song, or find someone with your taste.':tab==='requests'?'New requests and invitations appear here.':'Archived conversations stay accessible here.'}</p>{tab==='all'&&!term&&<button className="pm-message-primary" onClick={onNew}>New message</button>}</div>}
    {more&&<button className="pm-message-text-button" onClick={onMore}>Load older conversations</button>}
   </div>
-  <footer className="pm-inbox-footer">Private conversations · Your music, your people.</footer>
+  
  </aside>;
 }
