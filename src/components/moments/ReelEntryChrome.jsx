@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import ReelAvatar from './ReelAvatar';
 
-export function ReelByline({ownerId,person,emoji,active,temporary=false,credit,onFollow,following=false,followBusy=false}){
+export function ReelByline({ownerId,person,emoji,active,temporary=false,credit,onFollow,following=false,followPending=false,followBusy=false}){
  const name=person?.display_name||person?.username||person?.full_name||'PUBLIC listener';
  return <div className="reel-creator">
   <div className="reel-author-details">
@@ -12,7 +12,7 @@ export function ReelByline({ownerId,person,emoji,active,temporary=false,credit,o
    </Link>
    <div className="reel-music-credit-slot">{credit}</div>
   </div>
-  {onFollow&&<button type="button" className="reel-follow" disabled={followBusy} onClick={onFollow}>{following?'Following':'Follow'}</button>}
+  {onFollow&&<button type="button" className="reel-follow" disabled={followBusy} onClick={onFollow} aria-label={followPending?'Cancel pending follow':following?'Unfollow':'Follow'}>{followBusy?'Saving…':followPending?'Pending · cancel':following?'Following':'Follow'}</button>}
  </div>;
 }
 
