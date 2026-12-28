@@ -1,4 +1,4 @@
-import {useState,useRef,useLayoutEffect} from "react";
+import {useState} from "react";
 import {NOTE_EMOJIS} from "@/lib/noteEmojis";
 const recentKey="public:note-recent-emojis";
 const catalogValues=new Set(NOTE_EMOJIS.map(row=>row[0]));
@@ -28,13 +28,6 @@ const variants=new Map();
 NOTE_EMOJIS.forEach(row=>{const key=withoutTone(row[0]);if(!variants.has(key))variants.set(key,[]);variants.get(key).push(row);});
 export default function NoteEmojiPicker({selected,onSelect,disabled=false}) {
  const [query,setQuery]=useState(""),[category,setCategory]=useState("All emojis"),[tone,setTone]=useState("all");
- const arc=useRef(null);
- useLayoutEffect(()=>{
-   const row=arc.current;
-   if(!row?.closest(".public-note-studio"))return;
-   row.scrollLeft=(row.scrollWidth-row.clientWidth)/2;
-   row.closest(".note-studio-emoji-panel")?.scrollIntoView({block:"start"});
- },[]);
  const [recent]=useState(readRecent);
  function choose(value){rememberEmoji(value);onSelect(value);}
  const term=query.trim().toLowerCase();
@@ -47,7 +40,6 @@ export default function NoteEmojiPicker({selected,onSelect,disabled=false}) {
   return preferred?emoji===preferred[0]:!/[\u{1F3FB}-\u{1F3FF}]/u.test(emoji);
  });
  return <div className="note-emoji-picker" role="group" aria-label="Choose a note emoji">
-        <div className="studio-arc" ref={arc} role="group" aria-label="Quick emoji">{["😂","🥰","🥵","❤️","💯","🔥","😍"].map((face,i)=><button key={face} type="button" disabled={busy} aria-pressed={emoji===face} onClick={()=>choose(face)} style={{"--rise":Math.pow(i-3,2)*3+"px"}}>{face}</button>)}</div>
   <input type="search" aria-label="Search note emojis" placeholder="Search all emojis…" value={query} onChange={event=>{setQuery(event.target.value);}} onKeyDown={event=>{if(event.key==="Escape"&&query){event.preventDefault();event.stopPropagation();setQuery("");}}} disabled={disabled}/>
   {!term&&recent.length>0&&<div className="note-emoji-recent"><p>Recently used</p><div className="note-emoji-grid">{recent.map(value=><button type="button" key={value} disabled={disabled} aria-label={NOTE_EMOJIS.find(row=>row[0]===value)?.[1]||value} aria-pressed={selected===value} onClick={()=>choose(value)}>{value}</button>)}</div></div>}
   <div className="note-emoji-filters"><label>Category<select aria-label="Emoji category" value={category} disabled={disabled} onChange={event=>{setCategory(event.target.value);setQuery("");}}>{categories.map(value=><option key={value}>{value}</option>)}</select></label><label>Skin tone<select aria-label="Emoji skin tone" value={tone} disabled={disabled} onChange={event=>{setTone(event.target.value);try{localStorage.setItem("public:note-emoji-tone",event.target.value);}catch{/* Optional preference. */}}}><option value="all">All skin tones</option>{tones.map((value,index)=><option key={value} value={value}>{(value?value+" ":"")+toneNames[index]}</option>)}</select></label></div>
