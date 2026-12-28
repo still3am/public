@@ -450,6 +450,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
     {saveLock.current = false;if (identity.current === key) setSaving(false);}
   }
   function cancelEdit() {
+    setSaveError("");
     avatarVersion.current++;avatarBusy.current = false;setUploadingAvatar(false);
     bannerVersion.current++;bannerBusy.current = false;setUploadingBanner(false);chosenProfileSong.current = null;setBackgroundDraft(null);
     clearPendingProfileName(targetId);
@@ -494,6 +495,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
   const showPlays = isAdminProfile || ["artist", "uploader"].includes(profile.creator_role);
   const hasStats = stats.followers !== null || stats.following !== null || stats.likes !== null || (showPlays && stats.plays !== null);
   const beginEdit = () => {
+    setSaveError("");
     const saved=formFromProfile(profile),pending=readPendingProfileName(targetId);
     setForm(pending&&pending!==saved.display_name?{...saved,display_name:pending}:saved);
     setEditMode(true);
