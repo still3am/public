@@ -135,3 +135,37 @@
  -webkit-mask:radial-gradient(closest-side,transparent 65%,#000 76%);
  mask:radial-gradient(closest-side,transparent 65%,#000 76%);
 }
+
+/* Halo pickup. The dock owns hold timing, pointer capture and cancellation. */
+@keyframes pm-halo-pickup{
+ from{background-position:150% 0,0 0}
+ to{background-position:-50% 0,0 0}
+}
+@keyframes pm-halo-pickup-down{
+ from{background-position:0 150%,0 0}
+ to{background-position:0 -50%,0 0}
+}
+@media (prefers-reduced-motion:no-preference){
+ .public-app[data-nav-glass=on] aside.public-mini-rail[data-edge]::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  z-index:2;opacity:0;transition:opacity 440ms cubic-bezier(.22,.7,.25,1);
+  --halo-axis-drag:to right;
+  background:
+   linear-gradient(var(--halo-axis-drag),transparent 30%,#9ad9ff14 40%,#effaff47 49%,#fff5 50%,#bee6ff26 56%,transparent 70%),
+   linear-gradient(120deg,#d8eeff20,#a9ddff0d 44%,#dcecff1c);
+  background-size:200% 100%,100% 100%;background-repeat:no-repeat;background-position:-50% 0,0 0;
+  box-shadow:inset 0 0 0 1px #eaf8ffd9,inset 0 0 5px 1px #9ad9ffb3,inset 0 0 17px 2px #8bcbff70;
+ }
+ .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::after{
+  --halo-axis-drag:to bottom;background-size:100% 200%,100% 100%;background-position:0 -50%,0 0;
+ }
+ .public-app[data-nav-glass=on] aside.public-mini-rail[data-edge][data-dragging=true]::after{
+  opacity:1;transition-duration:145ms;animation:pm-halo-pickup 740ms cubic-bezier(.22,.55,.34,1) both;
+ }
+ .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])[data-dragging=true]::after{
+  animation-name:pm-halo-pickup-down;
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ .public-app[data-nav-glass=on] aside.public-mini-rail[data-edge]::after{content:none}
+}
