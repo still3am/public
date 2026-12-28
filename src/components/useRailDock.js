@@ -34,16 +34,18 @@ export default function useRailDock(){
   return ()=>nav.removeEventListener('wheel',wheel);
  },[edge]);
  function start(e){
-  if(!e.isPrimary||e.button!==0||e.target.closest('.desktop-account-link,[data-customize-dock],footer button,[role=dialog]'))return;
+  if(!e.isPrimary||e.button!==0||!e.target.closest('.desktop-sidebar-brand'))return;
   cleanup.current?.();suppress.current=false;
   const el=e.currentTarget,id=e.pointerId,x=e.clientX,y=e.clientY;
+  const landing=settling.current;
+  if(landing?.playState==='running')landing.pause();
   let active=false,next=edge,frame=0,base,grabX,grabY,px=x,py=y,along,across;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function measure(){
    el.style.translate='';
    base=el.getBoundingClientRect();
   }
-  function render(){
+  function render(commit=false){
    frame=0;
    const distances=[px,innerWidth-px,py,innerHeight-py];
    const closest=distances.indexOf(Math.min(...distances));
@@ -52,28 +54,23 @@ export default function useRailDock(){
    if(distances[closest]+threshold<distances[edges.indexOf(next)]){
     next=edges[closest];
     el.dataset.target=next;
+   }
+   // Let the target indicator lead. Turn the bar only near the destination.
+   if(el.dataset.edge!==next&&(commit||distances[edges.indexOf(next)]<Math.min(126,Math.min(innerWidth,innerHeight)*.18))){
     el.dataset.edge=next;
     measure();
-    const vertical=next==='left'||next==='right';
+    const vertical=el.dataset.edge==='left'||el.dataset.edge==='right';
     grabX=base.width*(vertical?across:along);
     grabY=base.height*(vertical?along:across);
    }
-   // Attract only the axis perpendicular to the destination edge.
-   const vertical=next==='left'||next==='right';
-   function position(raw,home,limit,magnetic){
-    const delta=raw-home;
-    const t=Math.max(0,1-Math.abs(delta)/(magnetic?54:76));
-    const pull=t*t*(3-2*t)*(magnetic ? .68 : .14);
-    return Math.max(0,Math.min(Math.max(0,limit),raw-delta*pull));
-   }
-   const left=position(px-grabX,base.left,innerWidth-base.width,vertical);
-   const top=position(py-grabY,base.top,innerHeight-base.height,!vertical);
+   const left=Math.max(0,Math.min(innerWidth-base.width,px-grabX));
+   const top=Math.max(0,Math.min(innerHeight-base.height,py-grabY));
    el.style.translate=(left-base.left)+'px '+(top-base.top)+'px';
   }
   function resize(){
    if(!active)return;
    measure();
-   const vertical=next==='left'||next==='right';
+   const vertical=el.dataset.edge==='left'||el.dataset.edge==='right';
    grabX=base.width*(vertical?across:along);
    grabY=base.height*(vertical?along:across);
    cancelAnimationFrame(frame); render();
@@ -81,8 +78,12 @@ export default function useRailDock(){
   const timer=setTimeout(()=>{
    if(!el.isConnected)return stop();
    try{el.setPointerCapture(id)}catch{return stop()}
-   settling.current?.cancel();
-   measure();grabX=px-base.left;grabY=py-base.top;
+   const held=el.getBoundingClientRect();
+   landing?.cancel();
+   measure();
+   if(!base.width||!base.height){el.releasePointerCapture(id);stop();return}
+   grabX=x-held.left;grabY=y-held.top;
+   el.style.translate=(held.left-base.left)+'px '+(held.top-base.top)+'px';
    el.addEventListener('lostpointercapture',stop);
    window.addEventListener('resize',resize);
    const vertical=edge==='left'||edge==='right';
@@ -96,18 +97,20 @@ export default function useRailDock(){
    const dx=p.clientX-x,dy=p.clientY-y;
    px=p.clientX;py=p.clientY;
    if(!active){if(Math.hypot(dx,dy)>(p.pointerType==='touch'?11:8))stop();return}
-   if(!frame)frame=requestAnimationFrame(render);
+   if(!frame)frame=requestAnimationFrame(()=>render());
   }
   function stop(p){
    if(p&&p.pointerId!==id)return;
+   // Ignore the child button's implicit capture loss on transfer.
+   if(p?.type==='lostpointercapture'&&(p.target!==el||el.hasPointerCapture(id)))return;
    clearTimeout(timer);cleanup.current=null;
    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('pointercancel',stop);window.removeEventListener('blur',cancel);
-   if(!active)return;
+   if(!active){if(landing?.playState==='paused')landing.play();return}
    el.removeEventListener('lostpointercapture',stop);
    window.removeEventListener('resize',resize);
    cancelAnimationFrame(frame);
    if(p?.type==='pointerup' && (frame || Math.hypot(p.clientX-x,p.clientY-y)>8)){
-    px=p.clientX;py=p.clientY;render();
+    px=p.clientX;py=p.clientY;render(true);
    }
 
    const rect=el.getBoundingClientRect();
