@@ -5,7 +5,7 @@
 .moment-bubble-rail{display:flex;align-items:flex-start;gap:17px;overflow-x:auto;overflow-y:hidden;padding:5px 3px 9px;scroll-snap-type:x proximity;scroll-padding-inline:3px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.moment-bubble-rail::-webkit-scrollbar{display:none}
 .moment-bubble-item{flex:0 0 78px;min-width:0;max-width:78px;display:flex;flex-direction:column;align-items:center;gap:9px;scroll-snap-align:start;animation:momentBubbleEnter .24s ease-out both;animation-delay:var(--bubble-delay,0s);touch-action:manipulation}
 .moment-bubble-item>span:last-child{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;text-align:center;color:hsl(var(--muted-foreground));line-height:1.5}
-.moment-bubble-ring{position:relative;display:grid;place-items:center;width:74px;height:74px;padding:4px;border:1px solid hsl(var(--border));border-radius:50%;transition:border-color .2s,transform .2s;background:hsl(var(--background))}
+.moment-bubble-ring{position:relative;display:grid;place-items:center;width:74px;height:74px;padding:0;border:1px solid hsl(var(--border));border-radius:50%;transition:border-color .2s,transform .2s;background:hsl(var(--background))}
 .moment-bubble[data-unseen=true] .moment-bubble-ring{border:2px solid transparent;background:linear-gradient(hsl(var(--background)),hsl(var(--background))) padding-box,conic-gradient(from 25deg,hsl(var(--foreground)),hsl(var(--foreground)/.25),hsl(var(--foreground))) border-box}
 .moment-bubble-item[data-unseen=true]>span:last-child{color:hsl(var(--foreground));font-weight:600}
 .moment-bubble-clock{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:20px;height:20px;border:2px solid hsl(var(--background));border-radius:50%;background:hsl(var(--foreground));color:hsl(var(--background))}
@@ -35,3 +35,7 @@
 .home-updates>header>a{font-weight:600}
 
 .home-update-owner{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
+/* The border denotes update state, not an inner avatar margin. Keep badges outside the photo. */
+.home-updates .moment-bubble-ring > :is(.public-badged-avatar,.moment-author-avatar){width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center}
+.home-updates .moment-bubble-ring > :is(img,.public-profile-media,.pfp-boy,.public-badged-avatar,.moment-author-avatar) > :is(img,.public-profile-media,.pfp-boy):not(.moment-compact-badge){width:100%;height:100%;object-fit:cover}

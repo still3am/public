@@ -11,7 +11,7 @@ const stubs=`
 const React=globalThis.__react,useState=globalThis.__noteState,useRef=value=>({current:value}),useEffect=globalThis.__reactionEffect;
 const useAuth=()=>({user:{id:'viewer'}}),base44={},requestPublicNote=(...args)=>globalThis.__noteRequest(...args);
 const noteChoice=(uid,owner,key,emoji)=>requestPublicNote(base44,emoji===undefined?'noteReactions':'reactNote',emoji===undefined?[owner,key]:[owner,key,emoji]);
-const NoteEmojiPicker="emoji-picker",SmilePlus="smile",Loader2="spinner";
+const EmojiGlobe="emoji-globe",rememberEmoji=()=>{},SmilePlus="smile",Loader2="spinner";
 const Sheet={Root:"root",Portal:"portal",Overlay:"overlay",Content:"content",Title:"title",Description:"description",Close:"close"},publishStickers=()=>{},AutoRecover="recover";
 const ReelHeart="reel-heart",PopoverAnchor="popover-anchor",Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
 `;
@@ -44,6 +44,8 @@ assert.equal(state[5],true);
 find(tree,n=>n.type==='button'&&n.props?.['aria-expanded']===false&&!n.props['aria-label'])[0].props.onClick();
 assert.equal(state[4],true);
 assert.equal(state[5],true);
+slot=0;tree=Component({profileId:'owner',note,canReact:true,corner:true,compact:true});
+assert.equal(find(tree,n=>n.type==='emoji-globe').length,1);
 console.log('PASS arc and searchable picker share one dialog');
 
 state=[confirmed,false,false,'',false,false];slot=0;
