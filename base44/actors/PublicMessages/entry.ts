@@ -22,7 +22,7 @@ const policies=['requests','following','mutual','off'];
 const member=(chat,uid)=>chat?.dm_enabled===true&&list(chat.participant_ids).includes(uid);
 const invited=(chat,uid)=>chat.is_group&&list(chat.invited_ids).includes(uid);
 const active=chat=>list(chat.participant_ids).filter(id=>!list(chat.invited_ids).includes(id));
-const directPeer=(chat,uid)=>list(chat.participant_ids).find(id=>id!==uid);
+const directPeer=(chat,uid)=>chat.is_self===true?uid:list(chat.participant_ids).find(id=>id!==uid);
 const audience=(message,uid)=>message?.sender_id===uid||message?.recipient_id===uid||list(message?.recipient_ids).includes(uid);
 const audienceQuery=uid=>({$or:[{sender_id:uid},{recipient_id:uid},{recipient_ids:uid}]});
 const escaped=q=>q.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
@@ -111,7 +111,7 @@ export default class PublicMessages extends Actor {
    const checkChat=async(id,{allowBlocked=false}={})=>{
     const chat=await get('Conversation',id);
     if(!member(chat,uid)||!list(chat.participant_ids).every(validId)||list(chat.participant_ids).length>20)fail(404,'Conversation unavailable.');
-    if(!chat.is_group&&(chat.participant_ids.length!==2||new Set(chat.participant_ids).size!==2))fail(404,'Conversation unavailable.');
+    if(chat.is_self===true?chat.is_group||chat.participant_ids.length!==1||chat.participant_ids[0]!==uid:!chat.is_group&&(chat.participant_ids.length!==2||new Set(chat.participant_ids).size!==2))fail(404,'Conversation unavailable.');
     if(!allowBlocked&&(await denySet(chat.participant_ids)).size)fail(404,'Conversation unavailable.');
     return chat;
    };
@@ -147,9 +147,9 @@ export default class PublicMessages extends Actor {
     const fallback=id=>({id,display_name:'PUBLIC listener',username:'',avatar_url:''});
     const visibleIds=isInvited?[uid,chat.dm_requester].filter(validId):list(chat.participant_ids);
     const memberPeople=unique(visibleIds).map(id=>people.get(id)||fallback(id));
-    return {id:chat.id,is_group:isGroup,group_name:isGroup?clean(chat.group_name,80)||'Group':undefined,
+    return {id:chat.id,is_group:isGroup,is_self:chat.is_self===true,group_name:isGroup?clean(chat.group_name,80)||'Group':undefined,
      participant_ids:visibleIds,invited_ids:isInvited?[uid]:list(chat.invited_ids),admin_ids:isInvited?[]:list(chat.admin_ids),
-     dm_status:chat.dm_status||'pending',dm_requester:chat.dm_requester,peer:isGroup?null:(people.get(peer)||fallback(peer)),
+     dm_status:chat.dm_status||'pending',dm_requester:chat.dm_requester,peer:isGroup?null:chat.is_self?{...(people.get(uid)||fallback(uid)),display_name:'Saved for later',username:''}:(people.get(peer)||fallback(peer)),
      members:isGroup?memberPeople:undefined,invited:isInvited,pinned:list(chat.pinned_ids).includes(uid),
      archived:list(chat.archived_ids).includes(uid),muted:list(chat.muted_ids).includes(uid),
      last_message_text:isInvited?'Group invitation':last?messageSummary(last):isGroup?'Group conversation':clean(chat.last_message_text,160),
@@ -163,7 +163,7 @@ export default class PublicMessages extends Actor {
     const chats=rows(chatPage).filter(c=>member(c,uid)&&list(c.participant_ids).every(validId)&&list(c.participant_ids).length<=20);
     const denied=await denySet(chats.flatMap(c=>c.participant_ids));
     return {chats:chats.slice(0,100).filter(c=>!c.participant_ids.some(id=>denied.has(id))&&
-      (c.is_group||c.participant_ids.length===2&&new Set(c.participant_ids).size===2)),nextOffset:rows(chatPage).length>100?offset+100:null};
+      (c.is_group||c.is_self===true&&c.participant_ids.length===1&&c.participant_ids[0]===uid||!c.is_self&&c.participant_ids.length===2&&new Set(c.participant_ids).size===2)),nextOffset:rows(chatPage).length>100?offset+100:null};
    };
    const inbox=async(onlyCount=false)=>{
     const offset=onlyCount?0:Number.isSafeInteger(args.offset)&&args.offset>=0?Math.min(1000,args.offset):0;
@@ -178,7 +178,7 @@ export default class PublicMessages extends Actor {
     const unreadRows=directIds.length?rows(await db.Message.filter({conversation_id:{$in:directIds},recipient_id:uid,read:{$ne:true}},'-created_date',300)):[];
     const unreadDirect=new Set(unreadRows.filter(m=>directIds.includes(m.conversation_id)&&m.recipient_id===uid&&!m.read).map(m=>m.conversation_id));
     const needsAttention=c=>{
-     if(list(c.muted_ids).includes(uid)||c.dm_status==='declined')return false;
+     if(c.is_self||list(c.muted_ids).includes(uid)||c.dm_status==='declined')return false;
      if(invited(c,uid)||(!c.is_group&&c.dm_status==='pending'&&c.dm_requester!==uid))return true;
      const last=byChat.get(c.id);
      if(c.is_group)return !!last&&last.sender_id!==uid&&timestamp(last.created_date)>timestamp(json(c.group_reads)[uid]);
@@ -219,6 +219,13 @@ export default class PublicMessages extends Actor {
     ids=unique(found.map(personId)).filter(id=>validId(id)&&id!==uid);
     const [people,denied]=await Promise.all([peopleFor(ids),denySet(ids)]);
     return {people:ids.filter(id=>people.has(id)&&!denied.has(id)).map(id=>people.get(id))};
+   }
+   if(action==='start_self'){
+    const key='self:'+uid;
+    const read=async()=>rows(await db.Conversation.filter({dm_key:key,is_self:true,dm_enabled:true},'created_date',10)).filter(c=>member(c,uid)&&!c.is_group&&c.participant_ids.length===1&&c.participant_ids[0]===uid);
+    let existing=await read();if(existing.length)return {id:existing[0].id};
+    await current();await db.Conversation.create({dm_enabled:true,dm_key:key,is_self:true,participant_ids:[uid],participant_names:[clean(me.display_name||me.full_name,80)||'PUBLIC listener'],dm_requester:uid,dm_status:'accepted',last_message_at:now(),last_message_text:''});
+    existing=await read();if(!existing.length)fail(503,'Saved conversation was not confirmed.');return {id:existing[0].id};
    }
    if(action==='start'){
     const target=args.recipientId,p=await availablePeer(target);
@@ -353,7 +360,7 @@ export default class PublicMessages extends Actor {
     return {ok:true,accepted:args.accept&&!invited(saved,uid)};
    }
    if(action==='respond'){
-    if(chat.is_group||typeof args.accept!=='boolean'||chat.dm_requester===uid)fail(403,'Only the recipient can respond to this request.');
+    if(chat.is_self||chat.is_group||typeof args.accept!=='boolean'||chat.dm_requester===uid)fail(403,'Only the recipient can respond to this request.');
     await current();
     const saved=await change(id,c=>{
      if(c.dm_requester===uid||c.is_group)fail(403,'Only the recipient can respond.');
@@ -415,12 +422,16 @@ export default class PublicMessages extends Actor {
     if(invited(chat,uid)){const people=await peopleFor([chat.dm_requester,uid]);return {chat:chatProjection(chat,people,null,true),messages:[],nextCursor:null,typing:[]};}
     if(args.cursor!=null&&(typeof args.cursor!=='string'||!args.cursor||args.cursor.length>8192))fail(422,'Choose a valid history page.');
     if(action==='history'&&!args.cursor)fail(422,'Choose a valid history page.');
-    const shareOnly=action==='shared'?{deleted:{$ne:true},$or:[{share_kind:{$in:['track','album','playlist','moment']}},{track_id:{$exists:true,$nin:['',null]}}]}:null;
+    const mediaFilter={media_type:{$in:['image','video']},media_url:{$exists:true,$nin:['',null]}};
+    const musicFilter={$or:[{share_kind:{$in:['track','album','playlist','moment']}},{track_id:{$exists:true,$nin:['',null]}}]};
+    if(action==='shared'&&args.kind!==undefined&&!['music','media','photos','gifs','all'].includes(args.kind))fail(422,'Choose shared music or media.');
+    const shareOnly=action==='shared'?{$and:[{deleted:{$ne:true}},...(args.kind==='media'||args.kind==='photos'||args.kind==='gifs'?[mediaFilter]:args.kind==='all'?[{$or:[musicFilter,mediaFilter]}]:[musicFilter])]}:null;
     const query={$and:[{conversation_id:id},audienceQuery(uid),...(shareOnly?[shareOnly]:[])]};
     const page=await db.Message.filter(query,args.cursor&&action!=='read'?{cursor:args.cursor,limit:50}:{sort:'-created_date',limit:50});
     const result=rows(page);
     // Never trust an opaque cursor or a partial client-side membership filter.
     if(result.some(m=>m.conversation_id!==id||!audience(m,uid)))fail(403,'History is unavailable.');
+    if(action==='shared'&&result.some(m=>m.deleted||!(['media','photos','gifs'].includes(args.kind)?m.media_url&&['image','video'].includes(m.media_type):args.kind==='all'?m.share_ref||m.track_id||m.media_url:m.share_ref||m.track_id)))fail(403,'This shared items page is unavailable.');
     const replyIds=unique(result.map(m=>m.reply_to_id).filter(validId));
     const originals=replyIds.length?rows(await db.Message.filter({$and:[{conversation_id:id,id:{$in:replyIds}},audienceQuery(uid)]},'-created_date',50)).filter(m=>m.conversation_id===id&&audience(m,uid)&&replyIds.includes(m.id)):[];
     const originalMap=new Map(originals.map(m=>[m.id,m]));
@@ -450,7 +461,7 @@ export default class PublicMessages extends Actor {
     return {ok:true};
    }
    if(action==='typing'){
-    canInteract(chat);if(typeof args.typing!=='boolean')fail(422,'Invalid typing state.');
+    if(chat.is_self)return {ok:true};canInteract(chat);if(typeof args.typing!=='boolean')fail(422,'Invalid typing state.');
     const found=rows(await db.MessageTyping.filter({conversation_id:id,user_id:uid},'-updated_at',1))[0];
     // Skip redundant low-value churn within a short window.
     if(found?.conversation_id===id&&found.user_id===uid&&found.typing===args.typing&&Date.now()-timestamp(found.updated_at)<3000)return {ok:true};
@@ -535,7 +546,7 @@ export default class PublicMessages extends Actor {
    }
    const recent=rows(await db.Message.filter({sender_id:uid,created_date:{$gte:new Date(Date.now()-60000).toISOString()}},'-created_date',25));
    if(recent.length>=25)fail(429,'Slow down, then send again.');
-   if(!chat.is_group)await availablePeer(peer);
+   if(!chat.is_group&&!chat.is_self)await availablePeer(peer);
    const recipients=active(chat).filter(x=>x!==uid);
    if(chat.is_group&&!recipients.length)fail(403,'Wait for someone to accept the group invitation.');
    if(chat.is_group&&recipients.length){const users=rows(await db.User.filter({id:{$in:recipients}},'-created_date',20));if(recipients.some(x=>!users.some(u=>u.id===x&&!u.disabled&&!u.is_blocked)))fail(403,'A group member is unavailable.');}
@@ -559,7 +570,7 @@ export default class PublicMessages extends Actor {
    if(actual.length!==recipients.length||!actual.every(x=>recipients.includes(x)))fail(409,'Group membership changed. Try again.');
    // Immutable sender and exact active recipients; no caller-supplied identity.
    const created=await db.Message.create({conversation_id:id,sender_id:uid,recipient_id:chat.is_group?'':peer,recipient_ids:chat.is_group?actual:[],
-     sender_name:clean(me.display_name||me.full_name,80)||'PUBLIC listener',text,send_request_id:args.requestId,
+     sender_name:clean(me.display_name||me.full_name,80)||'PUBLIC listener',text,send_request_id:args.requestId,read:chat.is_self===true,
      ...(shared?{share_kind:shared.kind,share_ref:shared.ref,share_snapshot:JSON.stringify(shared),...(shared.kind==='track'?{track_id:shared.ref,track:JSON.stringify({title:shared.title,artist:shared.subtitle,cover_art_url:shared.cover})}:{})}:{}),
      ...(args.media?{media_type:args.media.type,media_url:args.media.uri}:{}),
      ...(reply?{reply_to_id:reply.id,reply_preview:JSON.stringify({sender_name:clean(reply.sender_name,80),text:messageSummary(reply)})}:{})});
@@ -572,7 +583,7 @@ export default class PublicMessages extends Actor {
    const canonical=matches[0];
    // Idempotency on lost responses; delete only duplicate records of this exact sender/request.
    for(const duplicate of matches.slice(1)){
-    if(duplicate.text===canonical.text&&(duplicate.share_ref||'')===(canonical.share_ref||'')&&(duplicate.reply_to_id||'')===(canonical.reply_to_id||''))await db.Message.delete(duplicate.id);
+    if(duplicate.text===canonical.text&&(duplicate.share_ref||'')===(canonical.share_ref||'')&&(duplicate.reply_to_id||'')===(canonical.reply_to_id||''))await db.Message.delete(duplicate.id).catch(error=>{if(statusOf(error)!==404)throw error;});
    }
    await updatePreview(id,true);return {ok:true,messageId:canonical.id};
   }catch(error){
