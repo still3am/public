@@ -57,7 +57,7 @@ export function GlassControl({compact=false}){
      className="flex items-center gap-3 text-left w-full min-h-11">
      {!compact && <span className="w-9 h-9 shrink-0 rounded-xl grid place-items-center bg-foreground/[0.06]"><Droplets size={18}/></span>}
      <span className="flex-1"><span className="block text-sm font-semibold">Liquid Glass <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2 py-0.5 text-xs font-medium align-middle"><span aria-hidden="true" className="pm-halo-mark"/>Halo</span></span><span className="block text-xs text-muted-foreground mt-0.5">Navigation and mini-player</span>
-     {!compact && <span className="block text-xs text-muted-foreground mt-0.5">Halo traces the navigation edge in your theme colors.</span>}</span>
+     {!compact && <span className="block text-xs text-muted-foreground mt-0.5">White, baby blue and silver light follows the navigation edge.</span>}</span>
      <span data-glass-track="" className={"motion-safe:transition-colors relative w-12 h-7 mx-1 rounded-full shrink-0 "+(enabled?"bg-foreground":"bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full bg-background motion-safe:transition-transform "+(enabled?"translate-x-5":"")}/></span>
    </button>
    <div className={compact?"pm-glass-expand":"pm-glass-expand pm-glass-inset"} data-open={enabled} aria-hidden={!enabled}><div><label className="block pt-1 text-xs font-medium">Transparency <span className="float-right tabular-nums">{level}%</span>

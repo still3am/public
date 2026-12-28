@@ -28,18 +28,19 @@
    --pm-intensity:clamp(.36,calc(.86 - var(--pm-glint,0)),.86);
    --pm-wake-x:calc(var(--pm-edge-x) - 32px * cos(var(--pm-edge-turn)));
    --pm-wake-y:calc(var(--pm-edge-y) - 32px * sin(var(--pm-edge-turn)));
+   --pm-palette-rim:linear-gradient(145deg,#ffffff52,#a1d7ff14 38%,#adbed332 70%,#ffffff38);
    --halo-axis:ellipse 118px 44px;
    --halo-echo:ellipse 80px 32px;
    --pm-orbit:
     radial-gradient(var(--halo-axis) at var(--pm-edge-x) var(--pm-edge-y),
      rgb(255 255 255 / var(--pm-intensity)),rgb(255 255 255 / calc(var(--pm-intensity) * .96)) 9%,rgb(255 255 255 / calc(var(--pm-intensity) * .68)) 21%,
-     hsl(var(--pm-pearl,200 72% 85%)/.44) 40%,hsl(var(--pm-color,210 64% 68%)/.16) 63%,
-     hsl(var(--pm-color,210 64% 68%)/.04) 84%,transparent),
+     rgb(187 226 255 / .68) 40%,rgb(142 180 217 / .26) 63%,
+     rgb(174 191 212 / .04) 84%,transparent),
     var(--pm-wake,radial-gradient(circle 137px at var(--pm-wake-x) var(--pm-wake-y),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * .32)),
-     hsl(var(--pm-color,210 64% 68%)/.09) 53%,transparent)),
+     rgb(161 215 255 / calc(var(--pm-intensity) * .32)),
+     rgb(174 191 212 / .09) 53%,transparent)),
     radial-gradient(var(--halo-echo) at calc(100% - var(--pm-edge-x)) calc(100% - var(--pm-edge-y)),
-     hsl(var(--pm-pearl,205 80% 90%)/.29),hsl(var(--pm-color,210 64% 68%)/.14) 48%,transparent);
+     rgb(227 234 244 / .55),rgb(174 191 212 / .14) 48%,transparent);
    animation:pm-edge-lap 7.6s linear infinite;
   }
   .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::before{
@@ -98,20 +99,20 @@
    --halo-end:ellipse 101px 42px;
    --pm-end-point:var(--pm-end-long) var(--pm-end-cross);
    --pm-wake:radial-gradient(var(--halo-silk) at var(--pm-silk-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.53)),
-     hsl(var(--pm-color,210 64% 68%)/0.26) 52%,transparent),
+     rgb(161 215 255 / calc(var(--pm-intensity) * 0.53)),
+     rgb(174 191 212 / 0.26) 52%,transparent),
     radial-gradient(var(--halo-tail) at var(--pm-tail-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.45)),
-     hsl(var(--pm-color,210 64% 68%)/0.21) 52%,transparent),
+     rgb(161 215 255 / calc(var(--pm-intensity) * 0.45)),
+     rgb(174 191 212 / 0.21) 52%,transparent),
     radial-gradient(var(--halo-fade) at var(--pm-fade-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.3)),
-     hsl(var(--pm-color,210 64% 68%)/0.13) 49%,transparent),
+     rgb(161 215 255 / calc(var(--pm-intensity) * 0.3)),
+     rgb(174 191 212 / 0.13) 49%,transparent),
     radial-gradient(var(--halo-mist) at var(--pm-mist-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.19)),
-     hsl(var(--pm-color,210 64% 68%)/0.08) 49%,transparent),
+     rgb(161 215 255 / calc(var(--pm-intensity) * 0.19)),
+     rgb(174 191 212 / 0.08) 49%,transparent),
     radial-gradient(var(--halo-end) at var(--pm-end-point),
-     hsl(var(--pm-pearl,200 72% 85%)/calc(var(--pm-intensity) * 0.09)),
-     hsl(var(--pm-color,210 64% 68%)/0.04) 49%,transparent);
+     rgb(161 215 255 / calc(var(--pm-intensity) * 0.09)),
+     rgb(174 191 212 / 0.04) 49%,transparent);
   }
   .public-app[data-nav-glass=on] aside.public-mini-rail:is([data-edge=left],[data-edge=right])::before{
    --halo-silk:ellipse 42px 120px;
@@ -130,7 +131,7 @@
 
 .pm-halo-mark{
  display:inline-block;width:13px;height:13px;border-radius:50%;
- background:conic-gradient(from 35deg,currentColor,transparent 35%,currentColor 70%,transparent 88%,currentColor);
+ background:conic-gradient(from 35deg,#fff,#97d3ff 27%,#8295af 48%,#eef6ff 68%,#93cfff 87%,#fff);
  -webkit-mask:radial-gradient(closest-side,transparent 65%,#000 76%);
  mask:radial-gradient(closest-side,transparent 65%,#000 76%);
 }
