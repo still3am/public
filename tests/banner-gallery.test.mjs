@@ -19,8 +19,9 @@ for(const item of BANNER_PRESETS.filter(item=>item.url.startsWith("/"))){if(item
 const editor=fs.readFileSync("src/components/profile/ProfileMarketplace.jsx","utf8");assert.ok(editor.includes("<BannerGallery"));
 console.log("PASS banner gallery native save, public resolution, default recovery, uploads, failures, lost response, permissions and GIF assets");
 
-for(const item of BANNER_PRESETS){const result=await savePresetBanner(client,item.url);assert.equal(result.banner_url,item.url);assert.equal(result.banner_gif_url,item.gifUrl||"");assert.equal(withPresetAvatar(profile).banner_url,item.url);}
-assert.equal(BANNER_PRESETS.length,54);
+for(const item of BANNER_PRESETS.filter(item=>!item.ownerId)){const result=await savePresetBanner(client,item.url);assert.equal(result.banner_url,item.url);assert.equal(result.banner_gif_url,item.gifUrl||"");assert.equal(withPresetAvatar(profile).banner_url,item.url);}
+assert.equal(BANNER_PRESETS.filter(item=>!item.ownerId).length,54);
+assert.equal(BANNER_PRESETS.filter(item=>item.ownerId).length,1);
 for(const item of BANNER_PRESETS.filter(item=>["852658141979006028","986992074605390852","1054546068975947980","725009240032924894","890657263823646110","940689440924747266","78039006032599533","201606520796014409"].some(id=>item.id==="pin-"+id))){assert.ok(item.url.startsWith("https://media.base44.com/"));assert.ok(item.gifUrl||item.videoUrl);assert.equal(withPresetBanner({banner_preset:item.url}).banner_video_url,item.videoUrl||"");}
 
 // These source GIFs lacked repeat metadata; moonwalk also had zero frame delays.
