@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {planProfileChanges,saveProfileGroups} from "../src/lib/profileSavePlan.js";
+const changes={display_name:"NOVA",bio:"Test profile",top_track_ids:["song"],website:"https://example.com",avatar_url:"/avatars/flower-boy.webp"};
+assert.deepEqual(planProfileChanges(changes).map(g=>g.label),["Profile songs","Social links","Avatar","Profile text"]);
+let state={id:"nova"},writes=[];
+const client={auth:{me:async()=>({...state}),updateMe:async patch=>{writes.push(patch);if("display_name" in patch)throw Object.assign(Error("limited"),{status:402});Object.assign(state,patch);return state;}}};
+let result=await saveProfileGroups(client,"nova",changes,x=>x);
+assert.deepEqual(Object.keys(result.completed),["top_track_ids","website","avatar_url"]);
+assert.equal(result.failures[0].error.status,402);assert.equal(state.display_name,undefined);
+assert.deepEqual(writes.at(-1),{display_name:"NOVA",bio:"Test profile"});
+await assert.rejects(()=>saveProfileGroups(client,"other",changes,x=>x),/account changed/i);
+let unconfirmed={auth:{me:async()=>({id:"nova"}),updateMe:async()=>{}}};
+result=await saveProfileGroups(unconfirmed,"nova",{website:"https://example.com"},x=>x);
+assert.equal(result.failures.length,1);assert.equal(Object.keys(result.completed).length,0);
+console.log("PASS profile groups preserve moderation, independent confirmed changes and account isolation");
