@@ -9,11 +9,12 @@ import AccountPicker from "@/components/profile/AccountPicker";
 import {Music2} from 'lucide-react';
 import {canUploadMusic} from '@/lib/creatorAccess';
 import { NavLink } from "react-router-dom";
-import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, CloudOff, FolderOpen, Shield, Lightbulb, LifeBuoy } from "lucide-react";
+import { Home, GalleryVerticalEnd, Search, TrendingUp, Clock, Library as LibraryIcon, Disc3, Upload, Bell, CloudOff, FolderOpen, Shield, Lightbulb, LifeBuoy, MessageCircle } from "lucide-react";
 import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useAuth } from "@/lib/AuthContext";
 import { useUnreadCount } from "@/hooks/useNotifications";
+import {useMessagesUnread} from "@/hooks/useMessagesUnread";
 import Avatar from "@/components/Avatar";
 import Logo from "@/components/Logo";
 
@@ -129,7 +130,7 @@ export default function Sidebar() {
   return <AccountDock key={user?.id??"guest"} user={user}/>;
 }
 function AccountDock({user}){
-  const unread = useUnreadCount(),{ playlists } = useMyPlaylists();
+  const unread = useUnreadCount(),dmUnread=useMessagesUnread(),{ playlists } = useMyPlaylists();
   const [accountsOpen, setAccountsOpen] = useState(false);
   useEffect(() => {
     if (accountsOpen) window.dispatchEvent(new CustomEvent("public:player-tip-used", {detail:"switch-profile"}));
@@ -171,7 +172,7 @@ function AccountDock({user}){
 
   const groups = [
   { label: "Discover", links: [["/", "Home", Home, true], ["/search", "Search", Search], ["/moments", "Moments", GalleryVerticalEnd], ["/top", "Top charts", TrendingUp], ["/recent", "Recently added", Clock], ["/records", "Artists", Disc3]] },
-  ...(user ? [{ label: "Your music", links: [["/library", "Library", LibraryIcon], ["/downloads", "Offline music", CloudOff], ["/notifications", "Notifications", Bell]] }] : []),
+  ...(user ? [{ label: "Your music", links: [["/library", "Library", LibraryIcon], ["/downloads", "Offline music", CloudOff], ["/notifications", "Notifications", Bell], ["/messages", "Messages", MessageCircle]] }] : []),
   { label: "Create & connect", links: [...(canUploadMusic(user)?[["/upload", "Upload music", Upload]]:[]), ...(canUploadMusic(user) ? [["/my-uploads", "Your uploads", FolderOpen]] : []), ["/music-requests", "Music Requests", Music2], ["/suggestions", "Ideas", Lightbulb], ...(user?.role === "admin" ? [["/admin", "Admin", Shield]] : [])] }];
 
   const dock = useRailDock();
@@ -183,6 +184,7 @@ function AccountDock({user}){
   const storageKey="public:dock:v1:"+(user?.id??"guest");
   const [saved,setSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem(storageKey))}catch{return null}});
   const primary=validPins(saved,links);
+  const moreUnread=unread+(primary.includes("/messages")?0:dmUnread);
   const [editing,setEditing]=useState(false);
   const menuButton=useRef(null);
   function customize(){setMore(false);setEditing(true)}
@@ -209,8 +211,8 @@ function AccountDock({user}){
       const link=links.find(([to])=>to===path);
       if(!link)return null;
       const [to,label,Icon,end]=link;
-      return <NavLink className="rail-action" key={to} to={to} end={end} aria-label={label} data-dock-label={compactNames[to]||label}>
-       <Icon size={22} strokeWidth={1.85} aria-hidden="true"/>
+      return <NavLink className="rail-action" key={to} to={to} end={end} aria-label={to==="/messages"&&dmUnread?label+", "+dmUnread+" unread conversations":label} data-dock-label={compactNames[to]||label}>
+       <Icon size={22} strokeWidth={1.85} aria-hidden="true"/>{to==="/messages"&&dmUnread>0&&<span className="public-message-dot" aria-hidden="true">{dmUnread>99?"99+":dmUnread}</span>}
       </NavLink>;
     })}
     <NavLink data-player-tip={user ? "switch-profile" : undefined} ref={profileLink} to={user ? "/profile" : "/login"} className="desktop-account-link rail-action select-none [-webkit-touch-callout:none]"
@@ -223,8 +225,8 @@ function AccountDock({user}){
     onClick={event => { if (held.current && event.detail !== 0) event.preventDefault(); held.current = false; }}><Avatar user={user} showBadge={false} size={48}/></NavLink>
     <Popover open={more} onOpenChange={setMore}>
      <PopoverTrigger asChild>
-      <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={unread>0?"More, "+unread+" unread notifications":"More"}>
-       <MenuDots size={22} unread={unread} side={side} busy={more || editing || accountsOpen}/>
+      <button {...hold} ref={menuButton} data-dock-label="More" className="rail-action" type="button" aria-label={moreUnread>0?"More, "+moreUnread+" unread updates":"More"}>
+       <MenuDots size={22} unread={moreUnread} side={side} busy={more || editing || accountsOpen}/>
       </button>
      </PopoverTrigger>
      <PopoverContent aria-label="More destinations" side={side} sideOffset={14} collisionPadding={12} className="public-rail-menu rounded-3xl p-3">
@@ -232,7 +234,7 @@ function AccountDock({user}){
        <h3>{group.label}</h3>
        {group.links.map(([to,label,Icon])=><NavLink to={to} key={to} onClick={()=>setMore(false)}>
         <Icon size={18} aria-hidden="true"/><span className="truncate">{label}</span>
-        {to==="/notifications" && unread>0 && <strong>{unread}</strong>}
+        {to==="/notifications" && unread>0 && <strong>{unread}</strong>}{to==="/messages"&&dmUnread>0&&<strong>{dmUnread}</strong>}
        </NavLink>)}
       </section>)}
       <button type="button" className="flex items-center gap-3 w-full px-3 min-h-11 text-sm rounded-xl hover:bg-accent" onClick={customize}><SlidersHorizontal size={18}/>Customize navigation</button>

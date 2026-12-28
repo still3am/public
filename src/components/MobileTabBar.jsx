@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, Library as LibraryIcon } from "lucide-react";
 import { useUnreadCount } from "@/hooks/useNotifications";
+import {useMessagesUnread} from "@/hooks/useMessagesUnread";
 import Avatar from "@/components/Avatar";
 import MobileMoreSheet, {mobileDestinations} from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
@@ -50,7 +51,7 @@ function PhoneBar({user}) {
     try{localStorage.setItem(key,JSON.stringify(next))}catch{return false}
     setStored(next);setEditing(false);return true;
   }
-  const unread = useUnreadCount();
+  const unread = useUnreadCount(),dmUnread=useMessagesUnread(),moreUnread=unread+(pins.includes("/messages")?0:dmUnread);
   const inputRef = useRef(null);
   const lastPage = useRef("/");
   const loc = useLocation();
@@ -203,7 +204,7 @@ function PhoneBar({user}) {
                 key={to}
                 to={to}
                 end={end}
-                aria-label={canSwitchAccounts ? "Your profile" : label}
+                aria-label={canSwitchAccounts ? "Your profile" : to==="/messages"&&dmUnread?label+", "+dmUnread+" unread conversations":label}
                 data-player-tip={canSwitchAccounts ? "switch-profile" : undefined} ref={canSwitchAccounts ? profilePress.ref : undefined}
                 title={canSwitchAccounts ? "Open profile · Hold to switch accounts" : undefined}
                 aria-haspopup={canSwitchAccounts ? "dialog" : undefined}
@@ -219,12 +220,12 @@ function PhoneBar({user}) {
               >
                 {canSwitchAccounts ?
                   <span className="mobile-nav-avatar"><Avatar key={user.id} user={user} size={36} /></span> :
-                  <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
+                  <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}{to==="/messages"&&dmUnread>0&&<span className="public-message-dot" aria-hidden="true">{dmUnread>99?"99+":dmUnread}</span>}
               </NavLink>
             );
           })}
-          <button {...hold} ref={menuRef} style={{WebkitTouchCallout:"none",userSelect:"none",touchAction:"manipulation"}} type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={unread > 0 ? `More pages, ${unread} unread notifications` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen||editing}>
-            <MenuDots size={23} unread={unread} busy={moreOpen || editing || expanded}/>
+          <button {...hold} ref={menuRef} style={{WebkitTouchCallout:"none",userSelect:"none",touchAction:"manipulation"}} type="button" onClick={() => setMoreOpen(true)} className={"mobile-nav-tab" + (moreOpen || moreActive ? " is-active" : "")} aria-label={moreUnread > 0 ? `More pages, ${moreUnread} unread updates` : "More pages"} aria-haspopup="dialog" aria-expanded={moreOpen||editing}>
+            <MenuDots size={23} unread={moreUnread} busy={moreOpen || editing || expanded}/>
           </button>
         </div>
         <NavLink to="/search" onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>

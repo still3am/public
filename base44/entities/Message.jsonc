@@ -2,7 +2,13 @@
   "name": "Message",
   "type": "object",
   "properties": {
-    "recipient_ids": {"type":"array","items":{"type":"string"},"default":[]},
+    "recipient_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
     "conversation_id": {
       "type": "string"
     },
@@ -62,8 +68,14 @@
       "default": "",
       "description": "JSON of {sender_name, text, media_type} for the quoted message"
     },
-    "sender_reaction": { "type": "string", "default": "" },
-    "recipient_reaction": { "type": "string", "default": "" },
+    "sender_reaction": {
+      "type": "string",
+      "default": ""
+    },
+    "recipient_reaction": {
+      "type": "string",
+      "default": ""
+    },
     "reactions": {
       "type": "string",
       "default": "",
@@ -77,6 +89,32 @@
     "read": {
       "type": "boolean",
       "default": false
+    },
+    "deleted": {
+      "type": "boolean",
+      "default": false
+    },
+    "share_kind": {
+      "type": "string",
+      "enum": [
+        "",
+        "track",
+        "album",
+        "playlist",
+        "moment"
+      ],
+      "default": ""
+    },
+    "share_ref": {
+      "type": "string",
+      "maxLength": 100,
+      "default": ""
+    },
+    "share_snapshot": {
+      "type": "string",
+      "maxLength": 4096,
+      "default": "",
+      "description": "Server-validated public title, artwork and route; no audio or protected file identifiers."
     }
   },
   "required": [
@@ -86,13 +124,24 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
-        {"data.recipient_ids":"{{user.id}}"},
+        {
+          "data.recipient_ids": "{{user.id}}"
+        },
         {
           "data.sender_id": "{{user.id}}"
         },
@@ -102,14 +151,32 @@
       ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
     }
   }
 }

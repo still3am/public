@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { LockKeyhole } from "lucide-react";
 import Avatar from "@/components/Avatar";
+import MessageEntry from "@/components/messages/MessageEntry";
 import "./restricted-profile.css";
 
 export default function RestrictedProfile({ profile = null, blocked = false }) {
@@ -17,6 +18,7 @@ export default function RestrictedProfile({ profile = null, blocked = false }) {
         <h1>{name || (blocked ? "Profile unavailable" : "Private profile")}</h1>
         {profile?.username && <p className="restricted-profile-username">@{profile.username}</p>}
         <p>{blocked ? "This profile is unavailable because of a block." : "This user’s profile is private. Their data and statistics are hidden."}</p>
+        {!blocked&&profile&&(profile.user_id||profile.id)&&<MessageEntry targetId={profile.user_id||profile.id} className="home-message-entry" size={20}/>}
         <button type="button" onClick={()=>window.history.state?.idx>0?navigate(-1):navigate('/search')}>Back</button>
       </div>
     </div>

@@ -226,6 +226,28 @@ export async function deleteAccountData(b,u){
  await s.entities.Moment.updateMany({liker_ids:{$in:[id]}},{$pull:{liker_ids:id}});
  await s.entities.Moment.updateMany({'emoji_reactions.user_id':id},{$pull:{emoji_reactions:{user_id:id}},$set:{reaction_revision:globalThis.crypto.randomUUID()}});
  await s.entities.PlaylistCollaboration.updateMany({member_ids:{$in:[id]}},{$pull:{member_ids:id}});
+ // A departing listener cannot delete the rest of a group's conversation.
+ // Remove only their membership, private typing state, and message references.
+ const groups=await collect(s,'Conversation',{is_group:true,participant_ids:{$in:[id]}});
+ for(const original of groups){
+  const sent=await collect(s,'Message',{conversation_id:original.id,sender_id:id});
+  for(let i=0;i<sent.length;i+=100)await s.entities.Message.updateMany({conversation_id:original.id,reply_to_id:{$in:sent.slice(i,i+100).map(m=>m.id)}},{$set:{reply_preview:''}});
+  let removed=false;
+  for(let attempt=0;attempt<6;attempt++){
+   const current=await s.entities.Conversation.get(original.id);
+   if(!current?.participant_ids?.includes(id)){removed=true;break;}
+   const members=current.participant_ids.filter(member=>member!==id),pending=(current.invited_ids||[]).filter(member=>member!==id),admins=(current.admin_ids||[]).filter(member=>member!==id);
+   if(!admins.length){const next=members.find(member=>!pending.includes(member));if(next)admins.push(next);}
+   let reads={};try{const value=JSON.parse(current.group_reads||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))reads=value;}catch{}delete reads[id];
+   const rev=globalThis.crypto.randomUUID(),before=current.group_revision,match=before==null?{$or:[{group_revision:{$exists:false}},{group_revision:null}]}:{group_revision:before};
+   await s.entities.Conversation.updateMany({id:current.id,...match},{$set:{participant_ids:members,participant_names:(current.participant_names||[]).filter((_,i)=>current.participant_ids[i]!==id),participant_avatars:(current.participant_avatars||[]).filter((_,i)=>current.participant_ids[i]!==id),invited_ids:pending,admin_ids:admins,muted_ids:(current.muted_ids||[]).filter(member=>member!==id),pinned_ids:(current.pinned_ids||[]).filter(member=>member!==id),archived_ids:(current.archived_ids||[]).filter(member=>member!==id),group_reads:JSON.stringify(reads),last_message_text:'Group conversation',...(current.last_sender_id===id?{last_sender_id:''}:{}),group_revision:rev,group_operations:[...(current.group_operations||[]).slice(-31),rev]}});
+   const saved=await s.entities.Conversation.get(original.id);
+   if(!saved?.participant_ids?.includes(id)){removed=true;break;}
+  }
+  if(!removed)throw Error('Group membership cleanup was not confirmed.');
+  await s.entities.Message.updateMany({conversation_id:original.id,recipient_ids:{$in:[id]}},{$pull:{recipient_ids:id}});
+ }
+ await s.entities.MessageTyping.updateMany({recipient_ids:{$in:[id]}},{$pull:{recipient_ids:id}});
  const queries={
   MelodyVoiceProfile:{user_id:id},ArtistApplication:{user_id:id},RecommendationDismissal:{user_id:id},ListeningSession:{created_by_id:id},PurePreset:{created_by_id:id},ArtistSubscription:{created_by_id:id},PlaylistCollaboration:{owner_id:id},
   MomentView:{user_id:id},Moment:{user_id:id},MomentComment:{$or:[{user_id:id},{note_owner:id}]},
@@ -233,7 +255,7 @@ export async function deleteAccountData(b,u){
   NoteReaction:{$or:[{user_id:id},{profile_id:id}]},PublicNote:{user_id:id},ProfileComment:{$or:[{author_id:id},{profile_id:id}]},TrackAnnotation:{author_id:id},
   Suggestion:{user_id:id},Follow:{$or:[{follower_id:id},{following_id:id}]},
   Notification:{$or:[{user_id:id},{actor_id:id}]},Report:{reporter_id:id},
-  Message:{$or:[{sender_id:id},{recipient_id:id}]},Conversation:{participant_ids:{$in:[id]}},
+  Message:{$or:[{sender_id:id},{recipient_id:id}]},Conversation:{participant_ids:{$in:[id]},is_group:{$ne:true}},MessagePreference:{user_id:id},MessageTyping:{user_id:id},
   LoungeMember:{user_id:id},LoungeQueueItem:{added_by_id:id},
   Block:{$or:[{user_id:id},{blocked_user_id:id}]},SupportTicket:{user_id:id}
  };

@@ -151,6 +151,33 @@
         "type": "string"
       },
       "default": []
+    },
+    "pinned_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "archived_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "pending_send_id": {
+      "type": "string",
+      "maxLength": 36
+    },
+    "pending_send_at": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "is_self": {
+      "type": "boolean",
+      "default": false,
+      "description": "Private saved messages, available only to the owning listener."
     }
   },
   "required": [
@@ -158,22 +185,58 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
     },
     "read": {
-      "data.participant_ids": "{{user.id}}"
+      "$and": [
+        {
+          "data.participant_ids": "{{user.id}}"
+        },
+        {
+          "data.invited_ids": {
+            "$ne": "{{user.id}}"
+          }
+        }
+      ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
     }
   }
 }
