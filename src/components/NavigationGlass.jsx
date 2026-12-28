@@ -255,7 +255,23 @@ export function useGlassReflections(){
     el.querySelectorAll("[data-pm-tone]").forEach(node=>node.removeAttribute("data-pm-tone"));
     el.style.removeProperty("--pm-sun");
   }
+  // Measure only on resize. Each straight and semicircle gets time proportional to its length.
+  const rims=new Set();
+  const sizing=typeof ResizeObserver==="undefined"?null:new ResizeObserver(entries=>{
+    for(const entry of entries){
+      const el=entry.target;
+      const w=el.offsetWidth,h=el.offsetHeight;
+      const radius=Math.min(w,h)/2;
+      if(!radius)continue;
+      const straight=Math.abs(w-h);
+      el.style.setProperty("--pm-edge-radius",radius+"px");
+      el.style.setProperty("--pm-edge-share",String(straight/(straight+Math.PI*radius)));
+    }
+  });
   function refresh(){
+    for(const el of rims)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
+      sizing?.unobserve(el);rims.delete(el);
+    }
     scanFrame=0;
     for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       resetTone(el);activeSurfaces.delete(el);
@@ -265,6 +281,9 @@ export function useGlassReflections(){
     const position=(scrollSource?.scrollTop||0)+(scrollSource?.scrollLeft||0);
     const light=(33+12*Math.sin(position/260)).toFixed(1)+"%";
     for(const el of document.querySelectorAll(selector)){
+      if(sizing&&!rims.has(el)&&el.matches(".glass-sample,.mobile-nav-pill,aside.public-mini-rail")){
+        rims.add(el);sizing.observe(el,{box:"border-box"});
+      }
       if(el.matches(".glass-sample"))continue;
       activeSurfaces.add(el);
       if(!reduced.matches&&scrollSource&&el.style.getPropertyValue("--pm-sun")!==light)el.style.setProperty("--pm-sun",light);
@@ -311,7 +330,7 @@ export function useGlassReflections(){
   reduced.addEventListener?.("change",stop);
   return ()=>{
     stop();
-    surfaces.disconnect();clearTimeout(rest);
+    surfaces.disconnect();sizing?.disconnect();rims.clear();clearTimeout(rest);
     cancelAnimationFrame(scanFrame);
     window.removeEventListener("scroll",scroll,true);
     window.removeEventListener("resize",queueScan);
