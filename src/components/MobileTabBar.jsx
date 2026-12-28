@@ -8,7 +8,6 @@ import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, Library as LibraryIcon } from "lucide-react";
 import { useUnreadCount } from "@/hooks/useNotifications";
-import {useMessagesUnread} from "@/hooks/useMessagesUnread";
 import Avatar from "@/components/Avatar";
 import MobileMoreSheet, {mobileDestinations} from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
@@ -51,7 +50,7 @@ function PhoneBar({user}) {
     try{localStorage.setItem(key,JSON.stringify(next))}catch{return false}
     setStored(next);setEditing(false);return true;
   }
-  const unread = useUnreadCount(),dmUnread=useMessagesUnread(),moreUnread=unread+(pins.includes("/messages")?0:dmUnread);
+  const unread = useUnreadCount(),moreUnread=unread;
   const inputRef = useRef(null);
   const lastPage = useRef("/");
   const loc = useLocation();
@@ -204,7 +203,7 @@ function PhoneBar({user}) {
                 key={to}
                 to={to}
                 end={end}
-                aria-label={canSwitchAccounts ? "Your profile" : to==="/messages"&&dmUnread?label+", "+dmUnread+" unread conversations":label}
+                aria-label={canSwitchAccounts ? "Your profile" : label}
                 data-player-tip={canSwitchAccounts ? "switch-profile" : undefined} ref={canSwitchAccounts ? profilePress.ref : undefined}
                 title={canSwitchAccounts ? "Open profile · Hold to switch accounts" : undefined}
                 aria-haspopup={canSwitchAccounts ? "dialog" : undefined}
@@ -220,7 +219,7 @@ function PhoneBar({user}) {
               >
                 {canSwitchAccounts ?
                   <span className="mobile-nav-avatar"><Avatar key={user.id} user={user} size={36} /></span> :
-                  <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}{to==="/messages"&&dmUnread>0&&<span className="public-message-dot" aria-hidden="true">{dmUnread>99?"99+":dmUnread}</span>}
+                  <Icon size={23} strokeWidth={1.9} aria-hidden="true" />}
               </NavLink>
             );
           })}

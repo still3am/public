@@ -10,12 +10,11 @@ import {
   Disc3,
   Lightbulb,
   Shield,
-  Bell, MessageCircle } from
+  Bell } from
 "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { canUploadMusic } from "@/lib/creatorAccess";
 import { useUnreadCount } from "@/hooks/useNotifications";
-import {useMessagesUnread} from "@/hooks/useMessagesUnread";
 
 const ITEMS = [
   { to: "/top", icon: BarChart3, label: "Top Charts" },
@@ -30,7 +29,7 @@ const ITEMS = [
 export function mobileDestinations(user){
   return [
     ...ITEMS,
-    ...(user ? [{to:"/messages",icon:MessageCircle,label:"Messages"}, {to:"/downloads",icon:CloudOff,label:"Offline music"}, { to: "/notifications", icon: Bell, label: "Notifications" }] : []),
+    ...(user ? [{to:"/downloads",icon:CloudOff,label:"Offline music"}, { to: "/notifications", icon: Bell, label: "Notifications" }] : []),
     ...(canUploadMusic(user) ? [{ to: "/upload", icon: Upload, label: "Upload music" },{to:"/my-uploads",icon:FolderOpen,label:"Your uploads"}] : []),
     {to:"/support",icon:LifeBuoy,label:"Help & support"},
     ...(user?.role === "admin" ? [{ to: "/admin", icon: Shield, label: "Admin" }] : []),
@@ -39,10 +38,10 @@ export function mobileDestinations(user){
 export default function MobileMoreSheet({ onClose, destinations, onCustomize }) {
   const heading = useRef(null);
   const { user } = useAuth();
-  const unread = useUnreadCount(),dmUnread=useMessagesUnread();
+  const unread = useUnreadCount();
   const items = destinations ?? mobileDestinations(user);
   const groups = [
-    ["Communication",items.filter(item=>["/messages","/notifications"].includes(item.to))],
+    ["Activity",items.filter(item=>item.to==="/notifications")],
     ["Your music",items.filter(item=>["/library","/downloads","/upload","/my-uploads"].includes(item.to)||item.to.startsWith("/playlist/"))],
     ["Discover", items.filter(item=>["/","/moments","/top","/recent","/records"].includes(item.to))]
   ];
@@ -97,9 +96,9 @@ export default function MobileMoreSheet({ onClose, destinations, onCustomize }) 
             
               <span className="w-8 h-8 rounded-xl grid place-items-center shrink-0"><Icon size={18} className="text-foreground/70" /></span>
               <span className="text-[15px] font-medium flex-1 min-w-0 break-words">{label}</span>
-              {(to === "/notifications" && unread > 0 || to === "/messages" && dmUnread>0) &&
+              {to === "/notifications" && unread > 0 &&
             <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-foreground text-background text-[10px] font-bold grid place-items-center shrink-0">
-                  {(to==="/messages"?dmUnread:unread)>99?"99+":(to==="/messages"?dmUnread:unread)}
+                  {unread>99?"99+":unread}
                 </span>
             }
               <ChevronRight size={16} aria-hidden="true" className="text-foreground/30 shrink-0" />
