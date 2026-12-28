@@ -113,3 +113,30 @@
  .public-note-studio .note-studio-stage .note-studio-bubble{padding-top:86px}
  .public-note-studio .note-studio-tools{margin-top:6px}
 }
+
+/* The sticker follows the caption, independently of avatar size. */
+.public-note-studio .note-studio-scroll .note-studio-stage{padding-top:100px}
+.public-note-studio .note-studio-scroll .note-studio-stage .note-studio-bubble{
+ width:min(100%,310px);padding:20px 16px 8px;background:var(--wash);border-radius:24px;overflow:visible;
+}
+.public-note-studio .note-studio-stage .note-studio-bubble .note-studio-bubble-flow{
+ inset:0;width:100%!important;height:100%!important;border-radius:inherit;opacity:.13;pointer-events:none;
+}
+.public-note-studio .note-studio-stage .note-studio-bubble .note-studio-emoji{
+ left:-7px;right:auto;top:-14px;font-size:30px;line-height:1;transform:rotate(-14deg);pointer-events:none;background:none;
+}
+.public-note-studio .note-studio-emoji-panel>div:first-child{margin-bottom:5px}
+.studio-library .emoji-search-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.public-note-studio .studio-library .emoji-search-row input{border:0;background:var(--wash);border-radius:22px;padding:8px 16px;color:var(--ink)}
+.studio-library .emoji-search-row label{position:relative;display:grid;place-items:center;border-radius:50%;background:var(--wash);font-size:23px}
+.studio-library .emoji-search-row select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.studio-library .emoji-rail{display:flex;overflow-x:auto;scrollbar-width:none;padding:4px 0;gap:4px}
+.studio-library .emoji-rail::-webkit-scrollbar{display:none}
+.studio-library .emoji-rail button{flex:none;min-width:44px;height:44px;border-radius:15px;font-size:26px}
+.studio-library .emoji-tabs button{font-size:12px;font-weight:600;background:var(--wash);padding:0 14px;border-radius:24px}
+.studio-library .emoji-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.public-note-studio .studio-library :is(.emoji-rail:not(.emoji-tabs),.note-emoji-grid) button[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 0 0 2px var(--ink)}
+.public-note-studio .studio-library.note-emoji-picker .note-emoji-grid{margin-top:5px;max-height:clamp(138px,calc(80dvh - 360px),276px);grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.public-note-studio .studio-library .note-emoji-grid button.emoji-more{grid-column:1/-1;font-size:13px;max-width:none;background:var(--wash)}
+.studio-library label:focus-within,.studio-library button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+@media(hover:hover){.studio-library button:not([aria-pressed=true]):hover{background:var(--wash)}}

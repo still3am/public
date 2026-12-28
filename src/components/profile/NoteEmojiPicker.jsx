@@ -27,7 +27,7 @@ const withoutTone=emoji=>emoji.replace(/[\u{1F3FB}-\u{1F3FF}]/gu,"");
 const variants=new Map();
 NOTE_EMOJIS.forEach(row=>{const key=withoutTone(row[0]);if(!variants.has(key))variants.set(key,[]);variants.get(key).push(row);});
 export default function NoteEmojiPicker({selected,onSelect,disabled=false}) {
- const [query,setQuery]=useState(""),[category,setCategory]=useState("All emojis"),[tone,setTone]=useState("all");
+ const [query,setQuery]=useState(""),[category,setCategory]=useState("All emojis"),[tone,setTone]=useState(()=>{try{const t=localStorage.getItem("public:note-emoji-tone");return tones.includes(t)?t:"all"}catch{return "all"}});
  const pickerRef=useRef(null);
  useLayoutEffect(()=>{
    const panel=pickerRef.current?.closest(".note-studio-emoji-panel");
@@ -43,19 +43,43 @@ export default function NoteEmojiPicker({selected,onSelect,disabled=false}) {
  function choose(value){rememberEmoji(value);onSelect(value);}
  const term=query.trim().toLowerCase();
  const choices=(!term&&category==="New"?newEmojiRows:NOTE_EMOJIS).filter(([emoji,label,group])=>{
-  if(term)return emojiMatch([emoji,label,group],term);
-  if(category!=="All emojis"&&category!=="New"&&group!==category)return false;
-  if(tone==="all")return true;
+  if(term&&!emojiMatch([emoji,label,group],term))return false;
+  if(!term&&category!=="All emojis"&&category!=="New"&&group!==category)return false;
+  if(tone==="all"||term===emoji)return true;
   const family=variants.get(withoutTone(emoji));
   const preferred=tone&&family.find(([value])=>value.includes(tone));
   return preferred?emoji===preferred[0]:!/[\u{1F3FB}-\u{1F3FF}]/u.test(emoji);
  });
- return <div ref={pickerRef} className="note-emoji-picker" role="group" aria-label="Choose a note emoji">
-  <input type="search" aria-label="Search note emojis" placeholder="Search all emojis…" value={query} onChange={event=>{setQuery(event.target.value);}} onKeyDown={event=>{if(event.key==="Escape"&&query){event.preventDefault();event.stopPropagation();setQuery("");}}} disabled={disabled}/>
-  {!term&&recent.length>0&&<div className="note-emoji-recent"><p>Recently used</p><div className="note-emoji-grid">{recent.map(value=><button type="button" key={value} disabled={disabled} aria-label={NOTE_EMOJIS.find(row=>row[0]===value)?.[1]||value} aria-pressed={selected===value} onClick={()=>choose(value)}>{value}</button>)}</div></div>}
-  <div className="note-emoji-filters"><label>Category<select aria-label="Emoji category" value={category} disabled={disabled} onChange={event=>{setCategory(event.target.value);setQuery("");}}>{categories.map(value=><option key={value}>{value}</option>)}</select></label><label>Skin tone<select aria-label="Emoji skin tone" value={tone} disabled={disabled} onChange={event=>{setTone(event.target.value);try{localStorage.setItem("public:note-emoji-tone",event.target.value);}catch{/* Optional preference. */}}}><option value="all">All skin tones</option>{tones.map((value,index)=><option key={value} value={value}>{(value?value+" ":"")+toneNames[index]}</option>)}</select></label></div>
-  <p className="note-emoji-results" role="status">{choices.length.toLocaleString()+" "+(term?"matching emojis":category==="All emojis"?"emojis":category.toLowerCase())}</p>
-  <div className="note-emoji-grid" key={term||category+tone}>{choices.map(([emoji,label])=><button type="button" key={emoji} disabled={disabled} aria-label={label} title={label} aria-pressed={selected===emoji} onClick={()=>choose(emoji)}>{emoji}</button>)}</div>
-  {!choices.length&&<p className="text-xs text-muted-foreground py-3">No matching emojis. Try another word.</p>}
+ const quick=[...new Set([selected,...recent,"❤️","😂","🔥","🥹","😍","🎧","✨"])].filter(g=>byGlyph.has(g)).slice(0,12);
+ function tile(g,label){
+  return <button type="button" disabled={disabled} key={g} title={label} aria-label={label} aria-pressed={selected===g} onClick={()=>choose(g)}>{g}</button>
+ }
+ return <div ref={pickerRef} className="note-emoji-picker studio-library" role="group" aria-label="Choose a note emoji">
+   <div className="emoji-search-row">
+    <input type="search" aria-label="Search note emojis" placeholder="Search emojis" value={query} disabled={disabled} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"&&query){e.preventDefault();e.stopPropagation();setQuery("")}}}/>
+    <label title="Skin tone"><span aria-hidden="true">{tone==="all"?"🖐️":"🖐"+tone}</span>
+     <select aria-label="Skin tone" value={tone} disabled={disabled} onChange={e=>{setTone(e.target.value);try{localStorage.setItem("public:note-emoji-tone",e.target.value)}catch{}}}>
+      <option value="all">All skin tones</option>
+      {tones.map((v,i)=><option key={v} value={v}>{toneNames[i]}</option>)}
+     </select>
+    </label>
+   </div>
+   {!term&&<div className="emoji-rail" role="group" aria-label="Selected, recent and popular emojis">{quick.map(g=>tile(g,byGlyph.get(g)[1]))}</div>}
+   {!term&&<div className="emoji-rail emoji-tabs" role="group" aria-label="Emoji category">
+    {categories.map(name=><button type="button" key={name} disabled={disabled} aria-pressed={category===name} onClick={e=>{setCategory(name);e.currentTarget.scrollIntoView({inline:"center",block:"nearest"})}}>{name==="All emojis"?"All":name}</button>)}
+   </div>}
+   <p className="sr-only" role="status">{choices.length} matches</p>
+   {choices.length?<EmojiPage key={JSON.stringify([term,category,tone])} rows={choices} tile={tile}/>:<p className="text-sm py-3">No matches. Try another word or skin tone.</p>}
+ </div>;
+}
+function EmojiPage({rows,tile}){
+ const [limit,setLimit]=useState(84);
+ const more=()=>setLimit(n=>Math.min(rows.length,n+84));
+ return <div className="note-emoji-grid" onScroll={e=>{
+  const el=e.currentTarget;
+  if(limit<rows.length&&el.scrollHeight-el.scrollTop-el.clientHeight<120)more();
+ }}>
+  {rows.slice(0,limit).map(([g,label])=>tile(g,label))}
+  {limit<rows.length&&<button type="button" className="emoji-more" onClick={more}>Show more</button>}
  </div>;
 }
