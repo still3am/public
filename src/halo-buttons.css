@@ -1,0 +1,72 @@
+/* PUBLIC Halo | controls. Keep artwork, shortcuts and gesture surfaces independent. */
+:root{--pm-tap:44px;--pm-control-radius:16px}
+:where(button,.pm-button,[role="button"]){box-sizing:border-box;touch-action:manipulation}
+:where(button:not([class]),.pm-button):where(:not([class*="rounded-"])){border-radius:var(--pm-control-radius)}
+.pm-button:where(:not([class*="rounded-full"])){line-height:1.25}
+:where(.pm-button,.playlist-action,.release-play-button,.public-note-post,.pm-settings-jumps button,.note-studio-tools button,.personal-mix-controls button,.public-note-appearance button){
+ min-height:var(--pm-tap);align-items:center;justify-content:center;gap:8px;
+}
+:is(.pl-icon-button,.public-note-preview-play,.public-note-clear-song,.pm-queue-add,.release-add-button,.player-dock-button):where(button){
+ box-sizing:border-box;aspect-ratio:1;display:inline-grid;place-items:center;padding:0;border-radius:50%;line-height:1;
+}
+:where(.pl-icon-button,.public-note-preview-play,.release-add-button,.player-dock-button,.full-player-actions button,.pm-queue-add){
+ min-width:var(--pm-tap);min-height:var(--pm-tap);
+}
+:where(.pm-button,.pl-icon-button,.public-note-preview-play,.release-add-button,.player-dock-button) > svg:only-child{display:block;flex-shrink:0}
+@media(pointer:coarse){
+ .pm-button.h-10{min-height:var(--pm-tap)}
+}
+@keyframes pm-button-light{
+ 0%,100%{box-shadow:var(--halo-control-rim),var(--halo-control-depth)}
+ 28%{box-shadow:inset 1px 1px 1px #ffffffce,inset 0 -1px 0 #a7ceee55,inset 2px 0 4px #94d7ff66,inset -1px 0 0 #ccdced38,var(--halo-control-depth)}
+ 64%{box-shadow:inset 0 1px 0 #ffffff72,inset -1px -1px 1px #badfff97,inset 1px 0 0 #b3e4ff35,inset -2px 0 4px #ebf6ff99,var(--halo-control-depth)}
+}
+@media not all and (prefers-reduced-transparency:reduce){
+@media(forced-colors:none) and (prefers-contrast:no-preference){
+ @supports selector(body:has(.public-app)){
+  /* Include portaled dialogs. Respect the live Liquid Glass switch. */
+  :where(body:not(:has(.public-app[data-nav-glass=off]))) :is(button,.pm-button,[role="button"]):where(
+   .pm-button,[class*="rounded-"],[class*="-btn"],[class*="-button"],[class*="-action"],[class*="-chip"],
+   button:not([class]),button[type=submit],.full-player-actions button,.full-player-transport button,.public-note-appearance button,
+   .note-studio-tools button,.pm-settings-jumps button,.playlist-action,.queue-playback-modes button,.public-note-post,
+   .public-note-preview-play,.public-note-clear-song,.pm-queue-add,.public-note-dialog>button:last-child
+  ):where(
+   :not([role=switch],[role=slider],[role=checkbox],[role=radio],[role=menuitem],[role=option],[role=tab],
+    .rail-action,.desktop-sidebar-brand,.moment-bubble,.public-note-avatar-bubble,.personal-mix-card,
+    .public-song-card,.public-song-play,.underline,.sr-only,[class*="backdrop"],[class*="scrim"],[class*="overlay"],
+    [class*="slider"],[class*="seek"],[class*="progress"],[class*="cover"],[class*="artwork"],[class*="avatar"],
+    [class*="rounded-none"],[class*="inset-0"],[data-state="checked"],[data-halo="off"],
+    :has(img,video,canvas,input,button),.mobile-nav-pill *,.public-mini-rail *,.mobile-nav-search *,
+    .studio-library *,.note-emoji-grid *,.note-reactions *,.public-playback-seek *,.pm-nav-preview *)
+  ){
+    --halo-control-rim:inset 0 1px 0 rgb(255 255 255 / .34),inset 0 -1px 0 rgb(145 174 203 / .2),inset 1px 0 0 rgb(193 226 255 / .12),inset -1px 0 0 rgb(184 209 232 / .14);
+    --halo-control-depth:inset 0 0 6px rgb(178 221 255 / .09);
+    box-shadow:var(--halo-control-rim),var(--halo-control-depth);
+    &:focus-visible{outline:2px solid hsl(var(--foreground));outline-offset:3px}
+    @media(prefers-reduced-motion:no-preference){
+     @media(hover:hover){
+      &:hover:not(:disabled,[aria-disabled=true]){animation:pm-button-light 690ms ease-out}
+     }
+     &:is(:focus-visible,:active):not(:disabled,[aria-disabled=true]){animation:pm-button-light 580ms ease-out}
+    }
+    @supports (backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px)){
+      &:is(.pm-button,.pl-icon-button,.note-studio-tools button,.release-add-button):not(:disabled){
+       -webkit-backdrop-filter:blur(2px) saturate(115%);backdrop-filter:blur(2px) saturate(115%);
+      }
+    }
+  }
+  :where(body:not(:has(.public-app[data-nav-glass=off]))) :is(.pm-button,button.rounded-full,button.rounded-xl,.playlist-action,.note-studio-tools button,.pl-icon-button,.release-add-button):where(:not(:has(img,video),.mobile-nav-pill *,.public-mini-rail *,[role=switch],[data-halo=off])){
+    background-image:linear-gradient(152deg,#ffffff19,transparent 41%,#b4ddff0b 80%,#b8cde51a);
+    background-clip:padding-box;
+  }
+  @media (hover:hover){
+   :is(button,.pm-button,[role=button]):where(:hover:not(:disabled,[aria-disabled=true])){
+    --halo-control-depth:inset 0 0 9px #a9d9ff38;
+   }
+  }
+  :is(button,.pm-button,[role=button]):where(:active:not(:disabled,[aria-disabled=true])){
+    --halo-control-depth:inset 0 0 12px #9cd6ff57;
+  }
+ }
+}
+}
