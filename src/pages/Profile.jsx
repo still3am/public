@@ -3,6 +3,7 @@ import { useViewedProfilePalette } from "@/lib/useTheme.js";
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
 import RestrictedProfile from "@/components/profile/RestrictedProfile";
+import MessageEntry from "@/components/messages/MessageEntry";
 import {useSafety} from "@/context/SafetyContext";
 import "@/components/profile/profile-card.css";
 import "@/components/profile/profile-page-layout.css";
@@ -687,6 +688,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
                     {followingBusy ? <Loader2 size={16} className="animate-spin" /> : following ? <UserCheck size={16} /> : <UserPlus size={16} />}<span>{followingBusy ? "Saving…" : followPending ? "Pending · cancel" : following ? "Following" : "Follow"}</span>
                   </button>
                     }
+                {!editMode && me?.id && <MessageEntry targetId={targetId} className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-border grid place-items-center" size={17}/>}
                 {!isOwn && followMessage && <p id="profile-follow-message" role="status" className="basis-full text-xs text-muted-foreground leading-relaxed text-center">{followMessage} <button type="button" onClick={() => setFollowMessage("")} className="underline underline-offset-2" aria-label="Dismiss follow message">Dismiss</button></p>}
                 {!editMode &&
                     <button
