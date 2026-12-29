@@ -123,8 +123,8 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  const focusCaption=event=>{captionTrigger.current=event.currentTarget;setPanel('');setCaptionOpen(true);};
  const closeCaption=()=>{setCaptionOpen(false);captionTrigger.current?.focus({preventScroll:true});};
  useEffect(()=>{
-  if(!captionOpen)return;
-  captionField.current?.focus({preventScroll:true});
+  if(!captionOpen&&!['lyrics','media'].includes(panel))return;
+  if(captionOpen)captionField.current?.focus({preventScroll:true});
   const view=window.visualViewport,node=workspace.current;
   if(!view||!node)return;
   const fit=()=>{
@@ -133,7 +133,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
   };
   fit();view.addEventListener('resize',fit);view.addEventListener('scroll',fit);
   return ()=>{view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);node.style.removeProperty('--moment-keyboard-lift');node.style.removeProperty('--moment-caption-available');};
- },[captionOpen]);
+ },[captionOpen,panel]);
  useEffect(()=>{if(workspace.current)workspace.current.scrollTop=0;},[stage]);
  const panelTrigger=useRef(null),reviewPreviewButton=useRef(null),previewBack=useRef(null),reviewFocus=useRef(false);
  const [orderNotice,setOrderNotice]=useState('');
@@ -146,7 +146,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
  };
  const dismissPanel=()=>{
   setPanel('');
-  (panelTrigger.current?.isConnected?panelTrigger.current:lyricReturn.current)?.focus({preventScroll:true});
+  globalThis.requestAnimationFrame?.(()=>{(panelTrigger.current?.isConnected?panelTrigger.current:lyricReturn.current)?.focus({preventScroll:true});});
  };
  function restoreDraft(saved){
   if(!saved||lock.current)return;
@@ -284,7 +284,7 @@ export default function MomentComposer({seedTrack,onClose,onPublished,artistId,d
     </div>
     {error&&<p className="moment-inline-message" role="alert">{error}</p>}
    </section>:<>
-   <section className="moment-compose-media moment-story-preview" aria-label="Moment preview">
+   <section className="moment-compose-media moment-story-preview" aria-label="Moment preview" inert={panel==='sound'?'':undefined} aria-hidden={panel==='sound'?true:undefined}>
     {style==='media'&&!media.length?<button type="button" className="moment-upload-zone" disabled={busy} onClick={()=>input.current?.click()}><ImageIcon size={32}/><strong>Add a photo or video</strong><span>Choose from your device</span></button>:<MomentDraftCanvas draft={draft} active={preview&&panel!=='sound'&&!picker&&!lyricPicker} onActive={setPreview} editorPlay={stage==='edit'} editorPlayHost={editorPlayHost} motion={!picker&&!lyricPicker&&panel!=='sound'} showCaption={stage!=='edit'} fullscreen={stage==='preview'}/>}
     {stage==='edit'&&<>
       {!track&&style==='media'&&media.length>0&&<button type="button" className="moment-media-soundtrack" disabled={busy} onClick={openMusic}><Music2 size={18} aria-hidden="true"/> Add your soundtrack</button>}
