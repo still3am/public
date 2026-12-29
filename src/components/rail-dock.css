@@ -283,3 +283,12 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
  .public-mini-rail:is([data-docked=top],[data-docked=bottom]) .mini-rail-links{touch-action:pan-x;overscroll-behavior-x:contain}
  .public-mini-rail:is([data-docked=left],[data-docked=right]) .mini-rail-links{touch-action:pan-y;overscroll-behavior-y:contain}
 }
+
+@media(min-width:768px){
+ /* Artwork heroes already use -var(--app-gutter); a symmetric side gutter on
+    artwork pages therefore keeps their artwork edge-to-edge, while song rows,
+    albums, profile controls and other interactive sections clear either rail. */
+ html .public-app:not(.moments-route):has(aside.desktop-sidebar:is([data-docked=left],[data-docked=right]))>.desktop-workspace>.app-content.artwork-content{
+  --app-gutter:84px;padding-inline:var(--app-gutter);
+ }
+}
