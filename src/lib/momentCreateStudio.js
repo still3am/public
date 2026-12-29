@@ -59,7 +59,7 @@ export async function makeMomentCollage(files,layout){
  canvas.width=1080;canvas.height=layout?1920:1350;
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx)throw Error('Could not create this collage on your device.');
- ctx.fillStyle='#101010';ctx.fillRect(0,0,1080,1350);
+ ctx.fillStyle='#101010';ctx.fillRect(0,0,canvas.width,canvas.height);
  for(let i=0;i<files.length;i++){
   const img=await decodePhoto(files[i]),cell=cells[i];
   const width=img.naturalWidth,height=img.naturalHeight,

@@ -17,7 +17,7 @@ export function momentDraftReady({style,track,rights,files,excerpt,synced=false}
  const words=String(excerpt||'').trim();
  if(!(track?.id&&rights))return false;
  if(style==='media')return files>0;
- if(style==='lyrics')return Boolean(synced||(words&&words.length<=180&&words.split(/\r?\n/).length<=4));
+ if(style==='lyrics')return words?words.length<=180&&words.split(/\r?\n/).length<=4:Boolean(synced);
  return style==='card'||style==='artwork';
 }
 // One normalized draft model feeds the editor canvas, review, share and the reel.
