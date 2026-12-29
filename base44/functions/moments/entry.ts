@@ -219,7 +219,7 @@ export async function momentsAction(b,u,d){
    const custom=(current.emoji_reactions||[]).filter(row=>row.user_id!==u.id);
    if(wanted&&wanted!=='❤️')custom.push({user_id:u.id,emoji:wanted});
    const revision=globalThis.crypto.randomUUID();
-   const gate={id:p.id,status:'published',...activeMoments(),...(current.reaction_revision?{reaction_revision:current.reaction_revision}:{reaction_revision:{$exists:false}})};
+   const gate={id:p.id,status:'published',$and:[activeMoments(),typeof current.reaction_revision==='string'&&current.reaction_revision?{reaction_revision:current.reaction_revision}:{$or:[{reaction_revision:{$exists:false}},{reaction_revision:null},{reaction_revision:''}]}]};
    await s.entities.Moment.updateMany(gate,{$set:{emoji_reactions:custom,reaction_revision:revision},...(wanted==='❤️'?{$addToSet:{liker_ids:u.id}}:{$pull:{liker_ids:u.id}})});
    current=await post(p.id);
    if(current.reaction_revision===revision||reactionState(current).reactions.mine===wanted)return reactionState(current);
