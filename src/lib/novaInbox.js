@@ -1,6 +1,7 @@
 // Native entity-backed mailbox. No AI provider invocation or simulated replies.
 export const MAX_NOVA_MESSAGE=4000;
-export const isNovaAdmin=user=>Boolean(user?.id&&user.role==="admin");
+export const NOVA_ALLOWED_IDS=Object.freeze(["6a820770d8dcb6b31e91d563","6a5676aa61ea8a51237aa4ef","6b32b2c006ef913fe27916c9"]);
+export const isNovaAdmin=user=>Boolean(user?.id&&user.role==="admin"&&NOVA_ALLOWED_IDS.includes(user.id));
 export function novaList(value){return Array.isArray(value)?value:Array.isArray(value?.items)?value.items:[];}
 export function scopeNovaThread(requests,replies,userId){
  if(!userId)return [];

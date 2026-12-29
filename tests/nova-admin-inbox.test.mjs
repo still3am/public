@@ -3,7 +3,7 @@ import fs from "node:fs";
 import {isNovaAdmin,novaDraft,scopeNovaThread,queueNovaMessage} from "../src/lib/novaInbox.js";
 const requestSchema=JSON.parse(fs.readFileSync("base44/entities/NovaAdminRequest.jsonc","utf8"));
 const replySchema=JSON.parse(fs.readFileSync("base44/entities/NovaAdminReply.jsonc","utf8"));
-const owner={id:"6a5676aa61ea8a51237aa4ef",role:"admin"},nova={id:"6b32b2c006ef913fe27916c9",role:"admin"},admin={id:"admin-2",role:"admin"},other={id:"admin-3",role:"admin"},listener={id:"listener-1",role:"user"};
+const owner={id:"6a5676aa61ea8a51237aa4ef",role:"admin"},nova={id:"6b32b2c006ef913fe27916c9",role:"admin"},admin={id:"6a820770d8dcb6b31e91d563",role:"admin"},other={id:"admin-3",role:"admin"},listener={id:"listener-1",role:"user"};
 function matches(rule,data,user){if(rule.$and)return rule.$and.every(x=>matches(x,data,user));if(rule.$or)return rule.$or.some(x=>matches(x,data,user));if(rule.user_condition)return Object.entries(rule.user_condition).every(([key,value])=>user?.[key]===value);return Object.entries(rule).every(([key,value])=>key.startsWith("data.")&&data[key.slice(5)]===(value==="{{user.id}}"?user?.id:value));}
 const req={requester_id:admin.id,status:"queued"},rep={recipient_id:admin.id};
 assert.equal(matches(requestSchema.rls.create,req,admin),true);
@@ -22,7 +22,7 @@ assert.equal(matches(replySchema.rls.read,rep,other),false);
 assert.equal(matches(replySchema.rls.read,rep,listener),false);
 assert.equal(matches(replySchema.rls.read,rep,{id:admin.id,role:"user"}),false);
 console.log("PASS 15 policy model cases: admin ownership, role revocation, trusted operator, no forged replies");
-assert.equal(isNovaAdmin(listener),false);assert.equal(isNovaAdmin(admin),true);
+assert.equal(isNovaAdmin(listener),false);assert.equal(isNovaAdmin(admin),true);assert.equal(isNovaAdmin(owner),true);assert.equal(isNovaAdmin(nova),true);assert.equal(isNovaAdmin(other),false);assert.equal(isNovaAdmin({...admin,role:"user"}),false);assert.equal(matches(requestSchema.rls.create,{requester_id:other.id,status:"queued"},other),false);assert.equal(matches(replySchema.rls.create,{recipient_id:other.id},other),false);
 const draft=novaDraft("  Hello  ",admin.id,"request-123","/artist?token=secret#x");
 assert.equal(draft.body,"Hello");assert.equal(draft.context_path,"/artist");assert.equal(draft.status,"queued");
 assert.throws(()=>novaDraft("x".repeat(4001),admin.id,"request-123"));
