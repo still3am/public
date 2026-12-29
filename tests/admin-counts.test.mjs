@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readAdminCounts,describeAdminCount} from "../src/lib/adminCounts.js";
+const result=await readAdminCounts({catalog:()=>3,submissions:()=>5,reports:()=>0,support:()=>2});
+assert.deepEqual(result,{counts:{catalog:3,submissions:5,reports:0,support:2,pending:8},unavailable:[]});
+const partial=await readAdminCounts({catalog:()=>{throw new Error("offline");},submissions:()=>6,reports:()=>0,support:()=>Promise.reject(Error("offline"))});
+assert.deepEqual(partial,{counts:{submissions:6,reports:0},unavailable:["catalog","support","pending"]});
+const merged={...result.counts,...partial.counts};
+assert.equal(describeAdminCount(merged,partial.unavailable,"pending",false).stale,true);
+assert.equal(describeAdminCount(merged,partial.unavailable,"pending",false).text,"8 · old");
+assert.equal(describeAdminCount(merged,partial.unavailable,"reports",false).fresh,true);
+assert.equal(describeAdminCount(partial.counts,partial.unavailable,"pending",false).text,"—");
+assert.equal(describeAdminCount({},[],"pending",true).text,"…");
+const invalid=await readAdminCounts({catalog:()=>null,submissions:()=>"2",reports:()=>-1,support:()=>NaN});
+assert.deepEqual(invalid.counts,{});assert.equal(invalid.unavailable.length,5);
+console.log("Admin counts: independent partial failures, true zero, last known count, invalid replies and loading verified");

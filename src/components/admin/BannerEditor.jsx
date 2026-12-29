@@ -1,7 +1,7 @@
 import AutoRecover from "@/components/AutoRecover";
 import {reportActionError} from "@/lib/actionError";
 import { useState, useEffect, useRef } from "react";
-import { Plus, Trash2, Loader2, Megaphone, RotateCcw } from "lucide-react";
+import { Plus, Trash2, Megaphone, RotateCcw } from "lucide-react";
 import { useBannerMessages } from "@/hooks/useBannerMessages";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -14,14 +14,13 @@ export default function BannerEditor() {
   const messageKey=JSON.stringify(messages);
 
   useEffect(() => {
-    if (!loading && !dirty.current) setDraft(messages);
-  }, [loading, messageKey]);
+    if (!loading && !error && !dirty.current) setDraft(messages);
+  }, [loading, error, messageKey]);
 
+  if(error&&draft===null)return <div className="rounded-2xl border p-5 text-sm" role="status">Banner settings are unavailable. Updating automatically.<AutoRecover scope="admin-banner" run={reload}/></div>;
   if (loading || draft === null) {
     return (
-      <div className="py-16 grid place-items-center">
-        <Loader2 className="animate-spin text-foreground/30" />
-      </div>
+      <div className="rounded-2xl border p-5 text-sm text-muted-foreground" role="status">Opening banner settings…</div>
     );
   }
 
@@ -30,7 +29,7 @@ export default function BannerEditor() {
   const previewMsgs = cleaned.length > 0 ? cleaned : ["—"];
 
   async function save() {
-    if(lock.current||!cleaned.length)return;
+    if(lock.current||error||loading||!cleaned.length)return;
     lock.current=true;setSaving(true);
     try {
       const clean = draft.map(message=>message.trim()).filter(Boolean);
@@ -48,7 +47,7 @@ export default function BannerEditor() {
 
   return (
     <div className="max-w-md space-y-4">
-      {error&&<div role="alert" className="border rounded-xl p-3 text-sm">Banner settings could not refresh. Your draft is kept. <AutoRecover scope="BannerEditor.jsx1936" run={reload}/></div>}
+      {error&&<div role="alert" className="border rounded-xl p-3 text-sm">Banner settings could not refresh. Your draft is kept; saving resumes after reconnection. <AutoRecover scope="BannerEditor.jsx1936" run={reload}/></div>}
       {/* Live preview */}
       <div className="rounded-2xl overflow-hidden ring-1 ring-inset ring-border">
         <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground/40 border-b border-border">
@@ -89,7 +88,7 @@ export default function BannerEditor() {
               <button
                 onClick={() => {dirty.current=true;setDraft(draft.filter((_, idx) => idx !== i));}}
                 aria-label={`Remove banner message ${i+1}`} disabled={saving||draft.length <= 1}
-                className="shrink-0 w-9 h-9 grid place-items-center rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-30 transition"
+                className="shrink-0 w-11 h-11 grid place-items-center rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-30 transition"
               >
                 <Trash2 size={15} />
               </button>
@@ -108,11 +107,10 @@ export default function BannerEditor() {
         <div className="flex items-center gap-2 pt-2">
           <button
             onClick={save}
-            disabled={!changed || saving || !cleaned.length}
+            disabled={!changed || saving || error || loading || !cleaned.length}
             className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full text-sm font-bold bg-foreground text-background disabled:opacity-40 transition"
           >
-            {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-            Save banner
+            {saving?"Saving…":"Save banner"}
           </button>
           {isCustom && (
             <button

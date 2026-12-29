@@ -1,6 +1,6 @@
 import AutoRecover from "@/components/AutoRecover";
-import { useState } from "react";
-import { Ban, CheckCircle2, Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Ban, CheckCircle2 } from "lucide-react";
 import { useUploadsEnabled } from "@/hooks/useUploadsEnabled";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -8,23 +8,22 @@ export default function UploadSwitch() {
   const { loading, enabled, setEnabled,error,reload } = useUploadsEnabled();
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+  const lock = useRef(false);
 
   async function toggle() {
-    if(saving)return;
-    setSaving(true);
+    if(lock.current||saving||loading||error)return;
+    lock.current=true;setSaving(true);
     try {
       await setEnabled(!enabled);
       toast({ title: enabled ? "Uploads stopped" : "Uploads reopened" });
     } catch {toast({title:"Couldn’t change upload access. Please try again.",variant:"destructive"});} finally {
-      setSaving(false);
+      lock.current=false;setSaving(false);
     }
   }
 
   if (loading) {
     return (
-      <div className="py-16 grid place-items-center">
-        <Loader2 className="animate-spin text-foreground/30" />
-      </div>
+      <div className="rounded-2xl border p-5 text-sm text-muted-foreground" role="status">Checking upload access…</div>
     );
   }
 
@@ -41,7 +40,7 @@ export default function UploadSwitch() {
       </div>
       <p className="text-xs text-foreground/55 leading-relaxed">
         {enabled
-          ? "Approved artists and uploaders can upload. Listeners cannot upload. Stop uploads to pause all non-admin creators."
+          ? "Signed-in listeners can add files to their private libraries. Sharing in the public catalog still requires approval. Stop uploads to pause new uploads for non-admins."
           : "Uploading is closed — non-admin users can't add new music until you reopen it. Admins can still upload."}
       </p>
       <button
@@ -53,8 +52,8 @@ export default function UploadSwitch() {
             : "bg-foreground text-background"
         }`}
       >
-        {saving ? <Loader2 size={14} className="animate-spin" /> : enabled ? <Ban size={14} /> : <CheckCircle2 size={14} />}
-        {enabled ? "Stop uploads" : "Reopen uploads"}
+        {!saving&&(enabled ? <Ban size={14} /> : <CheckCircle2 size={14} />)}
+        {saving?"Saving…":enabled ? "Stop uploads" : "Reopen uploads"}
       </button>
     </div>
   );

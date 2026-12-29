@@ -54,3 +54,6 @@
 .admin-inbox>button,.admin-manage>*{gap:10px;padding:14px 12px;font-size:13px}
 .admin-support-switch>button{padding:8px 11px}
 }
+
+.admin-inbox strong[data-stale=true]{color:hsl(var(--muted-foreground));font-weight:500;white-space:nowrap}
+.admin-inbox>button>span:not(.admin-symbol){min-width:0;overflow-wrap:anywhere}
