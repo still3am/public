@@ -27,7 +27,7 @@ export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
    const [uploads,saved,downloads]=await Promise.allSettled([
     withReadTimeout(readAllPages(options=>base44.entities.Track.filter({uploader_id:user.id},{sort:'-created_date',fields,...options})),12000),
     withReadTimeout((async()=>{const ids=[...libraryIds],rows=[];for(let start=0;start<ids.length;start+=200)rows.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:ids.slice(start,start+200)}},{fields,...options})));return rows;})(),12000),
-    playlist.device_only?listRecords(user.id):Promise.resolve([])
+    playlist?.device_only?listRecords(user.id):Promise.resolve([])
    ]);
    if(request!==version.current)return;
    if(ownParts.current.uid!==user.id)ownParts.current={uid:user.id,uploads:[],saved:[]};
@@ -39,7 +39,7 @@ export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
   })();
   const catalogue=withReadTimeout(getPublishedTracks(),12000).then(rows=>{if(request===version.current)setPublished(rows);}).catch(()=>{if(request===version.current)setFailed(true);});
   await Promise.allSettled([local,catalogue]);if(request===version.current)setLoading(false);
- },[user?.id,libraryKey,playlist.device_only]);
+ },[user?.id,libraryKey,playlist?.device_only]);
  useEffect(()=>{
   alive.current=true;
   const previousFocus=document.activeElement;
