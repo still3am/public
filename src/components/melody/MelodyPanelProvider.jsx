@@ -8,6 +8,10 @@ const MelodyAssistant=lazy(()=>import("./MelodyAssistant"));
 const NovaAdminPanel=lazy(()=>import("./NovaAdminPanel"));
 
 const MelodyPanelContext = createContext(null);
+const NOVA_OPEN_KEY="public:nova-panel-open:v1";
+function savedNovaScope(){try{return sessionStorage.getItem(NOVA_OPEN_KEY);}catch{return null;}}
+function persistNovaScope(value){try{if(value)sessionStorage.setItem(NOVA_OPEN_KEY,value);else sessionStorage.removeItem(NOVA_OPEN_KEY);}catch{}}
+
 
 export function useMelodyPanel() {
   return useContext(MelodyPanelContext);
@@ -18,16 +22,20 @@ export default function MelodyPanelProvider({ children }) {
   const admin = isNovaAdmin(user);
   const { key: locationKey } = useLocation();
   const docked = !useIsMobile();
-  const scope = JSON.stringify([user?.id ?? null, admin, docked ? "desktop" : admin ? "admin-mobile" : locationKey]);
+  const scope = admin ? JSON.stringify([user.id,"nova"]) : JSON.stringify([user?.id ?? null,"melody",docked?"desktop":locationKey]);
   const [openScope, setOpenScope] = useState(null);
   const opener = useRef(null);
   const expanded = openScope === scope;
 
   useEffect(() => {
-    setOpenScope(open => open === scope ? open : null);
-  }, [scope]);
+    const previous=savedNovaScope();
+    if(user?.id&&previous&&(!admin||previous!==scope))persistNovaScope(null);
+    setOpenScope(open => open===scope||admin&&previous===scope?scope:null);
+  }, [scope,admin,user?.id]);
+  useEffect(()=>{const clear=()=>{persistNovaScope(null);setOpenScope(null);opener.current=null;};window.addEventListener("account:cleared",clear);return()=>window.removeEventListener("account:cleared",clear);},[]);
 
   function close() {
+    if(admin)persistNovaScope(null);
     setOpenScope(null);
     const button = opener.current;
     opener.current = null;
@@ -38,6 +46,7 @@ export default function MelodyPanelProvider({ children }) {
     if (expanded) close();
     else {
       opener.current = button;
+      if(admin)persistNovaScope(scope);
       setOpenScope(scope);
     }
   }

@@ -38,7 +38,7 @@ assert.deepEqual(scoped.map(x=>x.id),["a"]);assert.deepEqual(scoped[0].replies.m
 console.log("PASS native request identity check, route minimization, send reconciliation, conflict protection, recipient-scoped rendering");
 const provider=fs.readFileSync("src/components/melody/MelodyPanelProvider.jsx","utf8"),mobile=fs.readFileSync("src/components/FullScreenPlayer.jsx","utf8"),launcher=fs.readFileSync("src/components/melody/MelodyLauncher.jsx","utf8"),panel=fs.readFileSync("src/components/melody/NovaAdminPanel.jsx","utf8");
 assert.match(provider,/admin\?<NovaAdminPanel[^>]+\/>:<MelodyAssistant/);
-assert.match(mobile,/novaAdmin\?<NovaAdminPanel[^]*?:<MelodyAssistant/);
+assert.doesNotMatch(mobile,/<NovaAdminPanel/);assert.match(mobile,/novaAdmin\|\|melodyPanel\?\.docked/);assert.match(provider,/JSON\.stringify\(\[user\.id,"nova"\]\)/);assert.match(provider,/persistNovaScope/);assert.match(panel,/aria-modal="false"/);
 assert.match(launcher,/panel\?\.label/);
 assert.match(panel,/adminDatabase\.entities\.NovaAdminReply\.filter/);
 assert.doesNotMatch(panel,/InvokeLLM|NovaAdminReply\.create|dangerouslySetInnerHTML/);
