@@ -97,12 +97,12 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
       const limit = Math.max(3, Number(track?.duration_seconds) || songLength || 60);
       const nextStart = Math.max(0, Math.min(startMs / 1000, Math.max(0, limit - 3)));
       const target = Number.isFinite(endMs) && endMs > startMs ? (endMs - startMs) / 1000 + 1 : 15;
-      const nextLength = Math.min(maxDuration, Math.max(3, Math.min(60, Math.round(target * 10) / 10)));
+      const nextLength = Math.min(maxDuration, Math.max(3, Math.min(60, Math.floor((limit-nextStart)*10)/10, Math.round(target * 10) / 10)));
       setExcerpt('');setStart(nextStart);setDuration(nextLength);
       closeLyrics(false);setPanel('lyrics');return;
     }
     const selection = momentLyricSelection(lines, startMs, endMs, track?.duration_seconds);
-    if (!selection) {setError('Choose up to four lines you have permission to share.');return;}
+    if (!selection) {setError('Choose a timed section, or a short manual excerpt you have permission to share.');return;}
     setExcerpt(selection.excerpt);
     if (selection.start !== undefined) {setStart(selection.start);setDuration(selection.duration);}
     closeLyrics(false);setPanel('lyrics');
@@ -285,7 +285,7 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
     {error && <p className="moment-inline-message" role="alert">{error}</p>}
    </section> : <>
    <section className="moment-compose-media moment-story-preview" aria-label="Moment preview" inert={panel === 'sound' ? '' : undefined} aria-hidden={panel === 'sound' ? true : undefined}>
-    {style === 'media' && !media.length ? <button type="button" className="moment-upload-zone" disabled={busy} onClick={() => input.current?.click()}><ImageIcon size={32} /><strong>Add a photo or video</strong><span>Choose from your device</span></button> : <MomentDraftCanvas draft={draft} active={preview && panel !== 'sound' && !picker && !lyricPicker} onActive={setPreview} editorPlay={stage === 'edit'} editorPlayHost={editorPlayHost} motion={!picker && !lyricPicker && panel !== 'sound'} showCaption={stage !== 'edit'} fullscreen={stage === 'preview'} />}
+    {style === 'media' && !media.length ? <button type="button" className="moment-upload-zone" disabled={busy} onClick={() => input.current?.click()}><ImageIcon size={32} /><strong>Add a photo or video</strong><span>Choose from your device</span></button> : <MomentDraftCanvas draft={draft} active={preview && panel !== 'sound' && !picker && !lyricPicker} onActive={setPreview} editorPlay={stage === 'edit'} editorPlayHost={editorPlayHost} motion={!picker && !lyricPicker && panel !== 'sound'} showCaption={stage !== 'edit'} fullscreen={stage === 'preview'} lifetime={lifetime} />}
     {stage === 'edit' && <>
       {!track && style === 'media' && media.length > 0 && <button type="button" className="moment-media-soundtrack" disabled={busy} onClick={openMusic}><Music2 size={18} aria-hidden="true" /> Add your soundtrack</button>}
       <button type="button" className="moment-story-back moment-canvas-back" aria-label="Back" disabled={busy} onClick={goBack}><ChevronLeft size={23} aria-hidden="true" /></button>
@@ -304,19 +304,18 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
       </div>
       {caption.trim() && !captionOpen && <button type="button" className="moment-story-canvas-caption" aria-label="Edit caption" disabled={busy} onClick={focusCaption}>{caption.trim()}</button>}
       {captionOpen && <div className="moment-story-caption-sheet" id="moment-caption-panel" role="group" aria-label="Caption editor">
-       <MomentPanelHeader title="Caption" detail="Add context to your Moment." icon={Type} onClose={closeCaption} />
+       <MomentPanelHeader title="Caption" detail="Appears with your profile in the feed." icon={Type} onClose={closeCaption} />
        <div className="moment-caption-writing">
         <textarea ref={captionField} aria-label="Moment caption" maxLength={1000} rows={2} value={caption} disabled={busy} placeholder="Write a caption…" onChange={(e) => setCaption(e.target.value)} />
         <small className="moment-panel-count">{caption.length} / 1,000</small>
        </div>
-       <div className="moment-caption-presets" role="group" aria-label="Quick captions">{['On repeat', 'Current mood', 'Tonight’s soundtrack', 'A favorite'].map((value) => <button key={value} type="button" disabled={busy} aria-pressed={caption === value} onClick={() => setCaption(value)}>{value}</button>)}{caption && <button type="button" disabled={busy} onClick={() => setCaption('')}>Clear</button>}</div><small className="moment-panel-hint">The caption appears below your Moment in the feed.</small>
+       <div className="moment-caption-presets" role="group" aria-label="Quick captions">{['On repeat', 'Current mood', 'Tonight’s soundtrack', 'A favorite'].map((value) => <button key={value} type="button" disabled={busy} aria-pressed={caption === value} onClick={() => setCaption(value)}>{value}</button>)}{caption && <button type="button" disabled={busy} onClick={() => setCaption('')}>Clear</button>}</div><small className="moment-panel-hint">Your caption appears below your name in the feed.</small>
       </div>}
     </>}
     {stage === 'review' && <button type="button" ref={reviewPreviewButton} className="moment-review-full" onClick={showFullPreview} disabled={busy}><Maximize2 size={16} aria-hidden="true" /> Full-screen preview</button>}
     {stage === 'preview' && <>
       <button type="button" ref={previewBack} className="moment-story-back moment-canvas-back" aria-label="Back to review" onClick={goBack}><ChevronLeft size={22} aria-hidden="true" /></button>
       <span className="moment-preview-label">Preview</span>
-      <div className="moment-preview-copy"><strong>{track?.title}</strong>{track?.artist && <small>{track.artist}</small>}</div>
     </>}
    </section>
    {stage === 'edit' && (panel && panel !== 'sound' || error) && <section className="moment-compose-fields moment-story-edit-fields" aria-label="Moment settings">
@@ -328,7 +327,7 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
       {lyrics.state === 'ready' && syncedLines > 0 && <p className="moment-panel-hint">{syncedLines} timed {syncedLines === 1 ? 'line' : 'lines'} in this clip. They stay in sync with playback.</p>}
       {lyrics.state === 'ready' && !syncedLines && <p className="moment-panel-hint">No timed lyrics in this clip. Move the clip, or add your own excerpt.</p>}
       <button type="button" className="moment-editor-action-row" disabled={busy} onClick={pickLyrics}><Quote size={18} aria-hidden="true" /><span><strong>{syncedLines > 0 ? 'Change lyric section' : 'Pick from song lyrics'}</strong><small>{syncedLines > 0 ? `${syncedLines} ${syncedLines === 1 ? 'line' : 'lines'} in this clip` : 'Choose any timed section'}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
-      <details className="moment-editor-detail" open={manualLyricOpen || undefined} onToggle={(event) => setManualLyricOpen(event.currentTarget.open)}><summary>Use your own excerpt</summary><label className="moment-caption-label"><span className="sr-only">Lyric excerpt</span><textarea rows={3} maxLength={MOMENT_LYRIC_LIMIT} value={excerpt} disabled={busy} placeholder="Up to four lines you have permission to share" onChange={(event) => {setExcerpt(event.target.value);setRights(false);}} /><small>{excerpt.length} / {MOMENT_LYRIC_LIMIT}</small></label></details>
+      <details className="moment-editor-detail" open={manualLyricOpen || undefined} onToggle={(event) => setManualLyricOpen(event.currentTarget.open)}><summary>Use your own excerpt</summary><label className="moment-caption-label"><span className="sr-only">Lyric excerpt</span><textarea rows={3} maxLength={MOMENT_LYRIC_LIMIT} value={excerpt} disabled={busy} placeholder="A short excerpt you have permission to share" onChange={(event) => {setExcerpt(event.target.value);setRights(false);}} /><small>{excerpt.length} / {MOMENT_LYRIC_LIMIT}</small></label></details>
      </div>
      {(syncedLines > 0 || excerpt.trim()) && <><p className="moment-panel-kicker">Text style</p><div className="moment-style-options" role="group" aria-label="Lyrics look">{LYRIC_LOOKS.map(({ id, label }) => <button type="button" key={id} data-look={id} disabled={busy} aria-pressed={lyricStyle === id} onClick={() => setLyricStyle(id)}><span aria-hidden="true">Aa</span>{label}</button>)}</div></>}
     </div>}
