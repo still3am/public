@@ -14,6 +14,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" href="/music-192.png" />
     <title>PUBLIC.</title>
+    <!-- Match the app opening before its first JavaScript render. No palette flash. -->
+    <style>
+      html:has(#root:empty), body:has(#root:empty) { margin: 0; background: #f8f8f9; }
+      html.dark:has(#root:empty), html.dark body:has(#root:empty) { background: #101012; }
+      #root:empty { min-height: 100dvh; }
+      @media (forced-colors: active) { html:has(#root:empty), body:has(#root:empty) { background: Canvas !important; } }
+    </style>
     <script>
       (function () {
         try {

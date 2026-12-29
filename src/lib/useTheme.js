@@ -6,6 +6,7 @@ const systemTheme=()=>{try{return window.matchMedia("(prefers-color-scheme: dark
 const stored=()=>{try{const value=localStorage.getItem(KEY);return ["dark","light"].includes(value)?value:null;}catch{return null;}};
 let current=stored()||systemTheme(),explicit=!!stored();
 let paletteAccountId = null;
+let paletteIdentityResolved = false;
 let viewedPaletteScope = null;
 let paletteSync = Promise.resolve(), paletteSyncVersion = 0;
 function queueProfilePalette(owner, name, onlyIfUnset=false) {
@@ -26,9 +27,9 @@ function queueProfilePalette(owner, name, onlyIfUnset=false) {
  });
 }
 export const getPersonalThemePalette=()=>getPalette(current);
-const getPalette=mode=>{try{return readThemePalette(mode,window.localStorage,paletteAccountId);}catch{return "Original";}};
+const getPalette=mode=>{if(!paletteIdentityResolved)return "Original";try{return readThemePalette(mode,window.localStorage,paletteAccountId);}catch{return "Original";}};
 function applyPalette(mode) {
- const scope = viewedPaletteScope?.viewerId === paletteAccountId ? viewedPaletteScope : null;
+ const scope = paletteIdentityResolved && viewedPaletteScope?.viewerId === paletteAccountId ? viewedPaletteScope : null;
  const palette = scope ? scope.name : getPalette(mode);
  const root = document.documentElement;
  const profileMode = scope && profilePaletteMode(palette);
@@ -82,35 +83,23 @@ function apply(next,persist=false){
  applyPalette(next);
  window.dispatchEvent(new CustomEvent(EVENT,{detail:{theme:next}}));
 }
-export function setThemePaletteAccount(accountId) {
- const next = accountId || null;
- if (next === paletteAccountId) return;
+export function setThemePaletteAccount(accountId, {resolved=true}={}) {
+ const next = resolved ? accountId || null : null;
+ if (next === paletteAccountId && resolved === paletteIdentityResolved) return;
+ // Before auth resolves, keep neutral presentation and cancel old scope work.
+ // The old unscoped palette belongs to the device/guest, not necessarily to
+ // the first account that signs in. Existing account-scoped choices stay intact.
+ viewedPaletteScope = null;
  paletteAccountId = next;
+ paletteIdentityResolved = resolved;
  paletteSyncVersion++;
- if (next) {
-  try {
-   const storage = window.localStorage;
-   const migrationKey = "public-theme-palettes-migrated";
-   if (!storage.getItem(migrationKey)) {
-    for (const mode of Object.keys(THEME_PALETTES)) {
-     const key = themePaletteKey(mode, next);
-     if (storage.getItem(key) === null) storage.setItem(key, readThemePalette(mode, storage));
-    }
-    storage.setItem(migrationKey, "1");
-   }
-  } catch {
-   // Appearance can still fall back to Original when browser storage is unavailable.
-  }
- }
  apply(current);
- if(next){
+ if(next&&resolved){
   try{
    const pending=window.localStorage.getItem("public-profile-palette-pending:"+next);
    if(pending)queueProfilePalette(next,pending);
    else{
-    const own=getPalette(current);
-    const alternate=getPalette(current==="dark"?"light":"dark");
-    const selected=own!=="Original"?own:alternate;
+    const selected=getPalette(current);
     if(selected!=="Original")queueProfilePalette(next,selected,true);
    }
   }catch{}
@@ -119,7 +108,7 @@ export function setThemePaletteAccount(accountId) {
 
 export function applyDiscoveredPalette(accountId, mode, name) {
  const owner = accountId || null;
- if (owner !== paletteAccountId || !THEME_PALETTES[mode]?.includes(name)) return false;
+ if (!paletteIdentityResolved || owner !== paletteAccountId || !THEME_PALETTES[mode]?.includes(name)) return false;
  try {
   window.localStorage.setItem(themePaletteKey(mode, owner), name);
  } catch {
@@ -146,7 +135,7 @@ export function useTheme(){
  const setTheme=useCallback(value=>apply(value==="dark"?"dark":"light",true),[]);
  const toggle=useCallback(()=>apply(current==="dark"?"light":"dark",true),[]);
  const setPalette=useCallback(value=>{
-  if(!THEME_PALETTES[current].includes(value)&&!getCustomSets().some(p=>p.id===value))return;
+  if(!paletteIdentityResolved||!THEME_PALETTES[current].includes(value)&&!getCustomSets().some(p=>p.id===value))return;
   try{window.localStorage.setItem(themePaletteKey(current,paletteAccountId),value);}catch{return;}
   apply(current);
   queueProfilePalette(paletteAccountId,value);
@@ -155,6 +144,7 @@ export function useTheme(){
 }
 
 export function getCustomSets(){
+ if(!paletteIdentityResolved)return [];
  try{return customSets(window.localStorage,paletteAccountId)}catch{return []}
 }
 export function saveCustomSets(sets,selected){

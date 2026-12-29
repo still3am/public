@@ -17,7 +17,7 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  useLayoutEffect(() => { setThemePaletteAccount(user?.id); scopeMomentDraft(user?.id); }, [user?.id]);
+  useLayoutEffect(() => { scopeMomentDraft(user?.id); }, [user?.id]);
   const appVersion=useRef(0);
   const authVersion=useRef(0),account=useRef(null);account.current=user?.id||null;
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -26,6 +26,10 @@ export const AuthProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
+  // Never bind a saved palette to an unknown account while authentication loads.
+  useLayoutEffect(() => {
+    setThemePaletteAccount(user?.id, {resolved:authChecked && !isLoadingAuth && !isLoadingPublicSettings && !authError});
+  }, [user?.id, authChecked, isLoadingAuth, isLoadingPublicSettings, authError]);
 
   useEffect(() => {
     checkAppState();

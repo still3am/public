@@ -69,3 +69,7 @@
 .profile-settings-dialog .pm-preferences .pm-settings-jumps button:hover{color:hsl(var(--foreground));background:hsl(var(--foreground)/.065)}
 .profile-settings-dialog .pm-preferences .pm-settings-jumps button[aria-pressed=true]:is(:hover,:focus-visible){color:hsl(var(--foreground));background:hsl(var(--background))}
 .profile-settings-dialog .pm-preferences .pm-settings-jumps button:focus-visible{outline:2px solid hsl(var(--foreground)/.8);outline-offset:-3px}
+
+/* Opening the transparency slider should not move the switch under the pointer. */
+.profile-settings-dialog .pm-preferences .profile-settings-groups[data-view=Appearance]{height:min(620px,calc(86dvh - 112px));overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:767px){.profile-settings-dialog .pm-preferences .profile-settings-groups[data-view=Appearance]{height:min(620px,calc(90dvh - 110px))}}
