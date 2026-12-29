@@ -1,10 +1,11 @@
 import "./browse-surfaces.css";
+import {RouteLoading} from "@/components/ContentSkeleton";
 import {useGlassLens} from "@/components/glassLens";
 import {glassStyle,useNavigationGlass,useGlassReflections} from "@/components/NavigationGlass";
 import MelodyPanelProvider from "@/components/melody/MelodyPanelProvider";
 import {useContentClearance} from "@/hooks/useContentClearance";
 import {usePlayer} from "@/context/PlayerContext";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -155,7 +156,7 @@ export default function Layout() {
               exit={{ opacity: 0 }}
               transition={{ duration: reducedMotion?0:0.18, ease: "easeInOut" }}>
 
-                <ErrorBoundary scope="page" resetKey={`${location.pathname}:${location.search}:${user?.id||"guest"}`}><Outlet /></ErrorBoundary>
+                <ErrorBoundary scope="page" resetKey={`${location.pathname}:${location.search}:${user?.id||"guest"}`}><Suspense fallback={<RouteLoading moments={momentsRoute}/>}><Outlet /></Suspense></ErrorBoundary>
               </motion.div>
           </AnimatePresence>}
         </main>

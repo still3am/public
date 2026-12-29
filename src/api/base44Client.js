@@ -7,7 +7,7 @@ import {followWrite} from "@/lib/followActions";
 import {loungeAction} from "@/lib/adminLounge";
 import {saveTimedLyrics} from "@/lib/saveTimedLyrics";
 import {AVATAR_PRESETS} from "@/lib/avatarPresets";
-import recoveredAlbumMetadata from "@/data/recoveredAlbumMetadata.json";
+import recoveredAlbumMetadata from "@/data/recoveredAlbumIndex.json";
 import {recoveredAlbumResult,withRecoveredAlbumMetadata} from "@/lib/recoveredAlbums";
 import {savePresetAvatar,withPresetAvatar} from "@/lib/nativeAvatar";
 import { createClient } from '@base44/sdk';

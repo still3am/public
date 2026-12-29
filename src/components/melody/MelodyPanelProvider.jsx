@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, lazy, Suspense } from "react";
 import { useLocation } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/lib/AuthContext";
-import MelodyAssistant from "./MelodyAssistant";
+import ErrorBoundary from "@/components/ErrorBoundary";
+const MelodyAssistant=lazy(()=>import("./MelodyAssistant"));
 
 const MelodyPanelContext = createContext(null);
 
@@ -40,6 +41,8 @@ export default function MelodyPanelProvider({ children }) {
 
   return <MelodyPanelContext.Provider value={{ docked, expanded, toggle }}>
     {children}
-    {expanded && <MelodyAssistant key={scope} docked={docked} onClose={close} />}
+    {expanded && <ErrorBoundary scope="page" resetKey={scope}><Suspense fallback={<div role="status" className="fixed z-[90] bottom-[max(90px,env(safe-area-inset-bottom))] right-4 flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-2 shadow-lg text-sm"><span>Opening MELODY…</span><button className="h-11 px-3 font-semibold" onClick={close}>Cancel</button></div>}>
+      <MelodyAssistant key={scope} docked={docked} onClose={close} />
+    </Suspense></ErrorBoundary>}
   </MelodyPanelContext.Provider>;
 }

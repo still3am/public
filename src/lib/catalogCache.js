@@ -7,7 +7,7 @@ import { readAllPages } from "@/lib/readPages";
 // full, following the server's cursor so the list is never cut off at one page —
 // and share the result for a short window, collapsing simultaneous calls into a
 // single request.
-import recovered from "@/data/recoveredAlbumMetadata.json";
+import recovered from "@/data/recoveredAlbumIndex.json";
 import {withRecoveredAlbumMetadata} from "@/lib/recoveredAlbums";
 const published={is_published:true,approval_status:"approved"};
 export async function audience(){

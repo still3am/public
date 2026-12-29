@@ -5,10 +5,10 @@ import {ConnectEntry} from "@/components/ConnectMenu";
 import TV,{TVProvider} from "@/components/TV"
 import {releasedRecapYear} from '@/lib/recapRelease';
 import {useRecapNotification} from '@/hooks/useRecapNotification';
-import {useEffect} from "react";
-import MusicRequests from '@/pages/MusicRequests';
+import {useEffect,lazy,Suspense} from "react";
+
 import MusicRequestSync from '@/components/MusicRequestSync';
-import ArtistRegistration from '@/pages/ArtistRegistration';
+
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -25,8 +25,8 @@ import Layout from '@/components/Layout';
 import DialogFocusManager from '@/components/DialogFocusManager';
 import GlobalStatus from '@/components/GlobalStatus';
 import OfflineSyncManager from '@/components/OfflineSyncManager';
-import Support from '@/pages/Support';
-import Policies from '@/pages/Policies';
+
+
 import ErrorBoundary from '@/components/ErrorBoundary';
 import {SafetyProvider} from '@/context/SafetyContext';
 import OAuthConsent from '@/pages/OAuthConsent';
@@ -36,31 +36,57 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Home from '@/pages/Home';
-import Moments from '@/pages/Moments';
-import PersonalMix from '@/pages/PersonalMix';
-import RecapPlaylist from '@/pages/RecapPlaylist';
-import RecapPage from '@/pages/RecapPage';
+
+
+
+
 import Search from '@/pages/Search';
-import TopCharts from '@/pages/TopCharts';
-import RecentlyAdded from '@/pages/RecentlyAdded';
+
+
 import Profile from '@/pages/Profile';
 import TrackDetail from '@/pages/TrackDetail';
-import AlbumDetail from '@/pages/AlbumDetail';
-import PublicRecords from '@/pages/PublicRecords';
-import PublicRecordsIndex from '@/pages/PublicRecordsIndex';
-import ArtistByName from '@/pages/ArtistByName';
-import Suggestions from '@/pages/Suggestions';
-import Upload from '@/pages/Upload';
+
+
+
+
+
+
 import Library from '@/pages/Library';
 import Downloads from '@/pages/Downloads';
-import Admin from '@/pages/Admin';
-import SongTransitions from '@/pages/SongTransitions';
-import Notifications from '@/pages/Notifications';
+
+
+
 import PlaylistDetail from '@/pages/PlaylistDetail';
-import Ownership from '@/pages/Ownership';
-import MyUploads from '@/pages/MyUploads';
-import UnfinishedUploads from '@/pages/UnfinishedUploads';
-import Lounge from '@/pages/Lounge';
+
+
+
+
+
+// Load secondary routes when visited. The player, Library, Downloads and
+// private playlist editor stay in the initial shell for offline listening.
+const MusicRequests=lazy(()=>import('@/pages/MusicRequests'));
+const ArtistRegistration=lazy(()=>import('@/pages/ArtistRegistration'));
+const Support=lazy(()=>import('@/pages/Support'));
+const Policies=lazy(()=>import('@/pages/Policies'));
+const Moments=lazy(()=>import('@/pages/Moments'));
+const PersonalMix=lazy(()=>import('@/pages/PersonalMix'));
+const RecapPlaylist=lazy(()=>import('@/pages/RecapPlaylist'));
+const RecapPage=lazy(()=>import('@/pages/RecapPage'));
+const TopCharts=lazy(()=>import('@/pages/TopCharts'));
+const RecentlyAdded=lazy(()=>import('@/pages/RecentlyAdded'));
+const AlbumDetail=lazy(()=>import('@/pages/AlbumDetail'));
+const PublicRecords=lazy(()=>import('@/pages/PublicRecords'));
+const PublicRecordsIndex=lazy(()=>import('@/pages/PublicRecordsIndex'));
+const ArtistByName=lazy(()=>import('@/pages/ArtistByName'));
+const Suggestions=lazy(()=>import('@/pages/Suggestions'));
+const Upload=lazy(()=>import('@/pages/Upload'));
+const Admin=lazy(()=>import('@/pages/Admin'));
+const SongTransitions=lazy(()=>import('@/pages/SongTransitions'));
+const Notifications=lazy(()=>import('@/pages/Notifications'));
+const Ownership=lazy(()=>import('@/pages/Ownership'));
+const MyUploads=lazy(()=>import('@/pages/MyUploads'));
+const UnfinishedUploads=lazy(()=>import('@/pages/UnfinishedUploads'));
+const Lounge=lazy(()=>import('@/pages/Lounge'));
 
 function LegacyUpdatesRoute(){
   const {personId}=useParams();
@@ -200,7 +226,7 @@ function App() {
           <ErrorBoundary><GlobalStatus/><DialogFocusManager/><SafetyProvider><PlayerProvider><TVProvider><LoungeHostProvider><PlayerTips/><ConnectEntry/><OfflineSyncManager/><MusicRequestSync/>
             <LibraryProvider>
               <UploadProvider>
-                <AuthenticatedApp />
+                <Suspense fallback={<PublicOpening message="Opening PUBLIC…"/>}><AuthenticatedApp /></Suspense>
               </UploadProvider>
             </LibraryProvider>
           </LoungeHostProvider></TVProvider></PlayerProvider></SafetyProvider></ErrorBoundary>
