@@ -287,9 +287,9 @@ export function MomentsExperience() {
     clearTimeout(chromeTimer.current);
     if(hasReels)chromeTimer.current=setTimeout(()=>{
       const focused=document.activeElement;
-      if(focused?.matches(':focus-visible')&&(chromeHeader.current?.contains(focused)||chromeBack.current===focused))return;
+      if(chromeHeader.current?.matches(':hover')||focused?.matches(':focus-visible')&&(chromeHeader.current?.contains(focused)||chromeBack.current===focused))return;
       setChromeVisible(false);
-    },2600);
+    },4500);
   }
   useEffect(()=>{
     revealChrome();return()=>clearTimeout(chromeTimer.current);
@@ -440,24 +440,24 @@ export function MomentsExperience() {
       </Suspense>}
     </article>;
   }
-  return <div className="public-reels" data-moments-idle={chromeHidden||undefined}>
-    {chromeHidden&&<button type="button" className="reels-reveal-chrome" aria-label="Show Moments controls" onClick={revealChrome}/>}
-    <button ref={chromeBack} type="button" className="reels-back" inert={chromeHidden?'':undefined} onBlur={revealChrome} aria-label="Back" title="Back"
+  return <div className="public-reels" data-moments-idle={chromeHidden||undefined} onPointerMove={event=>{if(!chromeHidden||event.pointerType!=='mouse')return;const top=event.currentTarget.getBoundingClientRect().top;if(event.clientY-top<72)revealChrome();}}>
+    {chromeHidden&&<button type="button" className="reels-reveal-chrome" style={{width:'100%'}} aria-label="Show Moments controls" onPointerEnter={event=>{if(event.pointerType==='mouse')revealChrome();}} onClick={event=>{revealChrome();if(event.detail===0)requestAnimationFrame(()=>chromeHeader.current?.querySelector('[aria-pressed="true"],a,button')?.focus({preventScroll:true}));}}/>}
+    <button ref={chromeBack} type="button" className="reels-back" inert={chromeHidden?'':undefined} aria-hidden={chromeHidden||undefined} tabIndex={chromeHidden?-1:0} onBlur={revealChrome} aria-label="Back" title="Back"
       onClick={() => window.history.state?.idx > 0 ? nav(-1) : nav(id ? '/moments' : '/', { replace: true })}>
       <ArrowLeft size={22} aria-hidden="true" />
     </button>
-    <header className="reels-header" ref={chromeHeader} inert={chromeHidden?'':undefined} onPointerEnter={event=>{if(event.pointerType==='mouse')clearTimeout(chromeTimer.current);}} onPointerLeave={event=>{if(event.pointerType==='mouse')revealChrome();}} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))revealChrome();}}>
+    <header className="reels-header" ref={chromeHeader} inert={chromeHidden?'':undefined} aria-hidden={chromeHidden||undefined} onPointerEnter={event=>{if(event.pointerType==='mouse')clearTimeout(chromeTimer.current);}} onPointerLeave={event=>{if(event.pointerType==='mouse')revealChrome();}} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))revealChrome();}}>
       <h1 className="sr-only">Moments</h1>
       <nav className={"reels-tabs"+(authorFilter||id?" is-context":"")} aria-label="Moments feed">
-        {authorFilter?<><Link to={user?.id?"/moments?view=following":"/moments"}>Moments</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
+        {authorFilter?<><Link tabIndex={chromeHidden?-1:0} to={user?.id?"/moments?view=following":"/moments"}>Moments</Link><span className="moment-person-title">{visiblePosts[0]?.author?.display_name||noteOwner?.author?.display_name||noteOwner?.author?.username||'Recent Moments'}</span></>:id ? <Link tabIndex={chromeHidden?-1:0} to="/moments"><ArrowLeft className="hidden md:block" size={16} />All moments</Link> :
         [['discover', 'Discover'], ['following', 'Following'], ['mine', 'Mine']].map(([tab, label]) =>
-        <button key={tab} type="button" aria-pressed={scope === tab} onClick={() => {
+        <button key={tab} type="button" tabIndex={chromeHidden?-1:0} aria-pressed={scope === tab} onClick={() => {
           if(tab===scope)return;
           if (tab !== 'discover' && !user) {login(tab);return;}
           const next=new URLSearchParams();next.set('view',tab);if(trackFilter)next.set('song',trackFilter);setParams(next,{replace:true});
         }}>{label}</button>)}
       </nav>
-      <button ref={shareTrigger} type="button" className="moment-primary reels-share-add" aria-label="Share a Note or Moment" aria-haspopup="dialog" aria-expanded={shareChooser} onClick={openShareChooser}><Plus size={22} aria-hidden="true"/></button>
+      <button ref={shareTrigger} type="button" tabIndex={chromeHidden?-1:0} className="moment-primary reels-share-add" aria-label="Share a Note or Moment" aria-haspopup="dialog" aria-expanded={shareChooser} onClick={openShareChooser}><Plus size={22} aria-hidden="true"/></button>
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {(notice||unavailableHomeUpdate&&closedAnchorNotice!==feedIdentity)&&<div className="reels-notice" role="status">{notice||unavailableHomeUpdate}<button type="button" onClick={()=>{if(notice)setNotice('');else setClosedAnchorNotice(feedIdentity);}} aria-label="Dismiss message">×</button></div>}
