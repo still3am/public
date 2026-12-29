@@ -1,4 +1,6 @@
-import {listenerAffinity,variedSongs} from './recommendationTaste.js';
+import {listenerAffinity,variedSongs,recordingKey} from './recommendationTaste.js';
+import {genreTracksFor,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount as plays} from './genreCatalogue.js';
+import {appearsInReleaseFeeds} from './releaseFeedVisibility.js';
 const formats = [
   ['essentials', 'Essentials', 'The most played songs in this genre.', ['#db1764', '#711fbd', '#251751']],
   ['fresh', 'Fresh Finds', 'Recently added music from this genre.', ['#034C45', '#00F5A0', '#A9FF29']],
@@ -10,35 +12,36 @@ const formats = [
   ['selects', 'PUBLIC Selects', 'A cross-section of the genre on PUBLIC.', ['#694300', '#FFCE18', '#DEFF38']],
 ];
 
-const addedAt = track => Date.parse(track.published_at || track.created_date || '') || 0;
-const plays = track => Number(track.play_count) || 0;
 const hash = value => Array.from(value).reduce((total, char) =>
   Math.imul(total ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 
 export function buildGenreMixes(genre, tracks, {uid='',recent:history=[],savedIds=new Set(),day=Math.floor(Date.now()/86400000)}={}) {
-  const usable = [...new Map(tracks.filter(track => track.id && track.is_published &&
-    (track.audio_url || track._private_audio)).map(track => [track.id, track])).values()];
-  const recent = [...usable].sort((a, b) => addedAt(b) - addedAt(a));
+  const usable = genreTracksFor(tracks,genre).filter(isGenrePlayable);
+  const recent = [...usable].sort((a, b) => addedAt(b) - addedAt(a)||String(a.id).localeCompare(String(b.id)));
   const top = [...recent].sort((a, b) => plays(b) - plays(a));
   const rotationDay = day;
   const affinity=listenerAffinity({recent:history,savedIds});
   const sources = {
     essentials: top,
-    fresh: recent,
-    discovery: [...recent].sort((a, b) => plays(a) - plays(b)),
+    fresh: recent.filter(appearsInReleaseFeeds),
+    discovery: [...recent].filter(appearsInReleaseFeeds).sort((a, b) => plays(a) - plays(b)),
     'deep-cuts': top.slice(Math.floor(top.length / 2)),
-    rewind: [...recent].reverse(),
+    rewind: [...recent].filter(appearsInReleaseFeeds).reverse(),
   };
   const maxMixes = Math.min(formats.length, usable.length);
   const size = Math.min(24, Math.max(1, Math.ceil(usable.length / 2)));
-  return formats.slice(0, maxMixes).map(([id, name, subtitle, palette]) => {
+  const seen=new Set();
+  return formats.slice(0, maxMixes).flatMap(([id, name, subtitle, palette]) => {
     const queue = sources[id] || [...usable].sort((a, b) =>
       affinity(b)-affinity(a)||hash(uid+id + rotationDay + a.id) - hash(uid+id + rotationDay + b.id));
     const selection = variedSongs(queue,size,3);
-    return {
+    const signature=JSON.stringify(selection.map(recordingKey).sort());
+    if(!selection.length||seen.has(signature))return [];
+    seen.add(signature);
+    return [{
       id, title: genre + ' ' + name, artTitle: name, subtitle, palette,
       kind: 'genre', tracks: selection,
       artists: [...new Set(selection.map(track => track.artist).filter(Boolean))].slice(0, 4).join(', '),
-    };
+    }];
   });
 }

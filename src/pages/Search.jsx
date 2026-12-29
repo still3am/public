@@ -12,9 +12,11 @@ import {
   Search as SearchIcon,
   X } from
 "lucide-react";
-import { useSearchParams, useLocation } from "react-router-dom";
+import { useSearchParams, useLocation,useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
+import { getPublishedTracks, peekPublishedTracks, subscribePublishedTracks } from "@/lib/catalogCache";
+import { genreInventory, genreTracksFor } from "@/lib/genreCatalogue";
+import { useSafety } from "@/context/SafetyContext";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import { PersonalMixContent } from "@/components/home/MadeForYou";
@@ -28,10 +30,11 @@ import EmptyState from "@/components/EmptyState";
 
 export default function Search() {
   const { user } = useAuth();
+  const { blocked } = useSafety();
   const {ids:savedIds}=useLibrary();
   const [recentMusic,setRecentMusic]=useState(()=>getRecentPlays());
   useEffect(()=>{const update=()=>setRecentMusic(getRecentPlays());update();window.addEventListener('recentplays:change',update);return()=>window.removeEventListener('recentplays:change',update);},[user?.id]);
-  const location = useLocation(),active = location.pathname === "/search";
+  const location=useLocation(),navigate=useNavigate(),active=location.pathname==="/search";
   const [history, setHistory] = useState(() => readSearchHistory(user?.id));
   useEffect(() => setHistory(readSearchHistory(user?.id)), [user?.id]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,7 +61,19 @@ export default function Search() {
     else {params.delete("q");params.delete("type");}
     setSearchParams(params, { replace: true });
   };
-  const chooseGenre = (next) => {const params = new URLSearchParams(searchParams);params.delete("q");params.delete("type");params.delete("mix");if (next) params.set("genre", next);else params.delete("genre");setQ("");setGenre(next);setSearchParams(params, { replace: true });window.scrollTo(0, 0);};
+  const chooseGenre=next=>{
+    // Return to the existing browse/detail entry when the page was opened
+    // from its own UI. Direct deep links safely replace the URL instead.
+    const fromBrowse=next===null&&genre&&location.state?.genreBrowseEntry===true;
+    const fromMix=next===genre&&searchParams.has("mix")&&location.state?.genreMixEntry===true;
+    if((fromBrowse||fromMix)&&window.history.state?.idx>0){navigate(-1);return;}
+    const params=new URLSearchParams(searchParams);
+    params.delete("q");params.delete("type");params.delete("mix");
+    if(next)params.set("genre",next);else params.delete("genre");
+    setQ("");setGenre(next);
+    const opening=!!next&&!genre;
+    setSearchParams(params,{replace:!opening,state:opening?{genreBrowseEntry:true}:null});window.scrollTo(0,0);
+  };
   const [browseError, setBrowseError] = useState("");
   const [allTracks, setAllTracks] = useState(peekPublishedTracks);
   const [loadingAll, setLoadingAll] = useState(true);
@@ -87,12 +102,13 @@ export default function Search() {
   });
 
   const catalogueRequest = useRef(0);
+  const completeCatalogue = useRef(false);
   async function loadCatalogue(fresh = false) {
     const request = ++catalogueRequest.current;
     setLoadingAll(true);setBrowseError("");
     try {
       const tracks = await getPublishedTracks(fresh);
-      if (request === catalogueRequest.current) setAllTracks(Array.isArray(tracks) ? tracks : []);
+      if (request === catalogueRequest.current) {completeCatalogue.current=true;setAllTracks(Array.isArray(tracks) ? tracks : []);}
     } catch {if (request === catalogueRequest.current) setBrowseError("The catalog will refresh when the connection returns.");} finally {
       if (request === catalogueRequest.current) setLoadingAll(false);
     }
@@ -105,16 +121,26 @@ export default function Search() {
     const invalidate = () => {
       catalogueRequest.current += 1;
       catalogueLoaded.current = false;
+      completeCatalogue.current = false;
       setAllTracks([]);
       setBrowseError("");
       setLoadingAll(true);
       setCatalogueRevision((revision) => revision + 1);
     };
+    // The shared snapshot contains only pages authorized by the catalog audience.
+    // Paint the first available page while the complete read continues. Never
+    // replace a complete view with a smaller intermediate refresh snapshot.
+    const unsubscribe=subscribePublishedTracks(rows=>{
+      if(!Array.isArray(rows)||!rows.length)return;
+      setAllTracks(previous=>completeCatalogue.current&&rows.length<previous.length?previous:rows);
+    });
     window.addEventListener("catalog:invalidate", invalidate);
     window.addEventListener("account:cleared", invalidate);
     return () => {
       catalogueRequest.current += 1;
       catalogueLoaded.current = false;
+      completeCatalogue.current = false;
+      unsubscribe();
       window.removeEventListener("catalog:invalidate", invalidate);
       window.removeEventListener("account:cleared", invalidate);
     };
@@ -136,26 +162,13 @@ export default function Search() {
     await loadCatalogue(true);
   }
 
-  const genreList = useMemo(() => {
-    const map = {};
-    for (const t of allTracks) {
-      const g = t.genre;
-      if (!g) continue;
-      if (!map[g]) map[g] = { genre: g, count: 0, cover: "" };
-      map[g].count += 1;
-      if (!map[g].cover && t.cover_art_url) map[g].cover = t.cover_art_url;
-    }
-    return Object.values(map).sort(
-      (a, b) => b.count - a.count || a.genre.localeCompare(b.genre)
-    );
-  }, [allTracks]);
-
-  const genreTracks = useMemo(() => {
-    if (!genre) return [];
-    return allTracks.filter((t) => t.genre === genre);
-  }, [genre, allTracks]);
-
-  const genreMixes = useMemo(() => genre ? buildGenreMixes(genre, genreTracks,{uid:user?.id,recent:recentMusic,savedIds}) : [], [genre, genreTracks,user?.id,recentMusic,savedIds]);
+  const visibleTracks=useMemo(()=>allTracks.filter(t=>!blocked.has(t.uploader_id)),[allTracks,blocked]);
+  const genreList=useMemo(()=>genreInventory(visibleTracks),[visibleTracks]);
+  const genreTracks=useMemo(()=>genreTracksFor(visibleTracks,genre),[visibleTracks,genre]);
+  const partial=!completeCatalogue.current&&(loadingAll||Boolean(browseError));
+  // Do not expose transient playlist IDs or order while the first catalog scan
+  // is incomplete. Genre browsing can paint immediately from authorized pages.
+  const genreMixes=useMemo(()=>genre&&!partial?buildGenreMixes(genre,genreTracks,{uid:user?.id,recent:recentMusic,savedIds}):[],[genre,genreTracks,partial,user?.id,recentMusic,savedIds]);
   const mixId = searchParams.get("mix");
   const genreMix = genreMixes.find(mix => mix.id === mixId);
   useEffect(() => {
@@ -270,14 +283,14 @@ export default function Search() {
           onBack={() => chooseGenre(genre)} backLabel="Back to genre" /> :
         genre ?
         <section aria-label={genre} className="min-w-0">
-          <GenreHeader genre={genre} tracks={genreTracks} onBack={() => chooseGenre(null)} />
-          {genreTracks.length ? <GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} /> :
+          <GenreHeader genre={genre} tracks={genreTracks} partial={partial} incompleteError={!!browseError} onBack={() => chooseGenre(null)} />
+          {genreTracks.length ? <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}<GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} partial={partial}/></> :
             browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
             loadingAll ? loader :
             <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}
         </section> :
         genreList.length ?
-        <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}<VinylCrate genres={genreList} onPick={chooseGenre}/></> :
+        <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}<VinylCrate genres={genreList} onPick={chooseGenre} partial={partial} incompleteError={!!browseError}/></> :
         browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> : loadingAll ? loader :
 
         <EmptyState
