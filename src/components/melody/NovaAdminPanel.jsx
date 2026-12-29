@@ -1,5 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {X,ArrowUp,RefreshCw,ShieldCheck} from "lucide-react";
+import {ArrowUp,RefreshCw,Plus,Check,Info,Waves} from "lucide-react";
+import {createPortal} from "react-dom";
+import MotionGradient from "@/components/MotionGradient";
+import "./melody.css";
 import {useAuth} from "@/lib/AuthContext";
 import {adminDatabase} from "@/api/base44Client";
 import {MAX_NOVA_MESSAGE,isNovaAdmin,novaDraft,queueNovaMessage,scopeNovaThread} from "@/lib/novaInbox";
@@ -7,10 +10,13 @@ import NovaAdminMark from "./NovaAdminMark";
 import "./nova-admin.css";
 
 const fmt=value=>{try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}};
-const statuses={queued:"Queued for NOVA",acknowledged:"NOVA is reviewing",answered:"Answered",blocked:"Needs attention"};
+const statuses={queued:"Queued · waiting for NOVA",acknowledged:"NOVA is reviewing",answered:"Answered",blocked:"Needs attention"};
+const NOVA_FLOW=["#061710","#154c2e","#b9ee46","#b5d964","#105b46"];
 export default function NovaAdminPanel({docked=false,onClose}){
  const {user}=useAuth(),uid=user?.id;
  const [thread,setThread]=useState([]),[body,setBody]=useState(""),[includePage,setIncludePage]=useState(false),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[loaded,setLoaded]=useState(false);
+ const [actionsOpen,setActionsOpen]=useState(false),[flowOn,setFlowOn]=useState(true),[showInfo,setShowInfo]=useState(false),[drag,setDrag]=useState(0);
+ const dragStart=useRef(null),dragged=useRef(false);
  const scope=useRef(null);scope.current=isNovaAdmin(user)?uid:null;
  const mounted=useRef(false),panel=useRef(null),composer=useRef(null),feed=useRef(null),sendLock=useRef(false),readLock=useRef(false),pending=useRef(null);
  const closeRef=useRef(onClose);closeRef.current=onClose;
@@ -35,6 +41,11 @@ export default function NovaAdminPanel({docked=false,onClose}){
   return()=>{mounted.current=false;clearInterval(timer);window.removeEventListener("focus",poll);document.removeEventListener("visibilitychange",poll);};
  },[uid,refresh,isCurrent]);
  useEffect(()=>{panel.current?.focus({preventScroll:true});const onKey=e=>{if(e.key==="Escape"){e.stopPropagation();closeRef.current?.();return;}if(!docked&&e.key==="Tab"&&panel.current){const focusable=[...panel.current.querySelectorAll('button:not([disabled]),textarea:not([disabled]),input:not([disabled]),[tabindex="0"]')];if(!focusable.length)return;const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel.current)){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener("keydown",onKey,true);return()=>document.removeEventListener("keydown",onKey,true);},[docked]);
+ // Match the MELODY sheet's visual viewport and keyboard behavior.
+ useEffect(()=>{const update=()=>{const sheet=panel.current,view=window.visualViewport;if(!sheet)return;const offset=view?Math.max(0,window.innerHeight-view.height-view.offsetTop):0;sheet.style.setProperty("--melody-keyboard-inset",offset+"px");sheet.style.setProperty("--melody-visible-height",(offset>0&&view?view.height:window.innerHeight)+"px");};update();window.addEventListener("resize",update);window.visualViewport?.addEventListener("resize",update);window.visualViewport?.addEventListener("scroll",update);return()=>{window.removeEventListener("resize",update);window.visualViewport?.removeEventListener("resize",update);window.visualViewport?.removeEventListener("scroll",update);};},[]);
+ function startDrag(e){dragStart.current=e.clientY;dragged.current=false;try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}}
+ function moveDrag(e){if(dragStart.current===null)return;const dy=Math.max(0,e.clientY-dragStart.current);if(dy>8)dragged.current=true;setDrag(Math.min(120,dy*.78));}
+ function endDrag(e){const dy=dragStart.current===null?0:e.clientY-dragStart.current;dragStart.current=null;setDrag(0);if(e.type!=="pointercancel"&&dy>70)closeRef.current?.();}
  const lastKey=thread.at(-1)?.id+":"+thread.flatMap(x=>x.replies).at(-1)?.id;
  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight;},[lastKey]);
  async function send(event){
@@ -54,14 +65,20 @@ export default function NovaAdminPanel({docked=false,onClose}){
   finally{sendLock.current=false;if(isCurrent())setBusy(false);}
  }
  if(!isNovaAdmin(user))return null;
- return <section ref={panel} role="dialog" aria-label="NOVA admin conversation" aria-modal={!docked||undefined} tabIndex={-1} className={"nova-admin-panel bg-background text-foreground "+(docked?"nova-admin-docked":"nova-admin-mobile")}>
-  <header className="nova-admin-header"><div className="nova-admin-badge"><NovaAdminMark size={24}/></div><div className="nova-admin-heading"><h2>NOVA<span>.</span></h2><p><ShieldCheck size={13}/> Admin workspace</p></div><button type="button" className="nova-admin-icon" aria-label="Refresh NOVA inbox" onClick={refresh}><RefreshCw size={19}/></button><button type="button" className="nova-admin-icon" aria-label="Close NOVA" onClick={onClose}><X size={22}/></button></header>
-  <div className="nova-admin-info"><strong>Your direct line to NOVA.</strong><span>Messages are checked periodically, not instantly. Admin messages are visible to you, NOVA and the PUBLIC owner. Don't include passwords or private listener files.</span></div>
-  <div className="nova-admin-feed" ref={feed} role="log" aria-label="Messages with NOVA" aria-live="polite" aria-relevant="additions">
-   {loading&&!loaded?<div role="status" className="nova-admin-empty">Opening your conversation…</div>:!thread.length&&loaded?<div className="nova-admin-empty"><NovaAdminMark size={38}/><h3>What are we working on?</h3><p>Report a bug, discuss an idea, or request a product improvement. Your message goes to the real NOVA.</p></div>:null}
-   {thread.map(request=><article key={request.id} className="nova-admin-thread"><div className="nova-admin-sent"><span className="nova-admin-copy">{request.body}</span><div className="nova-admin-meta"><span>{fmt(request.created_date)}</span><span>{statuses[request.status]||"Received"}</span></div></div>{request.context_path&&<p className="nova-admin-context">Page context: {request.context_path}</p>}{request.replies.map(reply=><div className="nova-admin-reply" key={reply.id}><div className="nova-admin-from"><NovaAdminMark size={14}/> NOVA {reply.kind==="progress"&&<span>· Update</span>}</div><p className="nova-admin-copy">{reply.body}</p>{reply.release_id&&<p className="nova-admin-context">Release verified: {reply.release_id}</p>}<time className="nova-admin-meta">{fmt(reply.created_date)}</time></div>)}</article>)}
+ return createPortal(<div className="melody-root nova-melody-root">
+ <section ref={panel} role="dialog" aria-label="NOVA admin conversation" aria-modal={!docked||undefined} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet nova-melody" data-public-dialog={docked?undefined:""} data-melody-docked={docked?"":undefined} data-dragging={drag>0?"true":"false"} style={{"--nova-drag":drag+"px"}}>
+  <MotionGradient className="melody-inline-flow" colors={NOVA_FLOW} speed={busy ? .92 : .65} motion={flowOn?"flow":"static"}/>
+  <span className="melody-chat-voice-glow" aria-hidden="true"/>
+  <button className="melody-handle melody-assistant-handle nova-melody-handle" type="button" aria-label="Close NOVA" data-halo="off" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={()=>{if(!dragged.current)onClose();dragged.current=false;}}><span/></button>
+  <div className="melody-chat-log nova-melody-log" ref={feed} role="log" aria-label="Messages with NOVA" aria-live="polite" aria-relevant="additions">
+   {loading&&!loaded?<p role="status" className="melody-status">Opening your conversation…</p>:!thread.length&&loaded?<div className="melody-first-hello nova-first-hello"><h2 className="melody-greeting">Hey, I’m NOVA.</h2><p>Tell me what you want to improve. We're building PUBLIC together.</p><button type="button" onClick={()=>{setBody("What can you help me with on PUBLIC?");composer.current?.focus();}}>Show me what you can do</button></div>:null}
+   {thread.map(request=><div key={request.id} className="melody-turn nova-melody-turn"><p className="melody-question">{request.body}</p><div className="nova-melody-question-meta"><span>{statuses[request.status]||"Received"}</span><time>{fmt(request.created_date)}</time></div>{request.context_path&&<p className="nova-melody-context">Page: {request.context_path}</p>}{request.replies.map(reply=><div className="melody-reply nova-melody-reply" key={reply.id}><div className="nova-melody-from"><NovaAdminMark size={16}/> NOVA {reply.kind==="progress"&&<span>· Update</span>}</div><p>{reply.body}</p>{reply.release_id&&<p className="nova-melody-context">Published release: {reply.release_id}</p>}<time className="nova-melody-context">{fmt(reply.created_date)}</time></div>)}</div>)}
   </div>
-  {error&&<p role="alert" className="nova-admin-error">{error}</p>}
-  <form className="nova-admin-composer" onSubmit={send}><label htmlFor="nova-admin-text" className="sr-only">Message NOVA</label><div className="nova-admin-entry"><textarea ref={composer} id="nova-admin-text" placeholder="Message NOVA…" value={body} maxLength={MAX_NOVA_MESSAGE} disabled={busy} onChange={e=>setBody(e.target.value)} rows={2}/><button className="nova-admin-send" type="submit" aria-label="Send message to NOVA" disabled={busy||!body.trim()}><ArrowUp size={22}/></button></div><label className="nova-admin-context-toggle"><input type="checkbox" checked={includePage} onChange={e=>setIncludePage(e.target.checked)}/> Include current page path</label><p className="nova-admin-footnote">Replies appear here when NOVA processes the inbox.</p></form>
- </section>;
+  <div className="nova-melody-status" aria-live="polite">{error?<p role="alert" className="melody-status">{error}</p>:busy?<p role="status" className="melody-status">Sending to NOVA…</p>:null}</div>
+  <div className="melody-composer nova-melody-composer">
+   {actionsOpen&&<div className="nova-melody-actions" role="group" aria-label="NOVA actions"><button type="button" onClick={()=>{setIncludePage(v=>!v);}} aria-pressed={includePage}><Info size={18}/><span>{includePage?"Page context included":"Include page context"}</span>{includePage&&<Check size={16}/>}</button><button type="button" aria-pressed={flowOn} onClick={()=>setFlowOn(v=>!v)}><Waves size={18}/><span>Flow {flowOn?"on":"off"}</span></button><button type="button" onClick={()=>{refresh();setActionsOpen(false);}}><RefreshCw size={18}/><span>Refresh messages</span></button><button type="button" onClick={()=>setShowInfo(v=>!v)} aria-expanded={showInfo}><Info size={18}/><span>Privacy & delivery</span></button>{showInfo&&<p>Actual NOVA checks messages periodically, not instantly. Only you, NOVA and PUBLIC's owner can review your admin messages. Don't include passwords or private listener files.</p>}</div>}
+   <form className="melody-command" onSubmit={send}><button type="button" className="melody-close melody-command-menu" aria-label="NOVA actions" aria-expanded={actionsOpen} onClick={()=>setActionsOpen(v=>!v)} data-halo="off"><Plus size={21}/></button><div className="melody-input-wrap nova-melody-input" data-busy={busy}><label className="sr-only" htmlFor="nova-admin-text">Message NOVA</label><textarea ref={composer} id="nova-admin-text" placeholder="Tell me what’s on your mind" value={body} maxLength={MAX_NOVA_MESSAGE} disabled={busy} onChange={e=>setBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing){e.preventDefault();send(e);}}} rows={1} enterKeyHint="send"/></div><button className="melody-close nova-melody-send" type="submit" aria-label="Send message to NOVA" disabled={busy||!body.trim()} data-halo="off">{body.trim()?<ArrowUp size={22}/>:<NovaAdminMark size={24}/>}</button></form>
+   <p className="nova-melody-footnote">Admin workspace · owner & NOVA can view · periodic replies{includePage?" · page included":""}</p>
+  </div>
+ </section></div>,document.body);
 }

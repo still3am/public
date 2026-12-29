@@ -43,3 +43,12 @@ assert.match(launcher,/panel\?\.label/);
 assert.match(panel,/adminDatabase\.entities\.NovaAdminReply\.filter/);
 assert.doesNotMatch(panel,/InvokeLLM|NovaAdminReply\.create|dangerouslySetInnerHTML/);
 console.log("PASS admin-only launcher and mobile player routing; no fake/local AI replies or raw HTML");
+
+assert.match(panel,/melody-sheet melody-assistant melody-writing-sheet nova-melody/);
+assert.match(panel,/MotionGradient className="melody-inline-flow"/);
+assert.match(panel,/createPortal\(/);
+assert.match(panel,/visualViewport/);
+assert.match(panel,/className="melody-command"/);
+assert.match(panel,/motion=\{flowOn\?"flow":"static"\}/);
+assert.match(panel,/periodic replies/);
+console.log("PASS shared MELODY sheet, actual Flow renderer, compact composer, keyboard viewport, safe mail delivery notice");
