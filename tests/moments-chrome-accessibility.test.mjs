@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync('src/pages/Moments.jsx','utf8');
+assert.match(source,/data-moments-idle=\{chromeHidden\|\|undefined\} onPointerMove=/);
+assert.match(source,/reels-reveal-chrome" style=\{\{width:'100%'\}\}/,'the whole concealed top row can reveal controls');
+assert.match(source,/chromeHeader\.current\?\.matches\(':hover'\)/,'idle timer cannot hide a hovered toolbar');
+assert.match(source,/aria-hidden=\{chromeHidden\|\|undefined\}/,'hidden controls are excluded from the accessibility tree');
+assert.match(source,/key=\{tab\} type="button" tabIndex=\{chromeHidden\?-1:0\}/,'invisible selection controls cannot consume keyboard focus');
+assert.match(source,/event\.detail===0\)requestAnimationFrame/,'keyboard activation moves focus into visible controls');
+console.log('Moments chrome: full-width reveal, mouse hover, keyboard navigation and accessible idle state.');
