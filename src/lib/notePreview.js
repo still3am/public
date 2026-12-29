@@ -1,3 +1,14 @@
+import {installPlaybackRateGuard,protectPlaybackRate} from './audioHandoff.js';
+
+function guardPreviewAudio(audio){
+ const release=installPlaybackRateGuard(audio,()=>1);
+ const repair=()=>protectPlaybackRate(audio,1);
+ const page=typeof document!=='undefined'?document:null,win=typeof window!=='undefined'?window:null,devices=typeof navigator!=='undefined'?navigator.mediaDevices:null;
+ const events=[[page,'visibilitychange'],[win,'focus'],[win,'pageshow'],[devices,'devicechange']];
+ for(const [target,event] of events)target?.addEventListener?.(event,repair);
+ repair();
+ return ()=>{release();for(const [target,event] of events)target?.removeEventListener?.(event,repair);};
+}
 export function notePreviewErrorMessage(error,track){
  const status=Number(error?.response?.status??error?.status);
  const detail=error?.response?.data;
@@ -15,7 +26,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
  const notify=()=>onChange(session?{trackId:session.id,playing:!session.audio.paused,loading:session.loading,duration:Number(session.audio.duration)||0,position:Number(session.audio.currentTime)||0,error:lastError}:{trackId:null,playing:false,loading:false,duration:0,position:0,error:lastError});
  function stop(resume=true){
   version++;const old=session;session=null;
-  if(old){clearTimeout(old.deadline);clearInterval(old.timer);old.audio.onloadedmetadata=null;old.audio.ontimeupdate=null;old.audio.onended=null;old.audio.onerror=null;old.audio.onplay=null;old.audio.onpause=null;old.audio.pause();old.audio.removeAttribute('src');old.audio.load();old.source?.dispose();if(resume)old.lease?.release();}
+  if(old){old.disposeRateGuard?.();clearTimeout(old.deadline);clearInterval(old.timer);old.audio.onloadedmetadata=null;old.audio.ontimeupdate=null;old.audio.onended=null;old.audio.onerror=null;old.audio.onplay=null;old.audio.onpause=null;old.audio.pause();old.audio.removeAttribute('src');old.audio.load();old.source?.dispose();if(resume)old.lease?.release();}
   notify();
  }
  function retainBlocked(current){
@@ -31,7 +42,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    if(session.loading){
     // A real click can give the already sourced player permission to start.
     if(selection.userGesture&&session.source&&session.lease?.isCurrent()){
-     try{void Promise.resolve(session.audio.play()).catch(()=>{});}catch{/* The original start owns errors. */}
+     try{protectPlaybackRate(session.audio,1);void Promise.resolve(session.audio.play()).catch(()=>{});}catch{/* The original start owns errors. */}
     }
     return;
    }
@@ -42,7 +53,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    if(!selection.restart&&!prepared.audio.paused){if(!ensure)prepared.audio.pause();notify();return;}
    try{
     if(selection.restart||(length&&prepared.audio.currentTime>=start+length-.05))prepared.audio.currentTime=start;
-    await prepared.audio.play();
+    protectPlaybackRate(prepared.audio,1);await prepared.audio.play();if(session===prepared&&prepared.lease?.isCurrent())protectPlaybackRate(prepared.audio,1);
     if(session!==prepared||!prepared.lease?.isCurrent()||prepared.requestedPause)prepared.audio.pause();
     if(session===prepared)notify();
    }catch(e){
@@ -56,7 +67,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
   const held=session?.lease;
   stop(false);const token=++version,audio=createAudio();
   const lease=held||acquire(()=>stop(false));
-  const current={id:track.id,signature,audio,lease,source:null,loading:true,timer:null,deadline:null,requestedPause:false};session=current;notify();
+  const current={id:track.id,signature,audio,lease,source:null,loading:true,timer:null,deadline:null,requestedPause:false,disposeRateGuard:guardPreviewAudio(audio)};session=current;notify();
   const owns=()=>session===current&&version===token;
   const valid=()=>owns()&&current.lease?.isCurrent();
   const failed=message=>{if(owns()){lastError=message;stop();}};
@@ -73,7 +84,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    directStart=!!direct;
    const source=direct||await lease.resolve(track,selection);
    if(!valid()){source.dispose();if(owns())stop();return;}
-   current.source=source;audio.src=source.url;audio.preload='auto';audio.loop=false;
+   current.source=source;audio.src=source.url;audio.preload='auto';audio.loop=false;protectPlaybackRate(audio,1);
    const seekStart=()=>{if(valid()){const duration=Number(audio.duration);if(Number.isFinite(duration)&&duration>0&&start>=duration)throw Error("This clip starts beyond the end of the song");audio.currentTime=start;notify();}};
    const finish=()=>{if(!valid())return;clearInterval(current.timer);if(resumeOnEnd)stop();else{audio.pause();notify();}};
    const checkEnd=()=>{if(!valid()){if(owns())stop();return;}if(length&&audio.currentTime>=start+length)finish();else notify();};
@@ -86,7 +97,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    audio.onended=finish;
    audio.onerror=()=>{if(!recover())failed("Couldn’t play this audio. Try Play again.");};
    if(current.requestedPause){clearTimeout(current.deadline);current.loading=false;notify();return;}
-   await audio.play();
+   protectPlaybackRate(audio,1);await audio.play();if(valid())protectPlaybackRate(audio,1);
    if(current.requestedPause)audio.pause();
    if(!valid()){audio.pause();if(owns())stop();return;}
    clearTimeout(current.deadline);current.loading=false;notify();
@@ -100,5 +111,5 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    throw e;
   }
  }
- return {play,stop,pause(){if(session){session.requestedPause=true;session.audio.pause();notify();}},setOutput(volume,muted,sinkId){if(session){session.audio.volume=volume;session.audio.muted=muted;if(sinkId&&session.audio.setSinkId)session.audio.setSinkId(sinkId).catch(()=>{});}}};
+ return {play,stop,pause(){if(session){session.requestedPause=true;session.audio.pause();notify();}},setOutput(volume,muted,sinkId){if(session){session.audio.volume=volume;session.audio.muted=muted;if(sinkId&&session.audio.setSinkId){const output=session.audio;output.setSinkId(sinkId).then(()=>{if(session?.audio===output)protectPlaybackRate(output,1);}).catch(()=>{});}}}};
 }
