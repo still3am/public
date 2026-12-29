@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const canvas=fs.readFileSync('src/components/moments/MomentDraftCanvas.jsx','utf8'),css=fs.readFileSync('src/components/moments/moment-share-canvas.css','utf8'),byline=fs.readFileSync('src/components/moments/ReelEntryChrome.jsx','utf8');
+assert.match(canvas,/<MomentMedia key=\{draft.id\} post=\{draft\}/);
+assert.match(canvas,/<ReelOverlay actionsLabel="Published appearance preview"/);
+assert.match(canvas,/temporary=\{lifetime==='24h'\} preview avatarSize=/);
+assert.match(canvas,/editorPlayHost=\{showCaption\?previewPlayHost:editorPlayHost\}/);
+assert.match(canvas,/aria-hidden="true" className="draft-preview-action"/);
+assert.match(byline,/const AuthorTag=preview\?'span':Link/);
+assert.match(css,/width:min\(100%,480px,calc\(\(100dvh - 32px\)\*\.5625\)\)/);
+assert.match(css,/\.moment-story-composer\[data-stage=preview\] \.moment-draft-frame\.has-feed-chrome \.reel-overlay\{bottom:calc\(12px \+ env\(safe-area-inset-bottom,0px\)\)/);
+console.log('Moment preview: shared feed media and overlay, passive social chrome, actual playback, responsive portrait and safe area.');
