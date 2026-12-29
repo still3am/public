@@ -1,5 +1,5 @@
 import {readLyricsSearch,saveLyricsSearch,clearLyricsSearchCache} from './lyricsProviderCache.js';
-import { rememberProviderLyrics } from './searchMatching.js';
+import { rememberProviderLyrics,clearProviderLyrics } from './searchMatching.js';
 import {applyAlignedLyrics} from './alignedLyrics.js';
 const ROOT = 'https://lrclib.net';
 const CLIENT = 'Public/1.0 (https://publicmusic.base44.app)';
@@ -8,11 +8,11 @@ const choices = new Map();
 const searches = new Map();
 const signature = track => JSON.stringify([track.id,track.title,track.artist,track.album_name,track.duration_seconds]);
 let accountGeneration=0;
-if(typeof window!=="undefined")window.addEventListener("account:cleared",()=>{accountGeneration++;cache.clear();choices.clear();for(const entry of searches.values())entry.controller.abort();searches.clear();clearLyricsSearchCache();});
+if(typeof window!=="undefined")window.addEventListener("account:cleared",()=>{accountGeneration++;cache.clear();choices.clear();for(const entry of searches.values())entry.controller.abort();searches.clear();clearLyricsSearchCache();clearProviderLyrics();});
 export function chooseLyricsCatalogMatch(track,row) {
  if(!Number.isSafeInteger(row?.id)||!(lyricsResult(row)?.available||row?.instrumental===true))throw new Error("Choose a lyrics record first.");
  if(choices.size>=50)choices.delete(choices.keys().next().value);
- choices.set(signature(track),row);
+ choices.set(signature(track),{...row});
  if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("lyrics:changed",{detail:{trackId:track.id}}));
 }
 export function clearLyricsCatalogMatch(track) {
@@ -87,12 +87,16 @@ function parseWordStamps(row,offset) {
  if(!marks.length||body.slice(0,marks[0].index).trim())return null;
  /** @type {Array<{text:string,start_time_ms:number,end_time_ms?:number}>} */
  const words=[];
+ let previousStart=-1;
  for(let i=0;i<marks.length;i++){
   const mark=marks[i];if(Number(mark[2])>=60)return null;
   const start=Math.max(0,Math.round((Number(mark[1])*60+Number(mark[2])+Number('0.'+(mark[3]||'0')))*1000-offset));
-  if(i&&start<=words.at(-1)?.start_time_ms)return null;
+  if(start<=previousStart)return null;
+  previousStart=start;
   const value=body.slice(mark.index+mark[0].length,marks[i+1]?.index??body.length);
-  if(words.length)words[words.length-1].end_time_ms=start;
+  // An empty stamp closes the preceding word. Later stamps must not extend
+  // the word's highlight across a real silent interval.
+  if(words.length&&words[words.length-1].end_time_ms===undefined)words[words.length-1].end_time_ms=start;
   if(value.trim())words.push({text:value,start_time_ms:start});
  }
  return words.length?words:null;
@@ -111,7 +115,7 @@ export function parseLrc(value, duration = 0) {
   const grouped=[];
   for(const line of lines.sort((a,b)=>a.start_time_ms-b.start_time_ms)){
    const previous=grouped.at(-1);
-   if(previous?.start_time_ms===line.start_time_ms){if(previous.text!==line.text){if(previous.text==='♪')previous.text=line.text;else if(line.text!=='♪'){previous.text+=' / '+line.text;delete previous.words;}}continue;}
+   if(previous?.start_time_ms===line.start_time_ms){if(previous.text===line.text){if(!previous.words&&line.words)previous.words=line.words;}else if(previous.text==='♪'){previous.text=line.text;if(line.words)previous.words=line.words;else delete previous.words;}else if(line.text!=='♪'){previous.text+=' / '+line.text;delete previous.words;}continue;}
    grouped.push({...line});
   }
   return grouped.slice(0,2000).map((line,index,all)=>{
@@ -153,12 +157,14 @@ export async function searchLyricsCatalog(track, {signal,broad=false,titleOnly=f
 }
 /** @param {any} track @param {{signal?:AbortSignal}} options */
 export async function searchLyricsOptions(track,{signal}={}) {
+ const generation=accountGeneration;
  let rows=[],failure=null;
  try{rows=await searchLyricsCatalog(track,{signal});}catch(error){if(signal?.aborted||error.name==='AbortError')throw error;failure=error;}
  if(!rows.some(row=>lyricsResult(row)?.available||row.instrumental===true)){
   try{rows.push(...await searchLyricsCatalog({...track,title:baseTitle(track.title),artist:primaryLyricsArtist(track.artist)},{signal,broad:true}));}
   catch(error){if(signal?.aborted||error.name==='AbortError')throw error;failure=error;}
  }
+ if(generation!==accountGeneration||signal?.aborted)throw cancelled();
  if(!rows.length&&failure)throw failure;
  return rankLyricsCandidates([...new Map(rows.map(row=>[row.id,row])).values()],track);
 }
@@ -211,8 +217,10 @@ async function findLyricsCatalogRaw(track, options = {}) {
 }
 
 export async function findLyricsCatalog(track,options={}){
+ const generation=accountGeneration;
  const result=await findLyricsCatalogRaw(track,options);
- if (!options.signal?.aborted && !choices.has(signature(track)) && !result?.instrumental) {
+ if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();
+ if (!choices.has(signature(track)) && !result?.instrumental) {
    rememberProviderLyrics(track, result?.text);
  }
  return applyAlignedLyrics(result,track);

@@ -31,11 +31,12 @@ function metadataScore(text, phrase, tokens) {
 
 export const LYRIC_MATCH_SCORE = 60;
 const providerLyrics = new Map();
+export function clearProviderLyrics(){providerLyrics.clear();}
 
 export function hasProviderLyrics() {
  return providerLyrics.size > 0;
 }
-const trackKey = track => JSON.stringify([track.id, track.title, track.artist]);
+const trackKey = track => JSON.stringify([track.id, track.title, track.artist, track.album_name, track.duration_seconds]);
 
 export function rememberProviderLyrics(track, text) {
  if (!track.id || !text || providerLyrics.get(trackKey(track)) === text) return;
