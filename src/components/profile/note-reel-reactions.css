@@ -105,7 +105,7 @@
 .note-emoji-globe .pm-orb-view-tools>button{min-height:44px;padding:0 14px;border-radius:24px;font-weight:600;background:hsl(var(--foreground)/.065)}
 .note-emoji-globe .pm-orb-view-tools>button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
 .note-emoji-globe .pm-orb-view-tools [role=status]{color:hsl(var(--foreground)/.72);font-size:12px}
-.note-emoji-globe .pm-emoji-results{width:100%;max-height:clamp(175px,42dvh,332px);overflow-y:auto;overscroll-behavior:contain;scroll-padding:5px;padding:3px;border:1px solid hsl(var(--foreground)/.12);border-radius:19px}
+.note-emoji-globe .pm-emoji-results{width:min(100%,330px);aspect-ratio:1;max-height:clamp(170px,min(80vw,100dvh - 230px),330px);overflow-y:auto;overscroll-behavior:contain;scroll-padding:5px;padding:3px;border:1px solid hsl(var(--foreground)/.12);border-radius:19px}
 .note-emoji-globe .pm-emoji-results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px}
 .note-emoji-globe .pm-emoji-results-grid button{display:grid;place-items:center;min-height:48px;min-width:44px;border-radius:13px;font:normal 26px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:transparent}
 .note-emoji-globe .pm-emoji-results-grid button:is(:hover,[aria-pressed=true]){background:hsl(var(--foreground)/.075)}
@@ -121,3 +121,5 @@
 .note-emoji-globe .pm-orb-search-row input.pm-orb-search::placeholder{color:hsl(var(--foreground)/.72)}
 .note-emoji-globe .pm-orb-search-row input.pm-orb-search{text-align:left;padding-inline:13px}
 .note-emoji-globe .pm-globe:focus-visible,.note-emoji-globe .pm-emoji-results button:focus-visible,.note-emoji-globe .pm-orb-view-tools button:focus-visible{outline:2px solid hsl(var(--foreground));outline-offset:2px}
+
+@media(max-height:480px){.note-emoji-globe .pm-emoji-results{max-height:clamp(145px,min(70vw,100dvh - 160px),260px)}}
