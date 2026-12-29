@@ -276,7 +276,7 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
   padding-right:max(var(--app-gutter),84px);
  }
  html .public-app:not(.moments-route):has(aside.desktop-sidebar[data-docked=top])>.desktop-workspace>.app-content:not(.artwork-content){
-  padding-top:max(32px,calc(88px + env(safe-area-inset-top,0px)));
+  padding-top:max(32px,calc(56px + env(safe-area-inset-top,0px)));
  }
  html:has(aside.desktop-sidebar[data-docked=left]){scroll-padding-left:84px}
  html:has(aside.desktop-sidebar[data-docked=right]){scroll-padding-right:84px}

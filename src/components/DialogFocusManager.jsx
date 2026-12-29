@@ -3,8 +3,21 @@ export default function DialogFocusManager(){
  useEffect(()=>{
   let current=null,lastFocused=document.activeElement,previousFocused=null,frame=0;
   const openers=new WeakMap();
+  let isolated=[];
+  const releaseIsolation=()=>{for(const el of isolated)el.removeAttribute('inert');isolated=[];};
+  function isolateStudio(dialog){
+   const studio=dialog?.closest('.playlist-studio-overlay');if(!studio)return;
+   const hide=el=>{if(el instanceof HTMLElement&&!el.hasAttribute('inert')){el.setAttribute('inert','');isolated.push(el);}};
+   // Studio is portaled outside the main app; hide its background from screen readers and keyboard.
+   document.querySelectorAll('.public-app').forEach(el=>{if(!el.contains(studio))hide(el);});
+   // The Add songs picker sits inside Studio. Isolate the controls it covers,
+   // without disabling the active nested picker or unrelated portal content.
+   if(dialog!==studio&&dialog.classList.contains('queue-library-picker')){
+    for(const sibling of dialog.parentElement?.children||[]){if(sibling!==dialog)hide(sibling);}
+   }
+  }
   const visible=()=>[...document.querySelectorAll('[role="dialog"]')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
-  const controls=dialog=>[...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.getClientRects().length);
+  const controls=dialog=>[...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el=>el.getClientRects().length&&!el.closest('[inert]'));
   const focus=e=>{previousFocused=lastFocused;lastFocused=e.target;};
   // Share the visible dialog scan with Flow, including retained, hidden pages.
   const setFlowCovered=covered=>{
@@ -21,6 +34,7 @@ export default function DialogFocusManager(){
    document.documentElement.toggleAttribute('data-public-overlay-open',dialogs.length>0||menuOpen);
    setFlowCovered(dialogs.some(el=>el.hasAttribute('data-public-dialog')||el.getAttribute('aria-modal')==='true'));
    if(next===current)return;
+   releaseIsolation();
    if(current&&!dialogs.includes(current)){
     const opener=openers.get(current);openers.delete(current);
     if(opener?.isConnected&&opener.getClientRects().length)opener.focus();
@@ -29,6 +43,7 @@ export default function DialogFocusManager(){
    if(!current)return;
    if(!openers.has(current)){const active=document.activeElement;openers.set(current,current.contains(active)?previousFocused:active);}
    if(!current.contains(document.activeElement))(controls(current)[0]||current).focus();
+   isolateStudio(current);
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
   const key=e=>{
@@ -43,7 +58,7 @@ export default function DialogFocusManager(){
    if(records.some(record=>record.type!=='attributes'||record.attributeName!=='style'||record.target.matches('[role="dialog"],[data-public-menu],[role="menu"],[role="listbox"]')||record.target.querySelector('[role="dialog"],[data-public-menu],[role="menu"],[role="listbox"]')))schedule();
   });observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','data-state','role','aria-modal','data-public-dialog','data-public-menu']});
   document.addEventListener('focusin',focus);document.addEventListener('keydown',key);update();
-  return()=>{observer.disconnect();setFlowCovered(false);document.documentElement.removeAttribute('data-public-overlay-open');if(frame)cancelAnimationFrame(frame);document.removeEventListener('focusin',focus);document.removeEventListener('keydown',key);const opener=current&&openers.get(current);if(opener?.isConnected)opener.focus();};
+  return()=>{observer.disconnect();releaseIsolation();setFlowCovered(false);document.documentElement.removeAttribute('data-public-overlay-open');if(frame)cancelAnimationFrame(frame);document.removeEventListener('focusin',focus);document.removeEventListener('keydown',key);const opener=current&&openers.get(current);if(opener?.isConnected)opener.focus();};
  },[]);
  return null;
 }

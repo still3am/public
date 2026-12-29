@@ -105,3 +105,10 @@
  .public-app.moments-route .public-reels .reel-overlay{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-bottom:0}
  .public-app.moments-route .public-reels .reels-header{padding-right:max(10px,env(safe-area-inset-right,0px));padding-left:max(10px,env(safe-area-inset-left,0px))}
 }
+
+/* A keyboard focus indicator stays visible without the rectangular outline
+   that interrupted the circular action rail. Pointer interactions stay clean. */
+.public-app .public-reels .reel-menu>summary:focus-visible,
+.public-app .public-reels .reel-action-button:focus-visible{
+ border-radius:50%;outline:2px solid currentColor;outline-offset:-3px;
+}
