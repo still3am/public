@@ -96,7 +96,8 @@
     "kind": {
       "type": "string",
       "enum": [
-        "navigate"
+        "navigate",
+        "publish_song_moment"
       ],
       "rls": {
         "update": {
@@ -237,9 +238,111 @@
         "proposed",
         "applied",
         "declined",
-        "expired"
+        "expired",
+        "review"
       ],
       "default": "proposed"
+    },
+    "request_id": {
+      "type": "string",
+      "maxLength": 80,
+      "default": "",
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "track_id": {
+      "type": "string",
+      "maxLength": 100,
+      "default": "",
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "caption": {
+      "type": "string",
+      "enum": [
+        "",
+        "On repeat",
+        "Current mood",
+        "Tonight\u2019s soundtrack",
+        "A favorite"
+      ],
+      "default": "",
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "result_moment_id": {
+      "type": "string",
+      "maxLength": 100,
+      "default": ""
     }
   },
   "required": [
@@ -287,7 +390,12 @@
           "data.status": "proposed"
         },
         {
-          "data.kind": "navigate"
+          "data.kind": {
+            "$in": [
+              "navigate",
+              "publish_song_moment"
+            ]
+          }
         },
         {
           "data.target_route": {
