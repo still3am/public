@@ -10,7 +10,7 @@
 .full-player-screen .queue-panel-embedded .queue-empty>.chrome-button:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
 .full-player-screen .queue-panel-embedded .queue-empty>.chrome-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .full-player-minimize-desktop{
- width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;place-items:center;
  border-radius:50%;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);
  border:1px solid color-mix(in srgb,currentColor 20%,transparent);
 }
