@@ -8,7 +8,7 @@ import IncrementalList from "@/components/IncrementalList";
 import { readAllPages } from "@/lib/readPages";
 import { Image } from "@/components/ui/image";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { base44, readTrackMetadata } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { usePlayer } from "@/context/PlayerContext";
@@ -43,7 +43,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
       const native=await withReadTimeout((async()=>{
         const items=await readAllPages(options=>base44.entities.LibraryItem.filter({user_id:uid},{sort:"-created_date",...options}));
         const trackIds=[...new Set((items||[]).map(item=>item.track_id).filter(Boolean))],list=[];
-        for(let start=0;start<trackIds.length;start+=200)list.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:trackIds.slice(start,start+200)}},{...options})));
+        for(let start=0;start<trackIds.length;start+=200)list.push(...await readAllPages(options=>readTrackMetadata({id:{$in:trackIds.slice(start,start+200)}},{...options})));
         const order=new Map(trackIds.map((id,i)=>[id,i]));
         return list.sort((a,b)=>(order.get(a.id)??0)-(order.get(b.id)??0));
       })(),12000);

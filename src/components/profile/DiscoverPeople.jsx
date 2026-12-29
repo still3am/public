@@ -2,7 +2,7 @@ import AutoRecover from "@/components/AutoRecover";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, UserCheck, ChevronLeft, ChevronRight } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { base44,readTrackMetadata } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useSafety } from "@/context/SafetyContext";
 import { readAllPages } from "@/lib/readPages";
@@ -17,18 +17,19 @@ import { useCoverPalette } from "@/hooks/useCoverPalette";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 
 function DiscoverAvatar({ person, active }) {
+  const {user}=useAuth();
   const automatic = !["custom", "off"].includes(person.profile_background_mode);
   const trackId = automatic ? person.featured_track_id : "";
   const [art, setArt] = useState({ id: "", url: "" });
   useEffect(() => {
     if (!active || !trackId) return;
     let cancelled = false;
-    base44.entities.Track.get(trackId).then((track) => {
-      if (!cancelled) setArt({ id: trackId, url: track?.cover_art_url || "" });
-    }).catch(() => {if (!cancelled) setArt({ id: trackId, url: "" });});
+    readTrackMetadata({id:trackId,is_published:true,approval_status:"approved"},{limit:1,fields:["id","cover_art_url"]}).then(page=>{const track=(Array.isArray(page)?page:page?.items||[])[0];
+      if (!cancelled) setArt({ id: trackId,uid:user?.id,url: track?.cover_art_url || "" });
+    }).catch(() => {if (!cancelled) setArt({ id: trackId,uid:user?.id,url: "" });});
     return () => {cancelled = true;};
-  }, [trackId, active]);
-  const cover = useCoverUrl(art.id === trackId ? art.url : "");
+  }, [trackId, active,user?.id]);
+  const cover = useCoverUrl(art.id === trackId&&art.uid===user?.id ? art.url : "");
   const { colors } = useCoverPalette(cover);
   const saved = (Array.isArray(person.profile_background_colors) ? person.profile_background_colors : []).filter((color) => /^#[0-9a-f]{6}$/i.test(color)).slice(0, 5);
   const palette = person.profile_background_mode === "off" ? [] : automatic ? colors.slice(0, 3) : saved;

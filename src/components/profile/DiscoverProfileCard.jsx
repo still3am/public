@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import ProfileMedia from "@/components/ProfileMedia";
 import MotionGradient from "@/components/MotionGradient";
 import { useCoverPalette } from "@/hooks/useCoverPalette";
-import { base44 } from "@/api/base44Client";
+import { readTrackMetadata } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
@@ -35,7 +35,7 @@ export default function DiscoverProfileCard({ person, active, direction, childre
     if (!ids.length) {setLoading(false);return;}
     (async () => {
       try {
-        const page = await base44.entities.Track.filter({ id: { $in: ids } }, { limit: 3 });
+        const page = await readTrackMetadata({ id: { $in: ids },is_published:true,approval_status:'approved' }, { limit: 3 });
         const rows = Array.isArray(page) ? page : page?.items;if (!Array.isArray(rows)) throw Error("Invalid tracks");
         const byId = new Map();for(const row of rows)byId.set(row.id,row);
         if (!cancelled) setSongs(ids.map((id) => byId.get(id)).filter(Boolean));

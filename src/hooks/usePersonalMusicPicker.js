@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {base44} from '@/api/base44Client';
+import { base44, readTrackMetadata } from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {useLibrary} from '@/context/LibraryContext';
 import {useSafety} from '@/context/SafetyContext';
@@ -34,10 +34,10 @@ export function usePersonalMusicPicker(enabled=true,includeUploads=false){
     trackIds=[...new Set(items.map(item=>item.track_id).filter(Boolean))];
    }
    const rows=[];
-   for(let start=0;start<trackIds.length;start+=200)rows.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:trackIds.slice(start,start+200)}},{...options})));
+   for(let start=0;start<trackIds.length;start+=200)rows.push(...await readAllPages(options=>readTrackMetadata({id:{$in:trackIds.slice(start,start+200)}},{...options})));
    return rows;
   };
-  const own=()=>readAllPages(options=>base44.entities.Track.filter({uploader_id:uid},{sort:'-created_date',...options}));
+  const own=()=>readAllPages(options=>readTrackMetadata({uploader_id:uid},{sort:'-created_date',...options}));
   const reads=navigator.onLine?[withReadTimeout(saved(),12000),...(includeUploads?[withReadTimeout(own(),12000)]:[])]:[];
   Promise.allSettled(reads).then(results=>{if(!current())return;const rows=results.flatMap(result=>result.status==='fulfilled'?result.value:[]);setState(previous=>{if(previous.uid!==uid)return previous;const failed=!navigator.onLine||results.some(result=>result.status==='rejected');const denied=results.some(result=>result.status==='rejected'&&[401,403].includes(Number(result.reason?.response?.status??result.reason?.status)));const native=failed&&!denied?[...new Map([...previous.native,...rows].map(row=>[row.id,row])).values()]:rows;return {...previous,native,loading:false,failed};});});
   void downloaded;

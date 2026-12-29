@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {getDevicePlaylistCover,deviceAccountActive} from '@/lib/devicePlaylists';
-import {base44} from '@/api/base44Client';
+import { readTrackMetadata } from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {readAllPages} from '@/lib/readPages';
 import {peekPublishedTracks} from '@/lib/catalogCache';
@@ -11,7 +11,7 @@ async function resolve(ids){
  const published=new Map(peekPublishedTracks().map(track=>[track.id,track]));
  for(const id of ids){const known=published.get(id);if(!known)break;if(known.cover_art_url)return known.cover_art_url;}
  for(let start=0;start<ids.length;start+=200){
-  const group=ids.slice(start,start+200),rows=await readAllPages(options=>base44.entities.Track.filter({id:{$in:group}},{fields:['id','cover_art_url'],...options}));
+  const group=ids.slice(start,start+200),rows=await readAllPages(options=>readTrackMetadata({id:{$in:group}},{fields:['id','cover_art_url'],...options}));
   const byId=new Map(rows.map(track=>[track.id,track]));
   for(const id of group){const cover=byId.get(id)?.cover_art_url;if(cover)return cover;}
  }

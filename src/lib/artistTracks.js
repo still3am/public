@@ -1,4 +1,4 @@
-import { base44 } from "@/api/base44Client";
+import { readTrackMetadata } from "@/api/base44Client";
 import { readAllPages } from "@/lib/readPages";
 
 // Splits a combined artist tag ("Adele & Beyoncé feat. Jay-Z") into individual
@@ -26,13 +26,14 @@ export async function fetchArtistTracks(artistName) {
 
   const query = {
     is_published: true,
+    approval_status: 'approved',
     $or: names.map((n) => ({
       $or: [{ artist: { $regex: escapeRegex(n), $options: "i" } }, { title: { $regex: escapeRegex(n), $options: "i" } }],
     })),
   };
 
   const list = await readAllPages((opts) =>
-    base44.entities.Track.filter(query, { sort: "-created_date", ...opts })
+    readTrackMetadata(query, { sort: "-created_date", ...opts })
   );
   return list.filter(track => {
     const credit = String(track.artist || "");

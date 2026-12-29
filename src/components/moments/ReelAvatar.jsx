@@ -1,5 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
-import {base44} from '@/api/base44Client';
+import {readTrackMetadata} from '@/api/base44Client';
+import {useAuth} from '@/lib/AuthContext';
 import Avatar from '@/components/Avatar';
 import ProfileBadge from '@/components/profile/AdminProfileBadge';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
@@ -8,12 +9,12 @@ import {useCoverUrl} from '@/hooks/useCoverUrl';
 import {reelBadgeAppearance} from '@/lib/reelBadgeAppearance';
 
 function AdminBadge({person,active}){
- const flow=usePlaybackAppearance();
+ const flow=usePlaybackAppearance(),{user}=useAuth();
  const trackId=(person.profile_background_mode||'auto')==='auto'?person.featured_track_id:'';
  const {data:artwork=''}=useQuery({
-  queryKey:['reel-badge-cover',trackId],enabled:!!trackId&&active,staleTime:300000,retry:false,
+  queryKey:['reel-badge-cover',user?.id,trackId],enabled:!!trackId&&active,staleTime:300000,retry:false,
   queryFn:async()=>{
-   const page=await base44.entities.Track.filter({id:trackId},'-created_date',1);
+   const page=await readTrackMetadata({id:trackId,is_published:true,approval_status:'approved'},{limit:1,fields:['id','cover_art_url']});
    return (Array.isArray(page)?page:page?.items||[])[0]?.cover_art_url||'';
   },
  });

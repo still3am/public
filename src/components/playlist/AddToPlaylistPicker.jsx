@@ -8,7 +8,7 @@ import {addPlaylistTracks} from '@/lib/playlistActions';
 import {getPublishedTracks,peekPublishedTracks} from '@/lib/catalogCache';
 import {createPortal} from 'react-dom';
 import {useState,useEffect,useMemo,useCallback,useRef} from 'react';
-import {base44} from '@/api/base44Client';
+import { readTrackMetadata } from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {useLibrary} from '@/context/LibraryContext';
 import {Image} from '@/components/ui/image';
@@ -25,8 +25,8 @@ export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
   if(!user?.id)return;const request=++version.current;setLoading(true);setFailed(false);
   const local=(async()=>{
    const [uploads,saved,downloads]=await Promise.allSettled([
-    withReadTimeout(readAllPages(options=>base44.entities.Track.filter({uploader_id:user.id},{sort:'-created_date',fields,...options})),12000),
-    withReadTimeout((async()=>{const ids=[...libraryIds],rows=[];for(let start=0;start<ids.length;start+=200)rows.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:ids.slice(start,start+200)}},{fields,...options})));return rows;})(),12000),
+    withReadTimeout(readAllPages(options=>readTrackMetadata({uploader_id:user.id},{sort:'-created_date',fields,...options})),12000),
+    withReadTimeout((async()=>{const ids=[...libraryIds],rows=[];for(let start=0;start<ids.length;start+=200)rows.push(...await readAllPages(options=>readTrackMetadata({id:{$in:ids.slice(start,start+200)}},{fields,...options})));return rows;})(),12000),
     playlist?.device_only?listRecords(user.id):Promise.resolve([])
    ]);
    if(request!==version.current)return;

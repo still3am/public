@@ -43,3 +43,19 @@ assert.equal(sent,1,'persisted cooldown prevents a new tab or reload from repeat
 clock+=120001;exhausted=false;assert.equal((await tabB('securityGateway')).data.result,true);assert.equal(sent,2);
 assert.equal(values.has('app'),false,'successful probe clears an expired marker');
 console.log('PASS service cooldown survives tab reload without suppressing restored service');
+
+// A prolonged confirmed quota outage backs off without sending new calls every
+// two minutes; only one tab can perform the next recovery probe.
+clock=500000;sent=0;exhausted=true;values.clear();
+tabA=createServiceAwareInvoke(invoke,{now:()=>clock,storage,storageKey:'extended'});
+tabB=createServiceAwareInvoke(invoke,{now:()=>clock,storage,storageKey:'extended'});
+await assert.rejects(tabA('first'),e=>e.status===402);clock+=120001;
+await assert.rejects(tabA('second'),e=>e.status===402);clock+=120001;
+await assert.rejects(tabB('too soon'),e=>e.status===402);assert.equal(sent,2);
+clock+=120001;let renew;
+const probeA=createServiceAwareInvoke(async()=>{sent++;return new Promise(resolve=>{renew=resolve});},{now:()=>clock,storage,storageKey:'extended'});
+const p=probeA('probe');await Promise.resolve();await assert.rejects(tabB('parallel probe'),e=>e.status===402);assert.equal(sent,3);
+renew({data:{result:true}});await p;
+assert.equal(values.has('extended'),false);assert.equal(values.has('extended:streak'),false);
+assert.match(client,/export async function readTrackMetadata[\s\S]*?trackAudience\.read\(\)[\s\S]*?nativeEntities\.Track\.filter[\s\S]*?assertCurrent\(\)/,'metadata reads remain account-scoped and native');
+console.log('PASS exponential credit cooldown and shared recovery probe lease');
