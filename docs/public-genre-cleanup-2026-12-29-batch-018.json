@@ -1,6 +1,6 @@
 {
   "batch": "018",
-  "status": "preflight-confirmed; mutation pending",
+  "status": "verified",
   "created_utc": "2026-12-29T19:04:49.491Z",
   "scope": "Approved published Track rows only; 16 exact Other matches plus 8 noncanonical NY Drill aliases",
   "source": "https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/UnderstandingSearchResults.html; Track genre schema New York Drill canonical value",
@@ -15,7 +15,8 @@
       "trackId": 1545300981,
       "sourceGenre": "Latin",
       "collectionId": 1545300465,
-      "lookupId": "1545300465"
+      "lookupId": "1545300465",
+      "verified": true
     },
     {
       "id": "6b188d49d77b58ca6d6a5be4",
@@ -27,7 +28,8 @@
       "trackId": 1545300617,
       "sourceGenre": "Latin",
       "collectionId": 1545300465,
-      "lookupId": "1545300465"
+      "lookupId": "1545300465",
+      "verified": true
     },
     {
       "id": "6b188d1aac1a1442b87c6c4d",
@@ -39,7 +41,8 @@
       "trackId": 1545301088,
       "sourceGenre": "Latin",
       "collectionId": 1545300465,
-      "lookupId": "1545300465"
+      "lookupId": "1545300465",
+      "verified": true
     },
     {
       "id": "6aff72a45ef2864b70d0c1ff",
@@ -51,7 +54,8 @@
       "trackId": 1545300632,
       "sourceGenre": "Latin",
       "collectionId": 1545300465,
-      "lookupId": "1545300465"
+      "lookupId": "1545300465",
+      "verified": true
     },
     {
       "id": "6aff73101fe9355ad287a0dd",
@@ -63,7 +67,8 @@
       "trackId": 317528274,
       "sourceGenre": "Christian",
       "collectionId": 317528259,
-      "lookupId": "317528259"
+      "lookupId": "317528259",
+      "verified": true
     },
     {
       "id": "6afcfd22b2d0165f473edc5c",
@@ -75,7 +80,8 @@
       "trackId": 317528266,
       "sourceGenre": "Christian",
       "collectionId": 317528259,
-      "lookupId": "317528259"
+      "lookupId": "317528259",
+      "verified": true
     },
     {
       "id": "6afcf3f1f4ce50281ce6c5b8",
@@ -87,7 +93,8 @@
       "trackId": 317528552,
       "sourceGenre": "Christian",
       "collectionId": 317528259,
-      "lookupId": "317528259"
+      "lookupId": "317528259",
+      "verified": true
     },
     {
       "id": "6afcf3e8568d1c78fe820db0",
@@ -99,7 +106,8 @@
       "trackId": 317528554,
       "sourceGenre": "Christian",
       "collectionId": 317528259,
-      "lookupId": "317528259"
+      "lookupId": "317528259",
+      "verified": true
     },
     {
       "id": "6b188c044336645f2fb1823d",
@@ -111,7 +119,8 @@
       "trackId": 1779566527,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779566450,
-      "lookupId": "1779566450"
+      "lookupId": "1779566450",
+      "verified": true
     },
     {
       "id": "6b188bef0ac8381777f59d0e",
@@ -123,7 +132,8 @@
       "trackId": 1779319286,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779319281,
-      "lookupId": "1779319281"
+      "lookupId": "1779319281",
+      "verified": true
     },
     {
       "id": "6b188bc893d9edad6db0c0e5",
@@ -135,7 +145,8 @@
       "trackId": 1779566523,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779566450,
-      "lookupId": "1779566450"
+      "lookupId": "1779566450",
+      "verified": true
     },
     {
       "id": "6b188bc47332b1be13db81d3",
@@ -147,7 +158,8 @@
       "trackId": 1779566453,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779566450,
-      "lookupId": "1779566450"
+      "lookupId": "1779566450",
+      "verified": true
     },
     {
       "id": "6b188bb234956f7d8bc87c87",
@@ -159,7 +171,8 @@
       "trackId": 1779566533,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779566450,
-      "lookupId": "1779566450"
+      "lookupId": "1779566450",
+      "verified": true
     },
     {
       "id": "6aff73482ab50f095bfc646f",
@@ -171,7 +184,8 @@
       "trackId": 1779566524,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779566450,
-      "lookupId": "1779566450"
+      "lookupId": "1779566450",
+      "verified": true
     },
     {
       "id": "6afcf5e02d0051997683b385",
@@ -183,7 +197,8 @@
       "trackId": 1779566454,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1779566450,
-      "lookupId": "1779566450"
+      "lookupId": "1779566450",
+      "verified": true
     },
     {
       "id": "6b1882773847802a96720b06",
@@ -195,7 +210,8 @@
       "trackId": 1258837486,
       "sourceGenre": "Singer/Songwriter",
       "collectionId": 1258836323,
-      "lookupId": "1258836323"
+      "lookupId": "1258836323",
+      "verified": true
     },
     {
       "id": "6a74265151a0435a343ecf21",
@@ -206,7 +222,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a6a576aabdfb59ff9451b22",
@@ -217,7 +234,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a6a575c297fe52412635428",
@@ -228,7 +246,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a6a575a6f444b2381ef583c",
@@ -239,7 +258,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a6a5757a441d4b0ec757215",
@@ -250,7 +270,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a6a57537803f34271c88810",
@@ -261,7 +282,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a67cd2185877faa0cf6a7d2",
@@ -272,7 +294,8 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     },
     {
       "id": "6a66faa1af52ed73bcc7a350",
@@ -283,7 +306,9 @@
       "approval_status": "approved",
       "old": "NY Drill",
       "new": "New York Drill",
-      "match": "canonical schema synonym, no musical reclassification"
+      "match": "canonical schema synonym, no musical reclassification",
+      "verified": true
     }
-  ]
+  ],
+  "verified_utc": "2026-12-29T19:07:19.200Z"
 }

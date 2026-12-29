@@ -1,6 +1,6 @@
 {
   "batch": "019",
-  "status": "preflight-confirmed; mutation pending",
+  "status": "verified",
   "created_utc": "2026-12-29T19:06:30.662Z",
   "scope": "Approved published non-Other genre correction",
   "records": [
@@ -17,7 +17,9 @@
         "https://audiomack.com/anuel-aa/song/leyenda",
         "https://music.apple.com/us/album/leyenda-single/1592752379",
         "https://www.beatport.com/track/leyenda/22973866"
-      ]
+      ],
+      "verified": true
     }
-  ]
+  ],
+  "verified_utc": "2026-12-29T19:07:19.201Z"
 }

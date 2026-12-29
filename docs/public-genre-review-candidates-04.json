@@ -1,0 +1,207 @@
+{
+  "scope": "Public approved catalog, first 6000 non-Other rows; not a proposed mutation list",
+  "records": [
+    {
+      "id": "6a7424a20b7fa2b503e0f2bb",
+      "title": "WTF Are We Talking For",
+      "artist": "Labrinth",
+      "old": "Electronic",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 14,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d30f4de04698a392d4efa",
+      "title": "Stars in the Sky",
+      "artist": "Kid Cudi",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 30,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d30dd627b23e6a8a88bec",
+      "title": "Pursuit of Happiness (Extended Steve Aoki Remix)",
+      "artist": "Kid Cudi, MGMT, Ratatat, Steve Aoki",
+      "old": "Electronic",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 30,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d30ab468b26f486326b96",
+      "title": "Neverland",
+      "artist": "Kid Cudi",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 30,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d3076d07932043825a6e1",
+      "title": "In Love",
+      "artist": "Kid Cudi",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 30,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d306cd2e2c9547be8642c",
+      "title": "Ignite The Love",
+      "artist": "Kid Cudi",
+      "old": "R&B",
+      "album": "",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 30,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d2ffdcf7c2338c1ca38b9",
+      "title": "Deep Diving (me n ü Remix)",
+      "artist": "Kid Cudi, me n ü",
+      "old": "Dance",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 30,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4ac2a659d6524bb40c19",
+      "title": "RUNWAY",
+      "artist": "Lady Gaga, Doechii",
+      "old": "Dance",
+      "duration": 171,
+      "artistFamily": "pop",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a49d2e80401682eca5d",
+      "title": "Killah (feat. Gesaffelstein)",
+      "artist": "Lady Gaga, Gesaffelstein",
+      "old": "Electronic",
+      "duration": 211,
+      "artistFamily": "pop",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a07ad6cecc8ec7e8861",
+      "title": "Hold My Hand",
+      "artist": "Lady Gaga",
+      "old": "Rock",
+      "duration": 225,
+      "artistFamily": "pop",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c494b07127feb55959663",
+      "title": "Abracadabra",
+      "artist": "Lady Gaga",
+      "old": "Dance",
+      "duration": 223,
+      "artistFamily": "pop",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69e7ecbf85532bb2797a9e",
+      "title": "We Are Young (feat. Janelle Monáe)",
+      "artist": "fun., Janelle Monáe",
+      "old": "Pop",
+      "duration": 251,
+      "artistFamily": "rock",
+      "artistTotal": 19,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69e79136c3081f78ed66ee",
+      "title": "We Are Young (feat. Janelle Monáe) - Bonus Commentary",
+      "artist": "fun.",
+      "old": "Pop",
+      "duration": 276,
+      "artistFamily": "rock",
+      "artistTotal": 19,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69e55efecc16086dc36d50",
+      "title": "The Hills of Aberfeldy",
+      "artist": "Ed Sheeran",
+      "old": "Folk",
+      "duration": 195,
+      "artistFamily": "pop",
+      "artistTotal": 87,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69d9725361235b2d902b4c",
+      "title": "Cold Shoulder",
+      "artist": "Adele",
+      "old": "Soul",
+      "duration": 192,
+      "artistFamily": "pop",
+      "artistTotal": 36,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69d96ca30a9f40d03a90ef",
+      "title": "Melt My Heart to Stone",
+      "artist": "Adele",
+      "old": "Soul",
+      "duration": 204,
+      "artistFamily": "pop",
+      "artistTotal": 36,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69d96bd1c55540685e2b4f",
+      "title": "All Night Parking (with Erroll Garner) Interlude",
+      "artist": "Adele",
+      "old": "Jazz",
+      "duration": 162,
+      "artistFamily": "pop",
+      "artistTotal": 36,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69d9680375302297c90a3c",
+      "title": "Many Shades Of Black - Performed by The Raconteurs and Adele",
+      "artist": "Adele, The Raconteurs",
+      "old": "Rock",
+      "duration": 268,
+      "artistFamily": "pop",
+      "artistTotal": 36,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69d966d6ddfe27e1acdfd5",
+      "title": "Hometown Glory (High Contrast Remix)",
+      "artist": "Adele",
+      "old": "Drum & Bass",
+      "album": "",
+      "duration": 397,
+      "artistFamily": "pop",
+      "artistTotal": 36,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69d965624faea90646580b",
+      "title": "Love Is A Game",
+      "artist": "Adele",
+      "old": "Soul",
+      "duration": 403,
+      "artistFamily": "pop",
+      "artistTotal": 36,
+      "review": "unreviewed; artist family heuristic only"
+    }
+  ]
+}

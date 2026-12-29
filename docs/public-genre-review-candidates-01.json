@@ -1,0 +1,342 @@
+{
+  "scope": "Public approved catalog, first 6000 non-Other rows; not a proposed mutation list",
+  "records": [
+    {
+      "id": "6a77d31d6debcef5507322f4",
+      "title": "Lose My Mind",
+      "artist": "Don Toliver, Doja Cat, F1 The Album",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 25,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b18941350aebbdb9b283bb4",
+      "title": "Perfect for Me",
+      "artist": "Justin Timberlake",
+      "old": "Soundtrack",
+      "album": "TROLLS World Tour (Original Motion Picture Soundtrack)",
+      "duration": 227,
+      "artistFamily": "pop",
+      "artistTotal": 60,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4ed632fc54eb351e632a",
+      "title": "Filthy",
+      "artist": "Justin Timberlake",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 60,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6abf42c0bc87c12d7ad784f5",
+      "title": "(And She Said) Take Me Now",
+      "artist": "Justin Timberlake",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 60,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6afcfd4c0044740b5a935caf",
+      "title": "Losing Focus",
+      "artist": "Bryson Tiller",
+      "old": "Hip-Hop",
+      "album": "A N N I V E R S A R Y (Deluxe)",
+      "duration": 204,
+      "artistFamily": "rnb",
+      "artistTotal": 49,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4ab8aa3386d2454335c1",
+      "title": "Down Like That",
+      "artist": "Bryson Tiller",
+      "old": "Soundtrack",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 49,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc487fcc5f784069c38660",
+      "title": "Damn",
+      "artist": "Bryson Tiller",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 49,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77c98bf23bdccdb5a25d74",
+      "title": "Whatever She Wants",
+      "artist": "Bryson Tiller",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 49,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b189226e97d253b7b24faec",
+      "title": "You Gon' Learn Some Jazz Today",
+      "artist": "Masego",
+      "old": "Hip-Hop",
+      "album": "Loose Thoughts",
+      "duration": 93,
+      "artistFamily": "rnb",
+      "artistTotal": 31,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b18920898dd18cbe29d0cfe",
+      "title": "Sunday Vibes",
+      "artist": "Masego, Medasin",
+      "old": "Hip-Hop",
+      "album": "The Pink Polo EP",
+      "duration": 226,
+      "artistFamily": "rnb",
+      "artistTotal": 31,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc50c69dc163131ed4c893",
+      "title": "Girls That Dance",
+      "artist": "Masego, Medasin",
+      "old": "Hip-Hop",
+      "album": "",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 31,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc49f7a64af274e0027be9",
+      "title": "Disconnected (Shorty from VA)",
+      "artist": "Masego",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 31,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b189140979af4c91edbcca4",
+      "title": "PLW",
+      "artist": "Leon Thomas",
+      "old": "Pop",
+      "album": "Genesis",
+      "duration": 235,
+      "artistFamily": "rnb",
+      "artistTotal": 21,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6af789165fa205e629528447",
+      "title": "I Don’t Wanna Die",
+      "artist": "G Herbo",
+      "old": "Deep House",
+      "album": "25",
+      "duration": 146,
+      "artistFamily": "hiphop",
+      "artistTotal": 31,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4ae5b06cac6a221f2697",
+      "title": "DRIFTING IN TOKYO",
+      "artist": "Joony",
+      "old": "Alternative",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 14,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4a97238f92140cc7d035",
+      "title": "Dopa(MINE)",
+      "artist": "Joony",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 14,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b188e1291edcd3fc0c464eb",
+      "title": "ZORRO",
+      "artist": "Little Loove",
+      "old": "Jazz",
+      "album": "Unknown Album",
+      "duration": 135,
+      "artistFamily": "latin",
+      "artistTotal": 10,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6aff729b20cc7cfd40d314bd",
+      "title": "Mami dijo",
+      "artist": "Eladio Carrion",
+      "old": "Trap",
+      "album": "Sauce Boyz 2",
+      "duration": 134,
+      "artistFamily": "latin",
+      "artistTotal": 21,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc50daea6083f244b38d5d",
+      "title": "Gladiador",
+      "artist": "Eladio Carrion",
+      "old": "Hip-Hop",
+      "album": "",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 21,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4feb4f6c1cc18f4d95f4",
+      "title": "Friends",
+      "artist": "Eladio Carrion",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 21,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6afcf8bbe2475f63a69ee818",
+      "title": "Llamé Pa' Verte (Bailando Sexy)",
+      "artist": "Wisin & Yandel",
+      "old": "Hip-Hop",
+      "album": "Pa'l Mundo",
+      "duration": 195,
+      "artistFamily": "latin",
+      "artistTotal": 11,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4b38e4528c295ee5b08e",
+      "title": "Easy (feat. Summer Walker)",
+      "artist": "Aminé, Summer Walker",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a8905105b6c029594bde894",
+      "title": "Soy Peor",
+      "artist": "Bad Bunny",
+      "old": "Trap",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 37,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a890501adae3b75efcfe336",
+      "title": "Ser Bichote",
+      "artist": "Bad Bunny",
+      "old": "Trap",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 37,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c5a4e02028d2608812f73",
+      "title": "EL CLúB",
+      "artist": "Bad Bunny",
+      "old": "House",
+      "duration": 223,
+      "artistFamily": "latin",
+      "artistTotal": 37,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c5a259a7eb50692cc10ac",
+      "title": "CYBERTRUCK",
+      "artist": "Bad Bunny",
+      "old": "Trap",
+      "duration": 192,
+      "artistFamily": "latin",
+      "artistTotal": 37,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b188a40987e2ad53deb6daa",
+      "title": "PECADO",
+      "artist": "Mora",
+      "old": "Dance-Pop",
+      "album": "MICRODOSIS",
+      "duration": 172,
+      "artistFamily": "latin",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b188a2d43a7ca4a76f18098",
+      "title": "TU AMIGO",
+      "artist": "Mora, Zion",
+      "old": "Dance-Pop",
+      "album": "MICRODOSIS",
+      "duration": 173,
+      "artistFamily": "latin",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b1889f5e700e8f7841493cd",
+      "title": "Reir o Llorar",
+      "artist": "Mora",
+      "old": "Hip-Hop",
+      "album": "Reir o Llorar",
+      "duration": 171,
+      "artistFamily": "latin",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6afcf84585a4796fe40c97dd",
+      "title": "LINDOR",
+      "artist": "Mora",
+      "old": "Dance-Pop",
+      "album": "MICRODOSIS",
+      "duration": 144,
+      "artistFamily": "latin",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6aff787c59b0dc9ae1cb1cad",
+      "title": "Ninja",
+      "artist": "Young Thug",
+      "old": "Contemporary R&B",
+      "album": "UY SCUTI (Supernova Edition)",
+      "duration": 231,
+      "artistFamily": "hiphop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6af78eee2460e3aa12fa66a5",
+      "title": "I’m So Dope",
+      "artist": "Young Thug",
+      "old": "Contemporary R&B",
+      "album": "UY SCUTI (Supernova Edition)",
+      "duration": 155,
+      "artistFamily": "hiphop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    }
+  ]
+}

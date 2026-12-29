@@ -1,0 +1,337 @@
+{
+  "scope": "Public approved catalog, first 6000 non-Other rows; not a proposed mutation list",
+  "records": [
+    {
+      "id": "6b1888287fc21d28fe075977",
+      "title": "WYA",
+      "artist": "Russ, sosocamo",
+      "old": "Soundtrack",
+      "album": "GOAT (Original Motion Picture Soundtrack)",
+      "duration": 108,
+      "artistFamily": "hiphop",
+      "artistTotal": 18,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b18861af19f5e716a2ad07c",
+      "title": "Part-Time Lover - Single Version",
+      "artist": "Stevie Wonder",
+      "old": "Pop",
+      "album": "The Definitive Collection",
+      "duration": 224,
+      "artistFamily": "rnb",
+      "artistTotal": 35,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6aff7da21a94faa260034a4f",
+      "title": "My Cherie Amour",
+      "artist": "Stevie Wonder",
+      "old": "Pop",
+      "album": "My Cherie Amour",
+      "duration": 173,
+      "artistFamily": "rnb",
+      "artistTotal": 35,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6afcf8ade196d4fa4fea67b4",
+      "title": "Living for the City",
+      "artist": "Stevie Wonder",
+      "old": "Pop",
+      "album": "The Definitive Collection (Deluxe Edition)",
+      "duration": 219,
+      "artistFamily": "rnb",
+      "artistTotal": 35,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4e205260cbabe12d69fd",
+      "title": "Faith",
+      "artist": "Stevie Wonder, Ariana Grande",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 35,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6aff757ad12b920b879e46bf",
+      "title": "Million To One - from the Amazon Original Movie \"Cinderella\"",
+      "artist": "Camila Cabello",
+      "old": "Soundtrack",
+      "album": "Million To One (from the Amazon Original Movie \"Cinderella\")",
+      "duration": 204,
+      "artistFamily": "pop",
+      "artistTotal": 29,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6af78efedd35a1fd2d1ac7b9",
+      "title": "I'm Spent (feat. Loe Shimmy)",
+      "artist": "Drake, Loe Shimmy",
+      "old": "R&B",
+      "album": "HABIBTI",
+      "duration": 145,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a796009e5fd583a4359623d",
+      "title": "RAINING IN HOUSTON",
+      "artist": "Drake",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a795fbb82687a2bdd816190",
+      "title": "Members Only (feat. PARTYNEXTDOOR)",
+      "artist": "Drake, PARTYNEXTDOOR",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77d3ad154c65e24733ecfb",
+      "title": "With You",
+      "artist": "Drake, PARTYNEXTDOOR",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77c982f85a062a1f4b4b14",
+      "title": "Trust Issues",
+      "artist": "Drake",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77bdea83f0f43df049fc37",
+      "title": "Hotline Bling",
+      "artist": "Drake",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69e479d0c7af0288e86952",
+      "title": "One Dance",
+      "artist": "Drake, Wizkid, Kyla",
+      "old": "Afrobeats",
+      "duration": 175,
+      "artistFamily": "hiphop",
+      "artistTotal": 53,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4f92d02f54eba6995a6d",
+      "title": "Forever",
+      "artist": "Chris Brown",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 12,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a80d0ce70b8183d1c3f5ae4",
+      "title": "She Bumped Her Head (feat. Gunna)",
+      "artist": "Chris Brown, Young Thug, Gunna",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 12,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b0ed7c6737bac92a19e6011",
+      "title": "What's Love Got to Do with It",
+      "artist": "Kygo, Tina Turner",
+      "old": "Pop",
+      "album": "What's Love Got to Do with It",
+      "duration": 208,
+      "artistFamily": "electronic",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b0ed3eaed52c3466e140c61",
+      "title": "First Time",
+      "artist": "Kygo, Ellie Goulding",
+      "old": "Pop",
+      "album": "First Time",
+      "duration": 194,
+      "artistFamily": "electronic",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4ec44f0978495a1af87c",
+      "title": "Fever (feat. Lukas Graham)",
+      "artist": "Kygo, Lukas Graham",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "electronic",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6b0ed6f23adadbe44d40586e",
+      "title": "Love Me Like You Do",
+      "artist": "Ellie Goulding",
+      "old": "Soundtrack",
+      "album": "恋したくなるラブソング",
+      "duration": 253,
+      "artistFamily": "pop",
+      "artistTotal": 16,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6afcf7026dc457d5d23c6197",
+      "title": "Leyenda",
+      "artist": "Anuel AA",
+      "old": "Electro",
+      "album": "Leyenda",
+      "duration": 220,
+      "artistFamily": "latin",
+      "artistTotal": 21,
+      "review": "corrected Latin Trap"
+    },
+    {
+      "id": "6acc43ad0f225851499fc5ec",
+      "title": "Colorblind",
+      "artist": "Pardyalone",
+      "old": "Hip-Hop",
+      "album": "",
+      "duration": 0,
+      "artistFamily": "rock",
+      "artistTotal": 10,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc49261fec11e2a1d3771b",
+      "title": "Dejalo Que Se Mueva",
+      "artist": "Marino",
+      "old": "Christian & Gospel",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc444315b7e3dec8c01b28",
+      "title": "Crush",
+      "artist": "Marino, kiki wera",
+      "old": "Dance",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc42716a9cc26e9bf13aa6",
+      "title": "Cantar Salmos a Tu Nombre",
+      "artist": "Marino",
+      "old": "Christian & Gospel",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc426e3cb2d6ec619e3a6a",
+      "title": "Cantemos Aleluya",
+      "artist": "Marino",
+      "old": "Christian & Gospel",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc420eaac6fc7064f94483",
+      "title": "Cambiado Por Dios",
+      "artist": "Marino",
+      "old": "Christian & Gospel",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6abf44e556be7b45f80bfa10",
+      "title": "Apoyate en Cristo",
+      "artist": "Marino",
+      "old": "Christian & Gospel",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 48,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6d304486bd0a3060d14444",
+      "title": "God Is",
+      "artist": "Kanye West",
+      "old": "Gospel",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 60,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77d3279313985e04dcd5af",
+      "title": "Low",
+      "artist": "SZA",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 8,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4e031353134748948ffc",
+      "title": "face card like angela",
+      "artist": "Dame Atlas",
+      "old": "Hip-Hop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 8,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc4e403083e82d9a4bb369",
+      "title": "Familia",
+      "artist": "Nicki Minaj, Anuel AA, Bantu",
+      "old": "Soundtrack",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 18,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc50cbdc8340104a9d51cd",
+      "title": "Girls, Girls, Girls",
+      "artist": "JAŸ-Z",
+      "old": "R&B",
+      "album": "",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 16,
+      "review": "held conflicting official edition metadata; exact audio version unknown"
+    }
+  ]
+}

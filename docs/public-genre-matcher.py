@@ -9,7 +9,7 @@ def title(s):
  return norm(re.sub(r'\s*[\(\[]\s*(?:feat\.?|ft\.?|with)\s+[^\)\]]*[\)\]]','',s,flags=re.I))
 def artist(s):
  return norm(re.split(r'\s*(?:,|\bfeat\.?\s|\bft\.?\s)',s, maxsplit=1, flags=re.I)[0])
-genres={'Hip-Hop/Rap':'Hip-Hop','Rap':'Rap','R&B/Soul':'R&B','Alternative':'Alternative','Pop':'Pop','Latin':'Latin','Urbano latino':'Latin','Rock':'Rock','Dance':'Dance','Electronic':'Electronic','Singer/Songwriter':'Singer/Songwriter','Soundtrack':'Soundtrack','Country':'Country','Reggae':'Reggae','Christian':'Christian & Gospel','Jazz':'Jazz','Folk':'Folk','Soul':'Soul','Latin Pop':'Latin Pop','Música tropical':'Latin','Salsa y Tropical':'Salsa','Música Mexicana':'Regional Mexican','Afrobeats':'Afrobeats','Afro-Beat':'Afrobeat','K-Pop':'K-Pop','J-Pop':'J-Pop','Metal':'Metal','Indie Rock':'Indie','Alternative Rap':'Alternative Hip-Hop','Gospel':'Gospel','Blues':'Blues','Classical':'Classical'}
+genres={'Hip-Hop':'Hip-Hop','Christian & Gospel':'Christian & Gospel','Urbano Latino':'Latin','Hip-Hop/Rap':'Hip-Hop','Rap':'Rap','R&B/Soul':'R&B','Alternative':'Alternative','Pop':'Pop','Latin':'Latin','Urbano latino':'Latin','Rock':'Rock','Dance':'Dance','Electronic':'Electronic','Singer/Songwriter':'Singer/Songwriter','Soundtrack':'Soundtrack','Country':'Country','Reggae':'Reggae','Christian':'Christian & Gospel','Jazz':'Jazz','Folk':'Folk','Soul':'Soul','Latin Pop':'Latin Pop','Música tropical':'Latin','Salsa y Tropical':'Salsa','Música Mexicana':'Regional Mexican','Afrobeats':'Afrobeats','Afro-Beat':'Afrobeat','K-Pop':'K-Pop','J-Pop':'J-Pop','Metal':'Metal','Indie Rock':'Indie','Alternative Rap':'Alternative Hip-Hop','Gospel':'Gospel','Blues':'Blues','Classical':'Classical'}
 hits={}
 for i in sys.argv[1:]:
  try:

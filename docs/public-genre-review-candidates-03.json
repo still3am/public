@@ -1,0 +1,325 @@
+{
+  "scope": "Public approved catalog, first 6000 non-Other rows; not a proposed mutation list",
+  "records": [
+    {
+      "id": "6a6c4a81494de6d229591062",
+      "title": "My Favorite Part",
+      "artist": "Mac Miller, Ariana Grande",
+      "old": "R&B",
+      "duration": 216,
+      "artistFamily": "hiphop",
+      "artistTotal": 46,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a7688842267dfadcb4739a2",
+      "title": "Alone",
+      "artist": "PnB Rock",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 13,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6f074204fa033194b2f2f3",
+      "title": "needy",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4ac8e9791887e5d8da86",
+      "title": "safety net (feat. Ty Dolla $ign)",
+      "artist": "Ariana Grande, Ty Dolla $ign",
+      "old": "R&B",
+      "duration": 209,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4ab21c24478ebdaef338",
+      "title": "R.E.M.",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 246,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a9339d5be37c3449fe5",
+      "title": "off the table",
+      "artist": "Ariana Grande, The Weeknd",
+      "old": "R&B",
+      "duration": 240,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a91e40b3f51b899f253",
+      "title": "obvious",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 147,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a8edd4e70dc1dbc20a3",
+      "title": "nasty",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 201,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a57568b5970fc14a700",
+      "title": "love language",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 180,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a5258dab1e5337c8e97",
+      "title": "Let Me Love You",
+      "artist": "Ariana Grande, Lil Wayne",
+      "old": "R&B",
+      "duration": 224,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a30f8b273f3efe37bcc",
+      "title": "imagine",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 212,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c4a112442e71a753b01c3",
+      "title": "Honeymoon Avenue",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 340,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6c496709c52100163d6053",
+      "title": "Best Mistake",
+      "artist": "Ariana Grande",
+      "old": "R&B",
+      "duration": 249,
+      "artistFamily": "pop",
+      "artistTotal": 63,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a815466515ddc35909791fe",
+      "title": "oh yeah?",
+      "artist": "Steve Lacy",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "rnb",
+      "artistTotal": 9,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77b8f2266a367a2f2fd73c",
+      "title": "SPEED DEMON",
+      "artist": "Justin Bieber",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77b7f4cbf31a7a5c705da3",
+      "title": "Go Baby",
+      "artist": "Justin Bieber",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77b7de9b4c3b3b669ff866",
+      "title": "Get Me (feat. Kehlani)",
+      "artist": "Justin Bieber, Kehlani",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a77b777d60128b15c7fc68d",
+      "title": "Come Around Me",
+      "artist": "Justin Bieber",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 20,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc2ba85a09e8721ca8c05c",
+      "title": "Muñeca de Trapo",
+      "artist": "La Oreja de Van Gogh",
+      "old": "Latin",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc2ba10f225851499f6faf",
+      "title": "Mi Vida Sin Ti (with Samo) - Directo Primera Fila",
+      "artist": "La Oreja de Van Gogh, Samo",
+      "old": "Latin",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc2b7a10f4e40c7f1f4b85",
+      "title": "Durante una Mirada",
+      "artist": "La Oreja de Van Gogh",
+      "old": "Latin",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc2b71aac6fc7064f8e8dc",
+      "title": "Deseos de Cosas Imposibles",
+      "artist": "La Oreja de Van Gogh",
+      "old": "Latin",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6acc2b595b9649304e99952d",
+      "title": "Apareces Tú",
+      "artist": "La Oreja de Van Gogh",
+      "old": "Latin",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 50,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a7426b8f10f7cac8ae28243",
+      "title": "Creepin'",
+      "artist": "Metro Boomin, The Weeknd, 21 Savage",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 12,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a769c88ec36fe219065818a",
+      "title": "We Still Don't Trust You",
+      "artist": "Future, Metro Boomin, The Weeknd",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 22,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a7947a74c4503039896d25e",
+      "title": "You Sang to Me",
+      "artist": "Marc Anthony",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "latin",
+      "artistTotal": 10,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a69e7fa93b415a0317899e3",
+      "title": "In Common - Black Coffee Remix",
+      "artist": "Alicia Keys, Black Coffee",
+      "old": "House",
+      "duration": 298,
+      "artistFamily": "rnb",
+      "artistTotal": 33,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a769c6268e3ac9ee678253c",
+      "title": "Since 9th Grade",
+      "artist": "Toosii",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 28,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a6eaff6d951c0a1d4fa6a0f",
+      "title": "Favorite Song",
+      "artist": "Toosii",
+      "old": "R&B",
+      "duration": 204,
+      "artistFamily": "hiphop",
+      "artistTotal": 28,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a742667c07c81024d33163d",
+      "title": "KiSS YOU",
+      "artist": "Deon",
+      "old": "Pop",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 19,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a74263ec38a4a33cbb71390",
+      "title": "WYA",
+      "artist": "Deon",
+      "old": "R&B",
+      "duration": 0,
+      "artistFamily": "hiphop",
+      "artistTotal": 19,
+      "review": "unreviewed; artist family heuristic only"
+    },
+    {
+      "id": "6a7424c57c8a7c955e18f54a",
+      "title": "Earthquake (feat. Tinie Tempah)",
+      "artist": "Labrinth, Tinie Tempah",
+      "old": "Electronic",
+      "duration": 0,
+      "artistFamily": "pop",
+      "artistTotal": 14,
+      "review": "unreviewed; artist family heuristic only"
+    }
+  ]
+}
