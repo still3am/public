@@ -1,3 +1,4 @@
+import {requestNativeNoteSocial} from './nativeNoteSocial.js';
 import {hasNativeNotes,readNativeSongNote,readNativeSharedSongNote,readNativeFollowingNotes,readNativeDiscoveryNotes,saveNativeSongNote,setNativeNoteMode} from "./nativeSongNotes.js";
 async function rawRequest(client, action, args) {
   const response = await client.functions.invoke("securityGateway", {entity:"PublicNote",action,args});
@@ -5,6 +6,11 @@ async function rawRequest(client, action, args) {
   return response.data.result;
 }
 export async function requestPublicNote(client, action, args, database=client) {
+  if(action==='noteReactions'||action==='reactNote'){
+    const [owner,key,emoji]=args;
+    const result=await requestNativeNoteSocial(client,action==='reactNote'?'react_note':'note_reactions',owner,key,{...(action==='reactNote'?{emoji}:{})});
+    if(result!==null)return result;
+  }
   if(hasNativeNotes(database)) {
     if(action==="homeNotes"&&args[0]?.onlyAuthor&&args[0]?.sharedNote) {
       const native=await readNativeSharedSongNote(database,args[0].onlyAuthor,args[0].sharedNote);

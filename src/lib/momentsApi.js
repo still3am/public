@@ -1,3 +1,4 @@
+import {nativeNoteKey,requestNativeNoteSocial} from './nativeNoteSocial.js';
 import {withMomentClock} from './momentStories';
 import {base44,playlistDatabase} from '@/api/base44Client';
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
@@ -223,12 +224,17 @@ function directReactionState(post,viewer,blocked){
 const nativeDiscussionActions=new Set(['react','comments','replies','comment','delete_comment']);
 const nativeEmojiPattern=/^(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*|[\u{1F3F4}][\u{E0020}-\u{E007E}]+\u{E007F})$/u;
 export function isNativeDiscussion(action,data){
- if(!nativeDiscussionActions.has(action)||!data||!(/^[A-Za-z0-9_-]{1,100}$/.test(data.id||''))||data.note_key!==undefined||data.note_owner!==undefined)return false;
+ if(!nativeDiscussionActions.has(action)||!data)return false;
+ const note=data.note_owner!==undefined||data.note_key!==undefined;
+ if(note){if(action==='react'||!nativeNoteKey(data.note_owner,data.note_key)||JSON.parse(data.note_key)[0]!==data.id)return false;}
+ else if(!(/^[A-Za-z0-9_-]{1,100}$/.test(data.id||'')))return false;
  if(action!=='comment')return true;
  return !data.gif_id&&typeof data.body==='string'&&data.body.length<=1000&&!!data.body.trim()&&typeof Intl.Segmenter==='function'&&[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(data.body)].every(({segment})=>/^\s+$/u.test(segment)||nativeEmojiPattern.test(segment));
 }
 async function nativeDiscussion(action,data){
- if(!isNativeDiscussion(action,data)||typeof base44.actors?.PublicMomentDiscussion!=='function')return null;
+ if(!isNativeDiscussion(action,data))return null;
+ if(data.note_owner!==undefined)return requestNativeNoteSocial(base44,action,data.note_owner,data.note_key,data);
+ if(typeof base44.actors?.PublicMomentDiscussion!=='function')return null;
  const user=await base44.auth.me().catch(error=>{if(statusOf(error)===401)return null;throw error;});
  if(!user?.id)return null;
  if(user.disabled||user.is_blocked)throw Object.assign(Error('Account unavailable.'),{status:403});
@@ -236,6 +242,7 @@ async function nativeDiscussion(action,data){
  for(const name of ['emoji','offset','parent_id','body','request_id','comment_id'])if(data[name]!==undefined)payload[name]=data[name];
  try{
   const result=await base44.actors.PublicMomentDiscussion(data.id).interact(payload);
+  if(result?.nativeUnsupported===true)return null;
   if((await base44.auth.me())?.id!==user.id)throw Object.assign(Error('Account changed.'),{status:401});
   if(action==='react'&&(!result?.reactions||result.reactions.mine!==data.emoji||!Array.isArray(result.reactions.counts)||!Number.isFinite(result.reactions.total)))throw Error('Your reaction was not confirmed.');
   if(['comment','delete_comment'].includes(action)&&result?.success!==true)throw Error('Your comment was not confirmed.');
