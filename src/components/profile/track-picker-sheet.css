@@ -1,0 +1,19 @@
+/* The picker is a real dialog, not a search field without an exit. */
+.profile-song-picker .track-picker-header{
+ display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;
+ gap:12px;flex-shrink:0;text-align:left;padding:0;
+}
+.profile-song-picker .track-picker-heading{min-width:0;text-align:left;display:grid;gap:4px}
+.profile-song-picker .track-picker-heading h2{font-size:clamp(18px,2vw,22px);font-weight:700;letter-spacing:-.025em;line-height:1.2;outline:none}
+.profile-song-picker .track-picker-heading p{font-size:12px;line-height:1.45;color:hsl(var(--muted-foreground));margin:0}
+.profile-song-picker .track-picker-close{
+ width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+ background:hsl(var(--foreground)/.07);color:hsl(var(--foreground));flex:none;
+}
+.profile-song-picker .track-picker-close:hover{background:hsl(var(--foreground)/.13)}
+.profile-song-picker .track-picker-close:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.profile-song-picker .profile-picker-list{min-height:0}
+@media(max-width:767px){
+ .profile-song-picker .track-picker-header{padding-top:2px;gap:8px}
+ .profile-song-picker.moment-music-sheet .track-picker-heading p{font-size:11px}
+}
