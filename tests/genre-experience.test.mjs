@@ -52,3 +52,13 @@ test("approved genre visual design stays count-free and uses original masthead a
  assert.ok(browse.includes("<h1>{genre}</h1>")&&browse.includes("<MixArt mix={mix} />")&&!browse.includes("genre-masthead-copy"));
  assert.ok(browse.includes("genreVideoPage(videos,videoLimit)")&&browse.includes("genreShelfTarget(positions,left,max,direction,padding)"));
 });
+
+test("genre song shelves use Home's shared TrackCard, width and shelf, never a forced play overlay",async()=>{
+ const fs=await import("node:fs/promises");
+ const genre=await fs.readFile(new URL("../src/components/search/GenreBrowse.jsx",import.meta.url),"utf8");
+ const css=await fs.readFile(new URL("../src/components/search/genreBrowse.css",import.meta.url),"utf8");
+ assert.ok(genre.includes('import TrackCard from "@/components/TrackCard"')&&genre.includes('import ScrollShelf from "@/components/ScrollShelf"'));
+ assert.ok(genre.includes('className="home-shelf-card snap-start shrink-0"')&&genre.includes('<TrackCard track={t} queue={queue}/>'));
+ assert.ok(genre.includes('<SongShelf title="Recently added"')&&genre.includes('<SongShelf title="Emerging songs"'));
+ assert.ok(!genre.includes('genre-play-reveal')&&!css.includes('.genre-detail .genre-play-reveal{opacity:1'));
+});

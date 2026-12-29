@@ -3,12 +3,13 @@ import {useLongPressMenu} from '@/hooks/useLongPressMenu';
 import TrackOptionsMenu from '@/components/track/TrackOptionsMenu';
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Disc3 } from "lucide-react";
 import { MixArt } from "@/components/home/MadeForYou";
 import { genreRanking,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE } from "@/lib/genreCatalogue";
 import { appearsInReleaseFeeds } from "@/lib/releaseFeedVisibility";
 import ReleaseList from "@/components/ReleaseList";
-import { usePlayer } from "@/context/PlayerContext";
+import TrackCard from "@/components/TrackCard";
+import ScrollShelf from "@/components/ScrollShelf";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { albumUrl, groupAlbums } from "@/lib/albumModel";
 import { trackYoutubeIds, youtubeThumbnail } from "@/lib/youtubeVideo";
@@ -111,8 +112,7 @@ function Shelf({ id = undefined, title, children,footer=null }) {
   </section>;
 }
 
-function CoverCard({ track=undefined,to, source, title, artist, onPlay = undefined, playing = false, wide = false }) {
-  const PlaybackIcon = playing ? Pause : Play;
+function CoverCard({ track=undefined,to, source, title, artist, wide = false }) {
   const lp=useLongPressMenu(!track,{allowButtons:true});
   return <div ref={lp.ref} {...lp.handlers} onClickCapture={e=>{if(e.currentTarget.contains(e.target)&&lp.consumeLongPress()){e.preventDefault();e.stopPropagation();}}} className={`song-menu-surface genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
     <Link to={to} className="genre-card-link" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
@@ -124,18 +124,26 @@ function CoverCard({ track=undefined,to, source, title, artist, onPlay = undefin
       <span className="block truncate text-xs text-muted-foreground">{artist}</span>
     </Link>
     {track&&<TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options"/>}
-    {onPlay && <button type="button" onClick={onPlay} aria-label={`${playing ? "Pause" : "Play"} ${title}`}
-      className="genre-play-reveal absolute left-2 top-2 grid size-11 aspect-square shrink-0 place-items-center rounded-full bg-black/65 text-white backdrop-blur hover:bg-black/85">
-      <PlaybackIcon size={15} fill="currentColor" />
-    </button>}
+  
   </div>;
 }
 
+// Song shelves use the very same card, long-press menu, click-to-play,
+// responsive width and desktop shelf controls as Home.
+function SongShelf({title,tracks,queue}){
+ const visible=tracks.filter(isGenrePlayable);
+ if(!visible.length)return null;
+ return <section aria-label={title} className="genre-shelf min-w-0">
+  <div className="genre-shelf-heading"><h2 className="genre-shelf-title">{title}</h2></div>
+  <ScrollShelf label={title} className="home-card-shelf flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
+   {visible.map(t=><div key={t.id} className="home-shelf-card snap-start shrink-0"><TrackCard track={t} queue={queue}/></div>)}
+  </ScrollShelf>
+ </section>;
+}
 const RECENTLY_ADDED_LIMIT = 6;
 
 
 export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
-  const player = usePlayer();
   const [videoLimit,setVideoLimit]=useState(GENRE_VIDEO_PAGE_SIZE);
   const { popular, recent, releases, emerging, videos } = useMemo(() => {
     const popular=genreRanking(tracks).filter(isGenrePlayable);
@@ -157,13 +165,6 @@ export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
   }, [tracks]);
   const recentQueue=useMemo(()=>recent.filter(isGenrePlayable),[recent]);
   const emergingQueue=useMemo(()=>emerging.filter(isGenrePlayable),[emerging]);
-  const songCard=(track,playable)=>{
-    const current=player.currentTrack?.id===track.id;
-    const index=playable.findIndex(item=>item.id===track.id);
-    return <CoverCard key={track.id} track={track} to={`/track/${track.id}`} source={track.cover_art_url}
-      title={track.title} artist={track.artist} playing={current&&player.isPlaying}
-      onPlay={index>=0?()=>current?player.togglePlay():player.playTrackAt(playable,index):undefined}/>;
-  };
 
   return <div className="genre-detail">
     {mixes.length > 0 && <Shelf id="genre-playlists" title="Genre playlists">
@@ -184,13 +185,8 @@ export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
         source={album.cover_art_url} title={album.title} artist={album.artist} />)}
     </Shelf>}
 
-    {recent.length>0&&<Shelf title="Recently added">
-      {recent.slice(0, RECENTLY_ADDED_LIMIT).map(track=>songCard(track,recentQueue))}
-    </Shelf>}
-
-    {emerging.length > 0 && <Shelf title="Emerging songs">
-      {emerging.map(track=>songCard(track,emergingQueue))}
-    </Shelf>}
+    <SongShelf title="Recently added" tracks={recentQueue.slice(0,RECENTLY_ADDED_LIMIT)} queue={recentQueue}/>
+    <SongShelf title="Emerging songs" tracks={emergingQueue} queue={emergingQueue}/>
 
     {videos.length>0&&<Shelf id="genre-videos" title="Music videos" footer={videoLimit<videos.length?<div className="genre-video-more"><button type="button" aria-controls="genre-videos-rail" onClick={()=>setVideoLimit(value=>value+GENRE_VIDEO_PAGE_SIZE)}>Show more</button></div>:null}>
       {genreVideoPage(videos,videoLimit).map(({ track, artwork }) => <CoverCard key={track.id} track={track} to={`/track/${track.id}#music-video`}
