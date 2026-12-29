@@ -77,3 +77,5 @@
 @keyframes nova-pulse{0%,70%,100%{transform:translateY(0) scale(.8);opacity:.5}35%{transform:translateY(-4px) scale(1.12);opacity:1}}
 @keyframes nova-reply-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.nova-melody .nova-pending-indicator>span,.nova-melody .nova-melody-reply[data-fresh="true"]{animation:none!important}}
+
+.nova-melody .nova-local-label{display:inline-flex;align-items:center;gap:5px;font-size:10px;line-height:1.3;font-weight:650;letter-spacing:.025em;color:#d6efb6;opacity:.9}.nova-melody .nova-local-label:before{content:"";width:5px;height:5px;border-radius:50%;background:#d6efb6;box-shadow:0 0 6px #c9f68680}

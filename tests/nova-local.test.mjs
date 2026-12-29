@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import {parseNovaLocal,createNovaLocalTurn,combineNovaTurns,localPageLabel} from "../src/lib/novaLocal.js";
+const checks=[["open library",{kind:"navigate",route:"/library"}],["Take me to my profile!",{kind:"navigate",route:"/profile"}],["go to search",{kind:"navigate",route:"/search"}],["where am I?",{kind:"context"}],["what does takeover do?",{kind:"helpTakeover"}],["turn flow off",{kind:"flow",on:false}],["stop takeover",{kind:"end"}],["start takeover",{kind:"start"}],["refresh messages",{kind:"refresh"}],["what can you do?",{kind:"helpLocal"}],["how do i upload music",{kind:"helpUpload"}]];
+for(const [input,want] of checks)assert.deepEqual(parseNovaLocal(input),want);
+for(const text of ["hey","change my profile song","fix library","open https://evil.invalid","open /profile/private-id","open admin and delete all users","take over the user's device","show me their private data","can you redesign the page","open ../../admin"])assert.equal(parseNovaLocal(text),null);
+const local=createNovaLocalTurn("Open Library","Opened Library.",1000,"test");assert.equal(local.local,true);assert.equal(local.replyBody,"Opened Library.");assert.equal(localPageLabel("/library"),"Library");assert.equal(combineNovaTurns([{id:"server",created_date:new Date(2000).toISOString()}],[local])[0].id,"local:test");
+console.log("PASS exact local commands, no arbitrary paths or fake server replies, chronological transcript");

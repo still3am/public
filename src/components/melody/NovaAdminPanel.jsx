@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {ArrowUp,RefreshCw,Plus,Check,Waves,Copy,MapPin,MousePointer2} from "lucide-react";
 import {createPortal} from "react-dom";
+import {useNavigate} from "react-router-dom";
 import MotionGradient from "@/components/MotionGradient";
 import "./melody.css";
 import {useAuth} from "@/lib/AuthContext";
@@ -9,6 +10,7 @@ import {MAX_NOVA_MESSAGE,isNovaAdmin,novaDraft,queueNovaMessage,scopeNovaThread}
 import NovaAdminMark from "./NovaAdminMark";
 import useNovaAssist from "./useNovaAssist";
 import {NOVA_ROUTE_LABELS} from "@/lib/novaAssist";
+import {parseNovaLocal,localPageLabel,readNovaLocalHistory,persistNovaLocalHistory,clearNovaLocalHistory,combineNovaTurns,createNovaLocalTurn} from "@/lib/novaLocal";
 import "./nova-admin.css";
 
 const fmt=value=>{try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}};
@@ -16,6 +18,8 @@ const statuses={queued:"Waiting for NOVA",acknowledged:"NOVA is reviewing",answe
 const NOVA_FLOW=["#061710","#154c2e","#b9ee46","#b5d964","#105b46"];
 export default function NovaAdminPanel({docked=false,onClose}){
  const {user}=useAuth(),uid=user?.id;
+ const navigate=useNavigate(),[local,setLocal]=useState(()=>readNovaLocalHistory(uid));
+ useEffect(()=>{const clear=()=>{clearNovaLocalHistory(uid);setLocal([]);};window.addEventListener("account:cleared",clear);return()=>window.removeEventListener("account:cleared",clear);},[uid]);
  const assist=useNovaAssist(user),[askAssist,setAskAssist]=useState(false);
  const [thread,setThread]=useState([]),[body,setBody]=useState(""),[includePage,setIncludePage]=useState(true),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[loaded,setLoaded]=useState(false);
  const [actionsOpen,setActionsOpen]=useState(false),[flowOn,setFlowOn]=useState(true),[drag,setDrag]=useState(0);
@@ -64,11 +68,31 @@ export default function NovaAdminPanel({docked=false,onClose}){
   const tick=()=>{if(disposed)return;if(document.visibilityState==="visible")refresh();const elapsed=Date.now()-started;const delay=document.visibilityState!=="visible"?30000:elapsed<60000?4000:elapsed<180000?8000:15000;timer=setTimeout(tick,delay);};
   timer=setTimeout(tick,4000);return()=>{disposed=true;clearTimeout(timer);};
  },[pendingKey,refresh]);
- const lastKey=thread.at(-1)?.id+":"+thread.flatMap(x=>x.replies).at(-1)?.id;
+ const lastKey=thread.at(-1)?.id+":"+thread.flatMap(x=>x.replies).at(-1)?.id+":"+local.at(-1)?.id;
  useEffect(()=>{if(feed.current&&stickToBottom.current)feed.current.scrollTop=feed.current.scrollHeight;},[lastKey]);
  useEffect(()=>{const field=composer.current;if(!field)return;field.style.height="auto";field.style.height=Math.min(110,Math.max(44,field.scrollHeight))+"px";},[body]);
+ function runLocal(text,command){
+  if(!command||!isCurrent()||pending.current)return false;
+  if(command.kind==="start"&&assist.session&&/^take ?over[.!?]*$/i.test(text.trim()))return false;
+  let reply="";
+  switch(command.kind){
+   case "navigate": if(!Object.hasOwn(NOVA_ROUTE_LABELS,command.route))return false;navigate(command.route);reply="Opened "+NOVA_ROUTE_LABELS[command.route]+".";break;
+   case "context": reply="You’re on "+localPageLabel(assist.pathname)+". I can use the page name when you send a message, not see your exact screen.";break;
+   case "helpLocal": reply="I can instantly navigate PUBLIC, tell you what page you’re on, control Flow, explain the tools and start or end Takeover. For development, troubleshooting and conversations, your message goes to the real NOVA.";break;
+   case "helpUpload": reply="Open Upload and choose your media. Your upload stays in your personal library; submitting it for the shared catalog is a separate choice.";break;
+   case "helpTakeover": reply="Takeover lets me navigate allowed PUBLIC pages for 15 minutes after you tap Start. End stops it immediately.";break;
+   case "helpMenu": reply="Page includes your current page in messages. Takeover lets me move around PUBLIC. Flow changes my background. Refresh checks for new replies.";break;
+   case "flow": setFlowOn(command.on);reply="Flow is "+(command.on?"on.":"off.");break;
+   case "start": if(assist.session)reply="Takeover is already active.";else{setAskAssist(true);reply="Tap Start to let me navigate PUBLIC for 15 minutes.";}break;
+   case "end": if(assist.session){assist.end();reply="Takeover ended.";}else reply="Takeover is already off.";break;
+   case "refresh": refresh();reply="Checking for new replies.";break;
+   default:return false;
+  }
+  const item=createNovaLocalTurn(text,reply);stickToBottom.current=true;setLocal(old=>{const next=[...old,item].slice(-24);persistNovaLocalHistory(uid,next);return next;});setBody("");setActionsOpen(false);setError("");return true;
+ }
  async function send(event){
   event?.preventDefault();if(sendLock.current||!isCurrent()||!body.trim())return;
+  if(runLocal(body.trim(),parseNovaLocal(body)))return;
   if(body.trim().length>MAX_NOVA_MESSAGE){setError("Messages can contain up to 4,000 characters.");return;}
   sendLock.current=true;stickToBottom.current=true;setBusy(true);setError("");
   try{
@@ -90,8 +114,8 @@ export default function NovaAdminPanel({docked=false,onClose}){
   <span className="melody-chat-voice-glow" aria-hidden="true"/>
   <button className="melody-handle melody-assistant-handle nova-melody-handle" type="button" aria-label="Close NOVA" data-halo="off" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={()=>{if(!dragged.current)onClose();dragged.current=false;}}><span/></button>
   <div className="melody-chat-log nova-melody-log" ref={feed} onScroll={e=>{const box=e.currentTarget;stickToBottom.current=box.scrollHeight-box.scrollTop-box.clientHeight<72;}} role="log" aria-label="Messages with NOVA" aria-live="polite" aria-relevant="additions">
-   {loading&&!loaded?<p role="status" className="melody-status">Opening your conversation…</p>:!thread.length&&loaded?<div className="melody-first-hello nova-first-hello"><h2 className="melody-greeting">Hey, I’m NOVA.</h2><p>What are we building today?</p></div>:null}
-   {thread.map(request=><div key={request.id} className="melody-turn nova-melody-turn"><p className="melody-question">{request.body}</p><span className="sr-only">{statuses[request.status]||"Received"} · {fmt(request.created_date)}{request.context_path?" · Page: "+request.context_path:""}</span>{request.status==="blocked"&&<p className="nova-message-state" role="status">Needs attention</p>}{request.replies.map(reply=><div className="melody-reply nova-melody-reply" key={reply.id} data-fresh={Date.now()-(Date.parse(reply.created_date)||0)<20000?"true":undefined}><span className="sr-only">NOVA · {fmt(reply.created_date)}{reply.release_id?" · Release "+reply.release_id:""}</span><p className="melody-typed-line nova-reply-text">{reply.body}</p><div className="melody-reply-actions" role="group" aria-label="NOVA reply actions"><button type="button" onClick={()=>copyReply(reply)} aria-label={copiedReply===reply.id?"Reply copied":"Copy NOVA reply"} title={copiedReply===reply.id?"Copied":"Copy reply"} data-halo="off">{copiedReply===reply.id?<Check size={16}/>:<Copy size={16}/>}</button></div></div>)}{(request.status==="queued"||request.status==="acknowledged")&&<div className="nova-pending-indicator" data-state={request.status} role="status" aria-label={statuses[request.status]}><span/><span/><span/></div>}</div>)}
+   {loading&&!loaded?<p role="status" className="melody-status">Opening your conversation…</p>:!thread.length&&!local.length&&loaded?<div className="melody-first-hello nova-first-hello"><h2 className="melody-greeting">Hey, I’m NOVA.</h2><p>What are we building today?</p></div>:null}
+   {combineNovaTurns(thread,local).map(request=>request.local?<div key={request.id} className="melody-turn nova-melody-turn"><p className="melody-question">{request.body}</p><div className="melody-reply nova-melody-reply" data-fresh={Date.now()-Date.parse(request.created_date)<15000?"true":undefined}><span className="nova-local-label" aria-label="Instant local NOVA tool response">NOVA Local</span><p className="melody-typed-line nova-reply-text">{request.replyBody}</p><div className="melody-reply-actions" role="group" aria-label="Local reply actions"><button type="button" onClick={()=>copyReply({id:request.id,body:request.replyBody})} aria-label="Copy local reply" data-halo="off">{copiedReply===request.id?<Check size={16}/>:<Copy size={16}/>}</button></div></div></div>:<div key={request.id} className="melody-turn nova-melody-turn"><p className="melody-question">{request.body}</p><span className="sr-only">{statuses[request.status]||"Received"} · {fmt(request.created_date)}{request.context_path?" · Page: "+request.context_path:""}</span>{request.status==="blocked"&&<p className="nova-message-state" role="status">Needs attention</p>}{request.replies.map(reply=><div className="melody-reply nova-melody-reply" key={reply.id} data-fresh={Date.now()-(Date.parse(reply.created_date)||0)<20000?"true":undefined}><span className="sr-only">NOVA · {fmt(reply.created_date)}{reply.release_id?" · Release "+reply.release_id:""}</span><p className="melody-typed-line nova-reply-text">{reply.body}</p><div className="melody-reply-actions" role="group" aria-label="NOVA reply actions"><button type="button" onClick={()=>copyReply(reply)} aria-label={copiedReply===reply.id?"Reply copied":"Copy NOVA reply"} title={copiedReply===reply.id?"Copied":"Copy reply"} data-halo="off">{copiedReply===reply.id?<Check size={16}/>:<Copy size={16}/>}</button></div></div>)}{(request.status==="queued"||request.status==="acknowledged")&&<div className="nova-pending-indicator" data-state={request.status} role="status" aria-label={statuses[request.status]}><span/><span/><span/></div>}</div>)}
   </div>
   <div className="sr-only" role="status">{copyNotice}</div><div className="nova-melody-status" aria-live="polite">{error?<p role="alert" className="melody-status">{error}</p>:busy?<p role="status" className="melody-status">Sending to NOVA…</p>:null}</div>
   <div className="melody-composer nova-melody-composer">
