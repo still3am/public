@@ -1,12 +1,14 @@
 import EditTrackModal from '@/components/EditTrackModal';
 import IncrementalList from "@/components/IncrementalList";
 import LoadError from '@/components/LoadError';
+import {ContentCards} from "@/components/ContentSkeleton";
+import {publicSubmitBlockers} from "@/lib/publicSubmit";
 import { useRef } from 'react';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
-import { ChevronLeft, Loader2, Upload as UploadIcon } from "lucide-react";
+import { ChevronLeft, Upload as UploadIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import TrackCard from "@/components/TrackCard";
 import PublicSubmitButton from "@/components/upload/PublicSubmitButton";
@@ -22,7 +24,7 @@ import { readAllPages } from "@/lib/readPages";
 // YOUR UPLOADS — every song this account has posted, on its own page so the
 // Library stays for saved music. Bulk select covers playlists, un-saving and
 // deleting, the same actions the Library bar offers.
-export default function MyUploads() {
+export default function MyUploads({unfinished=false}) {
   const { user } = useAuth();
   const { ids, refresh } = useLibrary();
   const { playlists,error:playlistError,reload:reloadPlaylists } = useMyPlaylists();
@@ -37,13 +39,14 @@ export default function MyUploads() {
   const [busy, setBusy] = useState(false);
   const [editing,setEditing]=useState(null);
   const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[sort,setSort]=useState("newest");
+  const workspaceUploads=useMemo(()=>uploads===null?null:unfinished?uploads.filter(t=>!t.is_published&&publicSubmitBlockers(t).length>0):uploads,[uploads,unfinished]);
   const visibleUploads=useMemo(()=>{
     const term=query.trim().toLowerCase();
-    const rows=(uploads||[]).filter(t=>(status==="all"||(t.is_published?"approved":"private")===status)&&(!term||[t.title,t.artist,t.genre].some(value=>(value||"").toLowerCase().includes(term))));
+    const rows=(workspaceUploads||[]).filter(t=>(status==="all"||(t.is_published?"approved":"private")===status)&&(!term||[t.title,t.artist,t.genre].some(value=>(value||"").toLowerCase().includes(term))));
     if(sort==="title")rows.sort((a,b)=>(a.title||"").localeCompare(b.title||""));
     if(sort==="plays")rows.sort((a,b)=>(b.play_count||0)-(a.play_count||0));
     return rows;
-  },[uploads,query,status,sort]);
+  },[workspaceUploads,query,status,sort]);
 
   const loadVersion = useRef(0);
   const [loadError, setLoadError] = useState(false);
@@ -93,7 +96,7 @@ export default function MyUploads() {
     setSelected(new Set());setEditMode(false);load();return()=>{loadVersion.current++;};
   }, [load]);
 
-  const selectedIds = [...selected];
+  const selectedIds = visibleUploads.filter(t=>selected.has(t.id)).map(t=>t.id);
   const removableIds = selectedIds.filter((id) => ids.has(id));
 
   const toggleSelect = (track) => {
@@ -129,7 +132,7 @@ export default function MyUploads() {
   };
 
   const deleteUploads = async () => {
-    if(uploads.some(t=>selected.has(t.id)&&t.is_published)){toast({title:'Select only private uploads. Shared releases are managed in Admin.'});return;}
+    if(visibleUploads.some(t=>selected.has(t.id)&&t.is_published)){toast({title:'Select only private uploads. Shared releases are managed in Admin.'});return;}
     if (!selectedIds.length||busy||!window.confirm(`Permanently delete ${selectedIds.length} uploads? This withdraws pending requests. Approved catalog copies stay available.`)) return;
     setBusy(true);
     try {
@@ -162,19 +165,19 @@ export default function MyUploads() {
 
   return (
     <div className="uploads-page max-w-5xl mx-auto pb-10">
-      <header className="page-intro"><h1>Your uploads</h1><Link className="playlist-action" to="/upload">Upload files</Link><p>Play your files privately. Only tracks you submit and an admin approves become public.</p></header>
-      <Link className="playlist-action mb-4" to="/unfinished-uploads">Unfinished uploads</Link>
+      <header className="page-intro"><h1>{unfinished?"Unfinished uploads":"Your uploads"}</h1><p>{unfinished?"Private files missing details needed for an optional public release. You can still listen privately.":"Play your files privately. Only tracks you submit and an admin approves become public."}</p></header>
+      <div className="upload-page-actions"><Link className="chrome-button" to="/upload">Upload files</Link><Link className="playlist-action" to={unfinished?"/my-uploads":"/unfinished-uploads"}>{unfinished?"All uploads":"Unfinished uploads"}</Link></div>
       <Link
         to="/library"
-        className="inline-flex items-center gap-1.5 mb-4 text-sm font-semibold text-foreground/60 hover:text-foreground transition">
+        className="inline-flex min-h-11 items-center gap-1.5 mb-4 text-sm font-semibold text-foreground/60 hover:text-foreground transition">
         
         <ChevronLeft size={18} /> Back to Library
       </Link>
 
       <LibraryBulkBar
-        visible={!!uploads?.length}
+        visible={!!workspaceUploads?.length}
         active={editMode}
-        count={selected.size}
+        count={selectedIds.length}
         canRemove={removableIds.length > 0}
         canDelete={selectedIds.length > 0}
         busy={busy}
@@ -185,23 +188,20 @@ export default function MyUploads() {
         onDelete={deleteUploads} />
       
 
-      <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}<select aria-label="Upload status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="private">Private</option></select><select aria-label="Sort uploads" value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
+      <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}{!unfinished&&<select aria-label="Upload status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="private">Private</option></select>}<select aria-label="Sort uploads" value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
       <PullToRefresh onRefresh={load}>
         {loadError && <LoadError message="Your uploads couldn’t refresh." onRetry={load} />}
         {uploads === null && loadError ? null : uploads === null ?
-        <div role="status" className="flex items-center justify-center gap-3 text-sm text-muted-foreground py-16">
-            <Loader2 size={18} aria-hidden="true" className="motion-safe:animate-spin" />
-            {progress?.owner===owner && progress?.count ? `Loading your uploads · ${progress.count.toLocaleString()} files so far` : "Loading your uploads…"}
-          </div> :
-        uploads.length === 0 ?
+        <><p role="status" className="text-sm text-muted-foreground mb-4">{progress?.owner===owner && progress?.count ? `Loading your uploads · ${progress.count.toLocaleString()} files so far` : "Loading your uploads…"}</p><ContentCards label="Loading your uploads" className="desktop-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" count={8}/></> :
+        workspaceUploads.length === 0 ?
         <EmptyState
           icon={UploadIcon}
-          title="Nothing uploaded yet"
-          description="Upload audio or video for private listening." action={<Link to="/upload" className="pm-recovery">Upload music</Link>} /> :
+          title={unfinished?"No unfinished files":"Nothing uploaded yet"}
+          description={unfinished?"No private files need missing publication details right now.":"Upload audio or video for private listening."} action={<Link to={unfinished?"/my-uploads":"/upload"} className="pm-recovery">{unfinished?"View all uploads":"Upload music"}</Link>} /> :
 
 
         <section>
-            <BulkPublicSubmitBar tracks={uploads} onSubmitted={markSubmitted} />
+            <BulkPublicSubmitBar tracks={workspaceUploads} onSubmitted={markSubmitted} />
             <h2 className="text-sm font-bold text-foreground/70 uppercase tracking-wider mb-3">
               {visibleUploads.length} {visibleUploads.length === 1 ? "File" : "Files"}
             </h2>
@@ -215,7 +215,7 @@ export default function MyUploads() {
                 onToggleSelect={toggleSelect} />
               
                   {!editMode &&
-              <><button type="button" className="playlist-action text-xs mt-2 min-h-11 max-w-full whitespace-normal" disabled={!!copying} onClick={()=>editFile(t)}>{copying===t.id?"Creating copy…":t.is_published?"Create private working copy":"Edit details"}</button><PublicSubmitButton track={t} onSubmitted={markSubmitted} /></>
+              <><button type="button" className="playlist-action text-xs mt-2 min-h-11 max-w-full whitespace-normal" disabled={!!copying} onClick={()=>editFile(t)}>{copying===t.id?"Creating copy…":t.is_published?"Create private working copy":"Edit details"}</button>{unfinished&&<p className="text-xs text-muted-foreground mt-2 break-words">Missing {publicSubmitBlockers(t).join(", ")}</p>}<PublicSubmitButton track={t} onSubmitted={markSubmitted} /></>
               }
                 </div>
             }/>

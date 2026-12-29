@@ -1,3 +1,4 @@
+import {ContentRows} from "@/components/ContentSkeleton";
 import {voteOnIdea} from '@/lib/memberServices';
 import {readMemberDraft,saveMemberDraft,clearMemberDraft} from '@/lib/memberDraft';
 import {BrandMark} from '@/components/Logo';
@@ -113,7 +114,7 @@ export default function Suggestions() {
   useEffect(()=>{const id=params.get("idea");if(!id||loading)return;requestAnimationFrame(()=>document.getElementById("idea-"+id)?.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}));},[params,loading]);
   const visibleItems=sortedItems.filter(item=>(statusFilter==="all"||item.status===statusFilter)&&(filter==="all"||item.category===filter)&&(!query.trim()||[item.title,item.details,item.user_name].some(value=>(value||"").toLowerCase().includes(query.trim().toLowerCase()))));
 
-  if(error&&!items.length)return <LoadError onRetry={load}/>;
+
   return (
     <PullToRefresh onRefresh={load}>
       <div className="collection-page suggestions-page">
@@ -142,7 +143,7 @@ export default function Suggestions() {
         {user &&
         <form
           onSubmit={submit}
-          className="rounded-2xl border border-border bg-card p-4 mb-8" aria-busy={submitting}>
+          className="suggestions-form rounded-2xl border border-border bg-card p-4 mb-8" aria-busy={submitting}>
           
           <div className="flex flex-wrap gap-1.5 mb-3">
             {CATEGORIES.map((c) => {
@@ -169,7 +170,7 @@ export default function Suggestions() {
             value={title}
             onChange={(e) => changeDraft({title:e.target.value})}
             placeholder="Short, punchy title"
-            className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-medium mb-2"
+            className="w-full min-h-11 px-3 py-2 rounded-lg border border-border bg-background text-sm font-medium mb-2"
             maxLength={120} />
           
           <textarea
@@ -226,10 +227,8 @@ export default function Suggestions() {
         }
 
         {loading && !items.length ?
-        <div className="py-16 grid place-items-center">
-            <Loader2 className="animate-spin" />
-          </div> :
-        items.length === 0 ?
+        <ContentRows label="Loading community ideas" count={5}/> :
+        error&&!items.length ? null : items.length === 0 ?
         <EmptyState
           icon={Lightbulb}
           title="No ideas yet"

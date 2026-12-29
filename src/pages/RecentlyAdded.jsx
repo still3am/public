@@ -8,7 +8,8 @@ import TrackCard from "@/components/TrackCard";
 import IncrementalList from "@/components/IncrementalList";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import EmptyState from "@/components/EmptyState";
-import { Music, Loader2 } from "lucide-react";
+import { Music } from "lucide-react";
+import {ContentCards} from "@/components/ContentSkeleton";
 import PullToRefresh from "@/components/PullToRefresh";
 
 // The page shows the newest 100 releases, not the whole catalogue.
@@ -44,14 +45,7 @@ export default function RecentlyAdded() {
     return () => {loadVersion.current++;window.removeEventListener('catalog:invalidate',refresh);};
   }, []);
 
-  if (loading && !tracks.length)
-  return (
-    <div role="status" aria-label="Loading page" className="py-20 grid place-items-center">
-        <Loader2 className="animate-spin" />
-      </div>);
-
-  if (loadError && !tracks.length) return <LoadError onRetry={() => load(true)} />;
-  if (!tracks.length) return <EmptyState icon={Music} title="No tracks yet" />;
+  const initialLoading=loading&&!tracks.length;
 
   return (
     <PullToRefresh onRefresh={() => load(true)}>
@@ -60,13 +54,13 @@ export default function RecentlyAdded() {
         <CollectionSpotlight title="Recently Added" description="The latest music added by the PUBLIC community." tracks={visible} />
         
         {loadError && <LoadError message="The latest songs could not refresh." onRetry={() => load(true)} />}
-        {!visible.length && <div className="collection-empty"><h2>No matching songs</h2><p>Try another title, artist, or genre.</p></div>}
-      <div className="collection-results-heading"><h2>{query || genre ? "Matching songs" : "Explore the latest"}</h2><span>{visible.length} {visible.length === 1 ? "song" : "songs"}</span></div>
-      <IncrementalList
+        {!visible.length && !initialLoading && !loadError && <EmptyState icon={Music} title="No tracks yet" description="New releases will appear here."/>}
+      <div className="collection-results-heading"><h2>{query || genre ? "Matching songs" : "Explore the latest"}</h2><span>{initialLoading ? "Loading…" : loadError && !visible.length ? "Unavailable" : `${visible.length} ${visible.length===1?"song":"songs"}`}</span></div>
+      {initialLoading ? <ContentCards label="Loading recent releases" className="collection-art-grid" count={10}/> : <IncrementalList
           resetKey={JSON.stringify([query, genre])}
           items={visible}
           className="collection-art-grid"
-          renderItem={(track) => <TrackCard key={track.id} track={track} queue={visible} />} />
+          renderItem={(track) => <TrackCard key={track.id} track={track} queue={visible} />} />}
         
     </div>
     </PullToRefresh>);

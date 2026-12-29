@@ -58,3 +58,47 @@
  .public-app .public-song-card:hover .public-song-art{box-shadow:0 5px 16px rgb(0 0 0/.12)}
  .public-app .public-song-card :is(.public-song-play,.public-song-menu-button):active{scale:.94}
 }
+
+/* A selected filter should look selected regardless of whether the caller
+   uses the legacy active class or the accessible pressed state. */
+.public-app .page-surface .view-switch button[aria-pressed=true]{
+ background:hsl(var(--card));color:hsl(var(--foreground));box-shadow:0 1px 4px rgb(0 0 0/.08)
+}
+.public-app .page-surface .view-switch button{min-height:44px;flex-shrink:0}
+.public-app .page-surface :is(.view-switch,.collection-tools) :is(button,input,select):focus-visible{
+ outline:2px solid hsl(var(--ring));outline-offset:-2px
+}
+.public-app .page-surface .view-switch{justify-content:flex-start;scroll-padding-inline:4px;min-width:0}
+.public-app .page-surface .view-switch button[aria-pressed=true]:focus-visible{outline-offset:-2px}
+.public-app .suggestions-form :is(button,input){min-height:44px}
+.public-app .suggestions-form textarea{min-height:92px}
+.public-app .suggestions-form :is(input,textarea):focus-visible{outline:2px solid hsl(var(--ring));outline-offset:2px}
+.public-app .upload-page-actions,.public-app .offline-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.public-app .upload-page-actions{margin-bottom:8px}
+.public-app .offline-overview{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 0 20px;margin-bottom:12px}
+.public-app .offline-overview p{display:grid;gap:4px;min-width:0;font-size:14px}
+.public-app .offline-overview p span{font-size:12px;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.public-app .offline-actions :is(button,a),.public-app .upload-page-actions :is(button,a){min-height:44px}
+.public-app .offline-list-tools select{max-width:100%}
+@media(max-width:767px){
+ .public-app .page-surface .view-switch{width:100%;max-width:100%;overflow-x:auto}
+ .public-app .page-surface :is(.notifications-page,.suggestions-page) .view-switch{flex-wrap:wrap}
+ .public-app .page-surface :is(.notifications-page,.suggestions-page) .view-switch button{flex:1 0 auto}
+ .public-app .suggestions-form :is(input,textarea),.public-app .downloads-page input,.public-app .notifications-search input{font-size:16px}
+ .public-app .offline-actions{flex:1 1 100%}
+ .public-app .offline-actions button{flex:1}
+}
+@media(forced-colors:active){
+ .public-app .page-surface .view-switch button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}
+}
+
+/* Fill the desktop avatar circle, matching the mobile profile image. Keep
+   the existing overlay controls outside the image clipping surface. */
+.public-app .profile-redesigned .profile-avatar-notes>.profile-avatar-frame{padding:0;border:1px solid hsl(var(--foreground)/.2)}
+.public-app .profile-redesigned .profile-avatar-frame>.profile-desktop-avatar{width:100%!important;height:100%!important;object-fit:cover;object-position:center}
+.public-app .transition-duration-slider:has(input:focus-visible){outline:2px solid hsl(var(--ring));outline-offset:2px;border-radius:12px}
+.public-app .policy-contents summary{min-height:44px;align-content:center}
+.public-app .policy-contents nav a{min-height:44px;display:flex;align-items:center}
+@media(pointer:coarse){
+ .public-app .profile-avatar-upload{min-width:44px;min-height:44px}
+}

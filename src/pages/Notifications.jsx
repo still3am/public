@@ -1,3 +1,4 @@
+import {ContentRows} from "@/components/ContentSkeleton";
 import {BrandMark} from '@/components/Logo';
 import {serviceNotificationLink} from '@/lib/serviceNotificationLink';
 import {useState,useRef} from "react";
@@ -14,7 +15,7 @@ import {
   MessageCircle,
   CheckCheck,
   Send,
-  Loader2, Search, X } from
+  Search, X } from
 "lucide-react";
 import { useNotifications } from "@/hooks/useNotifications";
 import Avatar from "@/components/Avatar";
@@ -67,18 +68,10 @@ export default function Notifications() {
 
   const visibleNotifications=notifications.filter(n=>!blocked.has(n.actor_id)&&(view!=="unread"||!n.read)&&(view!=="music"||n.type==="track_shared"||n.type==="new_upload_from_followed"||n.type==="music_request_available"||n.type==="music_request_new"||n.type==="recap_ready")&&(view!=="shared"||n.type==="track_shared"||n.type==="moment_shared")&&(!query.trim()||[actorName(n),n.track?.title,n.track?.artist,n.comment,getMessage(n)].some(value=>String(value||"").toLowerCase().includes(query.trim().toLowerCase()))));
 
-  if (loading && !notifications.length) {
-    return (
-      <div role="status" aria-label="Loading page" className="py-20 grid place-items-center">
-        <Loader2 className="animate-spin" />
-      </div>);
-
-  }
-
-  if(error&&!notifications.length)return <LoadError onRetry={reload}/>;
+  const initialLoading=loading&&!notifications.length&&!error;
   return (
     <div className="notifications-page max-w-2xl mx-auto">
-      <header className="page-intro"><h1>Activity</h1></header>
+      <header className="page-intro"><h1>Activity</h1><p>Music, creators and people you follow.</p></header>
       <div className="notifications-workspace">
       <aside className="notifications-toolbar" aria-label="Activity controls">
       <div className="view-switch mb-5" role="group" aria-label="Notification filter">{[["all","All"],["unread","Unread"],["music","Music"],["shared","Shared"]].map(([value,label])=><button key={value} aria-pressed={view===value} onClick={()=>setView(value)} className={view===value?"active":""}>{label}{value==="unread"&&unreadCount>0&&<span className="ml-2 tabular-nums">{unreadCount}</span>}</button>)}</div>
@@ -94,7 +87,7 @@ export default function Notifications() {
         {unreadCount > 0 &&
         <button
           onClick={markAllAsRead}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition">
+          className="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition">
           
             <CheckCheck size={14} /> Mark all read
           </button>
@@ -105,8 +98,8 @@ export default function Notifications() {
       <section className="notifications-results" aria-label="Activity results">
       <div className="notifications-search focus-within:border-foreground/40 flex items-center gap-3 rounded-2xl border border-border bg-card px-3"><Search size={18} aria-hidden="true"/><input ref={searchInput} className="min-w-0 flex-1 py-3 bg-transparent border-0 text-sm outline-none" type="search" aria-label="Search loaded activity" placeholder="Search loaded activity" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="w-11 h-11 grid place-items-center rounded-full shrink-0" aria-label="Clear activity search" onClick={()=>{setQuery("");searchInput.current?.focus();}}><X size={16}/></button>}</div>
       {error && <LoadError message="Some activity couldn’t load." onRetry={reload} />}
-      <p className="notifications-count text-xs text-muted-foreground my-4" role="status">{visibleNotifications.length} {visibleNotifications.length===1?"item":"items"} shown{hasMore?" · More activity available below":""}</p>
-      {visibleNotifications.length === 0 ?
+      <p className="notifications-count text-xs text-muted-foreground my-4" role="status">{initialLoading?"Loading activity…":error&&!notifications.length?"Activity unavailable":`${visibleNotifications.length} ${visibleNotifications.length===1?"item":"items"} shown${hasMore?" · More activity available below":""}`}</p>
+      {initialLoading ? <ContentRows label="Loading activity" count={6}/> : error&&!notifications.length ? null : visibleNotifications.length === 0 ?
       <>
       <EmptyState
         icon={Bell}

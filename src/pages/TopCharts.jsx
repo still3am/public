@@ -8,7 +8,7 @@ import TrackRow from "@/components/TrackRow";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import IncrementalList from "@/components/IncrementalList";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
-import { Loader2 } from "lucide-react";
+import {ContentRows} from "@/components/ContentSkeleton";
 import PullToRefresh from "@/components/PullToRefresh";
 
 // The charts are a top 100, not the whole catalogue.
@@ -53,11 +53,7 @@ export default function TopCharts() {
     return () => {loadVersion.current++;window.removeEventListener('catalog:invalidate',refresh);};
   }, [period, user?.role, user?.id]);
 
-  if (loading && !tracks.length)
-  return (
-    <div role="status" aria-label="Loading page" className="py-20 grid place-items-center">
-        <Loader2 className="animate-spin" />
-      </div>);
+  const initialLoading = loading && !tracks.length;
 
 
 
@@ -78,11 +74,11 @@ export default function TopCharts() {
 
         {period !== "all" && <button className="playlist-action mb-4" aria-pressed={rising} onClick={() => setRising((value) => !value)}>{rising ? "Show full chart" : "Rising songs (" + risingCount + ")"}</button>}
         {loadError && <LoadError onRetry={() => load(true)} />}
-        {!tracks.length && !loadError && <p className="py-8 text-muted-foreground" role="status">No recorded plays for this period yet. Try another period.</p>}
+        {!tracks.length && !loadError && !initialLoading && <p className="py-8 text-muted-foreground" role="status">No recorded plays for this period yet. Try another period.</p>}
         {!!tracks.length && !shown.length && <div className="collection-empty"><h2>{rising && !filtering ? "No rising songs yet" : "No matching songs"}</h2><p>{rising && !filtering ? "Show the full chart to see this period’s rankings." : "Try another title, artist, or genre."}</p></div>}
 
-        <div className="collection-results-heading"><h2>{filtering ? "Matching tracks" : "The chart"}</h2><span>{shown.length} {shown.length === 1 ? "song" : "songs"}</span></div>
-        <IncrementalList resetKey={JSON.stringify([query, genre, period, rising])} items={shown} className="chart-ranked-list" renderItem={(track, index) => <div key={track.id} className="chart-ranked-row"><span className="chart-position">{ranks.get(track.id)}{period !== "all" && <small className="block text-[10px] leading-tight" aria-label={movements.get(track.id)?.movement === null ? "New this period" : "Position change " + movements.get(track.id)?.movement}>{movements.get(track.id)?.movement === null ? "NEW" : movements.get(track.id)?.movement > 0 ? "↑" + movements.get(track.id).movement : movements.get(track.id)?.movement < 0 ? "↓" + Math.abs(movements.get(track.id).movement) : "—"}</small>}</span><div className="min-w-0 flex-1"><TrackRow track={track} queue={shown} queueIndex={index} showArt /></div></div>} />
+        <div className="collection-results-heading"><h2>{filtering ? "Matching tracks" : "The chart"}</h2><span>{initialLoading ? "Loading…" : loadError && !shown.length ? "Unavailable" : `${shown.length} ${shown.length === 1 ? "song" : "songs"}`}</span></div>
+        {initialLoading ? <ContentRows label="Loading chart rankings" count={7}/> : <IncrementalList resetKey={JSON.stringify([query, genre, period, rising])} items={shown} className="chart-ranked-list" renderItem={(track, index) => <div key={track.id} className="chart-ranked-row"><span className="chart-position">{ranks.get(track.id)}{period !== "all" && <small className="block text-[10px] leading-tight" aria-label={movements.get(track.id)?.movement === null ? "New this period" : "Position change " + movements.get(track.id)?.movement}>{movements.get(track.id)?.movement === null ? "NEW" : movements.get(track.id)?.movement > 0 ? "↑" + movements.get(track.id).movement : movements.get(track.id)?.movement < 0 ? "↓" + Math.abs(movements.get(track.id).movement) : "—"}</small>}</span><div className="min-w-0 flex-1"><TrackRow track={track} queue={shown} queueIndex={index} showArt /></div></div>} />}
 
       </div>
     </PullToRefresh>);

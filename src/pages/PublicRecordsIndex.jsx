@@ -9,7 +9,8 @@ import { Link } from "react-router-dom";
 import { splitArtistNames } from "@/lib/artistTracks";
 import { getPublishedTracks, getArtists } from "@/lib/catalogCache";
 import PullToRefresh from "@/components/PullToRefresh";
-import { Loader2, Mic2, ChevronRight } from "lucide-react";
+import { Mic2, ChevronRight } from "lucide-react";
+import {ContentRows} from "@/components/ContentSkeleton";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 
 // Split a multi-artist string into individual names, preserving original
@@ -269,9 +270,7 @@ export default function PublicRecordsIndex() {
       <PullToRefresh onRefresh={() => load(true)}>
         {loadError && <LoadError message="Your artist directory couldn’t refresh." onRetry={() => load(true)} />}
         {loadError && artists === null ? null : artists === null || owner !== user?.id ?
-        <div role="status" aria-label="Loading artists" className="flex justify-center py-20">
-            <Loader2 className="animate-spin text-foreground/40" />
-          </div> :
+        <ContentRows label="Loading artists" count={7}/> :
         artists.length === 0 ?
         <div className="text-center py-20">
             <div className="w-16 h-16 rounded-full bg-foreground/[0.05] grid place-items-center mx-auto mb-4">
