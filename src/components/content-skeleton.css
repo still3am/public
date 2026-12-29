@@ -13,3 +13,8 @@
 .library-refresh-status{font-size:13px;color:hsl(var(--foreground)/.72);margin-block:8px 18px}
 @media(max-width:380px){.pm-skeleton-row{grid-template-columns:44px minmax(0,1fr) 30px;gap:10px}.pm-skeleton-row-art{width:44px;height:44px}}
 @media(forced-colors:active){.pm-skeleton-art,.pm-skeleton-row-art,.pm-skeleton-title,.pm-skeleton-subtitle,.pm-skeleton-action{border:1px solid GrayText}}
+
+.pm-genre-skeleton .pm-skeleton-card{position:relative;gap:0;padding:0}
+.pm-genre-skeleton .pm-skeleton-art{aspect-ratio:1.65 / 1;border-radius:16px}
+.pm-genre-skeleton .pm-skeleton-title{position:absolute;left:12px;bottom:12px;width:38%;height:11px}
+.pm-genre-skeleton .pm-skeleton-subtitle{display:none}

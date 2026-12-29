@@ -166,7 +166,7 @@ export default function Search() {
   trackResults.length + artistResults.length + people.length + playlists.length;
   const firstSearchInFlight = hasQuery && searching && anyResults === 0;
 
-  const loader = hasQuery ? <ContentRows label="Searching PUBLIC…"/> : <ContentCards label="Loading music…" className="genre-browse-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3" padded count={8}/>;
+  const loader = hasQuery ? <ContentRows label="Searching PUBLIC…"/> : <ContentCards label="Loading music…" className="genre-browse-grid pm-genre-skeleton grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3" count={8}/>;
 
 
   return (

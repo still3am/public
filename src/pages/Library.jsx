@@ -34,9 +34,13 @@ export default function Library() {
   const { user } = useAuth();
   const { ids, refresh, revision } = useLibrary();
   const cache = useOfflineCache();
-  const [tracks, setTracks] = useState(null);
-  const [recentlyPlayed, setRecentlyPlayed] = useState([]);
-  const [savedPlaylists, setSavedPlaylists] = useState(null);
+  const [scopeOwner,setScopeOwner]=useState(user?.id);
+  const [rawTracks, setTracks] = useState(null);
+  const tracks=scopeOwner===user?.id?rawTracks:null;
+  const [rawRecent, setRecentlyPlayed] = useState([]);
+  const recentlyPlayed=scopeOwner===user?.id?rawRecent:[];
+  const [rawSavedPlaylists, setSavedPlaylists] = useState(null);
+  const savedPlaylists=scopeOwner===user?.id?rawSavedPlaylists:null;
   const [savedPlaylistError,setSavedPlaylistError]=useState(false);
   const [unsavingIds, setUnsavingIds] = useState(new Set());
   const unsavingRef = useRef(new Set());
@@ -53,7 +57,7 @@ export default function Library() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const { toast } = useToast();
   const libraryActive=useLocation().pathname==="/library";
-  const { playlists, reload: reloadPlaylists, error:playlistError } = useMyPlaylists();
+  const { playlists, reload: reloadPlaylists, error:playlistError,loading:playlistsLoading } = useMyPlaylists();
 
   // Shown on the PUBLIC OFFLINE row so the row states how much is on the device.
   const offlineCount = cache.records.length;
@@ -115,12 +119,13 @@ export default function Library() {
 
   useEffect(() => {
     loadVersion.current++;savedLoadVersion.current++;
-    setSavedPlaylistError(false);setTracks(null);setSavedPlaylists(null);setEntryMap({});setFolders([]);setFolder("");setTagQuery("");setSelected(new Set());setEditMode(false);
+    setScopeOwner(user?.id);setLoadError(false);setRecentlyPlayed([]);setSavedPlaylistError(false);setTracks(null);setSavedPlaylists(null);setEntryMap({});setFolders([]);setFolder("");setTagQuery("");setSelected(new Set());setEditMode(false);
   },[user?.id]);
   useEffect(() => {
+    if(!libraryActive)return;
     load();
     loadSavedPlaylists();
-  }, [load, loadSavedPlaylists, ids, revision]);
+  }, [load, loadSavedPlaylists, ids, revision,libraryActive]);
 
   useEffect(() => {
     const handler = () => setRecentlyPlayed(getRecentPlays());
@@ -222,7 +227,7 @@ export default function Library() {
         </div>
       </header>
       {libraryView==="overview"&&<nav className="library-collection-rows" aria-label="Your collections">
-        <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span className="library-collection-label">Playlists{playlists&&savedPlaylists&&!savedPlaylistError&&!playlistError&&<small>{playlists.length+savedPlaylists.length} collections</small>}</span><ChevronRight size={21}/></button>
+        <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span className="library-collection-label">Playlists{playlists&&savedPlaylists&&!savedPlaylistError&&!playlistError&&!playlistsLoading&&<small>{playlists.length+savedPlaylists.length} collections</small>}</span><ChevronRight size={21}/></button>
         <button onClick={()=>chooseView("songs")}><Music2 size={26}/><span className="library-collection-label">Songs{tracks&&!loadError&&<small>{tracks.length} saved</small>}</span><ChevronRight size={21}/></button>
         <Link to="/downloads" aria-label={offlineKnown?`Offline music, ${offlineCount} songs on this device`:"Offline music"}><CloudOff size={26}/><span className="library-collection-label">Offline music{offlineKnown&&<small>{offlineCount} on this device</small>}</span><ChevronRight size={21}/></Link>
       </nav>}
@@ -275,8 +280,9 @@ export default function Library() {
             <IncrementalList resetKey={JSON.stringify([search,folder,tagQuery,sort,display])} items={visibleTracks} className="library-song-list" renderItem={(t,i)=><div key={t.id} className="library-song-item">{editMode&&<input type="checkbox" aria-label={"Select "+t.title} checked={selected.has(t.id)} onChange={()=>toggleSelect(t)}/>}<div className="min-w-0 flex-1"><TrackRow track={t} index={i} queue={visibleTracks} queueIndex={i}/></div></div>}/>}
           </section>}
           {libraryView === "playlists" && <>
-            <section className="mb-8"><div className="library-section-heading"><h2>Your playlists <span>{ownPlaylists.length}</span></h2></div>
-              {!playlists ? playlistError?<div role="status" className="library-refresh-status">Playlists will refresh automatically.<AutoRecover scope="library-playlists" disabled={!libraryActive} run={()=>reloadPlaylists(true)}/></div>:<ContentCards label="Loading playlists…" className="library-playlist-grid" count={4}/> : ownPlaylists.length ? <div className="library-playlist-grid">{ownPlaylists.map((pl) => <PlaylistCard key={pl.id} playlist={pl} />)}</div> : <EmptyState icon={ListMusic} title={search ? "No matching playlists" : "Your next mix starts here"} description={search ? "Try a different playlist name." : "Collect your favorites and make a playlist for any mood."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <button className="chrome-button" onClick={() => setShowCreate(true)}><Plus size={15} />Create playlist</button>} />}
+            <section className="mb-8"><div className="library-section-heading"><h2>Your playlists {playlists&&!playlistsLoading&&!playlistError&&<span>{ownPlaylists.length}</span>}</h2></div>
+              {playlistError&&<div role="status" className="library-refresh-status">Online playlists couldn’t refresh. You can still use playlists stored on this device.<AutoRecover scope="library-playlists" disabled={!libraryActive} run={()=>reloadPlaylists(true)}/></div>}
+              {(!playlists||!playlists.length&&playlistsLoading)&&!playlistError ? <ContentCards label="Loading playlists…" className="library-playlist-grid" count={4}/> : ownPlaylists.length ? <div className="library-playlist-grid">{ownPlaylists.map((pl) => <PlaylistCard key={pl.id} playlist={pl} />)}</div> : <EmptyState icon={ListMusic} title={search ? "No matching playlists" : playlistError?"No playlists available right now":"Your next mix starts here"} description={search ? "Try a different playlist name." : playlistError?"Online collections will reappear when the connection returns.":"Collect your favorites and make a playlist for any mood."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <button className="chrome-button" onClick={() => setShowCreate(true)}><Plus size={15} />Create playlist</button>} />}
             </section>
             {(otherPlaylists.length > 0||savedPlaylistError||savedPlaylists===null) && <section><div className="library-section-heading"><h2>Saved playlists {savedPlaylists&&<span>{otherPlaylists.length}</span>}</h2></div>{savedPlaylistError&&<LoadError message="Saved playlists couldn’t refresh. Your own playlists are separate." onRetry={loadSavedPlaylists}/>}
             {savedPlaylists===null&&!savedPlaylistError&&<ContentCards label="Loading saved playlists…" className="library-playlist-grid" count={3}/>}<div className="library-playlist-grid">{otherPlaylists.map((pl) => <div key={pl.id} className="relative group/saved-playlist"><PlaylistCard playlist={pl} /><button onClick={(e) => {e.preventDefault();e.stopPropagation();unsavePlaylist(pl.id);}} disabled={unsavingIds.has(pl.id)} className={`absolute z-20 top-1 right-1 w-11 h-11 grid place-items-center rounded-full text-foreground transition disabled:opacity-60 ${editMode ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none group-hover/saved-playlist:opacity-100 group-hover/saved-playlist:pointer-events-auto group-focus-within/saved-playlist:opacity-100 group-focus-within/saved-playlist:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"}`} aria-label={`Remove ${pl.name} from saved playlists`} title="Remove saved playlist"><span className="w-6 h-6 rounded-full grid place-items-center bg-background/95 border border-border shadow-sm">{unsavingIds.has(pl.id) ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}</span></button></div>)}</div></section>}
