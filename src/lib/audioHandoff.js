@@ -18,16 +18,37 @@ export function equalPowerTransitionCurve(fadeIn,duration) {
  return curve;
 }
 
+// Some engines (particularly during an output/sink transition) temporarily
+// refuse media property writes and still emit ratechange. Both the per-element
+// guard and the integrity monitor call this helper. Share failed-write
+// throttling across them to avoid a self-triggered event storm; successful
+// corrections are never throttled.
+const rejectedMediaWrites=new WeakMap();
+function correctMediaProperty(audio,key,target){
+ try{
+  if(audio[key]===target){rejectedMediaWrites.get(audio)?.delete(key);return;}
+  let writes=rejectedMediaWrites.get(audio);
+  if(!writes){writes=new Map();rejectedMediaWrites.set(audio,writes);}
+  const previous=writes.get(key),from=audio[key],now=Date.now();
+  if(previous&&previous.from===from&&previous.target===target&&(previous.pending||now-previous.at<250))return;
+  const attempt={from,target,at:now,pending:true};writes.set(key,attempt);
+  try{audio[key]=target;}catch{}finally{
+   attempt.pending=false;
+   if(audio[key]===target&&writes.get(key)===attempt)writes.delete(key);
+  }
+ }catch{/* Unsupported or temporarily unavailable media properties are harmless. */}
+}
+
 // Loading a source resets playbackRate to defaultPlaybackRate in some engines.
 // Never change tempo as part of the gain envelope.
 export function protectPlaybackRate(audio, requested=1){
  const speed=Number.isFinite(requested)&&requested>=.5&&requested<=2?requested:1;
  if(!audio)return speed;
  for(const key of ['preservesPitch','webkitPreservesPitch','mozPreservesPitch']){
-   try{if(key in audio && audio[key]!==true)audio[key]=true;}catch{}
+   try{if(key in audio)correctMediaProperty(audio,key,true);}catch{}
  }
  for(const key of ['defaultPlaybackRate','playbackRate']){
-   try{if(audio[key]!==speed)audio[key]=speed;}catch{}
+   correctMediaProperty(audio,key,speed);
  }
  return speed;
 }
