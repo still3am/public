@@ -23,10 +23,10 @@ function AdminBadge({person,active}){
  const appearance=reelBadgeAppearance(person,colors,flow.enabled,active);
  return <ProfileBadge variant="admin" compact {...appearance}/>;
 }
-export default function ReelAvatar({person,emoji,active=false}){
+export default function ReelAvatar({person,emoji,active=false,size=42}){
  const variant=person?.moment_badge;
  return <span className="reel-portrait">
-  <Avatar user={person} size={42} active={false} showBadge={false}/>
+  <Avatar user={person} size={size} active={false} showBadge={false}/>
   {emoji&&<span className="reel-portrait-emoji" role="img" aria-label={'Note emoji '+emoji}>{emoji}</span>}
   {variant==='admin'?<AdminBadge person={person} active={active}/>:variant?<ProfileBadge variant={variant} compact active={active}/>:null}
  </span>;

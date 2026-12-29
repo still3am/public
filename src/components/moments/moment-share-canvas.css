@@ -69,3 +69,47 @@
 @media(prefers-reduced-motion:reduce){
  .moment-synced-lyrics p{transition:none}
 }
+/* The preview is a scaled copy of the feed, not a separate visual design.
+   Keep the author's credit and the action rail within their actual safe area. */
+.moment-draft-frame.has-feed-chrome{
+ --reel-gutter:clamp(4px,3.125cqw,15px);--draft-action:clamp(14px,9.6cqw,46px);
+ color:#fff;
+}
+.moment-draft-frame.has-feed-chrome .reel-shade{position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(transparent 50%,#0004 70%,#000c 100%)}
+.moment-draft-frame.has-feed-chrome .reel-overlay{inset:auto var(--reel-gutter) clamp(4px,3cqw,15px);grid-template-columns:minmax(0,1fr) var(--draft-action);gap:clamp(2px,1.6cqw,8px);align-items:end}
+.moment-draft-frame.has-feed-chrome .reel-actions{gap:clamp(1px,1cqw,5px)}
+.moment-draft-frame.has-feed-chrome .reel-info{padding-bottom:0;color:#fff}
+.moment-draft-frame.has-feed-chrome .reel-author-details{--reel-avatar-size:var(--draft-avatar,42px);--reel-author-gap:clamp(2px,1.6cqw,8px)}
+.moment-draft-frame.has-feed-chrome .reel-author{font-size:clamp(6px,3.125cqw,15px);gap:var(--reel-author-gap)}
+.moment-draft-frame.has-feed-chrome .reel-portrait{width:var(--draft-avatar,42px);height:var(--draft-avatar,42px);min-width:0}
+.moment-draft-frame.has-feed-chrome .reel-portrait .moment-compact-badge{scale:var(--draft-scale,1);transform-origin:bottom right}
+.moment-draft-frame.has-feed-chrome .reel-author-details:has(.reel-music-credit) .reel-author>.reel-byline{translate:0 clamp(-7px,-1.45cqw,-2px)}
+.moment-draft-frame.has-feed-chrome .reel-music-credit-slot:not(:empty){margin-bottom:clamp(1px,1cqw,5px)}
+.moment-draft-frame.has-feed-chrome .reel-music-credit{font-size:clamp(5px,2.1cqw,10px);min-height:clamp(5px,3.33cqw,16px)}
+.moment-draft-frame.has-feed-chrome .reel-music-credit svg{width:clamp(4px,1.7cqw,8px);height:clamp(4px,1.7cqw,8px)}
+.moment-draft-frame.has-feed-chrome .reel-caption{font-size:clamp(6px,2.7cqw,13px);margin:clamp(2px,1.25cqw,6px) 0 2px;line-height:1.4}
+.moment-draft-frame.has-feed-chrome .reel-lifetime{font-size:clamp(5px,1.9cqw,9px);padding:1px 3px}
+.moment-draft-frame.has-feed-chrome .reel-caption-toggle{font-size:clamp(6px,2.7cqw,13px)}
+.moment-draft-frame.has-feed-chrome :is(.draft-preview-action,.reel-playback-slot>.moment-editor-play){
+ display:grid;place-items:center;align-content:center;gap:2px;width:var(--draft-action);min-height:var(--draft-action);height:auto;
+ color:#fff;filter:drop-shadow(0 1px 5px #000a);background:transparent;border:0;box-shadow:none;
+}
+.moment-draft-frame.has-feed-chrome .reel-playback-slot>.moment-editor-play{position:static;pointer-events:auto;border-radius:50%;margin:0;padding:0}
+.moment-draft-frame.has-feed-chrome :is(.draft-preview-action,.reel-playback-slot>.moment-editor-play) svg{width:clamp(9px,5.2cqw,25px);height:clamp(9px,5.2cqw,25px)}
+.moment-draft-frame.has-feed-chrome .draft-preview-action small{font-size:clamp(5px,2.3cqw,11px);line-height:1}
+.moment-draft-frame.has-feed-chrome .reel-track-art{width:clamp(14px,9.2cqw,44px);height:clamp(14px,9.2cqw,44px);border-width:clamp(1px,.4cqw,2px);border-radius:clamp(4px,2cqw,10px)}
+.moment-draft-frame.has-feed-chrome .moment-format-cover{width:min(64cqw,290px)}
+.moment-draft-frame.has-feed-chrome .moment-format-card{width:min(86%,430px)}
+.moment-draft-frame.has-feed-chrome .moment-synced-lyrics{padding:17cqw 12cqw 24cqw 8cqw}
+.moment-draft-frame.has-feed-chrome .moment-format-lyrics{padding:9cqw 12cqw 24cqw 8cqw}
+@media(min-width:768px){
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-draft-frame.has-feed-chrome{
+  width:min(100%,480px,calc((100dvh - 32px)*.5625));height:auto;aspect-ratio:9/16;border-radius:24px;max-height:calc(100dvh - 32px);
+ }
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-canvas-back{left:calc(50% - min(240px,calc((100dvh - 32px)*.28125)) + 12px);top:max(12px,calc((100dvh - min(853.333px,100dvh - 32px))/2 + 12px))}
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-preview-label{top:max(12px,calc((100dvh - min(853.333px,100dvh - 32px))/2 + 12px))}
+}
+@media(max-width:767px){
+ .moment-story-composer[data-stage=preview] .moment-draft-frame.has-feed-chrome .reel-overlay{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ .moment-story-composer[data-stage=preview] .moment-draft-frame.has-feed-chrome .reel-playback-slot>.moment-editor-play{min-width:44px;min-height:44px}
+}
