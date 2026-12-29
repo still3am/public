@@ -31,3 +31,10 @@
 .nova-melody .nova-melody-actions p{font-size:12px;line-height:1.5;color:rgba(255,255,255,.75);padding:8px;margin:0}
 .nova-melody button:focus-visible,.nova-melody textarea:focus-visible{outline:2px solid #d3f08b;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.nova-melody{transition:none!important}.nova-melody *{scroll-behavior:auto!important}}
+
+/* Match MELODY's actual expressive typed-line answer size. Do not delay a
+   real NOVA response by simulating model typing or streaming. */
+.nova-melody .nova-melody-reply .melody-typed-line{font-size:clamp(1.25rem,2.4vw,1.45rem);line-height:1.45;letter-spacing:-.015em;font-weight:500;margin:4px 0 6px;color:#e3f8bd;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.nova-melody .nova-melody-reply .melody-reply-actions{margin-top:2px}
+.nova-melody .nova-melody-reply .melody-reply-actions button{min-height:44px;min-width:44px;display:inline-grid;place-items:center;box-shadow:none}
+.nova-melody .nova-melody-input textarea{overflow-y:auto}

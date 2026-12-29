@@ -52,3 +52,9 @@ assert.match(panel,/className="melody-command"/);
 assert.match(panel,/motion=\{flowOn\?"flow":"static"\}/);
 assert.match(panel,/periodic replies/);
 console.log("PASS shared MELODY sheet, actual Flow renderer, compact composer, keyboard viewport, safe mail delivery notice");
+
+assert.match(panel,/className="melody-typed-line nova-reply-text"/);
+assert.match(panel,/className="melody-reply-actions"/);
+assert.match(panel,/navigator\.clipboard\.writeText\(reply\.body\)/);
+assert.match(panel,/stickToBottom\.current/);
+console.log("PASS real large MELODY reply typography, copy action and non-disruptive transcript scrolling");
