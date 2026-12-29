@@ -6,6 +6,7 @@ import { entityRows } from "@/lib/entityRows";
 import TrackMusicVideo from "@/components/TrackMusicVideo";
 import { isYoutubeVideoId } from "@/lib/youtubeVideo";
 import "./track-editorial.css";
+import "./release-polish.css";
 import { shareTrack } from "@/lib/shareTrack";
 import { prepareTrackShare } from "@/lib/trackShareUrl";
 import { getPublishedTracks } from "@/lib/catalogCache";
@@ -18,6 +19,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import {useSafety} from "@/context/SafetyContext";
+import {playableReleaseTrack} from "@/lib/albumDetailModel";
 import { usePlayer } from "@/context/PlayerContext";
 import LibraryButton from "@/components/LibraryButton";
 import CollapsibleText from "@/components/CollapsibleText";
@@ -46,7 +49,9 @@ export default function TrackDetail() {
   const { id } = useParams();
   useEffect(() => {prepareTrackShare();}, [id]);
   const nav = useNavigate();
-  const { user } = useAuth();
+  const {user}=useAuth(),{blocked}=useSafety();
+  const scope=JSON.stringify([id,user?.id??null,user?.show_explicit??null,user?.adult_confirmed??null,[...blocked].sort()]);
+  const [loadedScope,setLoadedScope]=useState(null);
   const p = usePlayer();
   const [track, setTrack] = useState(null);
   const coverUrl = useCoverUrl(track?.cover_art_url);
@@ -60,15 +65,15 @@ export default function TrackDetail() {
   const [recommended, setRecommended] = useState([]);
   useEffect(() => {
     let active = true;setRecommended([]);
-    if (!track?.genre || track.genre === "Other") return;
+    if (loadedScope!==scope||!track?.genre || track.genre === "Other") return;
     const names = new Set(splitArtistNames(track.artist));
     getPublishedTracks().then((rows) => {
-      const picks = rows.filter((row) => row.id !== track.id && row.genre === track.genre && !splitArtistNames(row.artist).some((name) => names.has(name)));
+      const picks = rows.filter((row)=>row.id!==track.id&&row.genre===track.genre&&playableReleaseTrack(row)&&!blocked.has(row.uploader_id)&&!splitArtistNames(row.artist).some(name=>names.has(name)));
       picks.sort((a, b) => (b.play_count || 0) - (a.play_count || 0));
       if (active) setRecommended(picks.slice(0, 10));
     }).catch(() => {});
     return () => {active = false;};
-  }, [track?.id, track?.genre, track?.artist]);
+  }, [scope,loadedScope,track?.id,track?.genre,track?.artist,blocked]);
   const { toast } = useToast();
 
   const loadVersion = useRef(0),detectVersion = useRef(0);
@@ -81,33 +86,32 @@ export default function TrackDetail() {
       try {t = await base44.entities.Track.get(id);} catch (original) {
         const status = original?.status ?? original?.response?.status;
         if ([403, 404].includes(Number(status))) {
-          if (request === loadVersion.current) setTrack(null);
+          if (request === loadVersion.current) {setTrack(null);setLoadedScope(scope);}
           return;
         }
         const rows = await base44.entities.Track.filter({ id }, "-created_date", 1);
         t = (Array.isArray(rows) ? rows : entityRows(rows) || [])[0];if (!t) throw original;
       }
-      if (request !== loadVersion.current) return;
+      if(request!==loadVersion.current)return;
+      // Do not retain metadata (especially private uploads) across account/route changes.
+      setLoadedScope(scope);
+      if(!t||(blocked.has(t.uploader_id)&&t.uploader_id!==user?.id)){setTrack(null);return;}
       setTrack(t);setLoading(false);
-      setUploader((previous) => previous?.id === t?.uploader_id ? previous : t?.uploader_id ? { id: t.uploader_id, display_name: t.uploader_name || "PUBLIC member" } : null);
-      const [credit, related] = await Promise.allSettled([
-      t?.uploader_id ? getUsersByIds([t.uploader_id]) : Promise.resolve([]),
-      t?.artist ? fetchArtistTracks(t.artist) : Promise.resolve([])]
-      );
-      if (request !== loadVersion.current) return;
-      if (credit.status === "fulfilled" && credit.value[0]) setUploader(credit.value[0]);
-      if (related.status === "fulfilled") setMoreTracks(related.value.filter((row) => row.id !== t.id));
-    } catch {request === loadVersion.current && setLoadError(true);
-    } finally {
-      request === loadVersion.current && setLoading(false);
-    }
+      setUploader(previous=>previous?.id===t.uploader_id?previous:t.uploader_id?{id:t.uploader_id,display_name:t.uploader_name||"PUBLIC member"}:null);
+      // Secondary public results settle independently; a delayed credit lookup
+      // must not block the artist shelf or the current track.
+      if(t.uploader_id)void getUsersByIds([t.uploader_id]).then(rows=>{if(request===loadVersion.current&&rows[0])setUploader(rows[0]);}).catch(()=>{});
+      if(t.artist)void fetchArtistTracks(t.artist).then(rows=>{if(request===loadVersion.current)setMoreTracks(rows.filter(row=>row.id!==t.id&&playableReleaseTrack(row)&&!blocked.has(row.uploader_id)));}).catch(()=>{});
+    }catch{if(request===loadVersion.current){setLoadedScope(scope);setLoadError(true);}}
+    finally{if(request===loadVersion.current)setLoading(false);}
+
   }
 
   useEffect(() => {
-    detectVersion.current++;setTrack(null);setUploader(null);setMoreTracks([]);setEditing(false);setDetecting(false);load();
+    detectVersion.current++;setLoadedScope(null);setTrack(null);setUploader(null);setMoreTracks([]);setEditing(false);setDetecting(false);load();
     return () => {loadVersion.current++;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [scope,blocked]);
 
 
   async function detectGenre() {
@@ -131,6 +135,7 @@ export default function TrackDetail() {
     }
   }
 
+  if(loadedScope!==scope)return <ReleaseLoading label="Loading song…"/>;
   if (loadError && !track) return <LoadError onRetry={load} />;
   if (loading) return <ReleaseLoading label="Loading song…"/>;
   if (!track) return <EmptyState title="Track unavailable" description="Search by song or artist to find another version." action={<Link className="pm-recovery" to="/search">Find music</Link>} />;
@@ -209,11 +214,11 @@ export default function TrackDetail() {
 
       {moreTracks.length > 0 && <section className="track-page-section">
         <h2>More by {track.artist}</h2>
-        <ScrollShelf className="release-shelf" label="More songs by this artist" dragScroll>{moreTracks.slice(0, 6).map((row) => <div key={row.id} className="release-shelf-card"><TrackCard track={row} queue={moreTracks} /></div>)}</ScrollShelf>
+        <ScrollShelf className="home-card-shelf flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory" label="More songs by this artist">{moreTracks.slice(0, 6).map((row) => <div key={row.id} className="home-shelf-card snap-start shrink-0"><TrackCard track={row} queue={moreTracks} /></div>)}</ScrollShelf>
       </section>}
       {recommended.length > 0 && <section className="track-page-section">
         <h2>You Might Also Like</h2>
-        <ScrollShelf className="release-shelf" label="Songs in the same genre" dragScroll>{recommended.map((row) => <div key={row.id} className="release-shelf-card"><TrackCard track={row} queue={recommended} /></div>)}</ScrollShelf>
+        <ScrollShelf className="home-card-shelf flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory" label="Songs in the same genre">{recommended.map((row) => <div key={row.id} className="home-shelf-card snap-start shrink-0"><TrackCard track={row} queue={recommended} /></div>)}</ScrollShelf>
       </section>}
 
       {editing &&

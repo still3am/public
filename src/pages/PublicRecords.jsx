@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { shareLink } from "@/lib/shareLink";
 import "./artist-editorial.css";
 import "./artist-sections.css";
+import "./release-polish.css";
 import ArtistReleaseFollow from "@/components/ArtistReleaseFollow";
 import ScrollShelf from "@/components/ScrollShelf";
 import LoadError from '@/components/LoadError';
@@ -29,6 +30,8 @@ import LibraryButton from "@/components/LibraryButton";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { usePlayer } from "@/context/PlayerContext";
 import { useAuth } from "@/lib/AuthContext";
+import {useSafety} from "@/context/SafetyContext";
+import {playableReleaseTrack} from "@/lib/albumDetailModel";
 import { useToast } from "@/components/ui/use-toast";
 import {
   ChevronLeft,
@@ -124,14 +127,16 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   const nav = useNavigate();
   const { toast } = useToast();
   const p = usePlayer();
-  const { user } = useAuth();
+  const {user}=useAuth(),{blocked}=useSafety();
+  const scope=JSON.stringify([id??null,fallbackArtist?.name??null,user?.id??null,user?.show_explicit??null,user?.adult_confirmed??null,[...blocked].sort()]);
+  const [loadedScope,setLoadedScope]=useState(null);
   const [artist, setArtist] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [similarArtists, setSimilarArtists] = useState([]);
   useEffect(() => {
     let active = true;
     setSimilarArtists([]);
-    if (!artist?.name || !tracks.length) return;
+    if(loadedScope!==scope||!artist?.name||!tracks.length)return;
     const normalize = (value) => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
     const validGenre = (genre) => genre && !["other", "unknown", "unknown genre"].includes(genre);
     const genreLabels = new Map(tracks.map((track) => [normalize(track.genre), track.genre]));
@@ -140,6 +145,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
     Promise.all([getArtists(), getPublishedTracks()]).then(([artists, catalog]) => {
       const byName = new Map();
       for (const track of catalog) {
+        if(blocked.has(track.uploader_id))continue;
         const key = normalize(track.artist);
         if (!key || key === normalize(artist.name)) continue;
         if (!byName.has(key)) byName.set(key, { name: track.artist, genres: new Set(), cover: track.cover_art_url, plays: 0, songs: 0 });
@@ -163,7 +169,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
       if (active) setSimilarArtists(picks.slice(0, 12));
     }).catch(() => {});
     return () => {active = false;};
-  }, [artist?.name, tracks]);
+  }, [scope,loadedScope,artist?.name,tracks,blocked]);
   const [loading, setLoading] = useState(true);
   const [songsExpanded, setSongsExpanded] = useState(false);
   const songPreviewLimit = 6;
@@ -177,29 +183,30 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
     const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);
     request === loadVersion.current && setLoading(true);
     try {
-      const a = fallbackArtist || (await base44.entities.Artist.get(id));
-      request === loadVersion.current && setArtist(a);
-      const list = a?.name ? await fetchArtistTracks(a.name) : [];
-      if (request === loadVersion.current) setTracks(list);
-    } catch {request === loadVersion.current && setLoadError(true);
-    } finally {
-      request === loadVersion.current && setLoading(false);
-    }
+      const a=fallbackArtist||(await base44.entities.Artist.get(id));
+      if(request!==loadVersion.current)return;
+      setArtist(a);setLoadedScope(scope);
+      const list=a?.name?await fetchArtistTracks(a.name):[];
+      if(request===loadVersion.current)setTracks(list.filter(track=>!blocked.has(track.uploader_id)));
+    }catch{if(request===loadVersion.current){setLoadError(true);setLoadedScope(scope);}}
+    finally{if(request===loadVersion.current)setLoading(false);}
+
   }
 
   useEffect(() => {
-    setArtist(null);setTracks([]);setSongsExpanded(false);load();
+    setLoadedScope(null);setArtist(null);setTracks([]);setSongsExpanded(false);load();
     return () => {loadVersion.current++;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, fallbackArtist?.name, user?.id, user?.show_explicit, user?.adult_confirmed]);
+  }, [scope,blocked]);
 
   useEffect(() => {
     const refreshCatalog = () => load();
     window.addEventListener("catalog:invalidate", refreshCatalog);
     return () => window.removeEventListener("catalog:invalidate", refreshCatalog);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, fallbackArtist?.name, user?.id, user?.show_explicit, user?.adult_confirmed]);
+  }, [scope,blocked]);
 
+  if(loadedScope!==scope)return <ReleaseLoading label="Loading artist…" backTo="/records" backLabel="Public Records" portrait/>;
   if (loadError && !artist) return <LoadError onRetry={load} />;
   if (loading && !artist) return <ReleaseLoading label="Loading artist…" backTo="/records" backLabel="Public Records" portrait/>;
 
@@ -236,10 +243,11 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   sort((a, b) => (b.play_count || 0) - (a.play_count || 0)).
   find((t) => t.cover_art_url)?.cover_art_url;
 
-  const latestTrack = [...mainTracks].sort((a, b) => (Date.parse(b.created_date) || 0) - (Date.parse(a.created_date) || 0))[0];
-  const topQueue = [...mainTracks].sort((a, b) => (b.play_count || 0) - (a.play_count || 0));
-  const topTracks = topQueue.slice(0, 5);
-  const artistQueue = mainTracks.length ? mainTracks : appearanceTracks;
+  const playableLead=mainTracks.filter(playableReleaseTrack),playableAppearances=appearanceTracks.filter(playableReleaseTrack);
+  const latestTrack=[...playableLead].sort((a,b)=>(Date.parse(b.created_date)||0)-(Date.parse(a.created_date)||0))[0];
+  const topQueue=[...playableLead].sort((a,b)=>(b.play_count||0)-(a.play_count||0));
+  const topTracks=topQueue.slice(0,5),playableVisible=visibleTracks.filter(playableReleaseTrack);
+  const artistQueue=playableLead.length?playableLead:playableAppearances;
   const queuedIds = new Set(p.queue?.map(track => track.id));
   const artistActive = artistQueue.length > 0 && p.queue?.length === artistQueue.length && artistQueue.every(track => queuedIds.has(track.id)) && artistQueue.some((track) => track.id === p.currentTrack?.id);
   const artistPlaying = artistActive && p.isPlaying;
@@ -283,11 +291,11 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           <div className="artist-hero-bottom">
             <div className="artist-hero-name min-w-0">
               <ArtistNameEditor artist={artist} canEdit={!!user && !!id} onSaved={(name) => setArtist((prev) => prev ? { ...prev, name } : prev)} />
-              <p className="artist-track-count">{mainTracks.length} {mainTracks.length === 1 ? "song" : "songs"}{appearanceTracks.length > 0 && ` · ${appearanceTracks.length} appearances`}</p>
+              <p className="artist-track-count">{loading&&!tracks.length?"Loading music…":mainTracks.length+" "+(mainTracks.length===1?"song":"songs")+(appearanceTracks.length?" · "+appearanceTracks.length+" appearances":"")}</p>
             </div>
-            {tracks.length > 0 && <div className="artist-playback-actions">
+            {artistQueue.length>0&&<div className="artist-playback-actions">
               <button type="button" onClick={playAll} className="artist-play" aria-label={(artistPlaying ? "Pause " : "Play ") + artist.name}>{artistPlaying ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}<span>{artistPlaying ? "Pause" : "Play"}</span></button>
-              <button type="button" onClick={shuffleArtist} className="artist-shuffle" aria-label={"Shuffle " + artist.name}><Shuffle size={20} /><span>Shuffle</span></button>
+              <button type="button" onClick={shuffleArtist} className="artist-shuffle" disabled={artistQueue.length<2} aria-label={"Shuffle " + artist.name}><Shuffle size={20} /><span>Shuffle</span></button>
             </div>}
           </div>
         </section>
@@ -298,7 +306,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           <div className="artist-feature-card">
           <ArtistArtwork source={latestTrack.cover_art_url} className="artist-feature-background" />
           <div className="artist-feature-shade" aria-hidden="true" />
-          <button className="artist-latest-cover" onClick={() => {if (p.currentTrack?.id === latestTrack.id) p.togglePlay();else p.playTrackAt(mainTracks, mainTracks.findIndex((track) => track.id === latestTrack.id));}} aria-label={(p.currentTrack?.id === latestTrack.id && p.isPlaying ? "Pause " : "Play ") + latestTrack.title}><span className="artist-feature-play" aria-hidden="true">{p.currentTrack?.id === latestTrack.id && p.isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</span></button>
+          <button className="artist-latest-cover" onClick={() => {if (p.currentTrack?.id === latestTrack.id) p.togglePlay();else p.playTrackAt(playableLead,playableLead.findIndex(track=>track.id===latestTrack.id));}} aria-label={(p.currentTrack?.id === latestTrack.id && p.isPlaying ? "Pause " : "Play ") + latestTrack.title}><span className="artist-feature-play" aria-hidden="true">{p.currentTrack?.id === latestTrack.id && p.isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</span></button>
           <div className="artist-feature-copy min-w-0 flex-1">
             <Link to={"/track/" + latestTrack.id} className="artist-latest-title">{latestTrack.title}</Link>
             <div className="artist-feature-save"><LibraryButton track={latestTrack} label className="artist-feature-library-button" /></div>
@@ -313,18 +321,18 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
 
         </div>
         <ArtistAlbums tracks={mainTracks} artistName={artist.name}/>
-        <ArtistMusicVideos tracks={tracks} />
+        <ArtistMusicVideos key={scope} tracks={tracks}/>
         {/* Discography */}
         <section id="artist-discography" className="artist-discography mb-8">
           <SectionTitle icon={Disc3} right={
           <span className="artist-section-count">
-              {mainTracks.length} {mainTracks.length === 1 ? "song" : "songs"}
+              {loading&&!tracks.length?"":mainTracks.length+" "+(mainTracks.length===1?"song":"songs")}
             </span>
           }>
             Songs
           </SectionTitle>
           
-          {mainTracks.length === 0 ?
+          {loading&&!tracks.length?<p role="status" className="text-sm text-muted-foreground py-8">Loading songs…</p>:mainTracks.length === 0 ?
           <div className="rounded-2xl border border-dashed border-border py-10 text-center px-6">
               <Music size={22} className="text-foreground/35 mx-auto mb-2" />
               <p className="text-sm text-foreground/50">No lead-artist songs are listed yet. Featured songs are shown in Appears On.</p>
@@ -333,7 +341,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           <div>
           <div id="artist-song-grid" className="artist-catalog-list">
               {(songsExpanded ? visibleTracks : visibleTracks.slice(0, songPreviewLimit)).map((track, index) =>
-                <TrackRow key={track.id} track={track} index={index} wrapTitle queue={visibleTracks} queueIndex={index} />
+                <TrackRow key={track.id} track={track} index={index} wrapTitle playable={playableReleaseTrack(track)} queue={playableVisible} queueIndex={playableVisible.findIndex(t=>t.id===track.id)}/>
               )}
             </div>
           </div>
@@ -346,10 +354,10 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
             }}>{songsExpanded ? "Show less" : "Show all songs"}</button>
           </div>}
         </section>
-        {appearanceTracks.length > 0 && <section id="artist-appearances" className="artist-appears-on">
+        {playableAppearances.length>0&&<section id="artist-appearances" className="artist-appears-on">
           <SectionTitle icon={Disc3}>Appears On</SectionTitle>
-          <ScrollShelf className="artist-appears-list" label="Featured appearances">
-            {appearanceTracks.map((track) => <div className="artist-appears-card" key={track.id}><TrackCard track={track} queue={appearanceTracks} /></div>)}
+          <ScrollShelf className="home-card-shelf flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory" label="Featured appearances">
+            {playableAppearances.map(track=><div className="home-shelf-card snap-start shrink-0" key={track.id}><TrackCard track={track} queue={playableAppearances}/></div>)}
           </ScrollShelf>
         </section>}
         {hasAbout && <section id="artist-about" className="artist-about">

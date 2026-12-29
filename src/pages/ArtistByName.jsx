@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { getArtists } from "@/lib/catalogCache";
 import PublicRecords from "@/pages/PublicRecords";
-import { Loader2, Mic2 } from "lucide-react";
+import { Mic2 } from "lucide-react";
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 
 // Normalize an artist name for exact comparison: trim + collapse internal
 // whitespace + lowercase. Using an EXACT match (not fuzzy split-name) is what
@@ -17,18 +18,18 @@ export default function ArtistByName() {
   const [params] = useSearchParams();
   const name = params.get("name") || "";
   const [error,setError]=useState(false),[retry,setRetry]=useState(0);
-  const [artist, setArtist] = useState(undefined); // undefined = loading, null = not found
+  const [artist,setArtist]=useState(undefined),[resolvedName,setResolvedName]=useState(null); // undefined = loading, null = not found
 
   useEffect(() => {
     let active = true;setError(false);setArtist(undefined);
     (async () => {try {
       if (!name) {
-        if (active) setArtist(null);
+        if(active){setArtist(null);setResolvedName(name);}
         return;
       }
       const target = normalize(name);
       if (!target) {
-        if (active) setArtist(null);
+        if(active){setArtist(null);setResolvedName(name);}
         return;
       }
       const artists = await getArtists();
@@ -37,24 +38,21 @@ export default function ArtistByName() {
       );
       if (!active) return;
       if (match) {
-        setArtist(match);
+        setArtist(match);setResolvedName(name);
         return;
       }
       // Build the record view from real catalog credits without writing during browsing.
-      if(active)setArtist({id:'',name:name.trim()});
-    }catch{if(active)setError(true);}})();
+      if(active){setArtist({id:'',name:name.trim()});setResolvedName(name);}
+    }catch{if(active){setError(true);setResolvedName(name);}}})();
     return () => {
       active = false;
     };
   }, [name,retry]);
 
+  if(resolvedName!==name)return <ReleaseLoading label="Loading artist…" backTo="/records" backLabel="Public Records" portrait/>;
   if(error)return <LoadError onRetry={()=>setRetry(n=>n+1)}/>;
   if (artist === undefined) {
-    return (
-      <div role="status" aria-label="Loading page" className="py-20 grid place-items-center">
-        <Loader2 className="animate-spin" />
-      </div>
-    );
+    return <ReleaseLoading label="Loading artist…" backTo="/records" backLabel="Public Records" portrait/>;
   }
   if (!artist) {
     return (

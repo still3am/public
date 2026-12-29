@@ -1,0 +1,29 @@
+/* One editorial hero space for album, artist and track details.
+   Preserve the existing full-bleed art; keep text and controls above the
+   light/dark page transition so the final fade never washes them out. */
+.public-app .artwork-content :is(.track-page.track-artist-layout,.artist-page.artist-sections-v2){
+ --public-release-fade:34px;
+ --public-release-clearance:clamp(46px,4.2vw,60px);
+}
+.public-app .artwork-content .track-page.track-artist-layout .release-header-full .track-hero-shade,
+.public-app .artwork-content .artist-page.artist-sections-v2 .artist-hero .artist-hero-shade{
+ background:linear-gradient(to bottom,#00000029,transparent 28%,#00000040 52%,#000000d9 calc(100% - var(--public-release-fade)),hsl(var(--background)) 100%);
+}
+.public-app .artwork-content .track-page.track-artist-layout .release-header-full .track-release-info,
+.public-app .artwork-content .artist-page.artist-sections-v2 .artist-hero .artist-hero-bottom{
+ padding-block-end:var(--public-release-clearance);
+}
+.public-app .artwork-content .track-page.track-artist-layout .release-header-full .release-subtitle,
+.public-app .artwork-content .artist-page.artist-sections-v2 .artist-hero .artist-track-count{
+ color:rgba(255,255,255,.94);
+ text-shadow:0 1px 6px #0009;
+}
+@media(min-width:1100px){
+ .public-app .artwork-content .artist-page.artist-sections-v2 .artist-hero .artist-hero-bottom{align-items:flex-start;}
+}
+@media(max-width:767px){
+ .public-app .artwork-content :is(.track-page.track-artist-layout,.artist-page.artist-sections-v2){--public-release-fade:28px;--public-release-clearance:44px}
+}
+.catalog-song-facts dd a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px;}
+.catalog-song-facts .catalog-detail-link{text-decoration:underline;text-underline-offset:3px;text-decoration-color:currentColor;text-decoration-thickness:1px;}
+.catalog-song-facts .catalog-detail-link:hover{opacity:.78;}
