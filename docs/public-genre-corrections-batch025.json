@@ -1,0 +1,46 @@
+{
+  "batch": 25,
+  "method": "specific recording genre from label/artist/release metadata and editorial sources; guarded Urbano approved published exact ID",
+  "records": [
+    {
+      "id": "6a6827090060258116b011ab",
+      "title": "LATINA FOREVA",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "new": "Reggaeton",
+      "source": "https://www.universalmusic.ca/2025/05/23/celebrates-femininity-and-latina-power-with-new-summer-anthem-latina-foreva/"
+    },
+    {
+      "id": "6a682743b50533aa636a4d35",
+      "title": "MATADORA",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "new": "Reggaeton",
+      "source": "https://billboard.com.co/viernes-de-new-music-karol-g-regresa-a-su-lado-mas-sensual-con-matadora-colaboraciones-ineditas-entre-silvestre-dangond-y-elena-rose-y-mas-lanzamientos/"
+    },
+    {
+      "id": "6a6ad6c69e93c4d91b1f7de7",
+      "title": "ROSITA",
+      "artist": "Tainy, Rauw Alejandro, JHAYCO",
+      "old": "Urbano",
+      "new": "Reggaeton",
+      "source": "https://www.beatport.com/track/rosita/24211375"
+    },
+    {
+      "id": "6a67cac4614e0aee0f57db25",
+      "title": "Sube El Telón",
+      "artist": "Jhonny Evidence, DerekVinci",
+      "old": "Urbano",
+      "new": "Bachata",
+      "source": "https://www.eqsmusica.com/blog/jhonny-evidence-presenta-sube-el-telon-una-bachata-cargada-de-sentimiento-y/"
+    },
+    {
+      "id": "6a67b8bf20c75a9aa2b017bd",
+      "title": "Qué Pecao",
+      "artist": "Manuel Turizo, Kapo",
+      "old": "Urbano",
+      "new": "Bachata",
+      "source": "https://audiomack.com/manuel-turizo/song/que-pecao-6047907"
+    }
+  ]
+}
