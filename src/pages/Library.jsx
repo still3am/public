@@ -1,3 +1,4 @@
+import {ContentCards,ContentRows} from "@/components/ContentSkeleton";
 import {displaySearch} from "@/lib/displaySearch";
 import AutoRecover from "@/components/AutoRecover";
 import {useLocation} from "react-router-dom";
@@ -35,7 +36,6 @@ export default function Library() {
   const cache = useOfflineCache();
   const [tracks, setTracks] = useState(null);
   const [recentlyPlayed, setRecentlyPlayed] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [savedPlaylists, setSavedPlaylists] = useState(null);
   const [savedPlaylistError,setSavedPlaylistError]=useState(false);
   const [unsavingIds, setUnsavingIds] = useState(new Set());
@@ -57,6 +57,7 @@ export default function Library() {
 
   // Shown on the PUBLIC OFFLINE row so the row states how much is on the device.
   const offlineCount = cache.records.length;
+  const offlineKnown=cache.storageAvailable===true&&!cache.loading;
 
   // Playlists other people made and this user added to their library.
   const loadSavedPlaylists = useCallback(async () => {
@@ -90,10 +91,8 @@ export default function Library() {
     const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);
     if (!user?.id) {
       request === loadVersion.current && setTracks([]);
-      request === loadVersion.current && setLoading(false);
       return;
     }
-    request === loadVersion.current && setLoading(true);
     try {
       const items = await readAllPages((opts) => base44.entities.LibraryItem.filter({ user_id: user.id }, { sort: "-created_date", ...opts }));
       const trackIds = (items || []).
@@ -111,8 +110,6 @@ export default function Library() {
         sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
       );
     } catch {request === loadVersion.current && setLoadError(true);
-    } finally {
-      request === loadVersion.current && setLoading(false);
     }
   }, [user?.id]);
 
@@ -212,7 +209,7 @@ export default function Library() {
   const recent = recentlyPlayed.filter((t) => !search.trim() || [t.title, t.artist, t.uploader_name,t.album,t.genre].some((value) => displaySearch(value).includes(needle)));
   const activeFilters = !!folder || !!tagQuery || sort !== "saved";
   const chooseView = (value) => {setLibraryView(value);exitEditMode();setSearch("");};
-  if (loadError && tracks === null) return <LoadError onRetry={load} />;
+
   return (
     <div className="library-page library-redesigned library-apple max-w-6xl mx-auto pb-10">
       <header className="library-heading">
@@ -225,9 +222,9 @@ export default function Library() {
         </div>
       </header>
       {libraryView==="overview"&&<nav className="library-collection-rows" aria-label="Your collections">
-        <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span>Playlists</span><ChevronRight size={21}/></button>
-        <button onClick={()=>chooseView("songs")}><Music2 size={26}/><span>Songs</span><ChevronRight size={21}/></button>
-        <Link to="/downloads" aria-label={`Offline music, ${offlineCount} songs on this device`}><CloudOff size={26}/><span>Offline music</span><ChevronRight size={21}/></Link>
+        <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span className="library-collection-label">Playlists{playlists&&savedPlaylists&&!savedPlaylistError&&!playlistError&&<small>{playlists.length+savedPlaylists.length} collections</small>}</span><ChevronRight size={21}/></button>
+        <button onClick={()=>chooseView("songs")}><Music2 size={26}/><span className="library-collection-label">Songs{tracks&&!loadError&&<small>{tracks.length} saved</small>}</span><ChevronRight size={21}/></button>
+        <Link to="/downloads" aria-label={offlineKnown?`Offline music, ${offlineCount} songs on this device`:"Offline music"}><CloudOff size={26}/><span className="library-collection-label">Offline music{offlineKnown&&<small>{offlineCount} on this device</small>}</span><ChevronRight size={21}/></Link>
       </nav>}
       {libraryView!=="overview"&&<>
       <div className="library-navigation" role="group" aria-label="Library views">
@@ -254,11 +251,11 @@ export default function Library() {
       <LibraryBulkBar playlistMode={libraryView==="playlists"} visible={libraryView==="songs"?!!tracks?.length:libraryView==="playlists"&&!!savedPlaylists?.length} active={editMode} count={selected.size} canRemove={removableIds.length > 0} busy={bulkBusy} onOrganize={() => setShowOrganize(true)} onStart={() => {setEditMode(true);}} onExit={exitEditMode} onAddToPlaylist={() => setShowBulkPlaylist(true)} onRemove={removeFromLibrary} />
       </>}
       <PullToRefresh onRefresh={async () => {await refresh();await load();await reloadPlaylists();await loadSavedPlaylists();}}>
-        {loadError && <LoadError message="Your saved songs couldn’t refresh." onRetry={load} />}
-        {loading && tracks === null ? <div className="flex justify-center py-20"><Loader2 className="animate-spin text-muted-foreground" /></div> : <>
+        {(libraryView==="overview"||libraryView==="songs")&&loadError&&<LoadError message="Saved songs couldn’t refresh. You can still open playlists and offline music." onRetry={load}/>}
+        <>
           {libraryView==="overview"&&<>
             <section className="library-recently-added"><div className="library-section-heading"><h2>Recently Added</h2>{tracks?.length>12&&<button className="library-see-all" onClick={()=>chooseView("songs")}>See all<ChevronRight size={16}/></button>}</div>
-              {tracks?.length?<div className="library-music-grid">{tracks.slice(0,12).map(t=><TrackCard key={t.id} track={t} queue={tracks}/>)}</div>:<EmptyState icon={LibIcon} title="Your music belongs here" description="Save songs and build playlists to make this library yours." action={<Link className="chrome-button" to="/search">Find music</Link>}/>}
+              {tracks===null?(loadError?null:<ContentCards label="Loading saved songs…" count={6}/>):tracks?.length?<div className="library-music-grid">{tracks.slice(0,12).map(t=><TrackCard key={t.id} track={t} queue={tracks}/>)}</div>:<EmptyState icon={LibIcon} title="Your music belongs here" description="Save songs and build playlists to make this library yours." action={<Link className="chrome-button" to="/search">Find music</Link>}/>}
             </section>
             <nav className="library-footer-links" aria-label="More from your library">
               <button onClick={()=>chooseView("recent")}><span className="library-footer-icon"><History size={21}/></span><span>Recently played</span><ChevronRight size={18}/></button>
@@ -273,18 +270,19 @@ export default function Library() {
             
 
             
-            {!visibleTracks.length ? <EmptyState icon={LibIcon} title={tracks?.length ? "No matching songs" : "Make this space yours"} description={tracks?.length ? "Try another search or reset your filters." : "Save songs to find them here."} action={tracks?.length ? <button className="playlist-action" onClick={() => {setSearch("");setFolder("");setTagQuery("");setSort("saved");}}>Clear filters</button> : <Link className="chrome-button" to="/search">Find music</Link>} /> :
+            {tracks===null?(loadError?null:display==="grid"?<ContentCards label="Loading saved songs…"/>:<ContentRows label="Loading saved songs…"/>):!visibleTracks.length ? <EmptyState icon={LibIcon} title={tracks?.length ? "No matching songs" : "Make this space yours"} description={tracks?.length ? "Try another search or reset your filters." : "Save songs to find them here."} action={tracks?.length ? <button className="playlist-action" onClick={() => {setSearch("");setFolder("");setTagQuery("");setSort("saved");}}>Clear filters</button> : <Link className="chrome-button" to="/search">Find music</Link>} /> :
             display === "grid" ? <IncrementalList resetKey={JSON.stringify([search,folder,tagQuery,sort,display])} items={visibleTracks} className="library-music-grid" renderItem={t=><TrackCard key={t.id} track={t} queue={visibleTracks} selectable={editMode} selected={selected.has(t.id)} onToggleSelect={toggleSelect}/>}/> :
             <IncrementalList resetKey={JSON.stringify([search,folder,tagQuery,sort,display])} items={visibleTracks} className="library-song-list" renderItem={(t,i)=><div key={t.id} className="library-song-item">{editMode&&<input type="checkbox" aria-label={"Select "+t.title} checked={selected.has(t.id)} onChange={()=>toggleSelect(t)}/>}<div className="min-w-0 flex-1"><TrackRow track={t} index={i} queue={visibleTracks} queueIndex={i}/></div></div>}/>}
           </section>}
           {libraryView === "playlists" && <>
             <section className="mb-8"><div className="library-section-heading"><h2>Your playlists <span>{ownPlaylists.length}</span></h2></div>
-              {!playlists ? <div className="py-8 grid place-items-center">{playlistError?<span role="status">Playlists will refresh automatically.<AutoRecover scope="library-playlists" disabled={!libraryActive} run={()=>reloadPlaylists(true)}/></span>:<Loader2 size={18} className="animate-spin" />}</div> : ownPlaylists.length ? <div className="library-playlist-grid">{ownPlaylists.map((pl) => <PlaylistCard key={pl.id} playlist={pl} />)}</div> : <EmptyState icon={ListMusic} title={search ? "No matching playlists" : "Your next mix starts here"} description={search ? "Try a different playlist name." : "Collect your favorites and make a playlist for any mood."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <button className="chrome-button" onClick={() => setShowCreate(true)}><Plus size={15} />Create playlist</button>} />}
+              {!playlists ? playlistError?<div role="status" className="library-refresh-status">Playlists will refresh automatically.<AutoRecover scope="library-playlists" disabled={!libraryActive} run={()=>reloadPlaylists(true)}/></div>:<ContentCards label="Loading playlists…" className="library-playlist-grid" count={4}/> : ownPlaylists.length ? <div className="library-playlist-grid">{ownPlaylists.map((pl) => <PlaylistCard key={pl.id} playlist={pl} />)}</div> : <EmptyState icon={ListMusic} title={search ? "No matching playlists" : "Your next mix starts here"} description={search ? "Try a different playlist name." : "Collect your favorites and make a playlist for any mood."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <button className="chrome-button" onClick={() => setShowCreate(true)}><Plus size={15} />Create playlist</button>} />}
             </section>
-            {otherPlaylists.length > 0 && <section><div className="library-section-heading"><h2>Saved playlists <span>{otherPlaylists.length}</span></h2></div><div className="library-playlist-grid">{otherPlaylists.map((pl) => <div key={pl.id} className="relative group/saved-playlist"><PlaylistCard playlist={pl} /><button onClick={(e) => {e.preventDefault();e.stopPropagation();unsavePlaylist(pl.id);}} disabled={unsavingIds.has(pl.id)} className={`absolute z-20 top-1 right-1 w-11 h-11 grid place-items-center rounded-full text-foreground transition disabled:opacity-60 ${editMode ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none group-hover/saved-playlist:opacity-100 group-hover/saved-playlist:pointer-events-auto group-focus-within/saved-playlist:opacity-100 group-focus-within/saved-playlist:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"}`} aria-label={`Remove ${pl.name} from saved playlists`} title="Remove saved playlist"><span className="w-6 h-6 rounded-full grid place-items-center bg-background/95 border border-border shadow-sm">{unsavingIds.has(pl.id) ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}</span></button></div>)}</div></section>}
+            {(otherPlaylists.length > 0||savedPlaylistError||savedPlaylists===null) && <section><div className="library-section-heading"><h2>Saved playlists {savedPlaylists&&<span>{otherPlaylists.length}</span>}</h2></div>{savedPlaylistError&&<LoadError message="Saved playlists couldn’t refresh. Your own playlists are separate." onRetry={loadSavedPlaylists}/>}
+            {savedPlaylists===null&&!savedPlaylistError&&<ContentCards label="Loading saved playlists…" className="library-playlist-grid" count={3}/>}<div className="library-playlist-grid">{otherPlaylists.map((pl) => <div key={pl.id} className="relative group/saved-playlist"><PlaylistCard playlist={pl} /><button onClick={(e) => {e.preventDefault();e.stopPropagation();unsavePlaylist(pl.id);}} disabled={unsavingIds.has(pl.id)} className={`absolute z-20 top-1 right-1 w-11 h-11 grid place-items-center rounded-full text-foreground transition disabled:opacity-60 ${editMode ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none group-hover/saved-playlist:opacity-100 group-hover/saved-playlist:pointer-events-auto group-focus-within/saved-playlist:opacity-100 group-focus-within/saved-playlist:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"}`} aria-label={`Remove ${pl.name} from saved playlists`} title="Remove saved playlist"><span className="w-6 h-6 rounded-full grid place-items-center bg-background/95 border border-border shadow-sm">{unsavingIds.has(pl.id) ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}</span></button></div>)}</div></section>}
           </>}
           {libraryView === "recent" && <section><div className="library-section-heading"><h2>Recently played <span>{recent.length}</span></h2></div>{recent.length ? <div className="library-song-list">{recent.map((t, i) => <TrackRow key={t.id} track={t} index={i} queue={recent} queueIndex={i} />)}</div> : <EmptyState icon={History} title={search ? "No matching recent music" : "Your listening history starts here"} description={search ? "Try a different song or artist." : "Songs you play on this device will appear here."} action={search ? <button className="playlist-action" onClick={()=>setSearch("")}>Clear search</button> : <Link to="/search" className="chrome-button">Find music</Link>} />}</section>}
-        </>}
+        </>
       </PullToRefresh>
       {showOrganize && <BulkOrganizeSheet folders={folders} trackIds={selectedIds} onClose={() => setShowOrganize(false)} onDone={() => {setShowOrganize(false);exitEditMode();load();}} />}
       {showCreate && <PlaylistStudio onClose={() => setShowCreate(false)} onCreated={() => {reloadPlaylists();chooseView("playlists");}} />}

@@ -1,3 +1,4 @@
+import {ContentCards,ContentRows} from "@/components/ContentSkeleton";
 import AutoRecover from "@/components/AutoRecover";
 import {Link as DiscoveryLink} from "react-router-dom";
 import {ChartNoAxesColumn,Disc3,ChevronRight} from "lucide-react";
@@ -9,7 +10,6 @@ import { removeSearch, readSearchHistory, rememberSearch, clearSearchHistory } f
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search as SearchIcon,
-  Loader2,
   X } from
 "lucide-react";
 import { useSearchParams, useLocation } from "react-router-dom";
@@ -166,10 +166,7 @@ export default function Search() {
   trackResults.length + artistResults.length + people.length + playlists.length;
   const firstSearchInFlight = hasQuery && searching && anyResults === 0;
 
-  const loader =
-  <div className="py-16 text-center" role="status" aria-label="Loading search content">
-      <Loader2 className="animate-spin inline text-foreground/40" size={22} />
-    </div>;
+  const loader = hasQuery ? <ContentRows label="Searching PUBLIC…"/> : <ContentCards label="Loading music…" className="genre-browse-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3" padded count={8}/>;
 
 
   return (
@@ -196,9 +193,7 @@ export default function Search() {
             className="w-full pl-11 pr-24 py-3.5 rounded-full border border-border bg-background text-sm font-medium focus:outline-none focus:ring-2 focus:ring-foreground/10 transition shadow-sm" />
 
           {searching && !firstSearchInFlight &&
-            <Loader2
-              size={15}
-              className="animate-spin absolute inset-y-0 right-16 my-auto text-foreground/40 pointer-events-none" />
+            <span role="status" className="absolute inset-y-0 right-14 my-auto h-fit text-[11px] text-muted-foreground pointer-events-none">Updating…</span>
           }
 
           {q &&
@@ -281,9 +276,9 @@ export default function Search() {
             loadingAll ? loader :
             <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}
         </section> :
-        browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> : loadingAll ? loader :
         genreList.length ?
-        <VinylCrate genres={genreList} onPick={chooseGenre} /> :
+        <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}<VinylCrate genres={genreList} onPick={chooseGenre}/></> :
+        browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> : loadingAll ? loader :
 
         <EmptyState
           title="Nothing published yet"
