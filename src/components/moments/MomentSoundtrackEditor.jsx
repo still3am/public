@@ -79,7 +79,8 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   return()=>cancelAnimationFrame(frame);
  },[playing,start,duration,total]);
 
- const bars=Array.from({length:64},(_,index)=>wave?.peaks?.length?wave.peaks[index%wave.peaks.length]:0.24+Math.abs(Math.sin(index*1.9))*0.62);
+ useEffect(()=>{const a=audio.current;if(a){a.volume=Math.max(0,Math.min(1,Number(musicVolume)||0));a.muted=Number(musicVolume)===0;}},[musicVolume,audioUrl]);
+ const bars=Array.from({length:64},(_,index)=>wave?.peaks?.length?wave.peaks[index%wave.peaks.length]:0.32);
  const selectionLeft=100*Math.min(start/total,1);
  const selectionWidth=100*Math.min(duration/total,Math.max(0,1-start/total));
  const gradient=palette.filter(color=>/^#[0-9a-f]{6}$/i.test(color)).length>=2
@@ -119,6 +120,13 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
    <button type="button" ref={done} className="moment-sound-done" onClick={onClose}>Done</button>
   </header>
 
+  <div className="moment-sound-canvas" aria-hidden="true">
+   <div className="moment-sound-artwork">
+    <div className="moment-sound-artwork-cover">{cover?<img src={cover} alt=""/>:<Music2 size={52}/>}</div>
+    <div className="moment-sound-artwork-meta"><strong>{track?.title||'Soundtrack'}</strong><small>{track?.artist||'PUBLIC'}</small></div>
+    {video&&<small className="moment-sound-note">Preview the full video mix on the Moment canvas after changing sound.</small>}
+   </div>
+  </div>
   <footer className="moment-sound-dock">
    <div className="moment-sound-transport">
     <span className="moment-sound-count" aria-hidden="true">{Math.round(duration)}</span>
@@ -131,7 +139,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
     </button>
    </div>
 
-   <div className="moment-sound-wave" aria-hidden="true" data-ready={wave?true:undefined}>
+   <div className="moment-sound-wave" aria-label={wave?'Song waveform':'Clip range; waveform unavailable'} role="img" data-ready={wave?true:undefined}>
     <div className="moment-sound-wave-bars">
      {bars.map((peak,index)=>{
       const at=(index+0.5)/bars.length*total;
@@ -145,10 +153,10 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
 
    <div className="moment-sound-trim">
     <label>Start<output>{momentClipTime(start)}</output>
-     <input type="range" min="0" max={Math.max(0,Math.round((total-duration)*10)/10)} step=".1" value={Math.min(start,Math.max(0,total-duration))} disabled={disabled||total<=duration} aria-valuetext={momentClipTime(start)} onChange={event=>changeStart(event.target.value)}/>
+     <input type="range" aria-label="Clip start" min="0" max={Math.max(0,Math.round((total-duration)*10)/10)} step=".1" value={Math.min(start,Math.max(0,total-duration))} disabled={disabled||total<=duration} aria-valuetext={momentClipTime(start)} onChange={event=>changeStart(event.target.value)}/>
     </label>
     <label>End<output>{momentClipTime(end)}</output>
-     <input type="range" min={Math.round((start+3)*10)/10} max={Math.round(Math.min(total,start+maxLength)*10)/10} step=".1" value={Math.min(end,Math.min(total,start+maxLength))} disabled={disabled} aria-valuetext={momentClipTime(end)} onChange={event=>changeEnd(event.target.value)}/>
+     <input type="range" aria-label="Clip end" min={Math.round((start+3)*10)/10} max={Math.round(Math.min(total,start+maxLength)*10)/10} step=".1" value={Math.min(end,Math.min(total,start+maxLength))} disabled={disabled} aria-valuetext={momentClipTime(end)} onChange={event=>changeEnd(event.target.value)}/>
     </label>
    </div>
 

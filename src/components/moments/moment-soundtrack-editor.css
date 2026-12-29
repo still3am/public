@@ -93,3 +93,12 @@
  .moment-sound-artwork{gap:20px}
  .moment-sound-wave{height:68px}
 }
+/* One focused soundtrack workspace: artwork in the free space and trim controls below. */
+.moment-sound-editor{grid-template-rows:auto minmax(120px,1fr) auto;overflow-y:auto}
+.moment-sound-editor .moment-sound-canvas{min-height:0;padding:8px 16px}
+.moment-sound-editor .moment-sound-artwork-cover{width:min(62vw,35dvh,300px)}
+.moment-sound-editor .moment-sound-dock{backdrop-filter:none}
+.moment-sound-editor .moment-sound-lengths button{min-height:44px}
+.moment-sound-editor .moment-sound-artwork-meta{max-width:100%}
+@media(min-width:768px){.moment-sound-editor .moment-sound-head{padding-top:18px}.moment-sound-editor .moment-sound-dock{margin-bottom:24px}.moment-sound-editor .moment-sound-artwork-cover{width:min(34dvh,300px)}}
+@media(max-height:620px){.moment-sound-editor{grid-template-rows:auto minmax(80px,1fr) auto}.moment-sound-editor .moment-sound-artwork-cover{width:min(22dvh,140px)}.moment-sound-editor .moment-sound-artwork{gap:4px}}

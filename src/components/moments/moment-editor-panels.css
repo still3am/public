@@ -71,3 +71,32 @@
 }
 .moment-clip-nudges button:disabled{opacity:.36}
 .moment-clip-tip{margin:0;color:hsl(var(--muted-foreground));font-size:11px;line-height:1.4}
+
+/* Editor controls remain usable in every format, and review matches the portrait reel. */
+.moment-story-composer .moment-caption-presets{display:flex;flex-wrap:wrap;gap:6px}
+.moment-caption-presets button{min-height:38px;border-radius:99px;padding:0 12px;background:hsl(var(--muted));color:hsl(var(--foreground));font-size:12px;font-weight:650}
+.moment-caption-presets button[aria-pressed=true]{background:hsl(var(--foreground));color:hsl(var(--background))}
+.moment-photo-order{display:grid;gap:5px;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.moment-photo-order-row{display:flex;align-items:center;gap:6px;padding:5px;border-radius:12px;background:hsl(var(--muted)/.55);min-width:0}
+.moment-photo-order-row img,.moment-photo-order-row video{width:38px;height:38px;object-fit:cover;border-radius:8px;flex:0 0 38px}
+.moment-photo-order-row>span{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.moment-photo-order-row button{display:grid;place-items:center;width:40px;min-height:44px;flex-shrink:0;border-radius:10px;color:hsl(var(--foreground))}
+.moment-photo-order-row button:disabled{opacity:.3}
+.moment-photo-order-row button:focus-visible,.moment-caption-presets button:focus-visible,.moment-review-edit-sound:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.moment-story-composer .moment-media-soundtrack{position:absolute;z-index:6;left:50%;top:calc(var(--moment-edge-top) + 54px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 17px;border-radius:999px;background:#17171bdd;color:#fff;box-shadow:0 5px 18px #0005;white-space:nowrap;font-size:13px;font-weight:650}
+.moment-review-sound{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.moment-review-sound>div{flex:1}
+.moment-review-edit-sound{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:650;background:hsl(var(--background));color:hsl(var(--foreground))}
+.moment-review-rights{line-height:1.5;opacity:.86;margin:0}
+.moment-story-composer[data-stage=preview] .moment-preview-label{background:#101014b8;color:white}
+@media(min-width:768px){
+ .moment-story-composer.moment-create-studio[data-stage=preview]{background:#111114}
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-story-preview{inset:0;display:grid;place-items:center;width:100%;height:100%;max-width:none}
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-draft-frame{width:min(100%,56.25dvh);height:100dvh;aspect-ratio:9/16;border-radius:16px}
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-draft-frame .moment-format-lyrics{width:100%;padding:9cqw 8cqw 15cqw;font-size:clamp(14px,8cqw,42px)}
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-draft-frame .moment-synced-lyrics{padding:16cqw 8cqw 20cqw}
+ .moment-story-composer.moment-create-studio[data-stage=preview] .moment-preview-copy{width:min(100%,56.25dvh);left:50%;right:auto;transform:translateX(-50%);padding-left:16px;padding-right:65px}
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-story-preview{width:min(100%,360px,40dvh)}
+}
+@media(max-width:420px){.moment-photo-order-row{gap:3px}.moment-photo-order-row button{width:36px}.moment-review-edit-sound{padding-inline:8px}.moment-caption-presets button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.moment-story-composer button{transition:none}}
