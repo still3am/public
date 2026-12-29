@@ -505,6 +505,39 @@
           }
         }
       }
+    },
+    "engagement_lock_token": {
+      "type": "string",
+      "rls": {
+        "read": false,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "engagement_lock_until": {
+      "type": "number",
+      "rls": {
+        "read": false,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "engagement_play_offset": {
+      "type": "number",
+      "rls": {
+        "read": false,
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [
