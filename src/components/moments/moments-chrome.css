@@ -149,3 +149,12 @@
  .public-app.moments-route .public-reels .reels-header>.reels-tabs{grid-column:2;grid-row:1;justify-self:center;max-width:100%;min-width:0}
  .public-app.moments-route .public-reels .reels-header>.moment-primary{grid-column:3;grid-row:1;justify-self:end}
 }
+
+/* Portrait iPads have room for a larger, still 9:16 reel. Size the height and
+   width together, preserve both navigation gutters and the measured player clearance. */
+@media(min-width:768px) and (max-width:1100px) and (orientation:portrait){
+ .public-app.moments-route .public-reels{
+   --reel-height:clamp(280px,min(calc(100dvh - var(--moment-top-clearance) - var(--moment-bottom-clearance)),calc((100vw - 168px) * 1.7777778)),1200px);
+   width:min(100%,calc(var(--reel-height) * .5625));max-width:100%
+ }
+}
