@@ -15,11 +15,17 @@ export function scopeNovaThread(requests,replies,userId){
  const time=x=>Date.parse(x.created_date||"")||0;
  return own.slice().sort((a,b)=>time(a)-time(b)).map(req=>({...req,replies:(grouped.get(req.id)||[]).sort((a,b)=>time(a)-time(b))}));
 }
+const NOVA_PAGE_ROUTES=new Set(["/","/home","/search","/discover","/library","/downloads","/profile","/artist","/artists","/album","/albums","/track","/tracks","/playlist","/playlists","/genre","/genres","/moments","/notes","/melody","/flow","/mix","/queue","/lyrics","/connect","/tv","/notifications","/settings","/admin","/support","/music-requests","/suggestions","/recent","/top","/records","/upload","/uploads"]);
+export function safeNovaPage(path){
+ if(typeof path!=="string"||!path.startsWith("/")||path.startsWith("//"))return "";
+ const root="/"+path.split(/[?#]/,1)[0].split("/")[1].toLowerCase();
+ return NOVA_PAGE_ROUTES.has(root)?root:"";
+}
 export function novaDraft(body,uid,clientId,path=""){
  const text=String(body||"").trim();
  if(!uid||!clientId||!text||text.length>MAX_NOVA_MESSAGE)throw Error("Enter a message of 1–4,000 characters.");
  // Only the route path is included, never query strings, tokens or page data.
- const safePath=typeof path==="string"&&path.startsWith("/")?path.split(/[?#]/,1)[0].slice(0,160):"";
+ const safePath=safeNovaPage(path);
  return {requester_id:uid,client_id:clientId,body:text,context_path:safePath,status:"queued"};
 }
 export async function queueNovaMessage({db,draft,isCurrent}){

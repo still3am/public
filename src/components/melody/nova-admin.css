@@ -9,12 +9,8 @@
 .nova-melody .nova-melody-log{scrollbar-width:thin;overscroll-behavior:contain;min-height:0}
 .nova-melody .nova-melody-turn{margin-top:5px}
 .nova-melody .melody-question{white-space:pre-wrap;overflow-wrap:anywhere}
-.nova-melody .nova-melody-question-meta{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px 10px;font-size:10px;line-height:1.4;color:rgba(255,255,255,.68);margin:0 3px 5px}
 .nova-melody .nova-melody-reply{color:#e3f8bd;white-space:pre-wrap;overflow-wrap:anywhere}
 .nova-melody .nova-melody-reply p{color:inherit}
-.nova-melody .nova-melody-context{display:block;font-size:10px;line-height:1.4;color:rgba(255,255,255,.60)!important;margin:5px 0}
-.nova-melody .nova-melody-from{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:750;letter-spacing:.025em;color:#e3f8bd;margin:2px 0 5px}
-.nova-melody .nova-melody-from span{font-weight:400;opacity:.70}
 .nova-melody .nova-melody-status:empty{display:none}
 .nova-melody .nova-melody-status .melody-status{margin:0;overflow-wrap:anywhere}
 .nova-melody-composer{position:relative}
@@ -23,7 +19,6 @@
 .nova-melody .nova-melody-send{color:#ddf8a3;display:grid;place-items:center}
 .nova-melody .nova-melody-send:disabled{opacity:.72}
 .nova-melody .nova-melody-send:not(:disabled){color:#18270c;background:#d2f080}
-.nova-melody .nova-melody-footnote{margin:5px 5px 0;color:rgba(255,255,255,.68);font-size:10px;line-height:1.25;text-align:left}
 .nova-melody .nova-melody-actions{position:absolute;bottom:calc(100% + 8px);left:0;right:0;z-index:3;background:rgba(9,22,15,.94);border:1px solid rgba(255,255,255,.20);border-radius:17px;padding:6px;box-shadow:0 10px 28px #0004;backdrop-filter:blur(14px)}
 .nova-melody .nova-melody-actions button{width:100%;display:flex;align-items:center;min-height:44px;gap:10px;padding:0 10px;border:0;background:none;color:white;text-align:left;border-radius:10px;font-size:13px}
 .nova-melody .nova-melody-actions button span{flex:1}
@@ -40,4 +35,20 @@
 .nova-melody .nova-melody-input textarea{overflow-y:auto}
 
 .nova-melody .nova-wake-menu{width:100%;display:flex;align-items:center;min-height:44px;gap:10px;padding:0 10px;border:0;color:white;text-align:left;border-radius:10px;font-size:13px;text-decoration:none}.nova-melody .nova-wake-menu:hover,.nova-melody .nova-wake-menu:focus-visible{background:rgba(255,255,255,.10)}
-.nova-melody .nova-wake-chip{display:inline-flex;align-items:center;gap:5px;color:#e7f9c9;text-decoration:none;font-size:11px;font-weight:650;min-height:34px;padding:2px 5px;margin:1px 0 0}.nova-melody .nova-wake-chip:focus-visible,.nova-melody .nova-wake-menu:focus-visible{outline:2px solid #d3f08b;outline-offset:2px}
+.nova-melody .nova-wake-menu:focus-visible{outline:2px solid #d3f08b;outline-offset:2px}
+
+/* Same minimal reading rhythm as MELODY; operational information stays in actions. */
+.nova-melody .nova-melody-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:7px;border-radius:20px}
+.nova-melody .nova-melody-actions button,.nova-melody .nova-wake-menu{gap:8px;min-width:0;padding:0 10px;font-size:13px}
+.nova-melody .nova-melody-actions p{grid-column:1/-1}
+.nova-melody .nova-melody-actions [aria-pressed="true"]{color:#e3f8bd}
+.nova-melody .nova-pending-indicator{display:flex;align-items:center;gap:5px;min-height:28px;padding:0 4px}
+.nova-melody .nova-pending-indicator>span{width:5px;height:5px;background:#d8f6a4;border-radius:50%;opacity:.8}
+.nova-melody .nova-pending-indicator>span:nth-child(2){opacity:.6}
+.nova-melody .nova-pending-indicator>span:nth-child(3){opacity:.4}
+.nova-melody .nova-wake-icon{display:inline-grid;place-items:center;min-width:44px;min-height:44px;color:#e7f9c9;text-decoration:none;margin-left:2px}
+.nova-melody .nova-message-state{font-size:12px;opacity:.85;text-align:right}
+.nova-melody .nova-melody-turn{margin-top:10px}
+.nova-melody .nova-melody-reply{margin-top:8px}
+.nova-melody .nova-melody-reply .melody-reply-actions{opacity:.76}
+.nova-melody .nova-melody-reply .melody-reply-actions:hover,.nova-melody .nova-melody-reply .melody-reply-actions:focus-within{opacity:1}
