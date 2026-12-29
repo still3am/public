@@ -50,7 +50,7 @@ assert.match(panel,/createPortal\(/);
 assert.match(panel,/visualViewport/);
 assert.match(panel,/className="melody-command"/);
 assert.match(panel,/motion=\{flowOn\?"flow":"static"\}/);
-assert.match(panel,/checks messages periodically/);assert.doesNotMatch(panel,/nova-melody-footnote|nova-melody-from|nova-melody-question-meta/);
+assert.match(panel,/checks messages periodically/);assert.match(panel,/showScreenshot&&!actionsOpen&&!askAssist/);assert.match(panel,/askAssist&&!actionsOpen&&!showScreenshot/);assert.doesNotMatch(panel,/nova-melody-footnote|nova-melody-from|nova-melody-question-meta/);
 console.log("PASS shared MELODY sheet, actual Flow renderer, compact composer, keyboard viewport, safe mail delivery notice");
 
 assert.match(panel,/className="melody-typed-line nova-reply-text"/);
