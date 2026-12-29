@@ -1,7 +1,7 @@
 {
   "batch": "022",
   "created_utc": "2026-12-29T19:44:49.922Z",
-  "status": "preflight-confirmed; mutation pending",
+  "status": "verified",
   "scope": "Approved published Other Track rows only",
   "source": "https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/UnderstandingSearchResults.html",
   "records": [
@@ -15,7 +15,8 @@
       "trackId": 1650001655,
       "sourceGenre": "Pop",
       "collectionId": 1650001647,
-      "lookupId": "1650001647"
+      "lookupId": "1650001647",
+      "verified": true
     },
     {
       "id": "6b1890807298001be3ec3193",
@@ -27,7 +28,8 @@
       "trackId": 1650001660,
       "sourceGenre": "Pop",
       "collectionId": 1650001647,
-      "lookupId": "1650001647"
+      "lookupId": "1650001647",
+      "verified": true
     },
     {
       "id": "6b18905d2f39d04ad15f4c3e",
@@ -39,7 +41,8 @@
       "trackId": 1650001659,
       "sourceGenre": "Pop",
       "collectionId": 1650001647,
-      "lookupId": "1650001647"
+      "lookupId": "1650001647",
+      "verified": true
     },
     {
       "id": "6b18909b85097f2769ef3b56",
@@ -51,7 +54,8 @@
       "trackId": 1807407659,
       "sourceGenre": "Alternative",
       "collectionId": 1807407529,
-      "lookupId": "1807407529"
+      "lookupId": "1807407529",
+      "verified": true
     },
     {
       "id": "6b189089bce0a7a038012a8f",
@@ -63,7 +67,8 @@
       "trackId": 1807408220,
       "sourceGenre": "Alternative",
       "collectionId": 1807407529,
-      "lookupId": "1807407529"
+      "lookupId": "1807407529",
+      "verified": true
     },
     {
       "id": "6b1882e2d381764e5664a8c1",
@@ -75,7 +80,8 @@
       "trackId": 1606543978,
       "sourceGenre": "Singer/Songwriter",
       "collectionId": 1606543960,
-      "lookupId": "1606543960"
+      "lookupId": "1606543960",
+      "verified": true
     },
     {
       "id": "6b1882a0181d8a717dcbff8e",
@@ -87,7 +93,8 @@
       "trackId": 1606543981,
       "sourceGenre": "Singer/Songwriter",
       "collectionId": 1606543960,
-      "lookupId": "1606543960"
+      "lookupId": "1606543960",
+      "verified": true
     },
     {
       "id": "6b188265c16f85e0300a5804",
@@ -99,7 +106,8 @@
       "trackId": 1606543983,
       "sourceGenre": "Singer/Songwriter",
       "collectionId": 1606543960,
-      "lookupId": "1606543960"
+      "lookupId": "1606543960",
+      "verified": true
     },
     {
       "id": "6b188d8fa4192cb9e7083154",
@@ -115,7 +123,8 @@
       "sources": [
         "https://music.apple.com/us/album/sauce-boyz-2/1597422749",
         "https://www.beatport.com/track/par-de-tenis/23095749"
-      ]
+      ],
+      "verified": true
     },
     {
       "id": "6b188d7e13c7c1ce7238cd2f",
@@ -127,7 +136,8 @@
       "trackId": 1597423489,
       "sourceGenre": "Latin",
       "collectionId": 1597422749,
-      "lookupId": "1597422749"
+      "lookupId": "1597422749",
+      "verified": true
     },
     {
       "id": "6b188d1dbf10c599c70e03e1",
@@ -139,7 +149,8 @@
       "trackId": 1597423762,
       "sourceGenre": "Latin",
       "collectionId": 1597422749,
-      "lookupId": "1597422749"
+      "lookupId": "1597422749",
+      "verified": true
     },
     {
       "id": "6b188f7e7403dd9d4d2e69b1",
@@ -151,7 +162,9 @@
       "trackId": 6802870307,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 6802869815,
-      "lookupId": "6802870307"
+      "lookupId": "6802870307",
+      "verified": true
     }
-  ]
+  ],
+  "verified_utc": "2026-12-29T19:48:10.387Z"
 }
