@@ -1,0 +1,157 @@
+{
+  "batch": "022",
+  "created_utc": "2026-12-29T19:44:49.922Z",
+  "status": "preflight-confirmed; mutation pending",
+  "scope": "Approved published Other Track rows only",
+  "source": "https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/UnderstandingSearchResults.html",
+  "records": [
+    {
+      "id": "6b189080d286747970bbd94e",
+      "title": "Sad Too Young",
+      "artist": "Julia Wolf",
+      "old": "Other",
+      "new": "Pop",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1650001655,
+      "sourceGenre": "Pop",
+      "collectionId": 1650001647,
+      "lookupId": "1650001647"
+    },
+    {
+      "id": "6b1890807298001be3ec3193",
+      "title": "Rookie of The Year",
+      "artist": "Julia Wolf",
+      "old": "Other",
+      "new": "Pop",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1650001660,
+      "sourceGenre": "Pop",
+      "collectionId": 1650001647,
+      "lookupId": "1650001647"
+    },
+    {
+      "id": "6b18905d2f39d04ad15f4c3e",
+      "title": "Sorority Girls",
+      "artist": "Julia Wolf",
+      "old": "Other",
+      "new": "Pop",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1650001659,
+      "sourceGenre": "Pop",
+      "collectionId": 1650001647,
+      "lookupId": "1650001647"
+    },
+    {
+      "id": "6b18909b85097f2769ef3b56",
+      "title": "Pearl",
+      "artist": "Julia Wolf",
+      "old": "Other",
+      "new": "Alternative",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1807407659,
+      "sourceGenre": "Alternative",
+      "collectionId": 1807407529,
+      "lookupId": "1807407529"
+    },
+    {
+      "id": "6b189089bce0a7a038012a8f",
+      "title": "You've Lost A Lot of Blood",
+      "artist": "Julia Wolf",
+      "old": "Other",
+      "new": "Alternative",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1807408220,
+      "sourceGenre": "Alternative",
+      "collectionId": 1807407529,
+      "lookupId": "1807407529"
+    },
+    {
+      "id": "6b1882e2d381764e5664a8c1",
+      "title": "The Way That I Love You",
+      "artist": "Passenger",
+      "old": "Other",
+      "new": "Singer/Songwriter",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1606543978,
+      "sourceGenre": "Singer/Songwriter",
+      "collectionId": 1606543960,
+      "lookupId": "1606543960"
+    },
+    {
+      "id": "6b1882a0181d8a717dcbff8e",
+      "title": "Remember to Forget",
+      "artist": "Passenger",
+      "old": "Other",
+      "new": "Singer/Songwriter",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1606543981,
+      "sourceGenre": "Singer/Songwriter",
+      "collectionId": 1606543960,
+      "lookupId": "1606543960"
+    },
+    {
+      "id": "6b188265c16f85e0300a5804",
+      "title": "Sandstorm",
+      "artist": "Passenger",
+      "old": "Other",
+      "new": "Singer/Songwriter",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1606543983,
+      "sourceGenre": "Singer/Songwriter",
+      "collectionId": 1606543960,
+      "lookupId": "1606543960"
+    },
+    {
+      "id": "6b188d8fa4192cb9e7083154",
+      "title": "Par de Tenis",
+      "artist": "Eladio Carrion",
+      "old": "Other",
+      "new": "Latin Trap",
+      "match": "exact normalized title, primary artist and duration/release; exact Apple album track-specific trap discussion and distributor Latin original",
+      "trackId": 1597423041,
+      "sourceGenre": "Latin",
+      "collectionId": 1597422749,
+      "lookupId": "1597422749",
+      "sources": [
+        "https://music.apple.com/us/album/sauce-boyz-2/1597422749",
+        "https://www.beatport.com/track/par-de-tenis/23095749"
+      ]
+    },
+    {
+      "id": "6b188d7e13c7c1ce7238cd2f",
+      "title": "Sin frenos",
+      "artist": "Eladio Carrion, Bizarrap, Duki",
+      "old": "Other",
+      "new": "Latin",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1597423489,
+      "sourceGenre": "Latin",
+      "collectionId": 1597422749,
+      "lookupId": "1597422749"
+    },
+    {
+      "id": "6b188d1dbf10c599c70e03e1",
+      "title": "Sauce Boy Freestyle 5",
+      "artist": "Eladio Carrion",
+      "old": "Other",
+      "new": "Latin",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 1597423762,
+      "sourceGenre": "Latin",
+      "collectionId": 1597422749,
+      "lookupId": "1597422749"
+    },
+    {
+      "id": "6b188f7e7403dd9d4d2e69b1",
+      "title": "Remember (feat. The Mind)",
+      "artist": "G Herbo",
+      "old": "Other",
+      "new": "Hip-Hop",
+      "match": "exact normalized title, primary artist and duration/release",
+      "trackId": 6802870307,
+      "sourceGenre": "Hip-Hop/Rap",
+      "collectionId": 6802869815,
+      "lookupId": "6802870307"
+    }
+  ]
+}
