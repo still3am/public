@@ -80,7 +80,7 @@ export default function BulkAddToPlaylistSheet({ trackIds = [], playlists, error
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">{pl.name}</div>
                   <div className="text-xs text-foreground/50">
-                    {new Set(pl.track_ids||[]).size} {new Set(pl.track_ids||[]).size === 1 ? "song" : "songs"}
+                    {new Set(pl.track_ids||[]).size} {new Set(pl.track_ids||[]).size === 1 ? "song" : "songs"}{pl.device_only?" · On this device":""}
                   </div>
                 </div>
                 {busyId === pl.id && <Loader2 size={16} className="animate-spin text-foreground/50" />}

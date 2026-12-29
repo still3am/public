@@ -4,7 +4,12 @@ import { actionError } from "./actionError.js";
 // ("Track unavailable", "Playlist name must be 1–160 characters", "Safety
 // review is unavailable") is the most useful thing to show, so it wins over
 // the studio's retry wording.
+export function isPlaylistServiceLimited(error) {
+  const detail=error?.response?.data;
+  return Number(error?.response?.status??error?.status)===402||[detail?.error,detail?.code,detail?.message,error?.code,error?.message].some(value=>/integration[ _-]credits?|credit limit/i.test(String(value||'')));
+}
 export function saveErrorMessage(error, fallback) {
+  if(isPlaylistServiceLimited(error))return "Cloud playlist saving is temporarily unavailable. Your draft is still here.";
   const reason = error?.response?.data?.error;
   if (typeof reason === "string" && reason.trim() && reason.length <= 200) return reason.trim();
   return actionError(error, fallback);

@@ -1,3 +1,6 @@
+import {listRecords} from '@/lib/offlineCache';
+import {useSafety} from '@/context/SafetyContext';
+import {withReadTimeout} from '@/lib/readTimeout';
 import {displaySearch} from "@/lib/displaySearch";
 import {actionError} from '@/lib/actionError';
 import {readAllPages} from '@/lib/readPages';
@@ -12,7 +15,7 @@ import {Image} from '@/components/ui/image';
 import {X,Plus,Check,Loader2,Search,Music2} from 'lucide-react';
 const fields=['id','title','artist','uploader_name','uploader_id','cover_art_url','genre','duration_seconds','explicit','is_published'];
 export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
- const {user}=useAuth(),{ids:libraryIds,refresh}=useLibrary();
+ const {user}=useAuth(),{ids:libraryIds,refresh}=useLibrary(),{blocked}=useSafety();
  const [own,setOwn]=useState([]),[published,setPublished]=useState(peekPublishedTracks),[query,setQuery]=useState(''),[scope,setScope]=useState('all'),[selected,setSelected]=useState(new Set()),[saving,setSaving]=useState(false),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[limit,setLimit]=useState(60);
  const [saveError,setSaveError]=useState('');
  const version=useRef(0),lock=useRef(false),alive=useRef(true),dialog=useRef(null);
@@ -21,20 +24,22 @@ export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
  const load=useCallback(async()=>{
   if(!user?.id)return;const request=++version.current;setLoading(true);setFailed(false);
   const local=(async()=>{
-   const [uploads,saved]=await Promise.allSettled([
-    readAllPages(options=>base44.entities.Track.filter({uploader_id:user.id},{sort:'-created_date',fields,...options})),
-    (async()=>{const ids=[...libraryIds],rows=[];for(let start=0;start<ids.length;start+=200)rows.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:ids.slice(start,start+200)}},{fields,...options})));return rows;})()
+   const [uploads,saved,downloads]=await Promise.allSettled([
+    withReadTimeout(readAllPages(options=>base44.entities.Track.filter({uploader_id:user.id},{sort:'-created_date',fields,...options})),12000),
+    withReadTimeout((async()=>{const ids=[...libraryIds],rows=[];for(let start=0;start<ids.length;start+=200)rows.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:ids.slice(start,start+200)}},{fields,...options})));return rows;})(),12000),
+    playlist.device_only?listRecords(user.id):Promise.resolve([])
    ]);
    if(request!==version.current)return;
    if(ownParts.current.uid!==user.id)ownParts.current={uid:user.id,uploads:[],saved:[]};
    if(uploads.status==='fulfilled')ownParts.current.uploads=uploads.value;
    if(saved.status==='fulfilled')ownParts.current.saved=saved.value;
-   setOwn([...new Map([...ownParts.current.uploads,...ownParts.current.saved].map(track=>[track.id,track])).values()]);
+   const localRows=downloads.status==='fulfilled'?(downloads.value||[]).filter(row=>row._blob?.size).map(({_blob,_coverBlob,...row})=>({...row,_offline:true})):[];
+   setOwn([...new Map([...localRows,...ownParts.current.uploads,...ownParts.current.saved].map(track=>[track.id,track])).values()]);
    if(uploads.status==='rejected'||saved.status==='rejected')setFailed(true);
   })();
-  const catalogue=getPublishedTracks().then(rows=>{if(request===version.current)setPublished(rows);}).catch(()=>{if(request===version.current)setFailed(true);});
+  const catalogue=withReadTimeout(getPublishedTracks(),12000).then(rows=>{if(request===version.current)setPublished(rows);}).catch(()=>{if(request===version.current)setFailed(true);});
   await Promise.allSettled([local,catalogue]);if(request===version.current)setLoading(false);
- },[user?.id,libraryKey]);
+ },[user?.id,libraryKey,playlist.device_only]);
  useEffect(()=>{
   alive.current=true;
   const previousFocus=document.activeElement;
@@ -48,8 +53,9 @@ export default function AddToPlaylistPicker({playlist,onClose,onAdded}){
  useEffect(()=>{setSelected(new Set());setQuery('');setScope('all');},[playlist?.id]);
  useEffect(()=>setLimit(60),[query,scope]);
  const existing=useMemo(()=>new Set(playlist?.track_ids||[]),[playlist]);
- const ownIds=useMemo(()=>new Set(own.map(track=>track.id)),[own]);
- const filtered=useMemo(()=>{const term=displaySearch(query),rows=[...new Map([...published,...own].filter(track=>track?.id).map(track=>[track.id,track])).values()];return rows.filter(track=>(scope!=='own'||ownIds.has(track.id))&&(!term||[track.title,track.artist,track.uploader_name,track.genre,track.album].some(value=>displaySearch(value).includes(term))));},[published,own,scope,query,ownIds]);
+ const currentOwn=ownParts.current.uid===user?.id?own:[];
+ const ownIds=useMemo(()=>new Set(currentOwn.map(track=>track.id)),[currentOwn]);
+ const filtered=useMemo(()=>{const term=displaySearch(query),rows=[...new Map([...published,...currentOwn].filter(track=>track?.id&&!blocked.has(track.uploader_id)).map(track=>[track.id,track])).values()];return rows.filter(track=>(scope!=='own'||ownIds.has(track.id))&&(!term||[track.title,track.artist,track.uploader_name,track.genre,track.album].some(value=>displaySearch(value).includes(term))));},[published,currentOwn,scope,query,ownIds,blocked]);
  if(!playlist)return null;
  const selectable=filtered.filter(track=>!existing.has(track.id));
  const toggle=id=>setSelected(previous=>{const next=new Set(previous);next.has(id)?next.delete(id):next.add(id);return next;});
