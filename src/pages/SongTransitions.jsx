@@ -14,7 +14,7 @@ function OptionTile({ active, onClick, locked, icon: Icon, title, subtitle }) {
     <button
       aria-pressed={active} onClick={onClick}
       disabled={locked}
-      className="w-full flex items-center gap-3.5 px-4 py-3.5 text-left hover:bg-foreground/[0.03] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition">
+      className={"w-full min-h-[72px] flex items-center gap-3.5 px-4 py-3.5 text-left active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition "+(active?"bg-foreground/[0.055]":"hover:bg-foreground/[0.03]")}>
       <div className="shrink-0 w-9 h-9 rounded-[7px] bg-muted grid place-items-center">
         <Icon size={17} className="text-muted-foreground" />
       </div>
@@ -47,16 +47,15 @@ function CrossfadeSlider({ value, disabled, onChange }) {
   const pct =
   (value - CROSSFADE_MIN) / (CROSSFADE_MAX - CROSSFADE_MIN) * 100;
   return (
-    <div className="px-4 py-4">
-      <div className="rounded-2xl bg-card border border-border px-4 py-5">
+    <div className="rounded-2xl bg-card border border-border px-4 py-5">
         <div className="text-sm font-semibold text-foreground mb-4">
           {value} seconds
         </div>
         <div className="transition-duration-slider relative h-11 flex items-center">
           <div className="relative w-full h-1.5 rounded-full bg-muted">
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-150"
-              style={{ width: `${disabled ? 0 : pct}%` }} />
+              className={"absolute inset-y-0 left-0 rounded-full transition-[width] duration-150 "+(disabled?"bg-foreground/20":"bg-primary")}
+              style={{ width: `${pct}%` }} />
             
           </div>
           <input
@@ -71,15 +70,15 @@ function CrossfadeSlider({ value, disabled, onChange }) {
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed" />
           
           <div
-            className="pointer-events-none absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-foreground shadow-md transition-colors"
-            style={{ left: `calc(${disabled ? 0 : pct}% - 12px)` }} />
+            className={"pointer-events-none absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full shadow-md transition-colors "+(disabled?"bg-muted-foreground/35":"bg-foreground")}
+            style={{ left: `clamp(0px, calc(${pct}% - 12px), calc(100% - 24px))` }} />
           
         </div>
         <div className="flex justify-between mt-4 text-[11px] text-muted-foreground">
           <span>1s</span>
           <span>12s</span>
         </div>
-      </div>
+        {disabled&&<p className="mt-4 text-xs text-muted-foreground">Select Crossfade to adjust the duration. Your last setting is kept.</p>}
     </div>);
 
 }
@@ -100,27 +99,27 @@ export default function SongTransitions() {
   const selectGapless = () => t.setMode(TRANSITION_MODES.GAPLESS);
 
   return (
-    <div className="song-transitions-page fixed inset-0 bg-background z-[70] flex flex-col text-foreground md:relative md:inset-auto md:z-auto md:max-w-4xl md:mx-auto md:border md:rounded-3xl md:overflow-hidden">
+    <div className="song-transitions-page fixed inset-0 bg-background z-[70] flex flex-col text-foreground md:relative md:inset-auto md:z-auto md:w-full md:overflow-visible">
       {/* Top bar */}
-      <div className="top-bar-safe flex items-center px-3 pt-2 pb-3 shrink-0">
+      <div className="top-bar-safe flex items-center px-3 pt-2 pb-3 shrink-0 md:px-0 md:pb-6 md:gap-3">
         <button data-navigation-circle=""
           onClick={back}
           className="tap-target -ml-1 inline-flex items-center gap-1 font-medium hover:opacity-70 transition"
           aria-label="Back">
           <ArrowLeft size={22} />
         </button>
-        <h1 className="flex-1 text-center text-[17px] font-bold truncate px-2">
+        <h1 className="flex-1 text-center text-[17px] font-bold truncate px-2 md:text-left md:text-3xl md:tracking-tight md:px-0">
           Song Transitions
         </h1>
-        <div className="w-9" />
+        <div className="w-9 md:hidden" />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-16 space-y-7 md:px-8 md:pb-8">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-16 space-y-6 md:px-0 md:pb-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
         {/* Master toggle */}
-        <section>
+        <section className="lg:col-span-2">
           <div className="rounded-2xl bg-card border border-border px-4 py-3.5">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[15px] font-semibold">Song Transitions</span>
+              <span className="text-[15px] font-semibold">Enable transitions</span>
               <button onClick={toggleMaster} role="switch" aria-label="Enable song transitions" aria-checked={masterOn} className="relative w-[56px] h-11 shrink-0 grid place-items-center">
                 <span className={`relative block w-[51px] h-[31px] rounded-full transition-colors ${masterOn ? 'bg-primary' : 'bg-muted'}`}>
                   <span className={`absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-background shadow transition-transform ${masterOn ? 'translate-x-[20px]' : 'translate-x-0'}`} />
@@ -128,7 +127,7 @@ export default function SongTransitions() {
               </button>
             </div>
             <p className="text-[13px] text-muted-foreground leading-snug mt-2">
-              Choose how songs join. Crossfade overlaps their endings; Gapless keeps the complete song before starting the next.
+              Choose how songs join during playback. Your preferred style is kept when transitions are off.
             </p>
           </div>
         </section>
@@ -149,14 +148,12 @@ export default function SongTransitions() {
             <OptionTile
               icon={GitMerge}
               title="Crossfade"
-              subtitle="Simple song transitions from one to the next for a set duration."
+              subtitle="Blend the end of one song into the beginning of the next."
               active={t.isCrossfade}
               onClick={selectCrossfade} />
             
           </div>
-          <p className="text-[12px] text-muted-foreground px-4 mt-2.5">
-            <span>Crossfade blends two songs; Gapless joins them without a fade.</span>
-          </p>
+          <p className="text-[12px] text-muted-foreground px-1 mt-2.5">Choose a style to enable transitions.</p>
         </section>
 
         {/* Crossfade duration */}

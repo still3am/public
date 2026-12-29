@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+import * as React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+globalThis.__uxReact=React;
+globalThis.__transitionState={mode:"crossfade",isCrossfade:true,isGapless:false,crossfadeSeconds:4};
+globalThis.__reviewState=[];
+async function load(path,stubs){
+ const source=fs.readFileSync(path,'utf8');
+ const parsed=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
+ assert.equal(parsed.parseDiagnostics.length,0,path);
+ const code=ts.transpileModule('const React=globalThis.__uxReact;const Icon=()=>null;const useEffect=()=>{};const useRef=x=>({current:x});\n'+stubs+'\n'+source.replace(/^import[\s\S]*?;\n/gm,''),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+ return import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+}
+const player=await load('src/pages/SongTransitions.jsx',`
+ const useNavigate=()=>()=>{},useTransitions=()=>globalThis.__transitionState;
+ const ArrowLeft=Icon,Check=Icon,GitMerge=Icon,AlignHorizontalJustifyCenter=Icon;
+ const TRANSITION_MODES={OFF:"off",CROSSFADE:"crossfade",GAPLESS:"gapless"},CROSSFADE_MIN=1,CROSSFADE_MAX=12;
+`);
+const render=Component=>renderToStaticMarkup(React.createElement(Component));
+let html=render(player.default);
+assert.match(html,/aria-label="Crossfade duration in seconds"[^>]*aria-valuetext="4 seconds"/);
+assert.doesNotMatch(html,/Select Crossfade to adjust/);
+assert.match(html,/lg:grid-cols-2/);
+globalThis.__transitionState={mode:"gapless",isCrossfade:false,isGapless:true,crossfadeSeconds:4};
+html=render(player.default);
+assert.match(html,/type="range"[^>]*disabled/);
+assert.match(html,/Your last setting is kept/);
+assert.match(html,/4 seconds/);
+assert.match(html,/clamp\(0px, calc\(27\.2727/);
+const review=await load('src/components/admin/CatalogReview.jsx',`
+ const useState=initial=>[globalThis.__reviewState.length?globalThis.__reviewState.shift():initial,()=>{}];
+ const FileAudio=Icon,RefreshCw=Icon;
+ const ContentRows=({label})=>React.createElement("div",{role:"status"},label);
+ const base44={};
+`);
+globalThis.__reviewState=[[], "", true];
+html=render(review.default);assert.match(html,/Loading publication requests/);assert.doesNotMatch(html,/You’re caught up/);
+globalThis.__reviewState=[[{id:"stale",snapshot:{title:"Old pending"}}], "Service temporarily limited", false];
+html=render(review.default);assert.match(html,/Publication review is temporarily unavailable/);assert.match(html,/Review actions are paused/);assert.doesNotMatch(html,/Old pending|You’re caught up/);
+globalThis.__reviewState=[[], "", false];
+html=render(review.default);assert.match(html,/You’re caught up/);assert.match(html,/No pending publication requests/);
+const src=fs.readFileSync('src/pages/Admin.jsx','utf8');
+const parsed=ts.createSourceFile('Admin.jsx',src,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX);
+assert.equal(parsed.parseDiagnostics.length,0);
+assert.match(src,/Your unfinished uploads/);
+assert.match(src,/<Suspense fallback=\{<ContentRows/);
+assert.match(src,/aria-pressed=\{section.id===item.id\}/);
+console.log('PASS transition value retention, responsive preferences, admin loading, genuine empty state and protection against stale moderation actions');

@@ -1,9 +1,11 @@
 import AutoRecover from "@/components/AutoRecover";
+import PublicOpening from "@/components/PublicOpening";
+import {ContentRows} from "@/components/ContentSkeleton";
 import {BrandMark} from '@/components/Logo';
 import { playlistDatabase } from '@/api/base44Client';
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { LayoutDashboard, Music2, Flag, Users, LifeBuoy, Settings2, ChevronRight, RefreshCw, Loader2, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard, Music2, Flag, Users, LifeBuoy, Settings2, ChevronRight, RefreshCw, ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import "@/components/admin/admin-dashboard.css";
@@ -50,7 +52,7 @@ function Dashboard() {
   useEffect(() => {if (section.id === "overview") refresh();return () => {version.current++;};}, [section.id]);
   return <div className="admin-workspace">
   <header className="admin-workspace-header"><div><h1><BrandMark/> Admin</h1></div><Link to="/" aria-label="Return to Public">Open Public<ArrowUpRight size={16} /></Link></header>
-  <div className="admin-workspace-layout"><nav className="admin-section-nav" aria-label="Admin sections">{SECTIONS.map((item) => <button type="button" key={item.id} onClick={() => choose(item.id)} aria-current={section.id === item.id ? "page" : undefined}><item.icon size={18} /><span>{item.label}</span></button>)}</nav>
+  <div className="admin-workspace-layout"><nav className="admin-section-nav" aria-label="Admin sections">{SECTIONS.map((item) => <button type="button" key={item.id} onClick={() => choose(item.id)} aria-current={section.id === item.id ? "page" : undefined} aria-pressed={section.id===item.id}><item.icon size={18} /><span>{item.label}</span></button>)}</nav>
    <div className="admin-workspace-main"><header className="admin-section-heading"><div><h2 aria-live="polite" aria-atomic="true">{section.label}</h2>{section.description && <p>{section.description}</p>}</div>{section.id === "overview" && <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh dashboard counts"><RefreshCw size={17} className={loading ? "animate-spin" : ""} /></button>}</header>
     {section.id === "overview" ? <>
      {failed && <p className="admin-refresh-note" role="status">Some counts are unavailable. Updating automatically.<AutoRecover scope="admin-counts" disabled={loading} run={refresh}/></p>}
@@ -66,10 +68,10 @@ function Dashboard() {
      <div className="admin-manage">
        <button onClick={()=>choose("members")}><Users size={20}/><span>Members<small>Manage accounts and access</small></span><ChevronRight size={16}/></button>
        <button onClick={()=>choose("requests")}><Music2 size={20}/><span>Song requests<small>See what listeners want</small></span><ChevronRight size={16}/></button>
-       <Link to="/unfinished-uploads"><ArrowUpRight size={20}/><span>Unfinished uploads<small>Complete release details</small></span><ChevronRight size={16}/></Link>
+       <Link to="/unfinished-uploads"><ArrowUpRight size={20}/><span>Your unfinished uploads<small>Complete details on your private files</small></span><ChevronRight size={16}/></Link>
        <button onClick={()=>choose("settings")}><Settings2 size={20}/><span>Settings<small>Access, ownership and banner</small></span><ChevronRight size={16}/></button>
      </div>
-    </> : <Suspense fallback={<div className="admin-panel-loading"><Loader2 size={22} className="animate-spin" /><span>Opening {section.label.toLowerCase()}…</span></div>}>
+    </> : <Suspense fallback={<ContentRows count={4} label={`Opening ${section.label.toLowerCase()}…`}/>}>
      {section.id === "music" && <><div className="admin-support-switch" role="group" aria-label="Music view">{["Submissions","Catalog reviews","Genres"].map((label,i)=><button key={label} aria-pressed={musicView===i} onClick={()=>setMusicView(i)}>{label}</button>)}</div>{musicView===0?<CatalogReview/>:musicView===1?<Music/>:<GenreTool/>}</>}{section.id === "requests" && <MusicRequests embedded />}{section.id === "reports" && <Reports />}{section.id === "members" && <Members />}
      {section.id === "support" && <><div className="admin-support-switch" role="group" aria-label="Support view"><button aria-pressed={!feedback} onClick={() => setFeedback(false)}>Requests</button><button aria-pressed={feedback} onClick={() => setFeedback(true)}>Suggestions</button></div>{feedback ? <Feedback /> : <Support />}</>}
      {section.id === "settings" && <div className="admin-settings-grid"><section><h3>Music protection & ownership</h3><Link className="underline" to="/ownership">Review options</Link></section><section><h3>Upload access</h3><Uploads /></section><section><h3>Announcements</h3><Banner /></section></div>}
@@ -80,7 +82,7 @@ function Dashboard() {
 }
 export default function Admin() {
   const { user, isLoadingAuth } = useAuth();
-  if (isLoadingAuth) return <div className="py-12 grid place-items-center"><Loader2 className="animate-spin" /></div>;
+  if (isLoadingAuth) return <PublicOpening message="Checking administrator access…"/>;
   if (user?.role !== "admin") return <div className="p-8 text-center"><p>You do not have access to this area.</p><Link to="/" className="underline">Return home</Link></div>;
   return <Dashboard key={user.id} />;
 }
