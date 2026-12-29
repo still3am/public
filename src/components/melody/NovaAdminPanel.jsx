@@ -57,6 +57,14 @@ export default function NovaAdminPanel({docked=false,onClose}){
  function moveDrag(e){if(dragStart.current===null)return;const dy=Math.max(0,e.clientY-dragStart.current);if(dy>8)dragged.current=true;setDrag(Math.min(120,dy*.78));}
  function endDrag(e){const dy=dragStart.current===null?0:e.clientY-dragStart.current;dragStart.current=null;setDrag(0);if(e.type!=="pointercancel"&&dy>70)closeRef.current?.();}
  const reviewing=thread.some(x=>x.status==="acknowledged");
+ const pendingKey=thread.filter(x=>x.status==="queued"||x.status==="acknowledged").map(x=>x.id).join(",");
+ // A visible, active conversation checks recent pending messages sooner.
+ // This is inbox read-only reconciliation, not a wake or model invocation.
+ useEffect(()=>{
+  if(!pendingKey)return;let timer=null,disposed=false;const started=Date.now();
+  const tick=()=>{if(disposed)return;if(document.visibilityState==="visible")refresh();const elapsed=Date.now()-started;const delay=document.visibilityState!=="visible"?30000:elapsed<60000?4000:elapsed<180000?8000:15000;timer=setTimeout(tick,delay);};
+  timer=setTimeout(tick,4000);return()=>{disposed=true;clearTimeout(timer);};
+ },[pendingKey,refresh]);
  const lastKey=thread.at(-1)?.id+":"+thread.flatMap(x=>x.replies).at(-1)?.id;
  useEffect(()=>{if(feed.current&&stickToBottom.current)feed.current.scrollTop=feed.current.scrollHeight;},[lastKey]);
  useEffect(()=>{const field=composer.current;if(!field)return;field.style.height="auto";field.style.height=Math.min(110,Math.max(44,field.scrollHeight))+"px";},[body]);
