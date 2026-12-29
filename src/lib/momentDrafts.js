@@ -15,11 +15,11 @@ function trackSummary(track){
 
 export function keepMomentDraft(owner,draft){
  if(!isCurrentMomentOwner(owner)||!draft?.requestId)return false;
- const {media,track,originals,requestId,style,caption,excerpt,lyricStyle,layout,start,duration,
+ const {media,track,originals,originalTracks,requestId,style,caption,excerpt,lyricStyle,layout,start,duration,
   musicVolume,originalVolume,photoAutoplay,lifetime,flow,promotion}=draft;
  stored={owner,draft:{
   requestId,style,caption,excerpt,lyricStyle,layout,start,duration,musicVolume,originalVolume,
-  photoAutoplay,lifetime,flow,promotion,track:trackSummary(track),originals:[...(originals||[])],
+  photoAutoplay,lifetime,flow,promotion,track:trackSummary(track),originals:[...(originals||[])],originalTracks:(originalTracks||[]).map(trackSummary),
   media:(media||[]).map(({file,size,type,duration,track})=>({file,size,type,duration,track:trackSummary(track)}))
  }};
  return true;

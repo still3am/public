@@ -9,18 +9,30 @@ import {Play,Pause,Music2} from 'lucide-react';
 import './moment-soundtrack-editor.css';
 
 // Sound stays focused on trim and mix. The format lives on the Edit canvas.
-export default function MomentSoundtrackEditor({track,start,duration,songLength,maxDuration,video=false,musicVolume=0,originalVolume=0,disabled=false,onTrim,onSoundMode,onChangeSong,onClose,look=null}){
+export default function MomentSoundtrackEditor({track,start,duration,songLength,maxDuration,video=false,videoSrc='',musicVolume=0,originalVolume=0,disabled=false,onTrim,onSoundMode,onChangeSong,onClose,look=null}){
  const [audioUrl,setAudioUrl]=useState('');
  const [loading,setLoading]=useState(true);
  const [playing,setPlaying]=useState(false);
  const [position,setPosition]=useState(Number(start)||0);
  const [message,setMessage]=useState('');
  const [wave,setWave]=useState(null);
- const audio=useRef(null),playhead=useRef(null),positionRef=useRef(Number(start)||0),done=useRef(null);
+ const previewRun=useRef(0),audio=useRef(null),videoPreview=useRef(null),playhead=useRef(null),positionRef=useRef(Number(start)||0),done=useRef(null);
  const cover=useCoverUrl(track?.cover_art_url),palette=useCoverPalette(track?.cover_art_url||'').colors,player=usePlayer();
  const total=Math.max(3,Number(songLength)||3);
  const end=start+duration;
  const maxLength=Math.max(3,Math.min(Number(maxDuration)||3,total));
+ const videoAvailable=Boolean(video&&videoSrc);
+ const canPlay=Boolean(audioUrl||videoAvailable&&Number(musicVolume)===0);
+ const stopPreview=()=>{previewRun.current++;audio.current?.pause();videoPreview.current?.pause();setPlaying(false);};
+ useEffect(()=>{
+  const a=audio.current,v=videoPreview.current;
+  const hide=()=>{if(document.hidden)stopPreview();};
+  document.addEventListener('visibilitychange',hide);
+  return()=>{previewRun.current++;document.removeEventListener('visibilitychange',hide);a?.pause();v?.pause();};
+ },[track?.id,videoSrc]);
+ useEffect(()=>{if(player.isPlaying)stopPreview();},[player.isPlaying]);
+ useEffect(()=>{if(disabled)stopPreview();},[disabled]);
+ useEffect(()=>{const v=videoPreview.current;if(v){v.volume=Math.max(0,Math.min(1,Number(originalVolume)||0));v.muted=Number(originalVolume)===0;}},[videoAvailable,originalVolume,videoSrc]);
 
  useEffect(()=>{
   let cancelled=false;
@@ -67,17 +79,18 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   if(!playing)return;
   let frame=0;
   const tick=()=>{
-   const a=audio.current;
-   if(a){
+   const a=audio.current,v=videoPreview.current;
+   if(a&&audioUrl){
     if(a.currentTime>=start+duration-.02){try{a.currentTime=start;}catch{/* ignore */}}
-    playhead.current?.style.setProperty('--play-left',100*Math.min(Math.max(a.currentTime,0)/total,1)+'%');
-    if(Math.abs(a.currentTime-positionRef.current)>=.2){positionRef.current=a.currentTime;setPosition(a.currentTime);}
    }
+   const current=a&&audioUrl?a.currentTime:start+((v?.currentTime||0)%Math.max(3,duration));
+   playhead.current?.style.setProperty('--play-left',100*Math.min(Math.max(current,0)/total,1)+'%');
+   if(Math.abs(current-positionRef.current)>=.2){positionRef.current=current;setPosition(current);}
    frame=requestAnimationFrame(tick);
   };
   frame=requestAnimationFrame(tick);
   return()=>cancelAnimationFrame(frame);
- },[playing,start,duration,total]);
+ },[playing,start,duration,total,audioUrl]);
 
  useEffect(()=>{const a=audio.current;if(a){a.volume=Math.max(0,Math.min(1,Number(musicVolume)||0));a.muted=Number(musicVolume)===0;}},[musicVolume,audioUrl]);
  const bars=Array.from({length:64},(_,index)=>wave?.peaks?.length?wave.peaks[index%wave.peaks.length]:0.32);
@@ -88,13 +101,14 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   : 'linear-gradient(90deg,hsl(var(--foreground)/.92),hsl(var(--muted-foreground)/.72))';
 
  async function toggle(){
-  const a=audio.current;
-  if(!a||!audioUrl||disabled)return;
-  if(!a.paused){a.pause();return;}
-  if(a.currentTime<start||a.currentTime>=start+duration)try{a.currentTime=start;}catch{/* ignore */}
-  player.pausePlayback?.();
-  try{await a.play();}
-  catch{setMessage('Playback could not start. Tap play to try again.');}
+  const a=audio.current,v=videoPreview.current;
+  if(!canPlay||disabled)return;
+  if(playing){stopPreview();return;}
+  if(a&&audioUrl&&(a.currentTime<start||a.currentTime>=start+duration))try{a.currentTime=start;}catch{/* ignore */}
+  if(v?.ended)try{v.currentTime=0;if(a&&audioUrl)a.currentTime=start;}catch{/* ignore */}
+  player.pausePlayback?.();setMessage('');const run=++previewRun.current;
+  try{const tasks=[];if(v)tasks.push(v.play());if(a&&audioUrl)tasks.push(a.play());await Promise.all(tasks);if(run!==previewRun.current){a?.pause();v?.pause();return;}setPlaying(true);}
+  catch{if(run===previewRun.current){stopPreview();setMessage('Playback could not start. Tap play to try again.');}}
  }
 
  function changeStart(value){
@@ -120,12 +134,14 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
    <button type="button" ref={done} className="moment-sound-done" onClick={onClose}>Done</button>
   </header>
 
-  <div className="moment-sound-canvas" aria-hidden="true">
-   <div className="moment-sound-artwork">
+  <div className="moment-sound-canvas">
+   {videoAvailable?<div className="moment-sound-video-preview">
+    <video ref={videoPreview} src={videoSrc} playsInline preload="metadata" aria-label="Video sound mix preview" onEnded={stopPreview} onError={()=>{stopPreview();setMessage('This video could not preview.');}}/>
+    <small className="moment-sound-note">Hear your video and music together. Adjust each level below.</small>
+   </div>:<div className="moment-sound-artwork" aria-hidden="true">
     <div className="moment-sound-artwork-cover">{cover?<img src={cover} alt=""/>:<Music2 size={52}/>}</div>
     <div className="moment-sound-artwork-meta"><strong>{track?.title||'Soundtrack'}</strong><small>{track?.artist||'PUBLIC'}</small></div>
-    {video&&<small className="moment-sound-note">Preview the full video mix on the Moment canvas after changing sound.</small>}
-   </div>
+   </div>}
   </div>
   <footer className="moment-sound-dock">
    <div className="moment-sound-transport">
@@ -134,7 +150,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
      <span className="moment-sound-progress-selection" style={{left:selectionLeft+'%',width:selectionWidth+'%'}}/>
      <span ref={playhead} className="moment-sound-playhead" style={{'--play-left':100*Math.min(Math.max(position,0)/total,1)+'%'}}/>
     </div>
-    <button type="button" className="moment-sound-play" onClick={toggle} disabled={disabled||loading||!audioUrl} aria-busy={loading||undefined} aria-label={playing?'Pause clip':'Play clip'}>
+    <button type="button" className="moment-sound-play" onClick={toggle} disabled={disabled||!canPlay||(loading&&!videoAvailable)} aria-busy={loading&&!videoAvailable||undefined} aria-label={playing?'Pause clip':'Play clip'}>
      {playing?<Pause size={18} aria-hidden="true"/>:<Play size={18} fill="currentColor" aria-hidden="true"/>}
     </button>
    </div>
@@ -165,13 +181,19 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
     {lengths.map(value=><button key={value} type="button" aria-pressed={Number(duration.toFixed(1))===value} disabled={disabled} onClick={()=>changeLength(value)}>{value}s</button>)}
    </div>
 
-   {video&&onSoundMode&&<div className="moment-sound-lengths" role="group" aria-label="Video sound">
-    <span>Sound</span>
-    {[['Music',.8,0],['Original',0,1],['Both',.8,.8]].map(([label,music,original])=><button key={label} type="button" disabled={disabled} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>onSoundMode(music,original)}>{label}</button>)}
-   </div>}
+   {video&&onSoundMode&&<>
+    <div className="moment-sound-lengths" role="group" aria-label="Video sound">
+     <span>Sound</span>
+     {[['Music',.8,0],['Original',0,1],['Both',.65,.65]].map(([label,music,original])=><button key={label} type="button" disabled={disabled} aria-pressed={(music>0)===(musicVolume>0)&&(original>0)===(originalVolume>0)} onClick={()=>onSoundMode(music,original)}>{label}</button>)}
+    </div>
+    <div className="moment-sound-trim moment-sound-levels" role="group" aria-label="Mix audio levels">
+     <label>Music<output>{Math.round(musicVolume*100)}%</output><input aria-label="Music volume" type="range" min="0" max="1" step=".01" value={musicVolume} disabled={disabled} aria-valuetext={Math.round(musicVolume*100)+'%'} onChange={e=>onSoundMode(Number(e.target.value),originalVolume)}/></label>
+     <label>Original<output>{Math.round(originalVolume*100)}%</output><input aria-label="Original video volume" type="range" min="0" max="1" step=".01" value={originalVolume} disabled={disabled} aria-valuetext={Math.round(originalVolume*100)+'%'} onChange={e=>onSoundMode(musicVolume,Number(e.target.value))}/></label>
+    </div>
+   </>}
 
    {message&&<p className="moment-sound-note" role="alert">{message}</p>}
-   <audio ref={audio} src={audioUrl||undefined} preload="metadata" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onLoadedMetadata={event=>{try{event.currentTarget.currentTime=start;}catch{/* ignore */}}} onTimeUpdate={event=>setPosition(event.currentTarget.currentTime)} onError={()=>setMessage('This song’s audio could not play.')}/>
+   <audio ref={audio} src={audioUrl||undefined} preload="metadata" onPause={()=>{if(!videoPreview.current||videoPreview.current.paused)setPlaying(false);}} onEnded={()=>{if(videoPreview.current&&!videoPreview.current.paused){const a=audio.current;if(a){a.currentTime=start;a.play().catch(stopPreview);}}else stopPreview();}} onLoadedMetadata={event=>{try{event.currentTarget.currentTime=start;}catch{/* ignore */}}} onTimeUpdate={event=>setPosition(event.currentTarget.currentTime)} onError={()=>{stopPreview();setMessage('This song’s audio could not play.');}}/>
   </footer>
  </div>;
 }

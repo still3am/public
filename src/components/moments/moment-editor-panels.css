@@ -100,3 +100,12 @@
 }
 @media(max-width:420px){.moment-photo-order-row{gap:3px}.moment-photo-order-row button{width:36px}.moment-review-edit-sound{padding-inline:8px}.moment-caption-presets button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.moment-story-composer button{transition:none}}
+
+/* Editing photos and video must show the same portrait crop as the posted
+   reel, even on wide screens. The editor itself remains full-screen. */
+@media(min-width:768px){
+ .moment-story-composer.moment-create-studio[data-stage=edit] .moment-story-preview:has(.moment-draft-frame[data-format=media]){background:#111114}
+ .moment-story-composer.moment-create-studio[data-stage=edit] .moment-story-preview .moment-draft-frame[data-format=media]{position:absolute;inset:50% auto auto 50%;width:min(calc((100dvh - 120px) * .5625),calc(100vw - 32px));height:auto;aspect-ratio:9/16;transform:translate(-50%,-50%);border-radius:18px;box-shadow:0 16px 55px #0005}
+ .moment-story-composer.moment-create-studio[data-stage=edit] .moment-draft-frame[data-format=media] .moment-draft-photos{top:12px;left:12px}
+ .moment-story-composer.moment-create-studio[data-stage=edit] .moment-draft-frame[data-format=media] .moment-media-wrap,.moment-story-composer.moment-create-studio[data-stage=edit] .moment-draft-frame[data-format=media] .moment-media{height:100%;aspect-ratio:9/16}
+}
