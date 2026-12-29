@@ -75,8 +75,7 @@ globalThis.__blocked=new Set(["blocked"]);
 const picker=await load(fs.readFileSync("src/components/profile/TrackPickerSheet.jsx","utf8"),common+`
 const useLibrary=()=>({ids:new Set()}),useCoverUrl=url=>url;
 const useNotePreview=()=>({playing:false,loading:false,play:async()=>{},stop(){}});
-const peekPublishedTracks=()=>[{id:"allowed",uploader_id:"friend",title:"Allowed song"},{id:"hidden",uploader_id:"blocked",title:"Blocked song"}];
-const getPublishedTracks=async()=>peekPublishedTracks(),subscribePublishedTracks=()=>()=>{};
+const usePagedTrackPicker=()=>({rows:[{id:"allowed",uploader_id:"friend",title:"Allowed song"},{id:"hidden",uploader_id:"blocked",title:"Blocked song"}],loading:false,error:"",hasMore:false,loadMore(){},reload(){}});
 const Check=()=>null,Search=Check,Loader2=Check,Music2=Check,X=Check,Image=()=>null;
 const Dialog=({children})=>React.createElement(React.Fragment,null,children);
 const DialogContent=Dialog,DialogHeader=Dialog,DialogTitle=Dialog,DialogDescription=Dialog;

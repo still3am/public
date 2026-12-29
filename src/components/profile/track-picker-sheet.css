@@ -17,3 +17,18 @@
  .profile-song-picker .track-picker-header{padding-top:2px;gap:8px}
  .profile-song-picker.moment-music-sheet .track-picker-heading p{font-size:11px}
 }
+
+.profile-song-picker .profile-picker-row{min-height:64px;gap:12px;padding-block:9px;border-radius:14px}
+.profile-song-picker .profile-picker-cover{flex-shrink:0;overflow:hidden;aspect-ratio:1;isolation:isolate}
+.profile-song-picker .profile-picker-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.profile-song-picker .profile-picker-row:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:-2px}
+.profile-song-picker .moment-music-transport{
+ padding:10px;border-radius:19px;gap:10px;align-items:center
+}
+.profile-song-picker .moment-music-transport .moment-use-soundtrack{
+ display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:auto;min-width:104px;min-height:44px;
+ border-radius:999px;padding-inline:13px;font-size:12px;font-weight:750;white-space:nowrap
+}
+.profile-song-picker .moment-music-transport button[aria-label="Play preview"],.profile-song-picker .moment-music-transport button[aria-label="Pause preview"]{background:hsl(var(--foreground)/.07)}
+.profile-song-picker .view-switch{scrollbar-width:none}
+@media(max-width:360px){.profile-song-picker .moment-music-transport .moment-use-soundtrack{min-width:88px;padding-inline:9px}.profile-song-picker .moment-music-transport{gap:6px;padding:8px}.profile-song-picker .moment-music-transport-title strong{font-size:12px}}
