@@ -36,3 +36,17 @@ export function summarizeGenre(tracks){
  const rows=genreRanking(tracks);const artists=new Set(rows.map(t=>clean(t.artist).toLocaleLowerCase("en")).filter(Boolean));
  return {count:rows.length,artists:artists.size,playable:rows.filter(isGenrePlayable),covers:pickGenreArtwork(rows,2)};
 }
+
+// A snapping shelf targets each card's real resting offset, not its padded
+// border-box position. Including the inset avoids a 3px no-op first click.
+export function genreShelfTarget(positions,left,max,direction,inset=0){
+ const offsets=positions.map(value=>Math.max(0,Math.min(max,value-inset)));
+ const epsilon=4;
+ const target=direction>0?offsets.find(value=>value>left+epsilon)??max:[...offsets].reverse().find(value=>value<left-epsilon)??0;
+ return Math.max(0,Math.min(max,target));
+}
+export const GENRE_VIDEO_PAGE_SIZE=12;
+export function genreVideoPage(rows,limit=GENRE_VIDEO_PAGE_SIZE){
+ const count=Math.max(GENRE_VIDEO_PAGE_SIZE,Math.floor(Number(limit)||GENRE_VIDEO_PAGE_SIZE));
+ return rows.slice(0,count);
+}

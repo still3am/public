@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
 import Logo from "@/components/Logo";
 import { reportActionError } from "@/lib/actionError";
-import { summarizeGenre,genreRanking,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount,pickGenreArtwork } from "@/lib/genreCatalogue";
+import { summarizeGenre,genreRanking,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount,pickGenreArtwork,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE } from "@/lib/genreCatalogue";
 import { appearsInReleaseFeeds } from "@/lib/releaseFeedVisibility";
 import ReleaseList from "@/components/ReleaseList";
 import { usePlayer } from "@/context/PlayerContext";
@@ -68,7 +68,7 @@ function GenreMixTile({mix}){
   </div>;
 }
 
-function Shelf({ id = undefined, title, children }) {
+function Shelf({ id = undefined, title, children,footer=null }) {
   const rail = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   const childCount = Children.count(children);
@@ -117,9 +117,8 @@ function Shelf({ id = undefined, title, children }) {
     const origin = element.getBoundingClientRect().left + element.clientLeft;
     const positions = Array.from(element.children, card => left + card.getBoundingClientRect().left - origin);
     const max = element.scrollWidth - element.clientWidth;
-    const target = direction > 0
-      ? (positions.find(position => position > left + 2) ?? max)
-      : (positions.findLast(position => position < left - 2) ?? 0);
+    const padding=parseFloat(getComputedStyle(element).scrollPaddingInlineStart)||0;
+    const target=genreShelfTarget(positions,left,max,direction,padding);
     element.scrollTo({
       left: Math.max(0, Math.min(max, target)),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -133,16 +132,17 @@ function Shelf({ id = undefined, title, children }) {
         <button data-navigation-circle="" type="button" disabled={edges.end} className="genre-shelf-arrow" aria-label={`Next ${title.toLowerCase()}`} onClick={() => scroll(1)}><ChevronRight size={17} /></button>
       </div>}
     </div>
-    <div ref={rail} data-horizontal-scroll="" className="genre-shelf-rail">
+    <div ref={rail} id={id?id+"-rail":undefined} data-horizontal-scroll="" className="genre-shelf-rail">
       {children}
     </div>
+    {footer}
   </section>;
 }
 
 function CoverCard({ track=undefined,to, source, title, artist, onPlay = undefined, playing = false, wide = false }) {
   const PlaybackIcon = playing ? Pause : Play;
   const lp=useLongPressMenu(!track,{allowButtons:true});
-  return <div ref={lp.ref} {...lp.handlers} onClickCapture={e=>{if(e.currentTarget.contains(e.target)&&lp.consumeLongPress()){e.preventDefault();e.stopPropagation();}}} className={`song-menu-surface genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
+  return <div ref={lp.ref} {...lp.handlers} onClickCapture={e=>{if(e.currentTarget.contains(e.target)&&lp.consumeLongPress()){e.preventDefault();e.stopPropagation();}}} className={`song-menu-surface genre-song-card relative shrink-0 snap-start ${wide ? "genre-video-card" : "genre-square-card"}`}>
     <Link to={to} className="genre-card-link" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
       <div className="relative">
         <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full object-cover`} />
@@ -164,6 +164,7 @@ const RECENTLY_ADDED_LIMIT = 6;
 
 export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
   const player = usePlayer();
+  const [videoLimit,setVideoLimit]=useState(GENRE_VIDEO_PAGE_SIZE);
   const { popular, recent, releases, emerging, videos } = useMemo(() => {
     const popular=genreRanking(tracks).filter(isGenrePlayable);
     const recent=tracks.filter(appearsInReleaseFeeds).sort((a,b)=>addedAt(b)-addedAt(a)||String(a.id).localeCompare(String(b.id)));
@@ -219,8 +220,8 @@ export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
       {emerging.map(track=>songCard(track,emergingQueue))}
     </Shelf>}
 
-    {videos.length > 0 && <Shelf id="genre-videos" title="Music videos">
-      {videos.map(({ track, artwork }) => <CoverCard key={track.id} track={track} to={`/track/${track.id}#music-video`}
+    {videos.length>0&&<Shelf id="genre-videos" title="Music videos" footer={videos.length>GENRE_VIDEO_PAGE_SIZE?<div className="genre-video-more"><span role="status">{Math.min(videoLimit,videos.length)} of {videos.length} videos</span>{videoLimit<videos.length&&<button type="button" aria-controls="genre-videos-rail" onClick={()=>setVideoLimit(value=>value+GENRE_VIDEO_PAGE_SIZE)}>Show more</button>}</div>:null}>
+      {genreVideoPage(videos,videoLimit).map(({ track, artwork }) => <CoverCard key={track.id} track={track} to={`/track/${track.id}#music-video`}
         source={artwork} title={track.title} artist={track.artist} wide />)}
     </Shelf>}
 

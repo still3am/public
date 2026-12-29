@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {genreInventory,genreTracksFor,genreRanking,isGenrePlayable,summarizeGenre} from "../src/lib/genreCatalogue.js";
+import {genreInventory,genreTracksFor,genreRanking,isGenrePlayable,summarizeGenre,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE} from "../src/lib/genreCatalogue.js";
 import {buildGenreMixes} from "../src/lib/genreMixes.js";
 const track=(id,extra={})=>({id,genre:"R&B",title:"Song "+id,artist:"Artist "+id,is_published:true,approval_status:"approved",audio_url:"synthetic",cover_art_url:"cover-"+id,play_count:0,published_at:"2026-12-01T00:00:00Z",...extra});
 test("normalized genre inventory deduplicates and filters nonpublic songs, puts Other last",()=>{
@@ -27,4 +27,19 @@ test("small catalog does not invent empty or identical playlists",()=>{
  const single=buildGenreMixes("R&B",[track("a")]);assert.equal(single.length,1);assert.equal(single[0].id,"essentials");
  assert.equal(buildGenreMixes("R&B",[track("x",{audio_url:""})]).length,0);
  const duplicate=buildGenreMixes("R&B",[track("a",{title:"Same",artist:"Same"}),track("b",{title:"Same",artist:"Same"})]);assert.equal(duplicate.length,1);
+});
+
+test("shelf advances past padded first card and reverses to previous snap offset",()=>{
+ const positions=[3,339,675,1011,1347],max=1010;
+ assert.equal(genreShelfTarget(positions,0,max,1,3),336);
+ assert.equal(genreShelfTarget(positions,336,max,1,3),672);
+ assert.equal(genreShelfTarget(positions,672,max,-1,3),336);
+ assert.equal(genreShelfTarget(positions,336,max,-1,3),0);
+ assert.equal(genreShelfTarget(positions,1008,max,1,3),1010);
+});
+test("video shelf starts with a bounded page and reveals every original item in order",()=>{
+ const rows=Array.from({length:287},(_,i)=>({id:i}));
+ assert.equal(genreVideoPage(rows).length,GENRE_VIDEO_PAGE_SIZE);
+ assert.deepEqual(genreVideoPage(rows,24),rows.slice(0,24));
+ assert.deepEqual(genreVideoPage(rows,300),rows);
 });
