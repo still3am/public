@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createPlayQualifier,playThreshold} from '../src/lib/playQualifier.js';
+const q=createPlayQualifier(),base={uid:'listener',id:'song',session:1,duration:180,playing:true};
+assert.equal(q({...base,position:0,now:0}),false);
+assert.equal(q({...base,position:80,now:1000}),false,'seek does not count');
+for(let i=1;i<30;i++)assert.equal(q({...base,position:80+i,now:1000+i*1000}),false);
+assert.equal(q({...base,position:110,now:31000}),true);
+assert.equal(q({...base,position:111,now:32000}),false,'one count per playback session');
+assert.equal(q({...base,uid:'second',position:111,now:33000}),false,'account switch resets qualification');
+const short=createPlayQualifier(),shortBase={...base,duration:12};
+short({...shortBase,position:0,now:0});
+short({...shortBase,position:3,now:3000});
+short({...shortBase,position:3,playing:false,now:5000});
+assert.equal(short({...shortBase,position:3,playing:true,now:15000}),false);
+assert.equal(short({...shortBase,position:6,now:18000}),true);
+assert.equal(playThreshold(0),30);assert.equal(playThreshold(10),5);assert.equal(playThreshold(200),30);
+console.log('PASS real forward playback qualification, seek/pause rejection, one count, account isolation');

@@ -1,6 +1,7 @@
 import {clearNegativePreference} from "./preferenceFeedback.js";
+import {reconcileTrackLike} from "./trackEngagementClient.js";
 // Account-scoped like state. Native Like RLS permits only the signed-in owner.
-const jobs = new Map();
+const jobs = new Map(),countJobs=new Map();
 const key = uid => "public:offline:likes:" + encodeURIComponent(uid);
 const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 const rows = page => {if(Array.isArray(page))return page;if(Array.isArray(page?.items))return page.items;throw Error("Could not read likes.");};
@@ -16,11 +17,37 @@ export async function readLikeState(client,uid,id) {
  const saved=cache(uid)[id];
  if(saved?.pending || offline())return !!saved?.liked;
  const liked=rows(await client.entities.Like.filter({user_id:uid,track_id:id},"-created_date",1)).length>0;
- remember(uid,id,{liked});return liked;
+ remember(uid,id,{...(saved?.countPending?{countPending:true,nextCountAt:saved.nextCountAt||0,countToken:saved.countToken}:{}),liked});return liked;
 }
 async function owner(client,uid) {
  const user=await client.auth.me();
  if(user?.id!==uid||user.is_blocked||user.disabled)throw Object.assign(Error("Sign in again to like this song."),{status:401});
+}
+// Public counters are reconciled after the native personal preference is
+// confirmed. A failed aggregate update never undoes that private like.
+async function syncLikeCount(client,uid,id){
+ const jobKey=uid+':'+id;if(countJobs.has(jobKey))return countJobs.get(jobKey);
+ const entry=cache(uid)[id];if(!entry?.countPending||offline()||entry.nextCountAt>Date.now())return;
+ const token=entry.countToken;
+ let job;job=(async()=>{
+  try{
+   await owner(client,uid);
+   const before=cache(uid)[id];
+   if(!before?.countPending||before.countToken!==token)return;
+   remember(uid,id,{...before,nextCountAt:Date.now()+120000});
+   await reconcileTrackLike(client,uid,id);
+   const current=cache(uid)[id];
+   if(current?.countToken===token)remember(uid,id,{liked:!!current.liked,...(current.pending?{pending:true,token:current.token}:{})});
+  }catch(error){
+   const status=Number(error?.response?.status??error?.status??0);
+   const current=cache(uid)[id];
+   if(current?.countToken===token){
+    if([403,404,422].includes(status))remember(uid,id,{liked:!!current.liked,...(current.pending?{pending:true,token:current.token}:{})});
+    else remember(uid,id,{...current,nextCountAt:Date.now()+([402,429].includes(status)?300000:120000)});
+   }
+  }
+ })().finally(()=>{if(countJobs.get(jobKey)===job)countJobs.delete(jobKey);});
+ countJobs.set(jobKey,job);return job;
 }
 export function setLikeState(client,uid,id,liked) {
  if(!uid||!id||typeof liked!=="boolean")return Promise.reject(Error("Invalid like."));
@@ -37,18 +64,19 @@ export function setLikeState(client,uid,id,liked) {
   const query={user_id:uid,track_id:id};
   const read=async()=>rows(await client.entities.Like.filter(query,"-created_date",100));
   const before=await read();
+  await owner(client,uid);
   try {
    if(liked&&!before.length){const saved=await client.entities.Like.create(query);if(!saved?.id)throw Error("Like was not confirmed.");}
    if(!liked&&before.length)await client.entities.Like.deleteMany(query);
-  } catch(error) {if((await read().catch(()=>null))?.length>0!==liked)throw error;}
+  } catch(error) {const confirmed=await read().catch(()=>null);if(!confirmed||(confirmed.length>0)!==liked)throw error;}
   const actual=(await read()).length>0;
+  await owner(client,uid);
   if(actual!==liked)throw Error("Like was not confirmed.");
   // Preserve a newer queued choice if another tab changed it during this save.
   const queued=cache(uid)[id];
-  if(!queued?.pending || queued.token===initial?.token)remember(uid,id,{liked});
+  if(!queued?.pending || queued.token===initial?.token)remember(uid,id,{liked,countPending:true,countToken:Date.now()+":"+Math.random(),nextCountAt:0});
   changed(uid,id,liked);
-  // Counter maintenance is optional; a backend outage cannot undo a saved like.
-  client.functions?.invoke("toggleLike",{track_id:id,recount_only:true}).catch(()=>{});
+  void syncLikeCount(client,uid,id);
   return {liked,pending:false};
  })();
  jobs.set(jobKey,{liked,promise});
@@ -57,11 +85,13 @@ export function setLikeState(client,uid,id,liked) {
 }
 export async function syncPendingLikes(client,uid) {
  if(!uid||offline())return;
- for(const [id,entry] of Object.entries(cache(uid))) {
-  if(!entry?.pending)continue;
+ for(const [id,entry] of Object.entries(cache(uid)).filter(([,entry])=>entry?.pending).slice(0,20)) {
   await owner(client,uid);
   await setLikeState(client,uid,id,!!entry.liked);
   const latest=cache(uid)[id];
-  if(latest?.token===entry.token)remember(uid,id,{liked:!!entry.liked});
+  if(latest?.token===entry.token)remember(uid,id,{liked:!!entry.liked,countPending:true,countToken:Date.now()+':'+Math.random(),nextCountAt:0});
+ }
+ for(const [id,entry] of Object.entries(cache(uid)).filter(([,entry])=>entry?.countPending&&entry.nextCountAt<=Date.now()).slice(0,10)){
+  await owner(client,uid);await syncLikeCount(client,uid,id);
  }
 }

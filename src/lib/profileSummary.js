@@ -28,6 +28,22 @@ window.addEventListener('follows:changed', (event) => {
   }
 });
 
+// Update only previously fetched, viewer-scoped profile totals from confirmed
+// server counters. No global catalog reload or estimated +1 is needed.
+window.addEventListener('track-engagement:changed',event=>{
+ const change=event.detail;if(!change?.uid||!change.trackId)return;
+ const patch=Object.fromEntries(['play_count','like_count'].filter(field=>Number.isSafeInteger(change[field])&&change[field]>=0).map(field=>[field,change[field]]));
+ if(!Object.keys(patch).length)return;
+ for(const [queryKey,tracks] of cache.getQueriesData({queryKey:['profile-summary',change.uid]})){
+  const [,viewerId,targetId,field]=queryKey;
+  if(field!=='tracks'||!Array.isArray(tracks)||!tracks.some(track=>track.id===change.trackId))continue;
+  const updated=tracks.map(track=>track.id===change.trackId?{...track,...patch}:track);
+  cache.setQueryData(queryKey,updated);
+  const totals=updated.reduce((total,track)=>({plays:total.plays+(Number(track.play_count)||0),likes:total.likes+(Number(track.like_count)||0)}),{plays:0,likes:0});
+  cache.setQueryData(key(viewerId,targetId,'totals'),totals);
+  window.dispatchEvent(new CustomEvent('profile-engagement:changed',{detail:{uid:viewerId,targetId,totals}}));
+ }
+});
 export function cachedProfileSummary(viewerId, targetId) {
   const read = (field) => cache.getQueryData(key(viewerId, targetId, field));
   const totals = /** @type {{plays:number, likes:number}|undefined} */ (read('totals'));

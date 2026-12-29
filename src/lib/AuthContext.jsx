@@ -3,6 +3,7 @@ import {setThemePaletteAccount} from "./useTheme.js";
 import {withReadTimeout} from "./readTimeout.js";
 import { base44 } from '@/api/base44Client';
 import {syncPendingLikes} from "@/lib/likeActions";
+import {syncPendingPlays} from "@/lib/trackEngagementClient";
 import {syncPendingFollows} from "@/lib/followActions";
 import {clearPersonalData} from '@/lib/clearPersonalData';
 import {scopeMomentDraft} from '@/lib/momentDrafts';
@@ -194,10 +195,12 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(()=>{
     if(!user?.id)return;
-    let running=false,stopped=false;
-    const sync=async()=>{if(running||stopped)return;running=true;try{await syncPendingLikes(base44,user.id);}catch{}finally{running=false;}};
-    sync();window.addEventListener("online",sync);window.addEventListener("focus",sync);
-    return()=>{stopped=true;window.removeEventListener("online",sync);window.removeEventListener("focus",sync);};
+    const uid=user.id;let running=false,stopped=false;
+    const active=()=>!stopped&&account.current===uid;
+    const sync=async()=>{if(running||!active()||document.hidden||!navigator.onLine)return;running=true;try{await Promise.allSettled([syncPendingLikes(base44,uid),syncPendingPlays(base44,uid,{isActive:active})]);}finally{running=false;}};
+    const stop=()=>{stopped=true;};
+    sync();const timer=setInterval(sync,60000);window.addEventListener("online",sync);window.addEventListener("focus",sync);document.addEventListener("visibilitychange",sync);window.addEventListener("account:cleared",stop);
+    return()=>{stopped=true;clearInterval(timer);window.removeEventListener("online",sync);window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",sync);window.removeEventListener("account:cleared",stop);};
   },[user?.id]);
 
   // Recover only explicit, account-scoped follow requests while this account

@@ -64,6 +64,7 @@ function makeCache(fetcher, ttl = TTL) {
     }).finally(()=>{if(inflight===request)inflight=null;});
     inflight=request;return request;
   };
+  read.patch=apply=>{if(hasValue)value=apply(value);};
   return read;
 }
 
@@ -88,6 +89,17 @@ export const getPublishedTracks=makeCache(async()=>{
  }catch(error){if(startedGeneration===catalogGeneration)publishSnapshot(partial.length?[...new Map(partial.map(t=>[t.id,t])).values()]:completePublished);throw error;}
 });
 
+// Merge authoritative song-count changes into the already-loaded browse
+// snapshot without another full-catalog fetch on every qualified listen.
+window.addEventListener('track-engagement:changed',event=>{
+ const change=event.detail;if(!change?.trackId)return;
+ const patch=Object.fromEntries(['play_count','like_count'].filter(field=>Number.isSafeInteger(change[field])&&change[field]>=0).map(field=>[field,change[field]]));
+ if(!Object.keys(patch).length)return;
+ const apply=rows=>Array.isArray(rows)?rows.map(row=>row.id===change.trackId?{...row,...patch}:row):rows;
+ getPublishedTracks.patch(apply);
+ completePublished=apply(completePublished);
+ if(publishedSnapshot.some(row=>row.id===change.trackId))publishSnapshot(apply(publishedSnapshot));
+});
 // Most played first — the same complete catalogue, ranked.
 export const getTopTracks = async (fresh=false) =>
   [...await getPublishedTracks(fresh)].sort((a,b)=>(b.play_count||0)-(a.play_count||0));
