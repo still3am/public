@@ -1,5 +1,5 @@
 import {recapNoticeFilter} from '@/lib/recapRelease';
-import {notificationReadDatabase} from '@/api/base44Client';
+import {readTrackMetadata,notificationReadDatabase} from '@/api/base44Client';
 import {markNotificationRead,markAllNotificationsRead} from '@/lib/notificationRead';
 import {useArtistReleases} from "@/hooks/useArtistReleases";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,8 +17,9 @@ export function useUnreadCount() {
 
   useEffect(() => {
     if (!user) {setBadge({uid:null,count:0});return;}
-    let cancelled = false;
+    let cancelled = false,busy=false,again=false;
     async function load() {
+      if(cancelled||document.hidden)return;if(busy){again=true;return;}busy=true;
       try {
         // Only the badge number is needed here — a small page is enough and
         // keeps this read cheap since it runs on every app load.
@@ -33,15 +34,15 @@ export function useUnreadCount() {
         if (!cancelled) setBadge({uid:user.id,count:typeof unread==="number"?unread:0});
       } catch {
         /* preserve the last confirmed unread count */
-      }
+      }finally{busy=false;if(again){again=false;if(!cancelled&&!document.hidden)reload();}}
     }
-    load();
     // A burst of likes/follows arrives as several events — collapse them.
     const reload = coalesce(load, 1500);
-    let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(()=>reload());}catch{}
-    const timer=setInterval(reload,30000);window.addEventListener("notifications:changed",reload);
+    let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===user.id)reload();});}catch{}
+    load();const visible=()=>{if(!document.hidden)reload();};
+    const timer=setInterval(visible,60000);window.addEventListener("notifications:changed",visible);window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
     return () => {
-      cancelled = true;clearInterval(timer);window.removeEventListener("notifications:changed",reload);
+      cancelled = true;clearInterval(timer);window.removeEventListener("notifications:changed",visible);window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);
       reload.cancel();
       unsub();
     };
@@ -56,10 +57,10 @@ export function useNotifications(){
  const {user}=useAuth();
  const [notifications,setNotifications]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[hasMore,setHasMore]=useState(false),[unreadCount,setUnreadCount]=useState(0);
  const paging=useRef({pages:0,hasMore:false});
- const cursor=useRef(null),epoch=useRef(0),busy=useRef(false),account=useRef(user?.id),readingIds=useRef(new Set()),markingAll=useRef(false);account.current=user?.id;
+ const cursor=useRef(null),epoch=useRef(0),busy=useRef(false),refreshPending=useRef(false),mounted=useRef(true),account=useRef(user?.id),readingIds=useRef(new Set()),markingAll=useRef(false);account.current=user?.id;
  const load=useCallback(async(reset=true)=>{
   if(!user?.id){setNotifications([]);setUnreadCount(0);setLoading(false);return;}
-  if(!reset&&busy.current)return;
+  if(busy.current){if(reset)refreshPending.current=true;return;}
   const request=++epoch.current,uid=user.id;busy.current=true;setLoading(true);setError(false);
   try{
    const page=await base44.entities.Notification.filter({user_id:uid,...recapNoticeFilter()},{sort:'-created_date',limit:50,...(!reset&&cursor.current?{cursor:cursor.current}:{})});
@@ -69,12 +70,12 @@ export function useNotifications(){
    const actors=await getUsersByIds([...new Set(items.map(n=>n.actor_id||n.sender_id).filter(Boolean))]).catch(()=>[]);
    const actorMap=new Map(actors.map(a=>[a.id,a])),trackMap=new Map();
    const ids=[...new Set(items.map(n=>n.track_id).filter(Boolean))];
-   if(ids.length){try{const tracks=await notificationReadDatabase.entities.Track.filter({id:{$in:ids}},'-created_date',50);tracks.forEach(t=>trackMap.set(t.id,t));}catch{}}
+   if(ids.length){try{const result=await readTrackMetadata({id:{$in:ids}},{sort:"-created_date",limit:50,fields:["id","title","artist","uploader_name","cover_art_url","uploader_id","is_published","approval_status"]});const tracks=Array.isArray(result)?result:result?.items||[];tracks.forEach(t=>trackMap.set(t.id,t));}catch{}}
    const count=await base44.entities.Notification.count({user_id:uid,read:false,...recapNoticeFilter()}).catch(()=>null);
    if(request!==epoch.current||account.current!==uid)return;
    setNotifications(prev=>{
     const previous=new Map(prev.map(n=>[n.id,n]));
-    const enriched=items.map(n=>({...n,actor_id:n.actor_id||n.sender_id,actor:actorMap.get(n.actor_id||n.sender_id)||previous.get(n.id)?.actor||(n.actor_name?{id:n.actor_id||n.sender_id,display_name:n.actor_name,avatar_url:n.actor_avatar_url||''}:null),track:trackMap.get(n.track_id)||previous.get(n.id)?.track||null}));
+    const enriched=items.map(n=>({...n,actor_id:n.actor_id||n.sender_id,actor:actorMap.get(n.actor_id||n.sender_id)||previous.get(n.id)?.actor||(n.actor_name?{id:n.actor_id||n.sender_id,display_name:n.actor_name,avatar_url:n.actor_avatar_url||''}:null),track:trackMap.get(n.track_id)||null}));
     const merged=enriched.map(n=>markingAll.current||readingIds.current.has(n.id)?{...n,read:true}:n);
     if(!reset)return [...prev,...merged.filter(n=>!previous.has(n.id))];
     const boundary=items.at(-1)?.created_date,headIds=new Set(items.map(n=>n.id));
@@ -86,15 +87,15 @@ export function useNotifications(){
     cursor.current=page.next_cursor||null;paging.current={pages:reset?1:paging.current.pages+1,hasMore:more};setHasMore(more);
    }else setHasMore(paging.current.hasMore);if(typeof count==="number"&&!markingAll.current&&!readingIds.current.size)setUnreadCount(count);
   }catch{if(request===epoch.current)setError(true);}
-  finally{if(request===epoch.current){setLoading(false);busy.current=false;}}
+  finally{if(request===epoch.current){setLoading(false);busy.current=false;if(refreshPending.current){refreshPending.current=false;if(mounted.current&&!document.hidden)queueMicrotask(()=>{if(mounted.current&&account.current===uid)load(true);});}}}
  },[user?.id]);
  useEffect(()=>{
-  cursor.current=null;paging.current={pages:0,hasMore:false};epoch.current++;busy.current=false;readingIds.current.clear();markingAll.current=false;setHasMore(false);setNotifications([]);setUnreadCount(0);load(true);
+  mounted.current=true;refreshPending.current=false;cursor.current=null;paging.current={pages:0,hasMore:false};epoch.current++;busy.current=false;readingIds.current.clear();markingAll.current=false;setHasMore(false);setNotifications([]);setUnreadCount(0);load(true);
   if(!user?.id)return;
-  const reload=coalesce(()=>load(true),1500);let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(()=>reload());}catch{}
-  const timer=setInterval(reload,30000);
-  window.addEventListener("notifications:changed",reload);
-  return()=>{epoch.current++;clearInterval(timer);window.removeEventListener("notifications:changed",reload);reload.cancel();unsub();};
+  const reload=coalesce(()=>{if(!document.hidden)load(true);},1500);let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===user.id)reload();});}catch{}
+  const visible=()=>{if(!document.hidden)reload();};const timer=setInterval(visible,60000);
+  window.addEventListener("notifications:changed",visible);window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
+  return()=>{mounted.current=false;epoch.current++;clearInterval(timer);window.removeEventListener("notifications:changed",visible);window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);reload.cancel();unsub();};
  },[load,user?.id]);
  async function markAllAsRead(){
   const uid=user?.id;if(!uid||account.current!==uid||markingAll.current||readingIds.current.size)return;

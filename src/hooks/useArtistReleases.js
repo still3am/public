@@ -8,7 +8,7 @@ import {releaseNotifications} from "@/lib/artistReleaseModel";
 const cache=new Map();
 async function load(uid){
  let entry=cache.get(uid);if(entry&&Date.now()-entry.time<45000)return entry.promise;
- const promise=Promise.all([readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:uid},{...opts})),getPublishedTracks()]).then(([subscriptions,tracks])=>({items:releaseNotifications(subscriptions,tracks),feed:releaseNotifications(subscriptions,tracks,{includeEarlier:true})}));
+ const promise=readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:uid},{...opts})).then(async subscriptions=>{if(!subscriptions.length)return {items:[],feed:[]};const tracks=await getPublishedTracks();return {items:releaseNotifications(subscriptions,tracks),feed:releaseNotifications(subscriptions,tracks,{includeEarlier:true})};});
  entry={time:Date.now(),promise};cache.set(uid,entry);try{return await promise;}catch(e){if(cache.get(uid)===entry)cache.delete(uid);throw e;}
 }
 export function useArtistReleases(){

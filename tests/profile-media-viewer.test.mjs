@@ -75,7 +75,7 @@ console.log("PASS profile image/GIF/video source selection, original sound, musi
 // The viewer composer is after real comments in both DOM and keyboard order.
 let commentStates=[],commentRefs=[],ci=0,cri=0,created=[];
 const viewerComment={profile_id:"person",media_key:profileMediaKey(profileViewerMedia(clip)),id:"comment-1",author_id:"other",author_name:"Other member",message:"Great photo",created_date:"2026-10-26T01:00:00Z"};
-const commentDeps={React,profileCommentFilter,isProfileCommentThread,getUsersByIds:async()=>[],
+const commentDeps={React,AutoRecover:()=>null,profileCommentFilter,isProfileCommentThread,getUsersByIds:async()=>[],
  useState:initial=>{const i=ci++;if(!(i in commentStates))commentStates[i]=initial;return [commentStates[i],next=>commentStates[i]=typeof next==="function"?next(commentStates[i]):next];},
  useRef:initial=>commentRefs[cri++]??(commentRefs[cri-1]={current:initial}),useEffect:()=>{},useCallback:fn=>fn,
  useAuth:()=>({user:{id:"listener",display_name:"Listener",avatar_url:"/avatar.jpg"}}),

@@ -1,3 +1,4 @@
+import AutoRecover from "@/components/AutoRecover";
 import { profileCommentFilter, isProfileCommentThread } from "@/lib/profileCommentThread";
 import { reportActionError } from "@/lib/actionError";
 import { getUsersByIds } from "@/lib/userLookup";
@@ -54,11 +55,11 @@ export default function ProfileComments({ profileId, isOwn, active = true, descr
   useEffect(() => {
     if (!active) return;
     load();
-    const reload = coalesce(load, 1200);
-    let unsub = () => {};try {unsub = base44.entities.ProfileComment.subscribe(() => reload());} catch {}
-    const timer = setInterval(reload, 30000);
+    const reload = coalesce(()=>{if(!document.hidden)load();}, 1600);
+    let unsub = () => {};try {unsub = base44.entities.ProfileComment.subscribe(event => {const row=event?.data;if(!row?.profile_id||isProfileCommentThread(row,profileId,mediaKey))reload();});} catch {}
+    const visible=()=>{if(!document.hidden)reload();};const timer = setInterval(visible, 60000);window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
     return () => {
-      requestVersion.current++;clearInterval(timer);reload.cancel();
+      requestVersion.current++;clearInterval(timer);reload.cancel();window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);
       unsub();
     };
   }, [load, active]);
@@ -158,17 +159,15 @@ export default function ProfileComments({ profileId, isOwn, active = true, descr
 
   return (
     <div className={"profile-comments-body" + (presentation === "media" ? " is-media-conversation" : "")}>
-      {error && <div className="text-sm p-3 border rounded-xl mb-3"><button className="underline" onClick={load}>Refresh comments</button></div>}
+      {error && <div role="status" className="text-sm text-muted-foreground mb-3">{comments.length?"Showing saved comments. Updating in the background.":"Comments couldn’t load. We’ll keep trying."}<AutoRecover scope={"profile-comments:"+profileId+":"+mediaKey} run={load} disabled={!active}/></div>}
       <header className="profile-comments-heading"><div><h2>Comments</h2>{description && <p>{description}</p>}</div></header>
 
       {presentation !== "media" && composer}
 
       {!user?.id && <p className="profile-comment-signin"><Link to="/login">Sign in</Link> to join the conversation.</p>}
-      {loading ?
-      <div className="py-8 grid place-items-center">
-          <Loader2 className="animate-spin text-foreground/40" />
-        </div> :
-      comments.filter((c) => !blocked.has(c.author_id)).length === 0 ? (emptyMessage ? <p className="profile-media-viewer-empty">{emptyMessage}</p> : null) :
+      {loading&&!comments.length ?
+      <div role="status" aria-label="Loading comments" className="py-8 space-y-3 animate-pulse" aria-hidden={false}><div className="h-2 w-32 rounded-full bg-foreground/10"/><div className="h-2 w-48 max-w-full rounded-full bg-foreground/5"/></div> :
+      comments.filter((c) => !blocked.has(c.author_id)).length === 0 ? (!error?<p className="profile-media-viewer-empty">{emptyMessage||"No comments yet. Start the conversation."}</p>:null) :
 
 
       <div className="space-y-3">
@@ -187,7 +186,7 @@ export default function ProfileComments({ profileId, isOwn, active = true, descr
               {(c.author_id === user?.id || isOwn) &&
           <button
             onClick={() => deleteComment(c.id)}
-            className="p-1.5 rounded-full hover:bg-foreground/10 text-foreground/30 hover:text-foreground/60 transition shrink-0"
+            className="w-11 h-11 grid place-items-center rounded-full hover:bg-foreground/10 text-foreground/40 hover:text-foreground/70 transition shrink-0"
             aria-label="Delete comment">
             
                   <Trash2 size={14} />
