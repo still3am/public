@@ -117,7 +117,7 @@
 @media(max-width:375px){
  .public-app.moments-route .public-reels .reels-header{gap:4px;padding-inline:max(8px,env(safe-area-inset-left,0px))}
  .public-app.moments-route .public-reels .reels-tabs{max-width:100%;gap:1px}
- .public-app.moments-route .public-reels .reels-tabs>button{padding-inline:clamp(5px,2.2vw,10px);font-size:11px;min-height:40px}
+ .public-app.moments-route .public-reels .reels-tabs>button{padding-inline:clamp(5px,2.2vw,10px);font-size:11px;min-height:44px;min-width:44px}
 }
 @media(max-width:767px){
  .public-app.moments-route .public-reels .reel-overlay{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-bottom:0}
@@ -136,3 +136,7 @@
 
 /* Match the feed's rounded portrait mask without clipping external step controls. */
 @media(min-width:768px){.public-reels .reels-header{border-radius:24px 24px 0 0}}
+
+/* Match the rest of the full-screen viewer's touch targets. The text stays compact. */
+.public-app.moments-route .public-reels .reels-tabs>button{min-height:44px;min-width:44px}
+.public-app.moments-route .public-reels .reel-menu .moment-use-song{min-height:44px;font-size:12px}
