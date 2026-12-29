@@ -13,7 +13,7 @@ export default function Upload() {
   async function add(files) {if (!allowed || consent !== user?.id) return;setError('');try {await q.addFiles(files, { rightsConfirmed: consent === user.id });} catch (e) {setError(e.message);}}
   return <div className="max-w-3xl mx-auto pb-8 space-y-5">
   <header className="page-intro">
-   <p className="eyebrow hidden">Personal library</p>
+   
    <h1>Your files. Your music.</h1>
    <p>Upload for private listening. Request publication separately when you want to share a release with Public.</p>
   </header>
