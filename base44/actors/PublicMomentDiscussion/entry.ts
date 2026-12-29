@@ -89,7 +89,7 @@ export default class PublicMomentDiscussion extends Actor {
     const revision=crypto.randomUUID();
     // Same compare-and-set revision as the existing function, preventing
     // concurrent reaction choices from overwriting other listeners' choices.
-    const gate={id:target.id,status:'published',lifetime:{$ne:'24h'},...(target.reaction_revision?{reaction_revision:target.reaction_revision}:{reaction_revision:{$exists:false}})};
+    const gate={id:target.id,status:'published',lifetime:{$ne:'24h'},...(typeof target.reaction_revision==='string'&&target.reaction_revision?{reaction_revision:target.reaction_revision}:{$or:[{reaction_revision:{$exists:false}},{reaction_revision:null},{reaction_revision:''}]})};
     await s.Moment.updateMany(gate,{$set:{emoji_reactions:custom,reaction_revision:revision},...(d.emoji==='❤️'?{$addToSet:{liker_ids:uid}}:{$pull:{liker_ids:uid}})});
     const confirmed=await verify(),state=reactionState(confirmed,uid,blocked);
     if(state.reactions.mine===d.emoji)return state;
