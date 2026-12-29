@@ -89,8 +89,9 @@ export function buildHomeRecommendations(catalog, {
     }
   }
 
-  const negative=(catalog||[]).filter(t=>taste?.disliked_track_ids?.includes(t.id));
-  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)&&!taste?.disliked_track_ids?.includes(track.id)&&!taste?.recent_skip_ids?.includes(track.id)).map((track, newestIndex) => {
+  const disliked=new Set(taste?.disliked_track_ids||[]),skipped=new Set(taste?.recent_skip_ids||[]);
+  const negative=(catalog||[]).filter(t=>disliked.has(t.id));
+  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)&&!disliked.has(track.id)&&!skipped.has(track.id)).map((track, newestIndex) => {
     const artist = normalize(track.artist);
     const genre = normalize(track.genre);
     const score = -Math.min(10,negative.reduce((sum,t)=>sum+similarity(track,t)*.4,0))+(genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5

@@ -6,8 +6,9 @@ const clean=value=>String(value||'').trim().toLowerCase();
 const hash=value=>{let n=2166136261;for(const c of String(value))n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^(n>>>16),2246822507);return(n^(n>>>13))>>>0;};
 const genreMatch=(track,genres)=>genres.some(genre=>clean(track.genre).includes(genre));
 export function buildPersonalMixes(catalog,{recent=[],sessions=[],savedIds=new Set(),genres=[],favoriteTrackIds=[],favoriteArtists=[],uid='',dislikedTrackIds=[],recentSkipIds=[],day=Math.floor(Date.now()/86400000)}={}){
- const negatives=(catalog||[]).filter(t=>dislikedTrackIds.includes(t.id));
- const seen=new Set(),tracks=(catalog||[]).filter(t=>t?.id&&!dislikedTrackIds.includes(t.id)&&!recentSkipIds.includes(t.id)&&t.is_published===true&&appearsInReleaseFeeds(t)&&(t.audio_url||t._private_audio)&&!seen.has(t.id)&&seen.add(t.id));
+ const disliked=new Set(dislikedTrackIds),skipped=new Set(recentSkipIds);
+ const negatives=(catalog||[]).filter(t=>disliked.has(t.id));
+ const seen=new Set(),tracks=(catalog||[]).filter(t=>t?.id&&!disliked.has(t.id)&&!skipped.has(t.id)&&t.is_published===true&&appearsInReleaseFeeds(t)&&(t.audio_url||t._private_audio)&&!seen.has(t.id)&&seen.add(t.id));
  const byId=new Map(tracks.map(t=>[t.id,t]));
  const confirmed=mergeListeningSessions(sessions).filter(row=>row.listened_seconds>=5).map(row=>byId.get(row.track_id)).filter(Boolean);
  const played=[...new Map([...recent.map(t=>byId.get(t.id)).filter(Boolean),...confirmed].map(t=>[t.id,t])).values()],heard=new Set(played.map(t=>t.id));
@@ -25,7 +26,12 @@ export function buildPersonalMixes(catalog,{recent=[],sessions=[],savedIds=new S
  }
  const learned=t=>Math.min(7,artistScores.get(clean(t.artist))||0)+Math.min(4,genreScores.get(clean(t.genre))||0)+Math.min(6,scores.get(t.id)||0);
  const affinity=t=>listeningAffinity(t)+learned(t)-Math.min(6,negatives.reduce((n,d)=>n+similarity(t,d)*.3,0))+(genreMatch(t,preferred)?4:0)+(artists.has(clean(t.artist))?3:0)+(chosenArtists.some(name=>clean(t.artist).includes(name))?5:0)+(favoriteIds.has(t.id)?6:0);
- const stable=(list,key)=>[...list].sort((a,b)=>affinity(b)-affinity(a)||hash(uid+day+key+a.id)-hash(uid+day+key+b.id));
+ // Score each track once per build, not on every sort comparison. The same
+ // track may appear in multiple shelves, so retain its score across those sorts.
+ const affinityCache=new Map();
+ const cachedAffinity=t=>{if(!affinityCache.has(t.id))affinityCache.set(t.id,affinity(t));return affinityCache.get(t.id);};
+ const stable=(list,key)=>list.map(t=>({t,score:cachedAffinity(t),tie:hash(uid+day+key+t.id)}))
+  .sort((a,b)=>b.score-a.score||a.tie-b.tie).map(({t})=>t);
  const diverse=list=>variedSongs(list,24,3);
  const mixes=[];
  const add=(id,title,subtitle,palette,list)=>{const chosen=diverse(list);if(chosen.length)mixes.push({id,title,subtitle,palette,tracks:chosen,artists:[...new Set(chosen.map(t=>t.artist||t.uploader_name).filter(Boolean))].slice(0,4).join(', ')});};
