@@ -6,6 +6,8 @@ import {recoverPlaybackSource,playbackErrorMessage} from '@/lib/playbackRecovery
 import {withReadTimeout} from '@/lib/readTimeout';
 import {momentNoteStream} from '@/lib/noteAudioSource';
 import {sampleListening} from "@/lib/listeningHistory";
+import {createPlayQualifier} from "@/lib/playQualifier";
+import {queueQualifiedPlay,newPlayKey} from "@/lib/trackEngagementClient";
 import {protectPlaybackRate,installPlaybackRateGuard,commitAudioHandoff,transitionDuration,equalPowerTransitionCurve} from "@/lib/audioHandoff";
 import {DEFAULT_PURE,readPure,createPureGraph} from "@/lib/pureAudio";
 import {readAppSetting} from "@/lib/appSettings";
@@ -151,7 +153,8 @@ export function PlayerProvider({ children }) {
   const retryRef=useRef(new Map());
   const preloadVersionRef=useRef(0),transitionVersionRef=useRef(0);
   const countedRef = useRef(new Set());
-  const playAttemptRef=useRef(new Map());
+  const playAttemptRef=useRef(new Map()),playPassRef=useRef(0),playQualifierRef=useRef(null);
+  if(!playQualifierRef.current)playQualifierRef.current=createPlayQualifier();
   const [queue, setQueue] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -701,7 +704,7 @@ export function PlayerProvider({ children }) {
         }
       };
       const onEnded = () => {
-        if (a === activeEl()) {countedRef.current.delete(queueRef.current[currentIndexRef.current]?.id);handleEndedRef.current();}
+        if (a === activeEl()) {playPassRef.current++;countedRef.current.delete(queueRef.current[currentIndexRef.current]?.id);handleEndedRef.current();}
       };
       const onError=async()=>{
         if(a!==activeEl())return;
@@ -801,17 +804,26 @@ export function PlayerProvider({ children }) {
   // A short foreground tick avoids waiting for coarse timeupdate events at a fade boundary.
   useEffect(()=>{if(!isPlaying)return;const timer=setInterval(()=>{const a=activeEl();if(a&&!a.paused&&document.visibilityState!=="hidden"&&isTransitionActive(getTransitionSettings()))handleTimeRef.current(a);},100);return()=>clearInterval(timer);},[isPlaying]);
 
-  // continued play counting
+  // Only actual listening qualifies; a seek to 30 seconds, preload, note
+  // preview, or outgoing crossfade tail does not register a song play.
   const countPlay = useCallback((track) => {
-    if (!track || countedRef.current.has(track.id)||Date.now()-(playAttemptRef.current.get(track.id)||0)<60000) return;
-    playAttemptRef.current.set(track.id,Date.now());
+    const uid=offlineAccountRef.current;
+    if(!uid||!track?.id)return;
+    const key=uid+':'+track.id,now=Date.now();
+    if(now-(playAttemptRef.current.get(key)||0)<60000)return;
+    playAttemptRef.current.set(key,now);
+    if(playAttemptRef.current.size>250)playAttemptRef.current.delete(playAttemptRef.current.keys().next().value);
     countedRef.current.add(track.id);
-    base44.functions.invoke("registerPlay", { track_id: track.id }).catch(() => {countedRef.current.delete(track.id);});
+    // Durable, account-scoped receipt retries on reconnect. Never trigger a
+    // meter call on each timeupdate or discard a legitimately heard play.
+    void queueQualifiedPlay(base44,uid,track.id,newPlayKey()).catch(()=>{});
   }, []);
 
   useEffect(() => {
-    if (isPlaying && currentTrack && position>=Math.min(30, Math.max(5,duration/2))) countPlay(currentTrack);
-  }, [isPlaying, currentTrack?.id,position,duration,countPlay]);
+    const a=activeEl(),remote=!!externalPlaybackRef.current,validLocal=a&&sideLoadedIdRef[activeIdxRef.current].current===currentTrack?.id&&!a.paused&&!a.seeking&&!a.ended;
+    const qualified=playQualifierRef.current({uid:offlineAccountRef.current,id:currentTrack?.id,session:loadTokenRef.current+':'+playPassRef.current,position,duration,playing:!!(isPlaying&&!notePreviewRef.current&&(remote||validLocal))});
+    if(qualified)countPlay(currentTrack);
+  }, [isPlaying,currentTrack?.id,position,duration,countPlay]);
 
   const nextIndex = useCallback(() => {
     if (!queue.length) return -1;
