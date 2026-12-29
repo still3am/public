@@ -1,0 +1,23 @@
+{
+  "batch": "019",
+  "status": "preflight-confirmed; mutation pending",
+  "created_utc": "2026-12-29T19:06:30.662Z",
+  "scope": "Approved published non-Other genre correction",
+  "records": [
+    {
+      "id": "6afcf7026dc457d5d23c6197",
+      "title": "Leyenda",
+      "artist": "Anuel AA",
+      "old": "Electro",
+      "new": "Latin Trap",
+      "album_name": "Leyenda",
+      "duration_seconds": 220,
+      "match": "Artist-uploaded recording specifically tagged Latin Trap; Apple single Latin and Beatport label-supplied original recording matches 3:40. No contradictory exact catalog duplicate.",
+      "sources": [
+        "https://audiomack.com/anuel-aa/song/leyenda",
+        "https://music.apple.com/us/album/leyenda-single/1592752379",
+        "https://www.beatport.com/track/leyenda/22973866"
+      ]
+    }
+  ]
+}
