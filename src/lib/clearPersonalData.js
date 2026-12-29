@@ -13,6 +13,7 @@ export async function clearPersonalData({deleteOffline=false,userId=getOfflineAc
   try{for(const key of Object.keys(localStorage)){
    if(!key.startsWith('public:')||key==='public:device_id'||key===ACCOUNT_SESSIONS_KEY)continue;
    if(key.startsWith('public:service-cooldown:'))continue;
+   if(key.startsWith('public:music-request-draft:')){if(deleteOffline&&key==='public:music-request-draft:'+userId)localStorage.removeItem(key);continue;}
    if(key.startsWith('public:pending-plays:')){if(deleteOffline&&key==='public:pending-plays:'+encodeURIComponent(userId))localStorage.removeItem(key);continue;}
    if(key.startsWith('public:listening:')){if(deleteOffline&&key==='public:listening:'+userId)localStorage.removeItem(key);continue;}
    if(key.startsWith('public:offline:')){
