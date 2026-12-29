@@ -1,4 +1,9 @@
 import AutoRecover from "@/components/AutoRecover";
+import { listRecords } from "@/lib/offlineCache";
+import { deviceAccountActive } from "@/lib/devicePlaylists";
+import { personalPickerRows } from "@/lib/personalMusicPicker";
+import { useSafety } from "@/context/SafetyContext";
+import { withReadTimeout } from "@/lib/readTimeout";
 import IncrementalList from "@/components/IncrementalList";
 import { readAllPages } from "@/lib/readPages";
 import { Image } from "@/components/ui/image";
@@ -13,6 +18,7 @@ import { X, Plus, Check, Loader2, Search } from "lucide-react";
 export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack, chosenIds }) {
   const { user } = useAuth();
   const { ids } = useLibrary();
+  const {blocked}=useSafety();
   const p = usePlayer();
   const playlist = typeof onAddTrack === "function";
   const [tracks, setTracks] = useState(null);
@@ -24,31 +30,35 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
   const addedRef = useRef(new Set()),loadVersion = useRef(0);
 
   const load = useCallback(async () => {
-    const request = ++loadVersion.current;setLoadError(false);
-    if (!user?.id) {
-      setTracks([]);setLoading(false);
-      return;
-    }
+    const request=++loadVersion.current;setLoadError(false);
+    if(!user?.id){setTracks([]);setLoading(false);return;}
+    const uid=user.id,active=()=>request===loadVersion.current&&deviceAccountActive(uid);
     setLoading(true);
-    try {
-      const items = await readAllPages((options) => base44.entities.LibraryItem.filter({ user_id: user.id }, { sort: "-created_date", ...options }));
-      const trackIds = (items || []).map((i) => i.track_id).filter(Boolean);
-      if (!trackIds.length) {
-        if (request === loadVersion.current) setTracks([]);
-        return;
+    const downloadRead=Promise.resolve().then(()=>deviceAccountActive(uid)?listRecords(uid):[]).catch(()=>[]);
+    const options={uid,blocked,allowExplicit:user?.show_explicit===true};
+    void downloadRead.then(downloads=>{if(active()&&downloads.length)setTracks(previous=>personalPickerRows({...options,native:previous||[],downloads}));});
+    try{
+      if(typeof navigator!=='undefined'&&navigator.onLine===false)throw Error('Offline');
+      const native=await withReadTimeout((async()=>{
+        const items=await readAllPages(options=>base44.entities.LibraryItem.filter({user_id:uid},{sort:"-created_date",...options}));
+        const trackIds=[...new Set((items||[]).map(item=>item.track_id).filter(Boolean))],list=[];
+        for(let start=0;start<trackIds.length;start+=200)list.push(...await readAllPages(options=>base44.entities.Track.filter({id:{$in:trackIds.slice(start,start+200)}},{...options})));
+        const order=new Map(trackIds.map((id,i)=>[id,i]));
+        return list.sort((a,b)=>(order.get(a.id)??0)-(order.get(b.id)??0));
+      })(),12000);
+      const downloads=await downloadRead;
+      if(active())setTracks(personalPickerRows({...options,native,downloads}));
+    }catch(error){
+      if(active()){
+        setLoadError(true);
+        const status=Number(error?.response?.status??error?.status);
+        if([401,403].includes(status)){
+          const downloads=await downloadRead;
+          if(active())setTracks(personalPickerRows({...options,downloads}));
+        }
       }
-      const list = [];for (let start = 0; start < trackIds.length; start += 200) list.push(...(await readAllPages((options) => base44.entities.Track.filter({ id: { $in: trackIds.slice(start, start + 200) } }, { ...options }))));
-      const order = new Map(trackIds.map((id, i) => [id, i]));
-      const sorted = (list || []).
-      slice().
-      sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-      if (request === loadVersion.current) setTracks(sorted);
-    } catch {
-      if (request === loadVersion.current) setLoadError(true);
-    } finally {
-      if (request === loadVersion.current) setLoading(false);
-    }
-  }, [user?.id]);
+    }finally{if(request===loadVersion.current)setLoading(false);}
+  }, [user?.id,user?.show_explicit,blocked]);
 
   useEffect(() => {addedRef.current = new Set();setAddedIds(new Set());setQuery("");}, [open, user?.id]);
   useEffect(() => {
@@ -63,10 +73,11 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
   }, [open, p.queue, p.currentTrack?.id, playlist, chosenIds]);
   useEffect(() => {setTracks(null);loadVersion.current++;}, [user?.id]);
   useEffect(() => {if (open && !playlist) load();return () => {loadVersion.current++;};}, [open, load, ids, playlist]);
+  useEffect(()=>{if(!open||playlist)return;const refresh=()=>load(),account=e=>{if(e.type==='account:cleared'||e.key==='public:active-account'&&!deviceAccountActive(user?.id)){loadVersion.current++;setTracks(null);setLoading(false);}};window.addEventListener('online',refresh);window.addEventListener('offlinecache:change',refresh);window.addEventListener('storage',account);window.addEventListener('account:cleared',account);return()=>{window.removeEventListener('online',refresh);window.removeEventListener('offlinecache:change',refresh);window.removeEventListener('storage',account);window.removeEventListener('account:cleared',account);};},[open,playlist,load,user?.id]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const rows = (playlist ? catalog : tracks) || [];
+    const rows = ((playlist ? catalog : deviceAccountActive(user?.id)?tracks:[]) || []).filter(track=>!blocked.has(track.uploader_id)&&(user?.show_explicit===true||!track.explicit));
     if (!q) return rows;
     if (playlist) {
       const normalize = (value) => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -83,7 +94,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
       t.artist?.toLowerCase().includes(q) ||
       t.uploader_name?.toLowerCase().includes(q)
     );
-  }, [tracks, query, catalog, playlist]);
+  }, [tracks, query, catalog, playlist,blocked,user?.id,user?.show_explicit]);
 
   if (!open) return null;
 
@@ -141,7 +152,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
             </button>
           ) : null}
         </div>
-        {!playlist && filtered.some(track=>!addedIds.has(track.id)) &&
+        {!playlist && filtered.length>0 &&
         <button
           type="button"
           onClick={addAll} disabled={filtered.every((track) => addedIds.has(track.id))}
@@ -153,7 +164,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-10">
-        {loadError && <div role="alert" className="px-3 py-4 text-sm"><p>Couldn’t load your library. Your saved music is still there.</p><AutoRecover scope="QueueLibraryPicker.jsx7152" run={load} disabled={loading}/></div>}
+        {loadError && <div role="alert" className="px-3 py-4 text-sm"><p>Couldn’t refresh your library. Downloaded and previously loaded songs may still be available.</p><AutoRecover scope="QueueLibraryPicker.jsx7152" run={load} disabled={loading||(typeof navigator!=='undefined'&&navigator.onLine===false)}/></div>}
         {(playlist ? catalog === null : loading && tracks === null) ?
         <div className="flex justify-center py-16">
             <Loader2 className="animate-spin text-muted-foreground" />
@@ -180,7 +191,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate">{t.title}</div>
                     <div className="text-xs text-muted-foreground truncate">
-                      {t.artist || t.uploader_name || "Unknown"}{current?' · Current song':''}
+                      {t.artist || t.uploader_name || "Unknown"}{t._offline?' · Downloaded':''}{current?' · Current song':''}
                     </div>
                   </div>
                   <button

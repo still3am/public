@@ -103,7 +103,7 @@ export default function TrackRow({
       )}
 
       {!genreShelf && <div className="hidden md:block text-xs text-foreground/65 w-12 text-right tabular-nums shrink-0">
-        {formatTime(track.duration_seconds)}
+        {Number.isFinite(track.duration_seconds)&&track.duration_seconds>0?formatTime(track.duration_seconds):<span aria-label="Duration unavailable" title="Duration unavailable">—</span>}
       </div>}
 
       <TrackOptionsMenu track={track} className="song-menu-reveal" openSignal={lp.signal} anchorRef={lp.ref}/>

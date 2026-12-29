@@ -12,6 +12,7 @@ globalThis.__pickerPlayer={addToQueue:t=>calls.push(t.id),addManyToQueue:rows=>c
 const stubs=`
 const React=globalThis.__React,useState=globalThis.__pickerState,useRef=globalThis.__pickerRef,useEffect=()=>{},useMemo=fn=>fn(),useCallback=fn=>(globalThis.__pickerLoad=fn,fn);
 const useAuth=()=>({user:{id:"listener"}}),useLibrary=()=>({ids:new Set()}),usePlayer=()=>globalThis.__pickerPlayer;
+const useSafety=()=>({blocked:new Set()}),deviceAccountActive=()=>true,listRecords=async()=>[],personalPickerRows=({native=[],downloads=[]})=>[...native,...downloads],withReadTimeout=promise=>promise;
 const readAllPages=async()=>{throw Error("network unavailable")};
 const base44={entities:{}};
 const X=()=>null,Plus=X,Check=X,Loader2=X,Search=X,ListMusic=X,Image=X,IncrementalList=()=>null,AutoRecover=()=>null;
