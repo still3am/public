@@ -1,3 +1,4 @@
+import {sdkFixtureImports} from "./sdk-source-fixture.mjs";
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
@@ -21,8 +22,9 @@ const catalogSource=fs.readFileSync('src/lib/catalogCache.js','utf8')
  .replace(/import recovered[^;]*;/,'const recovered={};')
  .replace(/import \{withRecoveredAlbumMetadata\}[^;]*;/,'const withRecoveredAlbumMetadata=globalThis.__recoveredAlbumMetadata;');
 const catalog=await importText(catalogSource);
+const realNow=Date.now;let clock=realNow();Date.now=()=>clock;
 await assert.rejects(catalog.getPublishedTracks());assert.deepEqual(catalog.peekPublishedTracks(),[first],'a later failed page must not erase songs already loaded');
-recover=true;assert.equal((await catalog.getPublishedTracks(true)).length,2,'retry can complete catalog');
+recover=true;await assert.rejects(catalog.getPublishedTracks(true),/temporarily unavailable/,'cold failure cooldown resists rapid retries');clock+=31000;assert.equal((await catalog.getPublishedTracks(true)).length,2,'retry can complete catalog after the cooldown');Date.now=realNow;
 for(const callback of events['account:cleared'])callback();assert.equal(catalog.peekPublishedTracks().length,0,'account change clears partial music');
 let states=[],si=0,effects=[],fail=false,recoverCalls=0;
 const state=initial=>{const i=si++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>states[i]=typeof value==='function'?value(states[i]):value];};
@@ -45,7 +47,7 @@ console.log('PASS partial catalog retention, retry, account reset, automatic Upl
 let status=403,message='Backend functions cannot be accessed from the platform domain. Use the app subdomain instead.',nativeReads=0,privateAudio=false;
 globalThis.__rawRead={auth:{me:async()=>null},functions:{invoke:async()=>{throw Object.assign(Error(message),{status,response:{status,data:{message}}});}},entities:{Track:{filter:async()=>{nativeReads++;return [first];},get:async()=>{nativeReads++;return privateAudio?{id:'private'}:{...first,audio_url:'https://media.base44.com/audio.mp3'};}}}};
 let clientSource=fs.readFileSync('src/api/base44Client.js','utf8').replace(/^import[^;]+;/gm,'');
-const client=(await importText('const recoveredAlbumMetadata={},recoveredAlbumResult=x=>x,withRecoveredAlbumMetadata=x=>x;const AVATAR_PRESETS=[],withPresetAvatar=x=>x,savePresetAvatar=()=>{},createClient=()=>globalThis.__rawRead,appParams={};'+clientSource)).base44;
+const client=(await importText(sdkFixtureImports()+'const recoveredAlbumMetadata={},recoveredAlbumResult=x=>x,withRecoveredAlbumMetadata=x=>x;const AVATAR_PRESETS=[],withPresetAvatar=x=>x,savePresetAvatar=()=>{},createClient=()=>globalThis.__rawRead,appParams={};'+clientSource)).base44;
 assert.equal((await client.entities.Track.filter({is_published:true},{limit:2})).length,1);
 const reads=nativeReads;message='Forbidden';await assert.rejects(client.entities.Track.filter({}));assert.equal(nativeReads,reads,'real 403 denial cannot fall through');
 message='You need to access this app through the support panel first.';await assert.rejects(client.entities.Track.filter({}));assert.equal(nativeReads,reads,'support restriction cannot fall through');

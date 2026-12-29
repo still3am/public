@@ -48,12 +48,12 @@ assert.equal(legacyMedia.media.length,1);
 // Publishing stores the marker instead of provider text.
 const read=path=>fs.readFileSync(path,'utf8');
 const composer=read('src/components/moments/MomentComposer.jsx');
-assert.match(composer,/lyric_excerpt:style==='lyrics'\?\(excerpt\.trim\(\)\?excerpt:MOMENT_SYNCED_LYRIC_MARK\):''/,'synced lyrics publish the marker only');
+assert.match(composer,/lyric_excerpt:\s*style\s*===\s*'lyrics'\s*\?\s*\(?excerpt\.trim\(\)\s*\?\s*excerpt\s*:\s*MOMENT_SYNCED_LYRIC_MARK\)?\s*:\s*''/,'synced lyrics publish the marker only');
 
 // One presentation chain: Share and Preview render the shared draft canvas,
 // which renders the same media and format art the feed uses.
 assert.equal((composer.match(/<MomentDraftCanvas/g)||[]).length,1,'Share and Preview share one canvas component');
-assert.match(composer,/fullscreen=\{stage==='preview'\}/,'Preview is the same canvas in fullscreen');
+assert.match(composer,/fullscreen=\{stage\s*===\s*'preview'\}/,'Preview is the same canvas in fullscreen');
 const canvas=read('src/components/moments/MomentDraftCanvas.jsx');
 assert.match(canvas,/<MomentMedia[^>]*post=\{draft\}[^>]*draftPreview/,'the canvas renders the feed media component');
 const media=read('src/components/moments/MomentMedia.jsx');

@@ -13,7 +13,7 @@ globalThis.window={matchMedia:()=>({matches:false,addEventListener(){},removeEve
 const track={id:"song",title:"Docked song",artist:"Artist",cover_art_url:"cover.jpg"};
 globalThis.__player={currentTrack:track,queue:[track,track],currentIndex:0,duration:120,position:30,muted:false,volume:.5,isPlaying:true,togglePlay(){},next(){},prev(){},seek(){},setVolume(){},setMuted(){},clearQueue(){},setSwipeLevel(){},device:null};
 const bar=await load("src/components/PlayerBar.jsx",`
-const React=globalThis.__React,{useState,useRef,useEffect}=React,usePlayer=()=>globalThis.__player,useToast=()=>({toast(){}}),useSidebarCollapsed=()=>({collapsed:false});
+const React=globalThis.__React,{useState,useRef,useEffect}=React,usePlayer=()=>globalThis.__player,useToast=()=>({toast(){}}),useSidebarCollapsed=()=>({collapsed:false}),useLocation=()=>({key:"library",pathname:"/library"});
 const useOfflineCoverUrl=(id,url)=>url,useCoverUrl=url=>url;
 const Play=()=>null,Pause=Play,SkipBack=Play,SkipForward=Play,Volume2=Play,VolumeX=Play,ListMusic=Play,X=Play,Tv=Play;
 const OverflowText=({text})=>React.createElement("span",null,text),PureBadge=()=>null;

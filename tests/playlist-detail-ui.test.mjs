@@ -27,8 +27,9 @@ const source=fs.readFileSync('src/pages/PlaylistDetail.jsx','utf8').replace(/^im
 const stubs=`
 const React=globalThis.__React;
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
+const isDevicePlaylistId=()=>false,deviceAccountActive=()=>true,useSafety=()=>({blocked:new Set()}),useDevicePlaylistCover=()=>"",DEVICE_PLAYLIST_SIGNAL="device-playlists:change";
 const useParams=()=>({id:globalThis.__route||'p1'}),useNavigate=()=>()=>{},useAuth=()=>({user:{id:globalThis.__viewer||'owner'}}),usePlayer=()=>globalThis.__player||({}),useToast=()=>({toast(){}}),useCoverUrl=v=>v;
-const base44={},readAllPages=()=>{},shareLink=()=>{},removePlaylistTracks=()=>{},reorderPlaylistTracks=()=>{},movePlaylistTrack=()=>{},shufflePlaylist=v=>v;
+const base44={},readAllPages=()=>{},shareLink=()=>{},removePlaylistTracks=()=>{},reorderPlaylistTracks=()=>{},movePlaylistTrack=()=>{},movePlaylistSong=()=>{},shufflePlaylist=v=>v;
 const getUsersByIds=()=>Promise.resolve([]),Link=({to,children,...rest})=>React.createElement('a',{href:to,...rest},children);
 const ArtworkViewer=({cover,tracks})=>cover||tracks?.some(t=>t.cover_art_url)?React.createElement("button",{"aria-label":"View artwork"}):null;
 const PlaylistArtwork=({name,cover,collage})=>React.createElement('div',{className:'pl-art'+(cover?'':' is-flow'),'data-collage':(collage||[]).length,'aria-label':name+' playlist artwork'});

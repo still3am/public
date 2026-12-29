@@ -16,7 +16,7 @@ const load=async(source,stubs)=>{
 };
 const current={id:"listener",display_name:"Listener",created_date:"2026-10-17",onboarding_completed:false};
 globalThis.__user=current;
-const common=`const Orbit=()=>null,usePlaybackAppearance=()=>({enabled:true,wanted:true,setFlow(){}});const useAvatarGallery=()=>({avatars:globalThis.__avatars,error:""});const React=globalThis.__React;const {useEffect,useRef,useState,useMemo,useDeferredValue}=React;const useAuth=()=>({user:globalThis.__user,checkUserAuth:async()=>{}});const useSafety=()=>({blocked:globalThis.__blocked||new Set(),own:[]});`;
+const common=`const usePendingFollows=()=>({isPending:()=>false,cancel:()=>false});const Orbit=()=>null,usePlaybackAppearance=()=>({enabled:true,wanted:true,setFlow(){}});const useAvatarGallery=()=>({avatars:globalThis.__avatars,error:""});const React=globalThis.__React;const {useEffect,useRef,useState,useMemo,useDeferredValue}=React;const useAuth=()=>({user:globalThis.__user,checkUserAuth:async()=>{}});const useSafety=()=>({blocked:globalThis.__blocked||new Set(),own:[]});`;
 const settingsCommon=common.replace("useEffect,useRef,useState,useMemo,useDeferredValue","useEffect,useRef,useMemo,useDeferredValue")+";const useState=value=>React.useState(value===\"Listening & appearance\"&&globalThis.__settingsSection?globalThis.__settingsSection:value);";
 const settings=await load(fs.readFileSync("src/components/profile/SettingsSheet.jsx","utf8"),settingsCommon+`
 const ThemeToggle=()=>null,usePlayer=()=>({}),PureControls=()=>null,useLiquidGlass=()=>({mode:"off"}),LiquidGlassControls=()=>null,ArrowLeft=()=>null,AudioLines=ArrowLeft,Play=ArrowLeft,Pause=ArrowLeft;

@@ -18,7 +18,7 @@ function finishSwipe(){
  callbacks.forEach(fn=>fn(performance.now()+500));
 }
 globalThis.__dockPlayer={setSwipeLevel:level=>levels.push(level),currentTrack:{id:'song',title:'Song',artist:'First artist, Second artist',cover_art_url:'cover.jpg'},queue:[{id:'song'},{id:'next'}],currentIndex:0,position:30,duration:120,volume:.5,muted:false,isPlaying:true,togglePlay:()=>calls.push('toggle'),next:()=>calls.push('next'),prev:()=>calls.push('prev'),clearQueue:()=>calls.push('clear'),setVolume:value=>calls.push(['volume',value]),setMuted:value=>calls.push(['muted',value])};
-const stubs=`const React=globalThis.__dockReact;
+const stubs=`const useLocation=()=>({key:"library",pathname:"/library"});const React=globalThis.__dockReact;
 const useState=value=>{const index=globalThis.__dockStateIndex++;return [value,next=>globalThis.__dockUpdates.push([index,next])];},useRef=value=>({current:value}),useEffect=()=>{};
 const usePlayer=()=>globalThis.__dockPlayer,useToast=()=>({toast(){}}),useSidebarCollapsed=()=>({collapsed:false}),useOfflineCoverUrl=(id,url)=>url,useCoverUrl=url=>url;
 const Play="play",Pause="pause",SkipBack="previous",SkipForward="next",Volume2="volume",VolumeX="muted",ListMusic="queue",X="close";

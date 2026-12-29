@@ -1,3 +1,4 @@
+import {sdkFixtureImports} from "./sdk-source-fixture.mjs";
 import {BANNER_PRESETS,savePresetBanner} from "../src/lib/bannerPresets.js";
 globalThis.BANNER_PRESETS=BANNER_PRESETS;globalThis.savePresetBanner=savePresetBanner;
 import assert from "node:assert/strict";
@@ -16,7 +17,7 @@ const raw={
 globalThis.__linkClient=raw;
 const source=fs.readFileSync("src/api/base44Client.js","utf8").replace(/^import[^;]+;/gm,"");
 const prelude="const createClient=()=>globalThis.__linkClient,appParams={},AVATAR_PRESETS=[],withPresetAvatar=value=>value,entityRows=page=>Array.isArray(page)?page:page?.items;";
-const {base44,saveProfileLinks}=await import("data:text/javascript;base64,"+Buffer.from(prelude+source).toString("base64"));
+const {base44,saveProfileLinks}=await import("data:text/javascript;base64,"+Buffer.from(sdkFixtureImports(["entityRows"])+prelude+source).toString("base64"));
 await base44.auth.updateMe({instagram:"_still3am"});
 assert.equal(user.instagram,"_still3am");assert.equal(profile.instagram,"_still3am");
 assert.equal(writes.length,2,"social links save despite unavailable backend");

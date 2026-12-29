@@ -50,7 +50,7 @@ f.user('a');await f.call('create',{title:'Edition',artist:'Artist'});f.db.Track.
 f.user('a');assert.equal((await f.call('reconcile')).status,403);
 f=fixture();await Promise.all([f.call('create',{title:'Concurrent',artist:'Artist'}),f.call('create',{title:'Concurrent',artist:'Artist'})]);assert.equal(f.db.MusicRequest.length,1);assert.equal(f.db.MusicRequest[0].supporter_ids.length,1);
 for(let i=1;i<10;i++)assert.equal((await f.call('create',{title:'Song '+i,artist:'Artist'})).status,200);assert.equal((await f.call('create',{title:'Too many',artist:'Artist'})).status,429);
-const schema=JSON.parse(fs.readFileSync('base44/entities/music-request.jsonc','utf8'));for(const action of ['create','read','update','delete'])assert.equal(schema.rls[action],false);
+const schema=JSON.parse(fs.readFileSync('base44/entities/MusicRequest.jsonc','utf8'));for(const action of ['create','read','update','delete'])assert.equal(schema.rls[action],false);
 assert.equal(mod.recordingIdentity('Song (Live)','Artist')===mod.recordingIdentity('Song','Artist'),false);assert.equal(mod.recordingIdentity('Song','Drake, Future'),mod.recordingIdentity('SONG','Future & Drake'));
 console.log('PASS automatic exact matching, edition ambiguity, concurrency, daily limit and server-only entity access');
 

@@ -30,7 +30,7 @@ const TrackCard=({track,queue})=>React.createElement("p",{"data-queue-size":queu
 `);
 const html=renderToStaticMarkup(React.createElement(results.default,{dimmed:true,artists:[{id:"a",name:"Artist"}],people:[{id:"u",display_name:"Listener"}],playlists:[{id:"p",name:"Playlist"}],tracks:[{id:"t",title:"Song"},{id:"t2",title:"Another"}]}));
 for(const label of ["Artists","People","Playlists","Songs"])assert.ok(html.includes('aria-label="'+label+'"'));
-assert.match(html,/aria-busy="true"/);assert.match(html,/data-queue-size="2"/);assert.deepEqual(Array.from(html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g),m=>m[1].replace(/<span[^>]*>[\s\S]*?<\/span>/g,"").replace(/<[^>]+>/g,"").trim()),["Artists","Songs","People","Playlists"],"one heading per populated results group");
+assert.match(html,/aria-busy="true"/);assert.match(html,/data-queue-size="2"/);assert.deepEqual(Array.from(html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g),m=>m[1].replace(/<span[^>]*>[\s\S]*?<\/span>/g,"").replace(/<[^>]+>/g,"").trim()),["Artists","People","Songs","Playlists"],"one heading per populated results group in the actual display order");
 const calls=[];
 globalThis.__collectionCalls=calls;
 globalThis.__collectionPlayer={queue:items.slice(0,2),currentTrack:items[1],isPlaying:true,togglePlay:()=>calls.push("toggle"),setShuffle:value=>calls.push(["shuffle",value]),playTrackAt:(queue,index)=>calls.push(["play",queue,index])};

@@ -95,7 +95,8 @@ const detail = read('src/pages/PlaylistDetail.jsx');
 assert.doesNotMatch(detail, /ReleaseAtmosphere/, 'the colourful atmosphere is gone');
 assert.doesNotMatch(detail, /useReleaseTheme|flowTheme/, 'no artwork palette is derived for the backdrop');
 assert.match(detail, /<PlaylistArtwork name=\{playlist\.name\}/, 'the artwork itself still renders');
-assert.match(detail, /const cover = useCoverUrl\(/, 'a real cover is still shown as it was uploaded');
+assert.match(detail, /const cover\s*=\s*localCover\s*\|\|\s*resolvedCover/,'only the current local device cover overrides resolved artwork');
+assert.match(detail, /const resolvedCover = useCoverUrl\(playlist\?\.cover_art_url\s*\|\|/, 'a real cover is still shown as it was uploaded');
 
 // 3b. The glow layer is rendered once, inside the panel and ahead of its content.
 const studioMarkup = read('src/components/playlist/PlaylistStudio.jsx');

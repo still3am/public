@@ -7,5 +7,5 @@ const composer=readFileSync(new URL('../src/components/moments/MomentComposer.js
 for(const fragment of ['@media(max-width:699px)','@media(min-width:700px)','@media(min-width:900px)','--moment-keyboard-lift','moment-library-pick','moment-review-full','env(safe-area-inset-bottom'])assert.ok(editor.includes(fragment),fragment);
 for(const fragment of ['@media(max-width:440px)','@media(min-width:700px) and (max-height:720px)','position:sticky','touch-action:pan-y'])assert.ok(sound.includes(fragment),fragment);
 assert.ok(chrome.includes('calc(var(--reel-height)*.5625)'));
-assert.ok(composer.includes('[captionOpen,panel]'));assert.ok(composer.includes("inert={panel==='sound'"));
+assert.ok(/\[captionOpen,\s*panel\]/.test(composer));assert.ok(/inert=\{panel\s*===\s*'sound'/.test(composer));
 console.log('Responsive Moments source guards passed');

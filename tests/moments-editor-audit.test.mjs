@@ -17,5 +17,5 @@ const photos=[{type:'image',id:'first',track:{id:'a'}},{type:'image',id:'second'
 assert.deepEqual(nudgeMomentPhoto(photos,0,1).map(x=>x.track.id),['b','a'],'reordering carries per-photo soundtrack');
 assert.equal(nudgeMomentPhoto(photos,0,-1),photos);
 const composer=readFileSync(new URL('../src/components/moments/MomentComposer.jsx',import.meta.url),'utf8');
-for(const phrase of ['Add photos or a video','Create a collage','Move photo','Quick captions','active={preview&&panel!==','setManualLyricOpen(true)','moment-review-edit-sound'])assert.ok(composer.includes(phrase),phrase);
+for(const phrase of ['Add photos or a video','Create a collage','Move photo','Quick captions','active={preview && panel !==','setManualLyricOpen(true)','moment-review-edit-sound'])assert.ok(composer.includes(phrase),phrase);
 console.log('Moments all-format editor regression checks passed');

@@ -64,7 +64,7 @@ assert.doesNotMatch(panel, /setOpen\(false\)/, 'the query and panel stay open wh
 const studio = fs.readFileSync(new URL('../src/components/playlist/PlaylistStudio.jsx', import.meta.url), 'utf8');
 assert.match(
   studio,
-  /previous\.includes\(id\) \? previous : \[\.\.\.previous, id\]/,
+  /previous\.includes\(id\)\s*\?\s*previous\s*:\s*\[\.\.\.previous,\s*id\]/,
   'the draft itself also refuses duplicates'
 );
 

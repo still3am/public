@@ -27,6 +27,7 @@ second.resolve([{id:'new-playlist'}]);await current;assert.equal(lock.current,fa
 let response={result:[]};
 globalThis.__moments={functions:{invoke:async()=>({data:response})}};
 const momentSource=fs.readFileSync('src/lib/momentsApi.js','utf8')
+ .replace(/import \{nativeNoteKey,requestNativeNoteSocial\}[^;]*;/,'import {nativeNoteKey,requestNativeNoteSocial} from '+JSON.stringify(new URL('../src/lib/nativeNoteSocial.js',import.meta.url).href)+';')
  .replace(/import \{withMomentClock\}[^;]*;/,'const withMomentClock=post=>post;')
  .replace(/import \{base44,playlistDatabase\}[^;]*;/,'const base44=globalThis.__moments,playlistDatabase=globalThis.__moments;');
 const {momentsApi}=await import('data:text/javascript;base64,'+Buffer.from(momentSource).toString('base64'));

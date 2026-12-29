@@ -1,3 +1,4 @@
+import {sdkFixtureImports} from "./sdk-source-fixture.mjs";
 import {BANNER_PRESETS,savePresetBanner} from "../src/lib/bannerPresets.js";
 globalThis.BANNER_PRESETS=BANNER_PRESETS;globalThis.savePresetBanner=savePresetBanner;
 import assert from "node:assert/strict";
@@ -6,7 +7,7 @@ import {AVATAR_PRESETS} from "../src/lib/avatarPresets.js";
 import {savePresetAvatar,withPresetAvatar} from "../src/lib/nativeAvatar.js";
 let user,row,writes,reads,blocked=[],ignored=false,publicIgnored=false,switchDuringRead=false,failBlock=false,gatewayCalls=0;
 function reset(){user={id:"owner",top_track_ids:["a","gone","b","also-gone"]};row={id:"public",user_id:"owner",visible:true,top_track_ids:[...user.top_track_ids]};writes=[];reads=[];blocked=[];ignored=false;publicIgnored=false;switchDuringRead=false;failBlock=false;gatewayCalls=0;}
-reset();globalThis.window={dispatchEvent(){}};
+reset();globalThis.window={dispatchEvent(){},addEventListener(){},removeEventListener(){}};
 globalThis.__rotationRaw={auth:{me:async()=>structuredClone(user),updateMe:async patch=>{writes.push(patch);if(!ignored)Object.assign(user,structuredClone(patch));return structuredClone(user);}},
 entities:{Track:{filter:async(query,sort,limit,skip,fields)=>{
  assert.equal(query.is_published,true);assert.equal(query.approval_status,"approved");
@@ -20,7 +21,7 @@ functions:{invoke:async()=>{gatewayCalls++;throw Error("Function unavailable");}
 globalThis.__rotationAvatars=AVATAR_PRESETS;globalThis.__rotationSave=savePresetAvatar;globalThis.__rotationWith=withPresetAvatar;
 const source=fs.readFileSync("src/api/base44Client.js","utf8").replace(/^import[^;]+;/gm,"");
 const prelude="const AVATAR_PRESETS=globalThis.__rotationAvatars,savePresetAvatar=globalThis.__rotationSave,withPresetAvatar=globalThis.__rotationWith,createClient=()=>globalThis.__rotationRaw,appParams={},recoveredAlbumMetadata={},recoveredAlbumResult=value=>value,withRecoveredAlbumMetadata=value=>value;";
-const {base44,readNativeProfileTracks}=await import("data:text/javascript;base64,"+Buffer.from(prelude+source).toString("base64"));
+const {base44,readNativeProfileTracks}=await import("data:text/javascript;base64,"+Buffer.from(sdkFixtureImports()+prelude+source).toString("base64"));
 await base44.auth.updateMe({top_track_ids:["a","b","also-gone"]});
 assert.deepEqual(user.top_track_ids,["a","b","also-gone"]);assert.deepEqual(row.top_track_ids,user.top_track_ids);assert.equal(reads.length,0,"removal must not re-authorize missing retained IDs");
 reset();await base44.auth.updateMe({top_track_ids:["a","new","b","also-gone"]});assert.deepEqual(reads,["new"]);assert.deepEqual(row.top_track_ids,user.top_track_ids);

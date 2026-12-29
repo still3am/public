@@ -24,7 +24,7 @@ assert.equal(legacyHomeMomentOwner(new URLSearchParams({author:'another',updates
 assert.deepEqual(selectedMomentFirst(current.posts,'unseen').map(post=>post.id),['unseen','seen']);
 assert.strictEqual(selectedMomentFirst(current.posts,'removed'),current.posts);
 const moments=fs.readFileSync('src/pages/Moments.jsx','utf8');
-assert.match(moments,/<div className="reels-feed"[\s\S]*renderNote[\s\S]*<MomentMedia/);
+assert.match(moments,/<div[^>]*className="reels-feed"[\s\S]*renderNote[\s\S]*<MomentMedia/);
 assert.match(moments,/presentation="moment-reel"[\s\S]*active=\{currentReel===index/);
 assert.match(moments,/post\?\.user_id===authorFilter/);
 assert.match(fs.readFileSync('src/App.jsx','utf8'),/path="\/moments" element=\{<Moments \/>\}/);

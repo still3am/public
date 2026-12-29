@@ -12,7 +12,7 @@ globalThis.__avatarState=initial=>{const i=stateIndex++;if(!(i in states))states
 globalThis.__avatarInput={current:{click(){clicked++;}}};
 const load=async(path,stubs)=>import("data:text/javascript;base64,"+Buffer.from(ts.transpileModule(stubs+fs.readFileSync(path,"utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText).toString("base64"));
 const {default:ProfileAvatar}=await load("src/components/profile/ProfileAvatar.jsx",`
-const React=globalThis.__React,useRef=()=>globalThis.__avatarInput,useState=globalThis.__avatarState,useCoverUrl=url=>url,Camera=()=>null,Loader2=Camera,Avatar=()=>null;
+const React=globalThis.__React,useAuth=()=>({user:{id:"listener"}}),useEffect=()=>{},NoteStickers=()=>null,createPortal=node=>node,useRef=()=>globalThis.__avatarInput,useState=globalThis.__avatarState,useCoverUrl=url=>url,Camera=()=>null,Loader2=Camera,Avatar=()=>null;
 const ProfileMarketplace=props=>React.createElement("section",props),ProfileImageEditor=props=>React.createElement("article",props),ProfileMotionEditor=props=>React.createElement("aside",props);
 const {isMotionFile,PROFILE_MEDIA_ACCEPT}=globalThis.__motionHelpers;
 `);

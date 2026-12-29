@@ -13,7 +13,7 @@ assert.equal(getMomentDraft('other'),null);
 scopeMomentDraft('other');assert.equal(getMomentDraft('nova'),null);
 const source=readFileSync(new URL('../src/components/moments/MomentComposer.jsx',import.meta.url),'utf8');
 assert.ok(source.includes('restoreCollagePhotos'));
-assert.ok(source.includes("media.map(item=>item.url).join('|')"));
+assert.ok(source.includes("media.map((item) => item.url).join('|')"));
 const mix=readFileSync(new URL('../src/components/moments/MomentSoundtrackEditor.jsx',import.meta.url),'utf8');
 for(const phrase of ['Video sound mix preview','Music volume','Original video volume','previewRun.current','v.play()','v.volume='])assert.ok(mix.includes(phrase),phrase);
 console.log('Moment media editor regression checks passed');

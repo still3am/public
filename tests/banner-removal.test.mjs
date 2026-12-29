@@ -47,7 +47,8 @@ find(render({onSelect:value=>chosen=value}),node=>node.props?.className==="banne
 assert.equal(chosen.url,selectedGif.url,"selection persists when switching categories");
 states=[];
 
-globalThis.__role="admin";let tree=render();assert.equal(deletes(tree).length,BANNER_PRESETS.filter(item=>!(item.gifUrl||item.videoUrl)).length);
+globalThis.__role="admin";let tree=render();assert.equal(deletes(tree).length,BANNER_PRESETS.filter(item=>!(item.gifUrl||item.videoUrl)&&!item.ownerId).length);
+for(const personal of BANNER_PRESETS.filter(item=>item.ownerId))assert.ok(!deletes(tree).some(node=>node.props["aria-label"]==="Delete "+personal.name+" banner"),"private artwork is not a gallery deletion target");
 deletes(tree)[0].props.onClick();assert.equal(pendingCalls,0,"X only requests confirmation");
 tree=render();let confirm=find(tree,node=>node.props?.className==="banner-gallery-delete-confirm")[0];
 find(confirm,node=>node.type==="button")[0].props.onClick();assert.equal(pendingCalls,0);assert.equal(find(render(),node=>node.props?.className==="banner-gallery-delete-confirm").length,0);

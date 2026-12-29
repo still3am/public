@@ -1,10 +1,11 @@
+import {sdkFixtureImports} from "./sdk-source-fixture.mjs";
 import {BANNER_PRESETS,savePresetBanner} from "../src/lib/bannerPresets.js";
 globalThis.BANNER_PRESETS=BANNER_PRESETS;globalThis.savePresetBanner=savePresetBanner;
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {AVATAR_PRESETS} from "../src/lib/avatarPresets.js";
 import {savePresetAvatar,withPresetAvatar} from "../src/lib/nativeAvatar.js";
-globalThis.window={dispatchEvent(){}};
+globalThis.window={dispatchEvent(){},addEventListener(){},removeEventListener(){}};
 let user,profile,requests,nativeWrites,failText=false,ignoreAvatar=false,switchAccount=false;
 function reset(){user={id:"listener",display_name:"Old name",bio:"",avatar_url:"https://old.test/photo"};profile={id:"public-profile",user_id:user.id,visible:true};requests=[];nativeWrites=[];failText=false;ignoreAvatar=false;switchAccount=false;}
 reset();
@@ -16,7 +17,7 @@ globalThis.__raw={
 globalThis.__avatars=AVATAR_PRESETS;globalThis.__savePreset=savePresetAvatar;globalThis.__withPreset=withPresetAvatar;
 const source=fs.readFileSync("src/api/base44Client.js","utf8").replace(/^import[^;]+;/gm,"");
 const prelude="const AVATAR_PRESETS=globalThis.__avatars,savePresetAvatar=globalThis.__savePreset,withPresetAvatar=globalThis.__withPreset,createClient=()=>globalThis.__raw,appParams={};";
-const {base44}=await import("data:text/javascript;base64,"+Buffer.from(prelude+source).toString("base64"));
+const {base44}=await import("data:text/javascript;base64,"+Buffer.from(sdkFixtureImports()+prelude+source).toString("base64"));
 for(const avatar of AVATAR_PRESETS.filter(item=>!item.ownerId)){
  reset();const saved=await base44.auth.updateMe({display_name:"New name",bio:"My music",avatar_url:avatar.url});
  assert.equal(saved.avatar_url,avatar.url);assert.equal(saved.display_name,"New name");assert.equal(profile.avatar_preset,avatar.url);

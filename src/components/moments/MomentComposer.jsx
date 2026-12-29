@@ -255,7 +255,7 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
    <DialogDescription className="sr-only">{stage === 'preview' ? 'Preview only. Go back to review before sharing.' : 'Preview and edit your Moment, then select Next to review.'}</DialogDescription>
   </> : <DialogHeader className="moment-story-header hidden">
    <button type="button" className="moment-story-back" aria-label={stage === 'library' ? 'Close composer' : 'Back'} disabled={busy} onClick={goBack}>{stage === 'library' ? '×' : '‹'}</button>
-   
+   <DialogTitle className="sr-only">{stage === 'library' ? 'Make it a Moment' : 'Review your Moment'}</DialogTitle>
    <DialogDescription className="sr-only">Choose media, preview your Moment, then review before posting.</DialogDescription>
   </DialogHeader>}
   <div className="moment-compose-workspace" ref={workspace}>

@@ -3,10 +3,12 @@ import fs from 'node:fs';
 import {withReadTimeout} from '../src/lib/readTimeout.js';
 const load=s=>import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
 globalThis.window={addEventListener(){},removeEventListener(){},dispatchEvent(){}};
+globalThis.document={hidden:false,addEventListener(){},removeEventListener(){}};
 let raw='null';globalThis.localStorage={getItem:()=>raw};
-const history=await load('const base44={};const entityRows=x=>x;'+fs.readFileSync('src/lib/listeningHistory.js','utf8').replace(/^import[^;]+;/gm,''));
+const history=await load('const base44={};const entityRows=x=>x,deviceAccountActive=()=>true;'+fs.readFileSync('src/lib/listeningHistory.js','utf8').replace(/^import[^;]+;/gm,''));
 for(const bad of ['null','{}','"broken"','[null,{"session_key":"x"}]','invalid']){raw=bad;assert.deepEqual(history.pendingListening('owner'),[]);}
-raw=JSON.stringify([{session_key:'ok',track_id:'song',listened_seconds:12}]);assert.equal(history.pendingListening('owner').length,1);
+raw=JSON.stringify([{session_key:'ok',track_id:'song',listened_seconds:12}]);assert.equal(history.pendingListening('owner').length,0,'a session without its start timestamp is invalid');
+raw=JSON.stringify([{session_key:'ok',track_id:'song',listened_seconds:12,started_at:new Date().toISOString()}]);assert.equal(history.pendingListening('owner').length,1);
 let state,effect,syncCalled=0;
 const recapSource=fs.readFileSync('src/hooks/useRecapHistory.js','utf8').replace(/^import[^;]+;/gm,'');
 globalThis.__recapAudit={useEffect:f=>{effect??=f;},useState:v=>[state??=v,v=>{state=v;}],base44:{entities:{ListeningSession:{filter:async()=>[{id:'session'}]},PlayEvent:{filter:async()=>[]}}},readAllPages:read=>read({}),pendingListening:()=>[],syncListeningHistory:()=>{syncCalled++;return new Promise(()=>{});}};

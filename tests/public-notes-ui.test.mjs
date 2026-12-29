@@ -1,3 +1,5 @@
+import {notePreviewErrorMessage} from "../src/lib/notePreview.js";
+globalThis.__notePreviewErrorMessage=notePreviewErrorMessage;
 import {noteMomentPath} from '../src/lib/homeUpdates.js';
 import {FREE_SOCIAL_CAPTIONS,isFreeSocialCaption} from '../base44/shared/freeSocialCaption.js';
 import './brand-fixture.mjs';
@@ -21,7 +23,7 @@ const ReelByline="reel-byline",ReelCaption="reel-caption";
 const {requestPublicNote,savePublicNote,publicNoteError,FREE_SOCIAL_CAPTIONS,isFreeSocialCaption}=globalThis.__noteActions;
 const React=globalThis.__React,useState=globalThis.__state,useEffect=globalThis.__recordEffect,useRef=globalThis.__noteRef;
 const publicNoteDatabase=undefined;
-const base44={functions:{invoke:(...args)=>globalThis.__api(...args)}},useAuth=()=>({user:globalThis.__user}),useNotePreview=()=>({trackId:globalThis.__player.currentTrack?.id,playing:globalThis.__player.isPlaying,pause:()=>globalThis.__noteCalls.push("pause"),stop:()=>globalThis.__noteCalls.push("stop"),play:(track,ensure,selection)=>(globalThis.__noteSelection=selection,ensure&&globalThis.__player.currentTrack?.id===track.id&&globalThis.__player.isPlaying?undefined:globalThis.__player.currentTrack?.id===track.id?globalThis.__player.togglePlay():globalThis.__player.playTrackAt([track]))}),useCoverUrl=x=>x,useCoverPalette=()=>({colors:[]});
+const notePreviewErrorMessage=globalThis.__notePreviewErrorMessage;const base44={functions:{invoke:(...args)=>globalThis.__api(...args)}},useAuth=()=>({user:globalThis.__user}),useNotePreview=()=>({trackId:globalThis.__player.currentTrack?.id,playing:globalThis.__player.isPlaying,pause:()=>globalThis.__noteCalls.push("pause"),stop:()=>globalThis.__noteCalls.push("stop"),play:(track,ensure,selection)=>(globalThis.__noteSelection=selection,ensure&&globalThis.__player.currentTrack?.id===track.id&&globalThis.__player.isPlaying?undefined:globalThis.__player.currentTrack?.id===track.id?globalThis.__player.togglePlay():globalThis.__player.playTrackAt([track]))}),useCoverUrl=x=>x,useCoverPalette=()=>({colors:[]});
 const ReelPlayback="reel-playback",ReelDiscussion="reel-discussion",ReelShare="reel-share",ReelMenu="reel-menu",ReelSongOptions="reel-song-options",MomentFormatArt="moment-format-art",ReelOverlay=({info,actions})=>React.createElement(React.Fragment,null,info,actions);const Link="link",Avatar="avatar",OverflowText="overflow-text",NoteEmojiPicker="emoji-picker",NoteReactions="note-reactions",MotionGradient="gradient",TrackPickerSheet="picker",Dialog="dialog",DialogContent="content",DialogHeader="header",DialogTitle="h1",DialogDescription="p";
 const Music2=()=>null,ImageIcon=Music2,RotateCcw=Music2,Plus=Music2,Play=Music2,Pause=Music2,Loader2=Music2,MessageCircle=Music2,Share2=Music2,MoreHorizontal=Music2,Flag=Music2,UserRound=Music2;
 `;
@@ -116,7 +118,7 @@ assert.equal(previewToggles,1,"draft song preview pauses/resumes an already play
 globalThis.__player.togglePlay=async()=>{throw Error("offline");};
 tree=render([note,false,"",true,false,note.track,"",false,Date.now()]);
 await find(tree,n=>n.props?.className==="public-note-preview-play")[0].props.onClick();
-assert.match(values[14],/Couldn’t preview/,"preview failures preserve an editable draft");
+assert.match(values[14],/Couldn’t play this song\. Try Play again\./,"preview failures preserve an editable draft");
 const nearExpiry={...note,expires_at:new Date(Date.now()+5*60000).toISOString()};
 tree=render([nearExpiry,false,"",false,false,null,"",false,Date.now(),true]);
 assert.ok(find(tree,n=>n.type==="p").some(n=>JSON.stringify(n.props.children).includes("5m left")),"final-hour expiry uses minutes");

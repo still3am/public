@@ -1,3 +1,4 @@
+import {sdkFixtureImports} from "./sdk-source-fixture.mjs";
 import {BANNER_PRESETS,savePresetBanner} from "../src/lib/bannerPresets.js";
 globalThis.BANNER_PRESETS=BANNER_PRESETS;globalThis.savePresetBanner=savePresetBanner;
 import assert from 'node:assert/strict';
@@ -20,7 +21,7 @@ let source=read('src/api/base44Client.js').replace(/import \{ createClient \}[^;
 source=source.replace(/import \{AVATAR_PRESETS\}[^;]*;/,'const {AVATAR_PRESETS}=globalThis.__avatarDeps;').replace(/import \{savePresetAvatar,withPresetAvatar\}[^;]*;/,'const {savePresetAvatar,withPresetAvatar}=globalThis.__avatarDeps;');
 source=source.replace(/import recoveredAlbumMetadata[^;]*;/,'const recoveredAlbumMetadata={};').replace(/import \{recoveredAlbumResult,withRecoveredAlbumMetadata\}[^;]*;/,'const recoveredAlbumResult=x=>x,withRecoveredAlbumMetadata=x=>x;');
 source=source.replace(/^import[^;]+;/gm,'');
-const {base44}=await load(source);
+const {base44}=await load(sdkFixtureImports()+source);
 await assert.rejects(base44.auth.updateMe({show_explicit:true}),/18 or older/);
 assert.equal(updates,0);
 await base44.auth.updateMe({show_explicit:true,adult_confirmed:true});

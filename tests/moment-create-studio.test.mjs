@@ -32,9 +32,9 @@ assert.throws(()=>collageCells(1));
 assert.throws(()=>collageCells(7));
 const composer=fs.readFileSync('src/components/moments/MomentComposer.jsx','utf8');
 const picker=fs.readFileSync('src/components/profile/TrackPickerSheet.jsx','utf8');
-assert.match(composer,/onClick=\{\(\)=>collageInput\.current\?\.click\(\)\}/);
+assert.match(composer,/onClick=\{\(\)\s*=>\s*collageInput\.current\?\.click\(\)\}/);
 assert.match(composer,/capture="environment"/);
-assert.match(composer,/temporary\?'UploadPrivateFile':'UploadFile'/);
+assert.match(composer,/temporary\s*\?\s*'UploadPrivateFile'\s*:\s*'UploadFile'/);
 assert.match(picker,/mode:"clip",clip_start:0,clip_length:MOMENT_PREVIEW_SECONDS/);
 assert.match(picker,/onClick=\{\(\)=>select\(audition\)\}/);
 // Run the collage compositor with synthetic inputs; no device media is read.

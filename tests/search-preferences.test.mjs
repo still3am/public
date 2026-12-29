@@ -14,9 +14,10 @@ const events=new EventTarget();
 globalThis.window={addEventListener:(...a)=>events.addEventListener(...a),removeEventListener:(...a)=>events.removeEventListener(...a)};
 globalThis.__globalSearch=()=>new Promise(resolve=>searches.push(resolve));
 let source=readFileSync('src/hooks/useGlobalSearch.js','utf8').replace(/import .*useAuth.*?;/,'const useAuth=()=>({user:null});')
- .replace(/import \{ useCallback, useEffect, useRef, useState \}[^;]*;/,'const {useCallback,useEffect,useRef,useState}=globalThis.__hooks;')
- .replace(/import \{ globalSearch,peekSearch \}[^;]*;/,'const globalSearch=globalThis.__globalSearch,peekSearch=()=>null;')
- .replace(/import \{ useUnpublishedSync \}[^;]*;/,'const useUnpublishedSync=()=>{};');
+ .replace(/import \{\s*useCallback,\s*useEffect,\s*useRef,\s*useState\s*\}[^;]*;/,'const {useCallback,useEffect,useRef,useState}=globalThis.__hooks;')
+ .replace(/import \{\s*globalSearch,\s*peekSearch\s*\}[^;]*;/,'const globalSearch=globalThis.__globalSearch,peekSearch=()=>null;')
+ .replace(/import \{\s*useUnpublishedSync\s*\}[^;]*;/,'const useUnpublishedSync=()=>{};');
+source=source.replace(/from ["']@\/lib\/searchState["']/,'from '+JSON.stringify(new URL('../src/lib/searchState.js',import.meta.url).href));
 const {useGlobalSearch}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const realSet=globalThis.setTimeout,realClear=globalThis.clearTimeout;
 globalThis.setTimeout=fn=>{const t={fn,active:true};timers.push(t);return t;};

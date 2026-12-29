@@ -227,13 +227,13 @@ export default function Library() {
         </div>
       </header>
       {libraryView==="overview"&&<nav className="library-collection-rows" aria-label="Your collections">
-        <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span className="library-collection-label">Playlists{playlists&&savedPlaylists&&!savedPlaylistError&&!playlistError&&!playlistsLoading&&<small>{playlists.length+savedPlaylists.length} collections</small>}</span><ChevronRight size={21}/></button>
+        <button onClick={()=>chooseView("playlists")}><ListMusic size={26}/><span className="library-collection-label">Playlists{playlists&&savedPlaylists&&!savedPlaylistError&&!playlistError&&!playlistsLoading&&<small>{playlists.length+savedPlaylists.length} {playlists.length+savedPlaylists.length===1?"collection":"collections"}</small>}</span><ChevronRight size={21}/></button>
         <button onClick={()=>chooseView("songs")}><Music2 size={26}/><span className="library-collection-label">Songs{tracks&&!loadError&&<small>{tracks.length} saved</small>}</span><ChevronRight size={21}/></button>
-        <Link to="/downloads" aria-label={offlineKnown?`Offline music, ${offlineCount} songs on this device`:"Offline music"}><CloudOff size={26}/><span className="library-collection-label">Offline music{offlineKnown&&<small>{offlineCount} on this device</small>}</span><ChevronRight size={21}/></Link>
+        <Link to="/downloads" aria-label={offlineKnown?`Offline music, ${offlineCount} ${offlineCount===1?"song":"songs"} on this device`:"Offline music"}><CloudOff size={26}/><span className="library-collection-label">Offline music{offlineKnown&&<small>{offlineCount} on this device</small>}</span><ChevronRight size={21}/></Link>
       </nav>}
       {libraryView!=="overview"&&<>
       <div className="library-navigation" role="group" aria-label="Library views">
-        {[["songs", "Songs", tracks?.length], ["playlists", "Playlists", playlists ? playlists.length + (savedPlaylists?.length || 0) : null], ["recent", "Recent", recentlyPlayed.length]].map(([value, label, count]) =>
+        {[["songs", "Songs", tracks&&!loadError?tracks.length:null], ["playlists", "Playlists", playlists&&savedPlaylists&&!playlistError&&!savedPlaylistError&&!playlistsLoading?playlists.length+savedPlaylists.length:null], ["recent", "Recent", recentlyPlayed.length]].map(([value, label, count]) =>
         <button key={value} aria-pressed={libraryView === value} onClick={() => chooseView(value)} className={libraryView === value ? "active text-left" : ""}>{label}{count != null && <span>{count}</span>}</button>
         )}
       </div>

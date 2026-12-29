@@ -1,4 +1,3 @@
-import { BrandMark } from '@/components/Logo';
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { base44 } from "@/api/base44Client";
