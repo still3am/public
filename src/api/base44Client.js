@@ -1,6 +1,8 @@
 import {BANNER_PRESETS,savePresetBanner} from "@/lib/bannerPresets";
 import {entityRows} from "@/lib/entityRows";
 import {createNativeReadGuard} from "@/lib/nativeReadGuard";
+import {createTrackAudienceResolver} from "@/lib/trackAudience";
+import {readAllPages} from "@/lib/readPages";
 import {followWrite} from "@/lib/followActions";
 import {loungeAction} from "@/lib/adminLounge";
 import {saveTimedLyrics} from "@/lib/saveTimedLyrics";
@@ -15,9 +17,11 @@ const raw = createClient({appId,token,functionsVersion,serverUrl:'',requiresAuth
 // Constrain native read pressure without altering any request or permissions.
 const nativeReadGuard=createNativeReadGuard(raw.entities);
 const nativeEntities=nativeReadGuard.entities;
+const trackAudience=createTrackAudienceResolver(()=>raw.auth.me().catch(e=>{if((e.status??e.response?.status)===401)return null;throw e;}),uid=>readAllPages(opts=>nativeEntities.Block.filter({$or:[{user_id:uid},{blocked_user_id:uid}]},{...opts})));
 if(typeof window!=='undefined'){
- window.addEventListener('account:cleared',()=>nativeReadGuard.reset());
- window.addEventListener('catalog:invalidate',()=>nativeReadGuard.invalidate('Track'));
+ window.addEventListener('account:cleared',()=>{nativeReadGuard.reset();trackAudience.reset();});
+ window.addEventListener('storage',event=>{if(event.key==='public:active-account'){nativeReadGuard.reset();trackAudience.reset();}});
+ window.addEventListener('catalog:invalidate',()=>{nativeReadGuard.invalidate('Track');trackAudience.reset();});
  window.addEventListener('profiles:changed',()=>nativeReadGuard.invalidate('PublicProfile'));
  window.addEventListener('follows:changed',()=>nativeReadGuard.invalidate('Follow'));
 }
@@ -26,33 +30,38 @@ const lounge = new Set(['LoungeSession','LoungeMember','LoungeQueueItem']);
 // A workspace integration-credit outage is not a connectivity failure. Keep a
 // single shared cooldown for metered function calls; native entity APIs remain
 // available and continue enforcing their existing RLS/field permissions.
-export function createServiceAwareInvoke(invoke,{now=Date.now,cooldownMs=120000,storage=null,storageKey="public:service-cooldown"}={}){
- let pausedUntil=0,probe=null;
- const persisted=()=>{try{const value=Number(storage?.getItem(storageKey)||0);return Number.isFinite(value)&&value>0?Math.min(value,now()+cooldownMs):0;}catch{return 0;}};
- const pause=()=>{pausedUntil=now()+cooldownMs;try{storage?.setItem(storageKey,String(pausedUntil));}catch{}};
- const clear=()=>{pausedUntil=0;try{if(persisted()<=now())storage?.removeItem(storageKey);}catch{}};
+export function createServiceAwareInvoke(invoke,{now=Date.now,cooldownMs=120000,maxCooldownMs=600000,storage=null,storageKey="public:service-cooldown"}={}){
+ let pausedUntil=0,probe=null,streak=0;
+ const longest=Math.max(cooldownMs,maxCooldownMs),streakKey=storageKey+':streak',leaseKey=storageKey+':probe';
+ const readNumber=key=>{try{const value=Number(storage?.getItem(key)||0);return Number.isFinite(value)&&value>0?value:0;}catch{return 0;}};
+ const persisted=()=>Math.min(readNumber(storageKey),now()+longest);
+ const pause=()=>{const n=now(),existing=Math.max(pausedUntil,persisted());if(existing>n){pausedUntil=existing;return;}streak=Math.min(8,Math.max(streak,readNumber(streakKey))+1);pausedUntil=n+Math.min(longest,cooldownMs*2**(streak-1));try{storage?.setItem(storageKey,String(pausedUntil));storage?.setItem(streakKey,String(streak));}catch{}};
+ const clear=()=>{pausedUntil=0;streak=0;try{if(persisted()<=now()){storage?.removeItem(storageKey);storage?.removeItem(streakKey);}}catch{}};
  const limited=()=>Object.assign(new Error("PUBLIC’s integration service is temporarily limited."),{status:402,code:"integration_credits_limit_reached",response:{status:402,data:{error:"integration_credits_limit_reached"}}});
  const isCreditFailure=value=>{
   const status=Number(value?.response?.status??value?.status);
   if([401,403].includes(status))return false;
   const data=value?.response?.data??value?.data;
-  return status===402||[data?.error,data?.code,data?.message,value?.code,value?.message].some(text=>/integration[ _-]credits?.*(limit|exhaust|reach|remain)|integration_credits_limit_reached/i.test(String(text||"")));
+  return status===402||[data?.error,data?.code,data?.message,value?.code,value?.message].some(text=>/integration[ _-]credits?.*(limit|exhaust|reach|remain)|integration_credits_limit_reached|limit of integrations/i.test(String(text||"")));
  };
+ const lease=()=>{if(!storage)return null;try{const held=JSON.parse(storage.getItem(leaseKey)||'null');return held&&typeof held.token==='string'&&Number.isFinite(held.until)&&held.until>now()?held:null;}catch{return null;}};
+ const acquire=()=>{const token=String(now())+':'+Math.random();if(!storage)return token;try{if(lease())return null;storage.setItem(leaseKey,JSON.stringify({token,until:now()+30000}));return lease()?.token===token?token:null;}catch{return token;}};
+ const release=token=>{try{if(lease()?.token===token)storage?.removeItem(leaseKey);}catch{}};
  return async(...args)=>{
   pausedUntil=Math.max(pausedUntil,persisted());
   if(now()<pausedUntil||probe)throw limited();
   const probing=pausedUntil>0;
-  if(probing)probe={};
+  if(probing){probe=acquire();if(!probe)throw limited();}
   try{
    const result=await invoke(...args);
-   if(isCreditFailure(result)){pause();throw limited();}
+   if(isCreditFailure(result))throw limited();
    if(probing)clear();
    return result;
   }catch(error){
    if(isCreditFailure(error)){pause();throw error;}
    if(probing)clear();
    throw error;
-  }finally{if(probing)probe=null;}
+  }finally{if(probing){release(probe);probe=null;}}
  };
 }
 const serviceStorage=()=>{try{return typeof window!=="undefined"?window.localStorage:null;}catch{return null;}};
@@ -83,9 +92,7 @@ const entities = new Proxy(nativeEntities,{get(target,name) {
         const status=error?.response?.status ?? error?.status;
         const platformFunctionOrigin=status===403&&String(error?.response?.data?.message||error?.message||'').includes('Backend functions cannot be accessed from the platform domain');
         if((status===403&&!platformFunctionOrigin) || status===422 || (method==='get'&&status===404))throw error;
-        const current=await raw.auth.me().catch(e=>{if((e.status??e.response?.status)===401)return null;throw e;});
-        const blocks=current&&current.role!=='admin'?await raw.entities.Block.filter({$or:[{user_id:current.id},{blocked_user_id:current.id}]},'-created_date',1000):[];
-        const hidden=blocks.map(r=>r.user_id===current.id?r.blocked_user_id:r.user_id);
+        const {hidden,assertCurrent}=await trackAudience.read();
         const rule=hidden.length?{uploader_id:{$nin:hidden}}:{};
         let result;
         if(method==='get'){
@@ -95,6 +102,7 @@ const entities = new Proxy(nativeEntities,{get(target,name) {
         else if(method==='list')result=await h.filter(rule,...args);
         else result=await h.aggregate({...args[0],query:{$and:[args[0]?.query||{},rule]}});
 
+        assertCurrent();
         const mark=t=>{const track=withRecoveredAlbumMetadata(t,recoveredAlbumMetadata);return track&&!track.audio_url?{...track,_private_audio:true}:track;};
         if(method==='get'){
           const track=mark(result);
@@ -112,6 +120,19 @@ const entities = new Proxy(nativeEntities,{get(target,name) {
   }}));
   return handlers.get(name);
 }});
+// Metadata only: the entity API enforces publication and field-level rules,
+// the shared audience check excludes blocked uploaders, and protected media
+// is never signed or returned as an internal storage reference on this path.
+export async function readTrackMetadata(query={},...options){
+ const {hidden,assertCurrent}=await trackAudience.read();
+ const rule=hidden.length?{uploader_id:{$nin:hidden}}:{};
+ const result=await nativeEntities.Track.filter({$and:[query||{},rule]},...options);
+ assertCurrent();
+ const mark=value=>{if(!value)return value;const {audio_file_uri,cover_file_uri,music_video_file_uri,audio_sha256,upload_request_id,...row}=withRecoveredAlbumMetadata(value,recoveredAlbumMetadata);const privateAudio=!!audio_file_uri||row._private_audio===true||!row.audio_url;return {...row,...(privateAudio?{_private_audio:true,audio_url:''}:{})};};
+ if(Array.isArray(result))return result.map(mark);
+ if(Array.isArray(result?.items))return {...result,items:result.items.map(mark)};
+ throw Error('Song details could not load.');
+}
 // Narrow native database surface for public song-note metadata.
 // Track RLS/FLS still enforce publication and protect private audio.
 // Playlist membership only: native RLS/FLS permits the owner to change track_ids.
