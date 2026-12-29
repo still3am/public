@@ -2,7 +2,10 @@ import {savePlaylistMove} from "@/lib/playlistOrder";
 import {getPlaylist} from "@/lib/collaborativePlaylists";
 import {base44,playlistDatabase} from '@/api/base44Client';
 import {savePlaylistTracks} from '@/lib/nativePlaylistTracks';
+import {changeDevicePlaylistTracks,isDevicePlaylistId} from '@/lib/devicePlaylists';
+import {getOfflineAccount} from '@/lib/offlineCache';
 export async function changePlaylist(id,action,ids,expected){
+ if(isDevicePlaylistId(id))return changeDevicePlaylistTracks(getOfflineAccount(),id,action,ids,expected);
  const playlist=await getPlaylist(id);
  const account=await playlistDatabase.auth.me();
  const saved=playlist.collaboration_enabled&&account?.id!==playlist.creator_id?(await base44.functions.invoke('securityGateway',{entity:'Playlist',action,args:[id,ids,expected]})).data.result:await savePlaylistTracks(playlistDatabase,id,action,ids,expected);

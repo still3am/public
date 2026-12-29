@@ -1,4 +1,5 @@
 import {clearAll,clearMeta,getOfflineAccount,setOfflineAccount,rememberLegacyOfflineOwner} from '@/lib/offlineCache';
+import {clearDevicePlaylistData} from '@/lib/devicePlaylists';
 import {ACCOUNT_SESSIONS_KEY} from '@/lib/accountSessions';
 export async function clearPersonalData({deleteOffline=false,userId=getOfflineAccount()}={}) {
  let legacyOwner=userId;try{legacyOwner=legacyOwner||localStorage.getItem("public:active-account");}catch{}
@@ -7,7 +8,7 @@ export async function clearPersonalData({deleteOffline=false,userId=getOfflineAc
  // Invalidate pending downloads and playback before clearing session state.
  window.dispatchEvent(new Event('account:cleared'));
  try{
-  if(deleteOffline&&userId){await clearAll(userId);await clearMeta(userId);}
+  if(deleteOffline&&userId){try{await clearAll(userId);await clearMeta(userId);}finally{await clearDevicePlaylistData(userId);}}
  }finally{
   try{for(const key of Object.keys(localStorage)){
    if(!key.startsWith('public:')||key==='public:device_id'||key===ACCOUNT_SESSIONS_KEY)continue;

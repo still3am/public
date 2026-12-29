@@ -1,4 +1,5 @@
 import {base44} from "@/api/base44Client";
+import {getDevicePlaylist,isDevicePlaylistId} from "@/lib/devicePlaylists";
 const rows=p=>Array.isArray(p)?p:p?.items||[];
 export async function collaborationInfo(id){
  try{const page=await base44.entities.PlaylistCollaboration.filter({playlist_id:id},"-created_date",100);const records=rows(page);return records.length?{...records[0],member_ids:[...new Set(records.flatMap(row=>row.member_ids||[]))],track_contributors:Object.assign({},...records.map(row=>row.track_contributors||{}))}:null;}
@@ -6,6 +7,7 @@ export async function collaborationInfo(id){
 }
 export function attachCollaboration(playlist,info){return info||Array.isArray(playlist.collaborator_ids)?{...playlist,collaboration_enabled:true,collaborator_ids:Array.isArray(playlist.collaborator_ids)?playlist.collaborator_ids:info?.member_ids||[],track_contributors:info?.track_contributors||{}}:playlist;}
 export async function getPlaylist(id){
+ if(isDevicePlaylistId(id))return getDevicePlaylist(id);
  try{
   const playlist=await base44.entities.Playlist.get(id),info=await collaborationInfo(id);
   // A removed member can still read an old collaboration record. When the

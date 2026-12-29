@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {getDevicePlaylistCover,deviceAccountActive} from '@/lib/devicePlaylists';
 import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
 import {readAllPages} from '@/lib/readPages';
@@ -23,11 +24,20 @@ function load(key,ids){
  request=resolve(ids).then(cover=>{if(started===generation)covers.set(key,cover);return cover;}).finally(()=>{if(inflight.get(key)===request)inflight.delete(key);});
  inflight.set(key,request);return request;
 }
+export function useDevicePlaylistCover(playlist){
+ const {user}=useAuth(),uid=user?.id,id=playlist?.id,revision=playlist?.revision;
+ const [state,setState]=useState({key:'',url:''});
+ const key=deviceAccountActive(uid)&&playlist?.device_only&&playlist?.creator_id===uid&&playlist?.has_device_cover?JSON.stringify([uid,id,revision]):'';
+ useEffect(()=>{const clear=event=>{if(event?.type==='account:cleared'||event.key==='public:active-account')setState({key:'',url:''});};window.addEventListener('storage',clear);window.addEventListener('account:cleared',clear);return()=>{window.removeEventListener('storage',clear);window.removeEventListener('account:cleared',clear);};},[]);
+ useEffect(()=>{setState({key:'',url:''});if(!key)return;let alive=true,url='';getDevicePlaylistCover(id,uid).then(blob=>{if(!alive||!blob)return;url=URL.createObjectURL(blob);setState({key,url});}).catch(()=>{});return()=>{alive=false;if(url)URL.revokeObjectURL(url);};},[key]);
+ return key&&state.key===key?state.url:'';
+}
 export function usePlaylistCover(playlist){
  const {user}=useAuth();
- const own=playlist?.cover_art_url||'',ids=[...new Set(playlist?.track_ids||[])],key=(user?.id||'guest')+':'+(playlist?.id||'')+':'+ids.join(',');
+ const local=useDevicePlaylistCover(playlist);
+ const own=local||playlist?.cover_art_url||'',ids=[...new Set(playlist?.track_ids||[])],key=(user?.id||'guest')+':'+(playlist?.id||'')+':'+ids.join(',');
  const [borrowed,setBorrowed]=useState({key:'',cover:''}),[revision,setRevision]=useState(0);
  useEffect(()=>{const update=()=>{setBorrowed({key:'',cover:''});setRevision(value=>value+1);};window.addEventListener('catalog:invalidate',update);window.addEventListener('account:cleared',update);return()=>{window.removeEventListener('catalog:invalidate',update);window.removeEventListener('account:cleared',update);};},[]);
- useEffect(()=>{if(own||!playlist?.id||!ids.length)return;let alive=true;load(key,ids).then(cover=>{if(alive)setBorrowed({key,cover});}).catch(()=>{});return()=>{alive=false;};},[key,own,revision]);
+ useEffect(()=>{if(own||playlist?.has_device_cover||!playlist?.id||!ids.length)return;let alive=true;load(key,ids).then(cover=>{if(alive)setBorrowed({key,cover});}).catch(()=>{});return()=>{alive=false;};},[key,own,revision]);
  return own|| (borrowed.key===key?borrowed.cover:covers.get(key)||'');
 }
