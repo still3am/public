@@ -21,12 +21,12 @@
  border-radius:var(--pm-cover-radius);overflow:hidden;
  box-shadow:0 1px 2px rgb(0 0 0/.08),0 7px 20px -14px rgb(0 0 0/.32);
 }
-.public-app .public-song-card .public-song-copy{padding-top:9px;min-width:0}
+.public-app .public-song-card .public-song-copy{padding-top:var(--pm-song-copy-gap,9px);min-width:0}
 .public-app .public-song-card .public-song-title{letter-spacing:-.016em}
 .public-app .public-song-card .public-song-artist,.public-app .playlist-card-meta{color:hsl(var(--foreground)/.7);line-height:1.45}
 .public-app .music-card.public-song-card[data-playing=true] .public-song-art{outline:2px solid hsl(var(--foreground)/.62);outline-offset:-2px}
 .public-app .public-song-card .public-song-playing{pointer-events:none}
-.public-app .public-song-card .public-song-menu-button{min-width:40px;min-height:40px}
+.public-app .public-song-card .public-song-menu-button{min-width:var(--pm-song-menu-size,40px);min-height:var(--pm-song-menu-size,40px)}
 .public-app .song-row,.public-app .public-song-card{scroll-margin-block:76px 185px}
 .public-app .home-section .recommendation-hide{min-height:38px;color:hsl(var(--foreground)/.68);font-size:.78rem;border-radius:20px}
 .public-app :is(.library-search,.moment-person-search,.public-messages-search):focus-within,

@@ -1,17 +1,25 @@
 
-/* Artwork-first catalog cards with controls revealed on hover or keyboard focus. */
-.public-app .music-card.public-song-card{position:relative;min-width:0;width:100%;padding:0;border:0;border-radius:14px;background:transparent;box-shadow:none;box-sizing:border-box;cursor:pointer;transition:none}
+/* Artwork-first catalog cards with controls revealed on hover or keyboard focus.
+ * Shared component tokens keep the UI consistent and ready for Figma alignment. */
+.public-app{
+ --pm-song-art-radius:14px;--pm-song-art-radius-compact:12px;
+ --pm-song-action-size:44px;--pm-song-menu-size:40px;
+ --pm-song-action-inset:10px;--pm-song-menu-inset:8px;
+ --pm-song-copy-gap:9px;--pm-song-row-art-radius:12px;
+ --pm-song-reveal-duration:160ms;
+}
+.public-app .music-card.public-song-card{position:relative;min-width:0;width:100%;padding:0;border:0;border-radius:var(--pm-song-art-radius);background:transparent;box-shadow:none;box-sizing:border-box;cursor:pointer;transition:none}
 .public-app .music-card.public-song-card:hover{transform:none;border:0;background:transparent;box-shadow:none}
 .public-app .music-card.public-song-card[data-selected="true"]{outline:2px solid hsl(var(--foreground)/.65);outline-offset:5px}
 .public-app .music-card.public-song-card:has(:focus-visible){outline:2px solid hsl(var(--ring)/.6);outline-offset:5px}
-.public-app .public-song-card .public-song-art{position:relative;aspect-ratio:1;overflow:hidden;border-radius:14px;background:hsl(var(--foreground)/.06);isolation:isolate}
+.public-app .public-song-card .public-song-art{position:relative;aspect-ratio:1;overflow:hidden;border-radius:var(--pm-song-art-radius);background:hsl(var(--foreground)/.06);isolation:isolate}
 .public-app .public-song-card .public-song-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .public-song-art-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;padding:16px;box-sizing:border-box;color:hsl(var(--foreground)/.45)}
 .public-song-art-fallback>span{font-size:10px;text-align:center}
-.public-song-art-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0002,transparent 35%,transparent 55%,#0004);opacity:0;transition:opacity .16s}
-.public-app .public-song-card .public-song-play{position:absolute;z-index:2;right:10px;bottom:10px;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:white;color:#18181b;box-shadow:0 3px 12px #0003;opacity:0;pointer-events:none;transition:opacity .16s}
-.public-app .public-song-card .public-song-menu{position:absolute;z-index:3;top:8px;right:8px;opacity:0;pointer-events:none;transition:opacity .16s}
-.public-app .public-song-card .public-song-menu-button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:1px solid #ffffff30;border-radius:50%;background:#151518b8;color:white;box-shadow:none}
+.public-song-art-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0002,transparent 35%,transparent 55%,#0004);opacity:0;transition:opacity var(--pm-song-reveal-duration)}
+.public-app .public-song-card .public-song-play{position:absolute;z-index:2;right:var(--pm-song-action-inset);bottom:var(--pm-song-action-inset);display:grid;place-items:center;width:var(--pm-song-action-size);height:var(--pm-song-action-size);min-width:var(--pm-song-action-size);min-height:var(--pm-song-action-size);padding:0;border:0;border-radius:50%;background:white;color:#18181b;box-shadow:0 3px 12px #0003;opacity:0;pointer-events:none;transition:opacity var(--pm-song-reveal-duration)}
+.public-app .public-song-card .public-song-menu{position:absolute;z-index:3;top:var(--pm-song-menu-inset);right:var(--pm-song-menu-inset);opacity:0;pointer-events:none;transition:opacity var(--pm-song-reveal-duration)}
+.public-app .public-song-card .public-song-menu-button{display:grid;place-items:center;width:var(--pm-song-menu-size);height:var(--pm-song-menu-size);min-width:var(--pm-song-menu-size);min-height:var(--pm-song-menu-size);padding:0;border:1px solid #ffffff30;border-radius:50%;background:#151518b8;color:white;box-shadow:none}
 .public-app .public-song-card :is(.public-song-play,.public-song-menu-button):focus-visible{outline:2px solid white;outline-offset:2px}
 .public-app .public-song-card:has(:focus-visible) :is(.public-song-play,.public-song-menu){opacity:1;pointer-events:auto}
 .public-app .public-song-card:has(:focus-visible) .public-song-art-shade{opacity:1}
@@ -28,9 +36,9 @@
 .public-song-artist{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px;font-size:11px;line-height:1.5;color:hsl(var(--muted-foreground))}
 @media(hover:hover) and (pointer:fine){.public-app .public-song-card:hover :is(.public-song-play,.public-song-menu){opacity:1;pointer-events:auto}.public-app .public-song-card:hover .public-song-art-shade{opacity:1}}
 @media(hover:none),(pointer:coarse){
- .public-app .public-song-card .public-song-menu-button{width:44px;height:44px;min-width:44px;min-height:44px}
+ .public-app .public-song-card .public-song-menu-button{width:var(--pm-song-action-size);height:var(--pm-song-action-size);min-width:var(--pm-song-action-size);min-height:var(--pm-song-action-size)}
 }
-@media(max-width:639px){.public-app .public-song-card .public-song-art{border-radius:12px}.public-app .public-song-card .public-song-copy{padding-top:9px}.public-song-title{font-size:12px}}
+@media(max-width:639px){.public-app .public-song-card .public-song-art{border-radius:var(--pm-song-art-radius-compact)}.public-app .public-song-card .public-song-copy{padding-top:var(--pm-song-copy-gap)}.public-song-title{font-size:12px}}
 @keyframes public-card-bars{to{transform:scaleY(.4)}}
 @media(prefers-reduced-motion:reduce){.public-song-playing>i{animation:none}.public-app .public-song-card :is(.public-song-play,.public-song-menu,.public-song-art-shade){transition:none}}
 
