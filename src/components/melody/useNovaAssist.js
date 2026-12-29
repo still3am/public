@@ -1,0 +1,50 @@
+import {useCallback,useEffect,useRef,useState} from "react";
+import {useLocation,useNavigate} from "react-router-dom";
+import {adminDatabase as db} from "@/api/base44Client";
+import {isNovaAdmin,safeNovaPage,novaList} from "@/lib/novaInbox";
+import {activeNovaSession,eligibleNovaActions,novaViewport,sessionDraft,validNovaAction,NOVA_ASSIST_DURATION} from "@/lib/novaAssist";
+export default function useNovaAssist(user){
+ const {pathname}=useLocation(),navigate=useNavigate();
+ const [session,setSession]=useState(null),[proposals,setProposals]=useState([]),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ const sessionRef=useRef(null),actorRef=useRef(user),pageRef=useRef(pathname),mounted=useRef(false),lock=useRef(false);
+ actorRef.current=user;pageRef.current=pathname;
+ const end=useCallback(async()=>{
+  const previous=sessionRef.current;sessionRef.current=null;setSession(null);setProposals([]);setNotice("");
+  if(previous?.id)try{await db.entities.NovaAssistSession.update(previous.id,{status:"ended"});}catch{}
+ },[]);
+ useEffect(()=>{mounted.current=true;setSession(null);setProposals([]);setNotice("");return()=>{mounted.current=false;const previous=sessionRef.current;sessionRef.current=null;if(previous?.id)db.entities.NovaAssistSession.update(previous.id,{status:"ended"}).catch(()=>{});};},[user?.id,user?.role]);
+ const start=useCallback(async()=>{
+  if(lock.current||!isNovaAdmin(actorRef.current)||sessionRef.current)return;
+  const expected=actorRef.current.id;lock.current=true;setBusy(true);setNotice("");
+  try{const actor=await db.auth.me();if(!mounted.current||!isNovaAdmin(actor)||actor.id!==expected||actorRef.current?.id!==expected)return;
+   const draft=sessionDraft(actor,pageRef.current,window.innerWidth),row=await db.entities.NovaAssistSession.create(draft);
+   if(!mounted.current||actorRef.current?.id!==expected||!activeNovaSession(row,actor)){if(row?.id)await db.entities.NovaAssistSession.update(row.id,{status:"ended"}).catch(()=>{});throw Error("Session not confirmed");}
+   sessionRef.current=row;setSession(row);
+  }catch{if(mounted.current)setNotice("Could not start guided control. Try again.");}
+  finally{lock.current=false;if(mounted.current)setBusy(false);}
+ },[]);
+ useEffect(()=>{if(!session?.id)return;const expires=Math.max(0,Date.parse(session.expires_at)-Date.now());const timer=setTimeout(end,Math.min(expires,NOVA_ASSIST_DURATION));return()=>clearTimeout(timer);},[session?.id,session?.expires_at,end]);
+ useEffect(()=>{if(!session?.id)return;let ignore=false;const update=async()=>{const current=sessionRef.current;if(!activeNovaSession(current,actorRef.current)||document.visibilityState!=="visible")return;
+   const page_path=safeNovaPage(pageRef.current),viewport=novaViewport(window.innerWidth);
+   if(page_path===current.page_path&&viewport===current.viewport)return;
+   try{await db.entities.NovaAssistSession.update(current.id,{page_path,viewport});if(!ignore&&sessionRef.current?.id===current.id)sessionRef.current={...sessionRef.current,page_path,viewport};}catch{}
+  };
+  update();window.addEventListener("resize",update);document.addEventListener("visibilitychange",update);return()=>{ignore=true;window.removeEventListener("resize",update);document.removeEventListener("visibilitychange",update);};
+ },[pathname,session?.id]);
+ useEffect(()=>{if(!session?.id)return;let disposed=false,running=false;const poll=async()=>{if(running||document.visibilityState!=="visible"||!activeNovaSession(sessionRef.current,actorRef.current))return;running=true;try{const current=sessionRef.current,rows=await db.entities.NovaAssistAction.filter({session_id:current.id,recipient_id:actorRef.current.id,status:"proposed"},"-created_date",10);if(!disposed&&sessionRef.current?.id===current.id)setProposals(eligibleNovaActions(rows,sessionRef.current,actorRef.current));}catch{}finally{running=false;}};
+  poll();const timer=setInterval(poll,10000);window.addEventListener("focus",poll);return()=>{disposed=true;clearInterval(timer);window.removeEventListener("focus",poll);};
+ },[session?.id]);
+ const respond=useCallback(async(action,allow)=>{
+  const current=sessionRef.current;if(lock.current||!validNovaAction(action,current,actorRef.current))return;
+  lock.current=true;setBusy(true);setNotice("");
+  try{const actor=await db.auth.me(),[freshSessionRows,freshActionRows]=await Promise.all([db.entities.NovaAssistSession.filter({id:current.id,owner_id:actor.id},"-created_date",1),db.entities.NovaAssistAction.filter({id:action.id,session_id:current.id,recipient_id:actor.id},"-created_date",1)]);
+    const freshSession=novaList(freshSessionRows)[0],freshAction=novaList(freshActionRows)[0];
+    if(!mounted.current||sessionRef.current?.id!==current.id||actorRef.current?.id!==actor.id||!validNovaAction(freshAction,freshSession,actor)||freshAction.target_route!==action.target_route)throw Error("Proposal expired.");
+    await db.entities.NovaAssistAction.update(freshAction.id,{status:allow?"applied":"declined"});
+    if(!mounted.current||!activeNovaSession(sessionRef.current,actorRef.current)||sessionRef.current?.id!==current.id)return;
+    setProposals(old=>old.filter(x=>x.id!==action.id));if(allow)navigate(freshAction.target_route);
+  }catch{if(mounted.current)setNotice("Couldn't confirm that action. Please try again.");}
+  finally{lock.current=false;if(mounted.current)setBusy(false);}
+ },[navigate]);
+ return {session,proposals,notice,busy,start,end,respond,pathname:safeNovaPage(pathname),viewport:novaViewport(typeof window==="undefined"?1024:window.innerWidth)};
+}

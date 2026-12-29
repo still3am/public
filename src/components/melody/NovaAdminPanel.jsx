@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ArrowUp,RefreshCw,Plus,Check,Info,Waves,Copy,Zap,MapPin} from "lucide-react";
+import {ArrowUp,RefreshCw,Plus,Check,Info,Waves,Copy,Zap,MapPin,MousePointer2,Camera,X} from "lucide-react";
 import {createPortal} from "react-dom";
 import MotionGradient from "@/components/MotionGradient";
 import "./melody.css";
@@ -7,6 +7,9 @@ import {useAuth} from "@/lib/AuthContext";
 import {adminDatabase} from "@/api/base44Client";
 import {MAX_NOVA_MESSAGE,isNovaAdmin,novaDraft,queueNovaMessage,scopeNovaThread,canPriorityWakeNova,NOVA_PRIORITY_WAKE_URL} from "@/lib/novaInbox";
 import NovaAdminMark from "./NovaAdminMark";
+import useNovaAssist from "./useNovaAssist";
+import NovaScreenshot from "./NovaScreenshot";
+import {NOVA_ROUTE_LABELS} from "@/lib/novaAssist";
 import "./nova-admin.css";
 
 const fmt=value=>{try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}};
@@ -14,6 +17,7 @@ const statuses={queued:"Waiting for NOVA",acknowledged:"NOVA is reviewing",answe
 const NOVA_FLOW=["#061710","#154c2e","#b9ee46","#b5d964","#105b46"];
 export default function NovaAdminPanel({docked=false,onClose}){
  const {user}=useAuth(),uid=user?.id;
+ const assist=useNovaAssist(user),[askAssist,setAskAssist]=useState(false),[showScreenshot,setShowScreenshot]=useState(false);
  const [thread,setThread]=useState([]),[body,setBody]=useState(""),[includePage,setIncludePage]=useState(false),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[loaded,setLoaded]=useState(false);
  const [actionsOpen,setActionsOpen]=useState(false),[flowOn,setFlowOn]=useState(true),[showInfo,setShowInfo]=useState(false),[drag,setDrag]=useState(0);
  const dragStart=useRef(null),dragged=useRef(false);
@@ -60,7 +64,7 @@ export default function NovaAdminPanel({docked=false,onClose}){
   sendLock.current=true;stickToBottom.current=true;setBusy(true);setError("");
   try{
    const text=body.trim(),context=includePage?location.pathname:"";
-   const draft=pending.current?.body===text?pending.current:novaDraft(text,uid,crypto.randomUUID(),context);
+   const draft=pending.current?.body===text?pending.current:novaDraft(text,uid,crypto.randomUUID(),assist.session?assist.pathname:context,{assistSessionId:assist.session?.id,viewport:includePage||assist.session?assist.viewport:""});
    pending.current=draft;
    const saved=await queueNovaMessage({db:adminDatabase,draft,isCurrent});
    if(!isCurrent())return;
@@ -82,7 +86,12 @@ export default function NovaAdminPanel({docked=false,onClose}){
   </div>
   <div className="sr-only" role="status">{copyNotice}</div><div className="nova-melody-status" aria-live="polite">{error?<p role="alert" className="melody-status">{error}</p>:busy?<p role="status" className="melody-status">Sending to NOVA…</p>:null}</div>
   <div className="melody-composer nova-melody-composer">
-   {actionsOpen&&<div className="nova-melody-actions" role="group" aria-label="NOVA actions"><button type="button" onClick={()=>{setIncludePage(v=>!v);}} aria-pressed={includePage} title={includePage?"Stop including current page":"Include current page in messages"}><MapPin size={18}/><span>Page</span>{includePage&&<Check size={16}/>}</button>{priorityWake&&<a className="nova-wake-menu" href={NOVA_PRIORITY_WAKE_URL} rel="noreferrer" title="Opens your mail app; send this notification from your ChatGPT-linked email"><Zap size={18}/><span>Wake</span></a>}<button type="button" aria-pressed={flowOn} onClick={()=>setFlowOn(v=>!v)}><Waves size={18}/><span>Flow {flowOn?"on":"off"}</span></button><button type="button" onClick={()=>{refresh();setActionsOpen(false);}}><RefreshCw size={18}/><span>Refresh</span></button><button type="button" onClick={()=>setShowInfo(v=>!v)} aria-expanded={showInfo}><Info size={18}/><span>Privacy</span></button>{showInfo&&<p>Actual NOVA checks messages periodically, not instantly. Only you, NOVA and PUBLIC's owner can review your admin messages. Don't include passwords or private listener files.</p>}</div>}
+   {assist.session&&<div className="nova-assist-session"><span className="nova-assist-dot" title="Guided control is active" aria-label="Guided control active"/><span>Guided control</span><button type="button" onClick={assist.end} aria-label="End guided control">End</button></div>}
+   {assist.proposals.map(action=><div className="nova-assist-card" key={action.id}><p>Open {NOVA_ROUTE_LABELS[action.target_route]}?</p><small>{action.target_route}</small><div><button type="button" disabled={assist.busy} onClick={()=>assist.respond(action,false)}>Decline</button><button type="button" disabled={assist.busy} onClick={()=>assist.respond(action,true)}>Open</button></div></div>)}
+   {assist.notice&&<p className="nova-message-state" role="alert">{assist.notice}</p>}
+   {askAssist&&<div className="nova-assist-card"><p>Let NOVA follow your PUBLIC page for 15 minutes.</p><small>Only the page name is shared. Send NOVA a message while active. You approve each navigation action. End anytime.</small><div><button type="button" onClick={()=>setAskAssist(false)}>Cancel</button><button type="button" disabled={assist.busy} onClick={()=>{setAskAssist(false);assist.start();}}>Start</button></div></div>}
+   {showScreenshot&&priorityWake&&<NovaScreenshot user={user} assist={assist} db={adminDatabase} isCurrent={isCurrent} close={()=>setShowScreenshot(false)} onQueued={saved=>{setThread(old=>scopeNovaThread([...old.filter(x=>x.id!==saved.id),saved],old.flatMap(x=>x.replies),uid));}}/>}
+   {actionsOpen&&<div className="nova-melody-actions" role="group" aria-label="NOVA actions"><button type="button" onClick={()=>{setIncludePage(v=>!v);}} aria-pressed={includePage} title={includePage?"Stop including current page":"Include current page in messages"}><MapPin size={18}/><span>Page</span>{includePage&&<Check size={16}/>}</button><button type="button" aria-pressed={Boolean(assist.session)} onClick={()=>{setActionsOpen(false);if(assist.session)assist.end();else setAskAssist(true);}}><MousePointer2 size={18}/><span>{assist.session?"End control":"Takeover"}</span></button>{priorityWake&&<button type="button" onClick={()=>{setActionsOpen(false);setShowScreenshot(true);}}><Camera size={18}/><span>Screenshot</span></button>}{priorityWake&&<a className="nova-wake-menu" href={NOVA_PRIORITY_WAKE_URL} rel="noreferrer" title="Opens your mail app; send this notification from your ChatGPT-linked email"><Zap size={18}/><span>Wake</span></a>}<button type="button" aria-pressed={flowOn} onClick={()=>setFlowOn(v=>!v)}><Waves size={18}/><span>Flow {flowOn?"on":"off"}</span></button><button type="button" onClick={()=>{refresh();setActionsOpen(false);}}><RefreshCw size={18}/><span>Refresh</span></button><button type="button" onClick={()=>setShowInfo(v=>!v)} aria-expanded={showInfo}><Info size={18}/><span>Privacy</span></button>{showInfo&&<p>Actual NOVA checks messages periodically, not instantly. Only you, NOVA and PUBLIC's owner can review your admin messages. Don't include passwords or private listener files.</p>}</div>}
    <form className="melody-command" onSubmit={send}><button type="button" className="melody-close melody-command-menu" aria-label="NOVA actions" aria-expanded={actionsOpen} onClick={()=>setActionsOpen(v=>!v)} data-halo="off"><Plus size={21}/></button><div className="melody-input-wrap nova-melody-input" data-busy={busy}><label className="sr-only" htmlFor="nova-admin-text">Message NOVA</label><textarea ref={composer} id="nova-admin-text" placeholder="Tell me what’s on your mind" value={body} maxLength={MAX_NOVA_MESSAGE} disabled={busy} onFocus={()=>{setActionsOpen(false);setShowInfo(false);}} onChange={e=>setBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing){e.preventDefault();send(e);}}} rows={1} enterKeyHint="send"/></div><button className="melody-close nova-melody-send" type="submit" aria-label="Send message to NOVA" disabled={busy||!body.trim()} data-halo="off">{body.trim()?<ArrowUp size={22}/>:<NovaAdminMark size={24}/>}</button></form>
 
   </div>

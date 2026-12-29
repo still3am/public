@@ -21,12 +21,12 @@ export function safeNovaPage(path){
  const root="/"+path.split(/[?#]/,1)[0].split("/")[1].toLowerCase();
  return NOVA_PAGE_ROUTES.has(root)?root:"";
 }
-export function novaDraft(body,uid,clientId,path=""){
+export function novaDraft(body,uid,clientId,path="",options={}){
  const text=String(body||"").trim();
  if(!uid||!clientId||!text||text.length>MAX_NOVA_MESSAGE)throw Error("Enter a message of 1–4,000 characters.");
  // Only the route path is included, never query strings, tokens or page data.
  const safePath=safeNovaPage(path);
- return {requester_id:uid,client_id:clientId,body:text,context_path:safePath,status:"queued"};
+ return {requester_id:uid,client_id:clientId,body:text,context_path:safePath,status:"queued",...(options.assistSessionId?{assist_session_id:String(options.assistSessionId).slice(0,80)}:{}),...(options.screenshotExpected?{screenshot_expected:true}:{}),...(["phone","tablet","desktop"].includes(options.viewport)?{context_viewport:options.viewport}:{})};
 }
 export async function queueNovaMessage({db,draft,isCurrent}){
  const actor=await db.auth.me();
