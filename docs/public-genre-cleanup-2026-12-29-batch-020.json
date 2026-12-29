@@ -1,6 +1,6 @@
 {
   "batch": "020",
-  "status": "preflight-confirmed; mutation pending",
+  "status": "verified",
   "created_utc": "2026-12-29T19:11:49.571Z",
   "scope": "Approved published non-Other genre corrections",
   "records": [
@@ -17,7 +17,8 @@
       "sources": [
         "https://music.apple.com/us/album/rave-de-favela-single/1498863204",
         "https://www.qobuz.com/us-en/album/rave-de-favela-feat-beam-major-lazer-mc-lan-anitta/vmeojgpoz4pcb"
-      ]
+      ],
+      "verified": true
     },
     {
       "id": "6a666a486e6fee5e102d7c30",
@@ -32,7 +33,9 @@
       "sources": [
         "https://billboard.com.co/ya-ice-dilan-rey-tony-y-helabusador-logran-el-greatest-gainer-del-colombia-hot-100-con-dichavate/",
         "https://www.qobuz.com/us-en/album/dichavate-ya-ice-dilan-rey-tony-helabusador-jipmusic-global/tur9tv0q02sqa"
-      ]
+      ],
+      "verified": true
     }
-  ]
+  ],
+  "verified_utc": "2026-12-29T19:12:58.341Z"
 }

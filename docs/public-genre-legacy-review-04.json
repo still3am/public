@@ -1,0 +1,173 @@
+{
+  "scope": "Existing approved public tracks with labels absent from current Track schema; evidence required before change. Preserve accurate genre specificity.",
+  "records": [
+    {
+      "id": "6a66cc4af64bf4ce153665aa",
+      "title": "Llame Pa Verte",
+      "artist": "Yaisel LM, Big Chriss, Draco Deville",
+      "old": "Urbano",
+      "duration_seconds": 183
+    },
+    {
+      "id": "6a66cc47ca5d448ab4f2f55b",
+      "title": "Tour",
+      "artist": "Messiah, Yk It’s Junaa",
+      "old": "Urbano",
+      "duration_seconds": 137
+    },
+    {
+      "id": "6a66cc4033099a5b4586db42",
+      "title": "No Vivo De La Falacia",
+      "artist": "Braulio Fogon",
+      "old": "Urbano",
+      "duration_seconds": 136
+    },
+    {
+      "id": "6a66cc34162f74ae477b8042",
+      "title": "Si Tu Quieres",
+      "artist": "La Perversa",
+      "old": "Urbano",
+      "duration_seconds": 146
+    },
+    {
+      "id": "6a66cc1faa98a23521a22f0b",
+      "title": "Frisa C (feat. NTG)",
+      "artist": "Luis Brown",
+      "old": "Urbano",
+      "duration_seconds": 129
+    },
+    {
+      "id": "6a66cc16c721f11e23cc867d",
+      "title": "Salida",
+      "artist": "NTG, Foreign Teck",
+      "old": "Urbano",
+      "duration_seconds": 135
+    },
+    {
+      "id": "6a66cc11ea253d86ad88d0fd",
+      "title": "Sasa O Dinero",
+      "artist": "Braulio Fogon",
+      "old": "Urbano",
+      "duration_seconds": 151
+    },
+    {
+      "id": "6a66cc0d1027265e07d05e74",
+      "title": "La Puta Vibra",
+      "artist": "Yaii King",
+      "old": "Urbano",
+      "duration_seconds": 114
+    },
+    {
+      "id": "6a66c9f9ef29ea9fdf0c9691",
+      "title": "Q’ Bonita - Remix",
+      "artist": "Wampi, Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 121
+    },
+    {
+      "id": "6a66c9f2a9119363ab3e20e2",
+      "title": "ETERNO",
+      "artist": "Crazy Point, Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 148
+    },
+    {
+      "id": "6a66c9e841274c8501d2c42b",
+      "title": "Hazlo Tu",
+      "artist": "Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 125
+    },
+    {
+      "id": "6a66c9e0327c8a9d5b034bfd",
+      "title": "Quien - x Sin Nombre",
+      "artist": "El Alfa, Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 214
+    },
+    {
+      "id": "6a66c9dcea32596282648fce",
+      "title": "Sin Romance",
+      "artist": "Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 181
+    },
+    {
+      "id": "6a66c9d0d4f4bb4eddca463e",
+      "title": "Perra Bb",
+      "artist": "Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 133
+    },
+    {
+      "id": "6a66c9c60f72386669980a29",
+      "title": "Rialengos",
+      "artist": "Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 114
+    },
+    {
+      "id": "6a66c9b52153d6a0bbfb1375",
+      "title": "SUDAO",
+      "artist": "Duran Mvp, Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 134
+    },
+    {
+      "id": "6a667b9daddabfcb1706c516",
+      "title": "Earrings",
+      "artist": "Malcolm Todd",
+      "old": "Bedroom Pop",
+      "duration_seconds": 152
+    },
+    {
+      "id": "6a666a4f507a7b423a62b46e",
+      "title": "SE VA",
+      "artist": "Sech",
+      "old": "Urbano",
+      "duration_seconds": 163
+    },
+    {
+      "id": "6a6652d05b079665901ecfcb",
+      "title": "Hasta Aquí Llegué",
+      "artist": "Nanpa Básico, Beéle",
+      "old": "Urbano",
+      "duration_seconds": 189
+    },
+    {
+      "id": "6a6652ccb8dbbb0d9183de72",
+      "title": "si mañana me muero",
+      "artist": "Beéle, Thisizlondon",
+      "old": "Urbano",
+      "duration_seconds": 199
+    },
+    {
+      "id": "6a6652bf0dde30251c5b7219",
+      "title": "mad koknut",
+      "artist": "Beéle",
+      "old": "Urbano",
+      "duration_seconds": 130
+    },
+    {
+      "id": "6a6652bc0043ce2e607af5fb",
+      "title": "anhélame",
+      "artist": "Beéle",
+      "old": "Urbano",
+      "duration_seconds": 227
+    },
+    {
+      "id": "6a6652ab5de58a0f5cebc3d3",
+      "title": "en la mía",
+      "artist": "Beéle",
+      "old": "Urbano",
+      "duration_seconds": 173
+    },
+    {
+      "id": "6a66508ff83c8e257ff5d279",
+      "title": "Angelito",
+      "artist": "Ovy On The Drums, Beéle, Bad Milk",
+      "old": "Urbano",
+      "duration_seconds": 228
+    }
+  ]
+}

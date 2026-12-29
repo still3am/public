@@ -1,0 +1,285 @@
+{
+  "scope": "Existing approved public tracks with labels absent from current Track schema; evidence required before change. Preserve accurate genre specificity.",
+  "records": [
+    {
+      "id": "6a681a320f29a779d2e0c80b",
+      "title": "Tropa do Chapelão 🤠",
+      "artist": "Ana Castela, Diplo",
+      "old": "Sertanejo",
+      "duration_seconds": 143
+    },
+    {
+      "id": "6a6819611634adf0b571817b",
+      "title": "Grateful",
+      "artist": "Dante Bowe, Fridayy",
+      "old": "Worship",
+      "duration_seconds": 215
+    },
+    {
+      "id": "6a68190997af45f71006fcb9",
+      "title": "I Pray",
+      "artist": "Leo",
+      "old": "Worship",
+      "duration_seconds": 228
+    },
+    {
+      "id": "6a67f5aa276e0d0a14a8f8dc",
+      "title": "Visa (feat. Tory Lanez)",
+      "artist": "Oso, Tory Lanez",
+      "old": "Urbano",
+      "duration_seconds": 146
+    },
+    {
+      "id": "6a67f47f7a47a4162b1e5d90",
+      "title": "ARE YOU FEELING IT TOO?",
+      "artist": "syd B",
+      "old": "Bedroom Pop",
+      "duration_seconds": 213
+    },
+    {
+      "id": "6a67f340ff1a057d4b6a1641",
+      "title": "Cotton Candy",
+      "artist": "Weston Estate",
+      "old": "Bedroom Pop",
+      "duration_seconds": 154
+    },
+    {
+      "id": "6a67cac4614e0aee0f57db25",
+      "title": "Sube El Telón",
+      "artist": "Jhonny Evidence, DerekVinci",
+      "old": "Urbano",
+      "duration_seconds": 227
+    },
+    {
+      "id": "6a67ca43f45031399945e608",
+      "title": "Préstame",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 165
+    },
+    {
+      "id": "6a67ca37ed3375c2bfcc6fb6",
+      "title": "Desde Mis Ojos - Remix",
+      "artist": "Chris Lebron, Jay Wheeler, Sech",
+      "old": "Urbano",
+      "duration_seconds": 224
+    },
+    {
+      "id": "6a67ca2a156e4a85f7f05cbc",
+      "title": "La Jaula Perfecta",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 145
+    },
+    {
+      "id": "6a67ca2300d730897b506799",
+      "title": "HABLA CLARO",
+      "artist": "Ryan Castro, Sech, Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 181
+    },
+    {
+      "id": "6a67ca184d5825a39b2f61f8",
+      "title": "Nena de Antes",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 197
+    },
+    {
+      "id": "6a67ca0cf1d101dc992fda2c",
+      "title": "Amor de los 90's",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 156
+    },
+    {
+      "id": "6a67ca06cf851bb41ba9600d",
+      "title": "Lo Peor",
+      "artist": "Nicky Jam, Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 149
+    },
+    {
+      "id": "6a67ca0056c5e5d8db7d5d4b",
+      "title": "TRAGO #4 LA DEMORA",
+      "artist": "Dímelo Flow, Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 138
+    },
+    {
+      "id": "6a67c9eb056bad10ec922689",
+      "title": "Disimula",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 186
+    },
+    {
+      "id": "6a67c9e4d134b1a3368855a9",
+      "title": "No Temas",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 233
+    },
+    {
+      "id": "6a67c9d6a71d9900e5f8bca7",
+      "title": "Dime a Ve",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 153
+    },
+    {
+      "id": "6a67c9ce0bb896012adbaf41",
+      "title": "Cuando Cierre La Disco",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 260
+    },
+    {
+      "id": "6a67c9c8434b3fa0c8f8ab0e",
+      "title": "Borracho",
+      "artist": "Jay Wheeler, Reik, Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 191
+    },
+    {
+      "id": "6a67c9bf7c286ddfa2ee0508",
+      "title": "Tik Tok",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 173
+    },
+    {
+      "id": "6a67c9b0464ca8f539decea2",
+      "title": "Loco",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 212
+    },
+    {
+      "id": "6a67c9ac7f70045fd2c2a667",
+      "title": "La Pieza",
+      "artist": "Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 224
+    },
+    {
+      "id": "6a67c9a2bf751d89469ac92b",
+      "title": "Me Calma",
+      "artist": "Rubinsky Rbk",
+      "old": "Urbano",
+      "duration_seconds": 220
+    },
+    {
+      "id": "6a67c998b99636a3c4389935",
+      "title": "Mi Condena",
+      "artist": "Chimbala",
+      "old": "Urbano",
+      "duration_seconds": 218
+    },
+    {
+      "id": "6a67c98a49e09897d523b04a",
+      "title": "Otra Copa",
+      "artist": "Dímelo Flow, Yandel, Justin Quiles, Chris Lebron",
+      "old": "Urbano",
+      "duration_seconds": 201
+    },
+    {
+      "id": "6a67c9823a3485dbe49dc34b",
+      "title": "No Saben",
+      "artist": "Rodrigo Films",
+      "old": "Urbano",
+      "duration_seconds": 188
+    },
+    {
+      "id": "6a67b94486e420014ab8aa74",
+      "title": "Roto",
+      "artist": "Vinny Rivera, DerekVinci",
+      "old": "Urbano",
+      "duration_seconds": 223
+    },
+    {
+      "id": "6a67b91a8f60690c6db93146",
+      "title": "La Princesa (Le Dolió)",
+      "artist": "Yenddi",
+      "old": "Urbano",
+      "duration_seconds": 235
+    },
+    {
+      "id": "6a67b90c84527c0497ff9977",
+      "title": "Body Poderoso",
+      "artist": "Vinny Rivera, Luciente, DerekVinci",
+      "old": "Urbano",
+      "duration_seconds": 196
+    },
+    {
+      "id": "6a67b8ced53e52144f154759",
+      "title": "Distinto",
+      "artist": "Jhonny Evidence, DerekVinci",
+      "old": "Urbano",
+      "duration_seconds": 236
+    },
+    {
+      "id": "6a67b8bf20c75a9aa2b017bd",
+      "title": "Qué Pecao",
+      "artist": "Manuel Turizo, Kapo",
+      "old": "Urbano",
+      "duration_seconds": 230
+    },
+    {
+      "id": "6a66ff4af037483fabd531cc",
+      "title": "stop talking to AI talk to God",
+      "artist": "svn4vr",
+      "old": "Worship",
+      "duration_seconds": 117
+    },
+    {
+      "id": "6a66ff444a9e69a104fc62d9",
+      "title": "where did everybody go after the show",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 120
+    },
+    {
+      "id": "6a66ff42f3152b1fcbb4f25d",
+      "title": "woman of God",
+      "artist": "svn4vr",
+      "old": "Worship",
+      "duration_seconds": 124
+    },
+    {
+      "id": "6a66ff3f8e38efe06bdf79d0",
+      "title": "sick day",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 112
+    },
+    {
+      "id": "6a66ff3833c6c1e496b33bec",
+      "title": "YHWH.mp3",
+      "artist": "svn4vr",
+      "old": "Worship",
+      "duration_seconds": 112
+    },
+    {
+      "id": "6a66ff21ed99923e4e330131",
+      "title": "mother's eyes",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 199
+    },
+    {
+      "id": "6a66ff1490768e4aa66fc006",
+      "title": "more luv",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 117
+    },
+    {
+      "id": "6a66ff1182d840ce0f57b1cd",
+      "title": "Yahweh, my strength and shield",
+      "artist": "svn4vr",
+      "old": "Worship",
+      "duration_seconds": 131
+    }
+  ]
+}

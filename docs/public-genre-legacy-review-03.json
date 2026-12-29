@@ -1,0 +1,286 @@
+{
+  "scope": "Existing approved public tracks with labels absent from current Track schema; evidence required before change. Preserve accurate genre specificity.",
+  "records": [
+    {
+      "id": "6a66ff0f0621bb1cd627627b",
+      "title": "i'll tell u when i see u",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 67
+    },
+    {
+      "id": "6a66ff01414339cd6601bd3b",
+      "title": "how it feels to love and lose the mandem",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 94
+    },
+    {
+      "id": "6a66fefe82d840ce0f57b1c7",
+      "title": "i used to feel it like all the time but idk anymore / mains",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 83
+    },
+    {
+      "id": "6a66fefbb384553724441ef0",
+      "title": "i need a job!!!",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 202
+    },
+    {
+      "id": "6a66fe1af087a8d4bf1c462e",
+      "title": "actors we love",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 219
+    },
+    {
+      "id": "6a66fe16ded90bfa77cc848f",
+      "title": "shoulder",
+      "artist": "svn4vr",
+      "old": "Bedroom Pop",
+      "duration_seconds": 110
+    },
+    {
+      "id": "6a66fd777ca7ba6f9b308660",
+      "title": "let go of things i said.",
+      "artist": "kid apollo",
+      "old": "Bedroom Pop",
+      "duration_seconds": 208
+    },
+    {
+      "id": "6a66fd69b6a39d4ce41b057f",
+      "title": "sad all the time",
+      "artist": "kid apollo",
+      "old": "Bedroom Pop",
+      "duration_seconds": 112
+    },
+    {
+      "id": "6a66fd66776b2890e368d682",
+      "title": "weekend interlude.",
+      "artist": "kid apollo",
+      "old": "Bedroom Pop",
+      "duration_seconds": 63
+    },
+    {
+      "id": "6a66fd5c4e3a1a6fdf961e78",
+      "title": "out of reach",
+      "artist": "kid apollo",
+      "old": "Bedroom Pop",
+      "duration_seconds": 175
+    },
+    {
+      "id": "6a66fd47bc7029e6b87294ef",
+      "title": "lost in her phone",
+      "artist": "kid apollo",
+      "old": "Bedroom Pop",
+      "duration_seconds": 174
+    },
+    {
+      "id": "6a66fc77655f2de1fc4c3644",
+      "title": "OFF MY KNEES",
+      "artist": "H.LLS",
+      "old": "Worship",
+      "duration_seconds": 176
+    },
+    {
+      "id": "6a66fb2b774b000df9510844",
+      "title": "Slow Dreamz",
+      "artist": "Lynn",
+      "old": "Bedroom Pop",
+      "duration_seconds": 133
+    },
+    {
+      "id": "6a66faeb460ab1095ac8a49d",
+      "title": "ARROZ CON POLLO",
+      "artist": "FLEE",
+      "old": "Urbano",
+      "duration_seconds": 102
+    },
+    {
+      "id": "6a66ccf6cfa5f83718e06093",
+      "title": "14 FEBREROS",
+      "artist": "Quevedo, Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 172
+    },
+    {
+      "id": "6a66ccf34352f4e06ecbcd29",
+      "title": "Mejor",
+      "artist": "Sin Nombre, NTG",
+      "old": "Urbano",
+      "album_name": "",
+      "duration_seconds": 149
+    },
+    {
+      "id": "6a66cce035419b7d42e5482b",
+      "title": "ESE MALDITO CUERO",
+      "artist": "Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 122
+    },
+    {
+      "id": "6a66cccda6e19eebed2d8fc4",
+      "title": "Cuidao",
+      "artist": "BooBassKing",
+      "old": "Urbano",
+      "duration_seconds": 146
+    },
+    {
+      "id": "6a66ccc251d36cf3eb25bede",
+      "title": "Aparataje",
+      "artist": "T.Y.S, HACHE, Sin Nombre, N.I.T.O",
+      "old": "Urbano",
+      "duration_seconds": 215
+    },
+    {
+      "id": "6a66ccb7f7ca9350465600cb",
+      "title": "Por Ti",
+      "artist": "Crazy Point, Sin Nombre",
+      "old": "Urbano",
+      "duration_seconds": 151
+    },
+    {
+      "id": "6a66ccb13126db6c7c7ef7bb",
+      "title": "Cuero Caro",
+      "artist": "NTG, Messiah",
+      "old": "Urbano",
+      "duration_seconds": 158
+    },
+    {
+      "id": "6a66ccaa0a4e6420860a7412",
+      "title": "LA PRIMERA VEZ (feat. NTG)",
+      "artist": "Myke Towers, NTG",
+      "old": "Urbano",
+      "duration_seconds": 172
+    },
+    {
+      "id": "6a66cca6ea325962826499eb",
+      "title": "Juguete",
+      "artist": "Yan Block, NTG, SAIKO, SHB",
+      "old": "Urbano",
+      "duration_seconds": 203
+    },
+    {
+      "id": "6a66cc9fca0e780c70cd8c16",
+      "title": "OTRA - Dominicana",
+      "artist": "NTG",
+      "old": "Urbano",
+      "duration_seconds": 85
+    },
+    {
+      "id": "6a66cc9c28e16383d026aba2",
+      "title": "Cierra La Puerta",
+      "artist": "Braulio Fogon, NTG",
+      "old": "Urbano",
+      "duration_seconds": 129
+    },
+    {
+      "id": "6a66cc99714e7bbba56adb30",
+      "title": "DEL NORTE A RD FREESTYLE",
+      "artist": "Dj Scuff",
+      "old": "Urbano",
+      "duration_seconds": 320
+    },
+    {
+      "id": "6a66cc95854435745e0bfa29",
+      "title": "Mami tu te pasas",
+      "artist": "Dehry",
+      "old": "Urbano",
+      "duration_seconds": 204
+    },
+    {
+      "id": "6a66cc879c2d0951b3a4a22f",
+      "title": "Soltera",
+      "artist": "NTG",
+      "old": "Urbano",
+      "duration_seconds": 147
+    },
+    {
+      "id": "6a66cc82062194c3022bbc7c",
+      "title": "EBRIO",
+      "artist": "Amenazzy, NTG",
+      "old": "Urbano",
+      "duration_seconds": 160
+    },
+    {
+      "id": "6a66cc7b5146de3f43550b91",
+      "title": "Silla \"EMPIRICO SESION 3\"",
+      "artist": "Empirico741, NTG, Aldeeen, Little Loove, OKEIFLOU",
+      "old": "Urbano",
+      "duration_seconds": 225
+    },
+    {
+      "id": "6a66cc77acadb19980361537",
+      "title": "Hablando Con Dios",
+      "artist": "NTG",
+      "old": "Urbano",
+      "duration_seconds": 135
+    },
+    {
+      "id": "6a66cc739a3135e03bbfbe2a",
+      "title": "Thotty",
+      "artist": "Tali Goya",
+      "old": "Urbano",
+      "duration_seconds": 173
+    },
+    {
+      "id": "6a66cc6da7448d879647f35b",
+      "title": "Vuelvo Mejor",
+      "artist": "NTG",
+      "old": "Urbano",
+      "duration_seconds": 145
+    },
+    {
+      "id": "6a66cc6a13470318df2dd9c6",
+      "title": "LA VIDA ES UNA",
+      "artist": "Omy de Oro",
+      "old": "Urbano",
+      "duration_seconds": 146
+    },
+    {
+      "id": "6a66cc6723776cdc5ee9b9a6",
+      "title": "Llámame",
+      "artist": "Yk It’s Junaa",
+      "old": "Urbano",
+      "duration_seconds": 121
+    },
+    {
+      "id": "6a66cc65296d66f59150495b",
+      "title": "Los Panty",
+      "artist": "Lapiz Conciente, NTG",
+      "old": "Urbano",
+      "duration_seconds": 143
+    },
+    {
+      "id": "6a66cc60bb636f61b2a80b28",
+      "title": "Macys",
+      "artist": "Tali Goya",
+      "old": "Urbano",
+      "duration_seconds": 149
+    },
+    {
+      "id": "6a66cc575cffcffe0ab6030d",
+      "title": "KRIPY",
+      "artist": "Aldeeen",
+      "old": "Urbano",
+      "duration_seconds": 107
+    },
+    {
+      "id": "6a66cc54ec59cad43f9d7d6b",
+      "title": "SIN NV",
+      "artist": "Yaii King, Chael Produciendo",
+      "old": "Urbano",
+      "duration_seconds": 122
+    },
+    {
+      "id": "6a66cc513f79fdc86fc81ac0",
+      "title": "TIEMPO",
+      "artist": "YOUNG D",
+      "old": "Urbano",
+      "duration_seconds": 173
+    }
+  ]
+}

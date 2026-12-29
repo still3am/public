@@ -1,0 +1,285 @@
+{
+  "scope": "Existing approved public tracks with labels absent from current Track schema; evidence required before change. Preserve accurate genre specificity.",
+  "records": [
+    {
+      "id": "6a6e473d6dbb4af7dec39ca4",
+      "title": "Duele El Amor",
+      "artist": "Tony Dize",
+      "old": "Urbano",
+      "duration_seconds": 0
+    },
+    {
+      "id": "6a6dcca506b3ed617dbd069e",
+      "title": "Hang Up (Pt 2)",
+      "artist": "Los Bitchos",
+      "old": "Cumbia",
+      "duration_seconds": 0
+    },
+    {
+      "id": "6a6dcca18ffcba2714cd8855",
+      "title": "Clementine",
+      "artist": "Andrew Garden",
+      "old": "Bedroom Pop",
+      "duration_seconds": 0
+    },
+    {
+      "id": "6a6dcb4bd9bb7c563e08cf24",
+      "title": "Buenas",
+      "artist": "Clarent",
+      "old": "Urbano",
+      "duration_seconds": 0
+    },
+    {
+      "id": "6a6db8a63fe9784c1378b0c1",
+      "title": "No Hay Compe",
+      "artist": "Custom",
+      "old": "Urbano",
+      "duration_seconds": 0
+    },
+    {
+      "id": "6a6d50149950f4d351d37f71",
+      "title": "Holanda",
+      "artist": "JHAYCO",
+      "old": "Urbano",
+      "duration_seconds": 0
+    },
+    {
+      "id": "6a6c5a7e5d1dd012692a5e32",
+      "title": "Acuetate",
+      "artist": "El Alfa, Chael Produciendo, Yomel El Meloso, Tivi Gunz, Haraca Kiko, Capitan Aloo, El Fother, Kiko el Crazy",
+      "old": "Urbano",
+      "duration_seconds": 248
+    },
+    {
+      "id": "6a6c5a7a2e35c22ea49566e4",
+      "title": "Bendecido",
+      "artist": "El Alfa, FARIANA",
+      "old": "Urbano",
+      "duration_seconds": 187
+    },
+    {
+      "id": "6a6c5a71a5cbbd777e0a0b64",
+      "title": "Bobote (Remix)",
+      "artist": "El Experimento (Macgyver), Ceky Viciny, La Insuperable, Rochy RD, Quimico Ultra Mega, Bulin 47, Onguito Wa, La Sabiduria, Gatillero 23, Jc La Nevula, El Bloonel, Yofrangel",
+      "old": "Urbano",
+      "duration_seconds": 361
+    },
+    {
+      "id": "6a6c5a70ae57ed5bcb6aabf9",
+      "title": "3730",
+      "artist": "Treintisiete",
+      "old": "Urbano",
+      "duration_seconds": 138
+    },
+    {
+      "id": "6a6c5a6bd73560396568cbfa",
+      "title": "Alta Gama",
+      "artist": "Rochy RD",
+      "old": "Urbano",
+      "duration_seconds": 162
+    },
+    {
+      "id": "6a6c5a69d175576a5f6bfaad",
+      "title": "El Coba",
+      "artist": "Rochy RD",
+      "old": "Urbano",
+      "duration_seconds": 124
+    },
+    {
+      "id": "6a6c5a63ed8f8e0bd28eb4c2",
+      "title": "Bajo Mundo",
+      "artist": "Bulin 47",
+      "old": "Urbano",
+      "duration_seconds": 172
+    },
+    {
+      "id": "6a6c5a63446660f473a3daa4",
+      "title": "Corre Corre (Remix)",
+      "artist": "El Cherry Scom",
+      "old": "Urbano",
+      "duration_seconds": 196
+    },
+    {
+      "id": "6a6ad6c69e93c4d91b1f7de7",
+      "title": "ROSITA",
+      "artist": "Tainy, Rauw Alejandro, JHAYCO",
+      "old": "Urbano",
+      "duration_seconds": 246
+    },
+    {
+      "id": "6a6ad426658642fd5595d219",
+      "title": "Espresso Martini",
+      "artist": "Rauw Alejandro, Marconi Impara, Yan Block",
+      "old": "Urbano",
+      "duration_seconds": 191
+    },
+    {
+      "id": "6a6ad388502cff76c225d751",
+      "title": "Desenfocao'",
+      "artist": "Rauw Alejandro",
+      "old": "Urbano",
+      "duration_seconds": 171
+    },
+    {
+      "id": "6a6ad32e95aba50f8dd89f73",
+      "title": "Committed",
+      "artist": "Rauw Alejandro, Pharrell Williams",
+      "old": "Urbano",
+      "duration_seconds": 159
+    },
+    {
+      "id": "6a6ad2b8e84445b8f85ce7b4",
+      "title": "Aquel diciembre",
+      "artist": "Young Miko, Rauw Alejandro",
+      "old": "Urbano",
+      "duration_seconds": 202
+    },
+    {
+      "id": "6a6ad23e9623a9d9f9cfc0ef",
+      "title": "2:12 AM",
+      "artist": "Rauw Alejandro, LATIN MAFIA",
+      "old": "Urbano",
+      "duration_seconds": 212
+    },
+    {
+      "id": "6a69e48268e0b2609d6e52ad",
+      "title": "PONGO",
+      "artist": "Rvssian, Rauw Alejandro, Wizkid",
+      "old": "Urbano",
+      "duration_seconds": 189
+    },
+    {
+      "id": "6a6827a0b1dc25225d413c09",
+      "title": "Papasito",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 167
+    },
+    {
+      "id": "6a68278699a10bb1a1ff4458",
+      "title": "OKI DOKI",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 144
+    },
+    {
+      "id": "6a682743b50533aa636a4d35",
+      "title": "MATADORA",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 145
+    },
+    {
+      "id": "6a6827090060258116b011ab",
+      "title": "LATINA FOREVA",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 160
+    },
+    {
+      "id": "6a6826eddb61d0be7299dd54",
+      "title": "ilomilo",
+      "artist": "Billie Eilish",
+      "old": "Bedroom Pop",
+      "duration_seconds": 156
+    },
+    {
+      "id": "6a682685d626e6628c8bed82",
+      "title": "FRIKI",
+      "artist": "Feid, KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 145
+    },
+    {
+      "id": "6a68265cd9dc34220ee17731",
+      "title": "EL MAKINON",
+      "artist": "KAROL G, Mariah Angeliq",
+      "old": "Urbano",
+      "duration_seconds": 209
+    },
+    {
+      "id": "6a682643af42df24126e4f84",
+      "title": "Culpables",
+      "artist": "KAROL G, Anuel AA",
+      "old": "Urbano",
+      "duration_seconds": 229
+    },
+    {
+      "id": "6a68263f36c7463ef41db07d",
+      "title": "Créeme",
+      "artist": "KAROL G, Maluma",
+      "old": "Urbano",
+      "duration_seconds": 214
+    },
+    {
+      "id": "6a682623ca02db9bb6ce7f27",
+      "title": "China",
+      "artist": "Anuel AA, Daddy Yankee, KAROL G, J Balvin, Ozuna",
+      "old": "Urbano",
+      "duration_seconds": 302
+    },
+    {
+      "id": "6a6826137ea44bb39dbefbb7",
+      "title": "Caramelo - Remix",
+      "artist": "Ozuna, KAROL G, Myke Towers",
+      "old": "Urbano",
+      "duration_seconds": 233
+    },
+    {
+      "id": "6a6825e2ac5586b837c83c23",
+      "title": "Bored",
+      "artist": "Billie Eilish",
+      "old": "Bedroom Pop",
+      "duration_seconds": 181
+    },
+    {
+      "id": "6a6825d40ddc91057a34630c",
+      "title": "bitches broken hearts",
+      "artist": "Billie Eilish",
+      "old": "Bedroom Pop",
+      "duration_seconds": 176
+    },
+    {
+      "id": "6a6825c0d0e3341aa358cc12",
+      "title": "AMARGURA",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 171
+    },
+    {
+      "id": "6a6825a6855fff390904018d",
+      "title": "A Ella",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 199
+    },
+    {
+      "id": "6a68259120f2e470c513190d",
+      "title": "200 COPAS",
+      "artist": "KAROL G",
+      "old": "Urbano",
+      "duration_seconds": 217
+    },
+    {
+      "id": "6a68257c36272f62f793c58f",
+      "title": "+57",
+      "artist": "KAROL G, Feid, DFZM, Ovy On The Drums, J Balvin, Maluma, Ryan Castro, Blessd",
+      "old": "Urbano",
+      "duration_seconds": 298
+    },
+    {
+      "id": "6a681ae6b023bd732ec63835",
+      "title": "SI TE VAS",
+      "artist": "Tainy, Yandel, SAINt JHN",
+      "old": "Urbano",
+      "duration_seconds": 195
+    },
+    {
+      "id": "6a681a72bed2307643e94afb",
+      "title": "200 Mph",
+      "artist": "Bad Bunny, Diplo",
+      "old": "Urbano",
+      "duration_seconds": 171
+    }
+  ]
+}
