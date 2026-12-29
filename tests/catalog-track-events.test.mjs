@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {createPublicationTracker,createTakedownTracker} from '../src/lib/catalogTrackEvents.js';
+const now=1000000,old={id:'a',is_published:true,approval_status:'approved',published_at:new Date(now-360000).toISOString(),title:'Song',artist:'Artist',play_count:1};
+const monitor=createPublicationTracker({now:()=>now});
+assert.equal(monitor({type:'update',data:old}),false,'existing counter updates do not reconcile requests');
+assert.equal(monitor({type:'update',data:{...old,play_count:2}}),false);
+assert.equal(monitor({type:'update',data:{...old,like_count:5}}),false);
+assert.equal(monitor({type:'update',data:{...old,title:'New title'}}),true);
+assert.equal(monitor({type:'update',data:{...old,title:'New title',engagement_lock_token:'token'}}),false);
+assert.equal(monitor({type:'update',data:{...old,is_published:false}}),false);
+assert.equal(monitor({type:'update',data:old}),true,'actual republish');
+const unseen=createPublicationTracker({now:()=>now});
+const fresh={...old,id:'new',published_at:new Date(now-1000).toISOString()};assert.equal(unseen({type:'update',data:fresh}),true);assert.equal(unseen({type:'update',data:{...fresh,play_count:2}}),false);
+const down=createTakedownTracker(id=>id==='cached');
+assert.equal(down.receive({type:'update',data:{id:'private',is_published:false}}).invalidate,false);
+assert.equal(down.receive({type:'update',data:{id:'private',is_published:false,play_count:2}}),null);
+assert.equal(down.receive({type:'update',data:{id:'cached',is_published:false}}).invalidate,true);
+assert.equal(down.receive({type:'update',data:{id:'cached',is_published:false}}),null);
+assert.equal(down.receive({type:'delete',id:'old'}).notify,true);assert.equal(down.receive({type:'delete',id:'old'}),null);
+console.log('PASS catalog publication filtering, counter update isolation, deduped takedowns');
+
+assert.equal(down.receive({type:'update',data:{id:'partial',is_published:true,play_count:5}}),null);
+assert.equal(monitor({type:'update',data:{id:'partial',is_published:true,play_count:5}}),false);

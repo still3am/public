@@ -6,11 +6,11 @@ export function isMusicRequestServiceLimit(error) {
  const data = error?.response?.data;
  return Number(error?.response?.status ?? error?.status) === 402 || serviceLimitCodes.test([error?.code, typeof data?.error === 'string' ? data.error : data?.error?.code, data?.code].filter(Boolean).join(' '));
 }
-let serviceFailure = null;
-export function resetMusicRequestService() {serviceFailure = null;}
+let serviceFailure = null,serviceRetryAt=0;
+export function resetMusicRequestService() {serviceFailure = null;serviceRetryAt=0;}
 /** A manual Retry can probe restoration; background calls pause after a service limit. */
 export async function musicRequestAction(action,values={},options={retry:false}){
- if(serviceFailure && !options.retry) throw serviceFailure;
+ if(serviceFailure && !options.retry && Date.now()<serviceRetryAt) throw serviceFailure;
  let data;
  try {
   const response=await base44.functions.invoke('music-requests',{...values,action});data=response?.data;
@@ -18,10 +18,10 @@ export async function musicRequestAction(action,values={},options={retry:false})
   else if(data?.success!==true)throw Error('Your change was not confirmed. Please retry.');
   if(action==='preview_song'||action==='preview_playlist'){const preview=data?.preview;if(!preview||typeof preview.title!=='string'||typeof preview.artist!=='string'||(action==='preview_playlist'&&(!Array.isArray(preview.playlist_tracks)||preview.playlist_tracks.some(t=>typeof t?.title!=='string'||typeof t?.artist!=='string'))))throw Error('Music details could not load. Please retry.');}
  } catch(error) {
-  if(isMusicRequestServiceLimit(error))serviceFailure=error;
+  if(isMusicRequestServiceLimit(error)){serviceFailure=error;serviceRetryAt=Date.now()+300000;}
   throw error;
  }
- serviceFailure=null;
+ serviceFailure=null;serviceRetryAt=0;
  return data;
 }
 export function musicRequestError(error) {

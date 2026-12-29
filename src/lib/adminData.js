@@ -21,7 +21,7 @@ export async function moderateAdminTrack(client,id,status){
  if(!response?.data||!Object.prototype.hasOwnProperty.call(response.data,'result'))throw Error(response?.data?.error||'The release change could not be saved.');
  const saved=response.data.result;
  if(saved?.approval_status!==status||saved?.is_published!==(status==='approved'))throw Error('Release change was not confirmed.');
- if(typeof window!=='undefined')window.dispatchEvent(new Event('catalog:invalidate'));return saved;
+ if(typeof window!=='undefined'){window.dispatchEvent(new Event('catalog:invalidate'));if(status==='approved')window.dispatchEvent(new CustomEvent('catalog:published',{detail:{trackId:id}}));}return saved;
 }
 export async function saveAdminReply(client,id,text){
  await requireAdmin(client);const reply=String(text||'').trim();if(!reply||reply.length>5000)throw Error('Reply must be 1–5000 characters.');
