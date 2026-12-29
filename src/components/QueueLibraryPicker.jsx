@@ -15,7 +15,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import { X, Plus, Check, Loader2, Search } from "lucide-react";
 
 /** @param {any} props */
-export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack, chosenIds }) {
+export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack, chosenIds, personalIds, personalLoading=false }) {
   const { user } = useAuth();
   const { ids } = useLibrary();
   const {blocked}=useSafety();
@@ -27,6 +27,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
   const [query, setQuery] = useState("");
   const searchInput = useRef(null);
   const [addedIds, setAddedIds] = useState(new Set());
+  const [scope,setScope]=useState('all');
   const addedRef = useRef(new Set()),loadVersion = useRef(0);
 
   const load = useCallback(async () => {
@@ -60,7 +61,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
     }finally{if(request===loadVersion.current)setLoading(false);}
   }, [user?.id,user?.show_explicit,blocked]);
 
-  useEffect(() => {addedRef.current = new Set();setAddedIds(new Set());setQuery("");}, [open, user?.id]);
+  useEffect(() => {addedRef.current = new Set();setAddedIds(new Set());setQuery("");setScope('all');}, [open, user?.id]);
   useEffect(() => {
     if (!open) return;
     const queued = new Set(playlist ? chosenIds : [...(p.queue || []).map((track) => track?.id),p.currentTrack?.id].filter(Boolean));
@@ -77,7 +78,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const rows = ((playlist ? catalog : deviceAccountActive(user?.id)?tracks:[]) || []).filter(track=>!blocked.has(track.uploader_id)&&(user?.show_explicit===true||!track.explicit));
+    const rows = ((playlist ? catalog : deviceAccountActive(user?.id)?tracks:[]) || []).filter(track=>!blocked.has(track.uploader_id)&&(user?.show_explicit===true||!track.explicit)&&(!playlist||scope==='all'||scope==='personal'&&personalIds?.has(track.id)||scope==='downloaded'&&track._offline));
     if (!q) return rows;
     if (playlist) {
       const normalize = (value) => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -94,7 +95,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
       t.artist?.toLowerCase().includes(q) ||
       t.uploader_name?.toLowerCase().includes(q)
     );
-  }, [tracks, query, catalog, playlist,blocked,user?.id,user?.show_explicit]);
+  }, [tracks, query, catalog, playlist,blocked,user?.id,user?.show_explicit,scope,personalIds]);
 
   if (!open) return null;
 
@@ -152,6 +153,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
             </button>
           ) : null}
         </div>
+        {playlist&&personalIds&&<div role="group" aria-label="Music source" className="queue-library-source flex flex-wrap gap-2 mt-3">{[['all','All music'],['personal','Your music'],['downloaded','Downloaded']].map(([value,label])=><button key={value} type="button" aria-pressed={scope===value} className={'min-h-11 px-3 rounded-full text-xs font-semibold '+(scope===value?'bg-white text-black':'bg-white/10 text-white/85')} onClick={()=>setScope(value)}>{label}</button>)}</div>}
         {!playlist && filtered.length>0 &&
         <button
           type="button"
@@ -165,14 +167,14 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-10">
         {loadError && <div role="alert" className="px-3 py-4 text-sm"><p>Couldn’t refresh your library. Downloaded and previously loaded songs may still be available.</p><AutoRecover scope="QueueLibraryPicker.jsx7152" run={load} disabled={loading||(typeof navigator!=='undefined'&&navigator.onLine===false)}/></div>}
-        {(playlist ? catalog === null : loading && tracks === null) ?
+        {(playlist ? catalog === null||scope!=='all'&&personalLoading&&!filtered.length : loading && tracks === null) ?
         <div className="flex justify-center py-16">
             <Loader2 className="animate-spin text-muted-foreground" />
           </div> :
         loadError && tracks === null ? null : !filtered.length ?
         <div className="text-center py-16 px-6">
             <p className="text-sm text-muted-foreground">
-              {query ? "No matches." : playlist ? "No songs available." : "Your library is empty."}
+              {query ? "No matches." : playlist ? scope==='downloaded'?"No downloaded songs on this device.":scope==='personal'?"Your music will appear here.":"No songs available." : loadError?"No downloaded songs are available right now.":"Your library is empty."}
             </p>
           </div> :
 
