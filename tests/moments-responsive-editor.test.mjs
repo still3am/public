@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const editor=readFileSync(new URL('../src/components/moments/moment-editor-panels.css',import.meta.url),'utf8');
+const sound=readFileSync(new URL('../src/components/moments/moment-soundtrack-editor.css',import.meta.url),'utf8');
+const chrome=readFileSync(new URL('../src/components/moments/moments-chrome.css',import.meta.url),'utf8');
+const composer=readFileSync(new URL('../src/components/moments/MomentComposer.jsx',import.meta.url),'utf8');
+for(const fragment of ['@media(max-width:699px)','@media(min-width:700px)','@media(min-width:900px)','--moment-keyboard-lift','moment-library-pick','moment-review-full','env(safe-area-inset-bottom'])assert.ok(editor.includes(fragment),fragment);
+for(const fragment of ['@media(max-width:440px)','@media(min-width:700px) and (max-height:720px)','position:sticky','touch-action:pan-y'])assert.ok(sound.includes(fragment),fragment);
+assert.ok(chrome.includes('calc(var(--reel-height)*.5625)'));
+assert.ok(composer.includes('[captionOpen,panel]'));assert.ok(composer.includes("inert={panel==='sound'"));
+console.log('Responsive Moments source guards passed');

@@ -109,3 +109,76 @@
  .moment-story-composer.moment-create-studio[data-stage=edit] .moment-draft-frame[data-format=media] .moment-draft-photos{top:12px;left:12px}
  .moment-story-composer.moment-create-studio[data-stage=edit] .moment-draft-frame[data-format=media] .moment-media-wrap,.moment-story-composer.moment-create-studio[data-stage=edit] .moment-draft-frame[data-format=media] .moment-media{height:100%;aspect-ratio:9/16}
 }
+
+/* Responsive Moments: the same editor with device-appropriate workspace.
+   Keep the actual portrait preview visible without hiding publishing choices. */
+.moment-story-composer[data-stage=review] .moment-compose-workspace{
+ align-content:start;scroll-padding-bottom:16px;min-width:0;overscroll-behavior:contain
+}
+.moment-story-composer[data-stage=review] .moment-story-footer{
+ padding-bottom:calc(9px + env(safe-area-inset-bottom,0px));
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))
+}
+.moment-story-composer .moment-create-grid:has(.moment-library-pick){
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
+}
+.moment-story-composer .moment-create-grid:has(.moment-library-pick)>button{aspect-ratio:auto;min-height:100px}
+.moment-story-composer[data-stage=edit] :is(.moment-story-caption-sheet,.moment-story-edit-fields){
+ bottom:calc(var(--moment-edge-bottom) + var(--moment-dock-rise) + var(--moment-keyboard-lift,0px));
+ max-height:min(62dvh,480px,max(112px,calc(var(--moment-caption-available,100dvh) - 92px)));
+ overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:60px 0 14px
+}
+.moment-story-composer .moment-caption-writing textarea{border:0;box-shadow:none;background:transparent}
+.moment-story-composer .moment-caption-writing textarea:focus-visible{outline:2px solid hsl(var(--ring)/.65);outline-offset:1px}
+.moment-story-composer .moment-story-caption-sheet .moment-caption-presets{justify-content:flex-start;gap:6px}
+.moment-story-composer .moment-caption-presets button{min-height:44px}
+.moment-story-composer .moment-story-tools button{touch-action:manipulation}
+@media(max-width:699px){
+ .moment-story-composer[data-stage=library] .moment-create-intro{padding-top:5px;padding-bottom:4px}
+ .moment-story-composer[data-stage=library] .moment-create-start{gap:11px}
+ .moment-story-composer[data-stage=library] .moment-create-tiles{gap:7px}
+ .moment-story-composer[data-stage=library] .moment-create-tiles>button{min-height:88px;padding-inline:7px}
+ .moment-story-composer[data-stage=library] .moment-create-grid:has(.moment-library-pick)>button{min-height:112px}
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-compose-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px max(14px,env(safe-area-inset-right,0px)) 12px max(14px,env(safe-area-inset-left,0px))}
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-story-preview{
+  display:grid;grid-template-columns:minmax(112px,min(36vw,148px)) minmax(0,1fr);
+  align-items:center;gap:14px;width:100%;max-width:460px;min-width:0
+ }
+ .moment-story-composer[data-stage=review] .moment-story-preview .moment-draft-frame{width:100%;aspect-ratio:9/16;border-radius:15px}
+ .moment-story-composer[data-stage=review] .moment-review-full{min-height:52px;padding:10px;line-height:1.4;text-align:center;flex-wrap:wrap}
+ .moment-story-composer[data-stage=review] .moment-story-review{width:100%;max-width:460px;gap:10px}
+ .moment-story-composer[data-stage=review] .moment-story-review-lengths{gap:5px;flex-wrap:wrap}
+ .moment-story-composer[data-stage=review] .moment-story-review-lengths button{min-width:44px;padding-inline:8px}
+ .moment-story-composer[data-stage=review] .moment-lifetime{margin-block:0}
+ .moment-story-composer[data-stage=review] .moment-lifetime>legend{margin-bottom:6px}
+ .moment-story-composer[data-stage=review] .moment-lifetime label{min-height:54px;padding-block:9px;padding-right:7px;gap:2px}
+ .moment-story-composer[data-stage=review] .moment-lifetime label>span{line-height:1.35}
+ .moment-story-composer[data-stage=review] .moment-review-rights{font-size:11px}
+ .moment-story-composer[data-stage=edit] .moment-story-tools{max-width:calc(100% - var(--moment-edge-left) - var(--moment-edge-right));grid-auto-columns:44px;overflow-x:auto;overscroll-behavior-inline:contain}
+ .moment-story-composer[data-stage=edit] :is(.moment-story-caption-sheet,.moment-story-edit-fields){width:calc(100% - var(--moment-edge-left) - var(--moment-edge-right))}
+ .moment-story-composer[data-stage=edit] .moment-media-soundtrack{top:calc(var(--moment-edge-top) + 55px);max-width:calc(100% - 24px)}
+}
+@media(min-width:700px){
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-compose-workspace{
+  display:grid;grid-template-columns:minmax(190px, min(36vw,290px)) minmax(250px,440px);
+  width:min(100%,850px);margin-inline:auto;justify-content:center;align-items:start;gap:clamp(16px,3vw,28px);
+  padding:18px clamp(16px,3vw,28px) 18px
+ }
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-story-preview{width:min(100%, calc((100dvh - 178px) * .5625));max-width:290px}
+ .moment-story-composer[data-stage=review] .moment-story-review{width:100%;max-width:none}
+}
+@media(min-width:900px){
+ .moment-story-composer.moment-create-studio[data-stage=edit]:has(.moment-story-edit-fields,.moment-story-caption-sheet) .moment-story-preview .moment-draft-frame[data-format=media]{
+  left:calc((100% - min(390px,42vw))/2);
+  width:min(calc((100dvh - 120px)*.5625),calc(100vw - min(390px,42vw) - 44px))
+ }
+}
+@media(max-height:520px) and (min-width:600px){
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-compose-workspace{grid-template-columns:minmax(120px,190px) minmax(220px,440px);gap:12px}
+ .moment-story-composer.moment-create-studio[data-stage=review] .moment-story-preview{width:min(100%,calc(max(180px,100dvh - 140px)*.5625))}
+ .moment-story-composer[data-stage=edit] :is(.moment-story-caption-sheet,.moment-story-edit-fields){max-height:min(61dvh,calc(var(--moment-caption-available,100dvh) - 82px))}
+}
+@media(pointer:coarse){
+ .moment-story-composer .moment-photo-order-row button{min-width:44px;min-height:44px}
+ .moment-story-composer .moment-story-tools button{min-width:44px;min-height:44px}
+}

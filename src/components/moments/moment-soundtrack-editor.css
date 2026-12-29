@@ -110,3 +110,28 @@
 .moment-sound-levels input[type=range]{height:32px}
 @media(max-height:650px){.moment-sound-video-preview video{height:min(25dvh,180px)}}
 @media(max-width:440px){.moment-sound-editor:has(.moment-sound-video-preview){grid-template-rows:auto minmax(110px,1fr) auto}.moment-sound-video-preview video{height:min(31dvh,240px)}}
+
+/* Trim/mix adapts to small phones and iPad landscape; no hidden Done button. */
+.moment-sound-editor{overscroll-behavior:contain;overflow-x:hidden;scroll-padding-bottom:24px}
+.moment-sound-editor .moment-sound-head{position:sticky;top:0;z-index:2;background:hsl(var(--background));padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.moment-sound-editor .moment-sound-lengths{flex-wrap:wrap}
+.moment-sound-editor .moment-sound-head-copy{min-width:0;flex:1 1 auto}
+.moment-sound-editor .moment-sound-tool,.moment-sound-editor .moment-sound-done{min-height:44px}
+.moment-sound-editor .moment-sound-trim input[type=range]{min-height:40px;touch-action:pan-y}
+@media(max-width:440px){
+ .moment-sound-editor .moment-sound-head{gap:6px}
+ .moment-sound-editor .moment-sound-tool{width:40px;min-width:40px;min-height:44px}
+ .moment-sound-editor .moment-sound-done{padding-inline:12px}
+ .moment-sound-editor .moment-sound-dock{gap:6px;padding:8px max(12px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
+ .moment-sound-editor .moment-sound-wave{height:42px}
+ .moment-sound-editor .moment-sound-lengths button{min-width:42px;padding-inline:8px}
+ .moment-sound-editor .moment-sound-artwork-cover{width:min(56vw,27dvh,200px)}
+ .moment-sound-editor .moment-sound-video-preview video{height:min(25dvh,180px)}
+}
+@media(min-width:700px) and (max-height:720px){
+ .moment-sound-editor{grid-template-columns:minmax(180px,35%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 clamp(10px,2vw,22px);padding-inline:16px}
+ .moment-sound-editor .moment-sound-head{grid-column:1/-1;width:100%;max-width:960px}
+ .moment-sound-editor .moment-sound-canvas{grid-row:2;grid-column:1;height:auto;align-self:start;padding:14px 6px}
+ .moment-sound-editor .moment-sound-dock{grid-row:2;grid-column:2;width:100%;max-width:640px;align-self:start;margin:10px 0 18px}
+ .moment-sound-editor .moment-sound-video-preview video{height:min(45dvh,220px)}
+}

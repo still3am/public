@@ -130,8 +130,8 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
    <span className="moment-sound-head-cover">{cover?<img src={cover} alt=""/>:<Music2 size={16} aria-hidden="true"/>}</span>
    <span className="moment-sound-head-copy"><strong>{track?.title||'Soundtrack'}</strong><small>{track?.artist||'PUBLIC'}</small></span>
    {look}
-   <button type="button" className="moment-sound-tool moment-sound-tool-song" aria-label="Change song" title="Change song" disabled={disabled} onClick={onChangeSong}><Music2 size={19} aria-hidden="true"/></button>
-   <button type="button" ref={done} className="moment-sound-done" onClick={onClose}>Done</button>
+   <button type="button" className="moment-sound-tool moment-sound-tool-song" aria-label="Change song" title="Change song" disabled={disabled} onClick={()=>{stopPreview();onChangeSong();}}><Music2 size={19} aria-hidden="true"/></button>
+   <button type="button" ref={done} className="moment-sound-done" onClick={()=>{stopPreview();onClose();}}>Done</button>
   </header>
 
   <div className="moment-sound-canvas">

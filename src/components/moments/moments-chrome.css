@@ -84,3 +84,24 @@
 }
 .moments-route .public-reels .reel-follow[hidden] { display: none; }
 
+
+/* Keep the reel at the same portrait proportion on tablet/desktop, including
+   short landscape windows, so the action rail stays within the viewport. */
+@media(min-width:768px){
+ .public-app.moments-route .public-reels{--reel-height:clamp(364px,calc(100dvh - 112px),860px);width:min(100%,480px,calc(var(--reel-height)*.5625));max-width:100%;isolation:isolate}
+}
+@media(min-width:768px) and (max-height:620px){
+ .public-app.moments-route .public-reels{--reel-height:max(364px,calc(100dvh - 94px))}
+ .public-app.moments-route .reel-actions{gap:0}
+ .public-app.moments-route .reel-overlay{bottom:8px;gap:5px}
+ .public-app.moments-route .reel-actions > button,.public-app.moments-route .reel-menu>summary{min-height:44px}
+}
+@media(max-width:375px){
+ .public-app.moments-route .public-reels .reels-header{gap:4px;padding-inline:max(8px,env(safe-area-inset-left,0px))}
+ .public-app.moments-route .public-reels .reels-tabs{max-width:100%;gap:1px}
+ .public-app.moments-route .public-reels .reels-tabs>button{padding-inline:clamp(5px,2.2vw,10px);font-size:11px;min-height:40px}
+}
+@media(max-width:767px){
+ .public-app.moments-route .public-reels .reel-overlay{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-bottom:0}
+ .public-app.moments-route .public-reels .reels-header{padding-right:max(10px,env(safe-area-inset-right,0px));padding-left:max(10px,env(safe-area-inset-left,0px))}
+}
