@@ -30,7 +30,8 @@ import { usePlayer } from "@/context/PlayerContext";
 import LoadError from "@/components/LoadError";
 import EmptyState from "@/components/EmptyState";
 import { getRecentPlays } from "@/lib/recentPlays";
-import { getUserMusicPreferences } from "@/lib/userGenres";
+import { getRecommendationTaste,getUserMusicPreferences } from "@/lib/userGenres";
+import { mergeListeningSessions,rememberRecommendationSessions,peekRecommendationSessions } from "@/lib/recommendationSignals";
 import { useLibrary } from "@/context/LibraryContext";
 import { useSafety } from "@/context/SafetyContext";
 import { withReadTimeout } from "@/lib/readTimeout";
@@ -112,7 +113,7 @@ function HomeFeed({ user }) {
   const { ids } = useLibrary();
   const { blocked } = useSafety();
   const dismissed = useDismissedRecommendations(uid);
-  const loadVersion = useRef(0);
+  const loadVersion=useRef(0),tasteVersion=useRef(0),sessionVersion=useRef(0);
   const [catalog, setCatalog] = useState(peekPublishedTracks);
   const [recent, setRecent] = useState(() => uid ? getRecentPlays() : []);
   const [followedIds, setFollowedIds] = useState(() => new Set());
@@ -122,6 +123,29 @@ function HomeFeed({ user }) {
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [day, setDay] = useState(() => Math.floor(Date.now() / 86400000));
+
+  const refreshTaste=useCallback(async()=>{
+    if(!uid)return;
+    const request=++tasteVersion.current;
+    try{
+      const value=await getRecommendationTaste(uid);
+      if(request===tasteVersion.current)setTaste(value);
+    }catch{
+      // The preference cache is still useful if the optional Like lookup or
+      // network is unavailable. Do not clear previously learned same-account taste.
+      try{const fallback=await getUserMusicPreferences(uid);if(request===tasteVersion.current)setTaste(previous=>previous||fallback);}catch{}
+    }
+  },[uid]);
+  const refreshSessions=useCallback(async()=>{
+    if(!uid)return;
+    const request=++sessionVersion.current;
+    try{
+      const page=await withReadTimeout(base44.entities.ListeningSession.filter({created_by_id:uid},{sort:"-started_at",limit:120}),8000);
+      if(request===sessionVersion.current){const merged=mergeListeningSessions(entityRows(page),pendingListening(uid));rememberRecommendationSessions(uid,merged);setSessions(merged);}
+    }catch{
+      if(request===sessionVersion.current){const merged=mergeListeningSessions(peekRecommendationSessions(uid),pendingListening(uid));rememberRecommendationSessions(uid,merged);setSessions(merged);}
+    }
+  },[uid]);
 
   const load = useCallback(async (fresh = false) => {
     const request = ++loadVersion.current;
@@ -139,17 +163,8 @@ function HomeFeed({ user }) {
       setLoadError(cached.length?"Showing available music while the catalogue refreshes.":"Music is temporarily unavailable. We’ll keep trying.");
     });
     const accountReads = uid ? [
-      getUserMusicPreferences(uid).then((preferences) => {
-        if (active()) setTaste(preferences);
-      }),
-      withReadTimeout(base44.entities.ListeningSession.filter(
-        { created_by_id: uid }, { sort: "-started_at", limit: 120 }
-      ), 8000).then((page) => {
-        if (active()) setSessions([...entityRows(page), ...pendingListening(uid)]);
-      }).catch(() => {
-        const pending = pendingListening(uid);
-        if (active() && pending.length) setSessions((previous) => [...pending, ...previous].slice(0, 240));
-      }),
+      refreshTaste(),
+      refreshSessions(),
       readAllPages((options) => base44.entities.Follow.filter({ follower_id: uid }, { sort: "-created_date", ...options })).then((rows) => {
         if (active()) setFollowedIds(new Set(rows.map((row) => row.following_id)));
       }),
@@ -159,23 +174,32 @@ function HomeFeed({ user }) {
       setReady(true);
       setLoading(false);
     }
-  }, [uid]);
+  }, [uid,refreshTaste,refreshSessions]);
 
   useEffect(() => {
     // The first authorized catalogue page can already render the hero. Do
     // not move the Moments row around while account preferences finish.
     const unsubscribe=subscribePublishedTracks(rows=>{if(rows.length)setCatalog(previous=>previous.length?previous:rows);});
     load();
-    const preferencesChanged = (event) => { if (event.detail?.uid === uid) load(); };
-    const catalogChanged = () => load(true);
-    window.addEventListener("preferences:changed", preferencesChanged);
-    window.addEventListener("catalog:invalidate", catalogChanged);
-    return () => {
-      loadVersion.current++;unsubscribe();
-      window.removeEventListener("preferences:changed", preferencesChanged);
-      window.removeEventListener("catalog:invalidate", catalogChanged);
+    let tasteTimer=0,sessionTimer=0;
+    const preferencesChanged=event=>{if(event.detail?.uid!==uid)return;clearTimeout(tasteTimer);tasteTimer=setTimeout(refreshTaste,220);};
+    const localListening=event=>{if(event.detail?.uid===uid)setSessions(mergeListeningSessions(peekRecommendationSessions(uid),pendingListening(uid)));};
+    const listeningChanged=event=>{if(event.detail?.uid!==uid)return;localListening(event);clearTimeout(sessionTimer);sessionTimer=setTimeout(refreshSessions,350);};
+    const catalogChanged=()=>load(true);
+    window.addEventListener("preferences:changed",preferencesChanged);
+    window.addEventListener("likes:changed",preferencesChanged);
+    window.addEventListener("listening:local",localListening);
+    window.addEventListener("listening:changed",listeningChanged);
+    window.addEventListener("catalog:invalidate",catalogChanged);
+    return ()=>{
+      loadVersion.current++;tasteVersion.current++;sessionVersion.current++;unsubscribe();clearTimeout(tasteTimer);clearTimeout(sessionTimer);
+      window.removeEventListener("preferences:changed",preferencesChanged);
+      window.removeEventListener("likes:changed",preferencesChanged);
+      window.removeEventListener("listening:local",localListening);
+      window.removeEventListener("listening:changed",listeningChanged);
+      window.removeEventListener("catalog:invalidate",catalogChanged);
     };
-  }, [load, uid]);
+  },[load,uid,refreshTaste,refreshSessions]);
 
   const onUnpublished = useCallback((id) => {
     setRecent((previous) => previous.filter((track) => track.id !== id));
@@ -251,7 +275,7 @@ function HomeFeed({ user }) {
         {feed.recent.length > 0 && <Section title="Continue Listening"><CardRow label="Continue Listening" tracks={feed.recent} /></Section>}
         {feed.releases.length > 0 && <Section title={uid ? "New for You" : "New on PUBLIC"} icon={Sparkles} seeAllTo="/recent"><ReleaseList tracks={feed.releases} /></Section>}
         {user && <ListeningRecap user={user} />}
-        <MadeForYou catalog={feed.recommendationCatalog} genres={taste?.genres || []} taste={taste} />
+        <MadeForYou catalog={feed.recommendationCatalog} genres={taste?.genres || []} taste={taste} sessions={sessions}/>
         <FollowingReleases />
         {feed.trending.length > 0 && <Section title={uid ? "Popular for You" : "Trending"} icon={TrendingUp} seeAllTo="/top">
           <CardRow tracks={feed.trending} />

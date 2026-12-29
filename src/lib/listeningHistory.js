@@ -1,6 +1,7 @@
 import {base44} from "@/api/base44Client";
 import {readAllPages} from "@/lib/readPages";
 import {deviceAccountActive} from "@/lib/devicePlaylists";
+import {rememberRecommendationSessions,peekRecommendationSessions,mergeListeningSessions,clearRecommendationSessions} from "@/lib/recommendationSignals";
 const prefix="public:listening:",FLUSH_INTERVAL=30000,FAIL_INTERVAL=120000,MAX_BATCH=30;
 let current=null,generation=0;
 const syncing=new Map(),known=new Map(),nextSync=new Map(),timers=new Map();
@@ -79,7 +80,7 @@ async function flush(uid,epoch){
    remember(uid,row.session_key,created);cleaned(uid,row);
   }
  }
- if(pending.length&&active(uid,epoch))window.dispatchEvent(new Event("listening:changed"));
+ if(pending.length&&active(uid,epoch))window.dispatchEvent(new CustomEvent("listening:changed",{detail:{uid}}));
 }
 function persist(entry,playing,force=false){
  const now=Date.now();
@@ -89,7 +90,11 @@ function persist(entry,playing,force=false){
  entry.savedSeconds=seconds;entry.lastSave=now;
  const row={session_key:entry.key,track_id:entry.track,started_at:entry.start,listened_seconds:seconds,duration_seconds:entry.duration};
  const records=read(entry.uid).filter(item=>item.session_key!==row.session_key);records.push(row);save(entry.uid,records);
- if(active(entry.uid))void syncListeningHistory(entry.uid);
+ if(active(entry.uid)){
+  rememberRecommendationSessions(entry.uid,mergeListeningSessions(peekRecommendationSessions(entry.uid),read(entry.uid)));
+  window.dispatchEvent(new CustomEvent("listening:local",{detail:{uid:entry.uid}}));
+  void syncListeningHistory(entry.uid);
+ }
 }
 export function sampleListening(uid,track,position,playing){
  const now=Date.now();if(!uid||!track?.id){current=null;return;}
@@ -104,6 +109,6 @@ export function sampleListening(uid,track,position,playing){
  persist(current,playing);
 }
 export function pendingListening(uid){return read(uid);}
-window.addEventListener("account:cleared",()=>{current=null;generation++;syncing.clear();known.clear();nextSync.clear();for(const timer of timers.values())clearTimeout(timer);timers.clear();});
+window.addEventListener("account:cleared",()=>{clearRecommendationSessions();current=null;generation++;syncing.clear();known.clear();nextSync.clear();for(const timer of timers.values())clearTimeout(timer);timers.clear();});
 window.addEventListener("online",()=>{if(current?.uid&&active(current.uid))void syncListeningHistory(current.uid);});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&current?.uid&&active(current.uid))void syncListeningHistory(current.uid);});
