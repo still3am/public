@@ -6,13 +6,16 @@ import { useAuth } from "@/lib/AuthContext";
 import { usePlayer } from "@/context/PlayerContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { getRecentPlays } from "@/lib/recentPlays";
-import { getPublishedTracks } from "@/lib/catalogCache";
+import { getPublishedTracks,peekPublishedTracks } from "@/lib/catalogCache";
 import { aiErrorMessage, generateMix, mixSongKey, playableTracks, shortlist } from "@/lib/aiPlaylist";
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
 import { EMPTY_FILTERS, composeMixPrompt, filterCount, filterGenres, filtersActive } from "@/lib/mixFilters";
 import { createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage } from "@/lib/playlistStudio";
 import {isPlaylistServiceLimited} from "@/lib/playlistStudio";
-import {createDevicePlaylist} from "@/lib/devicePlaylists";
+import {createDevicePlaylist,deviceAccountActive} from "@/lib/devicePlaylists";
+import {usePersonalMusicPicker} from "@/hooks/usePersonalMusicPicker";
+import {mergeManualTracks,containsManualOnlyTracks} from "@/lib/personalMusicPicker";
+import {withReadTimeout} from "@/lib/readTimeout";
 import "./device-playlist-studio.css";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import QueueLibraryPicker from "@/components/QueueLibraryPicker";
@@ -36,6 +39,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const { user } = useAuth();
   const player = usePlayer();
   const { ids: savedIds } = useLibrary();
+  const {rows:personalRows,loading:personalLoading}=usePersonalMusicPicker(true,true);
+  const draftOwner=useRef(user?.id);
   const recentPlays = useMemo(() => user?.id ? getRecentPlays() : [], [user?.id]);
   const [stage, setStage] = useState("draft");
   const [prompt, setPrompt] = useState("");
@@ -110,17 +115,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
 
   useEffect(() => {
     let active = true;
-    getPublishedTracks().
+    setCatalog(null);
+    withReadTimeout(getPublishedTracks(),12000).
     then((rows) => {
       if (active) setCatalog(playableTracks(rows, { allowExplicit: user?.show_explicit === true }));
     }).
     catch(() => {
-      if (active) setCatalog([]);
+      if (active) setCatalog(playableTracks(peekPublishedTracks(),{allowExplicit:user?.show_explicit===true}));
     });
     return () => {
       active = false;
     };
-  }, [user?.show_explicit]);
+  }, [user?.id,user?.show_explicit]);
 
   useEffect(() => {
     if (!window.matchMedia("(pointer: fine)").matches) return;
@@ -147,7 +153,10 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     bodyRef.current?.scrollTo({ top: 0 });
   }, [stage, details]);
 
-  const byId = useMemo(() => new Map((catalog || []).map((track) => [track.id, track])), [catalog]);
+  const manualCatalog=useMemo(()=>mergeManualTracks(catalog,personalRows),[catalog,personalRows]);
+  const personalIds=useMemo(()=>new Set(personalRows.map(track=>track.id)),[personalRows]);
+  const manualOnly=containsManualOnlyTracks(trackIds,catalog);
+  const byId = useMemo(() => new Map(manualCatalog.map((track) => [track.id, track])), [manualCatalog]);
   const draftTracks = useMemo(() => trackIds.map((id) => byId.get(id)).filter(Boolean), [trackIds, byId]);
   const genreOptions = useMemo(() => filterGenres(catalog || []), [catalog]);
   const hasFilters = filtersActive(filters);
@@ -198,6 +207,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   async function buildMix(override) {
+    if(manualOnly){setError("Private or device-only songs stay out of AI mixes. Save this playlist or remove them before building a mix.");return;}
     const text = composeMixPrompt(override ?? prompt, filters);
     if (!text || pending.current) return;
     const previousStage = stage === "result" ? "result" : "draft";
@@ -292,6 +302,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   async function refineMix(override) {
+    if(manualOnly){setError("Private or device-only songs stay out of AI mixes. Save this playlist or remove them before refining it.");return;}
     const instruction = (override ?? refine).trim();
     if (!instruction || pending.current) return;
     const base = composeMixPrompt(prompt.trim() || title, filters);
@@ -365,7 +376,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   }
 
   async function saveDevice() {
-    if(pending.current||!user?.id)return;
+    if(pending.current||!deviceAccountActive(user?.id)||draftOwner.current!==user?.id)return;
     const name=title.trim();
     if(!name){setError("Give this playlist a name before saving.");wantsName.current=true;setDetails(true);return;}
     pending.current=true;setBusy("save");setError("");
@@ -378,10 +389,11 @@ export default function PlaylistStudio({ onClose, onCreated }) {
 
   async function save() {
     if (pending.current) return;
-    if (!user?.id) {
+    if (!user?.id||draftOwner.current!==user.id||!deviceAccountActive(user.id)) {
       setError("Sign in to save a playlist.");
       return;
     }
+    if(isPublic&&manualOnly){setError("Choose Private or Save on this device to keep personal songs private.");setDetails(true);return;}
     const name = title.trim();
     if (!name) {
       setError("Give this playlist a name before saving.");
@@ -447,7 +459,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   };
   const togglePin = (id) =>
   setPinnedIds((previous) => previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]);
-  const addTrack = (id) => setTrackIds((previous) => previous.includes(id) ? previous : [...previous, id]);
+  const addTrack = (id) => {if(!byId.has(id))return;if(!catalog?.some(track=>track.id===id))setIsPublic(false);setTrackIds((previous)=>previous.includes(id)?previous:[...previous,id]);};
 
   function chooseCover(file) {
     if (!file?.type.startsWith("image/")) {
@@ -498,6 +510,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     if (draftTracks.length) player.playTrackAt(draftTracks, 0);
   }
 
+  useEffect(()=>{const changed=event=>{if(event?.type==='storage'&&event.key!=='public:active-account')return;if(draftOwner.current!==user?.id||draftOwner.current&&!deviceAccountActive(draftOwner.current)){attempt.current++;runner.current.cancel();onClose();}};changed();window.addEventListener('storage',changed);window.addEventListener('account:cleared',changed);return()=>{window.removeEventListener('storage',changed);window.removeEventListener('account:cleared',changed);};},[user?.id,onClose]);
+  if(draftOwner.current!==user?.id||draftOwner.current&&!deviceAccountActive(draftOwner.current))return null;
   return createPortal(
     <div
       role="dialog"
@@ -528,7 +542,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         aria-busy={!!busy && stage !== "matching"}>
         
         {songPickerOpen ?
-        <QueueLibraryPicker open catalog={catalog} chosenIds={trackIds} onAddTrack={(track) => addTrack(track.id)} onClose={() => setSongPickerOpen(false)} /> :
+        <QueueLibraryPicker open catalog={catalog===null&&!manualCatalog.length&&personalLoading?null:manualCatalog} personalIds={personalIds} personalLoading={personalLoading} chosenIds={trackIds} onAddTrack={(track) => addTrack(track.id)} onClose={() => setSongPickerOpen(false)} /> :
         null}
         {stage === "matching" ?
         <StudioMatching key={attempt.current} prompt={submitted} colors={colors} onRead={finishMatchingMessage.current} onCancel={cancelMatching} /> :
@@ -626,7 +640,8 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 <p>{error}</p>
               </div> :
             null}
-            {(!isPublic||cloudUnavailable)&&<div className="studio-device-save"><div><strong>Private on this device</strong><small>Keep this playlist here without cloud syncing or sharing.</small></div><button type="button" disabled={!!busy||!user?.id} onClick={saveDevice}>Save on this device</button></div>}
+            {manualOnly&&isPublic&&<p className="studio-personal-hint" role="status">Personal songs can only be saved privately.</p>}
+            {(!isPublic||cloudUnavailable||manualOnly)&&<div className="studio-device-save"><div><strong>Private on this device</strong><small>Keep this playlist here without cloud syncing or sharing.</small></div><button type="button" disabled={!!busy||!user?.id} onClick={saveDevice}>Save on this device</button></div>}
             {filtersOpen ?
             <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-1 [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
                 <StudioMixFilters
