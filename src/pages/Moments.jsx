@@ -260,19 +260,24 @@ export function MomentsExperience() {
        startNote&&!homeNotes.loading&&!homeNotes.failed&&!homeNotes.limited?'That Note isn’t available.':'')
     : '';
   const [closedAnchorNotice,setClosedAnchorNotice]=useState(null);
-  const lastLayout=useRef(null);
-  const currentReel=lastLayout.current?.identity===feedIdentity
+  const lastLayout=useRef(null),feedTouched=useRef('');
+  // On first entry to a tab, late Notes must not silently skip the first update.
+  // Once the viewer interacts or the initial feed settles, preserve their exact reel.
+  const initialStart=lastLayout.current?.identity===feedIdentity&&!lastLayout.current.settled&&feedTouched.current!==feedIdentity&&reelIndex===0;
+  const currentReel=lastLayout.current?.identity===feedIdentity&&!initialStart
     ? reconcileReelIndex(lastLayout.current.entries,entries,reelIndex)
     : 0;
   useLayoutEffect(()=>{
     const previous=lastLayout.current,list=feed.current;
-    lastLayout.current={identity:feedIdentity,entries};
+    lastLayout.current={identity:feedIdentity,entries,settled:!loading&&!waitingForNotes&&(postsFor.current===feedIdentity||!!error)};
     if(!openingHomeUpdate)shownFeed.current=feedIdentity;
-    if(previous?.identity!==feedIdentity||currentReel===reelIndex||!list)return;
+    if(!list)return;
+    if(previous?.identity!==feedIdentity||initialStart){if(list.scrollTop!==0)list.scrollTo({top:0,behavior:'instant'});if(reelIndex!==0)setReelIndex(0);return;}
+    if(currentReel===reelIndex)return;
     const target=list.querySelectorAll(':scope > .reel')[currentReel];
     if(target)list.scrollTo({top:list.scrollTop+target.getBoundingClientRect().top-list.getBoundingClientRect().top,behavior:'instant'});
     setReelIndex(currentReel);
-  },[feedIdentity,entries,currentReel,reelIndex,openingHomeUpdate]);
+  },[feedIdentity,entries,currentReel,reelIndex,openingHomeUpdate,initialStart,loading,waitingForNotes,error]);
   const reelCount=entries.length,hasReels=reelCount>0;
   const [chromeVisible,setChromeVisible]=useState(true);
   const chromeTimer=useRef(null),chromeHeader=useRef(null),chromeBack=useRef(null);
@@ -322,6 +327,7 @@ export function MomentsExperience() {
   }
 
   function scrollToReel(index){
+    feedTouched.current=feedIdentity;
     const list=feed.current,target=list?.querySelectorAll(':scope > .reel')[index];
     if(!target)return;
     const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -455,7 +461,7 @@ export function MomentsExperience() {
     </header>
     {trackFilter && <div className="reels-filter">Moments using this song<button type="button" onClick={() => setParams({ view: scope }, { replace: true })}>Clear</button></div>}
     {(notice||unavailableHomeUpdate&&closedAnchorNotice!==feedIdentity)&&<div className="reels-notice" role="status">{notice||unavailableHomeUpdate}<button type="button" onClick={()=>{if(notice)setNotice('');else setClosedAnchorNotice(feedIdentity);}} aria-label="Dismiss message">×</button></div>}
-    <div className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onPointerDown={startHeartGesture} onPointerMove={event=>tapTracker.current.move(gesturePoint(event,false))} onPointerUp={endHeartGesture} onPointerCancel={()=>tapTracker.current.cancel()} onScroll={updateReelIndex} onKeyDown={handleFeedKeys} onTouchStart={startEdgeGesture} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={handleFeedWheel}>
+    <div key={feedIdentity} className="reels-feed" ref={feed} tabIndex={0} role="region" aria-label="Moments feed" onPointerDown={event=>{feedTouched.current=feedIdentity;startHeartGesture(event);}} onPointerMove={event=>tapTracker.current.move(gesturePoint(event,false))} onPointerUp={endHeartGesture} onPointerCancel={()=>tapTracker.current.cancel()} onScroll={updateReelIndex} onKeyDown={event=>{feedTouched.current=feedIdentity;handleFeedKeys(event);}} onTouchStart={event=>{feedTouched.current=feedIdentity;startEdgeGesture(event);}} onTouchEnd={endEdgeGesture} onTouchCancel={()=>{edgeGesture.current=null;}} onWheel={event=>{feedTouched.current=feedIdentity;handleFeedWheel(event);}}>
       {entries.map((entry,index)=>{
         if(entry.kind==='note')return renderNote(entry.person,index,entry.key);
         const post=entry.post;
