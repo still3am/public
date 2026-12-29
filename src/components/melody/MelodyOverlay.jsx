@@ -11,6 +11,7 @@ import { playableTracks } from "@/lib/aiPlaylist";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { findPublicMatch } from "@/lib/melodyMatch";
 import { identifyClip, recordClip } from "@/lib/melodyRecorder";
+import {melodyCreditsExhausted,melodyStatus} from "@/lib/melodyRequestPolicy";
 import "./melody.css";
 
 const LISTEN_MS = 8000;
@@ -23,6 +24,7 @@ const HEADLINES = {
   none: "Couldn’t catch that.",
   blocked: "Microphone is off.",
   unconfigured: "MELODY isn’t connected yet.",
+  limited:"Recognition is temporarily unavailable.",
   error: "Something went wrong.",
 };
 
@@ -30,6 +32,7 @@ const NOTICES = {
   none: "We couldn’t match that to a song. Try holding your phone closer to the music.",
   blocked: "Allow microphone access for Public in your browser settings, then try again.",
   unconfigured: "Song recognition isn’t set up yet. Please try again later.",
+  limited:"Search PUBLIC by song title or artist. Your player and library are still available.",
   error: "Please try again in a moment.",
 };
 
@@ -50,7 +53,8 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
   const session = useRef(null);
   const drag = useRef(null);
   const generation = useRef(0);
-  const playback = useRef(null);
+  const playback=useRef(null),actionLock=useRef(false);
+  const [actionBusy,setActionBusy]=useState(false);
   const saved = match ? isInLibrary(match.id) : false;
 
   const listen = useCallback(async () => {
@@ -59,8 +63,10 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
     session.current?.stop();
     session.current = null;
     playback.current?.release();
-    const lease = player.acquireNotePreview(() => session.current?.stop());
-    playback.current = lease;
+    let lease;
+    try{lease=player.acquireNotePreview(()=>{if(isCurrent())session.current?.stop();});}
+    catch{if(isCurrent()){setPhase("error");setNotice("Couldn’t prepare listening. Your music was left unchanged.");}return;}
+    playback.current=lease;
     const releasePlayback = () => {
       if (playback.current === lease) playback.current = null;
       lease.release();
@@ -86,10 +92,11 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
       releasePlayback();
       return;
     }
-    session.current = active;
-    const blob = await active.done;
-    releasePlayback();
-    if (!isCurrent()) return;
+    session.current=active;
+    let blob;
+    try{blob=await active.done;}catch{if(isCurrent()){setPhase("error");setNotice("Listening was interrupted. Please try again.");}return;}
+    finally{releasePlayback();}
+    if(!isCurrent())return;
     session.current = null;
     if (!blob?.size) {
       setPhase("none");
@@ -134,17 +141,18 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
         setNotice(NOTICES.unconfigured);
         return;
       }
-      setPhase("error");
-      setNotice(result.message || result.error || NOTICES.error);
+      if(melodyCreditsExhausted(result)||melodyStatus(result)===429){setPhase("limited");setNotice(NOTICES.limited);return;}
+      setPhase("error");setNotice(NOTICES.error);
     } catch (error) {
       if (!isCurrent()) return;
+      const status=melodyStatus(error);
+      if(melodyCreditsExhausted(error)||status===429){setPhase("limited");setNotice(NOTICES.limited);return;}
       setPhase("error");
-      const status = error?.response?.status ?? error?.status;
       setNotice(status === 401 ? "Sign in to identify songs in Public."
         : error?.code === "melody_timeout" ? "Song recognition took too long. Try listening again."
-        : error?.response?.data?.error || error?.message || NOTICES.error);
+        : NOTICES.error);
     }
-  }, [player.acquireNotePreview, user?.show_explicit]);
+  },[player.acquireNotePreview,user?.id,user?.show_explicit]);
 
   useEffect(() => {
     alive.current = true;
@@ -159,16 +167,19 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
     };
   }, [listen]);
 
-  function playMatch() {
-    if (!match) return;
-    player.playTrackAt([match], 0);
-    onClose();
+  async function playMatch(){
+    if(!match||actionLock.current)return;
+    actionLock.current=true;setActionBusy(true);
+    try{await player.playTrackAt([match],0);if(alive.current)onClose();}
+    catch{if(alive.current)setNotice("This song couldn’t start. Please try again.");}
+    finally{actionLock.current=false;if(alive.current)setActionBusy(false);}
   }
-
-  function queueMatch() {
-    if (!match) return;
-    player.addToQueue(match);
-    setNotice("Added to your queue.");
+  async function queueMatch(){
+    if(!match||actionLock.current)return;
+    actionLock.current=true;setActionBusy(true);
+    try{await player.addToQueue(match);if(alive.current)setNotice("Added to your queue.");}
+    catch{if(alive.current)setNotice("Couldn’t add this song to your queue.");}
+    finally{actionLock.current=false;if(alive.current)setActionBusy(false);}
   }
 
   async function saveMatch() {
@@ -195,7 +206,7 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
 
   const listening = phase === "listening";
   const analyzing = phase === "analyzing";
-  const settled = ["none", "blocked", "unconfigured", "error"].includes(phase);
+  const settled=["none","blocked","unconfigured","limited","error"].includes(phase);
 
   return createPortal(
     <div
@@ -281,7 +292,7 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
 
           {phase === "found" && match &&
           <>
-              <button type="button" className="melody-card" onClick={playMatch}>
+              <button type="button" className="melody-card" disabled={actionBusy} onClick={playMatch}>
                 <span className="melody-card-art">
                   {match.cover_art_url ?
                 <Image src={match.cover_art_url} alt="" className="w-full h-full" fittingType="fill" /> :
@@ -296,14 +307,14 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
                 </span>
               </button>
               <div className="melody-actions">
-                <button type="button" className="melody-action" onClick={playMatch}>
+                <button type="button" className="melody-action" disabled={actionBusy} onClick={playMatch}>
                   <Play size={15} fill="currentColor" aria-hidden="true" /> Play
                 </button>
                 <button type="button" className="melody-action" onClick={saveMatch} aria-pressed={saved}>
                   {saved ? <Check size={15} aria-hidden="true" /> : <Heart size={15} aria-hidden="true" />}
                   {saved ? "Saved" : "Save"}
                 </button>
-                <button type="button" className="melody-action" onClick={queueMatch}>
+                <button type="button" className="melody-action" disabled={actionBusy} onClick={queueMatch}>
                   <ListPlus size={15} aria-hidden="true" /> Queue
                 </button>
               </div>
@@ -338,7 +349,7 @@ export default function MelodyOverlay({ onClose, onUseResult }) {
           {settled &&
           <>
               <p className="melody-notice">{notice || NOTICES[phase]}</p>
-              {phase !== "unconfigured" &&
+              {phase==="limited"?<button type="button" className="melody-retry" onClick={searchPublic}><Search size={15} aria-hidden="true"/> Search PUBLIC</button>:phase !== "unconfigured" &&
             <button type="button" className="melody-retry" onClick={listen}>
                   <Mic size={15} aria-hidden="true" /> Listen again
                 </button>

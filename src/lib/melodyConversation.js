@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import {melodyCreditsExhausted,canUseMelodyServerFallback} from "./melodyRequestPolicy.js";
 import { PUBLIC_ONLY_REPLY, PUBLIC_REPLY_SCHEMA, publicGuideFor } from "@/lib/melodyPublicGuide";
 
 function describeTrack(track) {
@@ -49,12 +50,7 @@ export async function withMelodyTimeout(promise, milliseconds) {
   }
 }
 
-export function isMelodyCreditError(error) {
-  const status = error?.response?.status ?? error?.status;
-  const data = error?.response?.data;
-  const detail = [error?.code, error?.message, data?.error, data?.message, data?.code].filter(Boolean).join(" ");
-  return status === 402 || /integration[_ -]?credits|credits.{0,16}(?:exhausted|limit|depleted)/i.test(detail);
-}
+export function isMelodyCreditError(error){return melodyCreditsExhausted(error);}
 
 export async function askMelody({ message, conversation, currentTrack, lyricsTrack, savedPreferences, catalogContext, viewedArtist, results, page, viewedTrack, activityContext, listenerTaste, libraryContext, isPlaying, songLyrics, learnedFeedback, aloud = false }) {
   const context = {
@@ -116,7 +112,7 @@ export async function askMelody({ message, conversation, currentTrack, lyricsTra
     const reply = readScopedReply(await withMelodyTimeout(base44.integrations.Core.InvokeLLM({ prompt, response_json_schema: PUBLIC_REPLY_SCHEMA }), 12000));
     if (reply) return reply;
   } catch (error) {
-    if (isMelodyCreditError(error)) throw error;
+    if(!canUseMelodyServerFallback(error))throw error;
     // An authenticated server route covers preview or browser integration failures.
   }
 

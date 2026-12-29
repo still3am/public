@@ -65,7 +65,7 @@ export async function recordClip({ ms = 8000, onLevel, speech = false } = {}) {
   const meter = createMeter(stream, onLevel);
   let release;
   const done = new Promise((resolve) => { release = resolve; });
-  let finished = false;
+  let finished=false,discard=false,stopWatchdog=null;
 
   const releaseMic = () => stream.getTracks().forEach((track) => track.stop());
   recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
@@ -74,27 +74,28 @@ export async function recordClip({ ms = 8000, onLevel, speech = false } = {}) {
     if (settled) return;
     settled = true;
     finished = true;
-    clearTimeout(timer);
+    clearTimeout(timer);clearTimeout(stopWatchdog);
     meter.stop();
     releaseMic();
-    release(new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" }));
+    release(new Blob(discard?[]:chunks,{type:recorder.mimeType||mimeType||"audio/webm"}));
   };
 
   recorder.onstop = finish;
-  const stop = () => {
-    if (finished) return;
-    finished = true;
-    clearTimeout(timer);
-    try {
-      if (recorder.state !== "inactive") recorder.stop();
-      else finish();
-    } catch {
-      finish();
-    }
+  const stop=(failed=false)=>{
+    if(failed)discard=true;
+    if(finished){if(failed)finish();return;}
+    finished=true;clearTimeout(timer);
+    try{
+      if(recorder.state!=="inactive"){
+        // Some engines lose the stop event after a microphone interruption.
+        // Always release the mic and audio lease, even in that failure mode.
+        stopWatchdog=setTimeout(finish,1000);
+        recorder.stop();
+      }else finish();
+    }catch{discard=true;finish();}
   };
-
-  const timer = setTimeout(stop, ms);
-  recorder.onerror = stop;
+  const timer=setTimeout(()=>stop(false),ms);
+  recorder.onerror=()=>stop(true);
   try {
     recorder.start();
   } catch {
