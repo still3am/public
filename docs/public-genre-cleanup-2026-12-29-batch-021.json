@@ -1,0 +1,67 @@
+{
+  "batch": "021",
+  "status": "preflight-confirmed; mutation pending",
+  "created_utc": "2026-12-29T19:14:03.157Z",
+  "scope": "Approved published non-Other genre corrections",
+  "records": [
+    {
+      "id": "6a6827a0b1dc25225d413c09",
+      "title": "Papasito",
+      "artist": "KAROL G",
+      "duration_seconds": 167,
+      "genre": "Urbano",
+      "created_date": "2026-07-28T03:53:04.774000",
+      "old": "Urbano",
+      "new": "Merengue",
+      "sources": [
+        "https://oceandrive.com.ve/entretenimiento/karol-g-enaltece-sus-raices-y-los-ritmos-latinos-en-tropicoqueta/",
+        "https://music.apple.com/us/song/1819544167"
+      ],
+      "match": "Artist interview identifies merengue style; exact Tropicoqueta track."
+    },
+    {
+      "id": "6a68265cd9dc34220ee17731",
+      "title": "EL MAKINON",
+      "artist": "KAROL G, Mariah Angeliq",
+      "duration_seconds": 209,
+      "genre": "Urbano",
+      "created_date": "2026-07-28T03:47:40.725000",
+      "old": "Urbano",
+      "new": "Reggaeton",
+      "sources": [
+        "https://music.apple.com/us/song/1710632690",
+        "https://music.apple.com/us/song/1646697541"
+      ],
+      "match": "Exact official label compilation Reggaetón Selecto and perreo; artist credits match."
+    },
+    {
+      "id": "6a6825c0d0e3341aa358cc12",
+      "title": "AMARGURA",
+      "artist": "KAROL G",
+      "duration_seconds": 171,
+      "genre": "Urbano",
+      "created_date": "2026-07-28T03:45:04.277000",
+      "old": "Urbano",
+      "new": "Reggaeton",
+      "sources": [
+        "https://music.apple.com/us/song/1813935252",
+        "https://audiomack.com/karolg/song/amargura"
+      ],
+      "match": "Exact label track in Reggaetón compilation and artist page Latin, reggaeton editorial playlist."
+    },
+    {
+      "id": "6a68259120f2e470c513190d",
+      "title": "200 COPAS",
+      "artist": "KAROL G",
+      "duration_seconds": 217,
+      "genre": "Urbano",
+      "created_date": "2026-07-28T03:44:17.877000",
+      "old": "Urbano",
+      "new": "Corridos",
+      "sources": [
+        "https://music.apple.com/us/album/kg0516-apple-music-edition/1560071303"
+      ],
+      "match": "Apple official album interview explicitly describes this recording as corridos."
+    }
+  ]
+}
