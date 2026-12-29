@@ -3,6 +3,12 @@ import ArtworkViewer from "@/components/ArtworkViewer";
 import {DragDropContext,Droppable,Draggable} from '@hello-pangea/dnd';
 import './track-editorial.css';
 import { getPlaylist } from "@/lib/collaborativePlaylists";
+import { DEVICE_PLAYLIST_SIGNAL, isDevicePlaylistId, deviceAccountActive, updateDevicePlaylist, deleteDevicePlaylist, createDevicePlaylist, getDevicePlaylistCover, resolveDevicePlaylistTracks } from '@/lib/devicePlaylists';
+import { useDevicePlaylistCover } from '@/hooks/usePlaylistCover';
+import { useSafety } from '@/context/SafetyContext';
+import { listRecords } from '@/lib/offlineCache';
+import { withReadTimeout } from '@/lib/readTimeout';
+import { createPlaylist, saveErrorMessage } from '@/lib/playlistStudio';
 import PlaylistCollaborators from "@/components/playlist/PlaylistCollaborators";
 import PlaylistActionsSheet from '@/components/playlist/PlaylistActionsSheet';
 import PlaylistArtwork from '@/components/playlist/PlaylistArtwork';
@@ -63,6 +69,9 @@ function PlaylistEditRow({track, provided, isDragging, selecting, checked, disab
 }
 export default function PlaylistDetail() {
   const { id } = useParams(),nav = useNavigate(),{ user } = useAuth(),p = usePlayer(),{ toast } = useToast();
+  const deviceOnly=isDevicePlaylistId(id),{blocked}=useSafety();
+  const blockedRef=useRef(blocked);blockedRef.current=blocked;
+  const [localPartial,setLocalPartial]=useState(false);
   const [playlist, setPlaylist] = useState(null),[tracks, setTracks] = useState([]),[loading, setLoading] = useState(true),[error, setError] = useState(false);
   const [showMore, setShowMore] = useState(false),[managing, setManaging] = useState(false);
   const [showCollaborators,setShowCollaborators]=useState(false);
@@ -89,16 +98,21 @@ export default function PlaylistDetail() {
       const pl = await getPlaylist(id);
       if (!pl || pl.id !== id || (pl.track_ids != null && !Array.isArray(pl.track_ids))) throw new Error("Invalid playlist response");
       const ids = [...new Set(pl.track_ids || [])];let list = [];
-      for (let start = 0; start < ids.length; start += 200) list.push(...(await readAllPages((opts) => base44.entities.Track.filter({ id: { $in: ids.slice(start, start + 200) } }, { ...opts }))));
+      if(deviceOnly){
+        if(!deviceAccountActive(user?.id))throw Error('Switch back to the account that saved this playlist.');
+        const resolved=await resolveDevicePlaylistTracks({uid:user.id,ids,readTracks:group=>withReadTimeout(readAllPages(opts=>base44.entities.Track.filter({id:{$in:group}},{...opts})),10000),readDownloads:listRecords,blocked:blockedRef.current,online:navigator.onLine});
+        if(v!==version.current||!deviceAccountActive(user.id))return;
+        list=resolved.tracks;setLocalPartial(resolved.partial);
+      }else for (let start = 0; start < ids.length; start += 200) list.push(...(await readAllPages((opts) => base44.entities.Track.filter({ id: { $in: ids.slice(start, start + 200) } }, { ...opts }))));
       if (v !== version.current) return;
       const order = new Map(ids.map((id, i) => [id, i]));list.sort((a, b) => order.get(a.id) - order.get(b.id));
       setPlaylist(pl);setLoadedScope(savedScope);setTracks(list);
     } catch {if (v === version.current) setError(true);} finally {if (v === version.current) setLoading(false);}
-  }, [id, savedScope]);
+  }, [id, savedScope, deviceOnly, user?.id]);
   useEffect(() => {setSelected(new Set());setManaging(false);setEditing(false);setShowAdd(false);setCoverFile(null);setPreview('');setQuery('');setSort('custom');setShowMore(false);setShowCollaborators(false);setDragging(false);setSelecting(false);setOrderError('');setPendingRemoval(null);dragSnapshot.current=null;load();return () => {version.current++;};}, [load]);
   const saved = savedState?.scope === savedScope && savedState.value;
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || deviceOnly) return;
     let alive = true;
     const request = ++savedRead.current;
     base44.entities.SavedPlaylist.filter({ user_id: user.id, playlist_id: id }, { sort: '-created_date', limit: 1 }).then((page) => {
@@ -108,16 +122,18 @@ export default function PlaylistDetail() {
       }
     }).catch(() => {});
     return () => { alive = false; savedRead.current++; };
-  }, [id, user?.id, savedScope]);
-  useEffect(() => {if (!user?.id) return;let stop = () => {};try {stop = base44.entities.Playlist.subscribe((event) => {if (event.id === id && !writeLock.current && !dragSnapshot.current) load();});} catch {}return () => stop();}, [id, user?.id, load]);
+  }, [id, user?.id, savedScope,deviceOnly]);
+  useEffect(() => {if (!user?.id||deviceOnly) return;let stop = () => {};try {stop = base44.entities.Playlist.subscribe((event) => {if (event.id === id && !writeLock.current && !dragSnapshot.current) load();});} catch {}return () => stop();}, [id, user?.id, load,deviceOnly]);
+  useEffect(()=>{if(!deviceOnly)return;const changed=event=>{if(event.type==='account:cleared'||event.key==='public:active-account'){if(!deviceAccountActive(user?.id)){version.current++;setPlaylist(null);setTracks([]);setLoading(false);setError(false);return;}}if(event.key===DEVICE_PLAYLIST_SIGNAL&&!editing&&!writeLock.current&&!dragSnapshot.current)load();};window.addEventListener('storage',changed);window.addEventListener('account:cleared',changed);return()=>{window.removeEventListener('storage',changed);window.removeEventListener('account:cleared',changed);};},[deviceOnly,user?.id,editing,load]);
   useEffect(() => () => {if (preview) URL.revokeObjectURL(preview);}, [preview]);
   const ownerId = playlist?.creator_id || '';
   useEffect(() => {
+    if (deviceOnly) {setCreator(null);return;}
     if (!ownerId) {setCreator(null);return;}
     let alive = true;
     getUsersByIds([ownerId]).then((rows) => {if (alive) setCreator(rows[0] || null);}).catch(() => {if (alive) setCreator(null);});
     return () => {alive = false;};
-  }, [ownerId]);
+  }, [ownerId,deviceOnly]);
   const isOwn = !!user && playlist?.creator_id === user.id;
   const canEditSongs = isOwn || !!user && playlist?.collaboration_enabled && (playlist.collaborator_ids || []).includes(user.id);
   const editMode = managing && canEditSongs;
@@ -128,9 +144,11 @@ export default function PlaylistDetail() {
       optionsButton.current?.focus();
     }
   }, [editMode]);
-  const cover = useCoverUrl(playlist?.cover_art_url || tracks.find((t) => t.cover_art_url)?.cover_art_url || '');
+  const localCover=useDevicePlaylistCover(playlist);
+  const resolvedCover = useCoverUrl(playlist?.cover_art_url || tracks.find((t) => t.cover_art_url)?.cover_art_url || '');
+  const cover=localCover||resolvedCover;
   const collage = useMemo(() => [...new Set(tracks.map((t) => t.cover_art_url).filter(Boolean))].slice(0, 4), [tracks]);
-  const useCollage = !playlist?.cover_art_url && collage.length === 4;
+  const useCollage = !playlist?.cover_art_url && !playlist?.has_device_cover && collage.length === 4;
   const sameQueue = tracks.length > 0 && p.queue?.length === tracks.length && tracks.every((t, i) => p.queue[i]?.id === t.id);
   const playlistActive = sameQueue && tracks.some((t) => t.id === p.currentTrack?.id);
   const playlistPlaying = playlistActive && p.isPlaying;
@@ -152,7 +170,7 @@ export default function PlaylistDetail() {
   if (editing && originalDetails) {
     if (form.name.trim() !== (originalDetails.name || '').trim()) detailsPatch.name = form.name.trim();
     if (form.description.trim() !== (originalDetails.description || '').trim()) detailsPatch.description = form.description.trim();
-    if (form.is_public !== !!originalDetails.is_public) detailsPatch.is_public = form.is_public;
+    if (!deviceOnly && form.is_public !== !!originalDetails.is_public) detailsPatch.is_public = form.is_public;
   }
   const detailsDirty = !!coverFile || Object.keys(detailsPatch).length > 0;
   const hasArtwork = showFlow || useCollage || !!cover;
@@ -163,7 +181,7 @@ export default function PlaylistDetail() {
     if (writeLock.current) return;writeLock.current = true;setBusy(true);
     try {await fn();window.dispatchEvent(new Event('playlists:changed'));}
     catch (error) {
-      const message = error?.response?.data?.error || error.message || 'Could not save. Please retry.';
+      const message = saveErrorMessage(error,error?.response?.data?.error || error.message || 'Could not save. Please retry.');
       if (reportError) reportError(message);
       else toast({title: message, variant: 'destructive'});
     } finally
@@ -209,6 +227,7 @@ export default function PlaylistDetail() {
     await write(async () => {
       /** @type {typeof detailsPatch & {cover_art_url?:string,flow_colors?:string[]}} */
       const payload = {...detailsPatch};
+      if(deviceOnly){const result=await updateDevicePlaylist(user.id,id,payload,{expectedRevision:baseline.current?.revision,coverFile:coverFile||undefined});setPlaylist(result);closeDetails();toast({title:'Playlist updated on this device'});return;}
       if (coverFile) {
         if (imageMemo.current?.file !== coverFile) {
           const upload = await base44.integrations.Core.UploadFile({file: coverFile});
@@ -227,7 +246,7 @@ export default function PlaylistDetail() {
   function deletePlaylist() {
     if (!isOwn || !confirmDelete) return;
     setDetailError('');
-    write(async () => {await base44.entities.Playlist.delete(id);nav('/library');}, setDetailError);
+    write(async () => {if(deviceOnly)await deleteDevicePlaylist(user.id,id);else await base44.entities.Playlist.delete(id);nav('/library');}, setDetailError);
   }
   function editSongs() {
     setOrderError('');
@@ -304,15 +323,25 @@ export default function PlaylistDetail() {
     }, setRemovalError);
   }
   async function share() {
+    if(deviceOnly)return;
     try {const result = await shareLink({ title: playlist.name, url: window.location.origin + '/playlist/' + encodeURIComponent(id) });if (result === 'copied') toast({ title: 'Playlist link copied' });}
     catch {toast({ title: 'Couldn’t share this playlist. Please try again.', variant: 'destructive' });}
   }
 
   async function duplicate() {
     if (!user) {nav('/login?returnTo=' + encodeURIComponent(window.location.pathname));return;}
-    await write(async () => {const copy = await base44.entities.Playlist.create({ name: (playlist.name + ' — Copy').slice(0, 160), description: playlist.description || '', cover_art_url: playlist.cover_art_url || '', ...(playlist.flow_colors?.length ? { flow_colors: playlist.flow_colors } : {}), is_public: false, track_ids: tracks.map((t) => t.id) });nav('/playlist/' + copy.id);toast({ title: 'Private playlist copy created' });});
+    await write(async () => {const payload={name:(playlist.name+' — Copy').slice(0,160),description:playlist.description||'',flow_colors:playlist.flow_colors||[],is_public:false,track_ids:deviceOnly?playlist.track_ids:tracks.map(t=>t.id)};const copy=deviceOnly?await createDevicePlaylist(user.id,payload,await getDevicePlaylistCover(id,user.id)):await createPlaylist(base44,{...payload,cover_art_url:playlist.cover_art_url||''});nav('/playlist/'+copy.id);toast({title:deviceOnly?'Private device playlist copy created':'Private playlist copy created'});});
+  }
+  async function copyToDevice(){
+    if(!user?.id||deviceOnly)return;
+    await write(async()=>{const copy=await createDevicePlaylist(user.id,{name:(playlist.name+' — Copy').slice(0,160),description:playlist.description||'',is_public:false,flow_colors:playlist.flow_colors||[],track_ids:tracks.map(t=>t.id)});nav('/playlist/'+copy.id);toast({title:'Private copy saved on this device'});});
+  }
+  async function copyToAccount(){
+    if(!deviceOnly||!deviceAccountActive(user?.id))return;
+    await write(async()=>{const blob=await getDevicePlaylistCover(id,user.id);let cover_art_url='';if(blob){const uploaded=await base44.integrations.Core.UploadFile({file:new File([blob],'playlist-cover.'+(blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg'),{type:blob.type})});if(!uploaded?.file_url)throw Error('Could not upload your cover. The device copy is unchanged.');cover_art_url=uploaded.file_url;}const copy=await createPlaylist(base44,{name:playlist.name,description:playlist.description||'',is_public:false,track_ids:playlist.track_ids,cover_art_url,flow_colors:playlist.flow_colors||[]});nav('/playlist/'+copy.id);toast({title:'Private cloud copy saved',description:'The original remains on this device.'});});
   }
   async function toggleSaved() {
+    if(deviceOnly)return;
     if (!user) {nav('/login?returnTo=' + encodeURIComponent(window.location.pathname));return;}
     if (writeLock.current) return;
     const request = ++savedRead.current;
@@ -340,6 +369,7 @@ export default function PlaylistDetail() {
     });
   }
   const playAll = (shuffle) => {if (!tracks.length) return;p.setShuffle(false);p.playTrackAt(shuffle ? shufflePlaylist(tracks) : tracks, 0);};
+  if(deviceOnly&&!deviceAccountActive(user?.id))return <EmptyState title="Playlist unavailable" description="This private playlist belongs to another account or device." action={<Link to="/library">Back to library</Link>}/>;
   if (playlist && (playlist.id !== id || loadedScope !== savedScope)) return error ? <LoadError onRetry={load} /> : <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
   if (error && !playlist) return <LoadError onRetry={load} />;
   if (loading && !playlist) return <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
@@ -361,7 +391,7 @@ export default function PlaylistDetail() {
         <ArtworkViewer title={playlist.name} artist={creatorName} cover={showFlow || useCollage ? null : cover} tracks={tracks} />
       {canEditSongs && <button type="button" disabled={busy} onClick={() => setShowAdd(true)} className="release-round" aria-label="Add songs to playlist"><Plus size={21} /></button>}
       {!isOwn && <button type="button" disabled={busy} onClick={toggleSaved} className="release-round" aria-label={saved ? 'Remove playlist from library' : 'Save playlist to library'} aria-pressed={saved}>{saved ? <Check size={20} /> : <Plus size={20} />}</button>}
-      <button type="button" disabled={busy} onClick={share} className="release-round" aria-label="Share playlist"><Share2 size={21} /></button>
+      {!deviceOnly&&<button type="button" disabled={busy} onClick={share} className="release-round" aria-label="Share playlist"><Share2 size={21} /></button>}
       <button type="button" disabled={busy} ref={optionsButton} onClick={() => setShowMore(true)} className="release-round" aria-label="More playlist options" aria-haspopup="dialog" aria-expanded={showMore}><MoreHorizontal size={22} /></button>
     </div>
    </div>
@@ -376,7 +406,7 @@ export default function PlaylistDetail() {
    <div className="track-release-info">
     <h1>{playlist.name}</h1>
     {creatorName && <div className="release-artist"><Link to={'/profile/' + creator.id}>{creatorName}</Link></div>}
-    <p className="release-subtitle">{playlist.is_public ? 'Public playlist' : 'Private playlist'} · {meta}</p>
+    <p className="release-subtitle">{deviceOnly?'On this device':playlist.is_public ? 'Public playlist' : 'Private playlist'} · {meta}</p>
     <div className="release-play-controls">
       <button type="button" disabled={!tracks.length} onClick={() => playlistActive ? p.togglePlay() : playAll(false)} className="release-play-button" aria-label={(playlistPlaying ? 'Pause ' : playlistActive ? 'Resume ' : 'Play ') + playlist.name}>
        {playlistPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{playlistPlaying ? 'Pause' : playlistActive ? 'Resume' : 'Play'}
@@ -387,6 +417,7 @@ export default function PlaylistDetail() {
   </section>}
 
   <div className={editMode ? "pl-body pl-manage-body" : "pl-body"}>
+  {deviceOnly&&localPartial&&!error&&<p className="pl-note" role="status">Some songs couldn’t refresh. Downloaded songs remain available.</p>}
   {error && <div className="pl-refresh"><button type="button" disabled={loading || busy || editing} onClick={load} className="pl-pill">Refresh playlist</button></div>}
 
   <section className="pl-section" aria-label="Playlist songs">
@@ -433,7 +464,7 @@ export default function PlaylistDetail() {
    <h2 className="track-details-title">About this playlist</h2>
    {playlist.description && <p className="pl-desc">{playlist.description}</p>}
    {hasRestrictedSongs && <p className="pl-note">Private or pending songs are only playable by their owner until published.</p>}
-   {!playlist.is_public && <p className="pl-note">Only accounts with access can open this private playlist link.</p>}
+   {!playlist.is_public && <p className="pl-note">{deviceOnly?'Saved privately on this device. It isn’t shared or synced; downloaded tracks work offline.':'Only accounts with access can open this private playlist link.'}</p>}
   </section>}
   </div>
   </div>
@@ -462,11 +493,11 @@ export default function PlaylistDetail() {
           <label className="pl-field"><span>Playlist name</span><input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required maxLength={160} disabled={busy} /></label>
           <label className="pl-field"><span>Description <small>Optional</small></span><textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} maxLength={2000} disabled={busy} /></label>
           </div>
-          <fieldset className="pl-visibility" disabled={busy}>
+          {deviceOnly?<div className="pl-note"><strong>Private on this device</strong><p>Only this account can open it on this device.</p></div>:<fieldset className="pl-visibility" disabled={busy}>
             <legend>Visibility</legend>
             <label><input type="radio" name="playlist-visibility" checked={form.is_public} onChange={() => setForm({ ...form, is_public: true })} /><span><strong>Public</strong><small>Anyone can find and open this playlist.</small></span></label>
             <label><input type="radio" name="playlist-visibility" checked={!form.is_public} onChange={() => setForm({ ...form, is_public: false })} /><span><strong>Private</strong><small>Only you and people with access can open it.</small></span></label>
-          </fieldset>
+          </fieldset>}
           {detailError && <p className="pl-edit-error" role="alert">{detailError}</p>}
           <div className="pl-delete-area">
             {!confirmDelete ? <button type="button" className="pl-danger-button" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 size={16} />Delete playlist</button> :
@@ -502,18 +533,19 @@ export default function PlaylistDetail() {
       </div>
     </DialogContent>
   </Dialog>}
-  {showMore && <PlaylistActionsSheet name={playlist.name} cover={cover} subtitle={meta + ' · ' + (playlist.is_public ? 'Public playlist' : 'Private playlist')} onClose={() => setShowMore(false)} actions={[
+  {showMore && <PlaylistActionsSheet name={playlist.name} cover={cover} subtitle={meta + ' · ' + (deviceOnly?'On this device':playlist.is_public ? 'Public playlist' : 'Private playlist')} onClose={() => setShowMore(false)} actions={[
     { label: 'Add to queue', description: 'Play after your current queue', icon: ListMusic, disabled: !tracks.length, onClick: () => {p.addManyToQueue(tracks);toast({ title: 'Playlist added to queue' });} },
     ...(!isOwn && canEditSongs ? [{ label: 'Add songs', icon: Plus, disabled: busy, onClick: () => setShowAdd(true) }, { label: 'Edit songs', icon: ListMusic, disabled: busy, onClick: editSongs }] : []),
     ...(isOwn ? [
     { label: 'Add songs', icon: Plus, disabled: busy, onClick: () => setShowAdd(true) },
     { label: 'Edit songs', description: 'Hold and drag to reorder songs', icon: GripVertical, disabled: busy, onClick: editSongs },
-    { label: playlist.collaboration_enabled?'Manage collaborators':'Invite collaborators', description:'Choose who can edit this playlist', icon: Users, disabled:busy, onClick:()=>setShowCollaborators(true) },
+    ...(!deviceOnly?[{ label: playlist.collaboration_enabled?'Manage collaborators':'Invite collaborators', description:'Choose who can edit this playlist', icon: Users, disabled:busy, onClick:()=>setShowCollaborators(true) }]:[]),
     { label: 'Edit playlist details', description: 'Artwork, name and privacy', icon: Pencil, disabled: busy, onClick: openDetails }] :
     [{ label: saved ? 'Remove from library' : 'Save to library', icon: saved ? Check : Plus, disabled: busy, onClick: toggleSaved }]),
-    { label: 'Make a copy', description: 'Create your own private version', icon: Copy, disabled: busy, onClick: duplicate }]
+    { label: 'Make a copy', description: deviceOnly?'Create another private device playlist':'Create your own private version', icon: Copy, disabled: busy, onClick: duplicate },
+     ...(user?.id?[{label:deviceOnly?'Save private cloud copy':'Copy to this device',description:deviceOnly?'Keep the original; sync a separate private copy':'Create a private playlist on this device',icon:Copy,disabled:busy,onClick:deviceOnly?copyToAccount:copyToDevice}]:[])]
     } />}
-  {showCollaborators&&isOwn&&<PlaylistCollaborators playlist={playlist} onSaved={setPlaylist} onClose={()=>setShowCollaborators(false)}/>}
+  {showCollaborators&&isOwn&&!deviceOnly&&<PlaylistCollaborators playlist={playlist} onSaved={setPlaylist} onClose={()=>setShowCollaborators(false)}/>}
   {showAdd && <AddToPlaylistPicker playlist={playlist} onClose={() => setShowAdd(false)} onAdded={load} />}
  </div>;
 }
