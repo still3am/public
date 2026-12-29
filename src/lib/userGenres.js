@@ -1,3 +1,4 @@
+import {serializePreferenceWrite} from "./preferenceFeedback.js";
 import {withReadTimeout} from "@/lib/readTimeout";
 import {base44} from "@/api/base44Client";
 import {GENRES} from "@/lib/audio-utils";
@@ -33,9 +34,8 @@ async function writePreferences(patch,userId){
 export async function saveUserGenres(genres,userId){return saveUserMusicPreferences({genres},userId);}
 export async function hasUserGenres(){return (await getUserGenres()).length>0;}
 
-let saving=Promise.resolve();
 export function saveUserMusicPreferences(patch,userId){
- const job=saving.catch(()=>{}).then(()=>writePreferences(patch,userId));saving=job;return job;
+ return serializePreferenceWrite(()=>writePreferences(patch,userId));
 }
 export function setDisliked(uid,id,value){return saveUserMusicPreferences(old=>({disliked_track_ids:value?[...new Set([...old.disliked_track_ids,id])]:old.disliked_track_ids.filter(x=>x!==id)}),uid);}
 export function rememberSkip(uid,id){if(!uid||!id)return Promise.resolve();return saveUserMusicPreferences(old=>({recent_skip_ids:[id,...old.recent_skip_ids.filter(x=>x!==id)].slice(0,30)}),uid);}
