@@ -63,3 +63,5 @@
 .nova-melody[data-nova-tools="support"]{min-height:min(490px,max(250px,calc(var(--melody-visible-height,100dvh) - 120px)))}
 .nova-melody .nova-melody-actions{max-height:min(260px,42dvh);overflow:auto;overscroll-behavior:contain}
 .nova-melody .nova-assist-card{max-height:min(360px,45dvh);overflow:auto;overscroll-behavior:contain}
+
+.nova-melody .nova-assist-session .nova-assist-capture{min-width:44px;margin-left:auto;display:inline-grid;place-items:center}.nova-melody .nova-assist-session .nova-assist-capture+button{margin-left:0}.nova-melody .nova-shot-subject{overflow-wrap:anywhere;user-select:all;margin:7px 0;color:#e3f8bd}
