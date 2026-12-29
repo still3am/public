@@ -1,3 +1,4 @@
+import {createHaloActivity} from "@/lib/haloActivity";
 import {useEffect,useSyncExternalStore, useState, useRef} from "react";
 import {Droplets} from "lucide-react";
 import {useAuth} from "@/lib/AuthContext";
@@ -91,6 +92,9 @@ export function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+  const rimSelector=".glass-sample,.mobile-nav-pill,aside.public-mini-rail[data-edge]";
+  const halo=createHaloActivity({allowed:()=>!document.hidden&&!reduced.matches});
+  const wakeRim=(el,measure=true)=>{if(!el?.matches(rimSelector)||!el.matches(selector))return;if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height)return;}halo.pulse(el);};
   let corner=0,navigation=false,level=0,echoX,echoY,settling=false;
   // Map the final radius at either end onto a quarter circle. Both coordinates
   // meet the straight section tangentially, even on a square search button.
@@ -184,6 +188,7 @@ export function useGlassReflections(){
     const next=e.target.closest?.(selector);
     if(surface!==next)clear();
     if(!next)return;
+    wakeRim(next,false);
     settling=false;
     if(!surface)corner=parseFloat(getComputedStyle(next).borderTopLeftRadius)||0;
     surface=next;
@@ -270,6 +275,8 @@ export function useGlassReflections(){
   }
   // Measure only on resize. Each straight and semicircle gets time proportional to its length.
   const rims=new Set();
+  const wakeRims=()=>{for(const el of rims)wakeRim(el);};
+  const wakeFocused=event=>{wakeRim(event.target.closest?.(selector));};
   const sizing=typeof ResizeObserver==="undefined"?null:new ResizeObserver(entries=>{
     for(const entry of entries){
       const el=entry.target;
@@ -285,6 +292,7 @@ export function useGlassReflections(){
     for(const el of rims)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       sizing?.unobserve(el);rims.delete(el);
     }
+    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches);
     scanFrame=0;
     for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       resetTone(el);activeSurfaces.delete(el);
@@ -294,8 +302,8 @@ export function useGlassReflections(){
     const position=(scrollSource?.scrollTop||0)+(scrollSource?.scrollLeft||0);
     const light=(33+12*Math.sin(position/260)).toFixed(1)+"%";
     for(const el of document.querySelectorAll(selector)){
-      if(sizing&&!rims.has(el)&&el.matches(".glass-sample,.mobile-nav-pill,aside.public-mini-rail")){
-        rims.add(el);sizing.observe(el,{box:"border-box"});
+      if(!rims.has(el)&&el.matches(rimSelector)){
+        rims.add(el);sizing?.observe(el,{box:"border-box"});wakeRim(el);
       }
       if(el.matches(".glass-sample"))continue;
       activeSurfaces.add(el);
@@ -314,7 +322,7 @@ export function useGlassReflections(){
   const queueScan=()=>{if(!document.hidden&&!scanFrame)scanFrame=requestAnimationFrame(refresh)};
   const visibility=()=>{
     document.documentElement.toggleAttribute('data-public-motion-paused',document.hidden);
-    if(document.hidden){stop();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
+    if(document.hidden){stop();halo.clear();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
   };
   const scroll=event=>{
     if(!activeSurfaces.size||document.hidden)return;
@@ -323,7 +331,7 @@ export function useGlassReflections(){
     // Do not animate a synthetic highlight or write custom properties per frame:
     // that invalidates the same filtered surface during momentum scrolling.
     scrollSource=event.target===document?document.scrollingElement:event.target;
-    clearTimeout(rest);rest=setTimeout(queueScan,130);
+    clearTimeout(rest);rest=setTimeout(()=>{queueScan();wakeRims();},130);
   };
   const surfaces=new MutationObserver(records=>{
     const changed=records.some(record=>{
@@ -342,25 +350,29 @@ export function useGlassReflections(){
   contrastMedia.addEventListener?.("change",queueScan);
   window.addEventListener("resize",queueScan);
   window.addEventListener("public:navigation-glass",queueScan);
-  window.addEventListener("public:rail-motion-settled",queueScan);
+  const dockSettled=()=>{queueScan();wakeRims();};
+  window.addEventListener("public:rail-motion-settled",dockSettled);
+  window.addEventListener("focusin",wakeFocused);
   window.addEventListener("scroll",scroll,{capture:true,passive:true});
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
-  reduced.addEventListener?.("change",stop);
+  const motionPreferenceChanged=()=>{stop();if(reduced.matches)halo.clear();else wakeRims();queueScan();};
+  reduced.addEventListener?.("change",motionPreferenceChanged);
   return ()=>{
-    stop();document.removeEventListener('visibilitychange',visibility);document.documentElement.removeAttribute('data-public-motion-paused');
+    stop();halo.clear();document.removeEventListener('visibilitychange',visibility);document.documentElement.removeAttribute('data-public-motion-paused');
     surfaces.disconnect();sizing?.disconnect();rims.clear();clearTimeout(rest);
     cancelAnimationFrame(scanFrame);
     window.removeEventListener("scroll",scroll,true);
     window.removeEventListener("resize",queueScan);
     window.removeEventListener("public:navigation-glass",queueScan);
-    window.removeEventListener("public:rail-motion-settled",queueScan);
+    window.removeEventListener("public:rail-motion-settled",dockSettled);
+    window.removeEventListener("focusin",wakeFocused);
     contrastMedia.removeEventListener?.("change",queueScan);
     for(const el of activeSurfaces){resetTone(el)}
     for(const [type,fn] of Object.entries(events))window.removeEventListener(type,fn,true);
     document.documentElement.removeEventListener("pointerleave",clear);
-    reduced.removeEventListener?.("change",stop);
+    reduced.removeEventListener?.("change",motionPreferenceChanged);
   };
  },[]);
 }
