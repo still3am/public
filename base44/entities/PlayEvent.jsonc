@@ -7,6 +7,21 @@
     },
     "track_id": {
       "type": "string"
+    },
+    "request_key": {
+      "type": "string",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        "write": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [
