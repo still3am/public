@@ -1,10 +1,12 @@
 import {clearAll,clearMeta,getOfflineAccount,setOfflineAccount,rememberLegacyOfflineOwner} from '@/lib/offlineCache';
+import {clearMemberDrafts} from '@/lib/memberDraft';
 import {clearDevicePlaylistData} from '@/lib/devicePlaylists';
 import {ACCOUNT_SESSIONS_KEY} from '@/lib/accountSessions';
 export async function clearPersonalData({deleteOffline=false,userId=getOfflineAccount()}={}) {
  let legacyOwner=userId;try{legacyOwner=legacyOwner||localStorage.getItem("public:active-account");}catch{}
  rememberLegacyOfflineOwner(legacyOwner);
  setOfflineAccount(null);
+ clearMemberDrafts();
  // Invalidate pending downloads and playback before clearing session state.
  window.dispatchEvent(new Event('account:cleared'));
  try{
@@ -12,7 +14,7 @@ export async function clearPersonalData({deleteOffline=false,userId=getOfflineAc
  }finally{
   try{for(const key of Object.keys(localStorage)){
    if(!key.startsWith('public:')||key==='public:device_id'||key===ACCOUNT_SESSIONS_KEY)continue;
-   if(key.startsWith('public:service-cooldown:')||key==='public:share-preview-health')continue;
+   if(key.startsWith('public:service-cooldown:'))continue;
    if(key.startsWith('public:music-request-draft:')){if(deleteOffline&&key==='public:music-request-draft:'+userId)localStorage.removeItem(key);continue;}
    if(key.startsWith('public:pending-plays:')){if(deleteOffline&&key==='public:pending-plays:'+encodeURIComponent(userId))localStorage.removeItem(key);continue;}
    if(key.startsWith('public:listening:')){if(deleteOffline&&key==='public:listening:'+userId)localStorage.removeItem(key);continue;}

@@ -17,15 +17,15 @@ const STATUS_META = {
 };
 
 /** @param {any} props */
-export default function SuggestionCard({ s, onVote, hasVoted }) {
+export default function SuggestionCard({ s, onVote, hasVoted, pending=false }) {
   const meta = CATEGORY_META[s.category] || CATEGORY_META.other;
   const Icon = meta.icon;
   return (
     <div id={"idea-"+s.id} className="scroll-mt-24 flex items-start gap-3 p-4 rounded-2xl border border-border bg-card hover:bg-foreground/[0.02] transition">
       <div className="flex flex-col items-center pt-1 shrink-0">
         <button
-          onClick={onVote}
-          className={`flex items-center justify-center w-9 h-9 rounded-lg border transition ${
+          onClick={onVote} disabled={pending} aria-busy={pending}
+          className={`flex items-center justify-center w-11 h-11 rounded-full border transition disabled:opacity-60 ${
             hasVoted
               ? "bg-foreground text-background border-foreground"
               : "border-border text-foreground/60 hover:bg-foreground/5"
@@ -34,7 +34,7 @@ export default function SuggestionCard({ s, onVote, hasVoted }) {
         >
           <ArrowBigUp size={18} />
         </button>
-        <span className="text-xs font-bold mt-1">{(s.voter_ids || []).length}</span>
+        <span className="text-xs font-bold mt-1">{s.vote_count ?? (s.voter_ids || []).length}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -49,9 +49,9 @@ export default function SuggestionCard({ s, onVote, hasVoted }) {
             </span>
           )}
         </div>
-        <h3 className="text-sm font-semibold leading-snug">{s.title}</h3>
+        <h3 className="text-sm font-semibold leading-snug break-words">{s.title}</h3>
         {s.details && (
-          <p className="text-xs text-foreground/60 mt-1 leading-relaxed line-clamp-3">
+          <p className="text-xs text-foreground/60 mt-1 leading-relaxed whitespace-pre-wrap break-words">
             {s.details}
           </p>
         )}

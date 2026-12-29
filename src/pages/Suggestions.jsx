@@ -1,3 +1,5 @@
+import {voteOnIdea} from '@/lib/memberServices';
+import {readMemberDraft,saveMemberDraft,clearMemberDraft} from '@/lib/memberDraft';
 import {BrandMark} from '@/components/Logo';
 import {useSearchParams} from "react-router-dom";
 import {readAllPages} from "@/lib/readPages";
@@ -26,7 +28,7 @@ const CATEGORIES = [
 
 
 export default function Suggestions() {
-  const { user } = useAuth();
+  const { user } = useAuth();const uid=user?.id||"";const activeAccount=useRef(uid);activeAccount.current=uid;
   const [params]=useSearchParams();
   const [statusFilter,setStatusFilter]=useState("all");
   const [items, setItems] = useState([]);
@@ -36,29 +38,37 @@ export default function Suggestions() {
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [sort, setSort] = useState("recent");
+  const [sort, setSort] = useState("recent");const [formError,setFormError]=useState("");const [pendingVotes,setPendingVotes]=useState(new Set());
   const [filter,setFilter]=useState("all"),[query,setQuery]=useState("");
   const voteLocks=useRef(new Set()),submitLock=useRef(false),loadVersion=useRef(0);
 
+  const normalize=rows=>rows.map(row=>{const ids=new Set(Array.isArray(row.voter_ids)?row.voter_ids:[]);return {...row,voted:!!uid&&ids.has(uid),vote_count:ids.size};});
   async function load() {
     const request=++loadVersion.current;setLoading(true);setError(false);
     try {
       const rows=await readAllPages(opts=>base44.entities.Suggestion.filter({},{sort:"-created_date",...opts}));
-      if(request===loadVersion.current)setItems(rows);
-    } catch {if(request===loadVersion.current)setError(true);
+      if(request===loadVersion.current&&activeAccount.current===uid)setItems(normalize(rows));
+    } catch {if(request===loadVersion.current&&activeAccount.current===uid)setError(true);
     } finally {
       if(request===loadVersion.current)setLoading(false);
     }
   }
 
   useEffect(() => {
+    setItems([]);setError(false);setFormError("");setSubmitting(false);submitLock.current=false;voteLocks.current.clear();setPendingVotes(new Set());
+    const saved=uid?readMemberDraft('idea',uid):{};setTitle(saved.title||"");setDetails(saved.details||"");setCategory(saved.category||"feature");
     load();return()=>{loadVersion.current++;};
-  }, []);
+  }, [uid]);
+  function changeDraft(next){
+    const form={title,details,category,...next};setTitle(form.title);setDetails(form.details);setCategory(form.category);
+    if(uid)saveMemberDraft('idea',uid,form);setFormError("");
+  }
+  function discardDraft(){clearMemberDraft('idea',uid);setTitle("");setDetails("");setCategory("feature");setFormError("");}
 
   async function submit(e) {
     e?.preventDefault();
     if (!title.trim() || !user?.id || submitLock.current) return;
-    submitLock.current=true;setSubmitting(true);
+    submitLock.current=true;setSubmitting(true);setFormError("");
     try {
       const created = await base44.entities.Suggestion.create({
         user_id: user?.id || "",
@@ -69,52 +79,34 @@ export default function Suggestions() {
         voter_ids: [user?.id].filter(Boolean)
       });
       if (!created?.id) throw Error("Suggestion save was not confirmed.");
-      setTitle("");
-      setDetails("");
-      setCategory("feature");
-      setItems((prev) => [created, ...prev.filter(Boolean)]);
-    } catch {window.dispatchEvent(new Event("public:error"));
+      if(activeAccount.current!==uid)return;
+      discardDraft();
+      setItems((prev) => [...normalize([created]), ...prev.filter(Boolean)]);
+    } catch (error) {if(activeAccount.current===uid)setFormError(Number(error?.response?.status??error?.status)===402?"Sending ideas is temporarily unavailable. Your draft is still here.":"Your idea couldn't be sent. Your draft is still here.");
     } finally {
-      submitLock.current=false;setSubmitting(false);
+      if(activeAccount.current===uid){submitLock.current=false;setSubmitting(false);}
     }
   }
 
   async function vote(s) {
-    const meId = user?.id;
-    if (!meId || voteLocks.current.has(s.id)) return;
-    voteLocks.current.add(s.id);
-    const voted = (s.voter_ids || []).includes(meId);
-    const next = voted ?
-    (s.voter_ids || []).filter((x) => x !== meId) :
-    [...(s.voter_ids || []), meId];
-    setItems((prev) =>
-    prev.map((x) => x.id === s.id ? { ...x, voter_ids: next } : x)
-    );
-    try {
-      const res = await base44.functions.invoke("voteSuggestion", {
-        suggestion_id: s.id
-      });
-      if (!Array.isArray(res?.data?.voter_ids)) throw Error("Vote was not confirmed.");
-      {
-        setItems((prev) =>
-        prev.map((x) =>
-        x.id === s.id ? { ...x, voter_ids: res.data.voter_ids } : x
-        )
-        );
-      }
-    } catch {
-      setItems(current=>current.map(row=>row.id===s.id?{...row,voter_ids:s.voter_ids||[]}:row));
-      window.dispatchEvent(new CustomEvent("public:error", { detail: { message: "Your vote couldn’t be saved. Please try again." } }));
-    }finally{voteLocks.current.delete(s.id);}
+    if(!uid){base44.auth.redirectToLogin(window.location.href);return;}
+    if(voteLocks.current.has(s.id))return;
+    const desired=!s.voted;voteLocks.current.add(s.id);setPendingVotes(new Set(voteLocks.current));
+    try{
+      const result=await voteOnIdea(uid,s.id,desired);
+      if(activeAccount.current!==uid)return;
+      setItems(current=>current.map(row=>row.id===s.id?{...row,...result}:row));
+    }catch{
+      if(activeAccount.current===uid)window.dispatchEvent(new CustomEvent("public:error",{detail:{message:"Your vote couldn’t be saved. It was not changed."}}));
+    }finally{if(activeAccount.current===uid){voteLocks.current.delete(s.id);setPendingVotes(new Set(voteLocks.current));}}
   }
-
-  const hasVoted = (s) => !!user?.id && (s.voter_ids || []).includes(user.id);
+  const hasVoted=s=>!!uid&&s.voted===true;
 
   const sortedItems =
   sort === "top" ?
   [...items].sort(
     (a, b) =>
-    (b.voter_ids?.length || 0) - (a.voter_ids?.length || 0)
+    (b.vote_count || 0) - (a.vote_count || 0)
   ) :
   items;
 
@@ -150,7 +142,7 @@ export default function Suggestions() {
         {user &&
         <form
           onSubmit={submit}
-          className="rounded-2xl border border-border bg-card p-4 mb-8">
+          className="rounded-2xl border border-border bg-card p-4 mb-8" aria-busy={submitting}>
           
           <div className="flex flex-wrap gap-1.5 mb-3">
             {CATEGORIES.map((c) => {
@@ -160,7 +152,7 @@ export default function Suggestions() {
                 <button
                   type="button"
                   key={c.id}
-                  aria-pressed={active} onClick={() => setCategory(c.id)}
+                  aria-pressed={active} onClick={() => changeDraft({category:c.id})}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
                   active ?
                   "bg-foreground text-background" :
@@ -175,7 +167,7 @@ export default function Suggestions() {
           <input
             aria-label="Suggestion title" required
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => changeDraft({title:e.target.value})}
             placeholder="Short, punchy title"
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-medium mb-2"
             maxLength={120} />
@@ -183,13 +175,14 @@ export default function Suggestions() {
           <textarea
             aria-label="Suggestion details"
             value={details}
-            onChange={(e) => setDetails(e.target.value)}
+            onChange={(e) => changeDraft({details:e.target.value})}
             placeholder="Add details (optional)"
             rows={2}
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm resize-none"
             maxLength={800} />
           
-          <div className="flex justify-end mt-2">
+          {formError&&<p role="alert" className="text-xs leading-relaxed text-destructive mt-2">{formError}</p>}
+          <div className="flex items-center flex-wrap justify-between gap-2 mt-3"><span className="text-xs text-muted-foreground">{(title.trim()||details.trim())?"Draft saved in this tab":""}</span>{(title||details)&&<button type="button" disabled={submitting} onClick={discardDraft} className="text-xs font-semibold text-muted-foreground hover:text-foreground">Discard</button>}
             <button
               type="submit"
               disabled={submitting || !title.trim()}
@@ -209,7 +202,7 @@ export default function Suggestions() {
         </aside>
         <section className="suggestions-feed" aria-label="Community ideas">
         <div className="collection-tools"><input aria-label="Search suggestions" placeholder="Find an idea" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/><select aria-label="Filter suggestion category" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All ideas</option>{CATEGORIES.map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</select></div>
-        <div className="view-switch mb-4" role="group" aria-label="Idea status">{[["all","All statuses"],["planned","Planned"],["in_progress","In progress"],["done","Completed"]].map(([id,label])=><button key={id} aria-pressed={statusFilter===id} onClick={()=>setStatusFilter(id)}>{label}</button>)}</div>
+        <div className="view-switch mb-4" role="group" aria-label="Idea status">{[["all","All statuses"],["open","Open"],["reviewing","Reviewing"],["planned","Planned"],["in_progress","In progress"],["done","Completed"]].map(([id,label])=><button key={id} aria-pressed={statusFilter===id} onClick={()=>setStatusFilter(id)}>{label}</button>)}</div>
         {items.length > 0 &&
         <div className="flex items-center gap-1.5 mb-4">
             {[
@@ -249,7 +242,7 @@ export default function Suggestions() {
           <SuggestionCard
             key={s.id}
             s={s}
-            hasVoted={hasVoted(s)}
+            hasVoted={hasVoted(s)} pending={pendingVotes.has(s.id)}
             onVote={() => vote(s)} />
 
           )}
