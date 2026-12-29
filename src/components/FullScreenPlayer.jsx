@@ -1,3 +1,4 @@
+import './full-player-controls.css';
 import PlayerTools from '@/components/PlayerTools';
 import ConnectMenu from "./ConnectMenu";
 import { usePlayerCollapse } from "@/hooks/usePlayerCollapse";
@@ -20,6 +21,7 @@ import TrackOptionsMenu from "@/components/track/TrackOptionsMenu";
 import { ListMusic, UsersRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  ChevronDown,
   SkipBack,
   SkipForward,
   MessageSquareText,
@@ -273,7 +275,8 @@ export default function FullScreenPlayer({ onClose }) {
       <div
         {...collapse.handlers}
         data-player-tip="collapse" className="relative flex items-center justify-between px-5 md:px-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 shrink-0 touch-none">
-        <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[calc(.5rem+env(safe-area-inset-top))] h-1 w-10 rounded-full bg-white/40 md:hidden" />
+        <button type="button" aria-label="Minimize player" title="Minimize player" className="full-player-minimize-mobile md:hidden" onClick={onClose}><span aria-hidden="true"/></button>
+        <button type="button" aria-label="Minimize player" title="Minimize player" className="full-player-minimize-desktop hidden md:grid" onClick={onClose}><ChevronDown size={23} aria-hidden="true"/></button>
         <div className="flex-1 min-w-0 px-3">
           {(showingLyrics || showQueue) && <button type="button" onClick={() => { setLyricsMode(false); setShowQueue(false); }} aria-label="Return to artwork and playback controls" title="Show artwork" className="xl:hidden flex items-center gap-3 min-w-0 w-full text-left bg-transparent rounded-lg">
             {coverUrl && !coverFailed && <img src={coverUrl} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />}
@@ -299,7 +302,7 @@ export default function FullScreenPlayer({ onClose }) {
         <div className="full-player-main flex-1 flex flex-col px-6 md:px-10 xl:px-10 xl:max-w-[580px] xl:mx-auto xl:justify-center min-h-0 pb-[env(safe-area-inset-bottom)]">
           {/* artwork / mobile lyrics */}
           <div {...(!showQueue && !showingLyrics ? {...collapse.handlers,style:{touchAction:"pan-x"}} : {})} className="full-player-visual relative flex-1 xl:flex-none flex items-center justify-center min-h-0 py-4">
-            {showQueue && <div className="xl:hidden w-full h-full min-h-0 overflow-hidden"><QueuePanel open={showQueue} onClose={() => setShowQueue(false)} embedded /></div>}
+            {showQueue && <div className="xl:hidden w-full h-full min-h-0 overflow-hidden"><QueuePanel open={showQueue} onClose={() => setShowQueue(false)} onNavigate={onClose} embedded /></div>}
             {showingLyrics &&
             <div className="xl:hidden w-full h-full overflow-hidden flex flex-col min-h-0">
                 <SyncedLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />
@@ -372,7 +375,7 @@ export default function FullScreenPlayer({ onClose }) {
         {/* RIGHT (desktop): switchable queue or lyrics pane */}
         <div className={`${showLyricsPanel || showQueue ? "hidden xl:flex" : "hidden"} full-player-lyrics flex-col min-h-0 w-[440px] 2xl:w-[480px] shrink-0 bg-white/[0.06] ring-1 ring-white/10 rounded-[2rem] overflow-hidden`}>
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            {showQueue && <QueuePanel open={showQueue} onClose={() => setShowQueue(false)} embedded />}
+            {showQueue && <QueuePanel open={showQueue} onClose={() => setShowQueue(false)} onNavigate={onClose} embedded />}
             {!showQueue && showLyricsPanel && <SyncedLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />}
           </div>
         </div>

@@ -53,14 +53,14 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
   useEffect(() => {addedRef.current = new Set();setAddedIds(new Set());setQuery("");}, [open, user?.id]);
   useEffect(() => {
     if (!open) return;
-    const queued = new Set(playlist ? chosenIds : (p.queue || []).map((track) => track?.id).filter(Boolean));
+    const queued = new Set(playlist ? chosenIds : [...(p.queue || []).map((track) => track?.id),p.currentTrack?.id].filter(Boolean));
     queued.forEach((id) => addedRef.current.add(id));
     setAddedIds((previous) => {
       const next = new Set(previous);
       queued.forEach((id) => next.add(id));
       return next;
     });
-  }, [open, p.queue, playlist, chosenIds]);
+  }, [open, p.queue, p.currentTrack?.id, playlist, chosenIds]);
   useEffect(() => {setTracks(null);loadVersion.current++;}, [user?.id]);
   useEffect(() => {if (open && !playlist) load();return () => {loadVersion.current++;};}, [open, load, ids, playlist]);
 
@@ -141,7 +141,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
             </button>
           ) : null}
         </div>
-        {!playlist && filtered.length > 0 &&
+        {!playlist && filtered.some(track=>!addedIds.has(track.id)) &&
         <button
           type="button"
           onClick={addAll} disabled={filtered.every((track) => addedIds.has(track.id))}
@@ -166,7 +166,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
           </div> :
 
         <IncrementalList items={filtered} resetKey={query} className="space-y-0.5" renderItem={(t) => {
-          const added = addedIds.has(t.id);
+          const added = addedIds.has(t.id),current=!playlist&&p.currentTrack?.id===t.id;
           return (
             <div
               key={t.id}
@@ -180,7 +180,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate">{t.title}</div>
                     <div className="text-xs text-muted-foreground truncate">
-                      {t.artist || t.uploader_name || "Unknown"}
+                      {t.artist || t.uploader_name || "Unknown"}{current?' · Current song':''}
                     </div>
                   </div>
                   <button
@@ -193,7 +193,7 @@ export default function QueueLibraryPicker({ open, onClose, catalog, onAddTrack,
                 "bg-muted hover:bg-accent"}`
                 }
                 data-pm-queue-item={added ? "added" : "ready"} aria-pressed={added}
-                aria-label={added ? `${t.title} is already added` : `Add ${t.title} to ${playlist ? "playlist" : "queue"}`}>
+                aria-label={current ? `${t.title} is the current song` : added ? `${t.title} is already added` : `Add ${t.title} to ${playlist ? "playlist" : "queue"}`}>
                 
                     {added ? <Check size={16} /> : <Plus size={16} />}
                   </button>

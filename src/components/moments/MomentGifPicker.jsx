@@ -2,13 +2,15 @@ import AutoRecover from "@/components/AutoRecover";
 import {Search,X} from 'lucide-react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogClose} from '@/components/ui/dialog';
 import {useEffect,useRef,useState} from 'react';
-import {momentsApi,momentError} from '@/lib/momentsApi';
+import {momentsApi,momentError,momentsCreditError} from '@/lib/momentsApi';
 
 export function MomentGif({id, label="GIF reaction"}){
  if(!/^[a-zA-Z0-9]{1,64}$/.test(id||''))return null;
  return <img className="moment-comment-gif" src={'https://media.giphy.com/media/'+id+'/giphy.gif'} alt={label} loading="lazy" referrerPolicy="no-referrer"/>;
 }
 
+import {withReadTimeout} from '@/lib/readTimeout';
+const GIF_UNAVAILABLE='GIF search is temporarily unavailable. You can still use emojis.';
 const GIF_CATEGORIES = ["Trending", "Laugh", "Love", "Celebrate", "Surprised", "Music"];
 
 export default function MomentGifPicker({onSelect,onClose,inline=false,id=""}){
@@ -22,22 +24,22 @@ export default function MomentGifPicker({onSelect,onClose,inline=false,id=""}){
   setActiveTerm(term);setFailed(false);setMoreFailed(false);setMoreLoading(false);setHasMore(false);
   setStatus('Loading GIFs…');setItems([]);
   try{
-   const result=await momentsApi('gif_search',{query:term||'',offset:0});
+   const result=await withReadTimeout(momentsApi('gif_search',{query:term||'',offset:0}),12000);
    if(controller.signal.aborted)return;
    const next=result.items||[];itemsRef.current=next;nextOffset.current=Number(result.next_offset)||0;canLoadMore.current=Boolean(result.has_more)&&nextOffset.current>0;setHasMore(canLoadMore.current);setItems(next);setStatus(next.length?'':'No GIFs found.');
-  }catch(error){if(!controller.signal.aborted){setFailed(true);setStatus(momentError(error));}}
+  }catch(error){if(!controller.signal.aborted){const limited=momentsCreditError(error);setFailed(!limited);setStatus(limited?GIF_UNAVAILABLE:momentError(error));}}
  }
  async function loadMore(){
   if(!canLoadMore.current||loadingMore.current)return;
   loadingMore.current=true;setMoreLoading(true);setMoreFailed(false);
   const controller=new AbortController();request.current=controller;
   try{
-   const result=await momentsApi('gif_search',{query:activeTerm||'',offset:nextOffset.current});
+   const result=await withReadTimeout(momentsApi('gif_search',{query:activeTerm||'',offset:nextOffset.current}),12000);
    if(controller.signal.aborted)return;
    const current=itemsRef.current,known=new Set(current.map(item=>item.id));
    const next=current.concat((result.items||[]).filter(item=>!known.has(item.id)&&known.add(item.id)));
    itemsRef.current=next;const offset=Number(result.next_offset);canLoadMore.current=Boolean(result.has_more)&&offset>nextOffset.current;nextOffset.current=offset;setHasMore(canLoadMore.current);setItems(next);
-  }catch(error){if(!controller.signal.aborted){setMoreFailed(true);setStatus(momentError(error));}}
+  }catch(error){if(!controller.signal.aborted){const limited=momentsCreditError(error);if(limited){canLoadMore.current=false;setHasMore(false);}setMoreFailed(!limited);setStatus(limited?GIF_UNAVAILABLE:momentError(error));}}
   finally{if(request.current===controller&&!controller.signal.aborted){loadingMore.current=false;setMoreLoading(false);}}
  }
  function handleResultsScroll(event){

@@ -6,8 +6,23 @@ export default function DialogFocusManager(){
   let isolated=[];
   const releaseIsolation=()=>{for(const el of isolated)el.removeAttribute('inert');isolated=[];};
   function isolateStudio(dialog){
-   const studio=dialog?.closest('.playlist-studio-overlay');if(!studio)return;
    const hide=el=>{if(el instanceof HTMLElement&&!el.hasAttribute('inert')){el.setAttribute('inert','');isolated.push(el);}};
+   const player=dialog?.closest('.full-player-screen');
+   if(player){
+    // This overlay lives in the main app, so isolate sibling navigation,
+    // page controls and the underlying dock rather than the app itself.
+    for(let child=player,parent=player.parentElement;parent&&parent!==document.body;child=parent,parent=parent.parentElement){
+     for(const sibling of parent.children){if(sibling!==child)hide(sibling);}
+     if(parent.classList.contains('public-app'))break;
+    }
+    if(dialog!==player&&dialog.classList.contains('queue-library-picker')){
+     // The song picker only covers the queue side panel. Hide the old queue
+     // controls, while the separate artwork remains visible and readable.
+     for(const sibling of dialog.parentElement?.children||[]){if(sibling!==dialog)hide(sibling);}
+    }
+    return;
+   }
+   const studio=dialog?.closest('.playlist-studio-overlay');if(!studio)return;
    // Studio is portaled outside the main app; hide its background from screen readers and keyboard.
    document.querySelectorAll('.public-app').forEach(el=>{if(!el.contains(studio))hide(el);});
    // The Add songs picker sits inside Studio. Isolate the controls it covers,

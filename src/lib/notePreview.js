@@ -1,3 +1,14 @@
+export function notePreviewErrorMessage(error,track){
+ const status=Number(error?.response?.status??error?.status);
+ const detail=error?.response?.data;
+ const messages=[error?.message,error?.code,detail?.message,detail?.error,detail?.code].map(value=>String(value||'')).join(' ');
+ if(error?.name==='NotAllowedError')return 'Tap Play to start this song.';
+ if(status===402||/integration[ _-]credits?|credit limit|quota exceeded/i.test(messages))return 'Song playback is temporarily unavailable. Try again later.';
+ if(status===401||status===403||status===404)return 'This song is unavailable.';
+ if(/timed out|too long|timeout/i.test(messages))return 'This song took too long to start. Try Play again.';
+ if(track?._private_audio===true)return 'Protected playback is temporarily unavailable. Try again later.';
+ return 'Couldn’t play this song. Try Play again.';
+}
 // A preview owns its audio and a lease on the unchanged main session.
 export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=(_state)=>{},resumeOnEnd=false}){
  let session=null,version=0,lastError="";
@@ -36,7 +47,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
     if(session===prepared)notify();
    }catch(e){
     if(session===prepared&&prepared.lease?.isCurrent()){
-     if(selection.keepBlocked&&e.name==='NotAllowedError')retainBlocked(prepared);else stop();
+     if(selection.keepBlocked&&e.name==='NotAllowedError')retainBlocked(prepared);else {lastError=notePreviewErrorMessage(e,track);stop();}
      throw e;
     }
    }
@@ -85,7 +96,7 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    if(current.requestedPause){clearTimeout(current.deadline);current.loading=false;notify();return;}
    if(selection.keepBlocked&&e.name==='NotAllowedError'&&current.source)retainBlocked(current);
    else if(recover())return;
-   else {if(selection.forceFresh)lastError='Couldn’t play this song. Try Play again.';stop();}
+   else {lastError=notePreviewErrorMessage(e,track);stop();}
    throw e;
   }
  }

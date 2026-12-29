@@ -123,7 +123,7 @@ function ReorderList({rows,onDragEnd,children}) {
     <span className="sr-only" role="status">{announcement}</span></>;
 }
 
-export default function QueuePanel({ open, onClose, embedded = false }) {
+export default function QueuePanel({ open, onClose, onNavigate, embedded = false }) {
   const p = usePlayer();
   const t = useTransitions();
   const similar=usePlaySimilar(p);
@@ -202,7 +202,7 @@ export default function QueuePanel({ open, onClose, embedded = false }) {
           </div>
         </section>}
 
-        {transitionLabel && <button type="button" onClick={() => {onClose();nav("/settings/transitions");}}
+        {transitionLabel && <button type="button" onClick={() => {onClose?.();onNavigate?.();nav("/settings/transitions");}}
       className="queue-transition"><GitMerge size={14} /><span>{transitionLabel} active</span><span>Edit</span></button>}
 
         <section className="queue-next-section">

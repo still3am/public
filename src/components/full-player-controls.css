@@ -1,0 +1,27 @@
+/* The full player sits over album-derived colors, not the page theme. */
+.full-player-screen .queue-panel-embedded .queue-empty>p{
+ color:color-mix(in srgb,currentColor 90%,transparent);
+}
+.full-player-screen .queue-panel-embedded .queue-empty>.chrome-button{
+ min-height:44px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);
+ background:color-mix(in srgb,currentColor 11%,transparent);color:inherit;
+ box-shadow:none;
+}
+.full-player-screen .queue-panel-embedded .queue-empty>.chrome-button:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+.full-player-screen .queue-panel-embedded .queue-empty>.chrome-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.full-player-minimize-desktop{
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+ border-radius:50%;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);
+ border:1px solid color-mix(in srgb,currentColor 20%,transparent);
+}
+.full-player-minimize-desktop:hover{background:color-mix(in srgb,currentColor 15%,transparent)}
+.full-player-minimize-mobile{
+ position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) - 4px);left:50%;translate:-50% 0;
+ width:64px;min-height:44px;height:44px;display:grid;place-items:center;border-radius:18px;padding:0;
+ background:transparent;color:inherit;
+}
+.full-player-minimize-mobile>span{width:40px;height:4px;border-radius:999px;background:currentColor;opacity:.5}
+.full-player-screen :is(.full-player-minimize-mobile,.full-player-minimize-desktop):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(min-width:768px){.full-player-minimize-mobile{display:none}}
+@media(max-width:767px){.full-player-minimize-desktop{display:none}}
+@media(prefers-reduced-motion:no-preference){.full-player-minimize-desktop:active{transform:scale(.94)}}

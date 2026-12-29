@@ -2,6 +2,7 @@ import PureBadge from "@/components/PureBadge";
 import OverflowText from "@/components/OverflowText";
 import {useToast} from '@/components/ui/use-toast';
 import {useState,useRef,useEffect} from "react";
+import {useLocation} from 'react-router-dom';
 import {Play,Pause,SkipBack,SkipForward,Volume2,VolumeX,ListMusic,X,Tv} from "lucide-react";
 import {usePlayer} from "@/context/PlayerContext";
 import FullScreenPlayer from "@/components/FullScreenPlayer";
@@ -33,7 +34,9 @@ function recoilCurve(strength, velocity){
 
 export default function PlayerBar(){
   const p=usePlayer(),{toast}=useToast(),{collapsed}=useSidebarCollapsed();
+  const location=useLocation();
   const [fullOpen,setFullOpen]=useState(false),[queueOpen,setQueueOpen]=useState(false),[coverFailed,setCoverFailed]=useState(false),[dragY,setDragY]=useState(0);
+  useEffect(()=>{setFullOpen(false);setQueueOpen(false);},[location.key]);
   const gesture=useRef(null),suppressClickUntil=useRef(0),lastVolume=useRef(.5);
   useEffect(()=>{const handler=event=>toast({title:event.detail,variant:"destructive"});window.addEventListener("player:error",handler);return()=>window.removeEventListener("player:error",handler);},[toast]);
   useEffect(()=>{if(p.volume>0)lastVolume.current=p.volume;},[p.volume]);
