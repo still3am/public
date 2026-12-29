@@ -255,7 +255,7 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
    <DialogDescription className="sr-only">{stage === 'preview' ? 'Preview only. Go back to review before sharing.' : 'Preview and edit your Moment, then select Next to review.'}</DialogDescription>
   </> : <DialogHeader className="moment-story-header hidden">
    <button type="button" className="moment-story-back" aria-label={stage === 'library' ? 'Close composer' : 'Back'} disabled={busy} onClick={goBack}>{stage === 'library' ? '×' : '‹'}</button>
-   <DialogTitle className="hidden">{stage === 'library' ? 'New Moment' : 'Share Moment'}</DialogTitle>
+   
    <DialogDescription className="sr-only">Choose media, preview your Moment, then review before posting.</DialogDescription>
   </DialogHeader>}
   <div className="moment-compose-workspace" ref={workspace}>
@@ -268,7 +268,7 @@ export default function MomentComposer({ seedTrack, onClose, onPublished, artist
     </> : null} />}
    {stage === 'library' ? <section className="moment-create-start" aria-label="Choose what to post">
     {savedDraft && !hasWork && <button type="button" className="moment-resume-card" onClick={() => restoreDraft(savedDraft)}><Bookmark size={19} aria-hidden="true" /><span><strong>Resume draft</strong><small>Only in this tab. Not posted.</small></span></button>}
-    <div className="moment-create-intro"><span className="hidden">CREATE</span><h3>Make it a Moment.</h3><p>Start with a song, a lyric, or something from your camera roll.</p></div>
+    <div className="moment-create-intro"><h3>Make it a Moment.</h3><p>Start with a song, a lyric, or something from your camera roll.</p></div>
     <div className="moment-create-tiles">{MOMENT_FORMATS.filter(({ id }) => id !== 'media').map(({ id, hint }) => {const Icon = id === 'lyrics' ? Quote : Music2;return <button key={id} type="button" disabled={busy} onClick={() => setFormat(id)}><Icon size={23} /><strong>{id === 'lyrics' ? 'Lyrics' : 'Music'}</strong><small>{hint}</small></button>;})}
     <button type="button" disabled={busy} onClick={() => collageInput.current?.click()}><LayoutGrid size={23} /><strong>Collage</strong><small>Combine photos</small></button></div>
     <div className="moment-gallery-header"><div><strong>Photos &amp; videos</strong><span>{media.length ? `${media.length} selected · only visible to you` : 'Choose from your device’s photo library.'}</span></div>{media.length > 0 && <button type="button" disabled={busy} onClick={() => input.current?.click()}>Change selection</button>}</div>
