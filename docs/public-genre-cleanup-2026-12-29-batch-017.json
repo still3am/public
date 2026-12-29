@@ -1,6 +1,6 @@
 {
   "batch": "017",
-  "status": "preflight-confirmed; mutation pending",
+  "status": "verified",
   "created_utc": "2026-12-29T18:58:19.734Z",
   "scope": "Approved published Track rows with genre Other only",
   "source": "https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/UnderstandingSearchResults.html",
@@ -15,7 +15,8 @@
       "trackId": 1759048044,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b1880d26ef55beae54d0436",
@@ -27,7 +28,8 @@
       "trackId": 1759048325,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b1880cf4e454724bceb3cf3",
@@ -39,7 +41,8 @@
       "trackId": 1759048062,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b1880cb294a71b066ef3702",
@@ -51,7 +54,8 @@
       "trackId": 1759048521,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b1880c96d5c54f2cca2cc30",
@@ -63,7 +67,8 @@
       "trackId": 1759048335,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b1880b6218ce30d5877b319",
@@ -75,7 +80,8 @@
       "trackId": 1759048334,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b1880a5ecdb01de80bedabb",
@@ -87,7 +93,8 @@
       "trackId": 1759048336,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b18809e9bd32c396753e951",
@@ -99,7 +106,8 @@
       "trackId": 1759048055,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6b18804da6626bb5842c161a",
@@ -111,7 +119,8 @@
       "trackId": 1759048337,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6aff8422a2ee7817c73b26ec",
@@ -123,7 +132,8 @@
       "trackId": 1759048330,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6aff7690814ae591547fd706",
@@ -135,7 +145,8 @@
       "trackId": 1759048519,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6af789b65f2e99031fd30ca0",
@@ -147,7 +158,8 @@
       "trackId": 1759048332,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1759048042,
-      "lookupId": "1759048042"
+      "lookupId": "1759048042",
+      "verified": true
     },
     {
       "id": "6afcf7c652bdf664c59988a5",
@@ -159,7 +171,8 @@
       "trackId": 1743795250,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1743795239,
-      "lookupId": "1743795239"
+      "lookupId": "1743795239",
+      "verified": true
     },
     {
       "id": "6b188098edd143475e6e7dc2",
@@ -171,7 +184,8 @@
       "trackId": 1721963437,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1721963426,
-      "lookupId": "1721963426"
+      "lookupId": "1721963426",
+      "verified": true
     },
     {
       "id": "6aff78b2dcc5aeb4c04961c4",
@@ -183,7 +197,8 @@
       "trackId": 1721963434,
       "sourceGenre": "Hip-Hop/Rap",
       "collectionId": 1721963426,
-      "lookupId": "1721963426"
+      "lookupId": "1721963426",
+      "verified": true
     },
     {
       "id": "6b1882eb4673e1ace15729f4",
@@ -195,7 +210,9 @@
       "trackId": 1253200623,
       "sourceGenre": "Singer/Songwriter",
       "collectionId": 1253200610,
-      "lookupId": "1253200610"
+      "lookupId": "1253200610",
+      "verified": true
     }
-  ]
+  ],
+  "verified_utc": "2026-12-29T18:59:48.587Z"
 }
