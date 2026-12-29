@@ -78,8 +78,10 @@ export default function MobileMoreSheet({ onClose, destinations, onCustomize }) 
             <X size={18} />
           </button>
         </div>
+        {onCustomize && <div className="shrink-0 mb-3">
+           <button type="button" onClick={onCustomize} className="flex w-full items-center gap-3 px-3 py-2 rounded-2xl bg-foreground/5 min-h-12 text-sm font-semibold shrink-0"><span className="w-10 h-10 rounded-xl grid place-items-center bg-foreground/5"><SlidersHorizontal size={18} aria-hidden="true"/></span>Customize navigation</button>
+        </div>}
         <div className="flex flex-col gap-4 min-h-0 overflow-y-auto overscroll-contain pb-1">
-          {onCustomize && <button type="button" onClick={onCustomize} className="flex w-full items-center gap-3 px-3 py-2 rounded-2xl bg-foreground/5 text-sm font-semibold shrink-0"><span className="w-10 h-10 rounded-xl grid place-items-center bg-foreground/5"><SlidersHorizontal size={18}/></span>Customize navigation</button>}
           {groups.map(([name,links])=>links.length>0&&(
           <section key={name} className="shrink-0 min-w-0" aria-label={name}>
           <h3 className="pl-3 mb-1 text-xs font-semibold text-muted-foreground">{name}</h3>

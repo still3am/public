@@ -119,7 +119,12 @@ html .public-app aside.desktop-sidebar:is([data-edge=bottom],[data-edge=top]) .d
  }
  .mini-alert{position:absolute;top:6px;right:11px;width:7px;height:7px;border-radius:50%;background:hsl(var(--foreground))}
 }
-.public-rail-menu{max-height:min(70dvh,var(--radix-popover-content-available-height));overflow-y:auto;overscroll-behavior:contain}
+.public-rail-menu{display:flex;flex-direction:column;max-height:min(calc(100dvh - 24px),var(--radix-popover-content-available-height,calc(100dvh - 24px)));overflow:hidden;overscroll-behavior:contain}
+.public-rail-menu-links{min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:6px;scrollbar-width:thin}
+.public-rail-menu-footer{flex:none;border-top:1px solid hsl(var(--foreground)/.09);padding-top:6px;margin-top:6px}
+.public-rail-menu-footer button{min-height:44px;gap:12px;border-radius:14px;color:hsl(var(--foreground))}
+.public-rail-menu :is(a,button):focus-visible{outline:2px solid hsl(var(--foreground)/.75);outline-offset:-3px}
+.public-rail-menu-links section:first-child h3{padding-top:5px}
 .public-rail-menu h3{font-size:11px;font-weight:650;color:hsl(var(--muted-foreground));padding:12px 12px 5px}
 .public-rail-menu a{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:44px;border-radius:14px;font-size:14px}
 .public-rail-menu a svg{flex:none}

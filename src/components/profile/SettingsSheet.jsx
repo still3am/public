@@ -1,4 +1,5 @@
 import PaletteStudio from "./PaletteStudio";
+import {GlassControl} from "@/components/NavigationGlass";
 import AutoRecover from "@/components/AutoRecover";
 import "./settings-panel.css";
 import {withReadTimeout} from "@/lib/readTimeout";
@@ -133,7 +134,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     <div aria-hidden="true" className="md:hidden mx-auto w-9 h-1 rounded-full bg-foreground/20 mb-1" />
     <div className="flex justify-between items-center gap-3"><h2 className="text-2xl font-bold tracking-tight">Settings</h2><button type="button" onClick={onClose} className="w-11 h-11 rounded-full bg-foreground/[0.06] grid place-items-center hover:bg-foreground/10 shrink-0" aria-label="Close settings"><X size={20} /></button></div>
    <nav className="pm-settings-jumps" aria-label="Settings sections">
-      {shortcuts.map(([label, title]) => <button type="button" key={title} aria-current={current===title?"location":undefined} onClick={() => jumpTo(title)}>{label}</button>)}
+      {shortcuts.map(([label, title]) => <button type="button" key={title} aria-pressed={current===title} onClick={() => jumpTo(title)}>{label}</button>)}
     </nav>
    </header>
    <div ref={groups} data-view={current} className="profile-settings-groups min-h-0 overflow-y-auto overscroll-contain px-4 md:px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-6">
@@ -168,7 +169,7 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
          </span>
        </button>
      )} />
-    </SettingGroup><PaletteStudio key={user?.id||"guest"} appearance={appearance}/></>}
+    </SettingGroup><SettingGroup title="Navigation appearance"><GlassControl/></SettingGroup><PaletteStudio key={user?.id||"guest"} appearance={appearance}/></>}
 
     {current==="Help & privacy" && <><SettingGroup title="Help & privacy">
      <SettingRow icon={Shield} title="Private profile" description={privateProfile===null ?

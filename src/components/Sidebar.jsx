@@ -229,6 +229,7 @@ function AccountDock({user}){
       </button>
      </PopoverTrigger>
      <PopoverContent aria-label="More destinations" side={side} sideOffset={14} collisionPadding={12} className="public-rail-menu rounded-3xl p-3">
+      <div className="public-rail-menu-links">
       {extras.map(group=>group.links.length>0 && <section key={group.label}>
        <h3>{group.label}</h3>
        {group.links.map(([to,label,Icon])=><NavLink to={to} key={to} onClick={()=>setMore(false)}>
@@ -236,8 +237,11 @@ function AccountDock({user}){
         {to==="/notifications" && unread>0 && <strong>{unread}</strong>}
        </NavLink>)}
       </section>)}
-      <button type="button" className="flex items-center gap-3 w-full px-3 min-h-11 text-sm rounded-xl hover:bg-accent" onClick={customize}><SlidersHorizontal size={18}/>Customize navigation</button>
-      <ThemeToggle accountId={user?.id}/>
+      </div>
+      <div className="public-rail-menu-footer" role="group" aria-label="Navigation and appearance">
+      <button type="button" className="flex items-center gap-3 w-full px-3 min-h-11 text-sm rounded-xl hover:bg-accent" onClick={customize}><SlidersHorizontal size={18} aria-hidden="true"/>Customize navigation</button>
+      <ThemeToggle accountId={user?.id} className="public-rail-theme"/>
+      </div>
      </PopoverContent>
     </Popover>
    </nav>

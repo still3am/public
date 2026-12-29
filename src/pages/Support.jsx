@@ -10,7 +10,7 @@ import {readMemberDraft,saveMemberDraft,clearMemberDraft} from '@/lib/memberDraf
 import {ChevronRight,LifeBuoy,FileUp,Plus,CheckCircle2} from 'lucide-react';
 const empty={subject:'',message:'',email:''};
 const statusLabel={open:'Waiting for reply',answered:'Replied',closed:'Closed'};
-const inputClass="mt-2 block w-full rounded-2xl border border-border bg-background px-4 py-3 text-base text-foreground";
+const inputClass="mt-2 block w-full rounded-2xl border border-border bg-background px-4 py-3 text-base text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 function validReceipt(value){
  return typeof value?.id==='string'&&value.id.trim().length>0&&value.id.length<=200&&typeof value.token==='string'&&value.token.trim().length>0&&value.token.length<=512;
 }
@@ -100,7 +100,7 @@ function SupportWorkspace({uid}){
  return <div className="collection-page pb-12">
   <header className="page-intro"><h1><BrandMark/> Support</h1><p>Get help with playback, your account, safety or copyright.</p></header>
   <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,1fr)] gap-5 lg:gap-8 items-start">
-   <main className="min-w-0 space-y-3" aria-label="Support request">
+   <section className="min-w-0 space-y-3" aria-label="Support request">
     {error&&<div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 text-sm text-destructive p-4">{String(error)}</div>}
     {receipt?<section className="rounded-3xl border border-border bg-card p-5 sm:p-7 space-y-5" aria-busy={checking}>
      <div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Your request</span><span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-foreground/5">{ticket?statusLabel[ticket.status]||ticket.status:checking?'Checking…':'Status unavailable'}</span></div>
@@ -112,12 +112,12 @@ function SupportWorkspace({uid}){
      <div className="flex flex-wrap gap-2"><Button variant="outline" className="rounded-full" disabled={checking} onClick={refresh}>{checking?'Checking…':'Refresh reply'}</Button><Button className="rounded-full" onClick={newRequest}><Plus size={16}/> New request</Button></div>
     </section>:<form className="rounded-3xl border border-border bg-card p-5 sm:p-7 space-y-5" onSubmit={submit} aria-busy={busy}>
       <div><h2 className="text-xl font-semibold">Send a request</h2><p className="text-sm text-muted-foreground mt-1">{uid?'Replies appear in your Activity and in Your requests.':'Keep a private receipt to check for a reply.'}</p></div>
-      <label className="block text-sm font-medium">Subject<input required minLength={3} maxLength={160} disabled={busy} placeholder="What do you need help with?" value={form.subject} onChange={e=>changeForm('subject',e.target.value)} className={inputClass}/></label>
-      <label className="block text-sm font-medium">Message<textarea required minLength={10} maxLength={5000} disabled={busy} rows={6} placeholder="Tell us what happened…" value={form.message} onChange={e=>changeForm('message',e.target.value)} className={inputClass+" min-h-36 resize-y"}/></label>
-      <label className="block text-sm font-medium">Email <span className="text-muted-foreground font-normal">(optional)</span><input autoComplete="email" inputMode="email" autoCapitalize="none" type="email" maxLength={254} disabled={busy} value={form.email} onChange={e=>changeForm('email',e.target.value)} className={inputClass}/><span className="block text-xs mt-2 text-muted-foreground font-normal">Email replies are not enabled.</span></label>
-      <div className="flex flex-wrap items-center gap-3 justify-between border-t border-border pt-4"><div className="flex gap-3 items-center">{hasDraft&&<><span className="text-xs text-muted-foreground">Draft saved in this tab</span><button type="button" disabled={busy} onClick={discardDraft} className="text-xs font-semibold underline">Discard</button></>}</div><Button className="rounded-full min-h-11 px-6" type="submit" disabled={busy||form.subject.trim().length<3||form.message.trim().length<10}>{busy?'Sending…':'Send request'}</Button></div>
+      <div><label htmlFor="support-subject" className="block text-sm font-medium">Subject</label><input id="support-subject" required minLength={3} maxLength={160} disabled={busy} placeholder="What do you need help with?" value={form.subject} onChange={e=>changeForm('subject',e.target.value)} className={inputClass}/></div>
+      <div><label htmlFor="support-message" className="block text-sm font-medium">Message</label><textarea id="support-message" aria-describedby="support-message-hint" required minLength={10} maxLength={5000} disabled={busy} rows={6} placeholder="Tell us what happened…" value={form.message} onChange={e=>changeForm('message',e.target.value)} className={inputClass+" min-h-36 resize-y"}/><div id="support-message-hint" className="flex justify-between gap-2 text-xs mt-2 text-muted-foreground"><span>{form.message.trim().length<10?"Enter at least 10 characters.":"Describe what happened and how to reproduce it."}</span><span className="shrink-0 tabular-nums">{form.message.length}/5000</span></div></div>
+      {form.email&&<label className="block text-sm font-medium">Email from your previous draft<input autoComplete="email" inputMode="email" autoCapitalize="none" type="email" maxLength={254} disabled={busy} value={form.email} onChange={e=>changeForm('email',e.target.value)} className={inputClass}/><span className="block text-xs mt-2 text-muted-foreground font-normal">Replies stay in PUBLIC. You can remove this email.</span></label>}
+      <div className="flex flex-wrap items-center gap-3 justify-between border-t border-border pt-4"><div className="flex gap-3 items-center">{hasDraft&&<><span className="text-xs text-muted-foreground">Draft saved in this tab</span><button type="button" disabled={busy} onClick={discardDraft} className="min-h-11 px-2 text-xs font-semibold underline">Discard</button></>}</div><Button className="rounded-full min-h-11 px-6" type="submit" disabled={busy||form.subject.trim().length<3||form.message.trim().length<10}>{busy?'Sending…':'Send request'}</Button></div>
     </form>}
-   </main>
+   </section>
    <aside className="min-w-0 space-y-5" aria-label="Support history">
     {uid&&<section className="rounded-3xl border border-border bg-card p-5 sm:p-6 space-y-4" aria-busy={listing}>
      <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-semibold">Your requests</h2>{requests.ready&&<span className="text-xs text-muted-foreground">{requests.rows.length}{requests.more?'+':''}</span>}</div>
@@ -132,7 +132,7 @@ function SupportWorkspace({uid}){
      <h2 className="text-base font-semibold">Private receipt</h2><p className="text-sm text-muted-foreground">If you saved a receipt from an earlier request, open the file here to check its status.</p>
      <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border px-4 py-3 text-sm font-semibold hover:bg-foreground/5 focus-within:outline focus-within:outline-2"><FileUp size={17}/> Open a saved receipt<input className="sr-only" type="file" accept="application/json" onChange={importReceipt}/></label>
     </section>
-    <div className="flex flex-wrap gap-4 text-sm text-muted-foreground px-1"><Link to="/privacy" className="hover:underline">Privacy</Link><Link to="/terms" className="hover:underline">Community & terms</Link></div>
+    <div className="flex flex-wrap gap-4 text-sm text-muted-foreground px-1"><Link to="/privacy" className="inline-flex min-h-11 items-center hover:underline">Privacy</Link><Link to="/terms" className="inline-flex min-h-11 items-center hover:underline">Community & terms</Link></div>
    </aside>
   </div>
  </div>;

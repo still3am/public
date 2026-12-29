@@ -10,7 +10,7 @@
  color:hsl(var(--foreground)/.72);background:transparent;font-size:clamp(11px,3.2vw,13px);font-weight:550;
  transition:background-color .18s ease,color .18s ease;
 }
-.profile-settings-panel .pm-settings-jumps button[aria-current=location]{
+.profile-settings-panel .pm-settings-jumps button[aria-pressed=true]{
  background:hsl(var(--foreground)/.13);color:hsl(var(--foreground));font-weight:700;
 }
 .profile-settings-panel .pm-settings-card{background:hsl(var(--foreground)/.046)}
@@ -40,10 +40,10 @@
 }
 .pm-preferences.profile-settings-panel>header{padding:16px 20px 14px;border:0}
 .pm-preferences.profile-settings-panel .pm-settings-jumps{
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;
 }
 .pm-preferences.profile-settings-panel .pm-settings-jumps button{font-size:13px;min-width:0;padding:0}
-.pm-preferences.profile-settings-panel .pm-settings-jumps button[aria-current]{
+.pm-preferences.profile-settings-panel .pm-settings-jumps button[aria-pressed=true]{
  background:hsl(var(--card));box-shadow:0 1px 5px #0001,inset 0 0 0 1px hsl(var(--foreground)/.08)
 }
 .profile-settings-dialog .pm-preferences .profile-settings-groups{
@@ -64,3 +64,8 @@
  .pm-preferences [data-settings-section]{animation:pm-preferences-enter .18s ease-out}
  @keyframes pm-preferences-enter{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+
+/* Keep category labels legible on hover and selection; no conflicting global hover ink. */
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button:hover{color:hsl(var(--foreground));background:hsl(var(--foreground)/.065)}
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button[aria-pressed=true]:is(:hover,:focus-visible){color:hsl(var(--foreground));background:hsl(var(--background))}
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button:focus-visible{outline:2px solid hsl(var(--foreground)/.8);outline-offset:-3px}

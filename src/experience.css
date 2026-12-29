@@ -59,9 +59,9 @@
   }
  }
 }
-.profile-settings-dialog .profile-settings-panel.pm-preferences .pm-settings-jumps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.profile-settings-dialog .pm-preferences .pm-settings-jumps button{flex:1 0 auto;padding-inline:6px;min-height:44px;white-space:nowrap}
-.profile-settings-dialog .pm-preferences .pm-settings-jumps button[aria-current]{background:hsl(var(--background));box-shadow:0 1px 4px rgb(0 0 0/.11)}
+.profile-settings-dialog .profile-settings-panel.pm-preferences .pm-settings-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;overflow:hidden}
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button{min-width:0;padding-inline:2px;min-height:44px;white-space:nowrap}
+.profile-settings-dialog .pm-preferences .pm-settings-jumps button[aria-pressed=true]{color:hsl(var(--foreground));background:hsl(var(--background));box-shadow:0 1px 4px rgb(0 0 0/.11)}
 .profile-settings-dialog .pm-preferences .pm-settings-card{border-radius:20px;background:var(--pm-soft)}
 .profile-settings-dialog .pm-preferences .profile-settings-groups h3{font-size:.75rem;letter-spacing:.065em}
 .profile-settings-dialog .pm-preferences [data-settings-section="Permanent changes"] .pm-settings-card{background:rgb(235 68 68/.07)}
