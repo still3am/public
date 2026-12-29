@@ -17,6 +17,7 @@ import { base44, publicNoteDatabase } from "@/api/base44Client";
 import { requestPublicNote, savePublicNote, publicNoteError } from "@/lib/publicNoteActions";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
+import { notePreviewErrorMessage } from "@/lib/notePreview";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { useCoverPalette } from "@/hooks/useCoverPalette";
 import MotionGradient from "@/components/MotionGradient";
@@ -130,7 +131,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     try{await current.preview.play(track,ensurePlaying,{playback_mode:'full',...(reel?{keepBlocked:true,reelSource:true,userGesture:!automatic}:{})});}
     catch(error){
       if(!matching())return;
-      if(!reel||error?.name!=='NotAllowedError')setPlaybackError('Couldn’t play this song. Check your connection and try again.');
+      if(!reel||error?.name!=='NotAllowedError')setPlaybackError(notePreviewErrorMessage(error,track));
     }finally{if(noteLock.current===request)noteLock.current=0;}
   }
   useEffect(()=>{
@@ -163,7 +164,7 @@ export default function PublicNotes({ profileId, isOwn, active = true, userTrack
     if(!draft||playLock.current)return;
     playLock.current=true;setDraftPlaybackError("");
     try{await preview.play(draft,false,{playback_mode:"full",restart});}
-    catch{if(alive.current)setDraftPlaybackError("Couldn’t preview this song. Try again.");}
+    catch(error){if(alive.current)setDraftPlaybackError(notePreviewErrorMessage(error,draft));}
     finally{playLock.current=false;}
   }
   function open() { setDraftPlaybackError(""); setEmoji(valid ? note.emoji || "" : ""); setEmojiOpen(false); setViewing(false); setDraft(valid ? note.track : null); setCaption(valid ? note.caption || "" : ""); setAppearance(valid && note.track ? note.appearance || "cover_flow" : "cover_flow"); setError(""); setEditing(true); }
