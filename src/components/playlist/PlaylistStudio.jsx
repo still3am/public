@@ -11,6 +11,9 @@ import { aiErrorMessage, generateMix, mixSongKey, playableTracks, shortlist } fr
 import { buildCatalogMix, isQuotaError } from "@/lib/catalogMix";
 import { EMPTY_FILTERS, composeMixPrompt, filterCount, filterGenres, filtersActive } from "@/lib/mixFilters";
 import { createMixRunner, createPlaylist, resolveCoverArt, saveErrorMessage } from "@/lib/playlistStudio";
+import {isPlaylistServiceLimited} from "@/lib/playlistStudio";
+import {createDevicePlaylist} from "@/lib/devicePlaylists";
+import "./device-playlist-studio.css";
 import { flowColors, makeFlowCover } from "@/lib/flowArtwork";
 import QueueLibraryPicker from "@/components/QueueLibraryPicker";
 import { useMixArtworkColors } from "@/lib/useMixArtworkColors";
@@ -46,6 +49,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
   const [constraints, setConstraints] = useState([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [cloudUnavailable,setCloudUnavailable]=useState(false);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [songPickerOpen, setSongPickerOpen] = useState(false);
@@ -360,6 +364,18 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     }
   }
 
+  async function saveDevice() {
+    if(pending.current||!user?.id)return;
+    const name=title.trim();
+    if(!name){setError("Give this playlist a name before saving.");wantsName.current=true;setDetails(true);return;}
+    pending.current=true;setBusy("save");setError("");
+    try{
+      const playlist=await createDevicePlaylist(user.id,{name,description:description.trim(),track_ids:trackIds,is_public:false,flow_colors:colors},coverFile);
+      if(alive.current){onCreated?.(playlist);onClose();}
+    }catch(failure){if(alive.current)setError(failure?.message||"Couldn’t save on this device. Your draft is still here.");}
+    finally{pending.current=false;if(alive.current)setBusy("");}
+  }
+
   async function save() {
     if (pending.current) return;
     if (!user?.id) {
@@ -379,7 +395,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
     try {
       let cover_art_url = "";
       try {
-        cover_art_url = await resolveCoverArt({
+        // FLOW colors already render in the playlist, card and shortcuts. Only
+        // a listener’s explicitly selected file needs an integration upload.
+        if (coverFile) cover_art_url = await resolveCoverArt({
           coverFile,
           upload: (file) => base44.integrations.Core.UploadFile({ file }),
           makeFlowCover,
@@ -388,7 +406,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
       } catch {
         // A chosen cover has to land, so nothing is created without it.
         if (alive.current) {
-          setError("Your cover couldn’t upload. Your draft and cover are still here, so try saving again.");
+          setCloudUnavailable(true);setError("Your cover couldn’t upload. Your draft and cover are still here. You can save privately on this device instead.");
         }
         return;
       }
@@ -408,7 +426,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
         onClose();
       }
     } catch (failure) {
-      if (alive.current) setError(saveErrorMessage(failure, "Couldn’t save this playlist. Your draft is still here, try again."));
+      if (alive.current) {if(isPlaylistServiceLimited(failure))setCloudUnavailable(true);setError(saveErrorMessage(failure, "Couldn’t save this playlist. Your draft is still here, try again."));}
     } finally {
       pending.current = false;
       if (alive.current) setBusy("");
@@ -571,6 +589,7 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                     onPlay={playDraft}
                     disabled={saving}
                     canPlay={!!draftTracks.length && !busy} />
+                  <button type="button" className="studio-manual-add" disabled={!!busy} onClick={()=>setSongPickerOpen(true)}><Plus size={17} aria-hidden="true"/> Add songs</button>
                   
                 </div>
                 <div className={"min-w-0" + (!draftTracks.length && stage === "draft" ? " flex flex-col justify-end" : "")}>
@@ -607,14 +626,9 @@ export default function PlaylistStudio({ onClose, onCreated }) {
                 <p>{error}</p>
               </div> :
             null}
+            {(!isPublic||cloudUnavailable)&&<div className="studio-device-save"><div><strong>Private on this device</strong><small>Keep this playlist here without cloud syncing or sharing.</small></div><button type="button" disabled={!!busy||!user?.id} onClick={saveDevice}>Save on this device</button></div>}
             {filtersOpen ?
-            <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
-                <button type="button" className="studio-add-row !flex !min-h-11 !items-center !gap-2 !rounded-full !px-3"
-              disabled={!!busy} onClick={() => setSongPickerOpen(true)}>
-                  <Plus size={16} className="shrink-0 hidden" aria-hidden="true" />
-                  <strong className="min-w-0 flex-1 truncate text-left text-xs">Add songs</strong>
-                  <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden="true" />
-                </button>
+            <div className="mx-auto grid w-full max-w-md items-center gap-2.5 md:max-w-none md:grid-cols-1 [&_.studio-filters]:!m-0 [&_.studio-filters]:!grid [&_.studio-filters]:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&_.studio-filters]:!gap-2 [&_.studio-filters]:!p-0 [&_.studio-filter]:min-w-0 [&_.studio-filter_select]:!h-11 [&_.studio-filter_select]:!w-full [&_.studio-filter_select]:!max-w-none">
                 <StudioMixFilters
                 genres={genreOptions}
                 filters={filters}
