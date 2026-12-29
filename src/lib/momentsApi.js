@@ -294,7 +294,9 @@ export async function momentsApi(action,data={}){
  const valid=action==='bubbles'?Array.isArray(result.items)&&result.items.every(item=>typeof item.user_id==='string'&&item.author&&Array.isArray(item.posts)&&item.posts.every(value=>typeof value?.id==='string'&&typeof value.created_date==='string')):
   action==='feed'?Array.isArray(result.items)&&result.items.every(post):
   action==='get'||action==='publish'?post(result.post):
-  action==='comments'?Array.isArray(result.items)&&result.items.every(row=>row&&typeof row.id==='string'&&typeof row.author?.user_id==='string'):true;
+  ['comments','replies'].includes(action)?Array.isArray(result.items)&&result.items.every(row=>row&&typeof row.id==='string'&&typeof row.author?.user_id==='string')&&(!result.has_more||Number.isSafeInteger(result.next_offset)&&result.next_offset>(data.offset||0)):
+  ['comment','delete_comment','delete','share','seen'].includes(action)?result.success===true:
+  action==='react'?result.reactions?.mine===data.emoji&&Number.isFinite(result.reactions.total)&&Array.isArray(result.reactions.counts):true;
  if(!valid)throw Error('Moments returned an incomplete response. Please retry.');
  if(['get','publish'].includes(action))result.post=withMomentClock(result.post);
  if(action==='feed')result.items=result.items.map(value=>withMomentClock(value));

@@ -1,4 +1,5 @@
 import {clearAll,clearMeta,getOfflineAccount,setOfflineAccount,rememberLegacyOfflineOwner} from '@/lib/offlineCache';
+import {clearAllCommentDrafts} from '@/lib/momentCommentDraft';
 import {clearMemberDrafts} from '@/lib/memberDraft';
 import {clearDevicePlaylistData} from '@/lib/devicePlaylists';
 import {ACCOUNT_SESSIONS_KEY} from '@/lib/accountSessions';
@@ -6,7 +7,7 @@ export async function clearPersonalData({deleteOffline=false,userId=getOfflineAc
  let legacyOwner=userId;try{legacyOwner=legacyOwner||localStorage.getItem("public:active-account");}catch{}
  rememberLegacyOfflineOwner(legacyOwner);
  setOfflineAccount(null);
- clearMemberDrafts();
+ clearMemberDrafts();clearAllCommentDrafts();
  // Invalidate pending downloads and playback before clearing session state.
  window.dispatchEvent(new Event('account:cleared'));
  try{

@@ -2,7 +2,7 @@ import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState} from 'react';
 import {Trash2,Flag} from 'lucide-react';
 import Avatar from '@/components/Avatar';
-import {momentsApi,momentError} from '@/lib/momentsApi';
+import {momentsApi,momentError,momentsCreditError} from '@/lib/momentsApi';
 import {MomentGif} from './MomentGifPicker';
 import './moment-tools.css';
 
@@ -36,7 +36,7 @@ function ReplyThread({moment,discussion,parent,hasReplies,updated,onReply,onRepo
    setItems(old=>[...new Map([...(offset?old:[]),...result.items].map(row=>[row.id,row])).values()]);
    setNext(result.has_more?result.next_offset:null);
    setLoaded(true);
-  }catch(error){if(sequence.current===version){failedPage.current=offset;setError(momentError(error));}}
+  }catch(error){if(sequence.current===version){failedPage.current=momentsCreditError(error)?null:offset;setError(momentError(error));}}
   finally{if(sequence.current===version){inFlight.current=null;setLoading(false);}}
  }
  useEffect(()=>{if(updated){setOpen(true);load(0,true);}},[updated]);
@@ -61,7 +61,7 @@ function ReplyThread({moment,discussion,parent,hasReplies,updated,onReply,onRepo
    {loading&&<p role="status">Loading replies…</p>}
    {!loading&&!error&&!items.length&&<p>No replies yet.</p>}
    {!loading&&!removing&&failedPage.current===null&&next!==null&&<button type="button" onClick={()=>load(next)}>View more replies</button>}
-   {error&&<p role="alert">{error} {failedPage.current!==null&&<AutoRecover scope="MomentReplies.jsx3155" run={()=>load(failedPage.current)}/>}</p>}
+   {error&&<p role="alert">{error} {failedPage.current!==null&&<AutoRecover scope={"moment-replies:"+moment+":"+parent} run={()=>load(failedPage.current)}/>}</p>}
   </div>}
  </div>;
 }
