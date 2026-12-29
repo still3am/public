@@ -140,3 +140,12 @@
 /* Match the rest of the full-screen viewer's touch targets. The text stays compact. */
 .public-app.moments-route .public-reels .reels-tabs>button{min-height:44px;min-width:44px}
 .public-app.moments-route .public-reels .reel-menu .moment-use-song{min-height:44px;font-size:12px}
+
+/* On narrow phones the previous absolute Back button overlapped Discover.
+   Reserve both outside controls, then center the segmented navigation between them. */
+@media(max-width:767px){
+ .public-app.moments-route .public-reels .reels-header{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+ .public-app.moments-route .public-reels .reels-header>.reels-back{position:static;grid-column:1;grid-row:1;justify-self:start;transform:none;margin:0}
+ .public-app.moments-route .public-reels .reels-header>.reels-tabs{grid-column:2;grid-row:1;justify-self:center;max-width:100%;min-width:0}
+ .public-app.moments-route .public-reels .reels-header>.moment-primary{grid-column:3;grid-row:1;justify-self:end}
+}
