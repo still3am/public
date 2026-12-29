@@ -76,44 +76,28 @@
       ]
     },
     "read": {
-      "$or": [
+      "$and": [
         {
-          "$and": [
-            {
-              "user_condition": {
-                "role": "admin"
-              }
-            },
-            {
-              "data.recipient_id": "{{user.id}}"
-            }
-          ]
+          "user_condition": {
+            "role": "admin"
+          }
         },
         {
-          "$and": [
+          "$or": [
             {
               "user_condition": {
-                "role": "admin"
+                "id": "6a5676aa61ea8a51237aa4ef"
               }
             },
             {
-              "$or": [
-                {
-                  "user_condition": {
-                    "id": "6a5676aa61ea8a51237aa4ef"
-                  }
-                },
-                {
-                  "user_condition": {
-                    "id": "6a820770d8dcb6b31e91d563"
-                  }
-                },
-                {
-                  "user_condition": {
-                    "id": "6b32b2c006ef913fe27916c9"
-                  }
-                }
-              ]
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
             }
           ]
         }
