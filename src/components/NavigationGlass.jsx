@@ -27,8 +27,20 @@ export function useNavigationGlass(){
  }
  return {enabled:mode==="on",strength,update,temporary:fallback.has(key)};
 }
+// CSS raises density to the fourth power; retain the existing 55% look,
+// while making the lower endpoint genuinely solid and tracking real opacity.
+export function glassDensity(strength){
+ const value=Number(strength);
+ const level=Number.isFinite(value)?Math.max(0,Math.min(100,value)):55;
+ return Math.max(.1,Math.min(1,.90-level*.008+.10*Math.max(0,1-level/55)**2));
+}
+export function glassOpacity(density){
+ const value=Number(density);
+ return Math.max(0,Math.min(1,Number.isFinite(value)?value:.46))**4;
+}
 export function glassStyle(strength){
- return {"--pm-glass-alpha":(0.90-strength*0.008).toFixed(3),"--pm-preview-ink":strength>=50?"var(--background)":"var(--foreground)"};
+ const density=glassDensity(strength);
+ return {"--pm-glass-alpha":density.toFixed(3),"--pm-preview-ink":glassOpacity(density)<.48?"var(--background)":"var(--foreground)"};
 }
 export function GlassControl({compact=false}){
  const {enabled,strength,update,temporary}=useNavigationGlass();
@@ -205,6 +217,7 @@ export function useGlassReflections(){
   // Read the underlying DOM only at rest. Never copy page content or read video pixels.
   // Mixed artwork keeps the theme ink with a local contrast halo.
   const contrastMedia=matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+  const backdropSupported=!!(window.CSS?.supports?.("backdrop-filter","blur(1px)")||window.CSS?.supports?.("-webkit-backdrop-filter","blur(1px)"));
   const activeSurfaces=new Set();
   let rest=0,scanFrame=0,scrollSource=null;
   const controls=".mobile-nav-tab,.rail-action,.player-dock-button,.player-dock-meta,.player-dock-seek";
@@ -286,9 +299,11 @@ export function useGlassReflections(){
       }
       if(el.matches(".glass-sample"))continue;
       activeSurfaces.add(el);
+      // Do not sample the animated middle of a drag; the dock emits its final position.
+      if(el.matches("[data-dragging=true]"))continue;
       if(!reduced.matches&&scrollSource&&el.style.getPropertyValue("--pm-sun")!==light)el.style.setProperty("--pm-sun",light);
       // At high opacity the app palette, rather than the page behind it, defines contrast.
-      const opaque=parseFloat(getComputedStyle(el).getPropertyValue("--pm-glass-alpha"))>.74;
+      const opaque=!backdropSupported||glassOpacity(parseFloat(getComputedStyle(el).getPropertyValue("--pm-glass-alpha")))>.74;
       for(const target of [el,...el.querySelectorAll(controls)])tones.push([target,opaque?"":toneAt(el,target)]);
     }
     for(const [target,tone] of tones){
@@ -327,6 +342,7 @@ export function useGlassReflections(){
   contrastMedia.addEventListener?.("change",queueScan);
   window.addEventListener("resize",queueScan);
   window.addEventListener("public:navigation-glass",queueScan);
+  window.addEventListener("public:rail-motion-settled",queueScan);
   window.addEventListener("scroll",scroll,{capture:true,passive:true});
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
@@ -339,6 +355,7 @@ export function useGlassReflections(){
     window.removeEventListener("scroll",scroll,true);
     window.removeEventListener("resize",queueScan);
     window.removeEventListener("public:navigation-glass",queueScan);
+    window.removeEventListener("public:rail-motion-settled",queueScan);
     contrastMedia.removeEventListener?.("change",queueScan);
     for(const el of activeSurfaces){resetTone(el)}
     for(const [type,fn] of Object.entries(events))window.removeEventListener(type,fn,true);

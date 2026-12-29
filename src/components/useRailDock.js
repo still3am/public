@@ -8,6 +8,12 @@ export default function useRailDock(){
  const settling=useRef(null),cleanup=useRef(null), suppress=useRef(false);
  const {pathname}=useLocation();
  const previousPosition=useRef(null);
+ const reportSettled=()=>window.dispatchEvent(new Event("public:rail-motion-settled"));
+ function watchLanding(animation){
+  settling.current=animation;
+  const finish=()=>{if(settling.current===animation){settling.current=null;reportSettled();}};
+  animation.onfinish=finish;animation.oncancel=finish;
+ }
  useLayoutEffect(()=>{
   const capture=()=>{
    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -19,13 +25,13 @@ export default function useRailDock(){
  },[]);
  useLayoutEffect(()=>{
   const from=previousPosition.current;previousPosition.current=null;
-  if(!from)return;
+  if(!from){reportSettled();return;}
   const el=document.querySelector('aside.public-mini-rail[data-edge]');
-  if(!el?.animate)return;
+  if(!el?.animate){reportSettled();return;}
   settling.current?.cancel();
   const to=el.getBoundingClientRect();
   const dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
-  if(Math.hypot(dx,dy)>1)settling.current=el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:420,easing:'cubic-bezier(.22,.72,.25,1)'});
+  if(Math.hypot(dx,dy)>1)watchLanding(el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:420,easing:'cubic-bezier(.22,.72,.25,1)'}));else reportSettled();
  },[edge]);
  useEffect(()=>()=>cleanup.current?.(),[]);
  useEffect(()=>{
@@ -83,7 +89,7 @@ export default function useRailDock(){
   const el=e.currentTarget,id=e.pointerId,x=e.clientX,y=e.clientY;
   const landing=settling.current;
   if(landing?.playState==='running')landing.pause();
-  let active=false,next=edge,frame=0,base,grabX,grabY,px=x,py=y,along,across;
+  let active=false,stopped=false,next=edge,frame=0,base,grabX,grabY,px=x,py=y,along,across;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function measure(){
    el.style.translate='';
@@ -112,8 +118,10 @@ export default function useRailDock(){
    el.style.translate=(left-base.left)+'px '+(top-base.top)+'px';
   }
   function resize(){
-   if(!active)return;
+   if(!active||stopped)return;
+   if(innerWidth<768||!el.isConnected){cancel();return;}
    measure();
+   if(!base.width||!base.height){cancel();return;}
    const vertical=el.dataset.edge==='left'||el.dataset.edge==='right';
    grabX=base.width*(vertical?across:along);
    grabY=base.height*(vertical?along:across);
@@ -125,7 +133,7 @@ export default function useRailDock(){
   const timer=setTimeout(begin,300);
   function begin(){
    clearTimeout(timer);
-   if(!el.isConnected)return stop();
+   if(stopped||!el.isConnected||innerWidth<768)return stop();
 
    const held=el.getBoundingClientRect();
    landing?.cancel();
@@ -142,7 +150,7 @@ export default function useRailDock(){
    window.base44NativeBridge?.haptics?.impact('light');
   }
   function move(p){
-   if(p.pointerId!==id)return;
+   if(stopped||p.pointerId!==id)return;
    const dx=p.clientX-x,dy=p.clientY-y;
    px=p.clientX;py=p.clientY;
    if(!active){
@@ -154,22 +162,27 @@ export default function useRailDock(){
    if(!frame)frame=requestAnimationFrame(()=>render());
   }
   function stop(p){
-   if(p&&p.pointerId!==id)return;
-   clearTimeout(timer);cleanup.current=null;
+   if(stopped||(p&&p.pointerId!==id))return;
+   stopped=true;clearTimeout(timer);cleanup.current=null;
    window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',stop,true);window.removeEventListener('pointercancel',stop,true);window.removeEventListener('blur',cancel);
-   if(!active){if(landing?.playState==='paused')landing.play();return}
-
    window.removeEventListener('resize',resize);
+   document.removeEventListener('visibilitychange',onVisibility);
+   handle.removeEventListener?.('lostpointercapture',stop);
+   // Release capture even if the hold was cancelled before a drag began.
+   try{if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id);}catch{}
+   if(!active){if(landing?.playState==='paused')landing.play();else reportSettled();return}
+
    cancelAnimationFrame(frame);
-   if(p?.type==='pointerup' && (frame || Math.hypot(p.clientX-x,p.clientY-y)>8)){
+   const bounds=el.getBoundingClientRect();
+   const commit=p?.type==='pointerup'&&el.isConnected&&innerWidth>=768&&bounds.width>0&&bounds.height>0;
+   if(commit && (frame || Math.hypot(p.clientX-x,p.clientY-y)>8)){
     px=p.clientX;py=p.clientY;render(true);
    }
 
    const rect=el.getBoundingClientRect();
-   el.dataset.edge=p?.type==='pointerup'?next:edge;
+   el.dataset.edge=commit?next:edge;
    el.dataset.docked=el.dataset.edge;delete el.dataset.dragging;delete el.dataset.target;el.style.translate='';
-   if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id);
-   if(p?.type==='pointerup'){setRailPosition(next,{animate:false});el.dataset.edge=next;window.base44NativeBridge?.haptics?.impact('light')}
+   if(commit){setRailPosition(next,{animate:false});el.dataset.edge=next;window.base44NativeBridge?.haptics?.impact('light')}
    const end=el.getBoundingClientRect();
    const nav=el.querySelector('.mini-rail-links');
    const link=nav?.querySelector('[aria-current=page]');
@@ -178,15 +191,18 @@ export default function useRailDock(){
     if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=item.left-box.left+(item.width-box.width)/2;
     if(nav.scrollHeight>nav.clientHeight)nav.scrollTop+=item.top-box.top+(item.height-box.height)/2;
    }
-   if(!reduced && el.animate && el.isConnected){
+   if(!reduced && el.animate && el.isConnected&&rect.width&&end.width){
     const dx=rect.left+rect.width/2-end.left-end.width/2;
     const dy=rect.top+rect.height/2-end.top-end.height/2;
     const distance=Math.hypot(dx,dy);
-    if(distance>0.5)settling.current=el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
-     {duration:Math.min(465,170+Math.sqrt(distance)*11),easing:'cubic-bezier(.22,.72,.25,1)'});
+    if(distance>0.5){watchLanding(el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+     {duration:Math.min(465,170+Math.sqrt(distance)*11),easing:'cubic-bezier(.22,.72,.25,1)'}));return;}
    }
+   reportSettled();
   }
-  const cancel=()=>stop();cleanup.current=cancel;
+  const cancel=()=>stop(),onVisibility=()=>{if(document.hidden)cancel();};cleanup.current=cancel;
+  handle.addEventListener?.('lostpointercapture',stop);
+  document.addEventListener('visibilitychange',onVisibility);
   window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',stop,true);window.addEventListener('pointercancel',stop,true);window.addEventListener('blur',cancel);
  }
  return {'data-docked':edge,'data-edge':edge,onPointerDownCapture:start,onDragStartCapture:e=>e.preventDefault(),onContextMenuCapture:e=>{if(suppress.current)e.preventDefault()},onClickCapture:e=>{if(suppress.current&&e.detail&&e.target.closest('.desktop-sidebar-brand')){e.preventDefault();e.stopPropagation();suppress.current=false}}};
