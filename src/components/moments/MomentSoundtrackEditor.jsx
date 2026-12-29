@@ -3,7 +3,7 @@ import {base44} from '@/api/base44Client';
 import {useCoverUrl} from '@/hooks/useCoverUrl';
 import {useCoverPalette} from '@/hooks/useCoverPalette';
 import {usePlayer} from '@/context/PlayerContext';
-import {clampMomentClipStart,momentClipTime} from '@/lib/momentClipTiming';
+import {clampMomentClipStart,momentClipTime,waveformClipStart} from '@/lib/momentClipTiming';
 import {loadMomentWaveform} from '@/lib/momentWaveform';
 import {Play,Pause,Music2} from 'lucide-react';
 import './moment-soundtrack-editor.css';
@@ -16,7 +16,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
  const [position,setPosition]=useState(Number(start)||0);
  const [message,setMessage]=useState('');
  const [wave,setWave]=useState(null);
- const previewRun=useRef(0),audio=useRef(null),videoPreview=useRef(null),playhead=useRef(null),positionRef=useRef(Number(start)||0),done=useRef(null);
+ const previewRun=useRef(0),audio=useRef(null),videoPreview=useRef(null),playhead=useRef(null),positionRef=useRef(Number(start)||0),done=useRef(null),waveDrag=useRef(null);
  const cover=useCoverUrl(track?.cover_art_url),palette=useCoverPalette(track?.cover_art_url||'').colors,player=usePlayer();
  const total=Math.max(3,Number(songLength)||3);
  const end=start+duration;
@@ -119,6 +119,12 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
   const next=Math.min(Math.max(Number(value)||0,start+3),Math.min(total,start+maxLength));
   onTrim(start,Math.round((next-start)*10)/10);
  }
+ function waveformPoint(event){const bounds=event.currentTarget.getBoundingClientRect();return Math.max(0,Math.min(1,(event.clientX-bounds.left)/Math.max(1,bounds.width)));}
+ function setWavePosition(fraction,anchor){const next=waveformClipStart({fraction,total,duration,anchor});const a=audio.current;if(a&&audioUrl)try{a.currentTime=next;}catch{}positionRef.current=next;setPosition(next);onTrim(next,duration);}
+ function beginWaveDrag(event){if(disabled||total<=duration||!event.isPrimary||event.button!==0)return;const fraction=waveformPoint(event),at=fraction*total,anchor=at>=start&&at<=end?at-start:duration/2;waveDrag.current={id:event.pointerId,anchor,x:event.clientX,y:event.clientY,moving:false};event.currentTarget.setPointerCapture?.(event.pointerId);}
+ function moveWaveDrag(event){const drag=waveDrag.current;if(drag?.id!==event.pointerId)return;const dx=Math.abs(event.clientX-drag.x),dy=Math.abs(event.clientY-drag.y);if(!drag.moving){if(dy>dx&&dy>8){waveDrag.current=null;return;}if(dx<5)return;drag.moving=true;stopPreview();}setWavePosition(waveformPoint(event),drag.anchor);}
+ function endWaveDrag(event){const drag=waveDrag.current;if(drag?.id!==event.pointerId)return;waveDrag.current=null;if(event.type==='pointerup'&&!drag.moving&&Math.abs(event.clientY-drag.y)<8){stopPreview();setWavePosition(waveformPoint(event),drag.anchor);}if(event.currentTarget.hasPointerCapture?.(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}
+ function waveKeys(event){if(disabled||total<=duration)return;let next;switch(event.key){case 'ArrowLeft':case 'ArrowDown':next=start-(event.shiftKey?5:1);break;case 'ArrowRight':case 'ArrowUp':next=start+(event.shiftKey?5:1);break;case 'Home':next=0;break;case 'End':next=total-duration;break;default:return;}event.preventDefault();stopPreview();setWavePosition(next/total,0);}
  function changeLength(value){
   const length=Math.min(value,maxLength);
   onTrim(clampMomentClipStart(start,Math.max(0,total-length)),length);
@@ -155,7 +161,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
     </button>
    </div>
 
-   <div className="moment-sound-wave" aria-label={wave?'Song waveform':'Clip range; waveform unavailable'} role="img" data-ready={wave?true:undefined}>
+   <div className="moment-sound-wave" aria-label="Move selected clip" aria-valuemin={0} aria-valuemax={Math.max(0,total-duration)} aria-valuenow={start} aria-valuetext={momentClipTime(start)+' to '+momentClipTime(end)} aria-disabled={disabled||total<=duration||undefined} role="slider" tabIndex={disabled||total<=duration?-1:0} data-ready={wave?true:undefined} onPointerDown={beginWaveDrag} onPointerMove={moveWaveDrag} onPointerUp={endWaveDrag} onPointerCancel={endWaveDrag} onLostPointerCapture={()=>{waveDrag.current=null;}} onKeyDown={waveKeys}>
     <div className="moment-sound-wave-bars">
      {bars.map((peak,index)=>{
       const at=(index+0.5)/bars.length*total;
@@ -165,6 +171,7 @@ export default function MomentSoundtrackEditor({track,start,duration,songLength,
     <span className="moment-sound-wave-selection" style={{left:selectionLeft+'%',width:selectionWidth+'%','--wave-gradient':gradient}}/>
    </div>
 
+   <p className="moment-sound-wave-hint">{total>duration?'Drag the highlighted section to move your clip.':'The full song fits in this clip.'}</p>
    <div className="moment-sound-readout"><strong>{momentClipTime(start)} – {momentClipTime(end)}</strong><small>{Number(duration.toFixed(1))}s clip · {momentClipTime(total)} song</small></div>
 
    <div className="moment-sound-trim">

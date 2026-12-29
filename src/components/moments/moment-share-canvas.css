@@ -81,8 +81,8 @@
 .moment-draft-frame.has-feed-chrome .reel-info{padding-bottom:0;color:#fff}
 .moment-draft-frame.has-feed-chrome .reel-author-details{--reel-avatar-size:var(--draft-avatar,42px);--reel-author-gap:clamp(2px,1.6cqw,8px)}
 .moment-draft-frame.has-feed-chrome .reel-author{font-size:clamp(6px,3.125cqw,15px);gap:var(--reel-author-gap)}
-.moment-draft-frame.has-feed-chrome .reel-portrait{width:var(--draft-avatar,42px);height:var(--draft-avatar,42px);min-width:0}
-.moment-draft-frame.has-feed-chrome .reel-portrait .moment-compact-badge{scale:var(--draft-scale,1);transform-origin:bottom right}
+.moment-draft-frame.has-feed-chrome .reel-portrait{position:relative;width:var(--draft-avatar,42px);height:var(--draft-avatar,42px);min-width:0}
+.moment-draft-frame.has-feed-chrome .reel-portrait .moment-compact-badge{position:absolute;top:auto;left:auto;right:-1px;bottom:-1px;z-index:2;scale:var(--draft-scale,1);transform-origin:bottom right}
 .moment-draft-frame.has-feed-chrome .reel-author-details:has(.reel-music-credit) .reel-author>.reel-byline{translate:0 clamp(-7px,-1.45cqw,-2px)}
 .moment-draft-frame.has-feed-chrome .reel-music-credit-slot:not(:empty){margin-bottom:clamp(1px,1cqw,5px)}
 .moment-draft-frame.has-feed-chrome .reel-music-credit{font-size:clamp(5px,2.1cqw,10px);min-height:clamp(5px,3.33cqw,16px)}

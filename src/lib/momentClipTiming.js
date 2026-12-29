@@ -18,3 +18,11 @@ export function momentDraftClipPosition({start,length,position,videoTime,startCh
  if(startChanged||!Number.isFinite(position)||position<first||position>=first+span)return first;
  return position;
 }
+
+// Turn a point on the full-song waveform into the clip's left edge. The
+// anchor preserves where the listener grabbed the selection (not its center).
+export function waveformClipStart({fraction,total,duration,anchor}){
+ const song=Math.max(0,Number(total)||0),span=Math.min(song,Math.max(0,Number(duration)||0));
+ const position=Math.min(1,Math.max(0,Number(fraction)||0))*song;
+ return clampMomentClipStart(position-Math.min(span,Math.max(0,Number(anchor)||0)),song-span);
+}
