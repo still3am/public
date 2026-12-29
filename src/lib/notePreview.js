@@ -111,5 +111,30 @@ export function createNotePreview({acquire,createAudio=()=>new Audio(),onChange=
    throw e;
   }
  }
- return {play,stop,pause(){if(session){session.requestedPause=true;session.audio.pause();notify();}},setOutput(volume,muted,sinkId){if(session){session.audio.volume=volume;session.audio.muted=muted;if(sinkId&&session.audio.setSinkId){const output=session.audio;output.setSinkId(sinkId).then(()=>{if(session?.audio===output)protectPlaybackRate(output,1);}).catch(()=>{});}}}};
+ // Sink changes can finish out of order on some browsers. Serialize them for
+ // this preview and always reconcile the latest choice, including system default.
+ function routePreview(current,sinkId){
+  const output=current.audio;
+  if(typeof sinkId!=="string"||typeof output.setSinkId!=="function")return;
+  current.sinkRequested=sinkId;
+  if(current.sinkRouting||output.sinkId===sinkId)return;
+  current.sinkRouting=true;
+  void (async()=>{
+   let attempted;
+   try{
+    while(session===current&&current.sinkRequested!==attempted){
+     attempted=current.sinkRequested;
+     if(output.sinkId!==attempted)await output.setSinkId(attempted);
+     if(session===current)protectPlaybackRate(output,1);
+    }
+   }catch{/* A browser may refuse an output change; do not retry the same route in a loop. */}
+   finally{
+    current.sinkRouting=false;
+    if(session===current&&current.sinkRequested!==attempted)routePreview(current,current.sinkRequested);
+   }
+  })();
+ }
+ return {play,stop,pause(){if(session){session.requestedPause=true;session.audio.pause();notify();}},setOutput(volume,muted,sinkId){
+  if(session){session.audio.volume=volume;session.audio.muted=muted;routePreview(session,sinkId);}
+ }};
 }

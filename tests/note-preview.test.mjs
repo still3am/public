@@ -145,3 +145,29 @@ console.log('PASS audible-autoplay fallback keeps the source ready for a user ge
  }finally{globalThis.setTimeout=original;}
 }
 console.log('PASS immediate Note playback, one fresh-source retry, and stale or hung lease recovery');
+
+{
+ const f=fixture();await f.controller.play({id:'route'});const audio=f.audios[0];
+ audio.sinkId='';const calls=[];let finish;
+ audio.setSinkId=id=>{calls.push(id);if(id==='desk')return new Promise(resolve=>{finish=()=>{audio.sinkId=id;resolve();};});audio.sinkId=id;return Promise.resolve();};
+ f.controller.setOutput(.6,false,'desk');
+ f.controller.setOutput(.4,true,'');
+ assert.deepEqual(calls,['desk'],'default request waits for in-flight device routing');
+ assert.equal(audio.volume,.4);assert.equal(audio.muted,true);
+ finish();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,['desk','']);assert.equal(audio.sinkId,'','system default is a real destination');
+ assert.equal(audio.playbackRate,1);
+ f.controller.setOutput(.7,false,'');assert.equal(calls.length,2,'same sink is not routed again');
+ f.controller.stop();
+}
+{
+ const f=fixture();await f.controller.play({id:'old'});const audio=f.audios[0];
+ audio.sinkId='';let finish,calls=[];audio.setSinkId=id=>{calls.push(id);return new Promise(resolve=>{finish=()=>{audio.sinkId=id;resolve();};});};
+ f.controller.setOutput(.5,false,'desk');f.controller.setOutput(.5,false,'');
+ await f.controller.play({id:'new'});
+ finish();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,['desk'],'completed stale route cannot modify a replacement preview');
+ assert.equal(audio.paused,true);
+ f.controller.stop();
+}
+console.log('PASS preview speaker selection, serialized system-default restoration and stale-session isolation');
