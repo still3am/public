@@ -1,0 +1,435 @@
+{
+  "name": "NovaAssistAction",
+  "type": "object",
+  "description": "One safe navigation proposal for an explicitly started PUBLIC support session. Requires the recipient's per-action approval; never arbitrary execution.",
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "recipient_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "action_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 160,
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "navigate"
+      ],
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "target_route": {
+      "type": "string",
+      "enum": [
+        "/",
+        "/search",
+        "/moments",
+        "/library",
+        "/downloads",
+        "/profile",
+        "/recent",
+        "/top",
+        "/records",
+        "/music-requests",
+        "/suggestions",
+        "/settings/transitions",
+        "/support"
+      ],
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "applied",
+        "declined",
+        "expired"
+      ],
+      "default": "proposed"
+    }
+  },
+  "required": [
+    "session_id",
+    "recipient_id",
+    "action_key",
+    "kind",
+    "target_route",
+    "label",
+    "expires_at",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        },
+        {
+          "data.recipient_id": {
+            "$in": [
+              "6a820770d8dcb6b31e91d563",
+              "6a5676aa61ea8a51237aa4ef",
+              "6b32b2c006ef913fe27916c9"
+            ]
+          }
+        },
+        {
+          "data.status": "proposed"
+        },
+        {
+          "data.kind": "navigate"
+        },
+        {
+          "data.target_route": {
+            "$in": [
+              "/",
+              "/search",
+              "/moments",
+              "/library",
+              "/downloads",
+              "/profile",
+              "/recent",
+              "/top",
+              "/records",
+              "/music-requests",
+              "/suggestions",
+              "/settings/transitions",
+              "/support"
+            ]
+          }
+        }
+      ]
+    },
+    "read": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        },
+        {
+          "$or": [
+            {
+              "data.recipient_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a820770d8dcb6b31e91d563"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            },
+            {
+              "data.recipient_id": "{{user.id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
