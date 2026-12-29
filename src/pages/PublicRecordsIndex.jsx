@@ -257,7 +257,7 @@ export default function PublicRecordsIndex() {
 
   return (
     <div className="directory-page max-w-3xl mx-auto pb-10">
-      <header className="page-intro record-directory-intro"><p className="eyebrow hidden"><BrandMark /> Record</p><h1>Behind the music.</h1><p>{view === "followed" ? "Artists you follow on Public." : "Artists from your saved music."}</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view === "library" ? "in your library" : "followed"}</span>}</header>
+      <header className="page-intro record-directory-intro"><h1>Behind the music.</h1><p>{view === "followed" ? "Artists you follow on Public." : "Artists from your saved music."}</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view === "library" ? "in your library" : "followed"}</span>}</header>
       
 
       
