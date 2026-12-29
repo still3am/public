@@ -189,10 +189,33 @@ async function readDirect(action, data) {
  return readMomentsDirectly(action, data);
 }
 
+// Native song-only publishing keeps ordinary feed activity independent of
+// AI moderation and file upload services. Client selection is UX only; the
+// authenticated actor repeats all validation before creating anything.
+const nativeCaptions=new Set(['','On repeat','Current mood','Tonight’s soundtrack','A favorite']);
+export const isNativeSongMoment=d=>!!d&&d.lifetime==='keep'&&['artwork','card'].includes(d.moment_style)&&Array.isArray(d.media)&&d.media.length===0&&d.lyric_excerpt===''&&d.artist_promotion===false&&d.rights_confirmed===true&&typeof d.caption==='string'&&nativeCaptions.has(d.caption.trim());
+async function publishNativeSongMoment(data){
+ if(!isNativeSongMoment(data)||typeof base44.actors?.PublicMomentFeed!=='function')return null;
+ const user=await base44.auth.me();
+ if(!user?.id||user.disabled||user.is_blocked)throw Object.assign(Error('Account unavailable.'),{status:403});
+ try{
+  const result=await base44.actors.PublicMomentFeed(user.id).publishSongMoment(data);
+  if((await base44.auth.me())?.id!==user.id||result?.post?.user_id!==user.id||typeof result?.post?.id!=='string')throw Error('Your Moment was not confirmed. Reopen the composer.');
+  return result;
+ }catch(error){
+  // Do not reroute permission failures or uncertain writes.
+  if([404,501].includes(statusOf(error)))return null;
+  const message=String(error?.response?.data?.error||error?.response?.data?.message||error?.message||'');
+  if(statusOf(error)===422&&message.includes('Choose a song with available public playback.'))return null;
+  throw error;
+ }
+}
+
 export async function momentsApi(action,data={}){
  const epoch = generation;
  const read = READ_ACTIONS.has(action);
  let direct;
+ if(action==='publish')direct=await publishNativeSongMoment(data);
  if(action==="get"){
   try{direct=await readDirect(action,data);}catch(error){
    if ([401,403].includes(statusOf(error))) throw error;
@@ -205,6 +228,7 @@ export async function momentsApi(action,data={}){
   }
   return reply;
  }).catch(async error => {
+  if(action==='publish'&&momentsCreditError(error)&&!isNativeSongMoment(data))throw Error('This Moment needs a service that is temporarily limited. To share a song now, choose Keep on Moments with artwork or a song card and leave the caption blank or use On repeat, Current mood, Tonight’s soundtrack, or A favorite.');
   if (!read || !momentsCreditError(error)) throw error;
   if (epoch !== generation) throw error;
   if (action === 'get') throw error;
