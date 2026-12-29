@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const home=fs.readFileSync('src/pages/Home.jsx','utf8'),hero=fs.readFileSync('src/components/HomeSpotlight.jsx','utf8'),css=fs.readFileSync('src/components/home-spotlight.css','utf8');
+const header=home.indexOf('className="home-welcome"'),skeleton=home.indexOf('<HomeSpotlightSkeleton/>'),genres=home.indexOf('className="home-genre-column"'),updates=home.indexOf('<HomeMomentBubbles user={user}');
+assert(header>=0&&header<skeleton&&skeleton<genres&&genres<updates,'loading and loaded states preserve the same hierarchy');
+assert.match(home,/subscribePublishedTracks\(rows=>\{if\(rows.length\)setCatalog\(previous=>previous.length\?previous:rows\)/);
+assert.match(hero,/export function HomeSpotlightSkeleton\(\)/);
+assert.match(hero,/home-discovery-stage" aria-hidden="true"/);
+assert.match(hero,/triggerTabIndex=\{selected\?0:-1\}/);
+assert.match(css,/prefers-reduced-motion:no-preference\)\{\.home-discovery-skeleton/);
+console.log('Home layout: stable hero, genre and updates order; first-page display; motion and keyboard safeguards.');

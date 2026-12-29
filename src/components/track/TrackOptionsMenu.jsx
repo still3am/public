@@ -1,4 +1,5 @@
 import './player-menu-glass.css';
+import {wrappedTabTarget} from '@/lib/menuFocus';
 import {reportActionError} from "@/lib/actionError";
 import ArtistReleaseFollow from "@/components/ArtistReleaseFollow";
 import {artistKey,artistReleaseNames} from "@/lib/artistReleaseModel";
@@ -62,14 +63,15 @@ export default function TrackOptionsMenu({
   className = "",
   openSignal = 0,
   anchorRef,
+  triggerTabIndex=0,
 }) {
   const isMobile = useIsMobile();
   const player=usePlayer();
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0, maxH: 400 });
+  const [pos, setPos] = useState({ top: 0, bottom: undefined, left: 0, maxH: 400 });
   const [modal, setModal] = useState(null);
   const btnRef = useRef(null);
-  const menuRef = useRef(null);
+  const menuRef = useRef(null),dialogRef=useRef(null),latestModal=useRef(modal);latestModal.current=modal;
 
   const menuState = useTrackMenuState(track, open);
   const { standard, manage } = useTrackActions(
@@ -89,8 +91,9 @@ export default function TrackOptionsMenu({
     const flip = below < 320 && rect.top > below;
     setPos({
       left: Math.max(8, Math.min(left, window.innerWidth - MENU_WIDTH - 8)),
-      top: flip ? Math.max(8, rect.top - 6 - Math.min(520, rect.top - 14)) : rect.bottom + 6,
-      maxH: Math.min(520, flip ? rect.top - 14 : below),
+      top: flip ? undefined : rect.bottom + 6,
+      bottom: flip ? Math.max(8,window.innerHeight-rect.top+6) : undefined,
+      maxH: Math.max(80,Math.min(520, flip ? rect.top - 14 : below)),
     });
   };
 
@@ -120,8 +123,23 @@ export default function TrackOptionsMenu({
 
   useEffect(()=>{
     if(!open)return;
-    const key=event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setOpen(false);btnRef.current?.focus();}};
-    window.addEventListener("keydown",key,true);return()=>window.removeEventListener("keydown",key,true);
+    const root=dialogRef.current,trigger=btnRef.current;
+    const candidates=()=>Array.from(root?.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),[tabindex]:not([tabindex="-1"])')||[]).filter(el=>el.tabIndex>=0&&el.getClientRects().length>0&&!el.closest('[aria-hidden="true"]'));
+    const first=()=>{if(root?.isConnected)(root.querySelector('button[role="menuitem"]:not(:disabled)')||candidates()[0]||root).focus({preventScroll:true});};
+    const frame=requestAnimationFrame(first);
+    const key=event=>{
+      if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setOpen(false);return;}
+      if(event.key!=="Tab"||!root)return;
+      const items=candidates();
+      if(!items.length){event.preventDefault();root.focus({preventScroll:true});return;}
+      const target=wrappedTabTarget(items.length,items.indexOf(document.activeElement),event.shiftKey);
+      if(target!==null){event.preventDefault();items[target].focus({preventScroll:true});}
+    };
+    window.addEventListener("keydown",key,true);
+    return()=>{
+      cancelAnimationFrame(frame);window.removeEventListener("keydown",key,true);
+      requestAnimationFrame(()=>{if(!latestModal.current&&trigger?.isConnected&&(document.activeElement===document.body||root?.contains(document.activeElement)))trigger.focus({preventScroll:true});});
+    };
   },[open]);
 
   if (!track) return null;
@@ -155,12 +173,12 @@ export default function TrackOptionsMenu({
         title={track.title?`Options for ${track.title}`:"Song options"}
         data-song-menu-trigger
         style={{"--song-menu-default-size":appearance==="glass"?"44px":"36px"}}
-        ref={btnRef}
+        ref={btnRef} tabIndex={triggerTabIndex}
         onPointerDown={(event) => event.stopPropagation()}
         onTouchStart={(event) => event.stopPropagation()}
         onClick={toggleOpen}
         className={(appearance === "glass" ? `player-menu-glass ${buttonClassName || ""}` : buttonClassName || "p-2 rounded-full hover:bg-accent") + (anchorRef && appearance!=="glass" ? " song-card-options-button" : "")}
-        aria-label="Track options"
+        aria-label="Track options" aria-description={track.title?"For "+track.title:undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
@@ -173,12 +191,12 @@ export default function TrackOptionsMenu({
 
       {open &&
         createPortal(
-          <div data-public-menu data-public-dialog role="dialog" aria-modal="true" aria-label="Song options" tabIndex={-1} className="fixed inset-0 z-[100]" onClick={(e) => { e.stopPropagation(); setOpen(false); }}>
+          <div ref={dialogRef} data-public-menu data-public-dialog role="dialog" aria-modal="true" aria-label="Song options" tabIndex={-1} className="fixed inset-0 z-[100]" onClick={(e) => { e.stopPropagation(); setOpen(false); }}>
             {isMobile ? (
               <>
                 <div className="absolute inset-0 bg-black/60" />
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-popover text-popover-foreground rounded-t-3xl pt-3 max-h-[85dvh] overflow-y-auto overscroll-contain animate-in slide-in-from-bottom duration-200"
+                  className="song-menu-panel absolute inset-x-0 bottom-0 bg-popover text-popover-foreground rounded-t-3xl pt-3 max-h-[85dvh] overflow-y-auto overscroll-contain animate-in slide-in-from-bottom duration-200"
                   style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -190,8 +208,8 @@ export default function TrackOptionsMenu({
             ) : (
               <div
                 ref={menuRef}
-                className="absolute bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl overflow-y-auto overscroll-contain"
-                style={{ top: pos.top, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH }}
+                className="song-menu-panel absolute bg-popover text-popover-foreground border border-border rounded-2xl shadow-2xl overflow-y-auto overscroll-contain"
+                style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {list}

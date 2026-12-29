@@ -13,15 +13,25 @@ function DiscoveryCover({ track, offset, selected, playing, onChoose, reposition
   const distance = Math.abs(offset);
   const style = { zIndex: 10 - distance, '--offset': offset, '--distance': distance, '--cover-scale': 1 - distance * .07 };
   return <li ref={lp.ref} {...lp.handlers} className={'song-menu-surface home-discovery-cover' + (selected ? ' is-selected' : '') + (repositioning ? ' is-repositioning' : '')} style={style}>
-  <button type="button" className="home-discovery-art" onClick={e=>{if(lp.consumeLongPress()){e.preventDefault();return;}onChoose();}} aria-label={(selected && playing ? 'Pause ' : 'Play ') + track.title + ' by ' + (track.artist || 'Unknown artist')} aria-current={selected ? 'true' : undefined}>
+  <button type="button" className="home-discovery-art" onClick={e=>{if(lp.consumeLongPress()){e.preventDefault();return;}onChoose();}} aria-label={(selected && playing ? 'Pause ' : 'Play ') + track.title + ' by ' + (track.artist || 'Unknown artist')} aria-current={selected ? 'true' : undefined} tabIndex={selected?0:-1}>
    {cover ? <Image src={cover} alt="" fittingType="fill" className="w-full h-full" /> : <Music size={48} />}
    <span className="home-discovery-play" aria-hidden="true">{selected && playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</span>
   </button>
-  <TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options"/>
+  <TrackOptionsMenu track={track} anchorRef={lp.ref} openSignal={lp.signal} className="song-menu-reveal song-cover-options" triggerTabIndex={selected?0:-1}/>
   <div className="home-discovery-label"><Link to={'/track/' + track.id} tabIndex={selected ? 0 : -1} onClick={e=>{if(lp.consumeLongPress())e.preventDefault();}}>{track.title}</Link><p>{track.artist || track.uploader_name || 'PUBLIC artist'}</p></div>
  </li>;
 }
 
+export function HomeSpotlightSkeleton(){
+ return <section className="home-discovery home-discovery-flow home-discovery-skeleton" aria-busy="true" aria-label="Loading music recommendations">
+  <div className="home-discovery-intro"><h2><span>Find your next</span>{' '}<em>favorite.</em></h2></div>
+  <div className="home-discovery-stage" aria-hidden="true"><ol className="home-discovery-covers">
+   {[-2,-1,0,1,2].map(offset=><li key={offset} className={'home-discovery-cover'+(offset===0?' is-selected':'')} style={{'--offset':offset,'--distance':Math.abs(offset),'--cover-scale':1-Math.abs(offset)*.07,zIndex:10-Math.abs(offset)}}><div className="home-discovery-art"/><div className="home-discovery-label"><i/><i/></div></li>)}
+   </ol></div>
+  <footer className="home-discovery-controls" aria-hidden="true"><div className="home-discovery-arrows"><i/><i/><i/></div></footer>
+  <span className="sr-only" role="status">Finding music recommendations…</span>
+ </section>;
+}
 export default function HomeSpotlight({ track = undefined, tracks = [], currentTrackId = undefined, isPlaying = false, onSelect = undefined, renderCover = undefined, carouselLabel = undefined, autoRotate = false }) {
   const unique = new Map();for (const item of tracks.length ? tracks : track ? [track] : []) if (item?.id && !unique.has(item.id)) unique.set(item.id, item);
   const queue = [...unique.values()].slice(0, 24),[selectedId, setSelectedId] = useState(null);

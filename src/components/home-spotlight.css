@@ -62,3 +62,18 @@
    transition:opacity 520ms ease;
  }
 }
+
+/* Loading keeps the same stage, card positions and control rail as the real
+   carousel. Moments and the rest of Home no longer jump when music arrives. */
+.home-discovery-skeleton .home-discovery-stage{cursor:default}
+.home-discovery-skeleton .home-discovery-art{box-shadow:none;background:hsl(var(--foreground)/.045);border-color:hsl(var(--foreground)/.025)}
+.home-discovery-skeleton .home-discovery-label{display:grid;justify-items:center;gap:6px}
+.home-discovery-skeleton .home-discovery-label i{width:65%;height:10px;border-radius:99px;background:hsl(var(--foreground)/.07)}
+.home-discovery-skeleton .home-discovery-label i:last-child{width:42%;height:8px;background:hsl(var(--foreground)/.045)}
+.home-discovery-skeleton .home-discovery-arrows i{width:44px;height:44px;border-radius:50%;background:hsl(var(--foreground)/.035);border:1px solid hsl(var(--border))}
+.home-discovery-skeleton .home-discovery-arrows i:nth-child(2){width:84px;border-radius:99px}
+.home-genre-skeleton{display:flex;gap:8px;overflow:hidden;flex-wrap:nowrap}
+.home-genre-skeleton span{height:44px;border-radius:99px;background:hsl(var(--foreground)/.045);flex:none}
+.home-discovery-arrows>button{min-width:44px;min-height:44px}
+@media(prefers-reduced-motion:no-preference){.home-discovery-skeleton .home-discovery-art{animation:home-skeleton-breathe 1.8s ease-in-out infinite alternate}}
+@keyframes home-skeleton-breathe{from{opacity:.72}to{opacity:1}}

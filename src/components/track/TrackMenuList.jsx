@@ -10,10 +10,10 @@ function Row({ item, onPick, roomy }) {
       disabled={item.disabled}
       onClick={() => onPick(item)}
       className={`w-full flex items-center gap-3 px-4 text-left transition active:bg-accent hover:bg-accent disabled:opacity-60
-        ${roomy ? "py-3 text-[15px]" : "py-2 text-sm"}
+        ${roomy ? "min-h-11 py-3 text-[15px]" : "min-h-10 py-2 text-sm"}
         ${item.danger ? "text-destructive" : item.active ? "text-foreground font-semibold" : ""}`}
     >
-      <Icon
+      <Icon aria-hidden="true"
         size={roomy ? 20 : 16}
         className={item.spin ? "animate-spin" : ""}
         fill={item.fill ? "currentColor" : "none"}
@@ -44,7 +44,7 @@ export default function TrackMenuList({ standard, manage, extras, onPick, roomy,
     <div role="menu" aria-label="Song actions" className="py-1" onKeyDown={moveFocus}>
       {standard.map((item, i) => (
         <Fragment key={item.label}>
-          {i > 0 && item.group !== standard[i - 1].group && <div className="my-1 h-px bg-border" />}
+          {i > 0 && item.group !== standard[i - 1].group && <div aria-hidden="true" className="my-1 h-px bg-border" />}
           <Row item={item} onPick={onPick} roomy={roomy} />
         </Fragment>
       ))}

@@ -8,12 +8,12 @@ import { useDismissedRecommendations } from "@/hooks/useDismissedRecommendations
 import ScrollShelf from "@/components/ScrollShelf";
 import MadeForYou from '@/components/home/MadeForYou';
 import SharedWithYou from '@/components/home/SharedWithYou';
-import HomeSpotlight from "@/components/HomeSpotlight";
+import HomeSpotlight, {HomeSpotlightSkeleton} from "@/components/HomeSpotlight";
 import { readAllPages } from "@/lib/readPages";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { getPublishedTracks, peekPublishedTracks } from "@/lib/catalogCache";
+import { getPublishedTracks, peekPublishedTracks, subscribePublishedTracks } from "@/lib/catalogCache";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -56,7 +56,7 @@ function Section({ title, icon: Icon, children, seeAllTo }) {
           <span><BrandCopy>{title}</BrandCopy></span>
         </h2>
         {seeAllTo &&
-        <Link aria-label={"See all · "+title} to={seeAllTo} className="text-xs font-semibold text-foreground/50 hover:text-foreground transition shrink-0 inline-flex items-center gap-0.5 min-h-11">
+        <Link aria-label={"See all · "+title} to={seeAllTo} className="text-xs font-semibold text-foreground/70 hover:text-foreground transition shrink-0 inline-flex items-center gap-0.5 min-h-11">
             See all <ChevronRight size={13} />
           </Link>
         }
@@ -83,8 +83,7 @@ function CardRow({ tracks,label="Recommended music", onHide = null, hideBusy = f
 
 function Skeleton() {
   return (
-    <div className="space-y-10">
-      <div className="h-52 rounded-3xl bg-foreground/[0.03] animate-pulse" />
+    <div className="space-y-10" aria-hidden="true">
       {[0, 1, 2].map((i) =>
       <div key={i}>
           <div className="h-7 w-32 bg-foreground/[0.05] rounded mb-4" />
@@ -92,7 +91,7 @@ function Skeleton() {
             {Array.from({ length: 6 }).map((_, j) =>
           <div
             key={j}
-            className="aspect-square w-[180px] md:w-[calc(20%-1rem)] rounded-xl bg-foreground/[0.04] animate-pulse shrink-0" />
+            className="aspect-square w-[180px] md:w-[calc(20%-1rem)] rounded-xl bg-foreground/[0.04] motion-safe:animate-pulse shrink-0" />
 
           )}
           </div>
@@ -137,7 +136,7 @@ function HomeFeed({ user }) {
       if (!active()) return;
       const cached = peekPublishedTracks();
       if (cached.length) setCatalog(cached);
-      setLoadError("Music could not refresh. Please try again shortly.");
+      setLoadError(cached.length?"Showing available music while the catalogue refreshes.":"Music is temporarily unavailable. We’ll keep trying.");
     });
     const accountReads = uid ? [
       getUserMusicPreferences(uid).then((preferences) => {
@@ -163,13 +162,16 @@ function HomeFeed({ user }) {
   }, [uid]);
 
   useEffect(() => {
+    // The first authorized catalogue page can already render the hero. Do
+    // not move the Moments row around while account preferences finish.
+    const unsubscribe=subscribePublishedTracks(rows=>{if(rows.length)setCatalog(previous=>previous.length?previous:rows);});
     load();
     const preferencesChanged = (event) => { if (event.detail?.uid === uid) load(); };
     const catalogChanged = () => load(true);
     window.addEventListener("preferences:changed", preferencesChanged);
     window.addEventListener("catalog:invalidate", catalogChanged);
     return () => {
-      loadVersion.current++;
+      loadVersion.current++;unsubscribe();
       window.removeEventListener("preferences:changed", preferencesChanged);
       window.removeEventListener("catalog:invalidate", catalogChanged);
     };
@@ -224,7 +226,7 @@ function HomeFeed({ user }) {
     return {...ranked,trending:distinct(ranked.trending),discover:distinct(ranked.discover)};
   },[ranked]);
 
-  const showSkeleton = loading && ((uid && !ready) || !feed.catalog.length);
+  const showSkeleton = loading && !ready;
   const allEmpty = !feed.catalog.length;
 
   const greeting = greetingByHour();
@@ -233,9 +235,9 @@ function HomeFeed({ user }) {
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
         <header className="home-welcome"><div className="home-welcome-copy"><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><MelodyLauncher /></div></header>
-        {!showSkeleton && !allEmpty && <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} />}
+        {feed.spotlight.length > 0 ? <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} /> : loading ? <HomeSpotlightSkeleton/> : null}
         <section className="home-genre-column" aria-label="Browse genres">
-          {feed.genreList.length > 0 && <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav>}
+          {feed.genreList.length > 0 ? <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav> : loading ? <div className="home-genre-links home-genre-skeleton" aria-hidden="true">{[64,72,56,88,68,80].map((width,index)=><span key={index} style={{width}}/>)}</div> : null}
           <HomeMomentBubbles user={user} />
         </section>
         {loadError && <LoadError message={loadError} onRetry={() => load(true)} />}
