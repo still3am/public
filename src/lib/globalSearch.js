@@ -13,7 +13,8 @@ const TRACK_LIMIT = 40;
 const PLAYLIST_LIMIT = 20; // public playlists the server returns per search
 const ARTIST_SCAN = 50; // artist records the server may return per search
 const ARTIST_SHOWN = 20; // ranked, de-duplicated artist rows actually surfaced
-const COVER_SCAN = 200; // artwork page size; continue until each artist has a match
+const COVER_SCAN = 200; // artwork page size
+const COVER_PAGE_BUDGET = 2; // optional artwork must not delay all search results
 
 function escapeRegex(input) {
   return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -111,7 +112,11 @@ function artworkCredits(track) {
   const feature=String(track.title||"").match(/\b(?:feat(?:uring)?\.?|ft\.?)\s+([^)\]}]+)/i);
   return [...new Set([raw,...splitArtistNames(standard,false),...(feature?splitArtistNames(feature[1],false):[])].map(value=>artworkName(value.replace(/[)\]]\s*$/,""))).filter(Boolean))];
 }
-async function artistCovers(names) {
+function cachedVisibleTracks(hidden){
+  const denied=new Set(hidden);
+  return peekPublishedTracks().filter(track=>track?.id&&!denied.has(track.uploader_id));
+}
+async function artistCovers(names,hidden) {
   const wanted=new Set(names.flatMap(name=>[name,...splitArtistNames(name,false)]).map(artworkName).filter(Boolean));
   const map=new Map();
   const add=track=>{
@@ -123,21 +128,22 @@ async function artistCovers(names) {
       if(list.length<4&&!list.includes(cover))map.set(credit,[...list,cover]);
     }
   };
-  // Reuse the accessible catalog already read by Home/Search before requesting artwork.
-  peekPublishedTracks().forEach(add);
-  if(!wanted.size||[...wanted].every(name=>(map.get(name)?.length||0)>=3))return map;
+  if(!wanted.size)return map;
+  // Reuse authorized, currently visible catalog artwork before fetching any more.
+  cachedVisibleTracks(hidden).forEach(add);
+  if([...wanted].every(name=>(map.get(name)?.length||0)>=1))return map;
   let cursor;
-  for(let page=0;page<40;page++){
+  for(let page=0;page<COVER_PAGE_BUDGET;page++){
     const res=await read(publishedPage({
       cover_art_url:{$exists:true,$ne:""},
       $or:[...new Set(names.flatMap(name=>[name,...splitArtistNames(name,false)]))].flatMap(name=>{
         const pattern=creditPattern(name.trim()).replace(/\s+/g,"\\s+").replace(/[’‘]/g,"['’‘]");
         return [{artist:{$regex:pattern,$options:"i"}},{title:{$regex:pattern,$options:"i"}}];
       })
-    },{sort:"-created_date",limit:COVER_SCAN,fields:["artist","title","cover_art_url"],...(cursor?{cursor}:{})}));
+    },{sort:"-created_date",limit:COVER_SCAN,fields:["artist","title","cover_art_url"],...(cursor?{cursor}:{})},hidden));
     if(!res.ok)break;
     rows(res.value).forEach(add);
-    if([...wanted].every(name=>(map.get(name)?.length||0)>=3)||Array.isArray(res.value)||!res.value?.has_more||!res.value?.next_cursor)break;
+    if([...wanted].every(name=>(map.get(name)?.length||0)>=1)||Array.isArray(res.value)||!res.value?.has_more||!res.value?.next_cursor)break;
     cursor=res.value.next_cursor;
   }
   return map;
@@ -154,13 +160,16 @@ export async function searchPeople(q,hidden) {
     const pattern=escapeRegex(term);
     const denied=new Set(Array.isArray(hidden)?hidden:await audience());
     const page=await base44.entities.PublicProfile.filter({visible:true,$or:[contains("display_name",pattern),contains("full_name",pattern),contains("username",pattern)]},{sort:"-updated_date",limit:50,fields:["user_id","display_name","full_name","username","avatar_url","is_public_admin","friends_family_badge","is_artist","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]});
-    let candidates=rows(page);
-    if(candidates.length<5&&term.length>=3){
+    let candidates=rows(page).filter(row=>!denied.has(row.user_id));
+    const personScore=row=>Math.max(searchScore(row.username,term),searchScore(row.display_name,term),searchScore(row.full_name,term));
+    // Exact direct matches need no expensive fuzzy directory scan. The literal
+    // query already contains matching names; fuzzy fallback serves misses.
+    if(candidates.length<5&&term.length>=3&&!candidates.some(row=>personScore(row)===100)){
       const broader=await readAllPages(opts=>base44.entities.PublicProfile.filter({visible:true},{...opts,fields:["user_id","display_name","full_name","username","avatar_url","is_public_admin","friends_family_badge","is_artist","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]}));
-      candidates=[...new Map([...candidates,...broader.filter(row=>Math.max(searchScore(row.username,term),searchScore(row.display_name,term),searchScore(row.full_name,term))>0)].map(row=>[row.user_id,row])).values()];
+      candidates=[...new Map([...candidates,...broader.filter(row=>!denied.has(row.user_id)&&personScore(row)>0)].map(row=>[row.user_id,row])).values()];
     }
-    const results=candidates.filter(row=>!denied.has(row.user_id)).map(row=>({id:row.user_id,username:row.username||"",display_name:row.display_name||row.full_name||"",avatar_url:row.avatar_url||"",is_public_admin:row.is_public_admin,friends_family_badge:row.friends_family_badge,is_artist:row.is_artist,creator_role:row.creator_role,profile_background_colors:row.profile_background_colors,profile_background_motion:row.profile_background_motion,profile_background_speed:row.profile_background_speed}));
-    results.sort((a,b)=>Math.max(searchScore(b.username,term),searchScore(b.display_name,term))-Math.max(searchScore(a.username,term),searchScore(a.display_name,term)));results.splice(50);
+    // Rank using the full name before deliberately projecting it away.
+    const results=candidates.filter(row=>!denied.has(row.user_id)).sort((a,b)=>personScore(b)-personScore(a)).slice(0,50).map(row=>({id:row.user_id,username:row.username||"",display_name:row.display_name||row.full_name||"",avatar_url:row.avatar_url||"",is_public_admin:row.is_public_admin,friends_family_badge:row.friends_family_badge,is_artist:row.is_artist,creator_role:row.creator_role,profile_background_colors:row.profile_background_colors,profile_background_motion:row.profile_background_motion,profile_background_speed:row.profile_background_speed}));
     return {data:{results}};
   }catch(primary){throw primary;}
 }
@@ -245,7 +254,10 @@ async function runSearch(query,scope="all",uid="") {
   ]);
   const catalogOK = catalogResult?.ok;
   const artistCatalog = rows(artistCatalogResult?.value);
-  const candidates = [...new Map([...rows(catalogResult?.value), ...serverTracks].map(track => [track.id, track])).values()];
+  // The popularity-limited server result can omit an exact, lower-play song.
+  // Merge only already-authorized cached items, with fresh server rows winning.
+  const denied=new Set(hidden);
+  const candidates = [...new Map([...cachedVisibleTracks(hidden),...rows(catalogResult?.value),...serverTracks].filter(track=>track?.id&&!denied.has(track.uploader_id)).map(track => [track.id, track])).values()];
   const ranked = candidates.map(track => ({ track, score: scoreTrack(track, Q) }))
     .filter(({ score }) => score > 0);
   const minimum = ranked.some(({ score }) => score >= 100) ? 70 :
@@ -275,7 +287,7 @@ async function runSearch(query,scope="all",uid="") {
   }
   const found=pruneArtists([...rows(artistRes.value),...artistMatches,...creditedArtists.values()],lower)
     .sort((a,b)=>scoreArtist(b,Q)-scoreArtist(a,Q));
-  const covers = await artistCovers(found.filter(artist => !artist.avatar_url && !artist.cover_art_url).map(artist => artist.name));
+  const covers = await artistCovers(found.filter(artist => !artist.avatar_url && !artist.cover_art_url).map(artist => artist.name),hidden);
   const artists = found.map((artist) => ({
     ...artist,
     cover_candidates: [...new Set([artist.avatar_url,artist.cover_art_url,...coversFor(artist,covers)].filter(value=>typeof value==="string"&&value.trim()))],
