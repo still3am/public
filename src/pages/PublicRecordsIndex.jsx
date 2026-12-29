@@ -1,9 +1,9 @@
-import {BrandMark} from '@/components/Logo';
-import {useAuth} from "@/lib/AuthContext";
-import {useLibrary} from "@/context/LibraryContext";
-import {base44} from "@/api/base44Client";
-import {readAllPages} from "@/lib/readPages";
-import {artistKey} from "@/lib/artistReleaseModel";
+import { BrandMark } from '@/components/Logo';
+import { useAuth } from "@/lib/AuthContext";
+import { useLibrary } from "@/context/LibraryContext";
+import { base44 } from "@/api/base44Client";
+import { readAllPages } from "@/lib/readPages";
+import { artistKey } from "@/lib/artistReleaseModel";
 import LoadError from '@/components/LoadError';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,7 +16,7 @@ import { useCoverUrl } from "@/hooks/useCoverUrl";
 // Split a multi-artist string into individual names, preserving original
 // casing. A track credited "Drake feat. Future" counts toward both Drake and
 // Future as separate Public Records.
-const splitNames = str => splitArtistNames(str, false);
+const splitNames = (str) => splitArtistNames(str, false);
 
 const norm = (s) => (s || "").trim().toLowerCase();
 
@@ -34,7 +34,7 @@ function AzReveal({ children }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if(!window.IntersectionObserver||window.matchMedia("(prefers-reduced-motion: reduce)").matches){setShown(true);return;}
+    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {setShown(true);return;}
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
@@ -66,49 +66,49 @@ function RecordArtwork({ source, name }) {
   const url = useCoverUrl(source);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]);
-  return <span className="record-artwork">{url && !failed
-    ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
-    : <span aria-hidden="true">{(name || "?").trim().slice(0,1).toUpperCase()}</span>}</span>;
+  return <span className="record-artwork">{url && !failed ?
+    <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> :
+    <span aria-hidden="true">{(name || "?").trim().slice(0, 1).toUpperCase()}</span>}</span>;
 }
 
 export default function PublicRecordsIndex() {
-  const {user}=useAuth(),{ids,revision}=useLibrary();
-  const [view,setView]=useState("library");
-  const [loadError,setLoadError]=useState(false);
+  const { user } = useAuth(),{ ids, revision } = useLibrary();
+  const [view, setView] = useState("library");
+  const [loadError, setLoadError] = useState(false);
   const [directory, setArtists] = useState(null);
   const artists = directory?.view === view && directory?.account === user?.id ? directory.rows : null; // null = loading
-  const [owner,setOwner]=useState(user?.id);
+  const [owner, setOwner] = useState(user?.id);
   const [activeKey, setActiveKey] = useState("");
-  const [query,setQuery]=useState("");
-  const requestVersion=useRef(0);
+  const [query, setQuery] = useState("");
+  const requestVersion = useRef(0);
   const groupRefs = useRef({});
 
-  const load = async (fresh=false) => {
-    const request=++requestVersion.current;setLoadError(false);
+  const load = async (fresh = false) => {
+    const request = ++requestVersion.current;setLoadError(false);
     try {
       const [records, catalog, followed] = await Promise.all([
       getArtists(fresh),
       getPublishedTracks(fresh),
-      user?.id && view==="followed" ? readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:user.id},{...opts})) : Promise.resolve([])]
+      user?.id && view === "followed" ? readAllPages((opts) => base44.entities.ArtistSubscription.filter({ created_by_id: user.id }, { ...opts })) : Promise.resolve([])]
       );
-      if(request!==requestVersion.current)return;
-      const tracks=view==="followed"?[]:catalog.filter(track=>ids.has(track.id));
-      const known=new Set(tracks.map(track=>track.id)),missing=view==="followed"?[]:[...ids].filter(id=>!known.has(id));
-      for(let offset=0;offset<missing.length;offset+=200){
-       if(request!==requestVersion.current)return;
-       const extra=await readAllPages(opts=>base44.entities.Track.filter({id:{$in:missing.slice(offset,offset+200)}},{...opts}));tracks.push(...extra);
+      if (request !== requestVersion.current) return;
+      const tracks = view === "followed" ? [] : catalog.filter((track) => ids.has(track.id));
+      const known = new Set(tracks.map((track) => track.id)),missing = view === "followed" ? [] : [...ids].filter((id) => !known.has(id));
+      for (let offset = 0; offset < missing.length; offset += 200) {
+        if (request !== requestVersion.current) return;
+        const extra = await readAllPages((opts) => base44.entities.Track.filter({ id: { $in: missing.slice(offset, offset + 200) } }, { ...opts }));tracks.push(...extra);
       }
       const recordByName = new Map();
       (Array.isArray(records) ? records : []).forEach((a) => {
         const k = norm(a.name);
         if (k && !recordByName.has(k)) recordByName.set(k, a);
-        for(const alias of Array.isArray(a.aliases)?a.aliases:[])if(!recordByName.has(norm(alias)))recordByName.set(norm(alias),a);
+        for (const alias of Array.isArray(a.aliases) ? a.aliases : []) if (!recordByName.has(norm(alias))) recordByName.set(norm(alias), a);
       });
 
       // nameKey -> { display, record, count }
       const map = new Map();
       const bump = (display, record, track) => {
-        const key = norm(record?.name||display);
+        const key = norm(record?.name || display);
         if (!key) return;
         const existing = map.get(key);
         if (existing) {
@@ -135,35 +135,35 @@ export default function PublicRecordsIndex() {
         segs.forEach((seg) => bump(seg, recordByName.get(norm(seg)) || null, t));
       });
 
-      if(view==="followed"){
+      if (view === "followed") {
         map.clear();
         const counts = new Map();
-        for(const track of catalog){
-          for(const key of new Set(splitNames(track.artist).map(name=>artistKey(name)))){
-            counts.set(key,(counts.get(key)||0)+1);
+        for (const track of catalog) {
+          for (const key of new Set(splitNames(track.artist).map((name) => artistKey(name)))) {
+            counts.set(key, (counts.get(key) || 0) + 1);
           }
         }
-        for(const subscription of followed){
-          const record=recordByName.get(artistKey(subscription.artist_name));
-          map.set(subscription.artist_key,{display:record?.name||subscription.artist_name,record:record||null,count:counts.get(subscription.artist_key)||0});
+        for (const subscription of followed) {
+          const record = recordByName.get(artistKey(subscription.artist_name));
+          map.set(subscription.artist_key, { display: record?.name || subscription.artist_name, record: record || null, count: counts.get(subscription.artist_key) || 0 });
         }
       }
-      
+
       const list = [...map.values()].sort((a, b) =>
       norm(a.display).localeCompare(norm(b.display))
       );
-      if(request===requestVersion.current){setArtists({view,account:user?.id,rows:list});setOwner(user?.id);}
-    } catch {if(request===requestVersion.current)setLoadError(true);}
+      if (request === requestVersion.current) {setArtists({ view, account: user?.id, rows: list });setOwner(user?.id);}
+    } catch {if (request === requestVersion.current) setLoadError(true);}
   };
 
   useEffect(() => {
-    load();return()=>{requestVersion.current++;};
-  }, [user?.id,ids,revision,view]);
-  useEffect(()=>{const refresh=()=>load(true);window.addEventListener("artist-follows:changed",refresh);return()=>window.removeEventListener("artist-follows:changed",refresh);},[user?.id,ids,view]);
+    load();return () => {requestVersion.current++;};
+  }, [user?.id, ids, revision, view]);
+  useEffect(() => {const refresh = () => load(true);window.addEventListener("artist-follows:changed", refresh);return () => window.removeEventListener("artist-follows:changed", refresh);}, [user?.id, ids, view]);
 
   const groups = useMemo(() => {
     const map = {};
-    (owner===user?.id?artists||[]:[]).filter(a=>!query.trim()||norm(a.display).includes(norm(query))).forEach((a) => {
+    (owner === user?.id ? artists || [] : []).filter((a) => !query.trim() || norm(a.display).includes(norm(query))).forEach((a) => {
       const key = letterOf(a.display);
       if (!map[key]) map[key] = [];
       map[key].push(a);
@@ -171,7 +171,7 @@ export default function PublicRecordsIndex() {
     return Object.keys(map).
     sort((x, y) => x === "#" ? 1 : y === "#" ? -1 : x.localeCompare(y)).
     map((key) => ({ key, items: map[key] }));
-  }, [artists,query,owner,user?.id]);
+  }, [artists, query, owner, user?.id]);
 
   const letters = groups.map((g) => g.key);
   const allLetters = useMemo(
@@ -202,11 +202,11 @@ export default function PublicRecordsIndex() {
     return () => obs.disconnect();
   }, [groups]);
 
-  const draggingRef=useRef(false);
+  const draggingRef = useRef(false);
   const scrollToLetter = (key) => {
     const el = groupRefs.current[key];
     if (!el) return;
-    el.scrollIntoView({ behavior: draggingRef.current||window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block: "start" });
+    el.scrollIntoView({ behavior: draggingRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     setActiveKey(key);
   };
 
@@ -240,7 +240,7 @@ export default function PublicRecordsIndex() {
 
   const startDrag = (e) => {
     e.preventDefault();
-    draggingRef.current=true;setDragging(true);
+    draggingRef.current = true;setDragging(true);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch (_) {}
@@ -250,26 +250,26 @@ export default function PublicRecordsIndex() {
     if (dragging) onPick(e.clientY);
   };
   const endDrag = () => {
-    draggingRef.current=false;setDragging(false);
+    draggingRef.current = false;setDragging(false);
     setDragLetter("");
   };
 
 
   return (
     <div className="directory-page max-w-3xl mx-auto pb-10">
-      <header className="page-intro record-directory-intro"><p className="eyebrow"><BrandMark/> Record</p><h1>Behind the music.</h1><p>{view==="followed"?"Artists you follow on Public.":"Artists from your saved music."}</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view==="library"?"in your library":"followed"}</span>}</header>
+      <header className="page-intro record-directory-intro"><p className="eyebrow hidden"><BrandMark /> Record</p><h1>Behind the music.</h1><p>{view === "followed" ? "Artists you follow on Public." : "Artists from your saved music."}</p>{artists && <span className="record-directory-count">{artists.length} {artists.length === 1 ? "artist" : "artists"} {view === "library" ? "in your library" : "followed"}</span>}</header>
       
 
       
 
-      <div className="view-switch mb-5" role="group" aria-label="Your artists"><button aria-pressed={view==="library"} onClick={()=>setView("library")}>Library</button><button aria-pressed={view==="followed"} onClick={()=>setView("followed")}>Followed</button></div>
+      <div className="view-switch mb-5" role="group" aria-label="Your artists"><button aria-pressed={view === "library"} onClick={() => setView("library")}>Library</button><button aria-pressed={view === "followed"} onClick={() => setView("followed")}>Followed</button></div>
       <div className="directory-toolbar">
-      <div className="collection-tools"><input aria-label="Search the artist directory" placeholder="Find an artist" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}</div>
-      {!!groups.length&&<nav className="directory-desktop-alphabet hidden md:flex" aria-label="Jump to artist letter">{allLetters.map(letter=><button type="button" key={letter} disabled={!letters.includes(letter)} aria-label={`Artists starting with ${letter}`} aria-current={activeKey===letter&&letters.includes(letter)?"location":undefined} onClick={()=>scrollToLetter(letter)}>{letter}</button>)}</nav>}
+      <div className="collection-tools"><input aria-label="Search the artist directory" placeholder="Find an artist" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => {if (e.key === "Escape") setQuery("");}} />{query && <button className="playlist-action" onClick={() => setQuery("")}>Clear search</button>}</div>
+      {!!groups.length && <nav className="directory-desktop-alphabet hidden md:flex" aria-label="Jump to artist letter">{allLetters.map((letter) => <button type="button" key={letter} disabled={!letters.includes(letter)} aria-label={`Artists starting with ${letter}`} aria-current={activeKey === letter && letters.includes(letter) ? "location" : undefined} onClick={() => scrollToLetter(letter)}>{letter}</button>)}</nav>}
       </div>
-      <PullToRefresh onRefresh={()=>load(true)}>
+      <PullToRefresh onRefresh={() => load(true)}>
         {loadError && <LoadError message="Your artist directory couldn’t refresh." onRetry={() => load(true)} />}
-        {loadError && artists===null ? null : artists === null||owner!==user?.id ?
+        {loadError && artists === null ? null : artists === null || owner !== user?.id ?
         <div role="status" aria-label="Loading artists" className="flex justify-center py-20">
             <Loader2 className="animate-spin text-foreground/40" />
           </div> :
@@ -278,14 +278,14 @@ export default function PublicRecordsIndex() {
             <div className="w-16 h-16 rounded-full bg-foreground/[0.05] grid place-items-center mx-auto mb-4">
               <Mic2 size={28} className="text-foreground/40" />
             </div>
-            <h2 className="text-lg font-extrabold tracking-tight mb-1">{user?"No artists here yet":"Your artists, in one place"}</h2>
+            <h2 className="text-lg font-extrabold tracking-tight mb-1">{user ? "No artists here yet" : "Your artists, in one place"}</h2>
             <p className="text-sm text-foreground/50 max-w-xs mx-auto">
-              {!user?"Sign in to see artists from your library and the artists you follow.":view==="library"?"Save songs to your library to see their artists here.":"Follow an artist from their page to keep them here."} <Link to={user?"/search":"/login?returnTo=%2Frecords"} className="block underline mt-3 min-h-11 inline-flex items-center">{user?"Find music":"Sign in"}</Link>
+              {!user ? "Sign in to see artists from your library and the artists you follow." : view === "library" ? "Save songs to your library to see their artists here." : "Follow an artist from their page to keep them here."} <Link to={user ? "/search" : "/login?returnTo=%2Frecords"} className="block underline mt-3 min-h-11 inline-flex items-center">{user ? "Find music" : "Sign in"}</Link>
             </p>
           </div> :
 
         <div className="directory-results pr-5 md:pr-8">
-            {!groups.length&&<div className="collection-empty"><h2>No matching artists</h2><p>Try another name.</p></div>}
+            {!groups.length && <div className="collection-empty"><h2>No matching artists</h2><p>Try another name.</p></div>}
             {groups.map((g) =>
           <AzReveal key={g.key}>
                 <div className="scroll-mt-[calc(env(safe-area-inset-top)+2.5rem)]" data-key={g.key} ref={(el) => groupRefs.current[g.key] = el}>
@@ -331,7 +331,7 @@ export default function PublicRecordsIndex() {
       {artists && groups.length > 0 &&
       <>
           <div
-          aria-label="Artist alphabet index" role="navigation" tabIndex={0} onKeyDown={e=>{if(!["ArrowDown","ArrowUp","Home","End"].includes(e.key))return;e.preventDefault();const index=letters.indexOf(activeKey);const next=e.key==="Home"?0:e.key==="End"?letters.length-1:Math.max(0,Math.min(letters.length-1,index+(e.key==="ArrowDown"?1:-1)));scrollToLetter(letters[next]);}}
+          aria-label="Artist alphabet index" role="navigation" tabIndex={0} onKeyDown={(e) => {if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;e.preventDefault();const index = letters.indexOf(activeKey);const next = e.key === "Home" ? 0 : e.key === "End" ? letters.length - 1 : Math.max(0, Math.min(letters.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));scrollToLetter(letters[next]);}}
           ref={railRef}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
@@ -340,14 +340,14 @@ export default function PublicRecordsIndex() {
           className="md:hidden fixed right-1 md:right-2 top-1/2 -translate-y-1/2 z-30 touch-none select-none px-0.5 md:px-1 py-1 md:py-1.5 rounded-full bg-foreground/[0.05] backdrop-blur-md border border-foreground/[0.06] flex flex-col items-center max-h-[50dvh] overflow-hidden">
 
           {allLetters.map((L) => {
-          const has = letters.includes(L);
-          const isActive = activeKey === L;
-          return (
-            <span
-              key={L}
-              className={`font-semibold leading-none w-5 h-4 md:w-4 md:h-4 grid place-items-center transition-colors duration-150 text-[8px] md:text-[10px] ${
-              has ? "text-foreground/55" : "text-foreground/20"} ${
-              isActive || dragLetter === L ? "text-foreground" : ""}`}>
+            const has = letters.includes(L);
+            const isActive = activeKey === L;
+            return (
+              <span
+                key={L}
+                className={`font-semibold leading-none w-5 h-4 md:w-4 md:h-4 grid place-items-center transition-colors duration-150 text-[8px] md:text-[10px] ${
+                has ? "text-foreground/55" : "text-foreground/20"} ${
+                isActive || dragLetter === L ? "text-foreground" : ""}`}>
                 
                   {L}
                 </span>);
