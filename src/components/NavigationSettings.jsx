@@ -1,5 +1,7 @@
 import {GlassControl,glassStyle,useNavigationGlass} from "@/components/NavigationGlass";
 import { useState,useEffect,useRef,useLayoutEffect } from "react";
+import {useRailPosition} from "@/components/useRailDock";
+import {setRailPosition} from "@/lib/railPosition";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, ArrowRight, Plus, Minus, MoreHorizontal, Search, UserRound } from "lucide-react";
 
@@ -50,6 +52,8 @@ export function useMenuHold(showSettings){
 
 export function NavigationSettings({pins,links,close,save,trigger,choices=defaults,mobile=false}){
  const glass=useNavigationGlass();
+ const position=useRailPosition();
+ const [positionNotice,setPositionNotice]=useState('');
  const [draft,commit]=useState(pins);
  const scroll=useRef(null);
  const previous=useRef(null);
@@ -102,6 +106,20 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
        <span className="h-5 w-px bg-foreground/20"/><UserRound data-nav-move="profile" size={20}/><MoreHorizontal data-nav-move="more" size={21}/>{mobile && <Search data-nav-move="search" size={20}/>}
      </div>
      </div><GlassControl compact/>
+     {!mobile && <section className="border-t border-border/60 py-3" aria-labelledby="dock-position-label">
+       <div className="flex items-baseline justify-between gap-2"><h3 id="dock-position-label" className="text-sm font-semibold">Dock position</h3><span className="text-xs text-muted-foreground">Applies immediately</span></div>
+       <p className="text-xs text-muted-foreground mt-1 mb-3">Choose an edge or drag P. to move the navigation.</p>
+       <div role="group" aria-label="Dock position" className="grid grid-cols-4 gap-1.5">
+       {["left","top","right","bottom"].map(edge=><button key={edge} type="button" aria-pressed={position===edge} aria-label={"Dock "+edge}
+         onClick={()=>{const saved=setRailPosition(edge);setPositionNotice(saved?"Navigation moved to "+edge+".":"Navigation moved for this session only.")}}
+         className={"min-h-[58px] flex flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[11px] font-medium motion-safe:transition-colors "+(position===edge?"bg-foreground text-background":"bg-foreground/[.05] text-foreground hover:bg-foreground/10")}>
+         <span aria-hidden="true" className="relative block w-7 h-[21px] rounded-[5px] border border-current">
+           <span className={"absolute rounded-full bg-current "+({left:"left-[3px] top-[3px] bottom-[3px] w-1",right:"right-[3px] top-[3px] bottom-[3px] w-1",top:"top-[3px] left-[3px] right-[3px] h-1",bottom:"bottom-[3px] left-[3px] right-[3px] h-1"}[edge])}/>
+         </span>
+         {edge.charAt(0).toUpperCase()+edge.slice(1)}
+       </button>)}
+       </div><p role="status" className="sr-only">{positionNotice}</p>
+     </section>}
      <div className="border-t border-border/60 pt-2">
        {ordered.map(id=>{
          const link=links.find(([path])=>path===id);

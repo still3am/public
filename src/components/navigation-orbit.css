@@ -160,3 +160,7 @@
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .public-app[data-nav-glass=on] aside.public-mini-rail[data-edge]::after{content:none}
 }
+
+/* Preserve the current Halo phase while a listener is in another app or tab. */
+html[data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill)::before,
+html[data-public-motion-paused] .glass-sample::before{animation-play-state:paused !important;}

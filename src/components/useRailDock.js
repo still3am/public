@@ -1,11 +1,32 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useLayoutEffect,useSyncExternalStore} from 'react';
 import {useLocation} from 'react-router-dom';
 import '@/components/rail-dock.css';
-const edges=['left','right','top','bottom'];
+import {RAIL_EDGES as edges,readRailPosition,setRailPosition,subscribeRailPosition} from '@/lib/railPosition';
+export function useRailPosition(){return useSyncExternalStore(subscribeRailPosition,readRailPosition,()=> 'left')}
 export default function useRailDock(){
- const [edge,setEdge]=useState(()=>{try{return edges.find(e=>e===localStorage.getItem('rail-edge'))||'left'}catch{return 'left'}});
+ const edge=useRailPosition();
  const settling=useRef(null),cleanup=useRef(null), suppress=useRef(false);
  const {pathname}=useLocation();
+ const previousPosition=useRef(null);
+ useLayoutEffect(()=>{
+  const capture=()=>{
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   const el=document.querySelector('aside.public-mini-rail[data-edge]');
+   if(el)previousPosition.current=el.getBoundingClientRect();
+  };
+  window.addEventListener('public:rail-position-will-change',capture);
+  return()=>window.removeEventListener('public:rail-position-will-change',capture);
+ },[]);
+ useLayoutEffect(()=>{
+  const from=previousPosition.current;previousPosition.current=null;
+  if(!from)return;
+  const el=document.querySelector('aside.public-mini-rail[data-edge]');
+  if(!el?.animate)return;
+  settling.current?.cancel();
+  const to=el.getBoundingClientRect();
+  const dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
+  if(Math.hypot(dx,dy)>1)settling.current=el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:420,easing:'cubic-bezier(.22,.72,.25,1)'});
+ },[edge]);
  useEffect(()=>()=>cleanup.current?.(),[]);
  useEffect(()=>{
   const viewport=window.visualViewport;
@@ -148,7 +169,7 @@ export default function useRailDock(){
    el.dataset.edge=p?.type==='pointerup'?next:edge;
    el.dataset.docked=el.dataset.edge;delete el.dataset.dragging;delete el.dataset.target;el.style.translate='';
    if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id);
-   if(p?.type==='pointerup'){setEdge(next);el.dataset.edge=next;try{localStorage.setItem('rail-edge',next)}catch{}window.base44NativeBridge?.haptics?.impact('light')}
+   if(p?.type==='pointerup'){setRailPosition(next,{animate:false});el.dataset.edge=next;window.base44NativeBridge?.haptics?.impact('light')}
    const end=el.getBoundingClientRect();
    const nav=el.querySelector('.mini-rail-links');
    const link=nav?.querySelector('[aria-current=page]');

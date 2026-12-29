@@ -73,7 +73,10 @@ assert.doesNotMatch(source("src/components/rail-dock.css"),/\[data-docked=(left|
 // 4. Docking stays gesture-driven and cheap: no polling loops, edge is remembered.
 const rail=source("src/components/useRailDock.js");
 assert.doesNotMatch(rail,/setInterval/,"the dock never polls");
-assert.match(rail,/localStorage\.setItem\('rail-edge',next\)/,"the chosen edge persists");
+assert.match(rail,/setRailPosition\(next,\{animate:false\}\)/,"dragging commits the same dock preference as settings");
+const position=source("src/lib/railPosition.js");
+assert.match(position,/key='rail-edge'/);
+assert.match(position,/localStorage\.setItem\(key,value\)/,"the chosen edge persists");
 assert.match(rail,/data-docked/);
-assert.equal((rail.match(/requestAnimationFrame/g)||[]).length,1,"layout is sampled once per frame while dragging, never at rest");
+assert.match(rail,/if\(!frame\)frame=requestAnimationFrame\(\(\)=>render\(\)\)/,"drag moves coalesce into one pending frame");
 console.log("PASS bottom dock reuses the mobile capsule, single audio surface, 44px controls, other edges untouched");

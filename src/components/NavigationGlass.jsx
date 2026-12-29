@@ -296,7 +296,11 @@ export function useGlassReflections(){
       if(tone)target.dataset.pmTone=tone;else target.removeAttribute("data-pm-tone");
     }
   }
-  const queueScan=()=>{if(!scanFrame)scanFrame=requestAnimationFrame(refresh)};
+  const queueScan=()=>{if(!document.hidden&&!scanFrame)scanFrame=requestAnimationFrame(refresh)};
+  const visibility=()=>{
+    document.documentElement.toggleAttribute('data-public-motion-paused',document.hidden);
+    if(document.hidden){stop();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
+  };
   const scroll=event=>{
     if(!activeSurfaces.size||document.hidden)return;
     if(event.target!==document && event.target.closest?.(".player-dock-meta"))return;
@@ -319,7 +323,7 @@ export function useGlassReflections(){
   });
   surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme"]});
   surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-public-palette","data-profile-palette-mode"]});
-  queueScan();
+  visibility();document.addEventListener('visibilitychange',visibility);
   contrastMedia.addEventListener?.("change",queueScan);
   window.addEventListener("resize",queueScan);
   window.addEventListener("public:navigation-glass",queueScan);
@@ -329,7 +333,7 @@ export function useGlassReflections(){
   document.documentElement.addEventListener("pointerleave",clear);
   reduced.addEventListener?.("change",stop);
   return ()=>{
-    stop();
+    stop();document.removeEventListener('visibilitychange',visibility);document.documentElement.removeAttribute('data-public-motion-paused');
     surfaces.disconnect();sizing?.disconnect();rims.clear();clearTimeout(rest);
     cancelAnimationFrame(scanFrame);
     window.removeEventListener("scroll",scroll,true);
