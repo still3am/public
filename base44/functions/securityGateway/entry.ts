@@ -138,7 +138,7 @@ export default async function handleRequest(req) {
       if(target.is_blocked || target.disabled) fail('This account is unavailable');
     };
     const hydrate=async(track,sign=false)=>{
-      const result={...track};delete result.audio_sha256;
+      const result={...track};delete result.audio_sha256;delete result.engagement_lock_token;delete result.engagement_lock_until;delete result.engagement_play_offset;
       if(track.uploader_id!==user.id&&!isAdmin)delete result.upload_request_id;
       if(track.audio_file_uri){result._private_audio=true;result.audio_url=sign?(await svc.integrations.Core.CreateFileSignedUrl({file_uri:track.audio_file_uri,expires_in:track.is_published?3600:120})).signed_url:'';}
       if(track.cover_file_uri)result.cover_art_url=(await svc.integrations.Core.CreateFileSignedUrl({file_uri:track.cover_file_uri,expires_in:track.is_published?3600:600})).signed_url;
