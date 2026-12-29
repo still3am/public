@@ -26,6 +26,8 @@ export default function EmojiGlobe({selected,disabled=false,onSelect,label='Emoj
  const id=useId();
  const [tone,setTone]=useState(()=>{try{const saved=localStorage.getItem("public:note-emoji-tone");return ["all","","🏻","🏼","🏽","🏾","🏿"].includes(saved)?saved:"all"}catch{return "all"}});
  const [group,setGroup]=useState("");
+ const [grid,setGrid]=useState(false);
+ const [limit,setLimit]=useState(72);
  const recent=useMemo(()=>recentRows(),[]);
  const groups=useMemo(()=>Array.from(new Set(NOTE_EMOJIS.map(row=>row[2]))),[]);
  const initial=useMemo(()=>Math.max(0,NOTE_EMOJIS.findIndex(row=>row[0]===selected)),[]);
@@ -48,10 +50,11 @@ export default function EmojiGlobe({selected,disabled=false,onSelect,label='Emoj
   return group?NOTE_EMOJIS.filter(row=>row[2]===group):NOTE_EMOJIS;
  },[term,group,recent]);
  const filtered=useMemo(()=>allowSkinTone&&tone!=="all"?rows.filter(([glyph])=>tone?glyph.includes(tone)||!/[\u{1F3FB}-\u{1F3FF}]/u.test(glyph):!/[\u{1F3FB}-\u{1F3FF}]/u.test(glyph)):rows,[allowSkinTone,tone,rows]);
- const points=globePoints(position.x,position.y,filtered.length);
+ const showGrid=allowSkinTone&&(!!term||grid);
+ const points=showGrid?[]:globePoints(position.x,position.y,filtered.length);
  const m=motion.current;
  function paint(){setPosition({x:m.x,y:m.y})}
- function reset(){stop();m.drag=null;m.x=m.y=0;paint()}
+ function reset(){stop();m.drag=null;m.x=m.y=0;setLimit(72);paint()}
  function stop(){clearTimeout(m.timer);cancelAnimationFrame(m.frame);m.frame=0;m.vx=m.vy=0}
  function settle(){
   cancelAnimationFrame(m.frame);
@@ -121,7 +124,12 @@ export default function EmojiGlobe({selected,disabled=false,onSelect,label='Emoj
   m.y=Math.round(m.y)+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');paint();
  }
  return <div className="pm-globe-wrap">
-  <div className="pm-globe" ref={surface} role="listbox" tabIndex={0} aria-label={label+". Swipe or use arrow keys. Enter selects the center emoji."} aria-disabled={!!disabled}
+  {allowSkinTone&&<div className="pm-orb-view-tools">
+   <span className="pm-orb-view-label">{term?"Search results":showGrid?"Emoji collection":"Drag to explore"}</span>
+   {!term&&<button type="button" aria-label="Grid view" aria-pressed={grid} disabled={disabled} onClick={()=>{reset();setGrid(v=>!v)}}>Grid view</button>}
+   {term&&<span role="status" aria-live="polite">{filtered.length} {filtered.length===1?"match":"matches"}</span>}
+  </div>}
+  <div className="pm-globe" hidden={showGrid} ref={surface} role="listbox" tabIndex={0} aria-label={label+". Swipe or use arrow keys. Enter selects the center emoji."} aria-disabled={!!disabled}
     aria-activedescendant={points.length?id+"-orb-"+points[0].index:undefined}
     onKeyDown={keys} onPointerDown={start} onPointerMove={drag} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onPointerLeave={e=>{if(!e.currentTarget.hasPointerCapture?.(e.pointerId))end(e)}}>
    {points.map(({index,x,y,z})=>{
@@ -132,6 +140,10 @@ export default function EmojiGlobe({selected,disabled=false,onSelect,label='Emoj
    })}
    {!points.length&&<span role="status">No matches</span>}
   </div>
+  {showGrid&&<div className="pm-emoji-results" aria-label={term?"Emoji search results":"Emoji collection"}>
+   {filtered.length?<div className="pm-emoji-results-grid">{filtered.slice(0,limit).map(([emoji,name])=><button type="button" key={emoji} aria-label={name} title={name} aria-pressed={selected===emoji} disabled={disabled} onClick={()=>onSelect(emoji)}>{emoji}</button>)}</div>:<p role="status">No matching emojis. Try a different word.</p>}
+   {filtered.length>limit&&<button type="button" className="pm-emoji-more" disabled={disabled} onClick={()=>setLimit(v=>v+72)}>Show more emojis <span>{Math.min(limit,filtered.length)} of {filtered.length}</span></button>}
+  </div>}
   <div className="pm-orb-categories" role="group" aria-label="Emoji categories">
    {["","New",...(recent.length?["Recent"]:[]),...groups].map(category=><button type="button" key={category} data-new={category==="New"||undefined} aria-pressed={category===group} disabled={disabled} onClick={e=>{
     reset();if(category==="New"&&newEmojiRows.length>=16){m.x=m.y=1;paint()}setGroup(category);search("");

@@ -155,3 +155,5 @@
 .public-note-studio .studio-library .note-emoji-grid button.emoji-more{grid-column:1/-1;font-size:13px;max-width:none;background:var(--wash)}
 .studio-library label:focus-within,.studio-library button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media(hover:hover){.studio-library button:not([aria-pressed=true]):hover{background:var(--wash)}}
+
+.public-note-studio .note-studio-emoji-panel>div:first-child button{min-height:44px;min-width:44px;padding:0 6px;color:var(--ink)}
