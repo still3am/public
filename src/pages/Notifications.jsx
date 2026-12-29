@@ -2,6 +2,7 @@ import {ContentRows} from "@/components/ContentSkeleton";
 import {BrandMark} from '@/components/Logo';
 import {serviceNotificationLink} from '@/lib/serviceNotificationLink';
 import {useState,useRef} from "react";
+import {useAuth} from "@/lib/AuthContext";
 import LoadError from '@/components/LoadError';
 import SafetyControls from '@/components/SafetyControls';
 import {useSafety} from '@/context/SafetyContext';
@@ -57,8 +58,10 @@ function getMessage(n) {
 }
 
 export default function Notifications() {
-  const {blocked}=useSafety();
-  const [query,setQuery]=useState("");
+  const {blocked}=useSafety(),{user}=useAuth();
+  const [queryState,setQueryState]=useState({uid:null,value:""});
+  const query=queryState.uid===user?.id?queryState.value:"";
+  const setQuery=value=>setQueryState({uid:user?.id,value});
   const [params,setParams]=useSearchParams();
   const view=["all","unread","music","shared"].includes(params.get("view"))?params.get("view"):"all";
   const setView=value=>setParams(previous=>{const next=new URLSearchParams(previous);if(value==="all")next.delete("view");else next.set("view",value);return next;},{replace:true});
@@ -163,7 +166,7 @@ export default function Notifications() {
                   </span>
                 </div>
                 {!n.read &&
-            <div className="w-2 h-2 rounded-full bg-foreground shrink-0 mt-2" />
+            <button type="button" aria-label="Mark notification as read" title="Mark as read" onClick={handle} className="w-11 min-h-11 shrink-0 -mr-2 -mt-2 rounded-full grid place-items-center group hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-2 h-2 rounded-full bg-foreground group-hover:bg-foreground/60" aria-hidden="true"/></button>
             }
               </div>;
 
