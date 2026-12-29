@@ -138,6 +138,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
   const followPending=!following&&pendingFollows.isPending(targetId);
   const identity = useRef("");identity.current = [me?.id, targetId].join(":");
   const [stats, setStats] = useState(initialSummary);
+  useEffect(()=>{let active=true;const changed=event=>{const change=event.detail;if(!me?.id||change?.uid!==me.id||change?.targetId!==targetId)return;const expected=identity.current;if(Number.isSafeInteger(change.totals?.plays)&&Number.isSafeInteger(change.totals?.likes))setStats(old=>({...old,...change.totals}));readProfileTracks(me.id,targetId).then(rows=>{if(active&&identity.current===expected){setTracks(rows);setTopTracks([...rows].sort((a,b)=>(b.play_count||0)-(a.play_count||0)).slice(0,5));}}).catch(()=>{});};window.addEventListener('profile-engagement:changed',changed);return()=>{active=false;window.removeEventListener('profile-engagement:changed',changed);};},[me?.id,targetId]);
   const [editMode, setEditMode] = useState(false);
   const [gallery, setGallery] = useState(null);
   useEffect(() => {if (!editMode) setGallery(null);}, [editMode]);
