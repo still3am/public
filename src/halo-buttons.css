@@ -6,10 +6,10 @@
 :where(.pm-button,.playlist-action,.release-play-button,.public-note-post,.pm-settings-jumps button,.note-studio-tools button,.personal-mix-controls button,.public-note-appearance button){
  min-height:var(--pm-tap);align-items:center;justify-content:center;gap:8px;
 }
-:is(.pl-icon-button,.public-note-preview-play,.public-note-clear-song,.pm-queue-add,.release-add-button,.player-dock-button):where(button){
+:is(.pl-icon-button,.public-note-preview-play,.public-note-clear-song,.release-add-button,.player-dock-button):where(button){
  box-sizing:border-box;aspect-ratio:1;display:inline-grid;place-items:center;padding:0;border-radius:50%;line-height:1;
 }
-:where(.pl-icon-button,.public-note-preview-play,.release-add-button,.player-dock-button,.full-player-actions button,.pm-queue-add){
+:where(.pl-icon-button,.public-note-preview-play,.release-add-button,.player-dock-button,.full-player-actions button){
  min-width:var(--pm-tap);min-height:var(--pm-tap);
 }
 :where(.pm-button,.pl-icon-button,.public-note-preview-play,.release-add-button,.player-dock-button) > svg:only-child{display:block;flex-shrink:0}
@@ -29,7 +29,7 @@
    .pm-button,[class*="rounded-"],[class*="-btn"],[class*="-button"],[class*="-action"],[class*="-chip"],
    button:not([class]),button[type=submit],.full-player-actions button,.full-player-transport button,.public-note-appearance button,
    .note-studio-tools button,.pm-settings-jumps button,.playlist-action,.queue-playback-modes button,.public-note-post,
-   .public-note-preview-play,.public-note-clear-song,.pm-queue-add,.public-note-dialog>button:last-child
+   .public-note-preview-play,.public-note-clear-song,.public-note-dialog>button:last-child
   ):where(
    :not([role=switch],[role=slider],[role=checkbox],[role=radio],[role=menuitem],[role=option],[role=tab],
     .rail-action,.desktop-sidebar-brand,.moment-bubble,.public-note-avatar-bubble,.personal-mix-card,

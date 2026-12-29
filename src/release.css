@@ -66,11 +66,21 @@ body :is(button,a[href],[role=button],[role=menuitem],select):focus:not(:focus-v
 .public-app .admin-workspace-main {min-width:0}
 @media(hover:hover){.public-app .pm-recovery:hover{text-decoration:underline;text-underline-offset:3px}}
 
-.pm-queue-tools .pm-queue-add, .pm-timed-lyrics .pm-lyric-follow {
+.queue-panel .pm-queue-add, .pm-timed-lyrics .pm-lyric-follow {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:650;
 }
-.pm-queue-tools .pm-queue-add {margin-inline:auto 8px;color:inherit;border:1px solid currentColor}
+/* This is a labelled text action, not a circular player icon. */
+.queue-panel button.pm-queue-add {
+  flex:0 0 auto;aspect-ratio:auto;width:auto;height:44px;min-width:44px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;
+  color:inherit;background:transparent;border:0;border-radius:10px;box-shadow:none;background-image:none;
+  white-space:nowrap;line-height:1.2;animation:none;
+}
+.pm-queue-tools .pm-queue-add {margin-inline:auto 0}
+.queue-panel button.pm-queue-add:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+@media(hover:hover){.queue-panel button.pm-queue-add:hover{background:rgb(255 255 255/.08)}}
+.queue-empty .pm-queue-add {margin-inline:auto}
 .pm-queue-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:8px}
 .pm-queue-summary {font-weight:600;font-size:14px;line-height:1.4;margin:0}
 .public-lyrics-view.pm-timed-lyrics {position:relative}

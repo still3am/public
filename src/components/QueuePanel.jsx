@@ -212,13 +212,13 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
         
 
           {upcoming.length > 0 && <div className="pm-queue-tools"><h3 className="pm-queue-summary">Up next · {upcoming.length} {upcoming.length === 1 ? "song" : "songs"}</h3>
-            <button type="button" className="pm-queue-add" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true"/>Add music</button>
+            <button type="button" className="pm-queue-add" data-halo="off" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true"/>Add music</button>
           </div>}
           {!upcoming.length ? <div className="queue-empty">
             
             <strong>Nothing up next</strong>
             <p>Add songs from your library or use a song’s menu to play it next.</p>
-            <button type="button" className="chrome-button" onClick={() => setShowPicker(true)}><Plus size={16} />Add music</button>
+            <button type="button" className="pm-queue-add" data-halo="off" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true" />Add music</button>
           </div> : <ReorderList rows={upcoming} onDragEnd={res=>{
             const rows=res.rows||upcoming;
             if(!res.destination)return false;
