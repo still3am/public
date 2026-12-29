@@ -35,7 +35,7 @@ export function applyDeviceTrackChange(current,action,values,expected){
  if(action==='playlistRemove'){const removed=new Set(ids);return before.filter(id=>!removed.has(id));}
  if(action==='playlistReorder'){
   if(!Array.isArray(expected)||JSON.stringify(before)!==JSON.stringify(expected))fail('This device playlist changed. Refresh before reordering.',409);
-  if(ids.length!==before.length||before.some(id=>!ids.includes(id)))fail('Reordering must retain every song.');
+  if(values.length!==ids.length||ids.length!==before.length||before.some(id=>!ids.includes(id)))fail('Reordering must retain every song.');
   return ids;
  }
  fail('Invalid playlist change.');

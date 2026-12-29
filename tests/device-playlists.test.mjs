@@ -22,3 +22,5 @@ assert.deepEqual(r.tracks.map(t=>t.id),['a']);assert.equal(r.tracks[0]._offline,
 r=await resolveDevicePlaylistTracks({uid:'owner',ids:['a','b','c'],readTracks:async()=>[{id:'b',uploader_id:'somebody',is_published:true,approval_status:'approved'},{id:'c',uploader_id:'other',is_published:false},{id:'unrelated',uploader_id:'owner'}],readDownloads:downloads});
 assert.deepEqual(r.tracks.map(t=>t.id),['b']);assert.equal(r.partial,false,'an online authoritative response must not restore a removed song from cache');
 console.log('PASS device-only playback resolution: authorized catalog and downloaded files, blocked/foreign exclusion and no stale restoration');
+
+assert.throws(()=>applyDeviceTrackChange(['a','b'],'playlistReorder',['b','b','a'],['a','b']),/retain every song/);
