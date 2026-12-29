@@ -95,6 +95,23 @@
               }
             }
           ]
+        },
+        {
+          "$or": [
+            {
+              "data.recipient_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
         }
       ]
     },
