@@ -1,0 +1,243 @@
+{
+  "name": "NovaAssistSession",
+  "type": "object",
+  "description": "Explicit, short-lived PUBLIC page sharing session for a NOVA guided navigation proposal, never screen surveillance.",
+  "properties": {
+    "owner_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "session_key": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 100,
+      "rls": {
+        "update": {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "page_path": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "viewport": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "ended"
+      ],
+      "default": "active"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "owner_id",
+    "session_key",
+    "page_path",
+    "viewport",
+    "status",
+    "expires_at"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        },
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "data.status": "active"
+        }
+      ]
+    },
+    "read": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a820770d8dcb6b31e91d563"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            },
+            {
+              "data.owner_id": "{{user.id}}"
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
