@@ -1,4 +1,5 @@
 import AutoRecover from '@/components/AutoRecover';
+import {readCommentDraft,updateCommentDraft,saveCommentDraft,clearCommentDraft} from '@/lib/momentCommentDraft';
 import {momentAvailable,nextMomentDeadline} from '@/lib/momentStories';
 import MomentGifPicker, { MomentGif } from '@/components/moments/MomentGifPicker';
 import { MomentThread } from '@/components/moments/MomentReplies';
@@ -47,17 +48,27 @@ function SongArtwork({ url }) {
 export function MomentComments({ post, onReport, mobile = true }) {
   const { user } = useAuth(),nav = useNavigate();const [rows, setRows] = useState([]),[body, setBody] = useState(''),[busy, setBusy] = useState(false),[loading, setLoading] = useState(true),[error, setError] = useState(''),[page, setPage] = useState({ offset: 0, more: false });const section = useRef(null),live = useRef(true),lock = useRef(false),token = useRef(crypto.randomUUID());
   const [reply,setReply]=useState(null),[gif,setGif]=useState(''),[showGifs,setShowGifs]=useState(false),[updatedThread,setUpdatedThread]=useState(null),[activeCommentId,setActiveCommentId]=useState(null);
-  const composerInput=useRef(null);
+  const composerInput=useRef(null),draftRef=useRef(null);
+  function applyDraft(changes){
+    const previous=draftRef.current||{body,gif,reply,requestId:token.current};
+    const next=updateCommentDraft(previous,changes);draftRef.current=next;token.current=next.requestId;
+    setBody(next.body);setGif(next.gif);setReply(next.reply);if(user?.id)saveCommentDraft(user.id,post,next);
+  }
+  function resetDraft(){
+    if(user?.id)clearCommentDraft(user.id,post);
+    const next=readCommentDraft(user?.id,post);draftRef.current=next;token.current=next.requestId;
+    setBody(next.body);setGif(next.gif);setReply(next.reply);setShowGifs(false);setShowEmojis(false);
+  }
   function chooseReply(comment, parent=comment.id){
-    setReply({parent,label:name(comment.author)});
+    applyDraft({reply:{parent,label:name(comment.author)}});
     composerInput.current?.focus({preventScroll:true});
   }
   const [showEmojis, setShowEmojis] = useState(false);
-  const addEmoji = (emoji) => setBody((value) => value.length + emoji.length <= 1000 ? value + emoji : value);
+  const addEmoji = (emoji) => {const value=draftRef.current?.body??body;if(value.length+emoji.length<=1000)applyDraft({body:value+emoji});};
   const commentVersion = useRef(0),scopeVersion=useRef(0);
   const [retryPage,setRetryPage]=useState(null);
   const load = async (more = false) => {const version = ++commentVersion.current;setLoading(true);setError('');setRetryPage(null);try {const result = await withReadTimeout(momentsApi('comments', { id: post.id,...post.discussion, offset: more ? page.offset : 0 }),15000,'Comments took too long to load.');if (!live.current || version !== commentVersion.current) return;setRows((old) => more ? [...old, ...result.items.filter((x) => !old.some((y) => y.id === x.id))] : result.items);setPage({ offset: result.next_offset, more: result.has_more });} catch (e) {if (live.current && version === commentVersion.current) {setError(momentError(e));const status=Number(e?.response?.status??e?.status);if(!momentsCreditError(e)&&(!status||status===408||status===429||status>=500))setRetryPage(more?'more':'first');}} finally {if (live.current && version === commentVersion.current) setLoading(false);}};
-  useEffect(() => {live.current = true;scopeVersion.current++;lock.current=false;setRows([]);setPage({offset:0,more:false});setBody('');setReply(null);setGif('');setShowGifs(false);setShowEmojis(false);setUpdatedThread(null);setActiveCommentId(null);setBusy(false);setError('');setRetryPage(null);token.current=crypto.randomUUID();if (user) load();else setLoading(false);return () => {live.current = false;commentVersion.current++;scopeVersion.current++;};}, [post.id,post.discussion?.note_key,user?.id]);
+  useEffect(() => {live.current = true;scopeVersion.current++;lock.current=false;setRows([]);setPage({offset:0,more:false});const restored=readCommentDraft(user?.id,post);draftRef.current=restored;token.current=restored.requestId;setBody(restored.body);setReply(restored.reply);setGif(restored.gif);setShowGifs(false);setShowEmojis(false);setUpdatedThread(null);setActiveCommentId(null);setBusy(false);setError('');setRetryPage(null);if (user) load();else setLoading(false);return () => {live.current = false;commentVersion.current++;scopeVersion.current++;};}, [post.id,post.discussion?.note_key,user?.id]);
   useEffect(() => {
     const sheet = section.current?.closest('.moment-comments-sheet');
     const viewport = window.visualViewport;
@@ -75,7 +86,7 @@ export function MomentComments({ post, onReport, mobile = true }) {
       viewport.removeEventListener('scroll', fitViewport);
     };
   }, []);
-  async function submit(e) {e.preventDefault();if (!user) {nav('/login?returnTo=' + encodeURIComponent('/moments/' + post.id));return;}if (lock.current || (!body.trim() && !gif)) return;const scope=scopeVersion.current;const valid=()=>live.current&&scope===scopeVersion.current;lock.current = true;setBusy(true);setError('');setRetryPage(null);try {await momentsApi('comment', { id: post.id,...post.discussion, body, ...(gif?{gif_id:gif}:{}), ...(reply?{parent_id:reply.parent}:{}), request_id: token.current });if (valid()) {setBody('');setGif('');setShowGifs(false);setReply(null);token.current = crypto.randomUUID();if(reply)setUpdatedThread({id:reply.parent});else await load();}} catch (e) {if (valid()) setError(momentError(e));} finally {if(valid()){lock.current = false;setBusy(false);}}}
+  async function submit(e) {e.preventDefault();if (!user) {nav('/login?returnTo=' + encodeURIComponent('/moments/' + post.id));return;}if (lock.current || (!body.trim() && !gif)) return;const scope=scopeVersion.current;const valid=()=>live.current&&scope===scopeVersion.current;lock.current = true;setBusy(true);setError('');setRetryPage(null);const requestId=token.current;try {await momentsApi('comment', { id: post.id,...post.discussion, body, ...(gif?{gif_id:gif}:{}), ...(reply?{parent_id:reply.parent}:{}), request_id:requestId });clearCommentDraft(user.id,post,requestId);if (valid()) {resetDraft();if(reply)setUpdatedThread({id:reply.parent});else await load();}} catch (e) {if (valid()) setError(momentError(e));} finally {if(valid()){lock.current = false;setBusy(false);}}}
   async function remove(c) {if (lock.current) return;const scope=scopeVersion.current;const valid=()=>live.current&&scope===scopeVersion.current;lock.current = true;setBusy(true);setRetryPage(null);try {await momentsApi('delete_comment', { id: post.id,...post.discussion, comment_id: c.id });if(valid()){setRows((old) => old.filter((x) => x.id !== c.id));setActiveCommentId(null);}} catch (e) {if(valid())setError(momentError(e));} finally {if(valid()){lock.current = false;setBusy(false);}}}
   return <section ref={section} className="discussion-comments" aria-label={post.discussion?"Note comments":"Moment comments"} onClick={(event)=>{if(event.target instanceof Element && !event.target.closest('.discussion-comment'))setActiveCommentId(null);}}>
     <div className="discussion-list" aria-busy={loading}>
@@ -117,12 +128,13 @@ export function MomentComments({ post, onReport, mobile = true }) {
         {[['🎶', 'Music'], ['🎧', 'Headphones'], ['🎤', 'Microphone'], ['💿', 'Record'], ['✨', 'Sparkles'], ['💯', 'Hundred'], ['🫶', 'Heart hands'], ['💜', 'Purple heart'], ['🤍', 'White heart'], ['😎', 'Cool'], ['🥹', 'Holding back tears'], ['😭', 'Crying'], ['🤩', 'Starstruck'], ['😂', 'Laughing'], ['👀', 'Eyes'], ['🤔', 'Thinking'], ['🙃', 'Upside down'], ['🤯', 'Mind blown'], ['👍', 'Thumbs up'], ['🙏', 'Thanks'], ['💃', 'Dancing'], ['🕺', 'Dancer'], ['⚡', 'Lightning'], ['🎉', 'Party']].map(([emoji, label]) =>
         <button type="button" key={label} aria-label={'Add ' + label} disabled={busy || body.length + emoji.length > 1000} onClick={() => addEmoji(emoji)}>{emoji}</button>)}
       </div>
-      {reply&&<div className="moment-reply-context"><span>Replying to {reply.label}</span><button type="button" disabled={busy} onClick={()=>setReply(null)}>Cancel reply</button></div>}
-      {gif&&<div className="moment-reply-context"><MomentGif id={gif}/><button type="button" disabled={busy} onClick={()=>setGif('')}>Remove GIF</button></div>}
-      {showGifs&&<MomentGifPicker id={"moment-gif-picker-"+post.id} inline={!mobile} onClose={()=>setShowGifs(false)} onSelect={id=>{if(id){setGif(id);setShowGifs(false);}}}/>}
+      {reply&&<div className="moment-reply-context"><span>Replying to {reply.label}</span><button type="button" disabled={busy} onClick={()=>applyDraft({reply:null})}>Cancel reply</button></div>}
+      {gif&&<div className="moment-reply-context"><MomentGif id={gif}/><button type="button" disabled={busy} onClick={()=>applyDraft({gif:''})}>Remove GIF</button></div>}
+      {showGifs&&<MomentGifPicker id={"moment-gif-picker-"+post.id} inline={!mobile} onClose={()=>setShowGifs(false)} onSelect={id=>{if(id){applyDraft({gif:id});setShowGifs(false);}}}/>}
+      {(body.trim()||gif)&&<div className="flex items-center justify-between gap-2 px-3 py-1 text-xs text-white/60"><span>Draft saved in this tab</span><button type="button" disabled={busy} onClick={resetDraft} className="text-white/80 font-semibold hover:text-white">Discard</button></div>}
       <form onSubmit={submit}>
         <Avatar user={user} size={40} />
-        <input ref={composerInput} aria-label={reply?"Write a reply":"Write a comment"} placeholder={reply?"Write a reply…":"Add a comment…"} maxLength={1000} value={body} disabled={busy} onChange={(event) => setBody(event.target.value)} />
+        <input ref={composerInput} aria-label={reply?"Write a reply":"Write a comment"} placeholder={reply?"Write a reply…":"Add a comment…"} maxLength={1000} value={body} disabled={busy} onChange={(event) => applyDraft({body:event.target.value})} />
         <button type="button" className="discussion-gif-button" aria-label={gif?"Change GIF":"Add a GIF"} aria-expanded={showGifs} aria-controls={"moment-gif-picker-"+post.id} disabled={busy} onClick={()=>setShowGifs(value=>!value)}><Clapperboard size={20} aria-hidden="true"/><span>GIF</span></button>
         <button type="submit" disabled={busy || (!body.trim() && !gif)} aria-label="Post comment">{busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}</button>
       </form>
@@ -131,7 +143,7 @@ export function MomentComments({ post, onReport, mobile = true }) {
 }
 export function ReportMoment({ target, onClose }) {
   const [reason, setReason] = useState(''),[busy, setBusy] = useState(false),[sent, setSent] = useState(false),[error, setError] = useState('');
-  async function send() {if (busy || reason.trim().length < 3) return;setBusy(true);try {await base44.functions.invoke('safety', { action: 'report', target_type: target.type, target_id: target.id,...(target.noteKey?{note_key:target.noteKey}:{}), reason });setSent(true);} catch (e) {setError(momentError(e));} finally {setBusy(false);}}
+  async function send() {if (busy || reason.trim().length < 3) return;setBusy(true);try {const result=await base44.functions.invoke('safety', { action: 'report', target_type: target.type, target_id: target.id,...(target.noteKey?{note_key:target.noteKey}:{}), reason });if(result?.data?.success!==true)throw Error('Report was not confirmed. Your details are still here.');setSent(true);} catch (e) {setError(momentError(e));} finally {setBusy(false);}}
   return <Dialog open onOpenChange={(v) => {if (!v && !busy) onClose();}}><DialogContent className="moment-report"><DialogHeader><DialogTitle>{sent ? 'Report received' : 'Report this moment'}</DialogTitle><DialogDescription>{sent ? 'The PUBLIC team can review it in the moderation inbox.' : 'Tell us about unsafe content, harassment, copyright, or spam.'}</DialogDescription></DialogHeader>{sent ? <button className="moment-primary" type="button" onClick={onClose}>Done</button> : <><textarea aria-label="Report details" maxLength={2000} rows={4} value={reason} onChange={(e) => setReason(e.target.value)} />{error && <p role="alert">{error}</p>}<button className="moment-primary" type="button" disabled={busy || reason.trim().length < 3} onClick={send}>{busy ? 'Sending…' : 'Send report'}</button></>}</DialogContent></Dialog>;
 }
 export default function Moments() {
