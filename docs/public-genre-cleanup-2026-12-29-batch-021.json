@@ -1,6 +1,6 @@
 {
   "batch": "021",
-  "status": "preflight-confirmed; mutation pending",
+  "status": "verified",
   "created_utc": "2026-12-29T19:14:03.157Z",
   "scope": "Approved published non-Other genre corrections",
   "records": [
@@ -17,7 +17,8 @@
         "https://oceandrive.com.ve/entretenimiento/karol-g-enaltece-sus-raices-y-los-ritmos-latinos-en-tropicoqueta/",
         "https://music.apple.com/us/song/1819544167"
       ],
-      "match": "Artist interview identifies merengue style; exact Tropicoqueta track."
+      "match": "Artist interview identifies merengue style; exact Tropicoqueta track.",
+      "verified": true
     },
     {
       "id": "6a68265cd9dc34220ee17731",
@@ -32,7 +33,8 @@
         "https://music.apple.com/us/song/1710632690",
         "https://music.apple.com/us/song/1646697541"
       ],
-      "match": "Exact official label compilation Reggaetón Selecto and perreo; artist credits match."
+      "match": "Exact official label compilation Reggaetón Selecto and perreo; artist credits match.",
+      "verified": true
     },
     {
       "id": "6a6825c0d0e3341aa358cc12",
@@ -47,7 +49,8 @@
         "https://music.apple.com/us/song/1813935252",
         "https://audiomack.com/karolg/song/amargura"
       ],
-      "match": "Exact label track in Reggaetón compilation and artist page Latin, reggaeton editorial playlist."
+      "match": "Exact label track in Reggaetón compilation and artist page Latin, reggaeton editorial playlist.",
+      "verified": true
     },
     {
       "id": "6a68259120f2e470c513190d",
@@ -61,7 +64,9 @@
       "sources": [
         "https://music.apple.com/us/album/kg0516-apple-music-edition/1560071303"
       ],
-      "match": "Apple official album interview explicitly describes this recording as corridos."
+      "match": "Apple official album interview explicitly describes this recording as corridos.",
+      "verified": true
     }
-  ]
+  ],
+  "verified_utc": "2026-12-29T19:14:41.683Z"
 }
