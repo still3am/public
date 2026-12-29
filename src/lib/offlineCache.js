@@ -40,14 +40,17 @@ const done=transaction=>new Promise((resolve,reject)=>{transaction.oncomplete=()
 const result=request=>new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||Error("Offline storage read failed"));});
 async function read(store,key,userId){const db=await openDB(userId);return result(db.transaction(store,"readonly").objectStore(store).get(key));}
 async function write(store,operation,userId){const db=await openDB(userId),transaction=db.transaction(store,"readwrite"),finished=done(transaction);operation(transaction.objectStore(store));await finished;}
-export async function putTrack(track,blob,coverBlob,userId=activeAccount){
+export async function putTrack(track,blob,coverBlob,userId=activeAccount,canWrite=()=>true){
  if(!blob?.size)throw Error("Audio download was empty");
- await write(STORE,store=>store.put({id:track.id,title:track.title||"Unknown",artist:track.artist||track.uploader_name||"",uploader_id:track.uploader_id||"",uploader_name:track.uploader_name||"",cover_art_url:track.cover_art_url||"",audio_url:track.audio_url||"",_private_audio:!!track._private_audio,duration_seconds:track.duration_seconds||0,genre:track.genre||"",explicit:!!track.explicit,_blob:blob,_coverBlob:coverBlob||null,_size:blob.size,_savedAt:Date.now()}),userId);
+ const db=await openDB(userId);if(!canWrite())return false;
+ const transaction=db.transaction(STORE,"readwrite"),finished=done(transaction);
+ transaction.objectStore(STORE).put({id:track.id,title:track.title||"Unknown",artist:track.artist||track.uploader_name||"",uploader_id:track.uploader_id||"",uploader_name:track.uploader_name||"",cover_art_url:track.cover_art_url||"",audio_url:track.audio_url||"",_private_audio:!!track._private_audio,duration_seconds:track.duration_seconds||0,genre:track.genre||"",explicit:!!track.explicit,_blob:blob,_coverBlob:coverBlob||null,_size:blob.size,_savedAt:Date.now()});await finished;return true;
 }
-export async function putCoverArt(id,coverBlob,userId=activeAccount){
- const db=await openDB(userId),transaction=db.transaction(STORE,"readwrite"),finished=done(transaction),store=transaction.objectStore(STORE),request=store.get(id);
- request.onsuccess=()=>{if(request.result)store.put({...request.result,_coverBlob:coverBlob});};
- await finished;
+export async function putCoverArt(id,coverBlob,userId=activeAccount,canWrite=()=>true,expectedUrl=null){
+ const db=await openDB(userId);if(!canWrite())return false;
+ const transaction=db.transaction(STORE,"readwrite"),finished=done(transaction),store=transaction.objectStore(STORE),request=store.get(id);let saved=false;
+ request.onsuccess=()=>{if(request.result&&canWrite()&&(!expectedUrl||request.result.cover_art_url===expectedUrl)){store.put({...request.result,_coverBlob:coverBlob});saved=true;}};
+ await finished;return saved;
 }
 export async function getRecord(id,userId=activeAccount){
  if(!userId)return null;

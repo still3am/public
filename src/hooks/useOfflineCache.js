@@ -6,11 +6,11 @@ import {getCloudList,addCloudTrack,addCloudTracks} from "@/lib/offlineSync";
 
 const EVT="offlinecache:change",STATUS="offlinecache:downloads";
 const jobs=new Map(),autoQueued=new Set(),retryAfter=new Map(),removals=new Map(),cloudJobs=new Map(),storageReads=new Map(),cloudKnown=new Map();
-const downloadPause=new Map(),syncResults=new Map();
+const downloadPause=new Map(),syncResults=new Map(),coverRepairs=new Map(),coverRetryAfter=new Map();
 let generation=0;
 const emit=event=>window.dispatchEvent(new Event(event));
 function reportSync(uid,patch){const next={uid,error:false,pending:0,...syncResults.get(uid),...patch};syncResults.set(uid,next);emit(STATUS);return next;}
-const invalidate=()=>{syncResults.clear();generation++;jobs.clear();autoQueued.clear();retryAfter.clear();downloadPause.clear();removals.clear();cloudJobs.clear();cloudKnown.clear();storageReads.clear();emit(STATUS);};
+const invalidate=()=>{syncResults.clear();generation++;jobs.clear();autoQueued.clear();retryAfter.clear();downloadPause.clear();removals.clear();cloudJobs.clear();cloudKnown.clear();storageReads.clear();coverRepairs.clear();coverRetryAfter.clear();emit(STATUS);};
 // Track menus share one pending device read instead of loading every audio
 // blob again for each song card mounted on the page.
 window.addEventListener(EVT,()=>storageReads.clear());
@@ -29,7 +29,7 @@ async function toImageBlob(res) {
   if (raw.type && raw.type.startsWith("image/")) return raw;
   const buf = await raw.arrayBuffer();
   const b = new Uint8Array(buf);
-  let type = "image/jpeg";
+  let type = null;
   if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
     type = "image/png";
   } else if (
@@ -41,16 +41,38 @@ async function toImageBlob(res) {
   } else if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) {
     type = "image/gif";
   }
-  return new Blob([buf], { type });
+  else if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) type = "image/jpeg";
+  return type ? new Blob([buf], { type }) : null;
 }
 
+ 
+// Every mounted download button shares this repair queue. Never refetch the
+// same cover simultaneously; keep failed repairs off the hot render path.
+function repairMissingCovers(uid, rows, valid){
+ if(coverRepairs.has(uid)||!navigator.onLine||!valid())return;
+ const need=rows.filter(r=>r.cover_art_url&&!r._coverBlob?.type?.startsWith("image/")&&(coverRetryAfter.get(uid+":"+r.id)||0)<=Date.now()).slice(0,12);
+ if(!need.length)return;
+ const token=Symbol(uid);coverRepairs.set(uid,token);
+ (async()=>{let changed=false;try{
+  for(const row of need){
+   if(!valid()||!navigator.onLine)return;
+   const key=uid+":"+row.id;coverRetryAfter.set(key,Date.now()+300000);
+   try{const response=await fetch(row.cover_art_url,{signal:AbortSignal.timeout(10000)});if(!response.ok)continue;
+    const blob=await toImageBlob(response);
+    if(!blob||!valid())continue;
+    const saved=await putCoverArt(row.id,blob,uid,()=>valid(),row.cover_art_url);
+    if(saved){coverRetryAfter.delete(key);changed=true;}
+   }catch{}
+  }
+ }finally{if(coverRepairs.get(uid)===token){coverRepairs.delete(uid);if(changed&&valid())emit(EVT);}}})();
+}
 
 export function useOfflineCache(){
  const {user}=useAuth(),uid=user?.id,account=useRef(uid);account.current=uid;
  const [cachedIds,setCachedIds]=useState(null),[records,setRecords]=useState([]),[storageAvailable,setStorageAvailable]=useState(null),[downloading,setDownloading]=useState({}),[syncing,setSyncing]=useState(false);
  const recordsRef=useRef(records);recordsRef.current=records;
  const [syncState,setSyncState]=useState(()=>syncResults.get(uid)||{uid:null,error:false,pending:0});
- const refreshVersion=useRef(0),loadedFor=useRef(null),backfilled=useRef(new Set());
+ const refreshVersion=useRef(0),loadedFor=useRef(null);
  const active=useCallback(()=>!!uid&&account.current===uid&&getOfflineAccount()===uid,[uid]);
  const applyOrder=useCallback((all,ids)=>{
   if(!ids?.length)return [...all].sort((a,b)=>(b._savedAt||0)-(a._savedAt||0));
@@ -67,17 +89,10 @@ export function useOfflineCache(){
    loadedFor.current=uid;setStorageAvailable(true);setRecords(applyOrder(all,order));
    const next=new Set(all.map(r=>r.id));
    setCachedIds(previous=>previous&&previous.size===next.size&&[...next].every(id=>previous.has(id))?previous:next);
-   if(navigator.onLine){
-    const need=all.filter(r=>r.cover_art_url&&!backfilled.current.has(r.id)&&!r._coverBlob?.type?.startsWith("image/"));
-    if(need.length)(async()=>{let changed=false;for(const row of need){
-     if(started!==generation||!active())return;
-     backfilled.current.add(row.id);
-     try{const response=await fetch(row.cover_art_url,{signal:AbortSignal.timeout(10000)});if(response.ok){const blob=await toImageBlob(response);if(started!==generation||!active())return;await putCoverArt(row.id,blob,uid);changed=true;}}catch{}
-    }if(changed)emit(EVT);})();
-   }
+   repairMissingCovers(uid,all,()=>started===generation&&active());
   }catch{if(request===refreshVersion.current&&started===generation&&active()){setStorageAvailable(false);setCachedIds(previous=>previous||new Set());}}
  },[uid,active,applyOrder]);
- useEffect(()=>{loadedFor.current=null;backfilled.current.clear();setRecords([]);setCachedIds(null);setDownloading({});refresh();return()=>{refreshVersion.current++;};},[refresh]);
+ useEffect(()=>{loadedFor.current=null;setRecords([]);setCachedIds(null);setDownloading({});refresh();return()=>{refreshVersion.current++;};},[refresh]);
  useEffect(()=>{
   const status=()=>{const next={};for(const job of jobs.values())if(job.uid===uid)next[job.id]=true;setDownloading(next);setSyncing(cloudJobs.has(uid));setSyncState(syncResults.get(uid)||{uid:null,error:false,pending:0});};
   const changed=()=>{status();refresh();};
@@ -105,8 +120,9 @@ export function useOfflineCache(){
    let cover=null;
    try{if(track.cover_art_url){const response=await fetch(track.cover_art_url,{signal:AbortSignal.timeout(10000)});if(response.ok)cover=await toImageBlob(response);}}catch{}
    if(!valid())return false;
-   await putTrack(track,blob,cover,uid);
-   if(!valid()){await deleteRecord(id,uid);return false;}
+   // Check authorization/generation after opening the DB, before queueing the
+   // write. Never delete a committed file merely because the account changed.
+   if(!await putTrack(track,blob,cover,uid,valid)||!valid())return false;
    const saved=await getRecord(id,uid);if(!saved?._blob?.size)throw Error("Audio did not persist");
    const order=await getOrderIds(uid).catch(()=>[]);if(!valid())return false;
    await setOrderIds([id,...(order||[]).filter(value=>value!==id)],uid).catch(()=>{});
