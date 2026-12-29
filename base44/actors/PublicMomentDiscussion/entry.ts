@@ -21,6 +21,7 @@ const allowed={
  delete_comment:['action','id','comment_id']
 };
 const unsupported='Use the regular Moments discussion service for this content.';
+class UnsupportedDiscussion extends Error {}
 const permanent=p=>p&&(p.lifetime===undefined||p.lifetime===null||p.lifetime==='keep')&&(!p.expires_at||Number.isFinite(Date.parse(p.expires_at))&&Date.parse(p.expires_at)>Date.now())&&Array.isArray(p.media)&&p.media.every(item=>item&&!item.file_uri);
 const offsetOf=v=>v===undefined?0:Number.isSafeInteger(v)&&v>=0&&v<=100000?v:fail(422,'Invalid discussion page.');
 const get=async(entity,id)=>entity.get(id).catch(e=>{if(statusOf(e)===404)return null;throw e;});
@@ -47,7 +48,11 @@ function reactionState(post,uid,blocked){
 export default class PublicMomentDiscussion extends Actor {
  static callable=['interact'];
  handleConnect(connection){connection.reject(4003,'Use an authenticated discussion action.');}
- async interact(d,{identity,request}){
+ async interact(d,context){
+  try{return await this.performDiscussion(d,context);}
+  catch(error){if(error instanceof UnsupportedDiscussion)return {nativeUnsupported:true};throw error;}
+ }
+ async performDiscussion(d,{identity,request}){
   if(identity?.type!=='authenticated'||!validId(identity.userId))fail(401,'Sign in to join Moments.');
   if(!d||Array.isArray(d)||typeof d!=='object'||!Object.hasOwn(allowed,d.action)||!validId(d.id)||Object.keys(d).some(key=>!allowed[d.action].includes(key)))fail(422,'Choose a valid Moment discussion action.');
   const uid=identity.userId,scoped=createClientFromRequest(request),s=this.client.asServiceRole.entities;
@@ -67,7 +72,7 @@ export default class PublicMomentDiscussion extends Actor {
   const post=async()=>{
    const value=await get(s.Moment,d.id);
    if(value?.id!==d.id||value.status!=='published'||!await person(value.user_id))fail(404,'Moment unavailable.');
-   if(!permanent(value))fail(422,unsupported);
+   if(!permanent(value))throw new UnsupportedDiscussion(unsupported);
    return value;
   };
   let target=await post();
@@ -156,7 +161,7 @@ export default class PublicMomentDiscussion extends Actor {
   }
   if(d.action==='comment'){
    // The regular service still moderates arbitrary text and verifies GIFs.
-   if(!emojiComment(d.body))fail(422,unsupported);
+   if(!emojiComment(d.body))throw new UnsupportedDiscussion(unsupported);
    if(!requestId(d.request_id))fail(422,'Please retry your comment.');
    if(!await person(uid))fail(422,'Finish setting up your public profile before commenting.');
    const root=d.parent_id===undefined?null:await parent(d.parent_id),body=d.body.trim(),parentId=root?.id||'';
