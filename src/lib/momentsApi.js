@@ -153,7 +153,7 @@ async function readMomentsDirectly(action, data) {
    }),
    photo_autoplay: post.photo_autoplay || 'normal', clip_start: post.clip_start, clip_duration: post.clip_duration,
    music_volume: post.music_volume, original_volume: post.original_volume,
-   liked: !!viewer && (post.liker_ids || []).includes(viewer.id), like_count: (post.liker_ids || []).length, can_delete: !!viewer && post.user_id === viewer.id,
+   ...directReactionState(post,viewer,blocked), can_delete: !!viewer && post.user_id === viewer.id,
   };
  });
  if (action === 'get') {
@@ -211,11 +211,52 @@ async function publishNativeSongMoment(data){
  }
 }
 
+// Aggregate the already-authorized feed data. Never return reactor identities.
+function directReactionState(post,viewer,blocked){
+ const selected=new Map((post.liker_ids||[]).filter(id=>!blocked.has(id)).map(id=>[id,'❤️']));
+ for(const row of post.emoji_reactions||[])if(row?.user_id&&!blocked.has(row.user_id)&&typeof row.emoji==='string'&&row.emoji)selected.set(row.user_id,row.emoji);
+ const counts=new Map();for(const choice of selected.values())counts.set(choice,(counts.get(choice)||0)+1);
+ const mine=viewer?selected.get(viewer.id)||'':'';
+ return {liked:mine==='❤️',like_count:counts.get('❤️')||0,reactions:{mine,total:selected.size,counts:[...counts].map(([emoji,count])=>({emoji,count}))}};
+}
+
+const nativeDiscussionActions=new Set(['react','comments','replies','comment','delete_comment']);
+const nativeEmojiPattern=/^(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*|[\u{1F3F4}][\u{E0020}-\u{E007E}]+\u{E007F})$/u;
+export function isNativeDiscussion(action,data){
+ if(!nativeDiscussionActions.has(action)||!data||!(/^[A-Za-z0-9_-]{1,100}$/.test(data.id||''))||data.note_key!==undefined||data.note_owner!==undefined)return false;
+ if(action!=='comment')return true;
+ return !data.gif_id&&typeof data.body==='string'&&data.body.length<=1000&&!!data.body.trim()&&typeof Intl.Segmenter==='function'&&[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(data.body)].every(({segment})=>/^\s+$/u.test(segment)||nativeEmojiPattern.test(segment));
+}
+async function nativeDiscussion(action,data){
+ if(!isNativeDiscussion(action,data)||typeof base44.actors?.PublicMomentDiscussion!=='function')return null;
+ const user=await base44.auth.me().catch(error=>{if(statusOf(error)===401)return null;throw error;});
+ if(!user?.id)return null;
+ if(user.disabled||user.is_blocked)throw Object.assign(Error('Account unavailable.'),{status:403});
+ const payload={action,id:data.id};
+ for(const name of ['emoji','offset','parent_id','body','request_id','comment_id'])if(data[name]!==undefined)payload[name]=data[name];
+ try{
+  const result=await base44.actors.PublicMomentDiscussion(data.id).interact(payload);
+  if((await base44.auth.me())?.id!==user.id)throw Object.assign(Error('Account changed.'),{status:401});
+  if(action==='react'&&(!result?.reactions||result.reactions.mine!==data.emoji||!Array.isArray(result.reactions.counts)||!Number.isFinite(result.reactions.total)))throw Error('Your reaction was not confirmed.');
+  if(['comment','delete_comment'].includes(action)&&result?.success!==true)throw Error('Your comment was not confirmed.');
+  if(['comments','replies'].includes(action)&&(!Array.isArray(result?.items)||!Number.isSafeInteger(result.next_offset)))throw Error('Discussion could not be confirmed.');
+  return result;
+ }catch(error){
+  const message=String(error?.response?.data?.error||error?.response?.data?.message||error?.message||'');
+  // Only an explicit unsupported scope routes to the existing moderated
+  // service. Permission denials and uncertain writes are never retried.
+  if(statusOf(error)===422&&message.includes('Use the regular Moments discussion service for this content.'))return null;
+  if([404,501].includes(statusOf(error))&&/actor.*(?:not found|not available|unsupported)/i.test(message))return null;
+  throw error;
+ }
+}
+
 export async function momentsApi(action,data={}){
  const epoch = generation;
  const read = READ_ACTIONS.has(action);
  let direct;
  if(action==='publish')direct=await publishNativeSongMoment(data);
+ if(nativeDiscussionActions.has(action))direct=await nativeDiscussion(action,data);
  if(action==="get"){
   try{direct=await readDirect(action,data);}catch(error){
    if ([401,403].includes(statusOf(error))) throw error;
