@@ -32,6 +32,20 @@
         "blocked"
       ],
       "default": "queued"
+    },
+    "assist_session_id": {
+      "type": "string",
+      "maxLength": 80,
+      "default": ""
+    },
+    "screenshot_expected": {
+      "type": "boolean",
+      "default": false
+    },
+    "context_viewport": {
+      "type": "string",
+      "maxLength": 40,
+      "default": ""
     }
   },
   "required": [
