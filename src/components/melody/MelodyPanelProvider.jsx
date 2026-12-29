@@ -18,7 +18,7 @@ export default function MelodyPanelProvider({ children }) {
   const admin = isNovaAdmin(user);
   const { key: locationKey } = useLocation();
   const docked = !useIsMobile();
-  const scope = JSON.stringify([user?.id ?? null, admin, docked ? "desktop" : locationKey]);
+  const scope = JSON.stringify([user?.id ?? null, admin, docked ? "desktop" : admin ? "admin-mobile" : locationKey]);
   const [openScope, setOpenScope] = useState(null);
   const opener = useRef(null);
   const expanded = openScope === scope;

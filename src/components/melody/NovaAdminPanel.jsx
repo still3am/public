@@ -76,7 +76,7 @@ export default function NovaAdminPanel({docked=false,onClose}){
  }
  if(!isNovaAdmin(user))return null;
  return createPortal(<div className="melody-root nova-melody-root">
- <section ref={panel} role="dialog" aria-label="NOVA admin conversation" aria-modal={!docked||undefined} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet nova-melody" data-public-dialog={docked?undefined:""} data-melody-docked={docked?"":undefined} data-dragging={drag>0?"true":"false"} style={{"--nova-drag":drag+"px"}}>
+ <section ref={panel} role="dialog" aria-label="NOVA admin conversation" aria-modal={!docked||undefined} tabIndex={-1} className="melody-sheet melody-assistant melody-writing-sheet nova-melody" data-public-dialog={docked?undefined:""} data-melody-docked={docked?"":undefined} data-dragging={drag>0?"true":"false"} data-nova-tools={actionsOpen?"menu":showScreenshot||askAssist||assist.proposals.length?"support":undefined} style={{"--nova-drag":drag+"px"}}>
   <MotionGradient className="melody-inline-flow" colors={NOVA_FLOW} speed={busy ? .92 : .65} motion={flowOn?"flow":"static"}/>
   <span className="melody-chat-voice-glow" aria-hidden="true"/>
   <button className="melody-handle melody-assistant-handle nova-melody-handle" type="button" aria-label="Close NOVA" data-halo="off" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={()=>{if(!dragged.current)onClose();dragged.current=false;}}><span/></button>
