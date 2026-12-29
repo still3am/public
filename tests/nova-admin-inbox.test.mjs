@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {isNovaAdmin,novaDraft,scopeNovaThread,queueNovaMessage} from "../src/lib/novaInbox.js";
+import {isNovaAdmin,novaDraft,scopeNovaThread,queueNovaMessage,canPriorityWakeNova,NOVA_PRIORITY_WAKE_URL} from "../src/lib/novaInbox.js";
 const requestSchema=JSON.parse(fs.readFileSync("base44/entities/NovaAdminRequest.jsonc","utf8"));
 const replySchema=JSON.parse(fs.readFileSync("base44/entities/NovaAdminReply.jsonc","utf8"));
 const owner={id:"6a5676aa61ea8a51237aa4ef",role:"admin"},nova={id:"6b32b2c006ef913fe27916c9",role:"admin"},admin={id:"6a820770d8dcb6b31e91d563",role:"admin"},other={id:"admin-3",role:"admin"},listener={id:"listener-1",role:"user"};
@@ -58,3 +58,5 @@ assert.match(panel,/className="melody-reply-actions"/);
 assert.match(panel,/navigator\.clipboard\.writeText\(reply\.body\)/);
 assert.match(panel,/stickToBottom\.current/);
 console.log("PASS real large MELODY reply typography, copy action and non-disruptive transcript scrolling");
+
+assert.equal(canPriorityWakeNova(owner),true);assert.equal(canPriorityWakeNova(admin),true);assert.equal(canPriorityWakeNova(nova),false);assert.equal(canPriorityWakeNova(other),false);assert.equal(canPriorityWakeNova(listener),false);assert.equal(NOVA_PRIORITY_WAKE_URL,"mailto:nova.public@dotmail.com?subject=PUBLIC%20NOVA%20WAKE&body=Please%20check%20my%20PUBLIC%20inbox.");assert.match(panel,/priorityWake&&hasPending/);console.log("PASS owner-only explicit mailto wake, fixed signal, no message or identity data in URL");

@@ -38,3 +38,6 @@
 .nova-melody .nova-melody-reply .melody-reply-actions{margin-top:2px}
 .nova-melody .nova-melody-reply .melody-reply-actions button{min-height:44px;min-width:44px;display:inline-grid;place-items:center;box-shadow:none}
 .nova-melody .nova-melody-input textarea{overflow-y:auto}
+
+.nova-melody .nova-wake-menu{width:100%;display:flex;align-items:center;min-height:44px;gap:10px;padding:0 10px;border:0;color:white;text-align:left;border-radius:10px;font-size:13px;text-decoration:none}.nova-melody .nova-wake-menu:hover,.nova-melody .nova-wake-menu:focus-visible{background:rgba(255,255,255,.10)}
+.nova-melody .nova-wake-chip{display:inline-flex;align-items:center;gap:5px;color:#e7f9c9;text-decoration:none;font-size:11px;font-weight:650;min-height:34px;padding:2px 5px;margin:1px 0 0}.nova-melody .nova-wake-chip:focus-visible,.nova-melody .nova-wake-menu:focus-visible{outline:2px solid #d3f08b;outline-offset:2px}

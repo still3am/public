@@ -1,11 +1,11 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ArrowUp,RefreshCw,Plus,Check,Info,Waves,Copy} from "lucide-react";
+import {ArrowUp,RefreshCw,Plus,Check,Info,Waves,Copy,Zap} from "lucide-react";
 import {createPortal} from "react-dom";
 import MotionGradient from "@/components/MotionGradient";
 import "./melody.css";
 import {useAuth} from "@/lib/AuthContext";
 import {adminDatabase} from "@/api/base44Client";
-import {MAX_NOVA_MESSAGE,isNovaAdmin,novaDraft,queueNovaMessage,scopeNovaThread} from "@/lib/novaInbox";
+import {MAX_NOVA_MESSAGE,isNovaAdmin,novaDraft,queueNovaMessage,scopeNovaThread,canPriorityWakeNova,NOVA_PRIORITY_WAKE_URL} from "@/lib/novaInbox";
 import NovaAdminMark from "./NovaAdminMark";
 import "./nova-admin.css";
 
@@ -50,6 +50,8 @@ export default function NovaAdminPanel({docked=false,onClose}){
  function startDrag(e){dragStart.current=e.clientY;dragged.current=false;try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}}
  function moveDrag(e){if(dragStart.current===null)return;const dy=Math.max(0,e.clientY-dragStart.current);if(dy>8)dragged.current=true;setDrag(Math.min(120,dy*.78));}
  function endDrag(e){const dy=dragStart.current===null?0:e.clientY-dragStart.current;dragStart.current=null;setDrag(0);if(e.type!=="pointercancel"&&dy>70)closeRef.current?.();}
+ const hasPending=thread.some(x=>x.status==="queued"||x.status==="acknowledged");
+ const priorityWake=canPriorityWakeNova(user);
  const lastKey=thread.at(-1)?.id+":"+thread.flatMap(x=>x.replies).at(-1)?.id;
  useEffect(()=>{if(feed.current&&stickToBottom.current)feed.current.scrollTop=feed.current.scrollHeight;},[lastKey]);
  useEffect(()=>{const field=composer.current;if(!field)return;field.style.height="auto";field.style.height=Math.min(110,Math.max(44,field.scrollHeight))+"px";},[body]);
@@ -81,9 +83,9 @@ export default function NovaAdminPanel({docked=false,onClose}){
   </div>
   <div className="sr-only" role="status">{copyNotice}</div><div className="nova-melody-status" aria-live="polite">{error?<p role="alert" className="melody-status">{error}</p>:busy?<p role="status" className="melody-status">Sending to NOVA…</p>:null}</div>
   <div className="melody-composer nova-melody-composer">
-   {actionsOpen&&<div className="nova-melody-actions" role="group" aria-label="NOVA actions"><button type="button" onClick={()=>{setIncludePage(v=>!v);}} aria-pressed={includePage}><Info size={18}/><span>{includePage?"Page context included":"Include page context"}</span>{includePage&&<Check size={16}/>}</button><button type="button" aria-pressed={flowOn} onClick={()=>setFlowOn(v=>!v)}><Waves size={18}/><span>Flow {flowOn?"on":"off"}</span></button><button type="button" onClick={()=>{refresh();setActionsOpen(false);}}><RefreshCw size={18}/><span>Refresh messages</span></button><button type="button" onClick={()=>setShowInfo(v=>!v)} aria-expanded={showInfo}><Info size={18}/><span>Privacy & delivery</span></button>{showInfo&&<p>Actual NOVA checks messages periodically, not instantly. Only you, NOVA and PUBLIC's owner can review your admin messages. Don't include passwords or private listener files.</p>}</div>}
+   {actionsOpen&&<div className="nova-melody-actions" role="group" aria-label="NOVA actions"><button type="button" onClick={()=>{setIncludePage(v=>!v);}} aria-pressed={includePage}><Info size={18}/><span>{includePage?"Page context included":"Include page context"}</span>{includePage&&<Check size={16}/>}</button>{priorityWake&&<a className="nova-wake-menu" href={NOVA_PRIORITY_WAKE_URL} rel="noreferrer" title="Opens your mail app; send this notification from your ChatGPT-linked email"><Zap size={18}/><span>Priority wake by email</span></a>}<button type="button" aria-pressed={flowOn} onClick={()=>setFlowOn(v=>!v)}><Waves size={18}/><span>Flow {flowOn?"on":"off"}</span></button><button type="button" onClick={()=>{refresh();setActionsOpen(false);}}><RefreshCw size={18}/><span>Refresh messages</span></button><button type="button" onClick={()=>setShowInfo(v=>!v)} aria-expanded={showInfo}><Info size={18}/><span>Privacy & delivery</span></button>{showInfo&&<p>Actual NOVA checks messages periodically, not instantly. Only you, NOVA and PUBLIC's owner can review your admin messages. Don't include passwords or private listener files.</p>}</div>}
    <form className="melody-command" onSubmit={send}><button type="button" className="melody-close melody-command-menu" aria-label="NOVA actions" aria-expanded={actionsOpen} onClick={()=>setActionsOpen(v=>!v)} data-halo="off"><Plus size={21}/></button><div className="melody-input-wrap nova-melody-input" data-busy={busy}><label className="sr-only" htmlFor="nova-admin-text">Message NOVA</label><textarea ref={composer} id="nova-admin-text" placeholder="Tell me what’s on your mind" value={body} maxLength={MAX_NOVA_MESSAGE} disabled={busy} onChange={e=>setBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent?.isComposing){e.preventDefault();send(e);}}} rows={1} enterKeyHint="send"/></div><button className="melody-close nova-melody-send" type="submit" aria-label="Send message to NOVA" disabled={busy||!body.trim()} data-halo="off">{body.trim()?<ArrowUp size={22}/>:<NovaAdminMark size={24}/>}</button></form>
-   <p className="nova-melody-footnote">Admin workspace · owner & NOVA can view · periodic replies{includePage?" · page included":""}</p>
+   <p className="nova-melody-footnote">Admin workspace · owner & NOVA can view · periodic replies{includePage?" · page included":""}</p>{priorityWake&&hasPending&&<a className="nova-wake-chip" href={NOVA_PRIORITY_WAKE_URL} rel="noreferrer" title="Opens your mail app. Send the prefilled notification from the email linked to ChatGPT. No message content is included."><Zap size={13}/> Wake NOVA now by email</a>}
   </div>
  </section></div>,document.body);
 }

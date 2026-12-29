@@ -37,3 +37,8 @@ export async function queueNovaMessage({db,draft,isCurrent}){
   throw error;
  }
 }
+
+// A manual, notification-only priority wake. Never include the draft or message
+// text, artist information, or auth credentials in the external mail link.
+export const canPriorityWakeNova=user=>isNovaAdmin(user)&&["6a820770d8dcb6b31e91d563","6a5676aa61ea8a51237aa4ef"].includes(user.id);
+export const NOVA_PRIORITY_WAKE_URL="mailto:nova.public@dotmail.com?subject=PUBLIC%20NOVA%20WAKE&body=Please%20check%20my%20PUBLIC%20inbox.";
