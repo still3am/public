@@ -11,6 +11,8 @@ export function validNovaAction(action,session,user,now=Date.now()){
 }
 export function sessionDraft(user,path,width,now=Date.now(),key=crypto.randomUUID()){
  if(!isNovaAdmin(user))throw Error("Admin required.");
- return {owner_id:user.id,session_key:key,page_path:safeNovaPage(path),viewport:novaViewport(width),status:"active",expires_at:new Date(now+NOVA_ASSIST_DURATION).toISOString()};
+ return {owner_id:user.id,session_key:key,page_path:safeNovaPage(path),viewport:novaViewport(width),status:"active",mode:"takeover",expires_at:new Date(now+NOVA_ASSIST_DURATION).toISOString()};
 }
 export function eligibleNovaActions(rows,session,user,now=Date.now()){return novaList(rows).filter(x=>validNovaAction(x,session,user,now));}
+
+export function validAutomaticNovaAction(action,session,user,now=Date.now()){return session?.mode==="takeover"&&validNovaAction(action,session,user,now);}

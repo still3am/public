@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {activeNovaSession,validNovaAction,sessionDraft,eligibleNovaActions} from "../src/lib/novaAssist.js";
+import {activeNovaSession,validNovaAction,sessionDraft,eligibleNovaActions,validAutomaticNovaAction} from "../src/lib/novaAssist.js";
 import {novaDraft} from "../src/lib/novaInbox.js";
 const user={id:"6a820770d8dcb6b31e91d563",role:"admin"},now=Date.now();
 const session={...sessionDraft(user,"/profile/private-id",520,now,"session-key-abcdefgh"),id:"s",created_by_id:user.id};
@@ -15,3 +15,5 @@ assert.equal(eligibleNovaActions([action,{...action,id:"b",target_route:"/evil"}
 const draft=novaDraft("review",user.id,"test-key","/connect/private-code",{screenshotExpected:true,assistSessionId:"s",viewport:"phone"});
 assert.equal(draft.context_path,"/connect");assert.equal(draft.screenshot_expected,true);assert.equal(draft.assist_session_id,"s");assert.equal(draft.context_viewport,"phone");
 console.log("PASS guided nav scope, revocation, expiry, safe route, immutable creator, minimized screenshot request");
+
+assert.equal(session.mode,"takeover");assert.equal(validAutomaticNovaAction(action,session,user,now),true);assert.equal(validAutomaticNovaAction(action,{...session,mode:"guided"},user,now),false);assert.equal(validAutomaticNovaAction({...action,target_route:"https://example.invalid"},session,user,now),false);assert.equal(validAutomaticNovaAction(action,{...session,status:"ended"},user,now),false);console.log("PASS explicit takeover mode, legacy consent and safe-route restrictions");
