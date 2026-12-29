@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
+import {useLocation} from 'react-router-dom';
 import '@/components/rail-dock.css';
 const edges=['left','right','top','bottom'];
 export default function useRailDock(){
  const [edge,setEdge]=useState(()=>{try{return edges.find(e=>e===localStorage.getItem('rail-edge'))||'left'}catch{return 'left'}});
  const settling=useRef(null),cleanup=useRef(null), suppress=useRef(false);
+ const {pathname}=useLocation();
  useEffect(()=>()=>cleanup.current?.(),[]);
  useEffect(()=>{
   const viewport=window.visualViewport;
@@ -21,7 +23,7 @@ export default function useRailDock(){
  },[edge]);
  useEffect(()=>{
   if(edge!=='top' && edge!=='bottom')return;
-  const nav=document.querySelector('aside.desktop-sidebar .desktop-sidebar-nav');
+  const nav=document.querySelector('aside.desktop-sidebar .mini-rail-links');
   if(!nav)return;
   function wheel(e){
    if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
@@ -33,6 +35,24 @@ export default function useRailDock(){
   nav.addEventListener('wheel',wheel,{passive:false});
   return ()=>nav.removeEventListener('wheel',wheel);
  },[edge]);
+ useEffect(()=>{
+  const nav=document.querySelector('aside.desktop-sidebar .mini-rail-links');
+  const link=nav?.querySelector('[aria-current=page]');
+  if(!nav||!link)return;
+  const frame=requestAnimationFrame(()=>{
+   const item=link.getBoundingClientRect(),box=nav.getBoundingClientRect();
+   // Scroll only the rail itself; selecting a pinned destination cannot move the page.
+   if(nav.scrollWidth>nav.clientWidth){
+    if(item.left<box.left)nav.scrollLeft-=box.left-item.left;
+    else if(item.right>box.right)nav.scrollLeft+=item.right-box.right;
+   }
+   if(nav.scrollHeight>nav.clientHeight){
+    if(item.top<box.top)nav.scrollTop-=box.top-item.top;
+    else if(item.bottom>box.bottom)nav.scrollTop+=item.bottom-box.bottom;
+   }
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[edge,pathname]);
  function start(e){
   if(!e.isPrimary||e.button!==0)return;
   const handle=e.target.closest('.desktop-sidebar-brand');
@@ -130,7 +150,7 @@ export default function useRailDock(){
    if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id);
    if(p?.type==='pointerup'){setEdge(next);el.dataset.edge=next;try{localStorage.setItem('rail-edge',next)}catch{}window.base44NativeBridge?.haptics?.impact('light')}
    const end=el.getBoundingClientRect();
-   const nav=el.querySelector('.desktop-sidebar-nav');
+   const nav=el.querySelector('.mini-rail-links');
    const link=nav?.querySelector('[aria-current=page]');
    if(nav && link){
     const item=link.getBoundingClientRect(),box=nav.getBoundingClientRect();

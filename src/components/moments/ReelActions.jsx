@@ -1,4 +1,4 @@
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {startReactionPress} from '@/lib/reactionPress';
 import {Heart,MessageCircle,Share2,MoreHorizontal,Play,Pause,Volume2,VolumeX} from 'lucide-react';
 
@@ -28,7 +28,18 @@ export function ReelShare({disabled,onClick}){
  return <button type="button" className="reel-action-button" disabled={disabled} onClick={onClick} aria-label="Share update"><Share2 size={24}/></button>;
 }
 export function ReelMenu({children}){
- return <details className="reel-menu" onKeyDown={event=>{if(event.key!=='Escape'||!event.currentTarget.open)return;event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}} onClick={event=>{if(event.target.closest?.('button,a'))event.currentTarget.open=false;}}>
-  <summary aria-label="More options"><MoreHorizontal size={25}/></summary><div>{children}</div>
+ const menu=useRef(null),[open,setOpen]=useState(false);
+ useEffect(()=>{
+  const details=menu.current;
+  if(!details||!open)return;
+  const closeOutside=event=>{if(details.open&&!details.contains(event.target))details.open=false;};
+  const closeOnFeedScroll=event=>{if(details.open&&event.target instanceof Element&&event.target.contains(details)&&event.target!==details)details.open=false;};
+  document.addEventListener('pointerdown',closeOutside,true);
+  document.addEventListener('focusin',closeOutside,true);
+  document.addEventListener('scroll',closeOnFeedScroll,true);
+  return()=>{document.removeEventListener('pointerdown',closeOutside,true);document.removeEventListener('focusin',closeOutside,true);document.removeEventListener('scroll',closeOnFeedScroll,true);};
+ },[open]);
+ return <details ref={menu} onToggle={event=>setOpen(event.currentTarget.open)} className="reel-menu" onKeyDown={event=>{if(event.key!=='Escape'||!event.currentTarget.open)return;event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus({preventScroll:true});}} onClick={event=>{const action=event.target.closest?.('button,a');if(!action)return;event.currentTarget.open=false;if(event.detail===0&&action.matches('[data-pm-save]'))event.currentTarget.querySelector('summary')?.focus({preventScroll:true});}}>
+  <summary aria-label="More options"><MoreHorizontal size={25} aria-hidden="true"/></summary><div role="group" aria-label="Moment options">{children}</div>
  </details>;
 }
