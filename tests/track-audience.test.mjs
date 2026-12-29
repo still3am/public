@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createTrackAudienceResolver} from '../src/lib/trackAudience.js';
+let reads=0,blocks=0,viewer={id:'a',role:'user'},resolve;
+const audience=createTrackAudienceResolver(async()=>{reads++;return viewer;},async uid=>{blocks++;return [{user_id:uid,blocked_user_id:'b'},{user_id:'c',blocked_user_id:uid},{user_id:'x',blocked_user_id:'y'}]});
+const a=audience.read(),b=audience.read();assert.equal(a,b);const result=await a;assert.deepEqual(result.hidden,['b','c']);assert.equal(reads,1);assert.equal(blocks,1);
+await audience.read();assert.equal(reads,2,'no stale authorization cache');audience.reset();assert.throws(result.assertCurrent,/account changed/);
+viewer={id:'a',disabled:true};await assert.rejects(audience.read(),e=>e.status===403);
+viewer={id:'admin',role:'admin'};assert.deepEqual((await audience.read()).hidden,[]);
+const slow=createTrackAudienceResolver(async()=>viewer,()=>new Promise(r=>{resolve=r}));viewer={id:'a'};const pending=slow.read();await Promise.resolve();slow.reset();resolve([]);await assert.rejects(pending,/account changed/);
+console.log('PASS account-scoped concurrent audience check, block filtering and fail-closed invalidation');

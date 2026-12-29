@@ -23,3 +23,15 @@ const xReject=assert.rejects(x,e=>e.code==='PUBLIC_ACCOUNT_CHANGED'),yReject=ass
 await next();guard2.reset();jobs.at(-1).resolve(['old']);await Promise.all([xReject,yReject]);
 const z=guard2.entities.Track.filter({a:7},large);await next();jobs.at(-1).reject({response:{status:429,headers:{'retry-after':'2'}}});await assert.rejects(z);await assert.rejects(guard2.entities.Track.filter({a:8},large),e=>e.status===429);
 console.log('PASS native read coalescing, bounded concurrency, verification reserve, write independence, account reset and provider cooldown');
+
+// Record reads have their own provider budget, dedupe identical in-flight gets,
+// and never retain a completed result or block small-list confirmation.
+const getJobs=[],getCalls=[],getNative={Track:{get(id){getCalls.push(id);return new Promise((resolve,reject)=>getJobs.push({resolve,reject}));},filter:async()=>['list'],update:async(id,patch)=>({id,...patch})}};
+const guard3=createNativeReadGuard(getNative,{getLimit:2,maxWaitMs:35,windowMs:100,concurrency:2});
+const G=guard3.entities.Track;
+const g1=G.get('x'),g2=G.get('x');assert.equal(g1,g2);await next();assert.deepEqual(getCalls,['x']);
+await G.update('x',{title:'changed'});const g3=G.get('x');assert.notEqual(g1,g3,'write invalidates in-flight get');await next();assert.deepEqual(getCalls,['x','x']);
+getJobs[0].resolve({id:'x',title:'old'});getJobs[1].resolve({id:'x',title:'changed'});await Promise.all([g1,g3]);
+const blockedGet=G.get('y');const rejectGet=assert.rejects(blockedGet,e=>e.status===429);assert.deepEqual(await G.filter({}, {limit:1}),['list'],'record budget does not stop list confirmations');await rejectGet;
+await new Promise(r=>setTimeout(r,110));const g4=G.get('y');await next();getJobs.at(-1).reject({status:429});await assert.rejects(g4);await assert.rejects(G.get('z'),e=>e.status===429);assert.deepEqual(await G.filter({}, {limit:1}),['list'],'get cooldown does not block list reads');
+console.log('PASS independent get budget, in-flight ID coalescing and mutation isolation');
