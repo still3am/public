@@ -46,6 +46,27 @@
       "type": "string",
       "maxLength": 40,
       "default": ""
+    },
+    "screenshot_url": {
+      "type": "string",
+      "maxLength": 4096,
+      "default": "",
+      "description": "Short-lived signed URL to an explicitly uploaded private diagnostic image, not a public asset."
+    },
+    "screenshot_expires_at": {
+      "type": "string",
+      "maxLength": 40,
+      "default": ""
+    },
+    "screenshot_mime": {
+      "type": "string",
+      "enum": [
+        "",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "default": ""
     }
   },
   "required": [
