@@ -23,13 +23,20 @@ export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,m
   job.busy=true;
   setState(old=>old.key===job.key?{...old,error:'',loading:true}:{...empty,key:job.key,loading:true});
   try{
-   const result=await withReadTimeout(loadPickerPage(readTrackMetadata,job.plan,position),12000,'Music took too long to load.');
-   if(!current(job.key,job.version))return;
-   const seen=job.fetched;let added=0;
-   for(const row of result.rows)if(row?.id&&!seen.has(row.id)){seen.add(row.id);added++;}
-   if(append&&result.next&&!added&&result.next.batch===position.batch)throw Error('Music pagination did not advance.');
+   let page=position,result,rows=[];
+   // A page can contain tracks excluded by field permissions or the current
+   // listener's preferences. Scan a small bounded window before showing empty.
+   for(let scan=0;scan<4;scan++){
+    result=await withReadTimeout(loadPickerPage(readTrackMetadata,job.plan,page),12000,'Music took too long to load.');
+    if(!current(job.key,job.version))return;
+    const seen=job.fetched;let added=0;
+    for(const row of result.rows)if(row?.id&&!seen.has(row.id)){seen.add(row.id);added++;}
+    if((append||scan>0)&&result.next&&!added&&result.next.batch===page.batch)throw Error('Music pagination did not advance.');
+    rows=pickableTracks(result.rows,{...filterRef.current,libraryIds:job.saved});
+    if(rows.length||!result.next)break;
+    page=result.next;
+   }
    job.next=result.next;job.failed=null;
-   const rows=pickableTracks(result.rows,{...filterRef.current,libraryIds:job.saved});
    setState(old=>({key:job.key,rows:append?[...new Map([...old.rows,...rows].map(row=>[row.id,row])).values()]:rows,loading:false,error:'',next:result.next}));
   }catch(error){if(current(job.key,job.version)){job.failed={position,append};const message=Number(error?.response?.status??error?.status)===429?'Music is catching up.':'Music could not finish loading.';setState(old=>({...old,key:job.key,loading:false,error:message}));}}
   finally{job.busy=false;}
@@ -47,7 +54,7 @@ export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,m
      saved=[...new Set(rows.map(row=>row.track_id).filter(Boolean))];
     }
     if(!current(key,version))return;
-    const job={key,version,saved,plan:pickerPlan({scope,uid,query,savedIds:saved,ownIds:f.ownIds}),next:null,failed:null,busy:false,fetched:new Set()};
+    const job={key,version,saved,plan:pickerPlan({scope,uid,query,savedIds:saved,ownIds:f.ownIds,momentMode:f.momentMode,hideExplicit:f.hideExplicit}),next:null,failed:null,busy:false,fetched:new Set()};
     session.current=job;
     await readPage(job,{batch:0,cursor:null,legacy:0},false);
    }catch{if(current(key,version))setState(old=>({...old,key,loading:false,error:'Your saved music could not load.'}));}

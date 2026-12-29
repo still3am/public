@@ -6,6 +6,7 @@ assert.equal(plan.batches.length,3);assert.equal(plan.batches[0].$and[2].id.$in.
 assert.equal(pickerPlan({scope:'library',savedIds:[]}).batches.length,0);
 const own=pickerPlan({scope:'own',uid:'me',ownIds:['additional']});assert.deepEqual(own.batches[0].$and[2],{$or:[{uploader_id:'me'},{id:{$in:['additional']}}]});
 assert.equal(pickerPlan({scope:'popular'}).sort,'-play_count');
+const playable=pickerPlan({momentMode:true,hideExplicit:true});assert.deepEqual(playable.batches[0].$and[0].audio_url,{$exists:true,$ne:''});assert.deepEqual(playable.batches[0].$and[0].explicit,{$ne:true});
 const patterns=pickerSearchQuery('cafe + [x]').$and;assert(new RegExp(patterns[0].$or[0].title.$regex,'i').test('Café'));assert(new RegExp(patterns[1].$or[0].title.$regex,'i').test('+'));assert(new RegExp(patterns[2].$or[0].title.$regex,'i').test('[x]'));
 const rows=[mk('one',{play_count:2}),mk('two',{play_count:10}),mk('private',{is_published:false}),mk('pending',{approval_status:'pending'}),mk('protected',{_private_audio:true}),mk('short',{duration_seconds:2}),mk('blocked',{uploader_id:'hidden'}),mk('explicit',{explicit:true}),mk('one',{cover_art_url:'cover'})];
 assert.deepEqual(pickableTracks(rows,{query:'cafe +',scope:'popular',momentMode:true,hidden:['hidden'],hideExplicit:true}).map(r=>r.id),['two','one']);

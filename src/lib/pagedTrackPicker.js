@@ -12,8 +12,8 @@ export function pickerSearchQuery(query){
  return words.length?{$and:words.map(word=>({$or:['title','artist','uploader_name','genre'].map(field=>({[field]:{$regex:accentPattern(word.slice(0,48)),$options:'i'}}))}))}:{};
 }
 const matches=(row,query)=>displaySearch(query).split(' ').filter(Boolean).every(word=>displaySearch([row.title,row.artist,row.uploader_name,row.genre].join(' ')).includes(word));
-export function pickerPlan({scope='all',uid='',query='',savedIds=[],ownIds=[]}={}){
- const shared={is_published:true,approval_status:'approved'},search=pickerSearchQuery(query);
+export function pickerPlan({scope='all',uid='',query='',savedIds=[],ownIds=[],momentMode=false,hideExplicit=false}={}){
+ const shared={is_published:true,approval_status:'approved',...(hideExplicit?{explicit:{$ne:true}}:{}),...(momentMode?{audio_url:{$exists:true,$ne:''}}:{})},search=pickerSearchQuery(query);
  const queryFor=rule=>({$and:[shared,search,rule]});
  const sort=scope==='popular'?'-play_count':'-created_date';
  if(scope==='library'){
