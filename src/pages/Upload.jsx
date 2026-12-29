@@ -61,9 +61,10 @@ export default function Upload() {
    {q.items.length > 0 && <h2 className="text-base font-semibold">Upload activity</h2>}
    {q.items.map((item) => <article key={item.id} className="rounded-2xl border border-border p-4 space-y-2">
     <p className="font-semibold break-words">{item.title || item.file.name}</p>
-    <p className="text-sm text-muted-foreground">{item.feedback || 'Waiting'}{item.status === 'error' ? ' · Your file is retained in this open tab for retry.' : ''}</p>
+    <p className="text-sm text-muted-foreground">{item.feedback || 'Waiting'}{item.status === 'error' ? (item.retryable===false?' · Automatic retry is paused.':' · Your file is retained in this open tab for retry.') : ''}</p>
     <progress max="100" value={item.progress} className="w-full h-2 accent-foreground" aria-label={`Upload ${item.file.name}`} />
-    {item.status === 'error' && <AutoRecover scope="Upload.jsx4306" run={() => q.retry(item.id)} />}
+    {item.status === 'error' && item.retryable!==false && <AutoRecover scope="Upload.jsx4306" run={() => q.retry(item.id)} />}
+    {item.status === 'error' && <button type="button" className="min-h-11 text-sm text-muted-foreground underline" onClick={()=>q.remove(item.id)}>Remove from upload queue</button>}
     {item.status === 'done' && <Link className="text-sm underline" to="/my-uploads">Play or edit in your library</Link>}
    </article>)}
   </div>

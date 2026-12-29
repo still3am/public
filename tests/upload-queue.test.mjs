@@ -36,7 +36,7 @@ console.log('PASS batch audio/video, unsupported file, permission, recovery afte
  }
  const glass=fs.readFileSync('src/components/NavigationGlass.jsx','utf8');
  const onscroll=glass.slice(glass.indexOf('const scroll=event=>'),glass.indexOf('const surfaces=new MutationObserver'));
- assert.match(onscroll,/clearTimeout\(rest\);rest=setTimeout\(queueScan,130\)/);
+ assert.match(onscroll,/clearTimeout\(rest\);rest=setTimeout\(\(\)=>\{queueScan\(\);wakeRims\(\);\},130\)/);
  assert.doesNotMatch(onscroll,/requestAnimationFrame|setProperty|scrollTop|scrollLeft|Math\.sin/);
  assert.match(glass,/pointerdown:point,pointermove:point,pointerup:lift/);
  const css=fs.readFileSync('src/components/navigation-glass.css','utf8');
