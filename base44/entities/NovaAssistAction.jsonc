@@ -139,7 +139,12 @@
         "/music-requests",
         "/suggestions",
         "/settings/transitions",
-        "/support"
+        "/support",
+        "/my-uploads",
+        "/unfinished-uploads",
+        "/notifications",
+        "/admin",
+        "/upload"
       ],
       "rls": {
         "update": {
@@ -299,7 +304,12 @@
               "/music-requests",
               "/suggestions",
               "/settings/transitions",
-              "/support"
+              "/support",
+              "/my-uploads",
+              "/unfinished-uploads",
+              "/notifications",
+              "/admin",
+              "/upload"
             ]
           }
         }
