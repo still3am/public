@@ -30,7 +30,7 @@ export function genreInventory(tracks){
   if(!group){group={genre:name,tracks:new Map()};groups.set(key,group);}
   if(!group.tracks.has(track.id))group.tracks.set(track.id,track);
  }
- return [...groups.values()].map(g=>({genre:g.genre,count:g.tracks.size,cover:pickGenreArtwork([...g.tracks.values()],1)[0]||""})).sort((a,b)=>Number(genreKey(a.genre)==="other")-Number(genreKey(b.genre)==="other")||b.count-a.count||a.genre.localeCompare(b.genre));
+ return [...groups.values()].map(g=>({genre:g.genre,count:g.tracks.size,cover:[...g.tracks.values()].find(t=>clean(t.cover_art_url))?.cover_art_url||""})).sort((a,b)=>b.count-a.count||a.genre.localeCompare(b.genre));
 }
 export function summarizeGenre(tracks){
  const rows=genreRanking(tracks);const artists=new Set(rows.map(t=>clean(t.artist).toLocaleLowerCase("en")).filter(Boolean));

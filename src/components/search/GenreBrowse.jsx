@@ -4,9 +4,8 @@ import TrackOptionsMenu from '@/components/track/TrackOptionsMenu';
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Pause, Play } from "lucide-react";
-import Logo from "@/components/Logo";
-import { reportActionError } from "@/lib/actionError";
-import { summarizeGenre,genreRanking,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount,pickGenreArtwork,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE } from "@/lib/genreCatalogue";
+import { MixArt } from "@/components/home/MadeForYou";
+import { genreRanking,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE } from "@/lib/genreCatalogue";
 import { appearsInReleaseFeeds } from "@/lib/releaseFeedVisibility";
 import ReleaseList from "@/components/ReleaseList";
 import { usePlayer } from "@/context/PlayerContext";
@@ -26,46 +25,19 @@ function Artwork({ source, className = "" }) {
     : <div className={`grid place-items-center bg-muted ${className}`}><Disc3 aria-hidden="true" /></div>;
 }
 
-export function GenreHeader({ genre, tracks, partial=false, incompleteError=false, onBack }) {
-  const player=usePlayer();
-  const {count,playable,covers}=useMemo(()=>summarizeGenre(tracks),[tracks]);
-  const [busy,setBusy]=useState(false),lock=useRef(false),alive=useRef(true);
-  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  const current=playable.some(t=>t.id===player.currentTrack?.id);
-  const playing=current&&player.isPlaying;
-  const hue=Array.from(genre).reduce((value,char)=>(value*31+char.codePointAt(0))%360,0);
-  async function playGenre(){
-    if(lock.current||!playable.length)return;
-    lock.current=true;setBusy(true);
-    try{if(current)player.togglePlay();else{player.setShuffle(false);await player.playTrackAt(playable,0);}}
-    catch(error){reportActionError(error,"This genre could not start. Please try again.");}
-    finally{lock.current=false;if(alive.current)setBusy(false);}
-  }
-  return <header className="genre-masthead" style={{"--genre-hue":hue}}>
+export function GenreHeader({ genre, tracks, onBack,partial=false,incompleteError=false }) {
+  const cover = tracks.find(track => track.cover_art_url)?.cover_art_url;
+  const hue = Array.from(genre).reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
+
+  return <header className="genre-masthead" style={{ "--genre-hue": hue }}>
+    {cover && <div aria-hidden="true" className="genre-masthead-cover"><Artwork source={cover} /></div>}
     <button data-navigation-circle="" type="button" onClick={onBack}
-      aria-label="Back to all genres" className="genre-masthead-back"><ArrowLeft size={20}/></button>
-    {covers.length>0&&<div aria-hidden="true" className={`genre-masthead-art ${covers.length===1?"is-single":""}`}>
-      {covers.map((cover,index)=><Artwork key={cover} source={cover} className={`genre-hero-cover cover-${index}`}/>)}
-    </div>}
-    <div className="genre-masthead-copy">
-      <span className="genre-masthead-kicker"><Logo width="60px" className="genre-brand-logo"/><span>Genres</span></span>
-      <h1>{genre}</h1>
-      {partial?<p role="status">{incompleteError?"Showing available music":"More music is loading…"}</p>:count>0?<p>{count.toLocaleString()} {count===1?"song":"songs"}</p>:<p>Explore this corner of PUBLIC.</p>}
-      <button type="button" className="genre-masthead-play" aria-label={(playing?"Pause ":"Play ")+genre} disabled={busy||!playable.length} onClick={playGenre}>
-        {playing?<Pause size={19} fill="currentColor"/>:<Play size={19} fill="currentColor"/>}<span>{busy?"Starting…":playing?"Pause":"Play"}</span>
-      </button>
-    </div>
+      aria-label="Back to all genres" className="genre-masthead-back">
+      <ArrowLeft size={20} />
+    </button>
+    <h1>{genre}</h1>
+    {partial&&<span role="status" className="sr-only">{incompleteError?"Showing available music":"More music is loading…"}</span>}
   </header>;
-}
-function GenreMixTile({mix}){
-  // A still editorial composition is easier to scan and avoids running a
-  // separate animated gradient in every genre playlist card.
-  const covers=pickGenreArtwork(mix.tracks,2);
-  return <div className="genre-mix-art" style={{"--mix-a":mix.palette[0],"--mix-b":mix.palette[1],"--mix-c":mix.palette[2]}}>
-    <div className="genre-mix-cover-stack" aria-hidden="true">{covers.map((source,index)=><Artwork key={source} source={source} className={`genre-mix-cover stack-${index}`}/>)}</div>
-    <Logo width="70px" className="genre-mix-logo"/>
-    <div className="genre-mix-copy"><strong>{mix.artTitle||mix.title}</strong><span>{mix.tracks.length} {mix.tracks.length===1?"song":"songs"} · {mix.subtitle}</span></div>
-  </div>;
 }
 
 function Shelf({ id = undefined, title, children,footer=null }) {
@@ -142,7 +114,7 @@ function Shelf({ id = undefined, title, children,footer=null }) {
 function CoverCard({ track=undefined,to, source, title, artist, onPlay = undefined, playing = false, wide = false }) {
   const PlaybackIcon = playing ? Pause : Play;
   const lp=useLongPressMenu(!track,{allowButtons:true});
-  return <div ref={lp.ref} {...lp.handlers} onClickCapture={e=>{if(e.currentTarget.contains(e.target)&&lp.consumeLongPress()){e.preventDefault();e.stopPropagation();}}} className={`song-menu-surface genre-song-card relative shrink-0 snap-start ${wide ? "genre-video-card" : "genre-square-card"}`}>
+  return <div ref={lp.ref} {...lp.handlers} onClickCapture={e=>{if(e.currentTarget.contains(e.target)&&lp.consumeLongPress()){e.preventDefault();e.stopPropagation();}}} className={`song-menu-surface genre-song-card relative shrink-0 snap-start ${wide ? "w-[94%] md:w-[72%] lg:w-[66%]" : "genre-square-card"}`}>
     <Link to={to} className="genre-card-link" aria-label={wide ? `Watch ${title} by ${artist || "the artist"}` : undefined}>
       <div className="relative">
         <Artwork source={source} className={`${wide ? "aspect-video rounded-2xl" : "aspect-square rounded-xl"} w-full object-cover`} />
@@ -195,9 +167,9 @@ export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
 
   return <div className="genre-detail">
     {mixes.length > 0 && <Shelf id="genre-playlists" title="Genre playlists">
-      {mixes.map(mix => <Link key={mix.id} className="genre-mix-card"
+      {mixes.map(mix => <Link key={mix.id} className="personal-mix-card"
         to={{ search: new URLSearchParams({ genre, mix: mix.id }).toString() }} state={{genreMixEntry:true}} aria-label={`Open ${mix.title}`}>
-        <GenreMixTile mix={mix}/>
+        <MixArt mix={mix} />
       </Link>)}
     </Shelf>}
     {popular.length > 0 && <section aria-labelledby="genre-top-songs-heading" className="genre-shelf min-w-0">
@@ -220,7 +192,7 @@ export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
       {emerging.map(track=>songCard(track,emergingQueue))}
     </Shelf>}
 
-    {videos.length>0&&<Shelf id="genre-videos" title="Music videos" footer={videos.length>GENRE_VIDEO_PAGE_SIZE?<div className="genre-video-more"><span role="status">{Math.min(videoLimit,videos.length)} of {videos.length} videos</span>{videoLimit<videos.length&&<button type="button" aria-controls="genre-videos-rail" onClick={()=>setVideoLimit(value=>value+GENRE_VIDEO_PAGE_SIZE)}>Show more</button>}</div>:null}>
+    {videos.length>0&&<Shelf id="genre-videos" title="Music videos" footer={videoLimit<videos.length?<div className="genre-video-more"><button type="button" aria-controls="genre-videos-rail" onClick={()=>setVideoLimit(value=>value+GENRE_VIDEO_PAGE_SIZE)}>Show more</button></div>:null}>
       {genreVideoPage(videos,videoLimit).map(({ track, artwork }) => <CoverCard key={track.id} track={track} to={`/track/${track.id}#music-video`}
         source={artwork} title={track.title} artist={track.artist} wide />)}
     </Shelf>}

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {genreInventory,genreTracksFor,genreRanking,isGenrePlayable,summarizeGenre,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE} from "../src/lib/genreCatalogue.js";
 import {buildGenreMixes} from "../src/lib/genreMixes.js";
 const track=(id,extra={})=>({id,genre:"R&B",title:"Song "+id,artist:"Artist "+id,is_published:true,approval_status:"approved",audio_url:"synthetic",cover_art_url:"cover-"+id,play_count:0,published_at:"2026-12-01T00:00:00Z",...extra});
-test("normalized genre inventory deduplicates and filters nonpublic songs, puts Other last",()=>{
+test("normalized genre inventory deduplicates and filters nonpublic songs, preserves original ordering and first artwork",()=>{
  const rows=[track("a",{genre:"R&B",play_count:1}),track("b",{genre:" r&b ",play_count:22}),track("b",{genre:" r&b "}),track("x",{genre:"R&B",is_published:false}),track("y",{approval_status:"pending"}),track("o",{genre:"Other"}),track("u",{genre:"Other"}),track("p",{genre:"Pop"})];
  assert.deepEqual(genreTracksFor(rows,"r&b").map(t=>t.id),["a","b"]);
- assert.deepEqual(genreInventory(rows),[{genre:"R&B",count:2,cover:"cover-b"},{genre:"Pop",count:1,cover:"cover-p"},{genre:"Other",count:2,cover:"cover-o"}]);
+ assert.deepEqual(genreInventory(rows),[{genre:"Other",count:2,cover:"cover-o"},{genre:"R&B",count:2,cover:"cover-a"},{genre:"Pop",count:1,cover:"cover-p"}]);
 });
 test("hero artwork and play queue use verified genre rows, avoid duplicate images and unavailable songs",()=>{
  const rows=[track("a",{play_count:9}),track("b",{play_count:8,cover_art_url:"cover-a",audio_url:""}),track("c",{play_count:5,_private_audio:true,audio_url:""}),track("d",{play_count:99,approval_status:"rejected"})];
@@ -42,4 +42,13 @@ test("video shelf starts with a bounded page and reveals every original item in 
  assert.equal(genreVideoPage(rows).length,GENRE_VIDEO_PAGE_SIZE);
  assert.deepEqual(genreVideoPage(rows,24),rows.slice(0,24));
  assert.deepEqual(genreVideoPage(rows,300),rows);
+});
+
+test("approved genre visual design stays count-free and uses original masthead and gradient mix cards",async()=>{
+ const fs=await import("node:fs/promises");
+ const crate=await fs.readFile(new URL("../src/components/search/VinylCrate.jsx",import.meta.url),"utf8");
+ const browse=await fs.readFile(new URL("../src/components/search/GenreBrowse.jsx",import.meta.url),"utf8");
+ assert.ok(!crate.includes("g.count")&&!crate.includes("genres.length} genres"));
+ assert.ok(browse.includes("<h1>{genre}</h1>")&&browse.includes("<MixArt mix={mix} />")&&!browse.includes("genre-masthead-copy"));
+ assert.ok(browse.includes("genreVideoPage(videos,videoLimit)")&&browse.includes("genreShelfTarget(positions,left,max,direction,padding)"));
 });

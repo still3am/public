@@ -56,7 +56,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
           <div className="track-hero-shade" aria-hidden="true" />
           <div className="track-release-info">
             <h1>{mix.kind==="genre" ? mix.title : <BrandCopy>{mix.title}</BrandCopy>}</h1>
-            <p className="release-subtitle">{[mix.subtitle, tracks.length + (tracks.length === 1 ? ' song' : ' songs')].filter(Boolean).join(' · ')}</p>
+            <p className="release-subtitle">{[mix.subtitle, mix.kind==='genre'?'':tracks.length + (tracks.length === 1 ? ' song' : ' songs')].filter(Boolean).join(' · ')}</p>
             <div className="release-play-controls">
               <button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>
                 {busy ? <Loader2 size={22} className="animate-spin" /> : playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{playing ? 'Pause' : 'Play'}
