@@ -1,0 +1,179 @@
+{
+  "name": "NovaAdminReply",
+  "type": "object",
+  "description": "Replies from NOVA's authorized operator connection to the individual admin who sent a request.",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "recipient_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "response_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 180
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "answer",
+        "progress",
+        "needs_owner",
+        "result"
+      ],
+      "default": "answer"
+    },
+    "release_id": {
+      "type": "string",
+      "maxLength": 80,
+      "default": ""
+    }
+  },
+  "required": [
+    "request_id",
+    "recipient_id",
+    "response_key",
+    "body",
+    "kind"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.recipient_id": "{{user.id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6a820770d8dcb6b31e91d563"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

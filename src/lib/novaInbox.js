@@ -1,0 +1,38 @@
+// Native entity-backed mailbox. No AI provider invocation or simulated replies.
+export const MAX_NOVA_MESSAGE=4000;
+export const isNovaAdmin=user=>Boolean(user?.id&&user.role==="admin");
+export function novaList(value){return Array.isArray(value)?value:Array.isArray(value?.items)?value.items:[];}
+export function scopeNovaThread(requests,replies,userId){
+ if(!userId)return [];
+ const own=novaList(requests).filter(x=>x?.id&&x.requester_id===userId);
+ const ids=new Set(own.map(x=>x.id));
+ const grouped=new Map();
+ for(const x of novaList(replies)){if(x?.id&&x.recipient_id===userId&&ids.has(x.request_id)){
+  if(!grouped.has(x.request_id))grouped.set(x.request_id,[]);
+  grouped.get(x.request_id).push(x);
+ }}
+ const time=x=>Date.parse(x.created_date||"")||0;
+ return own.slice().sort((a,b)=>time(a)-time(b)).map(req=>({...req,replies:(grouped.get(req.id)||[]).sort((a,b)=>time(a)-time(b))}));
+}
+export function novaDraft(body,uid,clientId,path=""){
+ const text=String(body||"").trim();
+ if(!uid||!clientId||!text||text.length>MAX_NOVA_MESSAGE)throw Error("Enter a message of 1–4,000 characters.");
+ // Only the route path is included, never query strings, tokens or page data.
+ const safePath=typeof path==="string"&&path.startsWith("/")?path.split(/[?#]/,1)[0].slice(0,160):"";
+ return {requester_id:uid,client_id:clientId,body:text,context_path:safePath,status:"queued"};
+}
+export async function queueNovaMessage({db,draft,isCurrent}){
+ const actor=await db.auth.me();
+ if(!isNovaAdmin(actor)||actor.id!==draft.requester_id||!isCurrent())throw Error("Your admin session changed. Reopen NOVA.");
+ const scope={requester_id:actor.id,client_id:draft.client_id};
+ const existing=novaList(await db.entities.NovaAdminRequest.filter(scope,"-created_date",2));
+ if(existing.length){if(existing[0].body!==draft.body)throw Error("Message ID conflict. Refresh your conversation.");return existing[0];}
+ if(!isCurrent())throw Error("Your admin session changed. Reopen NOVA.");
+ try{return await db.entities.NovaAdminRequest.create(draft);}
+ catch(error){
+  // A network failure may occur after commit. Reconcile the immutable request
+  // identifier once; never blindly create again.
+  try{const found=novaList(await db.entities.NovaAdminRequest.filter(scope,"-created_date",2));if(found[0]?.body===draft.body)return found[0];}catch{}
+  throw error;
+ }
+}

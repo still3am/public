@@ -1,0 +1,160 @@
+{
+  "name": "NovaAdminRequest",
+  "type": "object",
+  "description": "Private messages from a verified PUBLIC admin to the actual NOVA assistant. No generic AI-generated response.",
+  "properties": {
+    "requester_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "client_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 100
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "context_path": {
+      "type": "string",
+      "maxLength": 160,
+      "default": ""
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "acknowledged",
+        "answered",
+        "blocked"
+      ],
+      "default": "queued"
+    }
+  },
+  "required": [
+    "requester_id",
+    "client_id",
+    "body",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.requester_id": "{{user.id}}"
+        },
+        {
+          "data.status": "queued"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "data.requester_id": "{{user.id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "id": "6a5676aa61ea8a51237aa4ef"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6a820770d8dcb6b31e91d563"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "id": "6b32b2c006ef913fe27916c9"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "$or": [
+            {
+              "user_condition": {
+                "id": "6a5676aa61ea8a51237aa4ef"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6a820770d8dcb6b31e91d563"
+              }
+            },
+            {
+              "user_condition": {
+                "id": "6b32b2c006ef913fe27916c9"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

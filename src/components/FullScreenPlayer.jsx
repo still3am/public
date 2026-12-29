@@ -36,6 +36,9 @@ import PlayPauseButton from "@/components/PlayPauseButton";
 import QueuePanel from "@/components/QueuePanel";
 import MelodyAssistant from "@/components/melody/MelodyAssistant";
 import MelodyMark from "@/components/melody/MelodyMark";
+import NovaAdminMark from "@/components/melody/NovaAdminMark";
+import NovaAdminPanel from "@/components/melody/NovaAdminPanel";
+import {isNovaAdmin} from "@/lib/novaInbox";
 import { useLoungeHost } from "@/hooks/useLoungeHost";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOfflineCoverUrl } from "@/hooks/useOfflineCoverUrl";
@@ -49,6 +52,7 @@ export default function FullScreenPlayer({ onClose }) {
   const navigate = useNavigate();
   const p = usePlayer();
   const { user } = useAuth();
+  const novaAdmin=isNovaAdmin(user);
   const { isInLibrary, toggle: toggleLibrary } = useLibrary();
   const offlineCover = useOfflineCoverUrl(p.currentTrack?.id, p.currentTrack?.cover_art_url);
   const coverUrl = useCoverUrl(offlineCover);
@@ -251,7 +255,7 @@ export default function FullScreenPlayer({ onClose }) {
     {id:'lyrics',label:'Lyrics',icon:MessageSquareText,active:showingLyrics||showLyricsPanel,onClick:()=>{setShowQueue(false);if(window.matchMedia('(min-width:1280px)').matches)setShowLyricsPanel(value=>!value);else setLyricsMode(value=>!value);}},
     {id:'queue',label:'Queue',icon:ListMusic,active:showQueue,onClick:toggleQueue},
     {id:'connect',label:'Connect',icon:UsersRound,active:!!p.tv,onClick:()=>{setShowQueue(false);setShowConnect(true);}},
-    {id:'melody',label:'MELODY',icon:MelodyMark,active:showMelody,onClick:event=>{setShowQueue(false);setLyricsMode(false);setShowLyricsPanel(false);if(melodyPanel?.docked)melodyPanel.toggle(event.currentTarget);else setShowMelody(true);}}
+    {id:'melody',label:novaAdmin?'NOVA':'MELODY',icon:novaAdmin?NovaAdminMark:MelodyMark,active:showMelody,onClick:event=>{setShowQueue(false);setLyricsMode(false);setShowLyricsPanel(false);if(melodyPanel?.docked)melodyPanel.toggle(event.currentTarget);else setShowMelody(true);}}
   ];
   if (!t) return null;
 
@@ -383,7 +387,7 @@ export default function FullScreenPlayer({ onClose }) {
 
       {showConnect && createPortal(<ConnectMenu lounge={lounge} onClose={() => setShowConnect(false)} />, document.body)}
 
-      {!melodyPanel?.docked && mobileMelody && <MelodyAssistant key={user?.id || "guest"} onClose={() => setShowMelody(false)} />}
+      {!melodyPanel?.docked && mobileMelody && (novaAdmin?<NovaAdminPanel key={user?.id} onClose={()=>setShowMelody(false)}/>:<MelodyAssistant key={user?.id || "guest"} onClose={()=>setShowMelody(false)}/>)}
 
 
 
