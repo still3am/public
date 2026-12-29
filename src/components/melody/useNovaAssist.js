@@ -32,7 +32,7 @@ export default function useNovaAssist(user){
   update();window.addEventListener("resize",update);document.addEventListener("visibilitychange",update);return()=>{ignore=true;window.removeEventListener("resize",update);document.removeEventListener("visibilitychange",update);};
  },[pathname,session?.id]);
  useEffect(()=>{if(!session?.id)return;let disposed=false,running=false;const poll=async()=>{if(running||document.visibilityState!=="visible"||!activeNovaSession(sessionRef.current,actorRef.current))return;running=true;try{const current=sessionRef.current,rows=await db.entities.NovaAssistAction.filter({session_id:current.id,recipient_id:actorRef.current.id,status:"proposed"},"-created_date",10);if(!disposed&&sessionRef.current?.id===current.id)setProposals(eligibleNovaActions(rows,sessionRef.current,actorRef.current));}catch{}finally{running=false;}};
-  poll();const timer=setInterval(poll,10000);window.addEventListener("focus",poll);return()=>{disposed=true;clearInterval(timer);window.removeEventListener("focus",poll);};
+  poll();const timer=setInterval(poll,10000);let unsubscribe;try{unsubscribe=db.entities.NovaAssistAction.subscribe(event=>{if(event?.data?.session_id===session.id&&event?.data?.recipient_id===actorRef.current?.id)poll();});}catch{}window.addEventListener("focus",poll);return()=>{disposed=true;clearInterval(timer);if(typeof unsubscribe==="function")try{unsubscribe();}catch{}window.removeEventListener("focus",poll);};
  },[session?.id]);
  const respond=useCallback(async(action,allow)=>{
   const current=sessionRef.current;if(lock.current||!validNovaAction(action,current,actorRef.current))return;

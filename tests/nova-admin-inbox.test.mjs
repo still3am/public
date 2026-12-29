@@ -50,7 +50,7 @@ assert.match(panel,/createPortal\(/);
 assert.match(panel,/visualViewport/);
 assert.match(panel,/className="melody-command"/);
 assert.match(panel,/motion=\{flowOn\?"flow":"static"\}/);
-assert.match(panel,/checks messages periodically/);assert.match(panel,/showScreenshot&&!actionsOpen&&!askAssist/);assert.match(panel,/askAssist&&!actionsOpen&&!showScreenshot/);assert.doesNotMatch(panel,/nova-melody-footnote|nova-melody-from|nova-melody-question-meta/);
+assert.match(panel,/NovaAdminReply\.subscribe/);assert.doesNotMatch(panel,/nova-wake-menu|nova-wake-icon|Privacy & delivery/);assert.match(panel,/showScreenshot&&!actionsOpen&&!askAssist/);assert.match(panel,/askAssist&&!actionsOpen&&!showScreenshot/);assert.doesNotMatch(panel,/nova-melody-footnote|nova-melody-from|nova-melody-question-meta/);
 console.log("PASS shared MELODY sheet, actual Flow renderer, compact composer, keyboard viewport, safe mail delivery notice");
 
 assert.match(panel,/className="melody-typed-line nova-reply-text"/);
@@ -59,6 +59,6 @@ assert.match(panel,/navigator\.clipboard\.writeText\(reply\.body\)/);
 assert.match(panel,/stickToBottom\.current/);
 console.log("PASS real large MELODY reply typography, copy action and non-disruptive transcript scrolling");
 
-assert.equal(canPriorityWakeNova(owner),true);assert.equal(canPriorityWakeNova(admin),true);assert.equal(canPriorityWakeNova(nova),false);assert.equal(canPriorityWakeNova(other),false);assert.equal(canPriorityWakeNova(listener),false);assert.equal(NOVA_PRIORITY_WAKE_URL,"mailto:nova.public@dotmail.com?subject=PUBLIC%20NOVA%20WAKE&body=Please%20check%20my%20PUBLIC%20inbox.");assert.match(panel,/priorityWake&&<a className="nova-wake-icon"/);assert.match(panel,/aria-label="Wake NOVA now by email"/);console.log("PASS owner-only explicit mailto wake, fixed signal, no message or identity data in URL");
+assert.equal(canPriorityWakeNova(owner),true);assert.equal(canPriorityWakeNova(admin),true);assert.equal(canPriorityWakeNova(nova),false);assert.equal(canPriorityWakeNova(other),false);assert.equal(canPriorityWakeNova(listener),false);assert.equal(NOVA_PRIORITY_WAKE_URL,"mailto:nova.public@dotmail.com?subject=PUBLIC%20NOVA%20WAKE&body=Please%20check%20my%20PUBLIC%20inbox.");assert.doesNotMatch(panel,/NOVA_PRIORITY_WAKE_URL/);assert.match(panel,/data-state=\{request\.status\}/);console.log("PASS owner-only explicit mailto wake, fixed signal, no message or identity data in URL");
 
 assert.equal(novaDraft("hello",admin.id,"x","/connect/secret-code?auth=secret").context_path,"/connect");assert.equal(novaDraft("hello",admin.id,"x","/login/reset-token").context_path,"");assert.equal(novaDraft("hello",admin.id,"x","/profile/private-id").context_path,"/profile");console.log("PASS minimized page context, unobtrusive accessible status and compact NOVA surface");
