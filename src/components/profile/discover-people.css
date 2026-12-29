@@ -180,3 +180,19 @@
 .public-app .profile-actions button[aria-label="Unfollow"]:not(:disabled){display:none!important}
 
 .public-app a[href="/artist-dashboard"]{display:none!important}
+
+/* Profile palettes are animated behind this unboxed shelf. Use opaque theme
+   ink/surfaces so Follow and navigation stay legible over every color. */
+html .public-app .profile-page.profile-redesigned .profile-community-column .profile-person-tile .profile-discover-follow{
+ background:hsl(var(--foreground));color:hsl(var(--background));border:1px solid hsl(var(--foreground));
+}
+html .public-app .profile-page.profile-redesigned .profile-community-column .profile-person-tile .profile-discover-follow[aria-pressed=true]{
+ background:hsl(var(--background));color:hsl(var(--foreground));border-color:hsl(var(--foreground)/.3);
+}
+html .public-app .profile-page.profile-redesigned .profile-community-column .profile-people-shelf .shelf-page-arrow{
+ background:hsl(var(--background));color:hsl(var(--foreground));border-color:hsl(var(--foreground)/.25);
+}
+html .public-app .profile-page.profile-redesigned .profile-community-column .profile-person-tile .profile-discover-follow:focus-visible,
+html .public-app .profile-page.profile-redesigned .profile-community-column .profile-people-shelf .shelf-page-arrow:focus-visible{
+ outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0007;
+}
