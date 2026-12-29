@@ -11,7 +11,7 @@ globalThis.__state=initial=>{const i=index++;return [i in values?values[i]:initi
 const tracks=[1,2,3].map(i=>({id:"song"+i,title:"Song "+i,artist:"Artist",created_date:"2026-10-0"+i,play_count:i}));
 globalThis.__player={queue:tracks,currentTrack:tracks[1],isPlaying:true,togglePlay:()=>calls.push("toggle"),playTrackAt:(queue,index)=>calls.push({queue,index})};
 const common=`const React=globalThis.__React,useState=globalThis.__state,useEffect=()=>{},useMemo=fn=>fn(),useRef=()=>({current:{}});
-const Link="a",Loader2=()=>null,Mic2=Loader2,LoadError=Loader2,PullToRefresh="div";
+const ReleaseLoading=()=>null;const Link="a",Loader2=()=>null,Mic2=Loader2,LoadError=Loader2,PullToRefresh="div";
 `;
 const artist=await load("src/pages/PublicRecords.jsx",common+`
 const useParams=()=>({id:"artist"}),useNavigate=()=>()=>{},useToast=()=>({toast(){}}),usePlayer=()=>globalThis.__player,useAuth=()=>({user:null});

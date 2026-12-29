@@ -1,3 +1,4 @@
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 import {BrandMark} from '@/components/Logo';
 import ArtistMusicVideos from "@/components/ArtistMusicVideos";
 import { useColorPalette } from "@/hooks/useColorPalette";
@@ -33,7 +34,6 @@ import {
   ChevronLeft,
   ChevronRight,
   MoreHorizontal, Share2, Shuffle, Info,
-  Loader2,
   Music,
   Mic2,
   Globe,
@@ -201,13 +201,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   }, [id, fallbackArtist?.name, user?.id, user?.show_explicit, user?.adult_confirmed]);
 
   if (loadError && !artist) return <LoadError onRetry={load} />;
-  if (loading && !artist) {
-    return (
-      <div className="py-24 grid place-items-center">
-        <Loader2 className="animate-spin text-foreground/40" />
-      </div>);
-
-  }
+  if (loading && !artist) return <ReleaseLoading label="Loading artist…" backTo="/records" backLabel="Public Records" portrait/>;
 
   if (!artist) {
     return (

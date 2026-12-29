@@ -1,3 +1,4 @@
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 import ArtworkViewer from "@/components/ArtworkViewer";
 import SongCatalogInfo from '@/components/SongCatalogInfo';
 import TrackCatalogLyrics from '@/components/TrackCatalogLyrics';
@@ -131,13 +132,7 @@ export default function TrackDetail() {
   }
 
   if (loadError && !track) return <LoadError onRetry={load} />;
-  if (loading) {
-    return (
-      <div role="status" aria-label="Loading page" className="py-20 grid place-items-center">
-        <Loader2 className="animate-spin" />
-      </div>);
-
-  }
+  if (loading) return <ReleaseLoading label="Loading song…"/>;
   if (!track) return <EmptyState title="Track unavailable" description="Search by song or artist to find another version." action={<Link className="pm-recovery" to="/search">Find music</Link>} />;
 
   const isCurrent = p.currentTrack?.id === track.id;

@@ -1,3 +1,4 @@
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 import { viewedProfilePalette } from "@/lib/themePalettes.js";
 import { useViewedProfilePalette } from "@/lib/useTheme.js";
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
@@ -491,7 +492,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
   const refreshProfile = () => load(true);
   if (loadError && !profile) return <LoadError message="This profile couldn’t open." onRetry={refreshProfile} />;
   if (loading && !profile) {
-    return <p role="status" className="py-12 text-center text-muted-foreground">Opening profile…</p>;
+    return <ReleaseLoading label="Opening profile…" backTo="/" backLabel="Home" portrait/>;
   }
 
   if (!profile) return <EmptyState title="User not found" />;

@@ -1,8 +1,9 @@
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 import AutoRecover from "@/components/AutoRecover";
 import ArtworkViewer from "@/components/ArtworkViewer";
 import {useEffect,useState} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
-import {Play,Pause,Shuffle,Disc3,Loader2,ChevronLeft,Share2,ListMusic,MoreHorizontal} from 'lucide-react';
+import {Play,Pause,Shuffle,Disc3,ChevronLeft,Share2,ListMusic,MoreHorizontal} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
 import {useAuth} from '@/lib/AuthContext';
 import {useSafety} from '@/context/SafetyContext';
@@ -33,7 +34,7 @@ export default function AlbumDetail(){
  useEffect(()=>{const refresh=()=>setRevision(n=>n+1);window.addEventListener('catalog:invalidate',refresh);return()=>window.removeEventListener('catalog:invalidate',refresh);},[]);
  const album=data.key===key?data.album:null,cover=useCoverUrl(album?.cover_art_url);
  useEffect(()=>setFailed(false),[cover]);
- if(data.loading||data.key!==key)return <div className="py-20 grid place-items-center" role="status" aria-label="Loading album"><Loader2 className="animate-spin"/></div>;
+ if(data.loading||data.key!==key)return <ReleaseLoading label="Loading album…"/>;
  if(data.error)return <div className="py-20 text-center"><p>This album could not load.</p><AutoRecover scope="AlbumDetail.jsx2659" run={()=>setRevision(n=>n+1)}/></div>;
  if(!album)return <div className="py-20 text-center"><h1 className="text-2xl font-bold">Album unavailable</h1><p className="text-sm text-muted-foreground mt-3">There are no playable songs on this album right now.</p><Link to="/search" className="pm-recovery mt-4">Find music</Link></div>;
  const albumQueue=album.tracks.map(t=>({...t,album_id:'metadata:'+album.key}));

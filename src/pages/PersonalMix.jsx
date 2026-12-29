@@ -1,7 +1,7 @@
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 import AutoRecover from "@/components/AutoRecover";
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
-import {Loader2} from 'lucide-react';
 import {useAuth} from '@/lib/AuthContext';
 import {useSafety} from '@/context/SafetyContext';
 import {getPublishedTracks} from '@/lib/catalogCache';
@@ -35,7 +35,7 @@ export default function PersonalMix(){
  useEffect(()=>{snapshot.current=location.state;setData({owner:null,id:null,mix:null,error:false,loading:true,warning:false});load();return()=>{version.current++;};},[id,user?.id]);
  useEffect(()=>{const changed=()=>load();window.addEventListener('catalog:invalidate',changed);window.addEventListener('preferences:changed',changed);return()=>{window.removeEventListener('catalog:invalidate',changed);window.removeEventListener('preferences:changed',changed);};},[id,user?.id]);
  const back=()=>window.history.state?.idx>0?nav(-1):nav('/');
- if(data.owner!==user?.id||data.id!==id||data.loading)return <div className="py-20 grid place-items-center" role="status" aria-label="Loading your mix"><Loader2 className="animate-spin"/></div>;
+ if(data.owner!==user?.id||data.id!==id||data.loading)return <ReleaseLoading label="Loading your mix…" backTo="/" backLabel="Home"/>;
  if(data.error)return <div className="py-16 text-center"><p>This mix could not load.</p><AutoRecover scope="PersonalMix.jsx3456" run={()=>load(true)}/><Link className="block mt-4 text-sm underline" to="/">Back to Home</Link></div>;
  if(!data.mix)return <div className="py-16 text-center"><h1 className="text-2xl font-bold">This mix is not ready yet</h1><p className="text-sm text-muted-foreground mt-3">Save or play more music to build this selection.</p><Link className="pm-recovery mt-4" to="/recent">Explore new releases</Link>{data.warning&&<AutoRecover scope="PersonalMix.jsx3930" run={()=>load(true)}/>}<Link className="block mt-5 text-sm underline" to="/">Back to Home</Link></div>;
  const mix={...data.mix,tracks:data.mix.tracks.filter(t=>!blocked.has(t.uploader_id))};

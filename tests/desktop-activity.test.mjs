@@ -19,6 +19,7 @@ const useSafety=()=>({blocked:new Set(["blocked"])}),useSearchParams=()=>[global
 const formatDistanceToNow=()=>"Recently";const serviceNotificationLink=globalThis.__serviceNotificationLink;
 const Bell=()=>null,Heart=Bell,UserPlus=Bell,Music=Bell,MessageCircle=Bell,CheckCheck=Bell,Send=Bell,Loader2=Bell,Search=Bell,X=Bell,Avatar=Bell,Image=Bell,SafetyControls=Bell;
 const Link=({to,children,...props})=>React.createElement("a",{href:to,...props},children);
+const ContentRows=({label})=>React.createElement("p",{role:"status"},label);
 const EmptyState=({title,description})=>React.createElement("div",null,title,description),LoadError=()=>React.createElement("p",null,"Loading failed");
 `;
 const code=ts.transpileModule(stubs+fs.readFileSync("src/pages/Notifications.jsx","utf8").replace(/^import[^;]+;/gm,""),{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -37,3 +38,7 @@ console.log("PASS desktop Activity search, shared filtering, blocked users, pagi
 
 globalThis.__activity.error=false;globalThis.__params=new URLSearchParams('view=music');globalThis.__activity.notifications=[{id:'requested',type:'music_request_available',actor_id:'creator',actor_name:'PUBLIC',track_id:'requested-song',read:false,comment:'Now on PUBLIC: A song'}];
 assert.match(html(),/Listen on PUBLIC/);assert.match(html(),/href="\/track\/requested-song"/);assert.doesNotMatch(html(),/View completed idea/);
+globalThis.__activity={...globalThis.__activity,notifications:[],loading:true,error:false,hasMore:false,unreadCount:0};
+assert.match(html(),/<h1>Activity<\/h1>/);
+assert.match(html(),/Loading activity/);
+assert.doesNotMatch(html(),/No notifications yet|You’re all caught up/);

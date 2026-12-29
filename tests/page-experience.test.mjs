@@ -51,3 +51,11 @@ assert.match(download,/if \(!shuffle && activeQueue\)/);
 assert.match(download,/songs?"?\s*on this device|song"\s*:\s*"songs"\} on this device/);
 assert.doesNotMatch(fs.readFileSync('src/components/moments/moment-editor-panels.css','utf8'),/--source-art/,'rejected decorative tile treatment must not return');
 console.log('PASS stable chart and recent page loading/error/empty states, accessible selected filters, offline queue guard, unfinished upload scope and restored compact Moment cards');
+
+const skeleton=await load('src/components/ContentSkeleton.jsx',`const React=globalThis.pageUxReact;const Link=({to,children,...props})=>React.createElement("a",{href:to,...props},children);`);
+const releaseMarkup=renderToStaticMarkup(React.createElement(skeleton.ReleaseLoading,{label:"Loading album",backTo:"/search",backLabel:"Search"}));
+assert.match(releaseMarkup,/aria-busy="true"/);assert.match(releaseMarkup,/Loading album/);assert.match(releaseMarkup,/href="\/search"/);
+assert.doesNotMatch(releaseMarkup,/animate-spin/);
+for(const page of ['TrackDetail','AlbumDetail','PersonalMix','PlaylistDetail','PublicRecords','Profile']){
+ assert.match(fs.readFileSync('src/pages/'+page+'.jsx','utf8'),/<ReleaseLoading label=/);
+}

@@ -1,3 +1,4 @@
+import {ReleaseLoading} from "@/components/ContentSkeleton";
 import {BrandMark} from '@/components/Logo';
 import ArtworkViewer from "@/components/ArtworkViewer";
 import {DragDropContext,Droppable,Draggable} from '@hello-pangea/dnd';
@@ -22,7 +23,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { usePlayer } from '@/context/PlayerContext';
 import { readAllPages } from '@/lib/readPages';
 import { removePlaylistTracks, movePlaylistSong, shufflePlaylist } from '@/lib/playlistActions';
-import { Play, Pause, Shuffle, Plus, Pencil, Trash2, Share2, ListMusic, Search, GripVertical, Users, X, Check, Loader2, ImagePlus, ChevronLeft, MoreHorizontal, Copy } from 'lucide-react';
+import { Play, Pause, Shuffle, Plus, Pencil, Trash2, Share2, ListMusic, Search, GripVertical, Users, X, Check, ImagePlus, ChevronLeft, MoreHorizontal, Copy } from 'lucide-react';
 import TrackRow from '@/components/TrackRow';
 import AddToPlaylistPicker from '@/components/playlist/AddToPlaylistPicker';
 import EmptyState from '@/components/EmptyState';
@@ -370,9 +371,9 @@ export default function PlaylistDetail() {
   }
   const playAll = (shuffle) => {if (!tracks.length) return;p.setShuffle(false);p.playTrackAt(shuffle ? shufflePlaylist(tracks) : tracks, 0);};
   if(deviceOnly&&!deviceAccountActive(user?.id))return <EmptyState title="Playlist unavailable" description="This private playlist belongs to another account or device." action={<Link to="/library">Back to library</Link>}/>;
-  if (playlist && (playlist.id !== id || loadedScope !== savedScope)) return error ? <LoadError onRetry={load} /> : <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
+  if (playlist && (playlist.id !== id || loadedScope !== savedScope)) return error ? <LoadError onRetry={load} /> : <ReleaseLoading label="Loading playlist…" backTo={user?"/library":"/search"} backLabel={user?"Library":"Search"}/>;
   if (error && !playlist) return <LoadError onRetry={load} />;
-  if (loading && !playlist) return <div className="py-16 grid place-items-center"><Loader2 className="animate-spin" /></div>;
+  if (loading && !playlist) return <ReleaseLoading label="Loading playlist…" backTo={user?"/library":"/search"} backLabel={user?"Library":"Search"}/>;
   if (!playlist) return <EmptyState title="Playlist unavailable" description="This playlist may be private or no longer available." action={<Link className="pm-recovery" to="/search">Explore music</Link>} />;
   return <div className="track-page track-editorial track-redesigned track-artist-layout release-page playlist-release-page pl-page" data-managing={editMode}>
   <div className="track-detail-content">

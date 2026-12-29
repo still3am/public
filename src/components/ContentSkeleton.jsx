@@ -15,3 +15,16 @@ export function RouteLoading({moments=false}){
  </div>;
  return <div className="pm-route-loading"><p role="status" className="text-sm font-medium text-muted-foreground mb-4">Opening this page…</p><ContentRows count={5} label="Loading page content"/></div>;
 }
+
+/** Neutral release/profile placeholders avoid exposing a previously viewed
+ * entity while the current route/account is still being resolved. */
+export function ReleaseLoading({label="Loading release…",backTo="/search",backLabel="Search",portrait=false}){
+ return <section className="pm-detail-loading" aria-busy="true">
+  <Link to={backTo} className="pm-detail-loading-back" aria-label={`Back to ${backLabel}`}>‹ <span>{backLabel}</span></Link>
+  <p role="status" className="pm-detail-loading-label">{label}</p>
+  <div className={"pm-detail-loading-hero"+(portrait?" pm-detail-loading-portrait":"")} aria-hidden="true">
+   <div className="pm-detail-loading-art"/><div className="pm-detail-loading-copy"><span/><span/><span/></div>
+  </div>
+  <ContentRows count={5} label="Loading details"/>
+ </section>;
+}
