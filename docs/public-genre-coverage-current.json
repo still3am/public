@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T18:55Z",
+  "asOf": "2026-12-30T19:28Z",
   "scope": "Approved published tracks only",
   "total": 8664,
-  "populatedLabels": 90,
-  "historicalCorrections": 1052,
-  "remainingOther": 869,
+  "populatedLabels": 92,
+  "historicalCorrections": 1070,
+  "remainingOther": 851,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–058",
-    "corrected from in batches056–058",
-    "corrected to in batches056–058",
-    "inventory after batches056–058",
+    "unchanged verified in batches056–059",
+    "corrected from in batches056–059",
+    "corrected to in batches056–059",
+    "inventory after batches056–059",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–058 exact readback complete; prior corrections in separate ledgers. This is not proof of independent verification of all 8,664 tracks.",
+  "status": "Batches056–059 exact readback complete; prior corrections in separate ledgers. Initial inventory 90 labels; this pass adds two valid labels with verified tracks. This is not proof of independent verification of all 8,664 tracks.",
   "rows": [
     [
       "Afrobeat",
@@ -134,6 +134,15 @@
       2
     ],
     [
+      "Boom Bap",
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    [
       "Bossa Nova",
       1,
       0,
@@ -246,8 +255,8 @@
       9,
       0,
       0,
-      0,
-      9,
+      1,
+      10,
       9
     ],
     [
@@ -381,8 +390,8 @@
       2621,
       8,
       0,
-      10,
-      2631,
+      18,
+      2639,
       2613
     ],
     [
@@ -444,8 +453,8 @@
       14,
       0,
       0,
-      0,
-      14,
+      1,
+      15,
       14
     ],
     [
@@ -471,8 +480,8 @@
       649,
       0,
       1,
-      1,
-      649,
+      2,
+      650,
       648
     ],
     [
@@ -569,10 +578,10 @@
       "Other",
       901,
       0,
-      32,
+      50,
       0,
-      869,
-      869
+      851,
+      851
     ],
     [
       "Phonk",
@@ -588,8 +597,8 @@
       1196,
       28,
       2,
-      2,
-      1196,
+      4,
+      1198,
       1166
     ],
     [
@@ -613,11 +622,11 @@
     [
       "R&B",
       1071,
-      0,
+      16,
       0,
       7,
       1078,
-      1071
+      1055
     ],
     [
       "Rage",
@@ -651,8 +660,8 @@
       127,
       0,
       0,
-      0,
-      127,
+      3,
+      130,
       127
     ],
     [
@@ -699,6 +708,15 @@
       0,
       22,
       22
+    ],
+    [
+      "Shoegaze",
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
     ],
     [
       "Singer/Songwriter",
