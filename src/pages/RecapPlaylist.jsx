@@ -1,7 +1,6 @@
 import AutoRecover from "@/components/AutoRecover";
 import {FIRST_RECAP_YEAR, releasedRecapYear} from '@/lib/recapRelease';
 import {Link, Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Loader2} from 'lucide-react';
 import {useAuth} from '@/lib/AuthContext';
 import {useRecapData} from '@/hooks/useRecapData';
 import {recapSelection} from '@/lib/recapPresentation';
@@ -25,9 +24,10 @@ function RecapPlaylistContent({period, value}) {
   const selection = recapSelection(period, value);
   const {mix, error, retry} = useRecapData(user?.id, selection);
   const back = () => window.history.state?.idx > 0 ? navigate(-1) : navigate('/recap');
-  if (!selection) return <div className="py-16 text-center"><h1>This recap could not be found</h1><Link to="/recap">Back to Recap</Link></div>;
+  if (!selection) return <div className="recap-route-status"><h1>This recap could not be found</h1><Link to="/recap">Back to Recap</Link><Link to="/recap/all">All-time recap</Link></div>;
+  if (!user?.id) return <div className="recap-route-status"><h1>Your listening recap</h1><p>Sign in to see your own listening history.</p><Link className="playlist-action" to={'/login?returnTo='+encodeURIComponent(period==='all'?'/recap/all':'/recap/'+period+'/'+value+(period==='year'?'?view=playlist':''))}>Sign in</Link><Link to="/">Home</Link></div>;
   if (error) return <div className="py-16 text-center"><p>Your recap could not load.</p><AutoRecover scope="RecapPlaylist.jsx1543" run={retry}/></div>;
-  if (!mix) return <div className="py-20 grid place-items-center" role="status" aria-label="Loading your recap"><Loader2 className="animate-spin" /></div>;
+  if (!mix) return <div className="recap-route-status" role="status">Preparing your Recap…</div>;
   const now = new Date();
   const destination = next => '/recap/' + period + '/' + next + (period === 'year' ? '?view=playlist' : '');
   const key = user.id + ':' + period + ':' + (value || '');
@@ -37,7 +37,7 @@ function RecapPlaylistContent({period, value}) {
         min={period === 'month' ? '2020-01' : FIRST_RECAP_YEAR} max={period === 'month' ? now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') : releasedRecapYear()}
         value={value} onChange={event => {if (recapSelection(period, event.target.value)) navigate(destination(event.target.value), {replace:true});}} />
     </label>}
-    <Link className="playlist-action" to={period === 'year' ? '/recap/' + value : '/recap'}>Recap story</Link>
+    {releasedRecapYear() ? <Link className="playlist-action" to={period === 'year' ? '/recap/' + value : '/recap'}>Recap story</Link> : <Link className="playlist-action" to={period==='all'?'/recap/month/'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'):'/recap/all'}>{period==='all'?'Monthly recap':'All-time recap'}</Link>}
     <ShareRecap key={key} mix={mix} />
   </div>} />;
 }

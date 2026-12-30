@@ -1,9 +1,11 @@
 export const FIRST_RECAP_YEAR = 2027;
-const FIRST_RECAP_RELEASE = Date.parse('2027-12-01T00:00:00-05:00');
 
 export function releasedRecapYear(now = new Date()) {
-  if (now.getTime() < FIRST_RECAP_RELEASE) return null;
-  return now.getUTCFullYear() - (now.getUTCMonth() === 11 ? 0 : 1);
+  if (!Number.isFinite(now.getTime())) return null;
+  const year=now.getUTCFullYear();
+  // December 1 at midnight Eastern (standard time, UTC-05:00) each year.
+  const released=now.getTime()>=Date.UTC(year,11,1,5)?year:year-1;
+  return released>=FIRST_RECAP_YEAR?released:null;
 }
 
 export function recapNoticeFilter(now = new Date()) {
