@@ -1,0 +1,50 @@
+{
+  "batch": 49,
+  "review": "100 G–K approved/published non-Other records across 15 genre classes; three strong recording-level corrections; hold GASHI Heaven zero duration, Ir Sais/J Cole/Gunna genuine crossovers and La Factoria 227s vs 242s.",
+  "corrections": [
+    {
+      "id": "6a67f4e5958e49115ab5ad47",
+      "title": "Attractive",
+      "artist": "Jordan Adetunji",
+      "duration_seconds": 123,
+      "genre": "Afrobeats",
+      "from": "Afrobeats",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/a-jaguars-dream/1792078482",
+        "https://audiomack.com/jordan-adetunji/song/attractive-3608807",
+        "https://tunebat.com/Info/Attractive-Jordan-Adetunji/6tAo13vdUAC0pp8P2FN1tt"
+      ],
+      "evidence": "300 Entertainment release Hip-Hop/Rap; artist's track listing Hip-Hop/Rap, matching 2:03."
+    },
+    {
+      "id": "6a66fb01bf6c1e96fbe37bf3",
+      "title": "KEHLANI (REMIX) [feat. Kehlani]",
+      "artist": "Jordan Adetunji, Kehlani",
+      "duration_seconds": 180,
+      "genre": "Afrobeats",
+      "from": "Afrobeats",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/kehlani-remix-feat-kehlani-single/1758140808",
+        "https://www.qobuz.com/gb-en/album/kehlani-remix-feat-kehlani-jordan-adetunji/owtnxzwws8sbb",
+        "https://music.amazon.com/albums/B0D9P9CJMG"
+      ],
+      "evidence": "300 Entertainment explicit Hip-Hop/Rap, guest Kehlani, matching 2:59–3:00."
+    },
+    {
+      "id": "6a67b8e61e46d64587df2165",
+      "title": "Recuerda Amor",
+      "artist": "Jhonny Evidence, Milena Dominique",
+      "duration_seconds": 210,
+      "genre": "Latin Pop",
+      "from": "Latin Pop",
+      "to": "Bachata",
+      "sources": [
+        "https://music.apple.com/us/album/best-of-bachata/1691224145",
+        "https://music.amazon.com/tracks/B0C76BWJX4"
+      ],
+      "evidence": "EQS Musica Best Of Bachata and original Evidence recording, exact guests 3:30."
+    }
+  ]
+}
