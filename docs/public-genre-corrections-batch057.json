@@ -1,0 +1,143 @@
+{
+  "batch": 57,
+  "review": "59 approved public existing category records screened (Bedroom Pop, Worship, Sertanejo, Cumbia, Bossa Nova, Merengue, Gospel, Pop Punk, Disco) and 42 S-range Other with known durations. 8 precise corrections, 2 specific existing labels confirmed. Retain Bossa Nova/Bedroom Pop/Gospel/Worship where broad retailer genres do not invalidate narrower styles; held unknown duration, conflicting editions or no exact match; never infer from artist alone. Snoh Aalegra Supernova190 vs172 held; multiple versions of Grateful Christian/Holiday same duration held; There For You Christian/Hip-Hop variants with same 206s held; no downgrades from specificity.",
+  "corrections": [
+    {
+      "id": "6b188ee79676b5bad26d267e",
+      "title": "worst",
+      "artist": "SAHXL",
+      "album_name": "worst",
+      "duration_seconds": 167,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1883849603?i=1883849604"
+      ],
+      "evidence": "Exact single 167s R&B/Soul"
+    },
+    {
+      "id": "6aff7328b7f7334a60306633",
+      "title": "Masego’s Interlude",
+      "artist": "Sango, Masego",
+      "album_name": "Masego’s Interlude",
+      "duration_seconds": 127,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/6825438680?i=6825438908"
+      ],
+      "evidence": "Exact single, Sango and Masego, 127s R&B/Soul, not alternate instrumental album"
+    },
+    {
+      "id": "6af78c545865312b5ff51864",
+      "title": "Inquebrantable",
+      "artist": "Sarai Rivera",
+      "album_name": "Inquebrantable",
+      "duration_seconds": 213,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Christian & Gospel",
+      "sources": [
+        "https://music.apple.com/us/album/1838758998?i=1838759006"
+      ],
+      "evidence": "Exact Inquebrantable album track 213s Christian"
+    },
+    {
+      "id": "6aff7b6d34fe273f17e9e165",
+      "title": "move it along (feat. Leon Thomas)",
+      "artist": "Sasha Keable, Leon Thomas",
+      "album_name": "act right",
+      "duration_seconds": 195,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://www.beatport.com/track/move-it-along/20802837"
+      ],
+      "evidence": "Label The Flight Club Records exact Sasha Keable/Leon Thomas original 3:15 R&B"
+    },
+    {
+      "id": "6afcf1e607286f246fd9e28b",
+      "title": "Kiss From a Rose",
+      "artist": "Seal",
+      "album_name": "Seal",
+      "duration_seconds": 288,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/302788213?i=302788219"
+      ],
+      "evidence": "1994 self-titled Seal II original 288s R&B/Soul, same title and duration; alternate 311s/live 310s excluded"
+    },
+    {
+      "id": "6b18924b9a1b16efae1ee0db",
+      "title": "Stickin' (feat. Masego & VanJess)",
+      "artist": "Sinéad Harnett, Masego, VanJess",
+      "album_name": "Ready is Always Too Late",
+      "duration_seconds": 189,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1555079134?i=1555080709"
+      ],
+      "evidence": "Exact original Ready Is Always Too Late 189s R&B/Soul and featured Masego/VanJess"
+    },
+    {
+      "id": "6aff83d4a7b69024b15e7061",
+      "title": "Ooh Nah Nah (feat. Masego)",
+      "artist": "SiR, Masego",
+      "album_name": "Ooh Nah Nah (feat. Masego)",
+      "duration_seconds": 240,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1198248143?i=1198248220"
+      ],
+      "evidence": "Exact Top Dawg single 240s R&B/Soul, Masego credited"
+    },
+    {
+      "id": "6aff76cd5e6c98c5e3cc83a3",
+      "title": "My Life",
+      "artist": "Slaughterhouse, CeeLo Green",
+      "album_name": "welcome to: OUR HOUSE (Deluxe)",
+      "duration_seconds": 261,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1440810440?i=1440811026"
+      ],
+      "evidence": "Exact Deluxe Welcome To Our House Cee Lo Green feature 261s Hip-Hop/Rap"
+    }
+  ],
+  "verifiedUnchanged": [
+    {
+      "id": "6a681a320f29a779d2e0c80b",
+      "title": "Tropa do Chapelão 🤠",
+      "artist": "Ana Castela, Diplo",
+      "duration_seconds": 143,
+      "genre": "Sertanejo",
+      "sources": [
+        "https://music.apple.com/us/album/1813244635?i=1813244641"
+      ],
+      "evidence": "Exact album Let's Go Rodeo 143s Sertanejo label (single edition's broad Latin does not contradict). Retain true specific genre though legacy schema label."
+    },
+    {
+      "id": "6a66bccf23cdd65754802c98",
+      "title": "my ex's best friend (with blackbear)",
+      "artist": "mgk, blackbear",
+      "duration_seconds": 140,
+      "genre": "Pop Punk",
+      "sources": [
+        "https://music.apple.com/us/album/1526411917?i=1526411933",
+        "https://music.apple.com/us/album/my-exs-best-friend/1526411768?i=1526412272"
+      ],
+      "evidence": "Original 139s vs 140s, album Tickets To My Downfall; Apple editorial explicitly describes project as pop-punk, broader Alternative retailer tag does not contradict."
+    }
+  ]
+}
