@@ -1,4 +1,6 @@
 import './brand-fixture.mjs';
+import * as presentation from '../src/lib/playlistPresentation.js';
+globalThis.__playlistPresentation=presentation;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
@@ -26,6 +28,7 @@ const source=fs.readFileSync('src/pages/PlaylistDetail.jsx','utf8').replace(/^im
  .replace('[error,setError]=useState(false)','[error,setError]=useState(globalThis.__error||false)');
 const stubs=`
 const React=globalThis.__React;
+const {playlistSummary,playlistView,playlistQueueMatches}=globalThis.__playlistPresentation;
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 const isDevicePlaylistId=()=>false,deviceAccountActive=()=>true,useSafety=()=>({blocked:new Set()}),useDevicePlaylistCover=()=>"",DEVICE_PLAYLIST_SIGNAL="device-playlists:change";
 const useParams=()=>({id:globalThis.__route||'p1'}),useNavigate=()=>()=>{},useAuth=()=>({user:{id:globalThis.__viewer||'owner'}}),usePlayer=()=>globalThis.__player||({}),useToast=()=>({toast(){}}),useCoverUrl=v=>v;
@@ -111,6 +114,9 @@ globalThis.__route='p1';globalThis.__error=false;globalThis.__query='';
 globalThis.__player={queue:globalThis.__tracks,currentTrack:globalThis.__tracks[0],isPlaying:true};
 html=render();assert.match(html,/aria-label="Pause Night drive"/);assert.match(html,/data-current="true"/);
 globalThis.__player.isPlaying=false;assert.match(render(),/aria-label="Resume Night drive"/);
+globalThis.__player.queue=[...globalThis.__tracks].reverse();assert.match(render(),/aria-label="Resume Night drive"/,'shuffled continuation belongs to playlist');
+globalThis.__tracks[1].duration_seconds=0;assert.match(render(),/2 songs · 2 min known/,'partial runtime metadata is qualified');
+globalThis.__tracks[1].duration_seconds=180;
 globalThis.__player.queue=[globalThis.__tracks[0]];assert.match(render(),/aria-label="Play Night drive"/,'a different queue must not show playlist pause');
 globalThis.__tracks=[1,2,3,4].map(n=>({id:'t'+n,title:'Song '+n,cover_art_url:'https://example.test/'+n+'.jpg'}));
 html=render();assert.match(html,/data-collage="4"/,'four song covers make a collage');assert.match(html,/aria-label="Night drive playlist artwork"/,'the artwork keeps its place without a cover');
