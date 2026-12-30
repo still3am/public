@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T18:06Z",
+  "asOf": "2026-12-30T18:31Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 90,
-  "historicalCorrections": 1029,
-  "remainingOther": 890,
+  "historicalCorrections": 1037,
+  "remainingOther": 882,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batch056",
-    "corrected from in batch056",
-    "corrected to in batch056",
-    "inventory after",
+    "unchanged verified in batches056–057",
+    "corrected from in batches056–057",
+    "corrected to in batches056–057",
+    "inventory after batches056–057",
     "remaining independent checks in this pass"
   ],
-  "status": "Batch056 exact readback complete. Prior corrections recorded in separate ledgers; not equivalent to independent verification of every catalog row.",
+  "status": "Batches056–057 exact readback complete; prior corrections in separate ledgers. This is not proof of independent verification of all 8,664 tracks.",
   "rows": [
     [
       "Afrobeat",
@@ -165,8 +165,8 @@
       85,
       0,
       0,
-      0,
-      85,
+      1,
+      86,
       85
     ],
     [
@@ -381,8 +381,8 @@
       2621,
       8,
       0,
-      3,
-      2624,
+      4,
+      2625,
       2613
     ],
     [
@@ -569,10 +569,10 @@
       "Other",
       901,
       0,
-      11,
+      19,
       0,
-      890,
-      890
+      882,
+      882
     ],
     [
       "Phonk",
@@ -595,11 +595,11 @@
     [
       "Pop Punk",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Punk",
@@ -615,8 +615,8 @@
       1071,
       0,
       0,
-      0,
-      1071,
+      6,
+      1077,
       1071
     ],
     [
@@ -685,11 +685,11 @@
     [
       "Sertanejo",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Sexy Drill",

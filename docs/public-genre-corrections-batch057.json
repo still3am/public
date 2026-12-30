@@ -139,5 +139,12 @@
       ],
       "evidence": "Original 139s vs 140s, album Tickets To My Downfall; Apple editorial explicitly describes project as pop-punk, broader Alternative retailer tag does not contradict."
     }
-  ]
+  ],
+  "readback": {
+    "verified": true,
+    "corrected": 8,
+    "unchanged": 2,
+    "totalHistorical": 1037,
+    "remainingOther": 882
+  }
 }
