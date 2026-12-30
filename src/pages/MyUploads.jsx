@@ -1,3 +1,5 @@
+import AutoRecover from "@/components/AutoRecover";
+import {usePublicationIndex} from "@/hooks/usePublicationIndex";
 import EditTrackModal from '@/components/EditTrackModal';
 import IncrementalList from "@/components/IncrementalList";
 import LoadError from '@/components/LoadError';
@@ -33,6 +35,7 @@ export default function MyUploads({unfinished=false}) {
   const [uploadData, setUploadData] = useState({ owner: null, rows: null });
   const owner = user?.id;
   const uploads = uploadData.owner === owner ? uploadData.rows : null;
+  const publication=usePublicationIndex(owner,!!uploads?.some(t=>!t.is_published));
   const [editMode, setEditMode] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
   const [showBulkPlaylist, setShowBulkPlaylist] = useState(false);
@@ -158,9 +161,7 @@ export default function MyUploads({unfinished=false}) {
     }
   };
 
-  // Flip the card in place once a song is offered to the public, so its action
-  // swaps to the sent-for-review state without reloading the page.
-  const markSubmitted = () => {};
+  const markSubmitted = (row,trackId) => publication.accept(row,trackId);
 
 
   return (
@@ -189,7 +190,7 @@ export default function MyUploads({unfinished=false}) {
       
 
       <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}{!unfinished&&<select aria-label="Upload status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="private">Private</option></select>}<select aria-label="Sort uploads" value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
-      <PullToRefresh onRefresh={load}>
+      <PullToRefresh onRefresh={async()=>{await Promise.all([load(),publication.refresh()]);}}>
         {loadError && <LoadError message="Your uploads couldn’t refresh." onRetry={load} />}
         {uploads === null && loadError ? null : uploads === null ?
         <><p role="status" className="text-sm text-muted-foreground mb-4">{progress?.owner===owner && progress?.count ? `Loading your uploads · ${progress.count.toLocaleString()} files so far` : "Loading your uploads…"}</p><ContentCards label="Loading your uploads" className="desktop-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" count={8}/></> :
@@ -201,7 +202,8 @@ export default function MyUploads({unfinished=false}) {
 
 
         <section>
-            <BulkPublicSubmitBar tracks={workspaceUploads} onSubmitted={markSubmitted} />
+            <BulkPublicSubmitBar />
+            {publication.error&&<div role="status" className="mb-4 rounded-xl bg-foreground/[0.04] p-3 text-sm text-muted-foreground">Publication status couldn’t refresh. Your private files remain available.<AutoRecover scope="owned-publication-status" run={publication.refresh}/></div>}
             <h2 className="text-sm font-bold text-foreground/70 uppercase tracking-wider mb-3">
               {visibleUploads.length} {visibleUploads.length === 1 ? "File" : "Files"}
             </h2>
@@ -215,7 +217,7 @@ export default function MyUploads({unfinished=false}) {
                 onToggleSelect={toggleSelect} />
               
                   {!editMode &&
-              <><button type="button" className="playlist-action text-xs mt-2 min-h-11 max-w-full whitespace-normal" disabled={!!copying} onClick={()=>editFile(t)}>{copying===t.id?"Creating copy…":t.is_published?"Create private working copy":"Edit details"}</button>{unfinished&&<p className="text-xs text-muted-foreground mt-2 break-words">Missing {publicSubmitBlockers(t).join(", ")}</p>}<PublicSubmitButton track={t} onSubmitted={markSubmitted} /></>
+              <><button type="button" className="playlist-action text-xs mt-2 min-h-11 max-w-full whitespace-normal" disabled={!!copying} onClick={()=>editFile(t)}>{copying===t.id?"Creating copy…":t.is_published?"Create private working copy":"Edit details"}</button>{unfinished&&<p className="text-xs text-muted-foreground mt-2 break-words">Missing {publicSubmitBlockers(t).join(", ")}</p>}<PublicSubmitButton key={owner+":"+t.id} track={t} owner={owner} row={publication.rows.get(t.id)||null} statusReady={publication.ready&&!publication.error&&!publication.loading} statusError={publication.error} onSubmitted={markSubmitted} onReconcile={publication.refresh} /></>
               }
                 </div>
             }/>
