@@ -1,5 +1,6 @@
+import {offlineOrderRows,sameOfflineOrder,validOfflineReorder} from "@/lib/offlinePresentation";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {requestPersistentStorage,putTrack,getRecord,putCoverArt,listRecords,deleteRecord,clearAll,getOrderIds,setOrderIds,clearMeta,getOfflineAccount} from "@/lib/offlineCache";
+import {requestPersistentStorage,putTrack,getRecord,putCoverArt,listRecords,deleteRecord,clearAll,getOrderIds,patchOfflineOrder,commitOfflineReorder,clearMeta,getOfflineAccount} from "@/lib/offlineCache";
 import {base44} from "@/api/base44Client";
 import {useAuth} from "@/lib/AuthContext";
 import {getCloudList,addCloudTrack,addCloudTracks} from "@/lib/offlineSync";
@@ -74,11 +75,7 @@ export function useOfflineCache(){
  const [syncState,setSyncState]=useState(()=>syncResults.get(uid)||{uid:null,error:false,pending:0});
  const refreshVersion=useRef(0),loadedFor=useRef(null);
  const active=useCallback(()=>!!uid&&account.current===uid&&getOfflineAccount()===uid,[uid]);
- const applyOrder=useCallback((all,ids)=>{
-  if(!ids?.length)return [...all].sort((a,b)=>(b._savedAt||0)-(a._savedAt||0));
-  const byId=new Map(all.map(r=>[r.id,r])),chosen=new Set(ids);
-  return [...all.filter(r=>!chosen.has(r.id)).sort((a,b)=>(b._savedAt||0)-(a._savedAt||0)),...ids.map(id=>byId.get(id)).filter(Boolean)];
- },[]);
+ const applyOrder=useCallback((all,ids)=>offlineOrderRows(all,ids),[]);
  const refresh=useCallback(async()=>{
   const request=++refreshVersion.current,started=generation;
   if(!active()){loadedFor.current=null;setRecords([]);setCachedIds(new Set());setStorageAvailable(null);return;}
@@ -124,8 +121,8 @@ export function useOfflineCache(){
    // write. Never delete a committed file merely because the account changed.
    if(!await putTrack(track,blob,cover,uid,valid)||!valid())return false;
    const saved=await getRecord(id,uid);if(!saved?._blob?.size)throw Error("Audio did not persist");
-   const order=await getOrderIds(uid).catch(()=>[]);if(!valid())return false;
-   await setOrderIds([id,...(order||[]).filter(value=>value!==id)],uid).catch(()=>{});
+   if(!valid())return false;
+   await patchOfflineOrder(id,'prepend',uid,valid).catch(()=>{});
    if(!automatic)suppress(uid,[id],true);
    if(valid()&&!automatic)addCloudTrack(uid,track).catch(()=>{if(valid())setSyncState(reportSync(uid,{error:true}));});
    emit(EVT);return true;
@@ -179,12 +176,15 @@ export function useOfflineCache(){
  const removeTrack=useCallback(async id=>{
   if(!active())return false;
   const key=uid+":"+id;removals.set(key,(removals.get(key)||0)+1);
-  try{await deleteRecord(id,uid);suppress(uid,[id]);const order=await getOrderIds(uid).catch(()=>null);if(order)await setOrderIds(order.filter(value=>value!==id),uid).catch(()=>{});emit(EVT);return true;}catch{return false;}
+  try{await deleteRecord(id,uid);suppress(uid,[id]);await patchOfflineOrder(id,'remove',uid,active).catch(()=>{});emit(EVT);return true;}catch{return false;}
  },[uid,active]);
- const reorder=useCallback(async ids=>{
-  if(!active())return false;
-  setRecords(previous=>applyOrder(previous,ids));
-  try{await setOrderIds(ids,uid);emit(EVT);return true;}catch{await refresh();return false;}
+ const reorder=useCallback(async(ids,expected)=>{
+  const started=generation,valid=()=>started===generation&&active();
+  if(!valid()||!validOfflineReorder(expected,ids)||!sameOfflineOrder(expected,recordsRef.current.map(row=>row.id)))return false;
+  try{
+   if(!await commitOfflineReorder(expected,ids,uid,valid)||!valid()){if(valid())await refresh();return false;}
+   setRecords(previous=>applyOrder(previous,ids));emit(EVT);return true;
+  }catch{if(valid())await refresh();return false;}
  },[uid,active,applyOrder,refresh]);
  const clearAllCache=useCallback(async()=>{
   if(!active())return false;

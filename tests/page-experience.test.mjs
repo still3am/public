@@ -46,7 +46,7 @@ assert.match(fs.readFileSync('src/pages/UnfinishedUploads.jsx','utf8'),/<MyUploa
 const tracks=[{id:'complete',artist:'Artist',genre:'Pop',cover_art_url:'cover'},{id:'private',artist:'Artist',genre:'Pop'},{id:'public',is_published:true}];
 assert.deepEqual(tracks.filter(t=>!t.is_published&&publicSubmitBlockers(t).length>0).map(t=>t.id),['private']);
 const download=fs.readFileSync('src/pages/Downloads.jsx','utf8');
-assert.match(download,/p\.queue\?\.length===view\.length && view\.every/);
+assert.match(download,/playlistQueueMatches\(view,p\.queue\)/);
 assert.match(download,/if \(!shuffle && activeQueue\)/);
 assert.match(download,/songs?"?\s*on this device|song"\s*:\s*"songs"\} on this device/);
 assert.doesNotMatch(fs.readFileSync('src/components/moments/moment-editor-panels.css','utf8'),/--source-art/,'rejected decorative tile treatment must not return');

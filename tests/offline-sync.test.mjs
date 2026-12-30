@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {readAllPages} from '../src/lib/readPages.js';
+import {offlineOrderRows,sameOfflineOrder,validOfflineReorder} from '../src/lib/offlinePresentation.js';
 const data=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 let libraryRows=[];
 let user={id:'owner',offline_track_ids:['existing'],offline_migrated:false},legacy=[{tracks:JSON.stringify([{id:'legacy'},{id:'existing'}])}],writes=0,lost=false,ignore=false;
@@ -72,8 +73,9 @@ const api={
  useAuth:()=>({user:{id:uid}}),useCallback:fn=>fn,useState:initial=>{const i=si++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},
  useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:fn=>effects.push(fn),
  requestPersistentStorage:async()=>true,getOfflineAccount:()=>offlineOwner,
- listRecords:async()=>[...device.values()],getOrderIds:async()=>[],setOrderIds:async()=>{},getRecord:async id=>device.get(id)||null,
- putTrack:async(track,blob,cover,owner)=>{assert.equal(owner,offlineOwner);device.set(track.id,{...track,_blob:blob});},
+ offlineOrderRows,sameOfflineOrder,validOfflineReorder,
+ listRecords:async()=>[...device.values()],getOrderIds:async()=>[],patchOfflineOrder:async()=>true,commitOfflineReorder:async()=>true,getRecord:async id=>device.get(id)||null,
+ putTrack:async(track,blob,cover,owner)=>{assert.equal(owner,offlineOwner);device.set(track.id,{...track,_blob:blob});return true;},
  putCoverArt:async()=>{},deleteRecord:async id=>device.delete(id),clearAll:async()=>device.clear(),clearMeta:async()=>{},
  getCloudList:async()=>{if(failCloud)throw Error('sync unavailable');return cloudRows;},
  addCloudTracks:async(owner,tracks)=>{assert.equal(owner,uid);if(failBackfill)throw Error('legacy preferences unavailable');cloudRows=[...new Map([...cloudRows,...tracks].map(t=>[t.id,{id:t.id}])).values()];return tracks.map(t=>({id:t.id}));},

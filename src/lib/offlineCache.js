@@ -1,3 +1,4 @@
+import {offlineOrderRows,sameOfflineOrder,validOfflineReorder} from './offlinePresentation.js';
 // Per-account IndexedDB audio. Signing out disconnects the active account;
 // only explicit removal/account deletion erases its downloaded files.
 const LEGACY_DB="public_offline",STORE="tracks",META_STORE="meta";
@@ -65,6 +66,43 @@ export async function clearAll(userId=activeAccount){await write(STORE,store=>st
 export async function getOrderIds(userId=activeAccount){if(!userId)return null;return (await read(META_STORE,"order",userId))?.ids||null;}
 export async function setOrderIds(ids,userId=activeAccount){await write(META_STORE,store=>store.put({key:"order",ids:[...new Set(ids)]}),userId);}
 export async function clearMeta(userId=activeAccount){await write(META_STORE,store=>store.clear(),userId);}
+// Merge a download/removal into the latest explicit saved order, never overwrite
+// a concurrently committed manual reorder with a stale read.
+export async function patchOfflineOrder(id,operation,userId=activeAccount,canWrite=()=>true){
+ if(!userId||activeAccount!==userId||!canWrite()||!id||!['prepend','remove'].includes(operation))return false;
+ const db=await openDB(userId);if(activeAccount!==userId||!canWrite())return false;
+ const tx=db.transaction(META_STORE,"readwrite"),finished=done(tx),store=tx.objectStore(META_STORE),request=store.get("order");let changed=false;
+ request.onsuccess=()=>{
+  if(activeAccount!==userId||!canWrite())return;
+  const ids=request.result?.ids;
+  // Without an explicit order, newest-first already represents new downloads.
+  if(!Array.isArray(ids))return;
+  if(operation==='prepend'&&ids.includes(id))return;
+  const next=ids.filter(value=>value!==id);
+  if(operation==='prepend')next.unshift(id);
+  store.put({key:"order",ids:[...new Set(next)]});changed=true;
+ };
+ await finished;return changed;
+}
+// Compare the complete displayed order and write its permutation in one local
+// transaction. A new download, a removal, or another tab's reorder invalidates
+// the gesture rather than silently moving the wrong recording.
+export async function commitOfflineReorder(expected,next,userId=activeAccount,canWrite=()=>true){
+ if(!userId||activeAccount!==userId||!canWrite()||!validOfflineReorder(expected,next))return false;
+ const db=await openDB(userId);if(activeAccount!==userId||!canWrite())return false;
+ const tx=db.transaction([STORE,META_STORE],"readwrite"),finished=done(tx),meta=tx.objectStore(META_STORE);
+ const rows=tx.objectStore(STORE).getAll(),order=meta.get("order");
+ let rowsReady=false,orderReady=false,saved=false;
+ const commit=()=>{
+  if(!rowsReady||!orderReady||activeAccount!==userId||!canWrite())return;
+  const actual=offlineOrderRows((rows.result||[]).filter(row=>row?._blob?.size>0),order.result?.ids).map(row=>row.id);
+  if(!sameOfflineOrder(expected,actual))return;
+  meta.put({key:"order",ids:[...next]});saved=true;
+ };
+ rows.onsuccess=()=>{rowsReady=true;commit();};order.onsuccess=()=>{orderReady=true;commit();};
+ await finished;return saved;
+}
+
 
 let migrationJob=null;
 // The old unscoped cache is adopted only when the previous signed-in account
