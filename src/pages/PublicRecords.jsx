@@ -19,6 +19,8 @@ import { useEffect, useState, useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { getArtists, getPublishedTracks } from "@/lib/catalogCache";
+import {rankSimilarArtists} from "@/lib/similarArtists";
+import {withReadTimeout} from "@/lib/readTimeout";
 import { artistTrackRole } from "@/lib/artistTrackRole";
 import { fetchArtistTracks } from "@/lib/artistTracks";
 import SafetyControls from '@/components/SafetyControls';
@@ -137,36 +139,8 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
     let active = true;
     setSimilarArtists([]);
     if(loadedScope!==scope||!artist?.name||!tracks.length)return;
-    const normalize = (value) => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
-    const validGenre = (genre) => genre && !["other", "unknown", "unknown genre"].includes(genre);
-    const genreLabels = new Map(tracks.map((track) => [normalize(track.genre), track.genre]));
-    const genres = new Set([...genreLabels.keys()].filter(validGenre));
-    if (!genres.size) return;
-    Promise.all([getArtists(), getPublishedTracks()]).then(([artists, catalog]) => {
-      const byName = new Map();
-      for (const track of catalog) {
-        if(blocked.has(track.uploader_id))continue;
-        const key = normalize(track.artist);
-        if (!key || key === normalize(artist.name)) continue;
-        if (!byName.has(key)) byName.set(key, { name: track.artist, genres: new Set(), cover: track.cover_art_url, plays: 0, songs: 0 });
-        const row = byName.get(key);
-        if (validGenre(normalize(track.genre))) row.genres.add(normalize(track.genre));
-        row.songs++;
-        if (!row.cover && track.cover_art_url) row.cover = track.cover_art_url;
-        row.plays += Number(track.play_count) || 0;
-      }
-      const seen = new Set(),picks = [];
-      for (const candidate of artists) {
-        const key = normalize(candidate.name),row = byName.get(key);
-        if (!row || !candidate.id || seen.has(key)) continue;
-        seen.add(key);
-        const sharedGenres = [...row.genres].filter((genre) => genres.has(genre));
-        const shared = sharedGenres.length;
-        const affinity = shared / Math.sqrt(genres.size * row.genres.size);
-        if (shared) picks.push({ ...candidate, image: candidate.avatar_url || candidate.cover_art_url || row.cover, shared, affinity, genre: sharedGenres.slice(0, 2).map((genre) => genreLabels.get(genre)).join(" · "), songs: row.songs, plays: row.plays });
-      }
-      picks.sort((a, b) => b.affinity - a.affinity || b.shared - a.shared || b.plays - a.plays || a.name.localeCompare(b.name));
-      if (active) setSimilarArtists(picks.slice(0, 12));
+    withReadTimeout(Promise.all([getArtists(),getPublishedTracks()]),30000).then(([artists,catalog])=>{
+      if(active)setSimilarArtists(rankSimilarArtists({target:artist.name,tracks,artists,catalog,blocked}));
     }).catch(() => {});
     return () => {active = false;};
   }, [scope,loadedScope,artist?.name,tracks,blocked]);
@@ -177,16 +151,30 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   const appearanceTracks = useMemo(() => tracks.filter((track) => artistTrackRole(track, artist?.name) === "appearance"), [tracks, artist?.name]);
   const visibleTracks = useMemo(() => [...mainTracks].sort((a, b) => (Date.parse(b.created_date) || 0) - (Date.parse(a.created_date) || 0)), [mainTracks]);
 
+  const topCover=useMemo(()=>[...tracks].sort((a,b)=>(b.play_count||0)-(a.play_count||0)).find(t=>t.cover_art_url)?.cover_art_url,[tracks]);
+  const playableLead=useMemo(()=>mainTracks.filter(playableReleaseTrack),[mainTracks]);
+  const playableAppearances=useMemo(()=>appearanceTracks.filter(playableReleaseTrack),[appearanceTracks]);
+  const latestTrack=useMemo(()=>[...playableLead].sort((a,b)=>(Date.parse(b.created_date)||0)-(Date.parse(a.created_date)||0))[0],[playableLead]);
+  const topQueue=useMemo(()=>[...playableLead].sort((a,b)=>(b.play_count||0)-(a.play_count||0)),[playableLead]);
+  const topTracks=useMemo(()=>topQueue.slice(0,5),[topQueue]);
+  const playableVisible=useMemo(()=>visibleTracks.filter(playableReleaseTrack),[visibleTracks]);
+  const queuePositions=useMemo(()=>new Map(playableVisible.map((track,index)=>[track.id,index])),[playableVisible]);
+  const artistQueue=playableLead.length?playableLead:playableAppearances;
+  const queuedIds=useMemo(()=>new Set(p.queue?.map(track=>track.id)),[p.queue]);
+  const playbackLock=useRef(null),[busyScope,setBusyScope]=useState(null);
+  const playbackBusy=busyScope===scope;
+  function lockPlayback(){if(playbackLock.current?.scope===scope)return null;const token={scope};playbackLock.current=token;setBusyScope(scope);return token;}
+  function unlockPlayback(token){if(playbackLock.current===token){playbackLock.current=null;setBusyScope(null);}}
   const loadVersion = useRef(0);
   const [loadError, setLoadError] = useState(false);
   async function load() {
     const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);
     request === loadVersion.current && setLoading(true);
     try {
-      const a=fallbackArtist||(await base44.entities.Artist.get(id));
+      const a=fallbackArtist||(await withReadTimeout(base44.entities.Artist.get(id)));
       if(request!==loadVersion.current)return;
       setArtist(a);setLoadedScope(scope);
-      const list=a?.name?await fetchArtistTracks(a.name):[];
+      const list=a?.name?await withReadTimeout(fetchArtistTracks(a.name),20000):[];
       if(request===loadVersion.current)setTracks(list.filter(track=>!blocked.has(track.uploader_id)));
     }catch{if(request===loadVersion.current){setLoadError(true);setLoadedScope(scope);}}
     finally{if(request===loadVersion.current)setLoading(false);}
@@ -239,30 +227,21 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   artist.members && { icon: Users, label: artist.members }].
   filter(Boolean);
 
-  const topCover = [...tracks].
-  sort((a, b) => (b.play_count || 0) - (a.play_count || 0)).
-  find((t) => t.cover_art_url)?.cover_art_url;
-
-  const playableLead=mainTracks.filter(playableReleaseTrack),playableAppearances=appearanceTracks.filter(playableReleaseTrack);
-  const latestTrack=[...playableLead].sort((a,b)=>(Date.parse(b.created_date)||0)-(Date.parse(a.created_date)||0))[0];
-  const topQueue=[...playableLead].sort((a,b)=>(b.play_count||0)-(a.play_count||0));
-  const topTracks=topQueue.slice(0,5),playableVisible=visibleTracks.filter(playableReleaseTrack);
-  const artistQueue=playableLead.length?playableLead:playableAppearances;
-  const queuedIds = new Set(p.queue?.map(track => track.id));
-  const artistActive = artistQueue.length > 0 && p.queue?.length === artistQueue.length && artistQueue.every(track => queuedIds.has(track.id)) && artistQueue.some((track) => track.id === p.currentTrack?.id);
+  const artistActive=artistQueue.length>0&&p.queue?.length===artistQueue.length&&queuedIds.size===artistQueue.length&&artistQueue.every(track=>queuedIds.has(track.id))&&queuedIds.has(p.currentTrack?.id)&&artistQueue.some(track=>track.id===p.currentTrack?.id);
   const artistPlaying = artistActive && p.isPlaying;
   const playAll = async () => {
-    if (!artistQueue.length) return;
+    if(!artistQueue.length)return;const token=lockPlayback();if(!token)return;
     try {
       if (artistActive) await p.togglePlay();
       else {p.setShuffle(false);await p.playTrackAt(artistQueue);}
     } catch {toast({ title: "This artist’s music could not start. Please retry.", variant: "destructive" });}
+    finally{unlockPlayback(token);}
   };
   async function shuffleArtist() {
-    if (!artistQueue.length) return;
+    if(artistQueue.length<2)return;const token=lockPlayback();if(!token)return;
     const queue = [...artistQueue];
     for (let i = queue.length - 1; i > 0; i--) {const j = Math.floor(Math.random() * (i + 1));[queue[i], queue[j]] = [queue[j], queue[i]];}
-    try {p.setShuffle(false);await p.playTrackAt(queue, 0);} catch {toast({ title: "This artist’s music could not start. Please retry.", variant: "destructive" });}
+    try {p.setShuffle(false);await p.playTrackAt(queue, 0);} catch {toast({ title: "This artist’s music could not start. Please retry.", variant: "destructive" });}finally{unlockPlayback(token);}
   }
   async function shareArtist() {
     try {const result = await shareLink({ title: artist.name + " on PUBLIC", url: window.location.origin + (id ? "/records/" + encodeURIComponent(id) : "/artist?name=" + encodeURIComponent(artist.name)) });if (result === "copied") toast({ title: "Artist link copied" });}
@@ -283,7 +262,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
             <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="artist-more-button" aria-label={"More options for " + artist.name}><MoreHorizontal size={25} /></button></DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={10} className="rounded-2xl p-2 min-w-[220px]">
                 <DropdownMenuItem className="min-h-11 rounded-xl" onSelect={shareArtist}><Share2 />Share artist</DropdownMenuItem>
-                <DropdownMenuItem className="min-h-11 rounded-xl" disabled={!artistQueue.length} onSelect={shuffleArtist}><Shuffle />Shuffle songs</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11 rounded-xl" disabled={playbackBusy||artistQueue.length<2} onSelect={shuffleArtist}><Shuffle />Shuffle songs</DropdownMenuItem>
                 <DropdownMenuItem className="min-h-11 rounded-xl" disabled={!hasAbout} onSelect={aboutArtist}><Info />About {artist.name}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -294,8 +273,8 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
               <p className="artist-track-count">{loading&&!tracks.length?"Loading music…":mainTracks.length+" "+(mainTracks.length===1?"song":"songs")+(appearanceTracks.length?" · "+appearanceTracks.length+" appearances":"")}</p>
             </div>
             {artistQueue.length>0&&<div className="artist-playback-actions">
-              <button type="button" onClick={playAll} className="artist-play" aria-label={(artistPlaying ? "Pause " : "Play ") + artist.name}>{artistPlaying ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}<span>{artistPlaying ? "Pause" : "Play"}</span></button>
-              <button type="button" onClick={shuffleArtist} className="artist-shuffle" disabled={artistQueue.length<2} aria-label={"Shuffle " + artist.name}><Shuffle size={20} /><span>Shuffle</span></button>
+              <button type="button" onClick={playAll} disabled={playbackBusy} aria-busy={playbackBusy} className="artist-play" aria-label={(artistPlaying ? "Pause " : "Play ") + artist.name}>{artistPlaying ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}<span>{artistPlaying ? "Pause" : "Play"}</span></button>
+              <button type="button" onClick={shuffleArtist} className="artist-shuffle" disabled={playbackBusy||artistQueue.length<2} aria-label={"Shuffle " + artist.name}><Shuffle size={20} /><span>Shuffle</span></button>
             </div>}
           </div>
         </section>
@@ -320,7 +299,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
         </section>}
 
         </div>
-        <ArtistAlbums tracks={mainTracks} artistName={artist.name}/>
+        <ArtistAlbums key={scope} tracks={mainTracks} artistName={artist.name}/>
         <ArtistMusicVideos key={scope} tracks={tracks}/>
         {/* Discography */}
         <section id="artist-discography" className="artist-discography mb-8">
@@ -341,7 +320,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           <div>
           <div id="artist-song-grid" className="artist-catalog-list">
               {(songsExpanded ? visibleTracks : visibleTracks.slice(0, songPreviewLimit)).map((track, index) =>
-                <TrackRow key={track.id} track={track} index={index} wrapTitle playable={playableReleaseTrack(track)} queue={playableVisible} queueIndex={playableVisible.findIndex(t=>t.id===track.id)}/>
+                <TrackRow key={track.id} track={track} index={index} wrapTitle playable={playableReleaseTrack(track)} queue={playableVisible} queueIndex={queuePositions.get(track.id)??-1}/>
               )}
             </div>
           </div>

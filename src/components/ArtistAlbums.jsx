@@ -1,6 +1,6 @@
 import AutoRecover from "@/components/AutoRecover";
 import {findSongInfo} from '@/lib/songInfo';
-import {unknownAlbum,rememberAlbumInfo,applyAlbumInfo} from '@/lib/albumEnrichment';
+import {canInferAlbum,rememberAlbumInfo,applyAlbumInfo} from '@/lib/albumEnrichment';
 import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Disc3} from 'lucide-react';
@@ -24,7 +24,7 @@ export default function ArtistAlbums({tracks,artistName}){
  const [recoveredRevision,setRecoveredRevision]=useState(0),[identifying,setIdentifying]=useState(false);
  useEffect(()=>{let active=true;
  // Limit optional external credit enrichment per artist visit; render the existing albums immediately.
- const missing=tracks.filter(t=>{const row=applyAlbumInfo(t);return unknownAlbum(row.album_name||row.album_title||row.album);}).slice(0,6);
+ const missing=tracks.filter(t=>{const row=applyAlbumInfo(t);return canInferAlbum(row);}).slice(0,6);
  if(!missing.length){setIdentifying(false);return;}
  setIdentifying(true);
  (async()=>{for(const track of missing){if(!active)break;try{const info=await findSongInfo(track);if(active&&rememberAlbumInfo(track,info))setRecoveredRevision(n=>n+1);}catch{break;}}if(active)setIdentifying(false);})();
