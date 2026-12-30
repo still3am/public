@@ -44,3 +44,14 @@ test('controller checks expired foreground before accepting handshake; receiver 
  assert.match(receiver,/Date.now\(\)>=pending.expires\|\|Date.now\(\)>=pairExpiry/);
  assert.match(receiver,/pending.approve\(\);pendingApproval=null;owner=pending.token/);
 });
+
+test('default scheduler calls browser-native timer methods with their global receiver',()=>{
+ const savedSet=globalThis.setTimeout,savedClear=globalThis.clearTimeout;
+ let callback,cleared=0,fired=0;
+ globalThis.setTimeout=function(fn){assert.equal(this,globalThis,'native timer requires its global receiver');callback=fn;return 7;};
+ globalThis.clearTimeout=function(id){assert.equal(this,globalThis,'native timer requires its global receiver');if(id===7)cleared++;};
+ try{
+  const owner={};armTVPairingDeadline(owner,18000,()=>fired++);assert.equal(owner.timeout,7);
+  callback();assert.equal(fired,1);assert.equal(cleared,1);assert.equal(owner.timeout,null);
+ }finally{globalThis.setTimeout=savedSet;globalThis.clearTimeout=savedClear;}
+});
