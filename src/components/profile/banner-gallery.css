@@ -18,7 +18,7 @@
 .banner-gallery-selected{display:grid;place-items:center;flex-shrink:0;width:22px;height:22px;border-radius:50%;background:hsl(var(--foreground));color:hsl(var(--background))}
 .banner-gallery-footer{flex-shrink:0;border-top:1px solid hsl(var(--border));padding-top:16px;display:grid;gap:14px}
 .banner-gallery-current{display:flex;align-items:center;gap:12px;min-width:0}
-.banner-gallery-current>img{width:64px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0}
+.banner-gallery-current>img,.banner-gallery-current>.banner-gallery-footer-art{width:64px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0}
 .banner-gallery-current>span{min-width:0}.banner-gallery-current strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
 .banner-gallery-current small{display:block;font-size:10px;line-height:1.5;color:hsl(var(--muted-foreground));margin-top:3px}
 .banner-gallery-prompt{font-size:12px;line-height:1.5;color:hsl(var(--muted-foreground))}
@@ -31,7 +31,7 @@
 .banner-gallery-delete-confirm{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:14px;border:1px solid hsl(var(--border));border-radius:18px;background:hsl(var(--card));z-index:2;overflow-y:auto}
 .banner-gallery-delete-confirm>strong{font-size:13px}.banner-gallery-delete-confirm p{font-size:11px;line-height:1.4;color:hsl(var(--muted-foreground))}
 .banner-gallery-delete-confirm>div{display:flex;justify-content:flex-end;gap:7px}
-.banner-gallery-delete-confirm button{min-height:40px;padding:8px 10px;border-radius:999px;font-size:11px;border:1px solid hsl(var(--border))}
+.banner-gallery-delete-confirm button{min-height:44px;padding:8px 10px;border-radius:999px;font-size:11px;border:1px solid hsl(var(--border))}
 .banner-gallery-delete-confirm button:last-child{color:hsl(var(--destructive))}
 .banner-gallery-error{font-size:13px;color:hsl(var(--destructive))}
 .banner-gallery-empty{padding:38px 18px;text-align:center}.banner-gallery-empty strong{font-size:16px}.banner-gallery-empty p{font-size:12px;color:hsl(var(--muted-foreground));margin-top:8px}
@@ -40,3 +40,6 @@
 @media(hover:hover){.banner-gallery-choice:hover{transform:translateY(-2px);border-color:hsl(var(--foreground)/.45)}}
 @media(max-width:480px){.public-banner-gallery{padding:22px 18px 18px;border-radius:24px!important;gap:14px}.banner-gallery-grid,.banner-gallery-skeletons{grid-template-columns:1fr;gap:14px}.public-banner-gallery h2{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.public-banner-gallery *{animation:none!important;transition:none!important}.banner-gallery-choice:hover{transform:none}}
+
+/* Keep the visible admin affordance compact with a real 44px hit target. */
+.public-banner-gallery .banner-gallery-delete{top:3px;right:3px;width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;background:transparent;border:0}.banner-gallery-delete::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#17171bea;border:1px solid #ffffff55;pointer-events:none}.banner-gallery-delete svg{position:relative;pointer-events:none}

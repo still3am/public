@@ -29,3 +29,5 @@
 .avatar-picker-categories button[aria-pressed=true]{background:hsl(var(--card));color:hsl(var(--foreground));box-shadow:0 1px 5px #00000012}
 .avatar-picker-categories span{font-size:10px;font-weight:500;opacity:.65}
 .avatar-picker-empty{text-align:center;padding:28px 12px;color:hsl(var(--muted-foreground));font-size:13px}
+
+.public-avatar-picker .avatar-gallery-delete{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;background:transparent;border:0}.avatar-gallery-delete::before{content:"";position:absolute;inset:9px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border));pointer-events:none}.avatar-gallery-delete svg{position:relative}
