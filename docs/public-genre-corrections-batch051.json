@@ -1,0 +1,190 @@
+{
+  "batch": 51,
+  "review": "63 M-range approved published Other reviewed; 12 exact tracks, genre based on original label/recording data. Hold Motley Crue local 4:44 vs 4:42 official version; Magdalena Bay mixed cross-genre and absent exact duration, Masego remixes and uncertain/missing duration.",
+  "corrections": [
+    {
+      "id": "6aff7514929ec36a99722ce5",
+      "title": "Midnight City",
+      "artist": "M83",
+      "album_name": "Hurry up, We're Dreaming",
+      "duration_seconds": 244,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Synth-Pop",
+      "sources": [
+        "https://music.apple.com/us/album/hurry-up-were-dreaming/1674216738",
+        "https://mute.com/artists/m83/"
+      ],
+      "evidence": "Original Hurry Up, We're Dreaming 4:04; release editorial identifies ecstatic synth-pop title track and label confirms synth-pop orientation."
+    },
+    {
+      "id": "6b188714958f5ea5d5bfe959",
+      "title": "Teardrop",
+      "artist": "Massive Attack, Elizabeth Fraser",
+      "album_name": "Mezzanine",
+      "duration_seconds": 331,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Trip-Hop",
+      "sources": [
+        "https://www.beatport.com/track/teardrop/3297438",
+        "https://tidal.com/album/mezzanine/161314",
+        "https://www.allmusic.com/song/teardrop-mt0048146410",
+        "https://www.beatport.com/track/teardrop/12449636"
+      ],
+      "evidence": "Original Circa 5:31 exact Elizabeth Fraser and Mezzanine, trip-hop track analysis; 2019 remaster label expressly Trip-Hop."
+    },
+    {
+      "id": "6aff7340bc2c034f7ec625e8",
+      "title": "Master of Puppets (Remastered)",
+      "artist": "Metallica",
+      "album_name": "Master of Puppets (Remastered Deluxe Box Set)",
+      "duration_seconds": 515,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Metal",
+      "sources": [
+        "https://www.metallica.com/store/digital-downloads/master-of-puppets-deluxe-edition/BLCKND005RD-DIGITAL.html",
+        "https://music.apple.com/us/album/master-of-puppets-deluxe-box-set/1275819392",
+        "https://music.apple.com/at/playlist/metallica-essentials/pl.e55da0d4a18140e3b1120339e2608aa5"
+      ],
+      "evidence": "Artist official Deluxe Box Set remastered recording 8:35; thrash metal category unavailable, broad Metal."
+    },
+    {
+      "id": "6afcf23809711bf1576160e0",
+      "title": "Know No Better",
+      "artist": "Major Lazer, Travis Scott, Camila Cabello, Quavo",
+      "album_name": "Know No Better",
+      "duration_seconds": 226,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dance-Pop",
+      "sources": [
+        "https://www.beatport.com/track/know-no-better/17917933",
+        "https://songbpm.com/%40major-lazer/know-no-better-feat-travis-scott-camila-cabello-quavo-wimo8",
+        "https://pitchfork.com/reviews/tracks/19168-major-lazer-know-no-better-ft-travis-scott-camila-cabello-and-quavo/"
+      ],
+      "evidence": "Mad Decent original mix exact four credited artists and 3:45–3:46; dance/pop crossover with dance break."
+    },
+    {
+      "id": "6af78b1c4cf4240787389d38",
+      "title": "If I Never See Your Face Again",
+      "artist": "Maroon 5, Rihanna",
+      "album_name": "Good Girl Gone Bad: Reloaded",
+      "duration_seconds": 198,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Rock",
+      "sources": [
+        "https://www.beatport.com/track/if-i-never-see-your-face-again/22661353",
+        "https://music.amazon.com/tracks/B001B67W0I"
+      ],
+      "evidence": "Interscope original feat Rihanna Rock label, exact Good Girl Gone Bad Reloaded 3:18."
+    },
+    {
+      "id": "6b1889443f9b6535e15fa3f1",
+      "title": "Trance (with Travis Scott & Young Thug)",
+      "artist": "Metro Boomin, Travis Scott, Young Thug",
+      "album_name": "HEROES & VILLAINS",
+      "duration_seconds": 195,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/heroes-villains/1657583857",
+        "https://music.amazon.co.uk/tracks/B0BNQZ6GS7"
+      ],
+      "evidence": "Republic HEROES & VILLAINS Hip-Hop/Rap; exact Travis Scott and Young Thug 3:15."
+    },
+    {
+      "id": "6aff748621f2382064539ca9",
+      "title": "Metro Spider (with Young Thug)",
+      "artist": "Metro Boomin, Young Thug",
+      "album_name": "HEROES & VILLAINS",
+      "duration_seconds": 175,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/heroes-villains/1657583857",
+        "https://songbpm.com/%40metro-boomin/metro-spider-with-young-thug-Fv-QCHDfji"
+      ],
+      "evidence": "Exact Young Thug recording 2:55 from Heroes & Villains; Apple editorial track-specific rap."
+    },
+    {
+      "id": "6b188efb1f88b90200018c0f",
+      "title": "Splash Warning (feat. Future, Roddy Ricch and Young Thug)",
+      "artist": "Meek Mill, Future, Roddy Ricch, Young Thug",
+      "album_name": "Championships",
+      "duration_seconds": 169,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/championships/1445099321",
+        "https://www.qobuz.com/us-en/album/championships-meek-mill/ppr2aiyqpk1fb"
+      ],
+      "evidence": "Maybach/Atlantic Championships Hip-Hop/Rap; exact three guests, 2:48–2:49."
+    },
+    {
+      "id": "6b18803d18ef21969ebd51bf",
+      "title": "Perfect Ten (feat. Nipsey Hussle)",
+      "artist": "Mustard, Nipsey Hussle",
+      "album_name": "Perfect Ten",
+      "duration_seconds": 252,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/perfect-ten/1469500805",
+        "https://www.beatport.com/track/perfect-ten/12247569"
+      ],
+      "evidence": "10 Summers exact Nipsey Hussle closing track 4:12, editorial confirms rap (Beatport broader trap)."
+    },
+    {
+      "id": "6b188116f4523dd3d973ed2f",
+      "title": "Wat Be Wrong??",
+      "artist": "Moneybagg Yo",
+      "album_name": "A Gangsta’s Pain: Reloaded",
+      "duration_seconds": 131,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/a-gangstas-pain-reloaded/1591543719",
+        "https://help.hoopladigital.com/music/a-gangstas-pain-reloaded-moneybagg-yo/15276378"
+      ],
+      "evidence": "Album and artist verified song Wat Be Wrong?? exact 2:11, Hip-Hop/Rap."
+    },
+    {
+      "id": "6b1881473db6743d5de2d08a",
+      "title": "Quickie",
+      "artist": "Moneybagg Yo",
+      "album_name": "Hard To Love",
+      "duration_seconds": 188,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/hard-to-love/1689867034",
+        "https://www.hoopladigital.com/music/hard-to-love-moneybagg-yo/15986507"
+      ],
+      "evidence": "Hard To Love exact 3:08 and Hip-Hop/Rap (CMG/Interscope)."
+    },
+    {
+      "id": "6b1881203963c374a81293a0",
+      "title": "Tampering With Evidence",
+      "artist": "Moneybagg Yo, YoungBoy Never Broke Again",
+      "album_name": "Fed Baby’s",
+      "duration_seconds": 135,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/fed-babys/1440899138",
+        "https://help.hoopladigital.com/music/fed-babys-moneybagg-yo/12012238"
+      ],
+      "evidence": "Fed Baby's exact YoungBoy collaboration 2:15, N-Less/Interscope Hip-Hop/Rap."
+    }
+  ]
+}
