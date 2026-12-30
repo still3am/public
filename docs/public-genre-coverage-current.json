@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T19:54Z",
+  "asOf": "2026-12-30T20:27Z",
   "scope": "Approved published tracks only",
   "total": 8664,
-  "populatedLabels": 93,
-  "historicalCorrections": 1076,
+  "populatedLabels": 94,
+  "historicalCorrections": 1086,
   "remainingOther": 850,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–060",
-    "corrected from in batches056–060",
-    "corrected to in batches056–060",
-    "inventory after batches056–060",
+    "unchanged verified in batches056–061",
+    "corrected from in batches056–061",
+    "corrected to in batches056–061",
+    "inventory after batches056–061",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–060 exact readback complete; prior corrections in separate ledgers. Initial inventory 90 labels; this pass adds three valid labels with verified tracks. This is not proof of independent verification of all 8,664 tracks.",
+  "status": "Batches056–061 exact readback complete; prior corrections in separate ledgers. Initial inventory 90 labels; this pass adds four valid labels with verified tracks. This is not proof of independent verification of all 8,664 tracks.",
   "rows": [
     [
       "Afrobeat",
@@ -93,8 +93,8 @@
       5,
       0,
       0,
-      0,
-      5,
+      1,
+      6,
       5
     ],
     [
@@ -226,11 +226,11 @@
     [
       "Country",
       94,
+      6,
+      3,
       0,
-      0,
-      0,
-      94,
-      94
+      91,
+      85
     ],
     [
       "Cumbia",
@@ -246,8 +246,8 @@
       143,
       0,
       0,
-      2,
-      145,
+      5,
+      148,
       143
     ],
     [
@@ -325,11 +325,11 @@
     [
       "Electronic",
       139,
+      6,
+      3,
       0,
-      0,
-      0,
-      139,
-      139
+      136,
+      130
     ],
     [
       "Emo Rap",
@@ -399,8 +399,8 @@
       2621,
       16,
       3,
-      19,
-      2637,
+      21,
+      2639,
       2602
     ],
     [
@@ -456,6 +456,15 @@
       0,
       7,
       7
+    ],
+    [
+      "Instrumental",
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
     ],
     [
       "Jazz",
@@ -685,11 +694,11 @@
     [
       "Rock",
       143,
-      0,
-      0,
+      9,
+      4,
       3,
-      146,
-      143
+      142,
+      130
     ],
     [
       "Salsa",
@@ -750,8 +759,8 @@
       53,
       0,
       0,
-      3,
-      56,
+      6,
+      59,
       53
     ],
     [
