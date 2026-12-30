@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-30",
+  "batch": 34,
+  "changes": [
+    {
+      "id": "6b189329c0de04e882285ee1",
+      "title": "Work for It (feat. Big Sean, Gucci Mane & 2 Chainz)",
+      "artist": "DJ Khaled, Big Sean, Gucci Mane, 2 Chainz",
+      "album_name": "Major Key",
+      "duration_seconds": 291,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://www.beatport.com/track/work-for-it/8238291",
+      "evidence": "Exact Epic/We The Best official original mix with all 3 collaborators, Hip-Hop"
+    },
+    {
+      "id": "6b188473b2312db844437f20",
+      "title": "Sexy Bitch (feat. Akon)",
+      "artist": "David Guetta, Akon",
+      "album_name": "One More Love",
+      "duration_seconds": 196,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Dance",
+      "source": "https://music.apple.com/us/album/one-love-deluxe/693244948",
+      "evidence": "Exact track and Akon collaboration described as dance club production; One More Love release https://music.apple.com/us/album/one-more-love/1715686450"
+    },
+    {
+      "id": "6b18845cf3853139db1eebbd",
+      "title": "Play Hard (feat. Ne-Yo & Akon) - New Edit",
+      "artist": "David Guetta, Akon, Ne-Yo",
+      "album_name": "Play Hard (feat. Ne-Yo & Akon) [New Edit]",
+      "duration_seconds": 209,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Dance",
+      "source": "https://www.qobuz.com/ca-en/album/play-hard-feat-ne-yo-akon-david-guetta/5099997593256",
+      "evidence": "Exact New Edit, both collaborators, label Dance; 3:29 matches catalog 209s"
+    },
+    {
+      "id": "6b18849bfdf3ac6c88c37a8b",
+      "title": "When Love Takes Over (feat. Kelly Rowland)",
+      "artist": "David Guetta, Kelly Rowland",
+      "album_name": "One More Love",
+      "duration_seconds": 191,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "House",
+      "source": "https://music.apple.com/us/album/one-love-deluxe/693244948",
+      "evidence": "Official track-specific editorial classifies Kelly Rowland collaboration as piano house; exact One More Love release https://music.apple.com/us/album/one-more-love/1715686450"
+    },
+    {
+      "id": "6afcf4c395a05f0167e55a96",
+      "title": "Layla",
+      "artist": "Derek & The Dominos",
+      "album_name": "Layla And Other Assorted Love Songs (Remastered 2010)",
+      "duration_seconds": 424,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Rock",
+      "source": "https://music.apple.com/us/album/layla-and-other-assorted-love-songs-40th-anniversary/1440663263",
+      "evidence": "Exact 1970 title track from 2010 remaster 40th-anniversary release, Rock with blues influences"
+    }
+  ]
+}
