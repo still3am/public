@@ -1,0 +1,41 @@
+{
+  "batch": 45,
+  "review": "111 approved published tracks across Metal/Punk/Opera/Meditation/New Age/Bebop/Bluegrass/Classical/Comedy/Children's/Fitness and Reggae/Dancehall/Latin Rock/Electronic/Techno/House/Indie Rock/Alternative Rock/Hard Rock, A–F for latter.",
+  "corrections": [
+    {
+      "id": "6a67f50e1857cd108cd38db1",
+      "title": "TRACK 02 (Dangerous Lover)",
+      "artist": "Avenoir",
+      "duration_seconds": 178,
+      "from": "Electronic",
+      "to": "R&B",
+      "sources": [
+        "https://www.beatport.com/track/track-02-dangerous-lover/22876897",
+        "https://music.amazon.com/tracks/B0CNQYFMYW"
+      ],
+      "evidence": "Label Beatport exact title and R&B; Amazon exact performer/recording duration 2:58."
+    },
+    {
+      "id": "6b189bba23ae9d04cba969ed",
+      "title": "Football Anthem (4x4)",
+      "artist": "DJ Sliink",
+      "duration_seconds": 135,
+      "from": "House",
+      "to": "Jersey Club",
+      "sources": [
+        "https://www.beatport.com/nl/release/football-anthem-4x4/7634351",
+        "https://www.beatport.com/artist/dj-sliink/218304/tracks",
+        "https://www.djcity.com/records/159269-Football-Anthem-%284x4%29-DJ-Sliink"
+      ],
+      "evidence": "Moodswing release and artist exact 4x4 version; Jersey Club classification and DJcity main version 2:15."
+    }
+  ],
+  "held": [
+    "Anomalie/Masego Memory Leaves label confirms electronic fusion",
+    "Dizzee Rascal Dance Wiv Me Electronic supported by original release metadata",
+    "Beach House Wildflower Indie Rock broad plausible; preserve existing crossover category pending clear label evidence",
+    "Zero-duration and ambiguous versions held"
+  ],
+  "cumulativeBefore": 913,
+  "cumulativeExpected": 915
+}
