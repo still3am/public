@@ -1,7 +1,7 @@
 import {ReleaseLoading} from "@/components/ContentSkeleton";
 import AutoRecover from "@/components/AutoRecover";
 import ArtworkViewer from "@/components/ArtworkViewer";
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {Play,Pause,Shuffle,Disc3,ChevronLeft,Share2,ListMusic,MoreHorizontal} from 'lucide-react';
 import {usePlayer} from '@/context/PlayerContext';
@@ -12,6 +12,7 @@ import {getPublishedTracks} from '@/lib/catalogCache';
 import {linkedAlbumRecords,albumRecordsByTitle} from '@/lib/albumData';
 import {albumPosition,hasVerifiedAlbumOrder} from '@/lib/albumModel';
 import {resolveCatalogAlbum,playableReleaseTrack} from '@/lib/albumDetailModel';
+import {isAlbumQueueActive} from '@/lib/albumPlayback';
 import {shareLink} from '@/lib/shareLink';
 import {reportActionError} from '@/lib/actionError';
 import {useToast} from '@/components/ui/use-toast';
@@ -35,6 +36,7 @@ export default function AlbumDetail(){
   return()=>{alive=false;};
  },[scope,key,revision,blocked]);
  useEffect(()=>{const refresh=()=>setRevision(n=>n+1);window.addEventListener('catalog:invalidate',refresh);return()=>window.removeEventListener('catalog:invalidate',refresh);},[]);
+ const playbackLock=useRef(false);
  const album=data.scope===scope&&data.key===key?data.album:null,cover=useCoverUrl(album?.cover_art_url);
  useEffect(()=>setFailed(false),[cover]);
  if(data.loading||data.scope!==scope||data.key!==key)return <ReleaseLoading label="Loading album…"/>;
@@ -42,13 +44,13 @@ export default function AlbumDetail(){
  if(!album)return <div className="py-20 text-center"><h1 className="text-2xl font-bold">Album unavailable</h1><p className="text-sm text-muted-foreground mt-3">There are no playable songs on this album right now.</p><Link to="/search" className="pm-recovery mt-4">Find music</Link></div>;
  const albumQueue=album.tracks.filter(playableReleaseTrack).map(t=>({...t,album_id:'metadata:'+album.key}));
  const hasOrder=hasVerifiedAlbumOrder(album.tracks),multiDisc=album.tracks.some(t=>albumPosition(t.disc_number)>1);
- const sameQueue=albumQueue.length>0&&p.queue?.length===albumQueue.length&&albumQueue.every((t,i)=>p.queue[i]?.id===t.id),playing=sameQueue&&p.isPlaying;
+ const sameQueue=isAlbumQueueActive(albumQueue,p.queue,p.currentTrack),playing=sameQueue&&p.isPlaying;
  const genre=album.tracks.find(t=>t.genre)?.genre||null,minutes=album.duration>0?Math.max(1,Math.round(album.duration/60)):0;
  const runtime=minutes>=60?Math.floor(minutes/60)+" hr"+(minutes%60?" "+minutes%60+" min":""):minutes+" min";
  const facts=[['Artist',album.artist],['Released',album.year?String(album.year):''],['Genre',genre],['Songs',String(album.tracks.length)],['Runtime',minutes?runtime:'']].filter(([,value])=>value);
  async function play(shuffle=false){
-  if(busy||!albumQueue.length||(shuffle&&albumQueue.length<2))return;setBusy(true);
-  try{if(!shuffle&&sameQueue){p.togglePlay();return;}const queue=[...albumQueue];if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}p.setShuffle(false);await p.playTrackAt(queue,0);}catch(e){reportActionError(e,'This album could not start. Please retry.');}finally{setBusy(false);}
+  if(playbackLock.current||!albumQueue.length||(shuffle&&albumQueue.length<2))return;playbackLock.current=true;setBusy(true);
+  try{if(!shuffle&&sameQueue){await p.togglePlay();return;}const queue=[...albumQueue];if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}p.setShuffle(false);await p.playTrackAt(queue,0);}catch(e){reportActionError(e,'This album could not start. Please retry.');}finally{playbackLock.current=false;setBusy(false);}
  }
  return (
   <div className="track-page track-editorial track-redesigned track-artist-layout release-page album-page mx-auto">
@@ -77,7 +79,7 @@ export default function AlbumDetail(){
       <div className="release-play-controls">
        <button type="button" className="release-play-button" disabled={busy||!albumQueue.length} aria-label={(playing?'Pause ':'Play ')+album.title} onClick={()=>play()}>{playing?<Pause size={22} fill="currentColor"/>:<Play size={22} fill="currentColor"/>}{playing?'Pause':'Play'}</button>
        <button type="button" className="release-add-button release-shuffle-button" aria-label="Shuffle album" disabled={busy||albumQueue.length<2} onClick={()=>play(true)}><Shuffle size={20}/><span>Shuffle</span></button>
-       <AlbumLibraryButton key={album.key} tracks={album.tracks}/>
+       <AlbumLibraryButton key={scope} tracks={album.tracks}/>
       </div>
      </div>
     </section>

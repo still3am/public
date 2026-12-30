@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Plus,Check,Loader2} from 'lucide-react';
+import {Plus,Check} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import {base44} from '@/api/base44Client';
 import {useAuth} from '@/lib/AuthContext';
@@ -14,7 +14,7 @@ export default function AlbumLibraryButton({tracks}){
  const saved=tracks.length>0&&tracks.every(t=>isInLibrary(t.id));
  async function save(){
   if(!user){nav('/login?returnTo='+encodeURIComponent(window.location.pathname));return;}
-  if(lock.current||saved)return;
+  if(lock.current||saved||!tracks.length)return;
   const uid=user.id;lock.current=true;setBusy(true);
   try{
    const result=await saveAlbumToLibrary(base44.entities.LibraryItem,uid,tracks,()=>alive.current&&account.current===uid);
@@ -24,5 +24,5 @@ export default function AlbumLibraryButton({tracks}){
   }catch{if(alive.current&&account.current===uid)toast({title:'Couldn’t finish saving the album. Please retry.',description:'Songs already saved will stay in your library.',variant:'destructive'});}
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
- return <button className="release-add-button" onClick={save} disabled={busy||saved} aria-pressed={saved} aria-busy={busy} aria-label={busy?'Saving album':saved?'Album in your library':'Add album to library'} title={saved?'Album in your library':'Add album to library'}>{busy?<Loader2 size={23} className="animate-spin"/>:saved?<Check size={24}/>:<Plus size={24}/>}</button>;
+ return <button className="release-add-button" onClick={save} disabled={busy||saved||!tracks.length} aria-pressed={saved} aria-busy={busy} aria-label={busy?'Saving album':saved?'Album in your library':'Add album to library'} title={saved?'Album in your library':'Add album to library'}>{saved?<Check size={24}/>:<Plus size={24} className={busy?'opacity-40':undefined}/>}</button>;
 }

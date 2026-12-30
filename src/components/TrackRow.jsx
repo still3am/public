@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import OverflowText from "@/components/OverflowText";
 import {useLongPressMenu} from '@/hooks/useLongPressMenu';
 import { Play, Pause, Music2 } from "lucide-react";
@@ -34,6 +35,8 @@ export default function TrackRow({
   };
   const isCurrent = p.currentTrack?.id === track.id;
   const coverUrl = useCoverUrl(track.cover_art_url || albumCover);
+  const [failedCover,setFailedCover]=useState(null);
+  const displayPosition=positionLabel!==undefined?positionLabel:index!=null?index+1:"";
 
   return (
     <div
@@ -47,7 +50,7 @@ export default function TrackRow({
         disabled={!playable} aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title||"Untitled song"}`:`Play ${track.title||"Untitled song"}`}
         onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}>
         {isCurrent ? (p.isPlaying?<Pause size={15}/>:<Play size={15}/>) :
-          <><span className="song-row-position hidden md:block md:group-hover:hidden md:group-focus-within:hidden">{positionLabel!==undefined?positionLabel:index!=null?index+1:""}</span><Play size={15} className="song-row-idle-play md:hidden md:group-hover:block md:group-focus-within:block"/></>}
+          <>{displayPosition!==""&&<span className="song-row-position hidden md:block md:group-hover:hidden md:group-focus-within:hidden">{displayPosition}</span>}<Play size={15} className={displayPosition!==""?"song-row-idle-play md:hidden md:group-hover:block md:group-focus-within:block":"song-row-idle-play"}/></>}
       </button>}
 
       {showArt && (
@@ -55,7 +58,7 @@ export default function TrackRow({
           disabled={!playable} onClick={()=>isCurrent?p.togglePlay():play()} onDoubleClick={e=>e.stopPropagation()}
           aria-keyshortcuts="Shift+F10" aria-label={isCurrent&&p.isPlaying?`Pause ${track.title||"Untitled song"}`:`Play ${track.title||"Untitled song"}`}
           className="pm-track-thumb relative w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0 grid place-items-center">
-          {coverUrl ? <img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover"/> : <Music2 size={19} aria-hidden="true" className="text-muted-foreground"/>}
+          {coverUrl&&failedCover!==coverUrl ? <img src={coverUrl} alt="" loading="lazy" className="w-full h-full object-cover" onError={()=>setFailedCover(coverUrl)}/> : <Music2 size={19} aria-hidden="true" className="text-muted-foreground"/>}
           <span className={genreShelf ? "genre-play-reveal absolute grid size-8 aspect-square place-items-center rounded-full bg-black/75 text-white" : "song-row-art-play absolute bottom-1 right-1 rounded-full bg-black/75 text-white p-1"}>
             {isCurrent&&p.isPlaying?<Pause size={12}/>:<Play size={12} fill="currentColor"/>}
           </span>
