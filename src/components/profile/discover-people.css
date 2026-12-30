@@ -196,3 +196,11 @@ html .public-app .profile-page.profile-redesigned .profile-community-column .pro
 html .public-app .profile-page.profile-redesigned .profile-community-column .profile-people-shelf .shelf-page-arrow:focus-visible{
  outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0007;
 }
+
+/* Browsing touches the card only after horizontal intent; vertical scrolling
+   stays native. Desktop and mobile both expose the remaining preview songs. */
+.discover-drag-frame{will-change:auto}
+.discover-drag-frame.is-dragging{will-change:transform,opacity}
+.discover-more-music{display:block;min-height:44px;font-size:12px;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.profile-person-tile .profile-discover-follow{min-height:44px}
+@media(prefers-reduced-motion:reduce){.discover-drag-frame{transform:none!important;opacity:1!important}}

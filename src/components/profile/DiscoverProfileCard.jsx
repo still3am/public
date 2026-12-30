@@ -1,12 +1,15 @@
 import AutoRecover from "@/components/AutoRecover";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Music, Play, Pause, Loader2, MapPin } from "lucide-react";
+import { Music, Play, Pause, MapPin } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import ProfileMedia from "@/components/ProfileMedia";
 import MotionGradient from "@/components/MotionGradient";
 import { useCoverPalette } from "@/hooks/useCoverPalette";
 import { readTrackMetadata } from "@/api/base44Client";
+import { useSafety } from '@/context/SafetyContext';
+import { withReadTimeout } from '@/lib/readTimeout';
+import { visibleDiscoverSongs } from '@/lib/discoverPeople';
 import { useAuth } from "@/lib/AuthContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
@@ -16,14 +19,15 @@ function Song({ track, preview, onPlay }) {
   return <div className="discover-mini-song">
   <span className="discover-mini-cover">{cover ? <img src={cover} alt="" loading="lazy" /> : <Music size={18} />}</span>
   <Link to={"/track/" + encodeURIComponent(track.id)}><strong>{track.title || "Untitled"}</strong><small>{track.artist || track.uploader_name || "PUBLIC"}</small></Link>
-  <button type="button" disabled={preview.loading} aria-label={(playing ? "Pause preview of " : "Preview ") + (track.title || "song")} aria-pressed={playing} onClick={() => onPlay(track)}>{preview.loading && preview.trackId === track.id ? <Loader2 size={17} className="animate-spin" /> : playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
+  <button type="button" disabled={preview.loading} aria-busy={preview.loading&&preview.trackId===track.id} aria-label={(preview.loading&&preview.trackId===track.id?'Starting ':playing ? "Pause preview of " : "Preview ") + (track.title || "song")} aria-pressed={playing} onClick={() => onPlay(track)}>{preview.loading && preview.trackId === track.id ? <Play size={16} fill="currentColor" className="opacity-40" /> : playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
  </div>;
 }
 
 export default function DiscoverProfileCard({ person, active, direction, children }) {
   const { user } = useAuth();
+  const {blocked}=useSafety();
   const preview = useNotePreview({ active, accountId: user?.id, scope: person.id, resumeOnEnd: true });
-  const [songs, setSongs] = useState([]),[loading, setLoading] = useState(true),[failed, setFailed] = useState(false),[retry, setRetry] = useState(0),[playError, setPlayError] = useState("");
+  const [songRows, setSongs] = useState([]),[loading, setLoading] = useState(true),[failed, setFailed] = useState(false),[retry, setRetry] = useState(0);
   const [showMusic, setShowMusic] = useState(false);
   useEffect(()=>{setShowMusic(false);},[person.id]);
   const name = person.display_name || person.full_name || person.username || "PUBLIC listener";
@@ -35,19 +39,22 @@ export default function DiscoverProfileCard({ person, active, direction, childre
     if (!ids.length) {setLoading(false);return;}
     (async () => {
       try {
-        const page = await readTrackMetadata({ id: { $in: ids },is_published:true,approval_status:'approved' }, { limit: 3 });
+        const page = await withReadTimeout(readTrackMetadata({ id: { $in: ids },is_published:true,approval_status:'approved' }, { limit: 3 }));
         const rows = Array.isArray(page) ? page : page?.items;if (!Array.isArray(rows)) throw Error("Invalid tracks");
-        const byId = new Map();for(const row of rows)byId.set(row.id,row);
-        if (!cancelled) setSongs(ids.map((id) => byId.get(id)).filter(Boolean));
+        if (!cancelled) setSongs(rows);
       } catch {if (!cancelled) setFailed(true);} finally
       {if (!cancelled) setLoading(false);}
     })();
     return () => {cancelled = true;};
     // songKey is the stable signature of the selected public songs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [songKey, active, retry]);
+  }, [songKey, active, retry,user?.id]);
+  const songs=visibleDiscoverSongs(ids,songRows,blocked);
+  const visibleSongKey=songs.map(song=>song.id).join("|");
+  useEffect(()=>{if(preview.trackId&&!songs.some(song=>song.id===preview.trackId))preview.stop();},[visibleSongKey,preview.trackId]);
   async function play(track) {
-    setPlayError("");try {await preview.play(track);} catch {setPlayError("Couldn’t preview this song. Try again.");}
+    if(!songs.some(song=>song.id===track.id))return;
+    try {await preview.play(track,false,{userGesture:true});}catch{/* The shared preview controller reports the actual error. */}
   }
   const hasBanner = !person.banner_use_default && !!person.banner_url;
   const automatic = !["custom", "off"].includes(person.profile_background_mode);
@@ -72,10 +79,10 @@ export default function DiscoverProfileCard({ person, active, direction, childre
    {children}
    <div className={"discover-mini-music " + (showMusic ? "is-music-expanded" : "")}>
     <h4>{person.top_tracks_label || "Their soundtrack"}</h4>
-    {loading ? <p className="discover-music-status" role="status"><Loader2 size={14} className="animate-spin" /> Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope="DiscoverProfileCard.jsx6193" run={() => setRetry((n) => n + 1)}/></p> : songs.length ? (showMusic?songs:songs.slice(0,1)).map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
+    {loading ? <p className="discover-music-status" role="status">Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope="DiscoverProfileCard.jsx6193" run={() => setRetry((n) => n + 1)}/></p> : songs.length ? (showMusic?songs:songs.slice(0,1)).map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
     {songs.length > 1 && <button type="button" className="discover-more-music" aria-expanded={showMusic} onClick={() => setShowMusic((value) => !value)}>{showMusic ? "Show less music" : "Explore " + (songs.length - 1) + " more " + (songs.length === 2 ? "song" : "songs")}</button>}
     {preview.trackId && <button type="button" className="discover-end-preview" onClick={preview.stop}>End preview · Return to your music</button>}
-    {playError && <p className="profile-discover-error" role="alert">{playError}</p>}
+    {preview.error && <p className="profile-discover-error" role="alert">{preview.error}</p>}
    </div>
   </div>
  </article>;
