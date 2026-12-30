@@ -1,0 +1,67 @@
+{
+  "batch": "040",
+  "created_at": "2026-12-30T07:55:28.595Z",
+  "scope": "approved published exact recording/release metadata only",
+  "records": [
+    {
+      "id": "6b18836c152f81d2b0226251",
+      "title": "Two Shots (feat. gnash)",
+      "artist": "Goody Grace, gnash",
+      "album_name": "Two Shots (feat. gnash)",
+      "duration_seconds": 180,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Pop",
+      "source": "https://music.apple.com/us/album/infinite/1360471766",
+      "evidence": "Atlantic release Infinite is Pop; exact nonacoustic Goody Grace with gnash original track https://music.apple.com/us/song/1360472989 (2:59), consistent with catalog 180s."
+    },
+    {
+      "id": "6b18808ccbce3a0fa0c4ce44",
+      "title": "Rollie (feat. NoCap)",
+      "artist": "Hurricane Wisdom, NoCap",
+      "album_name": "Category 5: The Biggest Hurricane",
+      "duration_seconds": 118,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/category-5-the-biggest-hurricane/1721963426",
+      "evidence": "Open Shift Distribution exact album Hip-Hop/Rap; exact NoCap recording https://music.apple.com/us/song/1721963439."
+    },
+    {
+      "id": "6b18808b54d9f378a83e8ffb",
+      "title": "Reality (feat. FCG Heem)",
+      "artist": "Hurricane Wisdom, FCG Heem",
+      "album_name": "Category 5: The Biggest Hurricane",
+      "duration_seconds": 162,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/category-5-the-biggest-hurricane/1721963426",
+      "evidence": "Open Shift Distribution exact album Hip-Hop/Rap; exact FCG Heem recording https://music.apple.com/us/song/1721963442."
+    },
+    {
+      "id": "6aff7a43a5cddebddde3371c",
+      "title": "Nobody Special (with Future)",
+      "artist": "Hotboii, Future",
+      "album_name": "Life Of A Hotboii",
+      "duration_seconds": 170,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/life-of-a-hotboii/1600570968",
+      "evidence": "Rebel/Geffen album Hip-Hop/Rap, exact Future recording https://music.apple.com/us/song/1600571233."
+    },
+    {
+      "id": "6aff781ebb1371696145408e",
+      "title": "New R.R. (feat. Mariah the Scientist & Rylo Rodriguez)",
+      "artist": "Hunxho, Mariah the Scientist, Rylo Rodriguez",
+      "album_name": "Thank God",
+      "duration_seconds": 190,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/thank-god/1774274063",
+      "evidence": "300 Entertainment exact release Hip-Hop/Rap; track 8 New R.R. with both named guests 3:10 matches 190s."
+    }
+  ]
+}
