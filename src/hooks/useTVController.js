@@ -31,8 +31,10 @@ export default function useTVController(local){
  const send=useCallback((cmd,value)=>{
    const connection=live.current?.connection;
    if(!connection?.open||live.current?.reconnecting){setMessage('Reconnecting to Public TV…');return false;}
-   if(cmd==='replace')live.current.sentIds=new Set(value.ids);
-   connection.send({type:'command',v:TV_VERSION,seq:++seq.current,cmd,value});return true;
+   try{
+     const next=seq.current+1;connection.send({type:'command',v:TV_VERSION,seq:next,cmd,value});
+     seq.current=next;if(cmd==='replace')live.current.sentIds=new Set(value.ids);return true;
+   }catch{setMessage('Reconnecting to Public TV…');try{connection.close();}catch{}return false;}
  },[]);
  const bridge=useRef(null);
  if(!bridge.current)bridge.current=Object.fromEntries(['resumePlayback','pausePlayback','prev','next','seek','skipBy'].map(name=>[name,(...args)=>facadeRef.current?.[name]?.(...args)]));
@@ -169,7 +171,7 @@ export default function useTVController(local){
  const remoteSwipeLevel=useCallback(value=>{
    const owner=live.current;
    if(!owner||owner.duck===value)return;
-   owner.duck=value;send('duck',value);
+   if(send('duck',value))owner.duck=value;
  },[send]);
  const remotePosition=useCallback(id=>snapshot.current?.queue[snapshot.current.currentIndex]?.id===id?remoteClock(snapshot.current):null,[]);
  const remoteVolume=useCallback(value=>{

@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import {retainedTVTrack,mergeRemoteQueue,applyQueueEdit} from "../src/lib/tvProtocol.js";
+const a={id:"A",title:"A",_tv_resolve:()=>({audio_url:"authorized-current"})},b={id:"B",title:"B"};
+const p={currentIndex:0,currentTrack:a,queue:[a,b]};
+assert.equal(retainedTVTrack(p,["A","B","C"],0,true),a);
+assert.equal(retainedTVTrack(p,["A","A","B"],1,true),null);
+assert.equal(retainedTVTrack(p,["B","A"],0,true),null);
+assert.equal(retainedTVTrack(p,["A"],0,false),null);
+assert.equal(retainedTVTrack({...p,queue:[]},["A"],0,true),null);
+assert.equal(applyQueueEdit({queue:[],currentIndex:-1},"add",[a]).currentIndex,0);
+const rows=Array.from({length:1000},(_,i)=>({id:"id"+i,title:"Song "+i}));
+assert.equal(mergeRemoteQueue(rows,rows.map(t=>({...t}))),rows);
+const reversed=mergeRemoteQueue(rows,[...rows].reverse().map(t=>({...t})));
+assert(reversed.every((row,i)=>row===rows[999-i]));
+const changed=mergeRemoteQueue(rows,rows.map((r,i)=>i===5?{...r,title:"Changed"}:r));
+assert.equal(changed[5].title,"Changed");assert.equal(changed[6],rows[6]);
+console.log("TV queue same-occurrence retention, new-song resolution, empty queue, metadata identity and reorder verified");
+
+import {readFileSync} from "node:fs";
+import {mediaIds,clamp,publicTrack} from "../src/lib/tvProtocol.js";
+const source=readFileSync(new URL("../src/hooks/useTVReceiver.js",import.meta.url),"utf8");
+const replaceSource=source.slice(source.indexOf("   async function replace("),source.indexOf("   async function command("));
+let resolved=0,restored=0,queueWrites=0;
+const player={...p,position:20,isPlaying:true,duration:190,getPlaybackPosition:()=>20,setRepeat(){},setShuffle(){},setAutoPlayNext(){},setVolume(){},setMuted(){},setQueue(){queueWrites++},seek(){throw Error("Queue-only edit should not seek")},restoreSession(){restored++}};
+const replace=new Function("mediaIds","clamp","publicTrack","retainedTVTrack","latest","resolveTrack","presentation","disposed","generation",replaceSource+";return replace")(
+mediaIds,clamp,publicTrack,retainedTVTrack,{current:player},async id=>{resolved++;return {id,duration_seconds:190,audio_url:"synthetic"}},()=>{},false,1);
+await replace({ids:["A","B","C"],index:0,preserve:true,tracks:[a,b,{id:"C"}]},1);
+assert.equal(resolved,0);assert.equal(queueWrites,1);assert.equal(restored,0);
+await replace({ids:["B","A"],index:0,preserve:true,tracks:[b,a]},1);
+assert.equal(resolved,1);assert.equal(restored,1);
+await replace({ids:["B","A"],index:0,preserve:false},0);
+assert.equal(restored,1,"expired session cannot restore an authorized file");
+const releaseSource=source.slice(source.indexOf("   function release(){"),source.indexOf("   actions.current="));
+const harness=new Function("releaseSource",`
+let retiring=false,generation=0,chain=Promise.resolve(),owner="owner",connection={close(){calls.push("close")}},disposed=false,calls=[],delayed;
+const clearPrivate=()=>calls.push("clear-authorizations"),latest={current:{pausePlayback:()=>calls.push("pause"),setRecommendationContext(){},setSwipeLevel(){},clearQueue:()=>calls.push("clear-queue")}};
+const report=()=>calls.push("report"),setLyricsRecord=()=>{},setCode=()=>calls.push("hide-old-code"),setStartup=()=>{},setTimeout=fn=>{delayed=fn},rotate=()=>calls.push("rotate"),setPaired=()=>{},setPin=()=>{},setError=()=>{};
+const release=eval("("+releaseSource.trim()+")");release();delayed();return {calls,owner,connection,retiring,generation};
+`)(releaseSource);
+assert.deepEqual(harness.calls,["clear-authorizations","pause","report","clear-queue","hide-old-code","close","rotate"]);
+assert.equal(harness.owner,null);assert.equal(harness.connection,null);assert.equal(harness.retiring,true);assert.equal(harness.generation,1);
+assert.match(source,/data\.cmd==='release'&&data\.v===TV_VERSION&&Number\.isSafeInteger\(data\.seq\)&&data\.seq>ack/);
+console.log("Actual receiver replace and release functions verified with mock transport/player");

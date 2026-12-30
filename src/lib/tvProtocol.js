@@ -21,16 +21,28 @@ export function applyQueueEdit(s,cmd,v){
  if(cmd==='remove'&&Number.isInteger(v)&&v>=0&&v<queue.length){queue.splice(v,1);if(v<index)index--;else if(v===index)index=queue.length?Math.min(index,queue.length-1):-1;}
  if(cmd==='move'&&Number.isInteger(v?.from)&&Number.isInteger(v?.to)&&v.from>index&&v.to>index&&v.from<queue.length&&v.to<queue.length){const [track]=queue.splice(v.from,1);queue.splice(v.to,0,track);}
  if(queue.length>MAX_TV_QUEUE)throw Error('A TV queue supports up to 1,000 songs.');
- return {...s,queue,currentIndex:index};
+ return {...s,queue,currentIndex:queue.length?Math.max(0,index):-1};
 }
 
 // Clock packets do not change queue metadata. Preserve row identities so opening
 // and browsing a queue does not rebuild it on each TV progress update.
 export function mergeRemoteQueue(previous=[],incoming=[]){
  const fields=['id','title','artist','uploader_name','cover_art_url','duration_seconds','explicit','genre','mood','bpm','_publicAutoplay','_publicSimilar'];
+ let byId;
  const rows=incoming.map((track,index)=>{
-   const old=previous[index]?.id===track.id?previous[index]:previous.find(row=>row.id===track.id);
+   let old=previous[index]?.id===track.id?previous[index]:null;
+   if(!old){
+     if(!byId){byId=new Map();for(const row of previous){if(!byId.has(row.id))byId.set(row.id,row);}}
+     old=byId.get(track.id);
+   }
    return old&&fields.every(key=>old[key]===track[key])?old:{...old,...track};
  });
  return rows.length===previous.length&&rows.every((row,index)=>row===previous[index])?previous:rows;
+}
+// A queue-only edit must not repeat file authorization for the song already
+// playing. A new song or a different repeated-song occurrence still resolves.
+export function retainedTVTrack(player,ids,index,preserve){
+ if(!preserve||index!==player.currentIndex||!ids[index]||player.currentTrack?.id!==ids[index])return null;
+ const row=player.queue?.[index];
+ return row?.id===ids[index]?row:null;
 }

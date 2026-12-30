@@ -1,19 +1,19 @@
 import {tvSessionId,PAIR_TTL} from '@/lib/tvPairing';
 import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
-import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,publicTrack,clamp} from '@/lib/tvProtocol';
+import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,publicTrack,clamp,retainedTVTrack} from '@/lib/tvProtocol';
 
 export default function useTVReceiver(player){
  const latest=useRef(player);latest.current=player;
  const [startup,setStartup]=useState('starting'),[code,setCode]=useState(''),[pairSession,setPairSession]=useState(''),[expires,setExpires]=useState(0),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
  const actions=useRef({}),settings=useRef(preferences);settings.current=preferences;
  useEffect(()=>{
-   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[],startupTimer,bootGeneration=0;
+   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[],startupTimer,bootGeneration=0,retiring=false;
    const cache=new Map(),resolutions=new Map();
    function clearPrivate(){cache.clear();for(const pending of resolutions.values()){clearTimeout(pending.timer);pending.reject(Error('TV authorization ended.'));}resolutions.clear();}
    function resolveTrack(id){
      if(!owner||!connection?.open)return Promise.reject(Error('Reconnect your account to play this file.'));
-     const requestId=crypto.randomUUID();return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{resolutions.delete(requestId);reject(Error('File authorization timed out. Reconnect and retry.'));},12000);resolutions.set(requestId,{resolve,reject,timer});connection.send({type:'resolve-track',id,requestId});});
+     const requestId=tvSessionId();return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{resolutions.delete(requestId);reject(Error('File authorization timed out. Reconnect and retry.'));},12000);resolutions.set(requestId,{resolve,reject,timer});connection.send({type:'resolve-track',id,requestId});});
    }
 
    function report(extra={}){
@@ -35,12 +35,14 @@ export default function useTVReceiver(player){
      if(!ids.length){old.clearQueue();return;}
      const requested=Math.floor(clamp(v.index,0,ids.length-1));
      const selectedId=ids[requested];
-     const selected=await resolveTrack(selectedId);
+     const retainedRow=retainedTVTrack(old,ids,requested,v.preserve);
+     const selected=retainedRow?null:await resolveTrack(selectedId);
      if(disposed||version!==generation)return;
      // Start the active song after one authorization read. The shared player
      // resolves upcoming audio on demand, so a long queue cannot delay handoff.
      const tracks=ids.map((id,index)=>{
-       if(id===selectedId){let first=selected;return {...selected,audio_url:'',_tv_resolve:()=>{const value=first;first=null;return value||resolveTrack(id);},_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};}
+       if(index===requested&&retainedRow)return {...retainedRow,_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};
+       if(index===requested){let first=selected;return {...selected,audio_url:'',_tv_resolve:()=>{const value=first;first=null;return value||resolveTrack(id);},_publicSimilar:!!v.tracks?.[index]?._publicSimilar,_publicAutoplay:!!v.tracks?.[index]?._publicAutoplay};}
        const metadata=v.tracks?.[index]?.id===id?publicTrack(v.tracks[index]):{id,title:'Loading song…'};
        return {...metadata,_tv_resolve:()=>resolveTrack(id)};
      });
@@ -83,20 +85,19 @@ export default function useTVReceiver(player){
          case 'presentation':presentation(v);break;
          case 'lyricsRecord':if(v?.trackId===p.currentTrack?.id&&JSON.stringify(v).length<=200000){setLyricsRecord(v);}break;
          case 'release':{
-           generation++;clearPrivate();p.pausePlayback();p.setRecommendationContext(null);p.setSwipeLevel(1);ack=data.seq;
-           report({released:true,isPlaying:false});p.clearQueue();setLyricsRecord(null);owner=null;setPaired(false);setPin('');return;
+           ack=data.seq;release();return;
          }
          default:throw Error('This TV does not support that control.');
        }
        setError('');
-     }catch(e){setError(e.message||'TV playback could not update.');channel.send({type:'error',message:e.message||'TV playback could not update.'});}
+     }catch(e){if(disposed||channel!==connection||!owner)return;setError(e.message||'TV playback could not update.');channel.send({type:'error',message:e.message||'TV playback could not update.'});}
      if(disposed||channel!==connection)return;
      // Report after React commits the shared player's state, never acknowledge
      // a new command using the previous track or clock.
      await new Promise(resolve=>setTimeout(resolve,0));
      ack=data.seq;report();
    }
-   function release(){generation++;clearPrivate();latest.current.pausePlayback();latest.current.setRecommendationContext(null);report({released:true,isPlaying:false});latest.current.clearQueue();setLyricsRecord(null);owner=null;const old=connection;connection=null;setTimeout(()=>{old?.close();if(!owner&&!disposed)rotate();},100);setPaired(false);setPin('');setError('');}
+   function release(){retiring=true;generation++;chain=Promise.resolve();clearPrivate();latest.current.pausePlayback();latest.current.setRecommendationContext(null);latest.current.setSwipeLevel(1);try{report({released:true,isPlaying:false});}catch{}latest.current.clearQueue();setLyricsRecord(null);owner=null;const old=connection;connection=null;setCode('');setStartup('starting');setTimeout(()=>{old?.close();if(!owner&&!disposed&&!connection)rotate();},100);setPaired(false);setPin('');setError('');}
    actions.current={accept(){if(!connection?.open)return;if(Date.now()>=pairExpiry){setError('Pairing code expired. Use the new code.');release();return;}owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
    const interval=setInterval(()=>{
      if(!owner){if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){setError('A new pairing code is ready.');rotate();}return;}
@@ -108,7 +109,7 @@ export default function useTVReceiver(player){
    window.addEventListener('player:error',playerError);
    function rotate(){
      if(disposed||!PeerClass)return;
-     clearTimeout(startupTimer);setStartup('starting');setError('');
+     retiring=false;clearTimeout(startupTimer);setStartup('starting');setError('');
      const old=peer;peer=null;old?.destroy();connection=null;setPin('');
      const key=digits(6),candidate=new PeerClass(TV_PREFIX+key);peer=candidate;
      pairNonce=tvSessionId();pairExpiry=Date.now()+PAIR_TTL;
@@ -121,7 +122,7 @@ export default function useTVReceiver(player){
        let approved=false,timeout=setTimeout(()=>{if(!approved)channel.close();},60000);
        channel.on('close',()=>{clearTimeout(timeout);if(channel===connection&&!owner){setPin('');connection=null;}});
        channel.on('data',data=>{
-         if(disposed)return;
+         if(disposed||retiring||peer!==candidate)return;
          if(data?.type==='hello'){
            if(owner!==data.token){
              helloAttempts=helloAttempts.filter(at=>Date.now()-at<60000);
@@ -144,7 +145,11 @@ export default function useTVReceiver(player){
            if(data.error||!data.track?.audio_url)pending.reject(Error(data.error||'No playable file available.'));else pending.resolve(data.track);return;
          }
          if(data?.type==='heartbeat'){report();return;}
-         if(data?.type==='command')chain=chain.then(()=>command(data,channel)).catch(()=>setError('TV playback could not update.'));
+         if(data?.type==='command'){
+           // Release supersedes an in-flight file resolution; never wait for the old queue.
+           if(data.cmd==='release'&&data.v===TV_VERSION&&Number.isSafeInteger(data.seq)&&data.seq>ack){ack=data.seq;release();return;}
+           chain=chain.then(()=>command(data,channel)).catch(()=>{if(!disposed&&channel===connection&&owner)setError('TV playback could not update.');});
+         }
        });
      });
    }
