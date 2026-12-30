@@ -1,0 +1,79 @@
+{
+  "batch": "036",
+  "created_at": "2026-12-30T05:24:33.991Z",
+  "scope": "approved published tracks, exact recording/release metadata only",
+  "records": [
+    {
+      "id": "6b1893a639ed533aef1bda6e",
+      "title": "Tobey (feat. Big Sean and BabyTron)",
+      "artist": "Eminem, Big Sean, BabyTron",
+      "album_name": "The Death of Slim Shady (Coup De Grâce)",
+      "duration_seconds": 285,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/the-death-of-slim-shady-coup-de-gr%C3%A2ce/1755022177",
+      "evidence": "Shady/Aftermath/Interscope album Hip-Hop/Rap, exact Eminem/Big Sean/BabyTron track https://music.apple.com/us/song/1755022733, official track 4:44."
+    },
+    {
+      "id": "6b18917d4cf7efd958178ea1",
+      "title": "Sweetness (feat. Leon Thomas)",
+      "artist": "Elmiene, Leon Thomas",
+      "album_name": "Sweetness (feat. Leon Thomas)",
+      "duration_seconds": 251,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "R&B",
+      "source": "https://music.apple.com/us/album/sweetness-feat-leon-thomas-single/1743403056",
+      "evidence": "Polydor/Def Jam single R&B/Soul, exact Leon Thomas duet and multiple R&B editorial shelves."
+    },
+    {
+      "id": "6b18804c7c7575bcbe76c4c7",
+      "title": "stephanie",
+      "artist": "Eem Triplin",
+      "album_name": "stephanie",
+      "duration_seconds": 144,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/stephanie-single/1721404143",
+      "evidence": "Identical artist/song single Hip-Hop/Rap; alternate explicit/clean release same genre."
+    },
+    {
+      "id": "6b187fba88aa33bffc735d69",
+      "title": "Special Remix (feat. Moneybagg Yo)",
+      "artist": "EST Gee, Moneybagg Yo",
+      "album_name": "I Still Dont Feel Nun",
+      "duration_seconds": 161,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/i-still-dont-feel-nun/1544539143",
+      "evidence": "Exact EST Gee album Hip-Hop/Rap, track Moneybagg Yo Remix https://music.apple.com/us/song/1544539231, same single genre https://music.apple.com/us/album/special-remix-feat-moneybagg-yo-single/1540178059."
+    },
+    {
+      "id": "6aff7d2df22026aab194bc4f",
+      "title": "Mr. Blue Sky",
+      "artist": "Electric Light Orchestra",
+      "album_name": "Out of the Blue",
+      "duration_seconds": 303,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Rock",
+      "source": "https://music.apple.com/us/album/out-of-the-blue/1054525002",
+      "evidence": "Epic/Sony Rock album; editorial identifies this particular recording in symphonic rock release, exact song https://music.apple.com/us/song/1054525017."
+    },
+    {
+      "id": "6aff71972e63e6909a41a939",
+      "title": "Over and Over",
+      "artist": "Ella Mai",
+      "album_name": "3two",
+      "duration_seconds": 242,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "R&B",
+      "source": "https://music.apple.com/us/album/3two-ep-single/6831334494",
+      "evidence": "10 Summers/Interscope R&B/Soul release, exact track and duration 4:02 verified on label distributed Qobuz https://www.qobuz.com/us-en/album/3two-ella-mai/q1t8fcgq8vywj."
+    }
+  ]
+}
