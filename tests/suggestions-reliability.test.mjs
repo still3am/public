@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createSuggestionEpoch,normalizeSuggestions,reconcileVote,filterSuggestions,matchingSubmission,mergeSuggestion} from "../src/lib/suggestionPresentation.js";
+import {createMemberSuggestion} from "../base44/shared/suggestionSubmission.js";
+const id="member-1",key="b6d9d6b6-7cf2-4eae-a457-1cb19171a379",input={expected_uid:id,submission_key:key,title:"Better queue",details:"More responsive",category:"feature"};
+const row=(extra={})=>({id:"idea-1",user_id:id,user_name:"NOVA",title:input.title,details:input.details,category:"feature",submission_key:key,status:"open",voter_ids:[id,id,"other"],created_date:"2026-12-30T00:00:00Z",...extra});
+test("late read cannot clobber a newer mutation",async()=>{const epoch=createSuggestionEpoch(),start=epoch.start();let finish;const p=new Promise(r=>finish=r).then(()=>epoch.current(start));epoch.invalidate();finish();assert.equal(await p,false);const next=epoch.start();assert.equal(epoch.current(next),true);});
+test("duplicate ids and duplicate submission keys keep canonical idea, votes deduplicate",()=>{const rows=normalizeSuggestions([row({id:"newer",created_date:"2026-12-30T01:00:00Z"}),row(),row(),row({id:"separate",user_id:"other"})],id);assert.equal(rows.length,2);assert.equal(rows[0].id,"idea-1");assert.equal(rows[0].vote_count,2);assert.equal(mergeSuggestion(rows,row({id:"newer",created_date:"2026-12-30T01:00:00Z"}))[0].id,"idea-1");});
+test("accent-insensitive search, status, rank and block scope",()=>{const rows=normalizeSuggestions([row({title:"Café mode",status:"done"}),row({id:"b",title:"Café mode",user_id:"blocked",status:"done"}),row({id:"c",title:"Café mode",user_id:"third",status:"open"})],id);assert.deepEqual(filterSuggestions(rows,{query:"  CAFE   mode ",statusFilter:"done",blocked:new Set(["blocked"])}).map(x=>x.id),["idea-1"]);assert.equal(reconcileVote(row(),id,"idea-1").vote_count,2);assert.equal(reconcileVote(row(),id,"other"),null);});
+test("exact submission lookup never accepts wrong account/payload",()=>{assert.equal(matchingSubmission([row({user_id:"wrong"}),row()],id,input).id,"idea-1");assert.throws(()=>matchingSubmission([row({title:"changed"})],id,input));assert.throws(()=>matchingSubmission(null,id,input));});
+test("ordinary user submission authenticates, derives owner/author/status/votes, replays sequentially",async()=>{
+ const user={id,role:"user",display_name:"NOVA"};const records=[];let writes=0;
+ const scoped={auth:{me:async()=>user}},service={User:{get:async uid=>uid===id?user:null},Suggestion:{filter:async q=>({items:records.filter(x=>Object.entries(q).every(([k,v])=>typeof v==="object"?false:x[k]===v))}),create:async v=>{writes++;const r={id:"new-"+writes,...v};records.push(r);return r;}}};
+ const saved=await createMemberSuggestion(scoped,service,id,input);assert.equal(saved.user_id,id);assert.equal(saved.user_name,"NOVA");assert.equal(saved.status,"open");assert.deepEqual(saved.voter_ids,[id]);assert.equal((await createMemberSuggestion(scoped,service,id,input)).id,saved.id);assert.equal(writes,1);
+ for(const malicious of [{...input,user_id:"victim"},{...input,status:"done"},{...input,voter_ids:["victim"]},{...input,title:"x".repeat(121)},{...input,category:"admin"}])await assert.rejects(()=>createMemberSuggestion(scoped,service,id,malicious),{status:422});
+ await assert.rejects(()=>createMemberSuggestion(scoped,service,id,{...input,expected_uid:"other"}),{status:403});
+ await assert.rejects(()=>createMemberSuggestion(scoped,service,id,{...input,title:"different"}),{status:409});
+ user.disabled=true;await assert.rejects(()=>createMemberSuggestion(scoped,service,id,input),{status:403});assert.equal(writes,1);
+ user.disabled=false;service.Suggestion.filter=async q=>({items:q.created_date?Array.from({length:5},(_,i)=>({id:"old-"+i,user_id:id})):[]});
+ await assert.rejects(()=>createMemberSuggestion(scoped,service,id,{...input,submission_key:"a1d9d6b6-7cf2-4eae-a457-1cb19171a379"}),{status:429});assert.equal(writes,1);
+});
