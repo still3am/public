@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T22:52:03.417Z",
+  "asOf": "2026-12-30T23:19:24.609Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 95,
-  "historicalCorrections": 1113,
+  "historicalCorrections": 1115,
   "remainingOther": 846,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–066",
-    "corrected from in batches056–066",
-    "corrected to in batches056–066",
-    "inventory after batches056–066",
+    "unchanged verified in batches056–067",
+    "corrected from in batches056–067",
+    "corrected to in batches056–067",
+    "inventory after batches056–067",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–066 exact readback complete. 308 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 95.",
+  "status": "Batches056–067 exact readback complete. 322 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 95.",
   "rows": [
     [
       "Afro House",
@@ -181,11 +181,11 @@
     [
       "Christian & Gospel",
       85,
-      0,
+      2,
       0,
       1,
       86,
-      85
+      83
     ],
     [
       "Cloud Rap",
@@ -217,11 +217,11 @@
     [
       "Contemporary R&B",
       17,
+      7,
+      2,
       0,
-      0,
-      0,
-      17,
-      17
+      15,
+      8
     ],
     [
       "Corridos",
@@ -408,8 +408,8 @@
       2621,
       18,
       3,
-      24,
-      2642,
+      26,
+      2644,
       2600
     ],
     [
@@ -748,11 +748,11 @@
     [
       "Singer/Songwriter",
       47,
-      0,
+      3,
       0,
       0,
       47,
-      47
+      44
     ],
     [
       "Soul",
