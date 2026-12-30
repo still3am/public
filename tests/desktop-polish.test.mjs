@@ -23,7 +23,7 @@ assert.ok(updates.includes(true)&&updates.includes(false),"player and sidebar re
 const track={id:"song",title:"Desktop song",artist:"Artist",cover_art_url:"cover.jpg"};
 globalThis.__player={currentTrack:track,queue:[track],currentIndex:0,duration:120,position:30,repeat:"one",shuffle:true,muted:false,volume:.5,mixer:{bass:0,beat:0,vocals:0,treble:0,boost:1}};
 const seek=await load("src/components/PlaybackSeekSlider.jsx",`
-const React=globalThis.__React,{useState,useRef}=React,formatTime=value=>Math.floor((value||0)/60)+":"+String(Math.floor((value||0)%60)).padStart(2,"0");
+const React=globalThis.__React,{useState,useRef,useEffect}=React,formatTime=value=>Math.floor((value||0)/60)+":"+String(Math.floor((value||0)%60)).padStart(2,"0");
 `);
 globalThis.__PlaybackSeekSlider=seek.default;
 const bar=await load("src/components/PlayerBar.jsx",`

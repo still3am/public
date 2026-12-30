@@ -9,8 +9,8 @@
 .public-playback-seek-control>input{position:absolute!important;inset:0!important;width:100%!important;height:36px!important;margin:0!important;padding:0!important;opacity:0;cursor:pointer;touch-action:none;appearance:none;-webkit-appearance:none}
 .public-playback-seek-control>input::-webkit-slider-thumb{width:24px;height:36px;appearance:none;-webkit-appearance:none}
 .public-playback-seek-control>input::-moz-range-thumb{width:24px;height:36px;border:0}
-.public-playback-seek[data-dragging="true"] .public-playback-seek-track>i,.public-playback-seek:focus-within .public-playback-seek-track>i{width:16px;height:16px}
-.public-playback-seek:focus-within .public-playback-seek-control{outline:2px solid currentColor;outline-offset:0;border-radius:10px}
+.public-playback-seek[data-dragging="true"] .public-playback-seek-track>i,.public-playback-seek:has(input:focus-visible) .public-playback-seek-track>i{width:16px;height:16px}
+.public-playback-seek:has(input:focus-visible) .public-playback-seek-control{outline:2px solid currentColor;outline-offset:0;border-radius:10px}
 .public-playback-seek-times{display:flex;justify-content:space-between;gap:16px;padding:0 12px;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.4;opacity:.75}
 .public-playback-seek[data-disabled="true"]{opacity:.4}
 .public-playback-seek[data-disabled="true"] input{cursor:default}
