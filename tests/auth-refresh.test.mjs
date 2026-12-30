@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
 import {withReadTimeout} from '../src/lib/readTimeout.js';
-let states=[],refs=[],si=0,ri=0,effects=[],current={id:'member',role:'user',creator_role:'listener'},pending=null,clears=0;
+let states=[],refs=[],si=0,ri=0,effects=[],current={id:'member',role:'user',creator_role:'listener'},pending=null,clears=0,historyCalls=[],likesCalls=0;
 globalThis.window=new EventTarget();globalThis.localStorage={getItem:()=>null,setItem(){}};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const deps={withReadTimeout,
@@ -11,7 +11,7 @@ const deps={withReadTimeout,
  useState:initial=>{const i=si++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],value=>{states[i]=typeof value==='function'?value(states[i]):value;}];},
  useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:fn=>effects.push(fn),
  base44:{auth:{me:async()=>pending?pending:structuredClone(current),logout(){}},functions:{invoke:async()=>({data:{}})}},
- scopeMomentDraft(){},clearPersonalData:async()=>{clears++;},forgetAccounts(){},migrateLegacyOffline:async()=>{},setOfflineAccount(){},syncPendingLikes:async()=>{},appParams:{},createAxiosClient:()=>({get:async()=>({})})
+ scopeMomentDraft(){},clearPersonalData:async()=>{clears++;},forgetAccounts(){},migrateLegacyOffline:async()=>{},setOfflineAccount(){},syncPendingLikes:()=>{likesCalls++;return new Promise(()=>{});},syncPendingPlays:async()=>{},syncPendingFollows:async()=>{},syncListeningHistory:async uid=>{historyCalls.push(uid);},appParams:{},createAxiosClient:()=>({get:async()=>({})})
 };
 globalThis.__authRefresh=deps;
 const source=fs.readFileSync('src/lib/AuthContext.jsx','utf8').replace(/^import[\s\S]*?;\n/gm,'');
@@ -39,3 +39,14 @@ await ctx.checkUserAuth({silent:true});ctx=render();
 assert.equal(ctx.user,null);assert.equal(ctx.isAuthenticated,false,"a real expired session still signs out");
 pending=null;
 console.log("PASS transient refresh failures retain open sessions while expired sessions still sign out");
+
+// Authenticated reload/reconnect recovers history even if the likes queue hangs.
+await ctx.checkUserAuth();ctx=render();
+globalThis.document=Object.assign(new EventTarget(),{hidden:false});
+Object.defineProperty(globalThis,'navigator',{value:{onLine:true},configurable:true});
+const syncEffect=effects.find(fn=>fn.toString().includes('syncListeningHistory(uid)'));
+assert.ok(syncEffect,'authenticated recovery effect exists');
+const cleanupSync=syncEffect();await flush();assert.deepEqual(historyCalls,['member']);assert.equal(likesCalls,1);
+window.dispatchEvent(new Event('focus'));await flush();assert.deepEqual(historyCalls,['member','member']);assert.equal(likesCalls,1,'stalled likes do not prevent history recovery');
+window.dispatchEvent(new Event('account:cleared'));window.dispatchEvent(new Event('online'));await flush();assert.equal(historyCalls.length,2,'cleared account cannot resume outbox');cleanupSync();
+console.log('PASS history outbox starts without playback and remains independent from stalled likes');
