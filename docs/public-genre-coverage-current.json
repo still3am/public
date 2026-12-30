@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T19:28Z",
+  "asOf": "2026-12-30T19:54Z",
   "scope": "Approved published tracks only",
   "total": 8664,
-  "populatedLabels": 92,
-  "historicalCorrections": 1070,
-  "remainingOther": 851,
+  "populatedLabels": 93,
+  "historicalCorrections": 1076,
+  "remainingOther": 850,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–059",
-    "corrected from in batches056–059",
-    "corrected to in batches056–059",
-    "inventory after batches056–059",
+    "unchanged verified in batches056–060",
+    "corrected from in batches056–060",
+    "corrected to in batches056–060",
+    "inventory after batches056–060",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–059 exact readback complete; prior corrections in separate ledgers. Initial inventory 90 labels; this pass adds two valid labels with verified tracks. This is not proof of independent verification of all 8,664 tracks.",
+  "status": "Batches056–060 exact readback complete; prior corrections in separate ledgers. Initial inventory 90 labels; this pass adds three valid labels with verified tracks. This is not proof of independent verification of all 8,664 tracks.",
   "rows": [
     [
       "Afrobeat",
@@ -109,11 +109,11 @@
     [
       "Bachata",
       127,
-      0,
+      5,
       0,
       0,
       127,
-      127
+      122
     ],
     [
       "Bedroom Pop",
@@ -354,8 +354,8 @@
       26,
       0,
       0,
-      0,
-      26,
+      1,
+      27,
       26
     ],
     [
@@ -377,6 +377,15 @@
       7
     ],
     [
+      "Grime",
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    [
       "Hard Rock",
       5,
       0,
@@ -388,11 +397,11 @@
     [
       "Hip-Hop",
       2621,
-      8,
-      0,
-      18,
-      2639,
-      2613
+      16,
+      3,
+      19,
+      2637,
+      2602
     ],
     [
       "Holiday",
@@ -406,11 +415,11 @@
     [
       "House",
       31,
+      1,
       0,
-      0,
-      0,
-      31,
-      31
+      1,
+      32,
+      30
     ],
     [
       "Hyperpop",
@@ -478,11 +487,11 @@
     [
       "Latin",
       649,
-      0,
+      1,
       1,
       2,
       650,
-      648
+      647
     ],
     [
       "Latin Pop",
@@ -578,10 +587,10 @@
       "Other",
       901,
       0,
-      50,
+      51,
       0,
-      851,
-      851
+      850,
+      850
     ],
     [
       "Phonk",
@@ -595,11 +604,11 @@
     [
       "Pop",
       1196,
-      28,
-      2,
+      54,
       4,
-      1198,
-      1166
+      4,
+      1196,
+      1138
     ],
     [
       "Pop Punk",
@@ -741,8 +750,8 @@
       53,
       0,
       0,
-      2,
-      55,
+      3,
+      56,
       53
     ],
     [
@@ -786,8 +795,8 @@
       165,
       0,
       0,
-      0,
-      165,
+      1,
+      166,
       165
     ],
     [
