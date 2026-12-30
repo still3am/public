@@ -80,3 +80,56 @@ export function initialTVPairingError(error){
  if(error?.type==='peer-unavailable')return 'TV code unavailable or expired. Check the current code on your TV.';
  return 'Could not reach Public TV. Check both devices are online and try again.';
 }
+
+// Local-only coarse link diagnostics. Never inspect SDP, ICE candidates, IDs,
+// network addresses, tokens, PINs, metadata or audio. Unknown browsers degrade safely.
+const transportStates={
+ signaling:['stable','have-local-offer','have-remote-offer','have-local-pranswer','have-remote-pranswer','closed'],
+ ice:['new','checking','connected','completed','failed','disconnected','closed'],
+ gathering:['new','gathering','complete'],
+ connection:['new','connecting','connected','disconnected','failed','closed'],
+ channel:['connecting','open','closing','closed']
+};
+const safeState=(value,field)=>transportStates[field].includes(value)?value:'unknown';
+function readState(source,field){try{return source?.[field];}catch{return undefined;}}
+export function readTVTransport(link){
+ const peer=readState(link,'peerConnection'),channel=readState(link,'dataChannel');
+ return {signaling:safeState(readState(peer,'signalingState'),'signaling'),
+  ice:safeState(readState(peer,'iceConnectionState'),'ice'),
+  gathering:safeState(readState(peer,'iceGatheringState'),'gathering'),
+  connection:safeState(readState(peer,'connectionState'),'connection'),
+  channel:safeState(readState(channel,'readyState'),'channel')};
+}
+export function watchTVTransport(link,onChange){
+ let active=true;const handlers=[];
+ const emit=()=>{if(active)onChange(readTVTransport(link));};
+ const add=(source,type)=>{
+  if(!source?.addEventListener)return;
+  try{source.addEventListener(type,emit);handlers.push([source,type]);}catch{}
+ };
+ const peer=readState(link,'peerConnection'),channel=readState(link,'dataChannel');
+ for(const type of ['signalingstatechange','iceconnectionstatechange','icegatheringstatechange','connectionstatechange'])add(peer,type);
+ for(const type of ['open','close','error'])add(channel,type);
+ emit();
+ return()=>{active=false;for(const [source,type] of handlers)try{source.removeEventListener(type,emit);}catch{}};
+}
+export function tvTransportFailure(stage,observed,error){
+ const state={};for(const field of Object.keys(transportStates))state[field]=safeState(observed?.[field],field);
+ let kind,message;
+ if(error?.type==='peer-unavailable'){
+  kind='tv-code-unavailable';message=initialTVPairingError(error);
+ }else if(stage==='signal'){
+  kind='signaling-unavailable';message='Could not reach the TV connection service. Check your network.';
+ }else if(stage==='hello'){
+  kind='tv-hello-timeout';message='TV did not respond. Use the current code on your TV.';
+ }else if(state.signaling==='have-local-offer'){
+  kind='offer-unanswered';message='The TV did not answer the connection. Keep Public TV open and use its current code.';
+ }else if(state.ice==='failed'||state.connection==='failed'||state.ice==='checking'||state.ice==='disconnected'){
+  kind='network-path-unavailable';message='The TV could not establish a network path. Keep both devices online, preferably on the same Wi-Fi.';
+ }else if(state.ice==='connected'||state.ice==='completed'||state.connection==='connected'){
+  kind='data-channel-unavailable';message='The TV network path connected, but playback control did not open. Try pairing again.';
+ }else{
+  kind='channel-unavailable';message='TV connection did not open in 18 seconds. Check both devices are online.';
+ }
+ return {kind,message,state};
+}

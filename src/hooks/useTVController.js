@@ -3,7 +3,7 @@ import {publicTrack} from '@/lib/tvProtocol';
 import {makeRecentTracker} from '@/lib/recentPlays';
 import {getRecommendationTaste,rememberSkip} from '@/lib/userGenres';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
-import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts,TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,clearTVPairingDeadline,checkTVPairingDeadline,matchingTVPin,initialTVPairingError} from '@/lib/tvPairing';
+import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts,TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,clearTVPairingDeadline,checkTVPairingDeadline,matchingTVPin,readTVTransport,watchTVTransport,tvTransportFailure} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot,mergeRemoteQueue,clamp} from '@/lib/tvProtocol';
@@ -40,7 +40,7 @@ export default function useTVController(local){
  if(!bridge.current)bridge.current=Object.fromEntries(['resumePlayback','pausePlayback','prev','next','seek','skipBy'].map(name=>[name,(...args)=>facadeRef.current?.[name]?.(...args)]));
  function theme(){const style=getComputedStyle(document.querySelector('.public-app')||document.documentElement);return Object.fromEntries(['background','foreground','card','muted','muted-foreground','border','ring'].map(key=>[key,style.getPropertyValue('--'+key).trim()]));}
  const finish=useCallback((state,autoplay=false)=>{
-   const old=live.current;live.current=null;clearTVPairingDeadline(old);clearTimeout(old?.retry);try{old?.peer?.destroy();}catch{}
+   const old=live.current;live.current=null;old?.stopTransport?.();clearTVPairingDeadline(old);clearTimeout(old?.retry);try{old?.peer?.destroy();}catch{}
    localRef.current.setExternalPlayback(null);
    if(state)localRef.current.restoreSession(state,autoplay);
    snapshot.current=null;setSession(null);setConnecting(false);seq.current=0;
@@ -74,10 +74,18 @@ export default function useTVController(local){
    // relay must never trap the Connect sheet in a disabled loading state.
    const initialDeadline=(delay,message)=>armTVPairingDeadline(owner,delay,()=>{if(live.current===owner&&!snapshot.current){const text=typeof message==='function'?message():message;finish(null);notice(text);}});
    const expired=()=>!snapshot.current&&checkTVPairingDeadline(owner);
-   initialDeadline(TV_CONNECT_TIMEOUT,()=>owner.stage==='signal'?'Could not reach the TV connection service in 18 seconds. Check your network.':owner.stage==='channel'?'TV connection did not open in 18 seconds. Check both devices are online.':'TV did not respond in 18 seconds. Use the current code on your TV.');
+   function transportFailure(error){
+     const latest=readTVTransport(owner.connection),observed={...owner.transport};
+     for(const [field,value] of Object.entries(latest))if(value!=='unknown'&&(value!=='closed'||!observed[field]))observed[field]=value;
+     const failure=tvTransportFailure(owner.stage,observed,error);
+     // Only fixed, allowlisted states. No address, code, token or peer identifiers.
+     console.info('[PUBLIC TV] pairing outcome',JSON.stringify({kind:failure.kind,...failure.state}));
+     return failure.message;
+   }
+   initialDeadline(TV_CONNECT_TIMEOUT,()=>transportFailure());
    function retry(error){
      if(live.current!==owner||expired())return;
-     if(!snapshot.current){finish(null);notice(initialTVPairingError(error));return;}
+     if(!snapshot.current){const message=transportFailure(error);finish(null);notice(message);return;}
      owner.reconnecting=true;update({...snapshot.current,isPlaying:false});notice('Reconnecting to Public TV…');
      owner.lostAt??=Date.now();
      if(Date.now()-owner.lostAt>TV_RECONNECT){finish({...snapshot.current,isPlaying:false},false);setCode('');notice('TV session expired. Scan the current TV code to reconnect.');return;}
@@ -89,7 +97,9 @@ export default function useTVController(local){
      if(owner.peer.disconnected){try{owner.peer.reconnect();}catch{};owner.retry=setTimeout(open,2000);return;}
      if(!snapshot.current){owner.stage='channel';setMessage('Opening the TV connection…');}
      let connection;try{connection=owner.peer.connect(TV_PREFIX+code,{reliable:true});}catch(error){retry(error);return;}
-     owner.connection=connection;
+     owner.stopTransport?.();
+     owner.connection=connection;owner.transport=readTVTransport(connection);
+     owner.stopTransport=watchTVTransport(connection,state=>{if(live.current===owner&&owner.connection===connection){for(const [field,value] of Object.entries(state))if(value!=='unknown'&&(value!=='closed'||!owner.transport[field]||owner.transport[field]==='unknown'))owner.transport[field]=value;}});
      connection.on('open',()=>{
        if(live.current!==owner||owner.connection!==connection||owner.releasing||expired())return;
        if(!snapshot.current){owner.stage='hello';setMessage('Waiting for your TV to respond…');}
@@ -117,7 +127,7 @@ export default function useTVController(local){
        if(data?.type==='ready'&&data.v===TV_VERSION){
          if(!snapshot.current&&(!owner.confirmedPin||data.resumed)){finish(null);notice('TV confirmation could not be verified. Pair again.');return;}
          if(snapshot.current&&(!data.resumed||!validState(data.state)))return;
-         clearTVPairingDeadline(owner);owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
+         owner.stopTransport?.();owner.stopTransport=null;clearTVPairingDeadline(owner);owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
          if(data.resumed&&validState(data.state)){
            seq.current=data.state.ack||0;presentation.current={...presentation.current,...data.state.presentation};update({...data.state,...presentation.current});
          }else{
