@@ -1,66 +1,18 @@
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
-import { base44 } from "@/api/base44Client";
+import { base44, readTrackMetadata } from "@/api/base44Client";
+import { useSafety } from "@/context/SafetyContext";
+import {withReadTimeout} from "@/lib/readTimeout";
+import {buildArtistDirectory, groupArtistDirectory, pickDirectoryLetter, directoryTrackQuery} from "@/lib/artistDirectory";
 import { readAllPages } from "@/lib/readPages";
-import { artistKey } from "@/lib/artistReleaseModel";
 import LoadError from '@/components/LoadError';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { splitArtistNames } from "@/lib/artistTracks";
 import { getPublishedTracks, getArtists } from "@/lib/catalogCache";
 import PullToRefresh from "@/components/PullToRefresh";
 import { Mic2, ChevronRight } from "lucide-react";
 import {ContentRows} from "@/components/ContentSkeleton";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
-
-// Split a multi-artist string into individual names, preserving original
-// casing. A track credited "Drake feat. Future" counts toward both Drake and
-// Future as separate Public Records.
-const splitNames = (str) => splitArtistNames(str, false);
-
-const norm = (s) => (s || "").trim().toLowerCase();
-
-// Special group for names starting with a non-letter.
-const letterOf = (name) => {
-  const ch = (name || "").trim().charAt(0).toUpperCase();
-  return /^[A-Z]$/.test(ch) ? ch : "#";
-};
-
-// Fades + slides each letter group in as it scrolls into view.
-/** @param {any} props */
-function AzReveal({ children }) {
-  const ref = useRef(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {setShown(true);return;}
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            setShown(true);
-            io.unobserve(e.target);
-          }
-        });
-      },
-      { rootMargin: "-8% 0px -8% 0px", threshold: 0.05 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div
-      ref={ref}
-      style={{ transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" }}
-      className={`transition-all duration-500 ${
-      shown ? "opacity-100" : "opacity-0 translate-y-3"}`
-      }>
-      
-      {children}
-    </div>);
-
-}
 
 function RecordArtwork({ source, name }) {
   const url = useCoverUrl(source);
@@ -72,117 +24,70 @@ function RecordArtwork({ source, name }) {
 }
 
 export default function PublicRecordsIndex() {
-  const { user } = useAuth(),{ ids, revision } = useLibrary();
+  const { user } = useAuth(),{ ids, revision } = useLibrary(),{blocked}=useSafety();
+  const uid=user?.id??null;
   const [view, setView] = useState("library");
+  const savedKey=useMemo(()=>view==="library"?JSON.stringify([...ids].sort()):"",[view,ids]);
+  const scope=JSON.stringify([uid,view,!!user?.disabled,!!user?.is_blocked,[...blocked].sort(),savedKey]);
   const [loadError, setLoadError] = useState(false);
   const [directory, setArtists] = useState(null);
-  const artists = directory?.view === view && directory?.account === user?.id ? directory.rows : null; // null = loading
-  const [owner, setOwner] = useState(user?.id);
+  const artists = directory?.scope === scope ? directory.rows : null;
   const [activeKey, setActiveKey] = useState("");
   const [query, setQuery] = useState("");
   const requestVersion = useRef(0);
   const groupRefs = useRef({});
+  const currentScope=useRef(scope);currentScope.current=scope;
 
   const load = async (fresh = false) => {
     const request = ++requestVersion.current;setLoadError(false);
+    const active=()=>request===requestVersion.current&&currentScope.current===scope;
+    const done=(rows,partial=false)=>{if(active()){setArtists({scope,rows});setLoadError(partial);}};
+    if(!uid||user?.disabled||user?.is_blocked){done([]);return;}
     try {
-      const [records, catalog, followed] = await Promise.all([
-      getArtists(fresh),
-      getPublishedTracks(fresh),
-      user?.id && view === "followed" ? readAllPages((opts) => base44.entities.ArtistSubscription.filter({ created_by_id: user.id }, { ...opts })) : Promise.resolve([])]
-      );
-      if (request !== requestVersion.current) return;
-      const tracks = view === "followed" ? [] : catalog.filter((track) => ids.has(track.id));
-      const known = new Set(tracks.map((track) => track.id)),missing = view === "followed" ? [] : [...ids].filter((id) => !known.has(id));
-      for (let offset = 0; offset < missing.length; offset += 200) {
-        if (request !== requestVersion.current) return;
-        const extra = await readAllPages((opts) => base44.entities.Track.filter({ id: { $in: missing.slice(offset, offset + 200) } }, { ...opts }));tracks.push(...extra);
+      if(view==="library"){
+        const saved=[...ids];
+        if(!saved.length){done([]);return;}
+        // Resolve only saved IDs, using native account-scoped metadata and a
+        // public-or-own predicate even for administrators. No full catalog read.
+        const tracks=[];
+        for(let offset=0;offset<saved.length;offset+=200){
+          if(!active())return;
+          const batch=saved.slice(offset,offset+200);
+          const extra=await readAllPages(opts=>{if(!active())throw Error("Directory changed");return readTrackMetadata(directoryTrackQuery(uid,batch),{...opts,fields:["id","artist","cover_art_url","play_count","uploader_id","is_published","approval_status"]});});
+          tracks.push(...extra);
+        }
+        if(!active())return;
+        const records=await withReadTimeout(getArtists(fresh),10000).catch(()=>[]);
+        done(buildArtistDirectory({view,uid,tracks,records,blocked}));
+      }else{
+        const followed=await readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:uid},{...opts,fields:["id","artist_name","artist_key","created_by_id"]}));
+        if(!active())return;
+        if(!followed.length){done([]);return;}
+        // Follow identities are useful before the optional catalog counts/cover
+        // data finish. A failed enrichment must not turn them into zero songs.
+        done(buildArtistDirectory({view,uid,followed,tracks:null,blocked}));
+        const [records,catalog]=await Promise.allSettled([withReadTimeout(getArtists(fresh),10000),withReadTimeout(getPublishedTracks(fresh),25000)]);
+        if(!active())return;
+        done(buildArtistDirectory({view,uid,followed,tracks:catalog.status==="fulfilled"?catalog.value:null,records:records.status==="fulfilled"?records.value:[],blocked}));
       }
-      const recordByName = new Map();
-      (Array.isArray(records) ? records : []).forEach((a) => {
-        const k = norm(a.name);
-        if (k && !recordByName.has(k)) recordByName.set(k, a);
-        for (const alias of Array.isArray(a.aliases) ? a.aliases : []) if (!recordByName.has(norm(alias))) recordByName.set(norm(alias), a);
-      });
-
-      // nameKey -> { display, record, count }
-      const map = new Map();
-      const bump = (display, record, track) => {
-        const key = norm(record?.name || display);
-        if (!key) return;
-        const existing = map.get(key);
-        if (existing) {
-          existing.count += 1;
-          if (!existing.record && record) existing.record = record;
-          if (track?.cover_art_url && (!existing.cover || (Number(track.play_count) || 0) > existing.coverPlays)) {
-            existing.cover = track.cover_art_url;
-            existing.coverPlays = Number(track.play_count) || 0;
-          }
-        } else {
-          map.set(key, {
-            display: record ? record.name : display,
-            record: record || null,
-            count: 1,
-            cover: track?.cover_art_url || "",
-            coverPlays: Number(track?.play_count) || 0
-          });
-        }
-      };
-
-      (Array.isArray(tracks) ? tracks : []).forEach((t) => {
-        const segs = splitNames(t.artist);
-        if (!segs.length) return;
-        segs.forEach((seg) => bump(seg, recordByName.get(norm(seg)) || null, t));
-      });
-
-      if (view === "followed") {
-        map.clear();
-        const counts = new Map();
-        for (const track of catalog) {
-          for (const key of new Set(splitNames(track.artist).map((name) => artistKey(name)))) {
-            counts.set(key, (counts.get(key) || 0) + 1);
-          }
-        }
-        for (const subscription of followed) {
-          const record = recordByName.get(artistKey(subscription.artist_name));
-          map.set(subscription.artist_key, { display: record?.name || subscription.artist_name, record: record || null, count: counts.get(subscription.artist_key) || 0 });
-        }
-      }
-
-      const list = [...map.values()].sort((a, b) =>
-      norm(a.display).localeCompare(norm(b.display))
-      );
-      if (request === requestVersion.current) {setArtists({ view, account: user?.id, rows: list });setOwner(user?.id);}
-    } catch {if (request === requestVersion.current) setLoadError(true);}
+    } catch {if(active())setLoadError(true);}
   };
 
   useEffect(() => {
     load();return () => {requestVersion.current++;};
-  }, [user?.id, ids, revision, view]);
-  useEffect(() => {const refresh = () => load(true);window.addEventListener("artist-follows:changed", refresh);return () => window.removeEventListener("artist-follows:changed", refresh);}, [user?.id, ids, view]);
-
-  const groups = useMemo(() => {
-    const map = {};
-    (owner === user?.id ? artists || [] : []).filter((a) => !query.trim() || norm(a.display).includes(norm(query))).forEach((a) => {
-      const key = letterOf(a.display);
-      if (!map[key]) map[key] = [];
-      map[key].push(a);
-    });
-    return Object.keys(map).
-    sort((x, y) => x === "#" ? 1 : y === "#" ? -1 : x.localeCompare(y)).
-    map((key) => ({ key, items: map[key] }));
-  }, [artists, query, owner, user?.id]);
-
-  const letters = groups.map((g) => g.key);
-  const allLetters = useMemo(
-    () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").concat(letters.includes("#") ? ["#"] : []),
-    [letters]
-  );
+  }, [scope, ids, revision]);
+  useEffect(()=>{const refresh=()=>load();const followChanged=()=>{if(view==="followed")refresh();};window.addEventListener("artist-follows:changed",followChanged);window.addEventListener("catalog:invalidate",refresh);window.addEventListener("online",refresh);return()=>{window.removeEventListener("artist-follows:changed",followChanged);for(const event of ["catalog:invalidate","online"])window.removeEventListener(event,refresh);};},[scope,ids,revision]);
+  const groups = useMemo(()=>groupArtistDirectory(artists||[],query),[artists,query]);
+  const letters=useMemo(()=>groups.map(g=>g.key),[groups]);
+  const allLetters=useMemo(()=>"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").concat(letters.includes("#")?["#"]:[]),[letters]);
   const railRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [dragLetter, setDragLetter] = useState("");
   const [dragY, setDragY] = useState(0);
-
+  const pointer=useRef(null);
+  const dragKey=useRef("");
+  useEffect(()=>{if(!letters.includes(activeKey))setActiveKey(letters[0]||"");},[letters,activeKey]);
+  useEffect(()=>{pointer.current=null;dragKey.current="";setDragging(false);setDragLetter("");},[scope,query]);
   // Track which letter section is nearest the top of the viewport.
   useEffect(() => {
     if (!groups.length || !window.IntersectionObserver) return;
@@ -202,57 +107,32 @@ export default function PublicRecordsIndex() {
     return () => obs.disconnect();
   }, [groups]);
 
-  const draggingRef = useRef(false);
   const scrollToLetter = (key) => {
     const el = groupRefs.current[key];
     if (!el) return;
-    el.scrollIntoView({ behavior: draggingRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: pointer.current!==null || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     setActiveKey(key);
   };
 
-  // iOS-style: snap a pointer position to the nearest existing letter.
-  const pickAt = (clientY) => {
-    const el = railRef.current;
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const i = Math.floor((clientY - r.top) / (r.height / allLetters.length));
-    if (i < 0 || i >= allLetters.length) return null;
-    const L = allLetters[i];
-    if (letters.includes(L)) return L;
-    for (let d = 1; d < allLetters.length; d++) {
-      if (i - d >= 0 && letters.includes(allLetters[i - d])) return allLetters[i - d];
-      if (i + d < allLetters.length && letters.includes(allLetters[i + d])) return allLetters[i + d];
-    }
-    return null;
-  };
-
   const onPick = (clientY) => {
-    const L = pickAt(clientY);
-    if (L && L !== dragLetter) {
-      setDragLetter(L);
-      setDragY(clientY);
-      scrollToLetter(L);
-      if (navigator.vibrate) navigator.vibrate(8);
-    } else if (L) {
-      setDragY(clientY);
-    }
+    const rail=railRef.current;
+    if(!rail)return;
+    const rect=rail.getBoundingClientRect();
+    const key=pickDirectoryLetter(letters,clientY,rect.top,rect.height);
+    if(!key)return;
+    setDragY(clientY);
+    if(key===dragKey.current)return;
+    dragKey.current=key;setDragLetter(key);scrollToLetter(key);
+    try{navigator.vibrate?.(8);}catch{}
   };
-
   const startDrag = (e) => {
-    e.preventDefault();
-    draggingRef.current = true;setDragging(true);
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch (_) {}
-    onPick(e.clientY);
+    if(pointer.current!==null||e.button!==0)return;
+    pointer.current=e.pointerId;dragKey.current="";setDragging(true);
+    try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}
+    e.preventDefault();onPick(e.clientY);
   };
-  const moveDrag = (e) => {
-    if (dragging) onPick(e.clientY);
-  };
-  const endDrag = () => {
-    draggingRef.current = false;setDragging(false);
-    setDragLetter("");
-  };
+  const moveDrag=e=>{if(pointer.current===e.pointerId)onPick(e.clientY);};
+  const endDrag=e=>{if(pointer.current!==e.pointerId)return;pointer.current=null;dragKey.current="";setDragging(false);setDragLetter("");};
 
 
   return (
@@ -269,7 +149,7 @@ export default function PublicRecordsIndex() {
       </div>
       <PullToRefresh onRefresh={() => load(true)}>
         {loadError && <LoadError message="Your artist directory couldn’t refresh." onRetry={() => load(true)} />}
-        {loadError && artists === null ? null : artists === null || owner !== user?.id ?
+        {loadError && artists === null ? null : artists === null ?
         <ContentRows label="Loading artists" count={7}/> :
         artists.length === 0 ?
         <div className="text-center py-20">
@@ -282,10 +162,10 @@ export default function PublicRecordsIndex() {
             </p>
           </div> :
 
-        <div className="directory-results pr-5 md:pr-8">
-            {!groups.length && <div className="collection-empty"><h2>No matching artists</h2><p>Try another name.</p></div>}
+        <div className="directory-results pr-11 md:pr-8">
+            {!groups.length && <div className="collection-empty" role="status"><h2>No matching artists</h2><p>Try another name.</p></div>}
             {groups.map((g) =>
-          <AzReveal key={g.key}>
+          <div key={g.key}>
                 <div className="scroll-mt-[calc(env(safe-area-inset-top)+2.5rem)]" data-key={g.key} ref={(el) => groupRefs.current[g.key] = el}>
                   <div className="sticky top-[env(safe-area-inset-top)] md:top-0 z-10 px-2 py-2 bg-background border-b border-border/40">
                     <span className="text-[11px] font-extrabold tracking-[0.18em] text-foreground/40">
@@ -299,14 +179,14 @@ export default function PublicRecordsIndex() {
                   `/artist?name=${encodeURIComponent(a.display)}`;
                   return (
                     <Link
-                      key={norm(a.display)}
+                      key={a.key}
                       to={href}
                       className="record-directory-card group">
                       
                           <RecordArtwork source={a.cover || a.record?.cover_art_url || a.record?.avatar_url} name={a.display} />
                           <div className="record-directory-identity">
                             <span className="record-directory-name">{a.display}</span>
-                            <span className="record-directory-meta">{a.count || 0} {a.count === 1 ? "song" : "songs"}</span>
+                            <span className="record-directory-meta">{a.count===null?"Following":a.count+" "+(a.count===1?"song":"songs")}</span>
                             
 
 
@@ -319,7 +199,7 @@ export default function PublicRecordsIndex() {
                 })}
                   </div>
                 </div>
-              </AzReveal>
+              </div>
           )}
           </div>
         }
@@ -329,23 +209,22 @@ export default function PublicRecordsIndex() {
       {artists && groups.length > 0 &&
       <>
           <div
-          aria-label="Artist alphabet index" role="navigation" tabIndex={0} onKeyDown={(e) => {if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;e.preventDefault();const index = letters.indexOf(activeKey);const next = e.key === "Home" ? 0 : e.key === "End" ? letters.length - 1 : Math.max(0, Math.min(letters.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));scrollToLetter(letters[next]);}}
+          aria-label="Artist alphabet index, use arrow keys to jump" role="navigation" tabIndex={0} onKeyDown={(e) => {if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;e.preventDefault();const index = letters.indexOf(activeKey);const next = e.key === "Home" ? 0 : e.key === "End" ? letters.length - 1 : Math.max(0, Math.min(letters.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));scrollToLetter(letters[next]);}}
           ref={railRef}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          className="md:hidden fixed right-1 md:right-2 top-1/2 -translate-y-1/2 z-30 touch-none select-none px-0.5 md:px-1 py-1 md:py-1.5 rounded-full bg-foreground/[0.05] backdrop-blur-md border border-foreground/[0.06] flex flex-col items-center max-h-[50dvh] overflow-hidden">
+          onLostPointerCapture={endDrag}
+          style={{height:`min(60dvh, ${Math.max(44,letters.length*18)}px)`}}
+          className="md:hidden fixed right-0 top-1/2 -translate-y-1/2 z-30 touch-none select-none w-11 rounded-full bg-background/90 backdrop-blur-md flex flex-col items-center max-h-[60dvh] overflow-hidden">
 
-          {allLetters.map((L) => {
-            const has = letters.includes(L);
+          {letters.map((L) => {
             const isActive = activeKey === L;
             return (
               <span
                 key={L}
-                className={`font-semibold leading-none w-5 h-4 md:w-4 md:h-4 grid place-items-center transition-colors duration-150 text-[8px] md:text-[10px] ${
-                has ? "text-foreground/55" : "text-foreground/20"} ${
-                isActive || dragLetter === L ? "text-foreground" : ""}`}>
+                className={`font-semibold leading-none w-full flex-1 min-h-0 h-4 grid place-items-center transition-colors duration-150 text-[10px] ${isActive||dragLetter===L?"text-foreground":"text-foreground/60"}`}>
                 
                   {L}
                 </span>);
@@ -356,7 +235,7 @@ export default function PublicRecordsIndex() {
           {/* Floating drag indicator bubble */}
           {dragging && dragLetter &&
         <div
-          className="fixed right-7 md:right-10 z-40 pointer-events-none"
+          className="fixed right-12 md:right-14 z-40 pointer-events-none"
           style={{ top: Math.max(36, Math.min(window.innerHeight - 36, dragY)) }}>
           
               <div className="-translate-y-1/2 w-11 h-11 rounded-full bg-foreground text-background grid place-items-center text-base font-extrabold shadow-lg">
