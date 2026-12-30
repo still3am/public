@@ -1,0 +1,158 @@
+{
+  "batch": 48,
+  "review": "58 approved published L-range Other, 10 exact metadata corrections; LCD Soundsystem I Can Change 352s vs 356s hold, Leon Thomas Genesis/Sunken Place mixed release genre not enough exact duration, other uncertain and zero durations held.",
+  "corrections": [
+    {
+      "id": "6af78be0cc9948484a599e1c",
+      "title": "Immigrant Song - Remaster",
+      "artist": "Led Zeppelin",
+      "album_name": "Led Zeppelin III (Remaster)",
+      "duration_seconds": 146,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hard Rock",
+      "sources": [
+        "https://www.chartoo.com/apple-music/song/580708280-immigrant-song",
+        "https://music.amazon.com/tracks/B00KGB9DEM"
+      ],
+      "evidence": "Atlantic remaster exact 2:26 hard rock."
+    },
+    {
+      "id": "6b1880064e3298ba7b5207c3",
+      "title": "Shooter",
+      "artist": "Lil Wayne, Robin Thicke",
+      "album_name": "Tha Carter II",
+      "duration_seconds": 275,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.qobuz.com/dk-en/album/tha-carter-ii-lil-wayne/n45avo3et5pfb"
+      ],
+      "evidence": "Tha Carter II exact guest and 4:35, Hip-Hop/Rap."
+    },
+    {
+      "id": "6b187f73f005590aa14f125d",
+      "title": "Sorry Not Sorry",
+      "artist": "Lil Yachty, Veeze",
+      "album_name": "Sorry Not Sorry",
+      "duration_seconds": 137,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.beatport.com/track/sorry-not-sorry/21549506",
+        "https://music.apple.com/us/album/sorry-not-sorry-single/1763104786"
+      ],
+      "evidence": "Quality Control/Motown 2:16–2:17 exact collaborators Hip-Hop."
+    },
+    {
+      "id": "6aff76654a76ce25965561d4",
+      "title": "MONEY",
+      "artist": "LISA",
+      "album_name": "LALISA",
+      "duration_seconds": 168,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://yg-life.com/archives/169837?lang=en",
+        "https://music.amazon.com/albums/B09FPQSVRQ"
+      ],
+      "evidence": "YG label explicitly calls MONEY hip-hop; matching 2:48."
+    },
+    {
+      "id": "6aff7833ee3f4c8d9d1cb3b5",
+      "title": "New Woman (feat. ROSALÍA)",
+      "artist": "LISA, ROSALÍA",
+      "album_name": "Alter Ego",
+      "duration_seconds": 180,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://www.chartoo.com/apple-music/song/1762679528-new-woman-feat-rosal%C3%ADa",
+        "https://tidal.com/track/420333653"
+      ],
+      "evidence": "Exact Alter Ego collaboration 3:00 Pop/K-Pop release; broad Pop, international crossover."
+    },
+    {
+      "id": "6aff764d5cfadec6550dfb4e",
+      "title": "Monalisa",
+      "artist": "Lojay, Sarz",
+      "album_name": "LV N ATTN",
+      "duration_seconds": 214,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Afrobeats",
+      "sources": [
+        "https://music.apple.com/us/album/lv-n-attn-ep/1564963618",
+        "https://music.amazon.com/albums/B094K14XT9",
+        "https://africanmusiclibrary.org/release/lv-n-attn/fe8f18dc-c376-40c1-ada6-73b74eeee1be"
+      ],
+      "evidence": "Original Metallic Music release 3:34, Afropop/Afrobeats crossover with amapiano."
+    },
+    {
+      "id": "6b189c14110dcad5819c7c05",
+      "title": "Most Highest",
+      "artist": "Lil Baby",
+      "album_name": "FRESH (Deluxe)",
+      "duration_seconds": 210,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/fresh-deluxe/6839383557",
+        "https://music.apple.com/us/playlist/rap-life/pl.abe8ba42278f4ef490e3a9fc5ec8e8c5"
+      ],
+      "evidence": "Quality Control FRESH Deluxe exact 3:30 and Hip-Hop."
+    },
+    {
+      "id": "6b1880f79a017ee00addcdac",
+      "title": "St. Tropez (feat. Rylo Rodriguez & Bino Rideaux)",
+      "artist": "Lil Baby, Rylo Rodriguez, Bino Rideaux",
+      "album_name": "The Leaks",
+      "duration_seconds": 199,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.beatport.com/track/st-tropez/23145593"
+      ],
+      "evidence": "Quality Control original 3:19 exact three artists and Hip-Hop."
+    },
+    {
+      "id": "6b1880df1f1a109cc022d839",
+      "title": "WIN 4 LOSIN (with Rylo Rodriguez)",
+      "artist": "Lil Poppa, Rylo Rodriguez",
+      "album_name": "HEAVY IS THE HEAD",
+      "duration_seconds": 173,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/heavy-is-the-head/1650896003",
+        "https://music.apple.com/it/playlist/moneyxo-the-producers/pl.02fc3b452d1b4d1790c3e0244fb8969e?l=en-GB"
+      ],
+      "evidence": "CMG/Interscope Hip-Hop/Rap exact artist pair and playlist 2:53."
+    },
+    {
+      "id": "6b18872cb39f47269968c3c0",
+      "title": "rises the moon",
+      "artist": "Liana Flores",
+      "album_name": "recently",
+      "duration_seconds": 162,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Singer/Songwriter",
+      "sources": [
+        "https://www.chartoo.co.uk/apple-music/album/1458839011-recently-ep",
+        "https://music.apple.com/us/song/6771501793",
+        "https://aha-music.com/f523dddc1d0f939f008f44e8cb81d184?artist=liana+flores&title=rises+the+moon"
+      ],
+      "evidence": "Exact recently EP 2:41–2:42, singer/songwriter and folk metadata."
+    }
+  ],
+  "cumulativeBefore": 934,
+  "cumulativeExpected": 944
+}
