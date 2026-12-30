@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {test} from 'node:test';
-import {TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,matchingTVPin,initialTVPairingError} from '../src/lib/tvPairing.js';
+import {TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,clearTVPairingDeadline,checkTVPairingDeadline,matchingTVPin,initialTVPairingError} from '../src/lib/tvPairing.js';
 import {readFileSync} from 'node:fs';
 test('network deadline is bounded and confirmation replaces it with a full approval window',()=>{
  let seq=0,events=[],cleared=[],timers=new Map(),owner={timeout:null};
@@ -24,4 +24,23 @@ test('actual controller arms deadline before PeerJS import and exposes explicit 
  assert.match(ctl,/user:user\?\.id\?\?null/);
  assert.match(ctl,/function cancelPairing\(\)\{[\s\S]*?clearTVPairing\(\);clearTVPairingURL\(\)/);
  assert.match(menu,/onClick=\{tv.cancelPairing\}>Cancel pairing/);
+});
+
+test('wall clock expires once even if background timers are suspended',()=>{
+ const callbacks=[];let calls=0;const clock={setTimeout(fn){callbacks.push(fn);return callbacks.length;},clearTimeout(){}};
+ const owner={};armTVPairingDeadline(owner,18000,()=>calls++,clock,1000);
+ assert.equal(checkTVPairingDeadline(owner,18999),false);assert.equal(calls,0);
+ assert.equal(checkTVPairingDeadline(owner,19000),true);assert.equal(calls,1);
+ callbacks[0]();assert.equal(checkTVPairingDeadline(owner,90000),false);assert.equal(calls,1);
+ armTVPairingDeadline(owner,60000,()=>calls++,clock,20000);clearTVPairingDeadline(owner,clock);callbacks[1]();
+ assert.equal(calls,1,'canceled old callback cannot affect later attempts');
+});
+test('controller checks expired foreground before accepting handshake; receiver binds approval to channel and time',()=>{
+ const ctl=readFileSync(new URL('../src/hooks/useTVController.js',import.meta.url),'utf8');
+ const receiver=readFileSync(new URL('../src/hooks/useTVReceiver.js',import.meta.url),'utf8');
+ assert.match(ctl,/window.addEventListener\('focus',checkForeground\)/);
+ assert.match(ctl,/owner.connection!==connection\|\|expired\(\)\)return/);
+ assert.match(receiver,/pending.channel!==connection/);
+ assert.match(receiver,/Date.now\(\)>=pending.expires\|\|Date.now\(\)>=pairExpiry/);
+ assert.match(receiver,/pending.approve\(\);pendingApproval=null;owner=pending.token/);
 });

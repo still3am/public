@@ -5,7 +5,7 @@ import TVQueue from './tv/TVQueue';
 import { pairingURL } from '@/lib/tvPairing';
 import { createContext, useContext, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { SkipBack, SkipForward, Music2, Loader2, Check } from 'lucide-react';
+import { SkipBack, SkipForward, Music2, Check } from 'lucide-react';
 import { PlayerContext, usePlayer } from '@/context/PlayerContext';
 import useTVController from '@/hooks/useTVController';
 import useTVReceiver from '@/hooks/useTVReceiver';
@@ -45,7 +45,7 @@ export default function TV() {
      
     </footer>
    </> : <section className="public-tv-pair">
-     {pin ? <><div className="public-tv-pair-mark" aria-hidden="true"><Check size={72} /></div><div><h1>{pin}</h1><p>Confirm this number matches your device.</p><button type="button" autoFocus onClick={accept}>Accept connection</button></div></> : <><div className="public-tv-qr">{code ? <QRCodeSVG value={pairingURL(location.origin, { code, session: receiver.pairSession, expires: receiver.expires })} size={320} marginSize={6} level="M" bgColor="#ffffff" fgColor="#000000" /> : <div className="public-tv-pair-loading" role="status">{receiver.startup === 'error' ? <span>Connection unavailable</span> : <><Loader2 size={36} className="animate-spin" /><span>Preparing your TV code…</span></>}</div>}</div><div><h1>Music on your TV.</h1><p>Scan with your camera or enter the number in your player under Connect → Public TV.</p><strong className="public-tv-code" aria-live="polite" aria-atomic="true">{code ? code.slice(0, 3) + ' ' + code.slice(3) : receiver.startup === 'error' ? 'Reconnecting automatically' : 'Connecting…'}</strong></div></>}
+     {pin ? <><div className="public-tv-pair-mark" aria-hidden="true"><Check size={72} /></div><div><h1>{pin}</h1><p>Confirm this number matches your device.</p><div className="public-tv-approval-actions"><button type="button" autoFocus onClick={accept}>Accept connection</button><button type="button" className="public-tv-decline" onClick={receiver.decline}>Decline</button></div></div></> : <><div className="public-tv-qr">{code ? <QRCodeSVG value={pairingURL(location.origin, { code, session: receiver.pairSession, expires: receiver.expires })} size={320} marginSize={6} level="M" bgColor="#ffffff" fgColor="#000000" /> : <div className="public-tv-pair-loading" role="status">{receiver.startup === 'error' ? <span>Connection unavailable</span> : <span>Preparing your TV code…</span>}</div>}</div><div><h1>Music on your TV.</h1><p>Scan with your camera or enter the number in your player under Connect → Public TV.</p><strong className="public-tv-code" aria-live="polite" aria-atomic="true">{code ? code.slice(0, 3) + ' ' + code.slice(3) : receiver.startup === 'error' ? 'Reconnecting automatically' : 'Connecting…'}</strong></div></>}
    </section>}
    <p className="public-tv-status" role="status">{error}</p>
  </main>;

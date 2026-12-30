@@ -51,10 +51,23 @@ export function tvSessionId(source=globalThis.crypto){
 // Separate time to reach a receiver from time the listener needs to approve it.
 export const TV_CONNECT_TIMEOUT=18000;
 export const TV_CONFIRM_TIMEOUT=60000;
-export function armTVPairingDeadline(owner,delay,onTimeout,timers={setTimeout,clearTimeout}){
+export function clearTVPairingDeadline(owner,timers={setTimeout,clearTimeout}){
+ if(!owner)return;
  timers.clearTimeout(owner.timeout);
- const token=timers.setTimeout(()=>{if(owner.timeout===token){owner.timeout=null;onTimeout();}},delay);
- owner.timeout=token;
+ owner.timeout=null;owner.deadlineAt=null;owner.expirePairing=null;
+}
+export function armTVPairingDeadline(owner,delay,onTimeout,timers={setTimeout,clearTimeout},now=Date.now()){
+ clearTVPairingDeadline(owner,timers);
+ const expire=()=>{if(owner.expirePairing!==expire)return;clearTVPairingDeadline(owner,timers);onTimeout();};
+ owner.expirePairing=expire;
+ owner.deadlineAt=now+delay;
+ owner.timeout=timers.setTimeout(expire,delay);
+}
+// Background WebViews may suspend timer callbacks. Never accept a late handshake
+// merely because a throttled timeout has not run yet.
+export function checkTVPairingDeadline(owner,now=Date.now()){
+ if(!owner?.expirePairing||!Number.isFinite(owner.deadlineAt)||now<owner.deadlineAt)return false;
+ owner.expirePairing();return true;
 }
 export function matchingTVPin(sent,received){return typeof sent==="string"&&/^\d{4}$/.test(sent)&&sent===received;}
 export function initialTVPairingError(error){

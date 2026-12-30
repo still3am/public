@@ -3,7 +3,7 @@ import {publicTrack} from '@/lib/tvProtocol';
 import {makeRecentTracker} from '@/lib/recentPlays';
 import {getRecommendationTaste,rememberSkip} from '@/lib/userGenres';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
-import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts,TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,matchingTVPin,initialTVPairingError} from '@/lib/tvPairing';
+import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts,TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,clearTVPairingDeadline,checkTVPairingDeadline,matchingTVPin,initialTVPairingError} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot,mergeRemoteQueue,clamp} from '@/lib/tvProtocol';
@@ -40,7 +40,7 @@ export default function useTVController(local){
  if(!bridge.current)bridge.current=Object.fromEntries(['resumePlayback','pausePlayback','prev','next','seek','skipBy'].map(name=>[name,(...args)=>facadeRef.current?.[name]?.(...args)]));
  function theme(){const style=getComputedStyle(document.querySelector('.public-app')||document.documentElement);return Object.fromEntries(['background','foreground','card','muted','muted-foreground','border','ring'].map(key=>[key,style.getPropertyValue('--'+key).trim()]));}
  const finish=useCallback((state,autoplay=false)=>{
-   const old=live.current;live.current=null;old?.peer?.destroy();clearTimeout(old?.retry);clearTimeout(old?.timeout);
+   const old=live.current;live.current=null;clearTVPairingDeadline(old);clearTimeout(old?.retry);try{old?.peer?.destroy();}catch{}
    localRef.current.setExternalPlayback(null);
    if(state)localRef.current.restoreSession(state,autoplay);
    snapshot.current=null;setSession(null);setConnecting(false);seq.current=0;
@@ -68,14 +68,15 @@ export default function useTVController(local){
    if(pending.current?.code===code&&pending.current.expires<=Date.now()){clearTVPairing();clearTVPairingURL();initialPair=null;pending.current=null;notice('This TV code has expired. Use the new code on your TV.');return;}
 
    setConnecting(true);notice('Connecting to Public TV…');
-   const owner={trackRecent:makeRecentTracker(),token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null,user:user?.id??null,pin:null,confirmedPin:false};
+   const owner={trackRecent:makeRecentTracker(),token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null,user:user?.id??null,pin:null,confirmedPin:false,stage:'signal'};
    live.current=owner;
    // Start the network deadline before loading PeerJS. A stalled import or
    // relay must never trap the Connect sheet in a disabled loading state.
-   const initialDeadline=(delay,message)=>armTVPairingDeadline(owner,delay,()=>{if(live.current===owner&&!snapshot.current){finish(null);notice(message);}});
-   initialDeadline(TV_CONNECT_TIMEOUT,'Could not reach Public TV in 18 seconds. Check both devices are online and try again.');
+   const initialDeadline=(delay,message)=>armTVPairingDeadline(owner,delay,()=>{if(live.current===owner&&!snapshot.current){const text=typeof message==='function'?message():message;finish(null);notice(text);}});
+   const expired=()=>!snapshot.current&&checkTVPairingDeadline(owner);
+   initialDeadline(TV_CONNECT_TIMEOUT,()=>owner.stage==='signal'?'Could not reach the TV connection service in 18 seconds. Check your network.':owner.stage==='channel'?'TV connection did not open in 18 seconds. Check both devices are online.':'TV did not respond in 18 seconds. Use the current code on your TV.');
    function retry(error){
-     if(live.current!==owner)return;
+     if(live.current!==owner||expired())return;
      if(!snapshot.current){finish(null);notice(initialTVPairingError(error));return;}
      owner.reconnecting=true;update({...snapshot.current,isPlaying:false});notice('Reconnecting to Public TV…');
      owner.lostAt??=Date.now();
@@ -83,20 +84,22 @@ export default function useTVController(local){
      clearTimeout(owner.retry);owner.retry=setTimeout(open,2000);
    }
    function open(){
-     if(live.current!==owner)return;
+     if(live.current!==owner||expired())return;
      if(!owner.peer)return;
      if(owner.peer.disconnected){try{owner.peer.reconnect();}catch{};owner.retry=setTimeout(open,2000);return;}
+     if(!snapshot.current){owner.stage='channel';setMessage('Opening the TV connection…');}
      let connection;try{connection=owner.peer.connect(TV_PREFIX+code,{reliable:true});}catch(error){retry(error);return;}
      owner.connection=connection;
      connection.on('open',()=>{
-       if(live.current!==owner||owner.connection!==connection||owner.releasing)return;
+       if(live.current!==owner||owner.connection!==connection||owner.releasing||expired())return;
+       if(!snapshot.current){owner.stage='hello';setMessage('Waiting for your TV to respond…');}
        owner.pin=digits(4);owner.confirmedPin=false;
        try{connection.send({type:'hello',v:TV_VERSION,pin:owner.pin,token:owner.token,session:pending.current?.code===code?pending.current.session:undefined});}catch(error){retry(error);}
      });
      connection.on('error',error=>{if(owner.connection===connection)retry(error);});
      connection.on('close',()=>{if(owner.connection===connection&&!owner.releasing)retry();});
      connection.on('data',data=>{
-       if(live.current!==owner||owner.connection!==connection)return;
+       if(live.current!==owner||owner.connection!==connection||expired())return;
        if(data?.type==='resolve-track'){
          const allowed=owner.sentIds?.has(data.id);
          if(owner.releasing||!snapshot.current||typeof data.id!=='string'||!allowed||typeof data.requestId!=='string'||data.requestId.length>100)return;
@@ -114,7 +117,7 @@ export default function useTVController(local){
        if(data?.type==='ready'&&data.v===TV_VERSION){
          if(!snapshot.current&&(!owner.confirmedPin||data.resumed)){finish(null);notice('TV confirmation could not be verified. Pair again.');return;}
          if(snapshot.current&&(!data.resumed||!validState(data.state)))return;
-         clearTimeout(owner.timeout);owner.timeout=null;owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
+         clearTVPairingDeadline(owner);owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
          if(data.resumed&&validState(data.state)){
            seq.current=data.state.ack||0;presentation.current={...presentation.current,...data.state.presentation};update({...data.state,...presentation.current});
          }else{
@@ -141,7 +144,7 @@ export default function useTVController(local){
      });
    }
    try{
-     const {default:Peer}=await import('peerjs');if(live.current!==owner)return;
+     const {default:Peer}=await import('peerjs');if(live.current!==owner||expired())return;
      owner.peer=new Peer();owner.peer.on('open',open);owner.peer.on('error',retry);
      owner.retryNow=()=>{clearTimeout(owner.retry);owner.lostAt=Date.now();owner.reconnecting=true;setConnecting(true);notice('Reconnecting to Public TV…');open();};
    }catch{if(live.current===owner){finish(null);notice('This browser cannot connect to Public TV.');}}
@@ -153,12 +156,16 @@ export default function useTVController(local){
  }
  useEffect(()=>{
    const interval=setInterval(()=>{
-     const owner=live.current;if(!owner||!snapshot.current||owner.releasing)return;
-     if(owner.connection?.open&&!owner.reconnecting){owner.connection.send({type:'heartbeat'});if(Date.now()-lastSeen.current>6000){owner.connection.close();}}
+     const owner=live.current;if(!owner||owner.releasing)return;
+     if(!snapshot.current){checkTVPairingDeadline(owner);return;}
+     if(owner.connection?.open&&!owner.reconnecting){try{owner.connection.send({type:'heartbeat'});if(Date.now()-lastSeen.current>6000)owner.connection.close();}catch{try{owner.connection.close();}catch{}}}
    },1000);
    const leave=()=>{try{send('release');}catch{}finish(null);};
+   const checkForeground=()=>{if(!snapshot.current&&live.current)checkTVPairingDeadline(live.current);};
+   window.addEventListener('focus',checkForeground);window.addEventListener('pageshow',checkForeground);
+   document?.addEventListener?.('visibilitychange',checkForeground);
    window.addEventListener('pagehide',leave);window.addEventListener('account:cleared',leave);
-   return()=>{clearInterval(interval);window.removeEventListener('pagehide',leave);window.removeEventListener('account:cleared',leave);leave();};
+   return()=>{clearInterval(interval);window.removeEventListener('focus',checkForeground);window.removeEventListener('pageshow',checkForeground);document?.removeEventListener?.('visibilitychange',checkForeground);window.removeEventListener('pagehide',leave);window.removeEventListener('account:cleared',leave);leave();};
  },[finish,send]);
  useEffect(()=>{const owner=live.current;if(owner&&owner.user!==(user?.id??null))disconnect(false);},[user?.id,disconnect]);
  const present=useCallback((key,value)=>{

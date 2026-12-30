@@ -1,4 +1,4 @@
-import {tvSessionId,PAIR_TTL} from '@/lib/tvPairing';
+import {tvSessionId,PAIR_TTL,TV_CONFIRM_TIMEOUT} from '@/lib/tvPairing';
 import {useEffect,useRef,useState} from 'react';
 import {base44} from '@/api/base44Client';
 import {TV_VERSION,TV_PREFIX,TV_LEASE,TV_RECONNECT,digits,mediaIds,playerSnapshot,publicTrack,clamp,retainedTVTrack} from '@/lib/tvProtocol';
@@ -8,7 +8,7 @@ export default function useTVReceiver(player){
  const [startup,setStartup]=useState('starting'),[code,setCode]=useState(''),[pairSession,setPairSession]=useState(''),[expires,setExpires]=useState(0),[pin,setPin]=useState(''),[paired,setPaired]=useState(false),[error,setError]=useState(''),[preferences,setPreferences]=useState({lyrics:false,flow:true,motion:'flow',speed:.85}),[lyricsRecord,setLyricsRecord]=useState(null);
  const actions=useRef({}),settings=useRef(preferences);settings.current=preferences;
  useEffect(()=>{
-   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[],startupTimer,bootGeneration=0,retiring=false;
+   let peer,connection,owner=null,disposed=false,ack=0,lastBeat=0,generation=0,chain=Promise.resolve(),leasePaused=false,timeline=0,PeerClass=null,pairNonce='',pairExpiry=0,helloAttempts=[],startupTimer,bootGeneration=0,retiring=false,pendingApproval=null;
    const cache=new Map(),resolutions=new Map();
    function clearPrivate(){cache.clear();for(const pending of resolutions.values()){clearTimeout(pending.timer);pending.reject(Error('TV authorization ended.'));}resolutions.clear();}
    function resolveTrack(id){
@@ -18,7 +18,7 @@ export default function useTVReceiver(player){
 
    function report(extra={}){
      if(disposed||!connection?.open||!owner)return;
-     connection.send({...playerSnapshot(latest.current,ack),duration:latest.current.duration||latest.current.currentTrack?.duration_seconds||0,timeline,...settings.current,...extra});
+     try{connection.send({...playerSnapshot(latest.current,ack),duration:latest.current.duration||latest.current.currentTrack?.duration_seconds||0,timeline,...settings.current,...extra});}catch{try{connection.close();}catch{}}
    }
    function presentation(v){
      if(!v||typeof v!=='object')return;
@@ -97,10 +97,17 @@ export default function useTVReceiver(player){
      await new Promise(resolve=>setTimeout(resolve,0));
      ack=data.seq;report();
    }
-   function release(){retiring=true;generation++;chain=Promise.resolve();clearPrivate();latest.current.pausePlayback();latest.current.setRecommendationContext(null);latest.current.setSwipeLevel(1);try{report({released:true,isPlaying:false});}catch{}latest.current.clearQueue();setLyricsRecord(null);owner=null;const old=connection;connection=null;setCode('');setStartup('starting');setTimeout(()=>{old?.close();if(!owner&&!disposed&&!connection)rotate();},100);setPaired(false);setPin('');setError('');}
-   actions.current={accept(){if(!connection?.open)return;if(Date.now()>=pairExpiry){setError('Pairing code expired. Use the new code.');release();return;}owner=actions.current.pendingToken;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');connection.send({type:'ready',v:TV_VERSION});},release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
+   function release(){retiring=true;generation++;chain=Promise.resolve();clearPrivate();latest.current.pausePlayback();latest.current.setRecommendationContext(null);latest.current.setSwipeLevel(1);try{report({released:true,isPlaying:false});}catch{}latest.current.clearQueue();setLyricsRecord(null);owner=null;pendingApproval=null;const old=connection;connection=null;setCode('');setStartup('starting');setTimeout(()=>{old?.close();if(!owner&&!disposed&&!connection)rotate();},100);setPaired(false);setPin('');setError('');}
+   function decline(message='TV pairing was declined.'){if(owner||!pendingApproval)return;const pending=pendingApproval;pendingApproval=null;connection=null;setPin('');try{pending.channel.send({type:'error',message});}catch{}try{pending.channel.close();}catch{}rotate();}
+   actions.current={accept(){
+     const pending=pendingApproval;
+     if(owner||!connection?.open||!pending||pending.channel!==connection)return;
+     if(Date.now()>=pending.expires||Date.now()>=pairExpiry){decline('TV confirmation expired. Use the new code.');return;}
+     pending.approve();pendingApproval=null;owner=pending.token;ack=0;lastBeat=Date.now();leasePaused=false;setPaired(true);setPin('');setError('');
+     try{connection.send({type:'ready',v:TV_VERSION});}catch{release();}
+   },decline,release,presentation:value=>{presentation({...settings.current,...value});report();},seek:value=>{timeline++;latest.current.seek(value);report();},rotate};
    const interval=setInterval(()=>{
-     if(!owner){if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){setError('A new pairing code is ready.');rotate();}return;}
+     if(!owner){if(pendingApproval&&Date.now()>=pendingApproval.expires){decline('TV confirmation expired. Use the new code.');return;}if(PeerClass&&pairExpiry&&Date.now()>=pairExpiry){rotate();}return;}
      if(Date.now()-lastBeat>TV_LEASE&&!leasePaused){generation++;latest.current.pausePlayback();leasePaused=true;setError('Connection interrupted. Playback paused.');}
      if(Date.now()-lastBeat>TV_RECONNECT){release();return;}
      report();
@@ -108,22 +115,32 @@ export default function useTVReceiver(player){
    const playerError=e=>{setError(e.detail);report({error:e.detail});};
    window.addEventListener('player:error',playerError);
    function rotate(){
-     if(disposed||!PeerClass)return;
+     if(disposed||!PeerClass||owner)return;
      retiring=false;clearTimeout(startupTimer);setStartup('starting');setError('');
-     const old=peer;peer=null;old?.destroy();connection=null;setPin('');
+     const old=peer;peer=null;pendingApproval=null;connection=null;try{old?.destroy();}catch{}setPin('');
      const key=digits(6),candidate=new PeerClass(TV_PREFIX+key);peer=candidate;
      pairNonce=tvSessionId();pairExpiry=Date.now()+PAIR_TTL;
      setCode('');setPairSession(pairNonce);setExpires(pairExpiry);
      startupTimer=setTimeout(()=>{if(peer===candidate&&!disposed){setStartup('error');setError('TV connection timed out. Reconnecting automatically.');}},12000);
-     candidate.on('open',()=>{if(peer===candidate){clearTimeout(startupTimer);setStartup('ready');setCode(key);setError('');}});
-     candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){setStartup('reconnecting');setError('Reconnecting…');try{candidate.reconnect();}catch{}}});
-     candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(error.type==='unavailable-id'){rotate();return;}clearTimeout(startupTimer);setStartup('error');setError('Connection unavailable. Check your network and try again.');});
+     candidate.on('open',()=>{if(peer===candidate){clearTimeout(startupTimer);startupTimer=null;setStartup('ready');setCode(key);setError('');}});
+     candidate.on('disconnected',()=>{if(!disposed&&peer===candidate){
+       setStartup('reconnecting');setError('Reconnecting…');
+       if(!owner){setCode('');clearTimeout(startupTimer);startupTimer=setTimeout(()=>{if(!disposed&&peer===candidate&&!owner){setStartup('error');setError('TV reconnection timed out. Reconnecting automatically.');}},12000);}
+       try{candidate.reconnect();}catch{if(!owner){clearTimeout(startupTimer);startupTimer=null;setStartup('error');setError('TV connection unavailable. Reconnecting automatically.');}}
+     }});
+     candidate.on('error',error=>{if(peer!==candidate||disposed)return;if(owner){setError('Connection interrupted. Reconnecting…');return;}if(error.type==='unavailable-id'){rotate();return;}clearTimeout(startupTimer);startupTimer=null;setCode('');setStartup('error');setError('Connection unavailable. Check your network and try again.');});
      candidate.on('connection',channel=>{
-       let approved=false,timeout=setTimeout(()=>{if(!approved)channel.close();},60000);
-       channel.on('close',()=>{clearTimeout(timeout);if(channel===connection&&!owner){setPin('');connection=null;}});
+       let approved=false,timeout=setTimeout(()=>{if(!approved)channel.close();},TV_CONFIRM_TIMEOUT);
+       const approve=()=>{approved=true;clearTimeout(timeout);};
+       channel.on('close',()=>{clearTimeout(timeout);if(channel===connection&&!owner){pendingApproval=null;setPin('');connection=null;}});
        channel.on('data',data=>{
          if(disposed||retiring||peer!==candidate)return;
          if(data?.type==='hello'){
+           if(pendingApproval?.channel===channel&&!owner){
+             if(data.v===TV_VERSION&&data.token===pendingApproval.token&&data.pin===pendingApproval.pin&&Date.now()<pendingApproval.expires){channel.send({type:'confirm',pin:pendingApproval.pin});}
+             else channel.close();
+             return;
+           }
            if(owner!==data.token){
              helloAttempts=helloAttempts.filter(at=>Date.now()-at<60000);
              const invalid=Date.now()>=pairExpiry||data.session&&data.session!==pairNonce,limited=helloAttempts.length>=10;
@@ -134,9 +151,12 @@ export default function useTVReceiver(player){
            if(owner&&data.token!==owner){channel.send({type:'error',message:'This TV is already connected.'});setTimeout(()=>channel.close(),100);return;}
            if(connection?.open&&connection!==channel&&!owner){channel.close();return;}
            connection=channel;
-           if(owner===data.token){approved=true;clearTimeout(timeout);lastBeat=Date.now();setError('');channel.send({type:'ready',v:TV_VERSION,resumed:true,state:{...playerSnapshot(latest.current,ack),...settings.current,presentation:settings.current,timeline}});return;}
+           if(owner===data.token){approve();lastBeat=Date.now();setError('');channel.send({type:'ready',v:TV_VERSION,resumed:true,state:{...playerSnapshot(latest.current,ack),...settings.current,presentation:settings.current,timeline}});return;}
            if(!/^\d{4}$/.test(data.pin)){channel.close();return;}
-           actions.current.pendingToken=data.token;setPin(data.pin);channel.send({type:'confirm',pin:data.pin});return;
+           clearTimeout(timeout);
+           const pending={channel,token:data.token,pin:data.pin,expires:Math.min(pairExpiry,Date.now()+TV_CONFIRM_TIMEOUT),approve};
+           pendingApproval=pending;timeout=setTimeout(()=>{if(pendingApproval===pending&&!owner)decline('TV confirmation expired. Use the new code.');},Math.max(0,pending.expires-Date.now()));
+           setPin(data.pin);try{channel.send({type:'confirm',pin:data.pin});}catch{decline();}return;
          }
          if(channel!==connection||!owner)return;
          approved=true;clearTimeout(timeout);lastBeat=Date.now();
@@ -163,9 +183,17 @@ export default function useTVReceiver(player){
      if(owner){if(peer?.disconnected){try{peer.reconnect();}catch{setError('Could not reconnect. Try again.');}}return;}
      boot();
    };
-   const online=()=>{if(!owner&&startupTimer)boot();else if(peer?.disconnected){try{peer.reconnect();}catch{}}};
+   const foreground=()=>{
+     if(!owner&&pendingApproval&&Date.now()>=pendingApproval.expires){decline('TV confirmation expired. Use the new code.');return true;}
+     if(!owner&&PeerClass&&pairExpiry&&Date.now()>=pairExpiry){rotate();return true;}
+     if(owner&&Date.now()-lastBeat>TV_LEASE&&!leasePaused){generation++;latest.current.pausePlayback();leasePaused=true;setError('Connection interrupted. Playback paused.');}
+     if(owner&&Date.now()-lastBeat>TV_RECONNECT){release();return true;}
+     return false;
+   };
+   const online=()=>{if(foreground())return;if(!owner&&startupTimer)boot();else if(peer?.disconnected){try{peer.reconnect();}catch{}}};
+   window.addEventListener('focus',foreground);window.addEventListener('pageshow',foreground);document?.addEventListener?.('visibilitychange',foreground);
    window.addEventListener('online',online);boot();
-   return()=>{disposed=true;clearPrivate();latest.current.clearQueue();generation++;bootGeneration++;clearTimeout(startupTimer);window.removeEventListener('online',online);clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
+   return()=>{disposed=true;clearPrivate();latest.current.clearQueue();generation++;bootGeneration++;clearTimeout(startupTimer);window.removeEventListener('online',online);window.removeEventListener('focus',foreground);window.removeEventListener('pageshow',foreground);document?.removeEventListener?.('visibilitychange',foreground);clearInterval(interval);window.removeEventListener('player:error',playerError);peer?.destroy();latest.current.pausePlayback();};
  },[]);
- return {startup,retry:()=>actions.current.retry?.(),code,pairSession,expires,pin,paired,error,preferences,lyricsRecord,setPresentation:value=>actions.current.presentation?.(value),seek:value=>actions.current.seek?.(value),newCode:()=>actions.current.rotate?.(),accept:()=>actions.current.accept?.(),release:()=>actions.current.release?.()};
+ return {startup,retry:()=>actions.current.retry?.(),code,pairSession,expires,pin,paired,error,preferences,lyricsRecord,setPresentation:value=>actions.current.presentation?.(value),seek:value=>actions.current.seek?.(value),newCode:()=>actions.current.rotate?.(),accept:()=>actions.current.accept?.(),decline:()=>actions.current.decline?.(),release:()=>actions.current.release?.()};
 }

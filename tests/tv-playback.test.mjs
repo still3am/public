@@ -126,7 +126,7 @@ flowEnabled=true;controller.schedule();await tick(600);assert.equal(receiver.res
 console.log('PASS profile Flow preference switches connected TV off/on and stays off across state reports');
 const disconnect=controller.result.disconnect(true);await tick(100);await disconnect;await settle();assert.equal(tv.isPlaying,false);assert.equal(phone.external,null);assert.equal(phone.isPlaying,true);assert.equal(phone.currentTrack.id,'b');assert.equal(controller.result.active,false);console.log('PASS switching to this device waits for TV silence and restores queue and playback');
 // A lost controlling device cannot leave the TV playing indefinitely.
-controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();receiver.result.accept();await tick(1000);assert.equal(tv.isPlaying,true);receiver.result.release();await settle();assert.equal(controller.result.active,false);assert.equal(phone.isPlaying,false);
+controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();receiver.result.accept();await tick(1000);assert.equal(tv.isPlaying,true);receiver.result.release();await settle();assert.equal(controller.result.active,false);assert.equal(phone.isPlaying,false);await tick(150);assert.match(receiver.result.code,/^\d{6}$/,'wait for the receiver to rotate its released code');
 controller.result.setCode(receiver.result.code);await settle();await controller.result.connect();await settle();receiver.result.accept();await tick(1000);
 const missingPhone=[...peers.values()].find(p=>p.id.startsWith('phone-'));missingPhone.channels.at(-1).close();await settle();controller.stop();await tick(protocol.TV_LEASE+1000);assert.equal(tv.isPlaying,false);receiver.stop();
 assert(!JSON.stringify(protocol.playerSnapshot(phone)).includes('audio_url'),'audio URLs never cross the control channel');assert.equal(protocol.remoteClock({position:10,duration:180,isPlaying:false,receivedAt:10},1010),10);assert.equal(protocol.remoteClock({position:10,duration:180,isPlaying:true,receivedAt:10},510),10.5);assert.throws(()=>protocol.mediaIds(['']),/unavailable/);assert.throws(()=>protocol.mediaIds(Array(1001).fill('a')),/large/);console.log('PASS disconnect cleanup, heartbeat silence lease and queue bounds');
@@ -145,4 +145,24 @@ window.dispatchEvent(new CustomEvent('public:tv-pair',{detail:{code:hanging.resu
 assert.match(hanging.result.pin,/^\d{4}$/,'a valid in-app scan starts pairing without manual code entry');hanging.result.accept();await tick(1000);assert.equal(scanned.result.connected,true);
 scanned.stop();hanging.stop();
 console.log('PASS startup timeout and retry, manual reconnect and automatic pairing after a scan');
+// A TV listener may decline or walk away from the PIN screen. No automatic acceptance.
+pairing.resetPairingAttempts();
+const declinedPlayer=player(), declinedTV=new Hooks(()=>useReceiver(declinedPlayer));declinedPlayer.bind(()=>declinedTV.schedule());declinedTV.run();
+const deniedPhone=player(), denied=new Hooks(()=>useController(deniedPhone));deniedPhone.bind(()=>denied.schedule());denied.run();await settle();
+denied.result.setCode(declinedTV.result.code);await settle();await denied.result.connect();await settle();
+assert.match(declinedTV.result.pin,/^\d{4}$/);const declinedCode=declinedTV.result.code;
+declinedTV.result.decline();await settle();assert.equal(declinedTV.result.paired,false);assert.equal(declinedTV.result.pin,'');
+assert.equal(denied.result.active,false);assert.equal(denied.result.connecting,false);assert.equal(deniedPhone.external,null);
+assert.notEqual(declinedTV.result.code,declinedCode,'decline rotates the code');
+denied.stop();declinedTV.stop();
+pairing.resetPairingAttempts();
+const agedPlayer=player(),agedTV=new Hooks(()=>useReceiver(agedPlayer));agedPlayer.bind(()=>agedTV.schedule());agedTV.run();
+const agedPhone=player(),agedController=new Hooks(()=>useController(agedPhone));agedPhone.bind(()=>agedController.schedule());agedController.run();await settle();
+agedController.result.setCode(agedTV.result.code);await settle();await agedController.result.connect();await settle();assert.match(agedTV.result.pin,/^\d{4}$/);
+now+=pairing.TV_CONFIRM_TIMEOUT+1; // Simulate suspended timers without executing them.
+window.dispatchEvent(new Event('focus'));await settle();
+assert.equal(agedTV.result.paired,false);assert.equal(agedTV.result.pin,'');assert.equal(agedController.result.connecting,false);assert.equal(agedController.result.active,false);
+agedTV.result.accept();await settle();assert.equal(agedTV.result.paired,false,'stale approval cannot start playback');
+agedController.stop();agedTV.stop();
+console.log('PASS declined and suspended-expired PIN requests cannot connect or start playback');
 Date.now=realNow;
