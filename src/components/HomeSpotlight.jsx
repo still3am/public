@@ -85,7 +85,7 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
       clearTimeout(wheel.timer);wheel.timer = setTimeout(() => {const remaining = wheel.total;wheel.total = 0;wheel.timer = null;paintDrag(0);if (Math.abs(remaining) >= Math.max(24, step * .18)) wheelMove.current?.(Math.sign(remaining));}, 80);
     };
     stage.addEventListener('wheel', onWheel, { passive: false });
-    return () => {stage.removeEventListener('wheel', onWheel);clearTimeout(wheelState.current.timer);wheelState.current.total = 0;paintDrag(0);};
+    return () => {stage.removeEventListener('wheel', onWheel);clearTimeout(wheelState.current.timer);wheelState.current.timer=null;wheelState.current.total = 0;paintDrag(0);};
   }, [queue.length]);
   // Native, non-passive touch movement keeps Safari from taking over horizontal
   // swipes. Touch and mouse/pen use the same gesture logic without double firing.
@@ -137,8 +137,8 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
     const flick = Math.abs(velocity) > .45 && distance > 18;
     if (distance >= Math.max(30, step * .22) || flick) {const count = Math.min(3, Math.max(1, Math.round(distance / step)));move((dx < 0 ? 1 : -1) * count);}
   };
-  const beginGesture = (event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.isPrimary === false || event.button !== 0) return;clearTimeout(wheelState.current.timer);paintDrag(0);suppressClickUntil.current = 0;gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: '', sampleX: event.clientX, sampleTime: Date.now(), step: coverStep() };};
-  const updateGesture = (event) => {const start = gesture.current;if (!start || start.id !== event.pointerId) return;const dx = Math.abs(event.clientX - start.x),dy = Math.abs(event.clientY - start.y);if (!start.axis && Math.max(dx, dy) > 10) {if (dx > dy * 1.25) {start.axis = 'horizontal';if (event.pointerType !== 'touch') event.currentTarget.setPointerCapture?.(event.pointerId);} else if (dy > dx * 1.25) start.axis = 'vertical';}if (start.axis === 'horizontal') {if (event.cancelable) event.preventDefault();const step = start.step;paintDrag(Math.max(-step * 2.5, Math.min(step * 2.5, event.clientX - start.x)), step);if (Date.now() - start.sampleTime > 80) {start.sampleX = event.clientX;start.sampleTime = Date.now();}}};
+  const beginGesture = (event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.isPrimary === false || event.button !== 0 || gesture.current) return;clearTimeout(wheelState.current.timer);wheelState.current.timer=null;wheelState.current.total=0;wheelState.current.last=0;paintDrag(0);suppressClickUntil.current = 0;gesture.current = { captured:false,id: event.pointerId, x: event.clientX, y: event.clientY, axis: '', sampleX: event.clientX, sampleTime: Date.now(), step: coverStep() };};
+  const updateGesture = (event) => {const start = gesture.current;if (!start || start.id !== event.pointerId) return;const dx = Math.abs(event.clientX - start.x),dy = Math.abs(event.clientY - start.y);if (!start.axis && Math.max(dx, dy) > 10) {if (dx > dy * 1.25) {start.axis = 'horizontal';if (event.pointerType !== 'touch') {try{event.currentTarget.setPointerCapture?.(event.pointerId);start.captured=!!event.currentTarget.setPointerCapture;}catch{/* A failed capture can still drag within this surface. */}}} else if (dy > dx * 1.25) start.axis = 'vertical';}if (start.axis === 'horizontal') {if (event.cancelable) event.preventDefault();const step = start.step;paintDrag(Math.max(-step * 2.5, Math.min(step * 2.5, event.clientX - start.x)), step);if (Date.now() - start.sampleTime > 80) {start.sampleX = event.clientX;start.sampleTime = Date.now();}}};
   touchHandlers.current = { start: beginGesture, move: updateGesture, end: finishGesture };
   const visible = queue.map((item,index)=>{
     const offset=offsets.get(item.id);
@@ -151,14 +151,14 @@ export default function HomeSpotlight({ track = undefined, tracks = [], currentT
   <div ref={stageRef} className={'home-discovery-stage' + (queue.length < 3 ? ' is-small' : '')} data-horizontal-scroll="true" role="region" aria-label={carouselLabel || "Discover music carousel"} tabIndex={0}
     onPointerDown={(event) => {if (event.pointerType !== 'touch') beginGesture(event);}}
     onPointerMove={(event) => {if (event.pointerType !== 'touch') updateGesture(event);}}
-    onPointerUp={(event) => {if (event.pointerType !== 'touch') finishGesture(event);}} onPointerCancel={(event) => {if (event.pointerType !== 'touch') finishGesture(event, true);}} onLostPointerCapture={(event) => {if (event.pointerType !== 'touch' && event.target === event.currentTarget && gesture.current?.id === event.pointerId) {gesture.current = null;paintDrag(0);}}}
+    onPointerUp={(event) => {if (event.pointerType !== 'touch') finishGesture(event);}} onPointerCancel={(event) => {if (event.pointerType !== 'touch') finishGesture(event, true);}} onPointerLeave={event=>{if(event.pointerType!=='touch'&&gesture.current&&!gesture.current.captured)finishGesture(event,true);}} onLostPointerCapture={(event) => {if (event.pointerType !== 'touch' && event.target === event.currentTarget && gesture.current?.id === event.pointerId) {if(gesture.current.axis==='horizontal')suppressClickUntil.current=Date.now()+500;gesture.current = null;paintDrag(0);}}}
     onClickCapture={(event) => {if (event.detail !== 0 && Date.now() < suppressClickUntil.current) {event.preventDefault();event.stopPropagation();}}}
     onDragStart={(event) => event.preventDefault()} onKeyDown={(event) => {if(event.target?.closest?.('[data-song-menu-trigger],[data-public-menu]'))return;if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {event.preventDefault();move(event.key === 'ArrowLeft' ? -1 : 1);}}}>
    <ol className="home-discovery-covers">{visible.map(({ item, index, offset, repositioning }) => {
     if (!renderCover) return <DiscoveryCover key={item.id} track={item} offset={offset} repositioning={repositioning} selected={index === active} playing={currentTrackId === item.id && isPlaying} onChoose={() => {setSelectedId(item.id);onSelect(queue, index);}} />;
     const distance = Math.abs(offset);
     return <li key={item.id} className={"home-discovery-cover" + (index === active ? " is-selected" : "")} style={/** @type {import("react").CSSProperties & Record<`--${string}`, number>} */ ({ zIndex: 10 - distance, "--offset": offset, "--distance": distance, "--cover-scale": 1 - distance * .07 })}>
-     {renderCover(item, () => setSelectedId(item.id))}
+     {renderCover(item, () => setSelectedId(item.id), index===active)}
     </li>;
    })}</ol>
   </div>

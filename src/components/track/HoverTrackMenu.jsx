@@ -6,7 +6,7 @@ import TrackOptionsMenu from "@/components/track/TrackOptionsMenu";
  * `.group` is hovered. The parent card must have the `group` class.
  */
 /** @param {any} props */
-export default function HoverTrackMenu({ track, lp, size = 18, className = "", buttonClassName }) {
+export default function HoverTrackMenu({ track, lp, size = 18, className = "", buttonClassName, triggerTabIndex }) {
   return (
     <div
       className={`song-menu-reveal transition-opacity ${className}`}
@@ -19,6 +19,7 @@ export default function HoverTrackMenu({ track, lp, size = 18, className = "", b
         openSignal={lp.signal}
         anchorRef={lp.ref}
         buttonClassName={buttonClassName}
+        triggerTabIndex={triggerTabIndex}
       />
     </div>
   );

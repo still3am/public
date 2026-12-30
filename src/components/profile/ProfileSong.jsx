@@ -7,13 +7,22 @@ import {useSafety} from "@/context/SafetyContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
 import { useEffect, useState } from "react";
 import { readPublishedProfileTracks } from "@/api/base44Client";
+import {withReadTimeout} from "@/lib/readTimeout";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { Image } from "@/components/ui/image";
-import { Play, Pause, X, Music2, Loader2 } from "lucide-react";
+import { Play, Pause, X, Music2 } from "lucide-react";
 import TrackPickerSheet from "@/components/profile/TrackPickerSheet";
 import HoverTrackMenu from "@/components/track/HoverTrackMenu";
 import { useLongPressMenu } from "@/hooks/useLongPressMenu";
 
+function RetainedSong({pending,disabled,onReplace,onRemove}){
+  return <div className="profile-song-edit-card flex items-center gap-3 p-3 rounded-2xl border border-border bg-foreground/[0.02]">
+    <div className="w-14 h-14 rounded-xl bg-foreground/10 grid place-items-center shrink-0"><Music2 size={22} aria-hidden="true"/></div>
+    <div className="flex-1 min-w-0"><div className="text-sm font-semibold">{pending?"Loading profile song…":"Saved profile song"}</div><p className="text-xs text-muted-foreground">{pending?"Your selection is retained.":"Details unavailable. Your selection is unchanged."}</p></div>
+    <button type="button" className="min-h-11 px-3 rounded-full text-xs font-semibold border border-border" disabled={disabled} onClick={onReplace}>Change</button>
+    <button type="button" className="profile-edit-circle relative hover:bg-foreground/10" disabled={disabled} onClick={onRemove} aria-label="Remove profile song"><X size={16}/></button>
+  </div>;
+}
 /** @param {any} props */
 export default function ProfileSong({
   trackId,
@@ -27,21 +36,22 @@ export default function ProfileSong({
   const { user } = useAuth(),{blocked}=useSafety();
   const preview = useNotePreview({ active: active && !editMode, accountId: user?.id, scope: trackId, resumeOnEnd: true });
   const [previewError, setPreviewError] = useState("");
-  const [loaded,setLoaded]=useState({key:"",track:null});
-  const key=(user?.id||"")+":"+(trackId||"");
+  const [loaded,setLoaded]=useState({key:"",track:null,status:"pending"});
+  const key=JSON.stringify([user?.id||"",trackId||"",[...blocked].sort()]);
+  const pending=loaded.key!==key||loaded.status==="pending";
   const track=loaded.key===key&&!blocked.has(loaded.track?.uploader_id)?loaded.track:null;
   const [revision,setRevision]=useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const lp = useLongPressMenu(editMode, { allowButtons: true });
 
   useEffect(() => {
-    let active=true;setLoaded({key,track:null});
-    if(!trackId||!user?.id)return;
-    readPublishedProfileTracks([trackId],user.id).then(rows=>{
-      if(active)setLoaded({key,track:rows[0]||null});
-    }).catch(()=>{if(active)setLoaded({key,track:null});});
+    let active=true;setLoaded({key,track:null,status:"pending"});
+    if(!trackId||!user?.id){setLoaded({key,track:null,status:"ready"});return;}
+    withReadTimeout(Promise.resolve().then(()=>readPublishedProfileTracks([trackId],user.id)),12000).then(rows=>{
+      if(active)setLoaded({key,track:rows.find(row=>row.id===trackId)||null,status:"ready"});
+    }).catch(()=>{if(active)setLoaded({key,track:null,status:"error"});});
     return ()=>{active=false;};
-  },[key,revision,blocked]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[key,revision]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{const fresh=()=>setRevision(n=>n+1);window.addEventListener("catalog:invalidate",fresh);window.addEventListener("account:cleared",fresh);return()=>{window.removeEventListener("catalog:invalidate",fresh);window.removeEventListener("account:cleared",fresh);};},[]);
 
   const coverUrl = useCoverUrl(track?.cover_art_url);
@@ -51,7 +61,7 @@ export default function ProfileSong({
     if (!track || lp.consumeLongPress() || preview.loading) return;
     setPreviewError('');try {await preview.play(track);} catch {setPreviewError('Couldn’t preview this song. Check your connection and try again.');}
   }
-  useEffect(() => setPreviewError(''), [trackId]);
+  useEffect(() => setPreviewError(''), [key]);
 
   // Nothing to show and nothing to pick: no card at all, so a profile whose
   // featured track was deleted doesn't leave an empty box next to it.
@@ -75,7 +85,7 @@ export default function ProfileSong({
               <div className="flex items-center gap-2">
                 <button
                 disabled={disabled} onClick={() => setPickerOpen(true)}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-border hover:bg-foreground/5 transition">
+                className="min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-border hover:bg-foreground/5 transition">
                 
                   Change
                 </button>
@@ -87,7 +97,7 @@ export default function ProfileSong({
                   <X size={16} />
                 </button>
               </div>
-            </div> :
+            </div> : trackId ? <RetainedSong pending={pending} disabled={disabled} onReplace={()=>setPickerOpen(true)} onRemove={()=>onChange("")}/> :
 
           <div className="flex-1 flex items-center justify-center p-4">
               <button
@@ -153,7 +163,7 @@ export default function ProfileSong({
             </div>
             <button
             disabled={disabled} onClick={() => setPickerOpen(true)}
-            className="px-3 py-1.5 rounded-full text-xs font-semibold border border-border hover:bg-foreground/5 transition">
+            className="min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-border hover:bg-foreground/5 transition">
             
               Change
             </button>
@@ -164,7 +174,7 @@ export default function ProfileSong({
             
               <X size={16} />
             </button>
-          </div> :
+          </div> : trackId ? <RetainedSong pending={pending} disabled={disabled} onReplace={()=>setPickerOpen(true)} onRemove={()=>onChange("")}/> :
 
         <button
           disabled={disabled} onClick={() => setPickerOpen(true)}
@@ -207,7 +217,7 @@ export default function ProfileSong({
     </div>
     <div className="profile-song-controls">
      <button type="button" disabled={preview.loading} onClick={handlePlay} className="profile-preview-button" title={isPlaying ? 'Pause preview' : 'Preview song'} aria-busy={preview.loading} aria-label={(isPlaying ? 'Pause preview of ' : 'Preview ') + track.title} aria-pressed={isPlaying}>
-      {preview.loading ? <Loader2 size={17} className="animate-spin" /> : isPlaying ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+      {isPlaying ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
      </button>
      <HoverTrackMenu track={track} lp={lp} size={20} /></div>
    </div>

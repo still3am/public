@@ -32,3 +32,6 @@
 .profile-song-picker .moment-music-transport button[aria-label="Play preview"],.profile-song-picker .moment-music-transport button[aria-label="Pause preview"]{background:hsl(var(--foreground)/.07)}
 .profile-song-picker .view-switch{scrollbar-width:none}
 @media(max-width:360px){.profile-song-picker .moment-music-transport .moment-use-soundtrack{min-width:88px;padding-inline:9px}.profile-song-picker .moment-music-transport{gap:6px;padding:8px}.profile-song-picker .moment-music-transport-title strong{font-size:12px}}
+
+.profile-picker-excluded{display:block;margin-top:2px;font-size:11px;color:hsl(var(--muted-foreground))}
+.profile-song-picker .profile-picker-row[data-excluded=true]{opacity:.64;cursor:default}
