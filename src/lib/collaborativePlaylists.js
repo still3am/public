@@ -9,7 +9,17 @@ export function attachCollaboration(playlist,info){return info||Array.isArray(pl
 export async function getPlaylist(id){
  if(isDevicePlaylistId(id))return getDevicePlaylist(id);
  try{
-  const playlist=await base44.entities.Playlist.get(id),info=await collaborationInfo(id);
+  const playlist=await base44.entities.Playlist.get(id);
+  let info;
+  try{info=await collaborationInfo(id);}catch(error){
+   // For the owner, canonical membership and track order remain authoritative
+   // even if obsolete contributor metadata cannot be read. Never grant access
+   // to a viewer based on this fallback.
+   if(!Array.isArray(playlist.collaborator_ids))throw error;
+   const viewer=await base44.auth.me();
+   if(viewer?.id!==playlist.creator_id||viewer.disabled||viewer.is_blocked)throw error;
+   return attachCollaboration(playlist,null);
+  }
   // A removed member can still read an old collaboration record. When the
   // canonical field is hidden by FLS, never use that stale record as edit access.
   if(info&&!Array.isArray(playlist.collaborator_ids)){
