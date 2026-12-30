@@ -5,7 +5,7 @@ import React from 'react';
 const source=fs.readFileSync('src/components/QueuePanel.jsx','utf8'),ast=ts.createSourceFile('QueuePanel.jsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JSX),env={React};
 for(const n of ast.statements){if(!ts.isImportDeclaration(n))continue;const c=n.importClause;if(c?.name)env[c.name.text]=()=>null;for(const el of c?.namedBindings?.elements||[])env[el.name.text]=()=>null;}
 let starts=0,autoplay;
-Object.assign(env,{React,usePlayer:()=>({queue:[],currentIndex:-1,currentTrack:{id:'song'},repeat:'off',autoPlayNext:true,setAutoPlayNext:v=>autoplay=v}),usePlaySimilar:()=>({start:()=>starts++,loading:false}),useTransitions:()=>({mode:'off'}),TRANSITION_MODES:{OFF:'off'},useState:v=>[v,()=>{}],useEffect:()=>{},useMemo:fn=>fn()});
+Object.assign(env,{React,usePlayer:()=>({queue:[],currentIndex:-1,currentTrack:{id:'song'},repeat:'off',autoPlayNext:true,setAutoPlayNext:v=>autoplay=v}),usePlaySimilar:()=>({start:()=>starts++,loading:false}),useTransitions:()=>({mode:'off'}),TRANSITION_MODES:{OFF:'off'},useState:v=>[v,()=>{}],useRef:v=>({current:v}),useEffect:()=>{},useMemo:fn=>fn()});
 const js=ts.transpileModule(source.replace(/^import[^;]+;/gm,''),{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,module={exports:{}};
 new Function('module','exports',...Object.keys(env),js)(module,module.exports,...Object.values(env));
 const all=(n,test)=>!n||typeof n!=='object'?[]:[...(test(n)?[n]:[]),...React.Children.toArray(n.props?.children).flatMap(child=>all(child,test))];

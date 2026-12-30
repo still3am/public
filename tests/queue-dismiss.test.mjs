@@ -8,7 +8,7 @@ const {outputText} = ts.transpileModule(source, {compilerOptions: {
   jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022
 }});
 const hooks = {
-  useState: v => [v, () => {}], useMemo: fn => fn(), useEffect() {},
+  useState: v => [v, () => {}], useRef: v => ({current:v}), useMemo: fn => fn(), useEffect() {},
   useNavigate: () => () => {}, usePlayer: () => ({queue: [], currentIndex: -1, repeat: 'off'}),
   useTransitions: () => ({mode: 'off'}), TRANSITION_MODES: {OFF: 'off'},
   createPortal: node => node
@@ -76,3 +76,15 @@ player.device.connected=false;
 remoteDrop({source:{index:1},destination:{index:0}});
 assert.equal(moves.length,count);
 console.log('PASS TV metadata refresh keeps repeat occurrence and disconnected drops are ignored');
+
+const originalQueue=[{id:'previous'},{id:'playing'},{id:'first'},{id:'middle'},{id:'last'}];
+player.device=undefined;player.currentIndex=1;player.queue=originalQueue;
+const staleMiddle=findDrag(render(false));player.queue=[...originalQueue];player.queue[3]={id:'new-middle'};
+const beforeMiddle=moves.length;staleMiddle({source:{index:0},destination:{index:2}});
+assert.equal(moves.length,beforeMiddle,'a reordered/replaced intermediate row invalidates the drag, even when endpoints match');
+assert.equal(component.sameQueueSnapshot([{i:2,trk:repeat}],[{i:2,trk:{...repeat}}],false),false);
+assert.equal(component.sameQueueSnapshot([{i:2,trk:repeat}],[{i:2,trk:{...repeat}}],true),true);
+assert.equal(component.sameQueueSnapshot([{i:2,trk:repeat}],[{i:3,trk:repeat}],true),false);
+assert.match(source,/if\(!unmount\)setGestureRows\(null\)/,'cancel re-renders the latest queue rather than retaining a frozen visual');
+assert.match(source,/if\(source.i<=current.currentIndex\|\|target.i<=current.currentIndex\)return false/);
+console.log('PASS intermediate changes invalidate reordering and canceled gestures release the frozen row snapshot');

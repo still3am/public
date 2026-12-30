@@ -1,13 +1,12 @@
 import usePlaySimilar from '@/hooks/usePlaySimilar';
 import { useLongPressMenu } from '@/hooks/useLongPressMenu';
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import {
-  Blend, Loader2, X, ArrowUp, ArrowDown, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
+  Blend, X, ArrowUp, ArrowDown, Trash2, Play, Pause, Plus, Music2, GripVertical, GitMerge,
   Shuffle, Repeat, Repeat1, Infinity as InfinityIcon } from
 "lucide-react";
-import {useRef} from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
 import { formatTime } from "@/lib/audio-utils";
@@ -30,31 +29,42 @@ function QueueMenuRow({children}) {
   </div>;
 }
 
+// Compare queue occurrences, not just titles. Remote metadata may refresh without moving rows.
+export function sameQueueSnapshot(previous, current, remote = false) {
+  return previous.length === current.length && previous.every((row, i) =>
+    row.i === current[i]?.i && row.trk.id === current[i]?.trk.id &&
+    (remote || row.trk === current[i]?.trk));
+}
 // Keep the gesture on the grip. Moving elsewhere still scrolls the song list.
-function ReorderList({rows,onDragEnd,children}) {
+function ReorderList({rows,onDragEnd,children,remote=false,connected=true}) {
   const list=useRef(null), active=useRef(null), latest=useRef(onDragEnd);
   latest.current=onDragEnd;
   const [announcement,announce]=useState('');
-  function finish(cancel=false){
+  const [gestureRows,setGestureRows]=useState(null);
+  function finish(cancel=false,unmount=false){
     const d=active.current;
     if(!d)return;
     active.current=null;
     cancelAnimationFrame(d.frame);
-    if(d.handle.hasPointerCapture(d.pointer))d.handle.releasePointerCapture(d.pointer);
+    try { if(d.handle.hasPointerCapture(d.pointer))d.handle.releasePointerCapture(d.pointer); } catch { /* Handle may have been removed. */ }
     for(const node of d.nodes){node.style.removeProperty('transform');node.removeAttribute('data-moving');}
     d.container.removeAttribute('data-sorting');
-    if(!cancel&&d.from!==d.to)move(d.from,d.to,d.rows,false);
+    if(!unmount)setGestureRows(null);
+    if(!cancel&&d.moved&&d.from!==d.to)move(d.from,d.to,d.rows,false);
   }
   useEffect(()=>{
     const cancel=()=>finish(true);
     window.addEventListener('blur',cancel);
     document.addEventListener('visibilitychange',cancel);
-    return ()=>{cancel();window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',cancel);};
+    return ()=>{finish(true,true);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',cancel);};
   },[]);
+  useEffect(()=>{
+    if(active.current&&(!connected||!sameQueueSnapshot(active.current.rows,rows,remote))){finish(true);announce('Queue changed. Your previous order is preserved.');}
+  },[rows,remote,connected]);
   function move(from,to,snapshot,keyboard){
     if(to<0||to>=snapshot.length||from===to)return;
     const ok=latest.current({source:{index:from},destination:{index:to},rows:snapshot});
-    announce(ok ? (snapshot[from].trk.title||'Song')+' moved to position '+(to+1)+' of '+snapshot.length : 'Queue changed. Try moving the song again.');
+    announce(ok ? (snapshot[from].trk.title||'Song')+' moved to position '+(to+1)+' of '+snapshot.length : 'Queue changed. Your previous order is preserved.');
     if(ok&&keyboard)requestAnimationFrame(()=>list.current?.children[to]?.querySelector('.queue-drag-handle')?.focus());
   }
   function paint(d){
@@ -85,46 +95,53 @@ function ReorderList({rows,onDragEnd,children}) {
     return {
       onPointerDown(e){
         e.stopPropagation();
-        if(active.current||!e.isPrimary||e.button!==0||rows.length<2)return;
-        const handle=e.currentTarget,container=list.current,body=container.closest('.queue-body');
+        if(active.current||!connected||!e.isPrimary||e.button!==0||rows.length<2)return;
+        const handle=e.currentTarget,container=list.current,body=container?.closest('.queue-body');
+        if(!container||!body)return;
         const nodes=Array.from(container.children);
+        if(nodes.length!==rows.length||!nodes[pos])return;
         const centers=nodes.map(node=>{const box=node.getBoundingClientRect();return box.top+box.height/2;});
         const {top,bottom}=body.getBoundingClientRect();
-        handle.setPointerCapture(e.pointerId);
+        try {handle.setPointerCapture(e.pointerId);} catch {return;}
         active.current={nodes,handle,container,body,rows,centers,top,bottom,pointer:e.pointerId,
           start:e.clientY,y:e.clientY,scroll:body.scrollTop,from:pos,to:pos,frame:0,
-          pitch:nodes[pos].offsetHeight+parseFloat(getComputedStyle(nodes[pos]).marginBottom||0)};
+          pitch:nodes[pos].offsetHeight+parseFloat(getComputedStyle(nodes[pos]).marginBottom||0),moved:false};
+        setGestureRows(rows);
       },
       onPointerMove(e){
         const d=active.current;
         if(!d||e.pointerId!==d.pointer)return;
         d.y=e.clientY;
         if(!d.container.dataset.sorting&&Math.abs(d.y-d.start)<3)return;
-        d.container.dataset.sorting='true';d.nodes[d.from].dataset.moving='true';
+        d.moved=true;d.container.dataset.sorting='true';d.nodes[d.from].dataset.moving='true';
         if(!d.frame)d.frame=requestAnimationFrame(()=>tick(d));
       },
       onPointerUp(e){
         const d=active.current;
-        if(d&&e.pointerId===d.pointer){d.y=e.clientY;paint(d);finish();}
+        if(d&&e.pointerId===d.pointer){d.y=e.clientY;d.moved=d.moved||Math.abs(d.y-d.start)>=3;if(d.moved)paint(d);finish();}
       },
       onPointerCancel:e=>{if(active.current?.pointer===e.pointerId)finish(true);},
       onLostPointerCapture:e=>{if(active.current?.pointer===e.pointerId)finish(true);},
       onKeyDown(e){
         if(e.key==='Escape'&&active.current){e.stopPropagation();finish(true);return;}
-        if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+        if(active.current||!connected||e.altKey||e.ctrlKey||e.metaKey||!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
         e.preventDefault();e.stopPropagation();
         move(pos,e.key==='Home'?0:e.key==='End'?rows.length-1:pos+(e.key==='ArrowUp'?-1:1),rows,true);
       },
       onContextMenu:e=>e.preventDefault()
     };
   }
-  const visible=active.current?.rows||rows;
+  const visible=gestureRows||rows;
   return <><div ref={list} className="queue-list">{visible.map((row,pos)=>children(row,pos,visible,grip(pos),to=>move(pos,to,visible,false)))}</div>
     <span className="sr-only" role="status">{announcement}</span></>;
 }
 
 export default function QueuePanel({ open, onClose, onNavigate, embedded = false }) {
   const p = usePlayer();
+  const latestPlayer=useRef(p);latestPlayer.current=p;
+  const currentRow=(row)=>{const current=latestPlayer.current;return current.device?.connected!==false&&current.queue[row.i]?.id===row.trk.id&&(current.device?.kind==='tv'||current.queue[row.i]===row.trk);};
+  const playRow=(row)=>{if(currentRow(row))latestPlayer.current.playQueueItem(row.i);};
+  const removeUpcoming=(row)=>{if(currentRow(row)&&row.i>latestPlayer.current.currentIndex)latestPlayer.current.removeFromQueue(row.i);};
   const t = useTransitions();
   const similar=usePlaySimilar(p);
   const nav = useNavigate();
@@ -175,10 +192,10 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
       <div className="queue-playback-modes" role="group" aria-label="Playback modes">
         <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} onClick={() => p.setShuffle(!p.shuffle)}><Shuffle size={18} /></button>
         <button type="button" aria-label={p.repeat === "off" ? "Turn repeat on" : p.repeat === "all" ? "Repeat one song" : "Turn repeat off"} title={p.repeat === "off" ? "Repeat off" : p.repeat === "all" ? "Repeat all" : "Repeat one"} aria-pressed={p.repeat !== "off"} onClick={() => p.setRepeat(p.repeat === "off" ? "all" : p.repeat === "all" ? "one" : "off")}>{p.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
-        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}>{p.autoplayLoading?<Loader2 size={20} className="animate-spin"/>:<InfinityIcon size={22} strokeWidth={2}/>}</button>
-        <button type="button" onClick={similar.start} aria-label="Mix" title="Mix: build a listening mix after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}>{similar.loading?<Loader2 size={20} className="animate-spin"/>:<Blend size={20}/>}</button>
+        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}><InfinityIcon size={22} strokeWidth={2}/></button>
+        <button type="button" onClick={similar.start} aria-label="Mix" title="Mix: build a listening mix after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}><Blend size={20}/></button>
       </div>
-      {similar.message&&<p className={similar.added>0?"sr-only":"queue-discovery-status"} role="status">{similar.message}</p>}
+      {similar.message&&<p className={similar.loading||(similar.added>0&&!similar.partial)?"sr-only":"queue-discovery-status"} role="status">{similar.message}</p>}
       <div className="queue-body flex-1 min-h-0 overflow-y-auto">
         {!embedded && p.currentTrack && <section className="queue-current-section">
           <div className="queue-section-heading"><span>Now playing</span><span className="queue-live-dot" aria-hidden="true" /></div>
@@ -219,22 +236,24 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
             <strong>Nothing up next</strong>
             <p>Add songs from your library or use a song’s menu to play it next.</p>
             <button type="button" className="pm-queue-add" data-halo="off" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true" />Add music</button>
-          </div> : <ReorderList rows={upcoming} onDragEnd={res=>{
+          </div> : <ReorderList rows={upcoming} remote={p.device?.kind==='tv'} connected={p.device?.connected!==false} onDragEnd={res=>{
             const rows=res.rows||upcoming;
-            if(!res.destination)return false;
+            if(!res.destination||!sameQueueSnapshot(rows,upcoming,p.device?.kind==='tv'))return false;
             const source=rows[res.source.index],target=rows[res.destination.index];
             if(!source||!target||source.i===target.i||source.i<=p.currentIndex||target.i<=p.currentIndex)return false;
-            if(p.queue[source.i]?.id!==source.trk.id||p.queue[target.i]?.id!==target.trk.id)return false;
-            if(p.device?.kind!=='tv'&&(p.queue[source.i]!==source.trk||p.queue[target.i]!==target.trk))return false;
-            if(p.device?.connected===false)return false;
-            p.moveInQueue(source.i,target.i);
+            if(!currentRow(source)||!currentRow(target))return false;
+            const current=latestPlayer.current;
+            if(source.i<=current.currentIndex||target.i<=current.currentIndex)return false;
+            const actualUpcoming=current.queue.slice(current.currentIndex+1).map((trk,j)=>({trk,i:current.currentIndex+1+j}));
+            if(!sameQueueSnapshot(rows,actualUpcoming,current.device?.kind==='tv'))return false;
+            current.moveInQueue(source.i,target.i);
             return true;
           }}>
             {({trk:tt,i},pos,displayUpcoming,grip,moveTo)=>(
                 <QueueMenuRow key={tt.id+'-'+i}>{lp=><>
                     <button type="button" {...grip} className="queue-drag-handle" aria-label={"Reorder " + tt.title} aria-keyshortcuts="ArrowUp ArrowDown Home End" disabled={displayUpcoming.length<2||p.device?.connected===false} title="Drag or use arrow keys to reorder"><GripVertical size={19} /></button>
-                    <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => p.playQueueItem(i)} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
-                    <button type="button" onClick={() => p.playQueueItem(i)} className="queue-track-copy">
+                    <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => playRow({trk:tt,i})} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
+                    <button type="button" onClick={() => playRow({trk:tt,i})} className="queue-track-copy">
                       <strong>{tt.title}</strong>{(tt._publicSimilar||tt._publicAutoplay)&&<small className="queue-recommendation-label">{tt._publicSimilar?"Mix":"Autoplay"}</small>}<span>{tt.artist || tt.uploader_name || "Unknown"}</span>
                     </button>
                     <span className="queue-track-duration">{Number.isFinite(tt.duration_seconds) && tt.duration_seconds > 0 ? formatTime(tt.duration_seconds) : "—"}</span>
@@ -243,7 +262,7 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
                     items={[
                       ...(pos>0&&p.device?.connected!==false?[{icon:ArrowUp,label:"Move up",onClick:()=>moveTo(pos-1)}]:[]),
                       ...(pos<displayUpcoming.length-1&&p.device?.connected!==false?[{icon:ArrowDown,label:"Move down",onClick:()=>moveTo(pos+1)}]:[]),
-                      { icon: Trash2, label: "Remove from queue", danger: true, onClick: () => p.removeFromQueue(i) }]} />
+                      { icon: Trash2, label: "Remove from queue", danger: true, onClick: () => removeUpcoming({trk:tt,i}) }]} />
                   </>}</QueueMenuRow>
             )}
           </ReorderList>}
@@ -251,7 +270,7 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
 
         {history.length > 0 && <details className="queue-history">
           <summary>Previously played <span>{history.length}</span></summary>
-          <div>{history.map(({ trk: tt, i }) => <button type="button" key={tt.id + "-" + i} onClick={() => p.playQueueItem(i)} className="queue-history-row">
+          <div>{history.map(({ trk: tt, i }) => <button type="button" key={tt.id + "-" + i} onClick={() => playRow({trk:tt,i})} className="queue-history-row">
             <div className="queue-history-art"><QueueCover url={tt.cover_art_url} /></div><span><strong>{tt.title}</strong><small>{tt.artist || tt.uploader_name || "Unknown"}</small></span><Play size={14} />
           </button>)}</div>
         </details>}
