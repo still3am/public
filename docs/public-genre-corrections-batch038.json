@@ -1,0 +1,67 @@
+{
+  "batch": "038",
+  "created_at": "2026-12-30T06:55:52.022Z",
+  "scope": "approved published exact recording/release metadata only",
+  "records": [
+    {
+      "id": "6b188f0e95d1b3d4fb7f1004",
+      "title": "Time (feat. Roddy Ricch)",
+      "artist": "Fabolous, Roddy Ricch",
+      "album_name": "Summertime Shootout 3: Coldest Summer Ever",
+      "duration_seconds": 221,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/summertime-shootout-3-coldest-summer-ever/1489531637",
+      "evidence": "Def Jam exact album Hip-Hop/Rap, specific recording Fabolous with Roddy Ricch https://music.apple.com/us/song/1488369662."
+    },
+    {
+      "id": "6b18875219babb0885aa9007",
+      "title": "Sisters of the Moon - 2015 Remaster",
+      "artist": "Fleetwood Mac",
+      "album_name": "Tusk (Deluxe Edition)",
+      "duration_seconds": 283,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Rock",
+      "source": "https://music.apple.com/us/album/tusk-deluxe-edition/1052398476",
+      "evidence": "Warner exact Tusk Deluxe Edition Rock, original album song https://music.apple.com/us/song/1052398846, remastered album collection https://music.apple.com/us/album/fleetwood-mac-1975-to-1987/1792535281 identifies Sisters of the Moon 2015 Remaster, Rock."
+    },
+    {
+      "id": "6b106ada97b3ac43900c7178",
+      "title": "Santa Claus Is Comin' to Town",
+      "artist": "Frank Sinatra",
+      "album_name": "Christmas Songs by Sinatra",
+      "duration_seconds": 155,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Holiday",
+      "source": "https://music.apple.com/us/album/christmas-songs-by-sinatra/1482686674",
+      "evidence": "Columbia/Sony holiday album exact track https://music.apple.com/us/song/1482686690, holiday editorial and Christmas compilation."
+    },
+    {
+      "id": "6aff7de77f0ed57835719d55",
+      "title": "My Silver Lining",
+      "artist": "First Aid Kit",
+      "album_name": "Stay Gold",
+      "duration_seconds": 216,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Americana",
+      "source": "https://music.apple.com/us/album/stay-gold/845312934",
+      "evidence": "Columbia/Jagadamba exact Stay Gold recording. Apple broad Alternative metadata, editorial specifically identifies Americana and Southwestern approach of My Silver Lining; use specific available Americana genre."
+    },
+    {
+      "id": "6afcff79b105ee996cfa6c66",
+      "title": "LUNA",
+      "artist": "Feid, ATL Jacob",
+      "album_name": "FERXXOCALIPSIS",
+      "duration_seconds": 197,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Reggaeton",
+      "source": "https://shop.universalmusica.com/products/feid-ferxxocalipsis-1lp-vinyl",
+      "evidence": "Universal Music Latin official release categorizes project as modern reggaetón; Apple editorial explicitly identifies exact ATL Jacob song within reggaetón context https://music.apple.com/us/album/ferxxocalipsis/1719169996."
+    }
+  ]
+}
