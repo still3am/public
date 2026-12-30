@@ -10,14 +10,27 @@ export const cleanHandle=value=>String(value||"").trim().toLowerCase().replace(/
 export const validHandle=value=>!value||/^[a-z0-9_]{3,24}$/.test(cleanHandle(value));
 export const credits=track=>String(track?.artist||"").split(/\s*(?:,|&| feat\.| ft\.|;|\/)\s*/i).map(s=>s.trim()).filter(Boolean);
 export function recommendPeople(profiles,catalog,{uid=undefined,blocked=new Set(),genres=[],artists=[],trackIds=[]}={}){
- const wanted=new Set(artists.map(s=>s.toLowerCase())),selected=new Set(trackIds),byId=new Map(catalog.map(t=>[t.id,t]));
- return profiles.filter(p=>p.user_id&&p.user_id!==uid&&p.visible!==false&&!blocked.has(p.user_id)&&[p.display_name,p.username,p.full_name].some(name=>typeof name==="string"&&name.trim())).map(p=>{
-  const publicSongs=(p.top_track_ids||[]).map(id=>byId.get(id)).filter(Boolean);
+ const wanted=new Set(artists.filter(s=>typeof s==="string").map(s=>s.toLowerCase())),selected=new Set(trackIds),byId=new Map(),matchedGenres=new Map(),genreOrder=new Map(genres.map((genre,index)=>[genre,index]));
+ // Index the visible approved catalog once, rather than scanning it for each profile.
+ for(const track of catalog){
+  if(!track?.id||track.is_published!==true||(track.approval_status&&track.approval_status!=="approved")||blocked.has(track.uploader_id)||byId.has(track.id))continue;
+  byId.set(track.id,track);
+  if(!genreOrder.has(track.genre)||!track.uploader_id)continue;
+  const previous=matchedGenres.get(track.uploader_id);
+  if(previous===undefined||genreOrder.get(track.genre)<genreOrder.get(previous))matchedGenres.set(track.uploader_id,track.genre);
+ }
+ const seen=new Set(),privateIds=new Set(profiles.filter(p=>p?.profile_private===true).map(p=>p.user_id));
+ const candidates=[];
+ for(const p of profiles){
+  const id=p?.user_id;
+  if(!id||id===uid||p.visible===false||privateIds.has(id)||blocked.has(id)||seen.has(id)||![p.display_name,p.username,p.full_name].some(name=>typeof name==="string"&&name.trim()))continue;
+  seen.add(id);
+  const publicSongs=[...new Set(Array.isArray(p.top_track_ids)?p.top_track_ids:[])].map(trackId=>byId.get(trackId)).filter(Boolean);
   const shared=publicSongs.filter(t=>selected.has(t.id)||credits(t).some(a=>wanted.has(a.toLowerCase()))).length;
-  const uploads=catalog.filter(t=>t.uploader_id===p.user_id);
-  const genre=genres.find(g=>uploads.some(t=>t.genre===g));
-  return {...p,score:shared*5+(genre?2:0),reason:shared?"Shares your favorites":genre?"Uploads "+genre:p.is_artist?"Artist on PUBLIC":"Listener on PUBLIC"};
- }).sort((a,b)=>b.score-a.score||String(a.display_name||"").localeCompare(b.display_name||"")).slice(0,12);
+  const genre=matchedGenres.get(id);
+  candidates.push({...p,score:shared*5+(genre?2:0),reason:shared?"Shares your favorites":genre?"Uploads "+genre:p.is_artist?"Artist on PUBLIC":"Listener on PUBLIC"});
+ }
+ return candidates.sort((a,b)=>b.score-a.score||String(a.display_name||"").localeCompare(b.display_name||"")).slice(0,12);
 }
 export const draftKey=uid=>"public:onboarding-draft:v2:"+uid;
 export function readOnboardingDraft(uid){
