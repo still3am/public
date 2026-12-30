@@ -299,7 +299,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
         </section>}
 
         </div>
-        <ArtistAlbums key={scope} tracks={mainTracks} artistName={artist.name}/>
+        <section className="artist-albums" aria-label="Artist albums"><ArtistAlbums tracks={mainTracks} artistName={artist.name}/></section>
         <ArtistMusicVideos key={scope} tracks={tracks}/>
         {/* Discography */}
         <section id="artist-discography" className="artist-discography mb-8">

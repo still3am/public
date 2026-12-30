@@ -27,3 +27,6 @@
 .catalog-song-facts dd a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px;}
 .catalog-song-facts .catalog-detail-link{text-decoration:underline;text-underline-offset:3px;text-decoration-color:currentColor;text-decoration-thickness:1px;}
 .catalog-song-facts .catalog-detail-link:hover{opacity:.78;}
+
+/* The artist album region has one stable host even as optional metadata settles. */
+.artist-page .artist-albums:empty{display:none!important}
