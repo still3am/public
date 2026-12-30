@@ -1,0 +1,164 @@
+{
+  "batch": 46,
+  "review": "77 approved published J-range Other; ten exact metadata corrections, all other uncertain or not yet researched.",
+  "corrections": [
+    {
+      "id": "6b1892a1591e730e8890ec9d",
+      "title": "THRU THE NIGHT (feat. Bryson Tiller)",
+      "artist": "Jack Harlow, Bryson Tiller",
+      "album_name": "Confetti",
+      "duration_seconds": 128,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/confetti/1480038452",
+        "https://tidal.com/album/thru-the-night-feat-bryson-tiller/115630971"
+      ],
+      "evidence": "Confetti release Hip-Hop/Rap, exact single 2:08."
+    },
+    {
+      "id": "6af78c6380a3515e5a723c79",
+      "title": "Insecure",
+      "artist": "Jazmine Sullivan, Bryson Tiller",
+      "album_name": "Insecure",
+      "duration_seconds": 218,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://www.qobuz.com/us-en/album/insecure-bryson-tiller/0886446594811"
+      ],
+      "evidence": "RCA label exact collaborators 3:38, R&B."
+    },
+    {
+      "id": "6aff82329a15d0f906811fce",
+      "title": "On My Mind (Jorja Smith X Preditah)",
+      "artist": "Jorja Smith, Preditah",
+      "album_name": "On My Mind (Jorja Smith X Preditah)",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "from": "Other",
+      "to": "UK Garage",
+      "sources": [
+        "https://www.thefader.com/2017/09/14/jorja-smith-preditah-pirate-radio-love-letter",
+        "https://www.qobuz.com/us-en/album/on-my-mind-jorja-smith-x-preditah-jorja-smith-preditah/0191773578589"
+      ],
+      "evidence": "Artist/producer interview confirms UK garage basis, exact 3:01-3:02 single."
+    },
+    {
+      "id": "6b1892b66cbe6a015370447e",
+      "title": "What Would You Do?",
+      "artist": "Joel Corry, David Guetta, Bryson Tiller",
+      "album_name": "What Would You Do?",
+      "duration_seconds": 174,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dance-Pop",
+      "sources": [
+        "https://www.beatport.com/artist/joel-corry/488350/tracks?page=8&per_page=25",
+        "https://www.qobuz.com/us-en/album/what-would-you-do-joel-corry-x-david-guetta-x-bryson-tiller/l1wqc6sz1tqnb"
+      ],
+      "evidence": "Atlantic original mix Dance/Pop, exact 2:54."
+    },
+    {
+      "id": "6aff740ba2e1444dff3f3af2",
+      "title": "Medusa",
+      "artist": "JHAYCO, Anuel AA, J Balvin",
+      "album_name": "Medusa",
+      "duration_seconds": 305,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Latin Trap",
+      "sources": [
+        "https://music.apple.com/us/song/1812506729",
+        "https://www.qobuz.com/us-en/album/medusa-j-balvin-anuel-aa-jhayco/x9vrgmkgm2vka",
+        "https://www.universalmusic.it/popular-music/album/medusa_35867992115/"
+      ],
+      "evidence": "Label's exact release, 5:04–5:05, official Trap Latino compilation confirms genre."
+    },
+    {
+      "id": "6aff83761bfcaeeeadfd1f56",
+      "title": "One In A Million",
+      "artist": "Jesse Gold, Stefani Kimber",
+      "album_name": "Stupid Hours",
+      "duration_seconds": 179,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://audiomack.com/jessegoldmusic/song/one-in-a-million",
+        "https://music.apple.com/us/song/1564308444",
+        "https://www.genie.co.kr/detail/songInfo?xgnm=93218313"
+      ],
+      "evidence": "Artist upload Stupid Hours classified Pop, licensed exact 2:59 credited track."
+    },
+    {
+      "id": "6b187f7c102b85cb829363e3",
+      "title": "Recovery",
+      "artist": "Justin Bieber",
+      "album_name": "Journals",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/journals/1440861853",
+        "https://music.amazon.com/tracks/B01MV4XAFZ"
+      ],
+      "evidence": "Journals R&B-infused single and exact album track 3:02; contemporary R&B/Soul."
+    },
+    {
+      "id": "6b189434a43f4d70178a2097",
+      "title": "The Woods (feat. Justin Timberlake)",
+      "artist": "Juicy J, Justin Timberlake",
+      "album_name": "Stay Trippy",
+      "duration_seconds": 260,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.qobuz.com/us-en/album/stay-trippy-juicy-j/0886444152013",
+        "https://music.amazon.com/tracks/B00EBGNJPC"
+      ],
+      "evidence": "Kemosabe/Columbia label Hip-Hop/Rap Stay Trippy exact guest and 4:20."
+    },
+    {
+      "id": "6b189e10fe7355ff5a0641d9",
+      "title": "Speedboat Sunset [From GTAVI: Original Score]",
+      "artist": "Justice, Grand Theft Auto VI",
+      "album_name": "Ambulance Ride | Speedboat Sunset [From GTAVI: Original Score]",
+      "duration_seconds": 231,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Soundtrack",
+      "sources": [
+        "https://www.rockstargames.com/newswire/article/178oa87k22o9k5/grand-theft-auto-vi-original-score-by-justice-out-now",
+        "https://music.amazon.com/tracks/B0HVDLJV1B"
+      ],
+      "evidence": "Official publisher identifies exact score piece, licensed original score 3:51."
+    },
+    {
+      "id": "6af78991d689106a215c963f",
+      "title": "Ascension",
+      "artist": "Jackie Hill Perry",
+      "album_name": "Unknown Album",
+      "duration_seconds": 176,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.chartoo.com/apple-music/album/6820697359-still-blameless",
+        "https://music.apple.com/us/playlist/new-christian-rap-hip-hop/pl.u-PDb4YeZCeEp7z77"
+      ],
+      "evidence": "Exact 2:56 Christian rap recording categorized Hip-Hop/Rap on release; Christian rap playlist corroborates."
+    }
+  ],
+  "held": [
+    "JAŸ-Z Kanye West recording length 251 variant likely not original; hold",
+    "JHAYCO remaining cross-genre Latin tracks and alternate versions still requiring track-specific evidence",
+    "Other zero duration, ambiguous mixes, remixes and releases held"
+  ],
+  "cumulativeBefore": 915,
+  "cumulativeExpected": 925
+}
