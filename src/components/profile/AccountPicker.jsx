@@ -1,6 +1,6 @@
 import {BrandMark} from '@/components/Logo';
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Loader2, Plus } from "lucide-react";
+import { Check, ChevronRight, Plus } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { base44 } from "@/api/base44Client";
@@ -36,11 +36,12 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
 
   function addAccount() {
     if (busy.current) return;
+    busy.current=true;setPending("add");setError("");
     try {
       rememberAccount(user, appParams.token);
       window.location.assign("/login?switchAccount=1&returnTo=%2Fprofile");
     } catch {
-      setError("This account couldn’t be remembered in this browser.");
+      setError("This account couldn’t be remembered in this browser.");busy.current=false;setPending("");
     }
   }
 
@@ -67,7 +68,7 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
   const name = user.display_name || user.full_name || user.email || "PUBLIC listener";
 
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
-    <DialogContent data-public-dialog className="max-w-[440px] gap-4 rounded-[28px] p-5 max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:animate-none"
+    <DialogContent data-public-dialog showClose={!pending} className="flex flex-col max-w-[440px] gap-4 overflow-hidden rounded-[28px] p-5 max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:animate-none max-md:max-h-[92dvh]"
       onOpenAutoFocus={event => {
         if (!titleRef.current) return;
         event.preventDefault();
@@ -78,11 +79,11 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
         event.preventDefault();
         restoreFocus();
       }}>
-      <header className="pr-12 pt-1">
+      <header className="shrink-0 pr-12 pt-1">
         <DialogTitle ref={titleRef} tabIndex={-1}>Switch accounts</DialogTitle>
         <DialogDescription className="mt-1">Choose a <BrandMark/> account.</DialogDescription>
       </header>
-      <ul className="overflow-hidden rounded-2xl border border-border">
+      <ul className="min-h-0 overflow-y-auto overscroll-contain rounded-2xl border border-border">
         <li className={rowClass + " bg-foreground/[0.04]"} aria-current="true">
           <Avatar user={user} size={44} />
           <AccountLabel name={name} email={user.email} />
@@ -95,14 +96,15 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
             <button type="button" className={rowClass + " hover:bg-foreground/[0.04] focus-visible:outline-offset-[-3px] disabled:opacity-60"} disabled={!!pending} onClick={() => switchAccount(account.id)}>
               <Avatar user={{ id: account.id, display_name: account.name, avatar_url: account.avatarUrl }} size={44} />
               <AccountLabel name={account.name} email={account.email} />
-              {pending === account.id ? <Loader2 size={17} className="shrink-0 animate-spin" /> : <ChevronRight size={17} className="shrink-0 text-muted-foreground" />}
+              {pending === account.id ? <span className="shrink-0 text-xs text-muted-foreground">Checking…</span> : <ChevronRight size={17} className="shrink-0 text-muted-foreground" />}
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-60" disabled={!!pending} onClick={addAccount}>
-        <Plus size={18} aria-hidden="true" /> Add existing account
+      <button type="button" className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-60" disabled={!!pending} onClick={addAccount}>
+        <Plus size={18} aria-hidden="true" /> {pending==="add"?"Opening sign-in…":"Add existing account"}
       </button>
+      {pending&&<p role="status" className="sr-only">{pending==="add"?"Opening sign-in":"Checking the saved session"}</p>}
       {error && <p role="alert" className="text-sm text-muted-foreground">{error}</p>}
     </DialogContent>
   </Dialog>;

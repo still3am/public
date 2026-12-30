@@ -13,6 +13,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
   const search = query.trim().toLowerCase();
   const matches = THEME_PALETTES[theme].filter(name => name.toLowerCase().includes(search));
   const trigger = useRef(null);
+  const opener = useRef(null);
   const title = useRef(null);
   const press = useRef(null);
   const held = useRef(false);
@@ -25,8 +26,9 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
 
   useEffect(() => () => cancelHold(), []);
 
-  function reveal() {
+  function reveal(source=trigger.current) {
     if (open) return;
+    opener.current=source;
     setOpen(true);
   }
 
@@ -91,7 +93,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
       {dark ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
       {withLabel && <span className={labelClassName}>{dark ? "Light mode" : "Dark mode"}</span>}
     </button>}
-    {renderTrigger && <button type="button" aria-haspopup="dialog" onClick={reveal} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-sm font-semibold">
+    {renderTrigger && <button type="button" aria-haspopup="dialog" onClick={event=>reveal(event.currentTarget)} className="flex w-full items-center justify-between gap-3 px-4 py-4 text-sm font-semibold">
      Color palettes <span className="truncate text-xs font-normal text-muted-foreground">{activeName} ›</span>
     </button>}
     <Dialog open={open} onOpenChange={next => {
@@ -105,7 +107,7 @@ export default function ThemeToggle({ className = "", withLabel = true, labelCla
         }}
         onCloseAutoFocus={event => {
           event.preventDefault();
-          trigger.current?.focus({ preventScroll: true });
+          (opener.current?.isConnected?opener.current:trigger.current)?.focus({ preventScroll: true });
         }}>
         <header className="palette-picker-header shrink-0 space-y-4 px-5 pt-5 sm:px-6">
           <div className="pr-12">
