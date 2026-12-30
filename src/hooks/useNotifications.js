@@ -1,3 +1,4 @@
+import {createUnreadBadgeStore} from '@/lib/unreadBadgeStore';
 import {recapNoticeFilter} from '@/lib/recapRelease';
 import {readTrackMetadata,notificationReadDatabase} from '@/api/base44Client';
 import {markNotificationRead,markAllNotificationsRead} from '@/lib/notificationRead';
@@ -9,46 +10,32 @@ import { getUsersByIds } from "@/lib/userLookup";
 import { coalesce } from "@/lib/coalesce";
 import { reportActionError } from "@/lib/actionError";
 
-// Lightweight unread-count badge for nav surfaces.
-export function useUnreadCount() {
-  const releases=useArtistReleases();
-  const { user } = useAuth();
-  const [badge, setBadge] = useState({uid:null,count:0});
-
-  useEffect(() => {
-    if (!user) {setBadge({uid:null,count:0});return;}
-    let cancelled = false,busy=false,again=false;
-    async function load() {
-      if(cancelled||document.hidden)return;if(busy){again=true;return;}busy=true;
-      try {
-        // Only the badge number is needed here — a small page is enough and
-        // keeps this read cheap since it runs on every app load.
-        // A count, not a page: the badge has to be right even when there are
-        // more unread notifications than one page holds.
-        // Straight from the database: the bell keeps working when functions don't.
-        const unread = await notificationReadDatabase.entities.Notification.count({
-          ...recapNoticeFilter(),
-          user_id: user.id,
-          read: false,
-        });
-        if (!cancelled&&Number.isSafeInteger(unread)&&unread>=0) setBadge({uid:user.id,count:unread});
-      } catch {
-        /* preserve the last confirmed unread count */
-      }finally{busy=false;if(again){again=false;if(!cancelled&&!document.hidden)reload();}}
-    }
-    // A burst of likes/follows arrives as several events — collapse them.
-    const reload = coalesce(load, 1500);
-    let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===user.id)reload();});}catch{}
-    load();const visible=()=>{if(!document.hidden)reload();};
-    const timer=setInterval(visible,60000);window.addEventListener("notifications:changed",visible);window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
-    return () => {
-      cancelled = true;clearInterval(timer);window.removeEventListener("notifications:changed",visible);window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);
-      reload.cancel();
-      unsub();
-    };
-  }, [user?.id]);
-
-  return (badge.uid===user?.id?badge.count:0)+releases.unread;
+// Lightweight, shared unread-count badge for all mounted nav surfaces.
+let badgeStore;
+function sharedBadgeStore(){
+ if(!badgeStore)badgeStore=createUnreadBadgeStore({
+  readCount:uid=>notificationReadDatabase.entities.Notification.count({...recapNoticeFilter(),user_id:uid,read:false}),
+  visible:()=>!document.hidden,
+  watch(uid,reload){
+   let unsub=()=>{};
+   try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===uid)reload();});}catch{}
+   const events=["notifications:changed","focus","online"];
+   const timer=setInterval(reload,60000);
+   events.forEach(event=>window.addEventListener(event,reload));
+   document.addEventListener("visibilitychange",reload);
+   return ()=>{clearInterval(timer);events.forEach(event=>window.removeEventListener(event,reload));document.removeEventListener("visibilitychange",reload);unsub();};
+  }
+ });
+ return badgeStore;
+}
+export function useUnreadCount(){
+ const releases=useArtistReleases(),{user}=useAuth(),uid=user?.id;
+ const [badge,setBadge]=useState({uid:null,count:0});
+ useEffect(()=>{
+  if(!uid){setBadge({uid:null,count:0});return;}
+  return sharedBadgeStore().subscribe(uid,count=>setBadge({uid,count}));
+ },[uid]);
+ return (badge.uid===uid?badge.count:0)+releases.unread;
 }
 
 // Notifications load in pages; mark-all is scoped to the current user on the server.

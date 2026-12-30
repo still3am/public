@@ -4,7 +4,16 @@ import fs from 'node:fs';import assert from 'node:assert/strict';
 globalThis.window={dispatchEvent(){}};
 let slots=[],index=0,state={},failRead=false,failWrite=false,allAction='',failActors=false,visibleTrack=true;
 const records=Array.from({length:120},(_,i)=>({id:String(i),user_id:'owner',actor_id:'actor',...(i===0?{track_id:'song'}:{}),read:false,created_date:'2026-01-01T00:00:00Z'}));
-const matches=(row,q)=>Object.entries(q).every(([key,value])=>value&&typeof value==='object'&&'$lte' in value?row[key]<=value.$lte:row[key]===value);
+const matches=(row,q)=>Object.entries(q).every(([key,value])=>{
+ if(key==='$or')return value.some(option=>matches(row,option));
+ if(value&&typeof value==='object')return Object.entries(value).every(([op,operand])=>{
+  if(op==='$lte')return row[key]<=operand;
+  if(op==='$gte')return row[key]>=operand;
+  if(op==='$ne')return row[key]!==operand;
+  throw Error('Unsupported fixture predicate '+op);
+ });
+ return row[key]===value;
+});
 const sdk={auth:{me:async()=>({id:'owner'})},entities:{Notification:{get:async id=>structuredClone(records.find(row=>row.id===id)),updateMany:async(q,patch)=>{if(failWrite)throw Error('Offline');allAction=q.created_date?'nativeAll':'nativeOne';records.filter(row=>matches(row,q)).forEach(row=>Object.assign(row,patch.$set));},filter:async(q,opts)=>{if(failRead)throw Error('Offline');if(typeof opts==='string')return records.filter(row=>matches(row,q)).slice(0,1);const start=Number(opts.cursor)||0;return {items:records.slice(start,start+50),has_more:start+50<records.length,next_cursor:start+50<records.length?String(start+50):null};},count:async()=>records.filter(n=>!n.read).length,update:async()=>{if(failWrite)throw Error('Offline');},subscribe:()=>()=>{}},Track:{}},functions:{invoke:async(name,body)=>{allAction=body.action;if(body.action==='markAllRead')records.forEach(n=>n.read=true);return {data:{success:true}};}}};
 globalThis.__deps={recapNoticeFilter,base44:sdk,notificationReadDatabase:sdk,readTrackMetadata:async()=>visibleTrack?[{id:'song',title:'Known Track'}]:[],markNotificationRead,markAllNotificationsRead,useAuth:()=>({user:{id:'owner'}}),getUsersByIds:async()=>{if(failActors)throw Error("Profile lookup unavailable");return [{id:"actor",display_name:"Sender"}];},coalesce:fn=>Object.assign(fn,{cancel(){}})};
 globalThis.__hooks={useRef:v=>{const i=index++;return slots[i]??=({current:v});},useState:v=>{const i=index++;if(!(i in state))state[i]=v;return [state[i],next=>state[i]=typeof next==='function'?next(state[i]):next];},useCallback:fn=>fn,useEffect:()=>{}};

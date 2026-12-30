@@ -1,3 +1,4 @@
+import {notificationBubblePosition} from "@/lib/unreadBadgeStore";
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Bell, MoreHorizontal} from "lucide-react";
@@ -13,22 +14,18 @@ export default function MenuDots({size, unread, side="top", busy=false}) {
    const el=anchor.current;
    if(!grew || busy || !el || document.hidden || document.querySelector('[role="dialog"]'))return;
    const rect=el.getBoundingClientRect();
-   if(!rect.width || !rect.height || rect.bottom<0 || rect.top>innerHeight)return;
    const rail=el.closest(".public-mini-rail,.mobile-nav-pill");
-   const box=rail?.getBoundingClientRect() || rect;
-   let x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-   if(side==="top")y=box.top-28;
-   if(side==="bottom")y=box.bottom+28;
-   if(side==="right")x=box.right+42;
-   if(side==="left")x=box.left-42;
-   if(x<32 || x>innerWidth-32 || y<18 || y>innerHeight-18)return;
-   setNotice({x,y,side,count:unread});
+   const position=notificationBubblePosition(rect,rail?.getBoundingClientRect(),side,innerWidth,innerHeight);
+   if(!position)return;
+   setNotice({...position,count:unread});
    const hide=()=>setNotice(null);
    const timer=setTimeout(hide,2650);
-   const events=["resize","pointerdown","keydown","blur"];
+   const events=["resize","pointerdown","keydown","blur","scroll"];
    events.forEach(type=>window.addEventListener(type,hide,true));
+   document.addEventListener("visibilitychange",hide);
    return ()=>{
      clearTimeout(timer);
+     document.removeEventListener("visibilitychange",hide);
      events.forEach(type=>window.removeEventListener(type,hide,true));
    };
  },[unread,busy,side]);
