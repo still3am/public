@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T21:56Z",
+  "asOf": "2026-12-30T22:23:43.721Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 95,
-  "historicalCorrections": 1103,
-  "remainingOther": 850,
+  "historicalCorrections": 1110,
+  "remainingOther": 846,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–064",
-    "corrected from in batches056–064",
-    "corrected to in batches056–064",
-    "inventory after batches056–064",
+    "unchanged verified in batches056–065",
+    "corrected from in batches056–065",
+    "corrected to in batches056–065",
+    "inventory after batches056–065",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–064 exact readback complete; prior corrections in separate ledgers. Initial inventory 90 labels; this pass adds five valid labels with verified tracks. This is not proof of independent verification of all 8,664 tracks.",
+  "status": "Batches056–065 exact readback complete. Five additional populated labels from prior batches. 293 distinct tracks independently confirmed in this pass; not proof of verification of all 8664 tracks.",
   "rows": [
     [
       "Afro House",
@@ -111,8 +111,8 @@
       1,
       0,
       0,
-      0,
-      1,
+      2,
+      3,
       1
     ],
     [
@@ -271,11 +271,11 @@
     [
       "Dancehall",
       6,
+      2,
       0,
-      0,
-      0,
-      6,
-      6
+      2,
+      8,
+      4
     ],
     [
       "Deep House",
@@ -370,11 +370,11 @@
     [
       "Funk",
       10,
-      0,
+      1,
       0,
       0,
       10,
-      10
+      9
     ],
     [
       "Gospel",
@@ -406,11 +406,11 @@
     [
       "Hip-Hop",
       2621,
-      16,
+      18,
       3,
-      22,
-      2640,
-      2602
+      23,
+      2641,
+      2600
     ],
     [
       "Holiday",
@@ -451,11 +451,11 @@
     [
       "Indie Pop",
       9,
-      0,
+      1,
       0,
       0,
       9,
-      9
+      8
     ],
     [
       "Indie Rock",
@@ -478,11 +478,11 @@
     [
       "Jazz",
       14,
-      1,
+      2,
       0,
       1,
       15,
-      13
+      12
     ],
     [
       "Jersey Club",
@@ -568,11 +568,11 @@
     [
       "Metal",
       6,
-      0,
+      1,
       0,
       0,
       6,
-      6
+      5
     ],
     [
       "Neo-Soul",
@@ -605,10 +605,10 @@
       "Other",
       901,
       0,
-      51,
+      55,
       0,
-      850,
-      850
+      846,
+      846
     ],
     [
       "Phonk",
@@ -622,11 +622,11 @@
     [
       "Pop",
       1196,
-      54,
+      58,
+      5,
       4,
-      4,
-      1196,
-      1138
+      1195,
+      1133
     ],
     [
       "Pop Punk",
@@ -642,18 +642,18 @@
       5,
       0,
       0,
-      0,
-      5,
+      1,
+      6,
       5
     ],
     [
       "R&B",
       1071,
-      16,
+      25,
       0,
       7,
       1078,
-      1055
+      1046
     ],
     [
       "Rage",
@@ -676,11 +676,11 @@
     [
       "Reggae",
       23,
+      10,
+      2,
       0,
-      0,
-      0,
-      23,
-      23
+      21,
+      11
     ],
     [
       "Reggaeton",
@@ -766,11 +766,11 @@
     [
       "Soundtrack",
       53,
+      3,
       0,
-      0,
-      9,
-      62,
-      53
+      10,
+      63,
+      50
     ],
     [
       "Spoken Word",
@@ -784,11 +784,11 @@
     [
       "Synth-Pop",
       4,
-      0,
+      1,
       0,
       0,
       4,
-      4
+      3
     ],
     [
       "Techno",
