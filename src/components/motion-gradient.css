@@ -6,3 +6,9 @@
 html[data-public-flow-covered] .public-motion-gradient[data-pause-when-covered]:not([role="dialog"] *) > .motion-gradient-fallback {
   animation-play-state: paused !important;
 }
+
+/* Offscreen, hidden and inactive fallback surfaces must stop too. */
+.public-motion-gradient[data-flow-suspended] > .motion-gradient-fallback {
+  animation-play-state:paused !important;will-change:auto;
+}
+.public-motion-gradient > .motion-gradient-fallback[style*="paused"]{will-change:auto}

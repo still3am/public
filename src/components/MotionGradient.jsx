@@ -42,15 +42,18 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
    // Limit GPU work to 30fps while preserving continuous time.
    if(animate&&painted&&now-painted<32){raf=requestAnimationFrame(tick);return;}
    const dt=last?Math.min(80,now-last):33;last=now;painted=now;
-   draw(dt,animate);
+   try{draw(dt,animate);}catch{failed=true;stop();setReady(false);return;}
    if(animate)raf=requestAnimationFrame(tick);
   };
   const resume=()=>{
    stop();
    covered=checkCover();
-   if(disposed||lost||document.hidden||!visible||!settings.current.active||covered)return;
+   const suspended=disposed||document.hidden||!visible||!settings.current.active||covered;
+   element.parentElement?.toggleAttribute("data-flow-suspended",suspended);
+   if(suspended||lost)return;
    measure();
-   if(!bounds.width||!bounds.height||failed)return;
+   if(!bounds.width||!bounds.height){element.parentElement?.setAttribute("data-flow-suspended","");return;}
+   if(failed)return;
    if(!renderer){
     try{renderer=createFlowRenderer(element);draw(0,false);setReady(true);}
     catch{failed=true;setReady(false);return;}
@@ -69,7 +72,7 @@ export default function MotionGradient({colors=DEFAULT,motion="flow",speed=1,act
   const resize=typeof ResizeObserver!=="undefined"?new ResizeObserver(resume):null;resize?.observe(element);
   resume();
   return()=>{
-   disposed=true;stop();wake.current=null;observer?.disconnect();resize?.disconnect();document.removeEventListener("public:flow-visibility",onCover);
+   disposed=true;stop();wake.current=null;element.parentElement?.removeAttribute("data-flow-suspended");observer?.disconnect();resize?.disconnect();document.removeEventListener("public:flow-visibility",onCover);
    element.removeEventListener("webglcontextlost",onLost);element.removeEventListener("webglcontextrestored",onRestored);
    document.removeEventListener("visibilitychange",resume);reduced.removeEventListener("change",resume);
    renderer?.dispose();

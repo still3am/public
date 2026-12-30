@@ -6,7 +6,7 @@ import {paletteOf,flowChannels,DEFAULT} from '../src/lib/flowRenderer.js';
 const source=fs.readFileSync('src/components/MotionGradient.jsx','utf8').replace(/^import .*$/gm,'');
 const code=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const frames=new Map(),effects=[],attributes=new Set();
-let draws=0,searches=0,conversions=0,serial=0,observers=0,covered=false;
+let draws=0,searches=0,conversions=0,serial=0,observers=0,covered=false,drawFailure=false;
 const document=Object.assign(new EventTarget(),{
  hidden:false,body:{},documentElement:{hasAttribute:name=>attributes.has(name)},
  querySelector(){searches++;return covered?{}:null;}
@@ -19,18 +19,20 @@ const env={
  requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},
  cancelAnimationFrame:id=>frames.delete(id),
  MutationObserver:class{observe(){observers++;}disconnect(){}},
- createFlowRenderer:()=>({draw(){draws++},dispose(){}}),
+ createFlowRenderer:()=>({draw(){if(drawFailure)throw Error('GPU lost');draws++},dispose(){}}),
  paletteOf,DEFAULT,flowChannels:p=>{conversions++;return flowChannels(p);}
 };
 new Function(...Object.keys(env),code)(...Object.values(env));
 function mount(inDialog=false){
  const tree=env.exports.default({pauseWhenCovered:true});
+ const parentAttributes=new Set();
  const canvas=Object.assign(new EventTarget(),{
+   parentElement:{toggleAttribute:(name,v)=>v?parentAttributes.add(name):parentAttributes.delete(name),setAttribute:name=>parentAttributes.add(name),removeAttribute:name=>parentAttributes.delete(name)},
    closest:()=>inDialog?{}:null,getBoundingClientRect:()=>({width:240,height:180})
  });
  tree.children[1].props.ref.current=canvas;
  const cleanup=effects.splice(0).map(fn=>fn()).filter(Boolean);
- return ()=>cleanup.forEach(fn=>fn());
+ return Object.assign(()=>cleanup.forEach(fn=>fn()),{parentAttributes});
 }
 function frame(now){
  const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn(now));
@@ -50,10 +52,11 @@ assert.equal(conversions,6);
 cover(true);frame(2100);assert.equal(draws,366);
 const inner=mount(true);frame(2150);assert.equal(draws,368);
 inner();cover(false);frame(2200);assert.equal(draws,374);
-document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));assert.equal(frames.size,0);
-document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));frame(2300);assert.equal(draws,380);
+document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));assert.equal(frames.size,0);assert.ok(dispose.every(x=>x.parentAttributes.has('data-flow-suspended')));
+document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));frame(2300);assert.equal(draws,380);assert.ok(dispose.every(x=>!x.parentAttributes.has('data-flow-suspended')));
 media.matches=true;media.dispatchEvent(new Event('change'));frame(2400);assert.equal(frames.size,0);
 dispose.forEach(fn=>fn());cover(true);cover(false);assert.equal(frames.size,0);
+media.matches=false;const errorSurface=mount();drawFailure=true;frame(2450);assert.equal(frames.size,0,'GPU draw failure falls back without repeated frames');errorSurface();drawFailure=false;
 
 // Exercise the actual shared observer with a mounted but hidden dialog.
 const manager=fs.readFileSync('src/components/DialogFocusManager.jsx','utf8')
@@ -78,4 +81,5 @@ assert.ok(!attributes.has('data-public-flow-covered'));
 cleanupManager();
 const css=fs.readFileSync('src/components/motion-gradient.css','utf8');
 assert.match(css,/data-public-flow-covered.*:not\(\[role="dialog"\] \*\).*motion-gradient-fallback[^}]*animation-play-state: paused !important/);
+assert.match(css,/data-flow-suspended[^}]*animation-play-state:paused !important/);
 console.log('PASS shared Flow visibility, hidden dialogs, reduced motion, cleanup and CSS fallback rule');

@@ -165,7 +165,7 @@
 .pm-color-studio .pm-flow-art{position:absolute;inset:-24%;background-size:100% 100%}
 @media(prefers-reduced-motion:no-preference){
  .pm-color-studio .profile-color-slot:not([data-drag-source=true])>button{transition:translate .18s ease-out,border-color .15s}
- .pm-color-studio .pm-flow-art{animation:pm-palette-drift 9s ease-in-out infinite alternate}
+ .pm-color-studio .pm-flow-art{animation:pm-palette-drift 9s ease-in-out infinite alternate;animation-play-state:paused}
  @keyframes pm-palette-drift{
   0%{transform:translate(-8%,5%) rotate(-8deg)}
   50%{transform:translate(6%,-6%) scale(1.09) rotate(12deg)}
