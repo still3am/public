@@ -19,6 +19,7 @@ const database={auth:{me:async()=>clone(user)},entities:{Playlist:{get:async()=>
  if(patch.$set)playlist.track_ids=[...patch.$set.track_ids];
  if(mode==='lost')throw Error('Lost response');return {modified_count:1};
 }},Track:{filter:async query=>tracks.filter(t=>query.id.$in.includes(t.id)).map(clone)},Block:{filter:async()=>clone(blocks)}},functions:{invoke:()=>{throw Error('Playlist song saving must not invoke an integration function');}}};
+reset();await assert.rejects(savePlaylistTracks(database,'p','playlistAdd',['b'],undefined,'previous-account'),e=>e.status===403);assert.equal(writes,0);
 reset();assert.deepEqual((await savePlaylistTracks(database,'p','playlistAdd',['b','b'])).track_ids,['a','b']);assert.equal(playlist.name,'My playlist');
 await savePlaylistTracks(database,'p','playlistAdd',['b']);assert.deepEqual(playlist.track_ids,['a','b'],'repeated additions do not duplicate songs');
 reset();await Promise.all(['b','c'].map(id=>savePlaylistTracks(database,'p','playlistAdd',[id])));assert.deepEqual([...playlist.track_ids].sort(),['a','b','c'],'concurrent additions merge atomically');

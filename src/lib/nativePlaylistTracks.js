@@ -13,11 +13,12 @@ async function all(entity,query,fields){
  fail('Choose fewer songs and try again.',400);
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export async function savePlaylistTracks(database,id,action,ids,expected){
+export async function savePlaylistTracks(database,id,action,ids,expected,expectedAccount){
  if(typeof id!=='string'||!id||!['playlistAdd','playlistRemove','playlistReorder'].includes(action))fail('Choose a playlist.');
  if(!Array.isArray(ids)||ids.length>5000||ids.some(id=>typeof id!=='string'||!id||id.length>100))fail('Invalid song selection.');
  const user=await database.auth.me();
  if(!user?.id)fail('Sign in to save songs.',401);
+ if(expectedAccount&&user.id!==expectedAccount)fail('Your account changed. Reopen this playlist before saving.',403);
  if(user.disabled||user.is_blocked)fail('Account unavailable.',403);
  const {Playlist,Track,Block}=database.entities;
  const playlist=await Playlist.get(id);
