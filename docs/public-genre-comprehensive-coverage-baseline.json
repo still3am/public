@@ -10,7 +10,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Afrobeats",
@@ -18,7 +21,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 50
+      "remainingForIndependentReview": 50,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 50
     },
     {
       "genre": "Afropop",
@@ -26,7 +32,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Alternative",
@@ -34,7 +43,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 3,
-      "remainingForIndependentReview": 180
+      "remainingForIndependentReview": 180,
+      "correctedFrom": 0,
+      "correctedTo": 3,
+      "currentInventoryAfterBatch056": 183
     },
     {
       "genre": "Alternative Hip-Hop",
@@ -42,7 +54,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Alternative R&B",
@@ -50,7 +65,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Alternative Rock",
@@ -58,7 +76,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 6
+      "remainingForIndependentReview": 6,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 6
     },
     {
       "genre": "Amapiano",
@@ -66,7 +87,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 3
+      "remainingForIndependentReview": 3,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 3
     },
     {
       "genre": "Ambient",
@@ -74,7 +98,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 5
+      "remainingForIndependentReview": 5,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 5
     },
     {
       "genre": "Americana",
@@ -82,7 +109,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Bachata",
@@ -90,7 +120,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 127
+      "remainingForIndependentReview": 127,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 127
     },
     {
       "genre": "Bedroom Pop",
@@ -98,7 +131,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 23
+      "remainingForIndependentReview": 23,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 23
     },
     {
       "genre": "Blues",
@@ -106,7 +142,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Bossa Nova",
@@ -114,7 +153,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Brazilian Funk",
@@ -122,7 +164,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Brooklyn Drill",
@@ -130,7 +175,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 9
+      "remainingForIndependentReview": 9,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 9
     },
     {
       "genre": "Christian & Gospel",
@@ -138,7 +186,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 85
+      "remainingForIndependentReview": 85,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 85
     },
     {
       "genre": "Cloud Rap",
@@ -146,7 +197,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 3
+      "remainingForIndependentReview": 3,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 3
     },
     {
       "genre": "Comedy",
@@ -154,7 +208,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Contemporary Country",
@@ -162,7 +219,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Contemporary R&B",
@@ -170,7 +230,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 17
+      "remainingForIndependentReview": 17,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 17
     },
     {
       "genre": "Corridos",
@@ -178,7 +241,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Country",
@@ -186,7 +252,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 94
+      "remainingForIndependentReview": 94,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 94
     },
     {
       "genre": "Cumbia",
@@ -194,7 +263,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Dance",
@@ -202,7 +274,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 2,
-      "remainingForIndependentReview": 143
+      "remainingForIndependentReview": 143,
+      "correctedFrom": 0,
+      "correctedTo": 2,
+      "currentInventoryAfterBatch056": 145
     },
     {
       "genre": "Dance-Pop",
@@ -210,7 +285,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 9
+      "remainingForIndependentReview": 9,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 9
     },
     {
       "genre": "Dancehall",
@@ -218,7 +296,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 6
+      "remainingForIndependentReview": 6,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 6
     },
     {
       "genre": "Deep House",
@@ -226,7 +307,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Dembow",
@@ -234,7 +318,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Disco",
@@ -242,7 +329,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 4
+      "remainingForIndependentReview": 4,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 4
     },
     {
       "genre": "Drill",
@@ -250,7 +340,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 37
+      "remainingForIndependentReview": 37,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 37
     },
     {
       "genre": "Drum & Bass",
@@ -258,7 +351,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Easy Listening",
@@ -266,7 +362,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Electronic",
@@ -274,7 +373,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 139
+      "remainingForIndependentReview": 139,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 139
     },
     {
       "genre": "Emo Rap",
@@ -282,7 +384,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Experimental",
@@ -290,7 +395,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 5
+      "remainingForIndependentReview": 5,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 5
     },
     {
       "genre": "Folk",
@@ -298,7 +406,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 26
+      "remainingForIndependentReview": 26,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 26
     },
     {
       "genre": "Funk",
@@ -306,7 +417,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 10
+      "remainingForIndependentReview": 10,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 10
     },
     {
       "genre": "Gospel",
@@ -314,7 +428,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 7
+      "remainingForIndependentReview": 7,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 7
     },
     {
       "genre": "Hard Rock",
@@ -322,7 +439,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 5
+      "remainingForIndependentReview": 5,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 5
     },
     {
       "genre": "Hip-Hop",
@@ -330,7 +450,10 @@
       "exactVerifiedUnchangedInBatch056": 8,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 3,
-      "remainingForIndependentReview": 2613
+      "remainingForIndependentReview": 2613,
+      "correctedFrom": 0,
+      "correctedTo": 3,
+      "currentInventoryAfterBatch056": 2624
     },
     {
       "genre": "Holiday",
@@ -338,7 +461,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 4
+      "remainingForIndependentReview": 4,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 4
     },
     {
       "genre": "House",
@@ -346,7 +472,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 31
+      "remainingForIndependentReview": 31,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 31
     },
     {
       "genre": "Hyperpop",
@@ -354,7 +483,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 3
+      "remainingForIndependentReview": 3,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 3
     },
     {
       "genre": "Indie",
@@ -362,7 +494,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 122
+      "remainingForIndependentReview": 122,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 122
     },
     {
       "genre": "Indie Pop",
@@ -370,7 +505,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 9
+      "remainingForIndependentReview": 9,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 9
     },
     {
       "genre": "Indie Rock",
@@ -378,7 +516,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 7
+      "remainingForIndependentReview": 7,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 7
     },
     {
       "genre": "Jazz",
@@ -386,7 +527,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 14
+      "remainingForIndependentReview": 14,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 14
     },
     {
       "genre": "Jersey Club",
@@ -394,7 +538,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 9
+      "remainingForIndependentReview": 9,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 9
     },
     {
       "genre": "K-Pop",
@@ -402,7 +549,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 9
+      "remainingForIndependentReview": 9,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 9
     },
     {
       "genre": "Latin",
@@ -410,7 +560,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 1,
       "plannedCorrectedToInBatch056": 1,
-      "remainingForIndependentReview": 648
+      "remainingForIndependentReview": 648,
+      "correctedFrom": 1,
+      "correctedTo": 1,
+      "currentInventoryAfterBatch056": 649
     },
     {
       "genre": "Latin Pop",
@@ -418,7 +571,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 88
+      "remainingForIndependentReview": 88,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 88
     },
     {
       "genre": "Latin Rock",
@@ -426,7 +582,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Latin Trap",
@@ -434,7 +593,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 20
+      "remainingForIndependentReview": 20,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 20
     },
     {
       "genre": "Lo-Fi",
@@ -442,7 +604,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Memphis Rap",
@@ -450,7 +615,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Merengue",
@@ -458,7 +626,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 1,
-      "remainingForIndependentReview": 13
+      "remainingForIndependentReview": 13,
+      "correctedFrom": 0,
+      "correctedTo": 1,
+      "currentInventoryAfterBatch056": 14
     },
     {
       "genre": "Metal",
@@ -466,7 +637,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 6
+      "remainingForIndependentReview": 6,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 6
     },
     {
       "genre": "Neo-Soul",
@@ -474,7 +648,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 3
+      "remainingForIndependentReview": 3,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 3
     },
     {
       "genre": "New Age",
@@ -482,7 +659,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "New York Drill",
@@ -490,7 +670,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 8
+      "remainingForIndependentReview": 8,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 8
     },
     {
       "genre": "Other",
@@ -498,7 +681,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 11,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 890
+      "remainingForIndependentReview": 890,
+      "correctedFrom": 11,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 890
     },
     {
       "genre": "Phonk",
@@ -506,7 +692,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 6
+      "remainingForIndependentReview": 6,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 6
     },
     {
       "genre": "Pop",
@@ -514,7 +703,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 1,
-      "remainingForIndependentReview": 1196
+      "remainingForIndependentReview": 1196,
+      "correctedFrom": 0,
+      "correctedTo": 1,
+      "currentInventoryAfterBatch056": 1197
     },
     {
       "genre": "Pop Punk",
@@ -522,7 +714,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Punk",
@@ -530,7 +725,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 5
+      "remainingForIndependentReview": 5,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 5
     },
     {
       "genre": "R&B",
@@ -538,7 +736,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1071
+      "remainingForIndependentReview": 1071,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1071
     },
     {
       "genre": "Rage",
@@ -546,7 +747,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Rap",
@@ -554,7 +758,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 19
+      "remainingForIndependentReview": 19,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 19
     },
     {
       "genre": "Reggae",
@@ -562,7 +769,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 23
+      "remainingForIndependentReview": 23,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 23
     },
     {
       "genre": "Reggaeton",
@@ -570,7 +780,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 127
+      "remainingForIndependentReview": 127,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 127
     },
     {
       "genre": "Regional Mexican",
@@ -578,7 +791,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 6
+      "remainingForIndependentReview": 6,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 6
     },
     {
       "genre": "Rock",
@@ -586,7 +802,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 1,
-      "remainingForIndependentReview": 143
+      "remainingForIndependentReview": 143,
+      "correctedFrom": 0,
+      "correctedTo": 1,
+      "currentInventoryAfterBatch056": 144
     },
     {
       "genre": "Salsa",
@@ -594,7 +813,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 19
+      "remainingForIndependentReview": 19,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 19
     },
     {
       "genre": "Sertanejo",
@@ -602,7 +824,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Sexy Drill",
@@ -610,7 +835,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 22
+      "remainingForIndependentReview": 22,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 22
     },
     {
       "genre": "Singer/Songwriter",
@@ -618,7 +846,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 47
+      "remainingForIndependentReview": 47,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 47
     },
     {
       "genre": "Soul",
@@ -626,7 +857,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 76
+      "remainingForIndependentReview": 76,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 76
     },
     {
       "genre": "Soundtrack",
@@ -634,7 +868,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 53
+      "remainingForIndependentReview": 53,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 53
     },
     {
       "genre": "Spoken Word",
@@ -642,7 +879,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Synth-Pop",
@@ -650,7 +890,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 4
+      "remainingForIndependentReview": 4,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 4
     },
     {
       "genre": "Techno",
@@ -658,7 +901,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Trance",
@@ -666,7 +912,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 2
+      "remainingForIndependentReview": 2,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 2
     },
     {
       "genre": "Trap",
@@ -674,7 +923,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 165
+      "remainingForIndependentReview": 165,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 165
     },
     {
       "genre": "Trip-Hop",
@@ -682,7 +934,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "UK Drill",
@@ -690,7 +945,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 17
+      "remainingForIndependentReview": 17,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 17
     },
     {
       "genre": "UK Garage",
@@ -698,7 +956,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 1
+      "remainingForIndependentReview": 1,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 1
     },
     {
       "genre": "Urbano",
@@ -706,7 +967,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 103
+      "remainingForIndependentReview": 103,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 103
     },
     {
       "genre": "World",
@@ -714,7 +978,10 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 7
+      "remainingForIndependentReview": 7,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 7
     },
     {
       "genre": "Worship",
@@ -722,8 +989,18 @@
       "exactVerifiedUnchangedInBatch056": 0,
       "plannedCorrectedFromInBatch056": 0,
       "plannedCorrectedToInBatch056": 0,
-      "remainingForIndependentReview": 7
+      "remainingForIndependentReview": 7,
+      "correctedFrom": 0,
+      "correctedTo": 0,
+      "currentInventoryAfterBatch056": 7
     }
   ],
-  "next": "Continue rotating all category buckets with cursor/IDs, group by verified album editions where possible, preserve true subgenre/crossover tags, use exact track artist title duration release or ISRC, hold ambiguous matches, record evidence for unchanged and corrected; do not equate baseline coverage or screening with verification."
+  "next": "Continue rotating all category buckets with cursor/IDs, group by verified album editions where possible, preserve true subgenre/crossover tags, use exact track artist title duration release or ISRC, hold ambiguous matches, record evidence for unchanged and corrected; do not equate baseline coverage or screening with verification.",
+  "batch056Readback": {
+    "status": "verified",
+    "corrected": 12,
+    "verifiedUnchanged": 8,
+    "remainingOther": 890,
+    "historicalCorrections": 1029
+  }
 }

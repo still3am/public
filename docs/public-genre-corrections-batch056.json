@@ -259,5 +259,12 @@
     "Latin": 1,
     "Other": 11,
     "Hip-Hop": 8
+  },
+  "readback": {
+    "status": "verified",
+    "at": "2026-12-30T18:06 UTC",
+    "corrected": 12,
+    "unchanged": 8,
+    "totalHistoricalCorrections": 1029
   }
 }
