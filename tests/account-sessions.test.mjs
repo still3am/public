@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ACCOUNT_SESSIONS_KEY, forgetAccounts, listAccounts, rememberAccount, verifyRememberedAccount } from "../src/lib/accountSessions.js";
+import { ACCOUNT_SESSIONS_KEY, forgetAccounts, listAccounts, rememberAccount, verifyRememberedAccount, assertAccountSwitchContext } from "../src/lib/accountSessions.js";
 
 function storage(saved = new Map()) {
   return {
@@ -60,4 +60,33 @@ forgetAccounts();
 respond(Response.json({ id: "one" }));
 await assert.rejects(verifying, { message: "Saved session changed during verification" });
 assert.deepEqual(listAccounts(), []);
+// Sign-out after fetch resolves but before its body has decoded.
+rememberAccount({id:"one"}, "mock-one");
+let parseBody;
+globalThis.fetch = async () => ({ok:true, json:()=>new Promise(resolve=>{parseBody=resolve;})});
+const reading = verifyRememberedAccount("one","demo");
+await Promise.resolve();
+forgetAccounts();
+parseBody({id:"one"});
+await assert.rejects(reading,{message:"Saved session changed during verification"});
+assert.deepEqual(listAccounts(),[]);
+
+rememberAccount({id:"one"}, "mock-one");
+rememberAccount({id:"two"}, "mock-two");
+persistent.setItem("base44_access_token","mock-one");
+persistent.setItem("public:active-account","one");
+assert.doesNotThrow(()=>assertAccountSwitchContext("one","mock-one","two","mock-two"));
+persistent.removeItem("public:active-account");
+assert.doesNotThrow(()=>assertAccountSwitchContext("one","mock-one","two","mock-two",{afterClear:true}));
+persistent.setItem("base44_access_token","changed");
+assert.throws(()=>assertAccountSwitchContext("one","mock-one","two","mock-two",{afterClear:true}),/Saved session changed/);
+persistent.setItem("base44_access_token","mock-one");
+forgetAccounts();
+assert.throws(()=>assertAccountSwitchContext("one","mock-one","two","mock-two",{afterClear:true}),/Saved session changed/);
+rememberAccount({id:"two"}, "mock-two");
+globalThis.fetch=async()=>Response.json({});
+await assert.rejects(verifyRememberedAccount("two","demo"),{message:"Failed to verify saved session"});
+assert.deepEqual(listAccounts().map(a=>a.id),["two"],"incomplete response cannot discard accounts");
+persistent.setItem(ACCOUNT_SESSIONS_KEY,JSON.stringify([{id:"two",token:"mock-two"},{id:"two",token:"duplicate"},{id:123,token:"x"},{id:"bad",token:{}}]));
+assert.deepEqual(listAccounts().map(a=>a.id),["two"]);
 console.log("PASS: remembered accounts, identity validation, expired sessions, retry and sign-out");

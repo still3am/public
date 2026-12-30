@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { base44 } from "@/api/base44Client";
 import { appParams } from "@/lib/app-params";
 import { clearPersonalData } from "@/lib/clearPersonalData";
-import { ACCOUNT_SESSIONS_KEY, listAccounts, rememberAccount, verifyRememberedAccount } from "@/lib/accountSessions";
+import { ACCOUNT_SESSIONS_KEY, listAccounts, rememberAccount, verifyRememberedAccount, assertAccountSwitchContext, assertCurrentAccountContext } from "@/lib/accountSessions";
 
 const rowClass = "flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left";
 
@@ -38,10 +38,11 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
     if (busy.current) return;
     busy.current=true;setPending("add");setError("");
     try {
+      assertCurrentAccountContext(user.id, appParams.token);
       rememberAccount(user, appParams.token);
       window.location.assign("/login?switchAccount=1&returnTo=%2Fprofile");
-    } catch {
-      setError("This account couldn’t be remembered in this browser.");busy.current=false;setPending("");
+    } catch (failure) {
+      setError(failure.message === "Saved session changed during verification" ? "Your session changed. Reopen PUBLIC before adding an account." : "This account couldn’t be remembered in this browser.");busy.current=false;setPending("");
     }
   }
 
@@ -51,15 +52,18 @@ export default function AccountPicker({ user, onClose, restoreFocus = null }) {
     setPending(id);
     setError("");
     try {
+      const currentToken = appParams.token;
       const token = await verifyRememberedAccount(id, appParams.appId);
-      rememberAccount(user, appParams.token);
+      assertAccountSwitchContext(user.id, currentToken, id, token);
+      rememberAccount(user, currentToken);
       await clearPersonalData();
+      assertAccountSwitchContext(user.id, currentToken, id, token, {afterClear:true});
       base44.auth.setToken(token);
       if (window.localStorage.getItem("base44_access_token") !== token) throw Error("Session storage unavailable");
       window.location.replace("/profile");
     } catch (failure) {
       setAccounts(listAccounts());
-      setError(failure.expired ? "That session expired. Add the account again to sign in." : "Couldn’t switch accounts. Please try again.");
+      setError(failure.expired ? "That session expired. Add the account again to sign in." : failure.message === "Saved session changed during verification" ? "Your session changed in another tab. Reopen PUBLIC before switching." : "Couldn’t switch accounts. Check your connection and reopen the account picker.");
       busy.current = false;
       setPending("");
     }
