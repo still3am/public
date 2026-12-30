@@ -1,23 +1,32 @@
 {
-  "asOf": "2026-12-30T23:19:24.609Z",
+  "asOf": "2026-12-30T23:49:59.263Z",
   "scope": "Approved published tracks only",
   "total": 8664,
-  "populatedLabels": 95,
-  "historicalCorrections": 1115,
+  "populatedLabels": 96,
+  "historicalCorrections": 1121,
   "remainingOther": 846,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–067",
-    "corrected from in batches056–067",
-    "corrected to in batches056–067",
-    "inventory after batches056–067",
+    "unchanged verified in batches056–068",
+    "corrected from in batches056–068",
+    "corrected to in batches056–068",
+    "inventory after batches056–068",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–067 exact readback complete. 322 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 95.",
+  "status": "Batches056–068 exact readback complete. 334 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
   "rows": [
     [
       "Afro House",
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    [
+      "Afro Swing",
       0,
       0,
       0,
@@ -39,8 +48,8 @@
       50,
       3,
       0,
-      0,
-      50,
+      1,
+      51,
       47
     ],
     [
@@ -307,11 +316,11 @@
     [
       "Drill",
       37,
-      0,
+      3,
       0,
       0,
       37,
-      37
+      34
     ],
     [
       "Drum & Bass",
@@ -390,8 +399,8 @@
       0,
       0,
       0,
-      1,
-      1,
+      2,
+      2,
       0
     ],
     [
@@ -488,10 +497,10 @@
       "Jersey Club",
       9,
       0,
+      2,
       0,
-      0,
-      9,
-      9
+      7,
+      7
     ],
     [
       "K-Pop",
@@ -534,8 +543,8 @@
       20,
       3,
       0,
-      1,
-      21,
+      2,
+      22,
       17
     ],
     [
@@ -730,11 +739,11 @@
     [
       "Sexy Drill",
       22,
+      1,
       0,
-      0,
-      0,
-      22,
-      22
+      2,
+      24,
+      21
     ],
     [
       "Shoegaze",
@@ -811,11 +820,11 @@
     [
       "Trap",
       165,
-      0,
-      0,
+      2,
       1,
-      166,
-      165
+      1,
+      165,
+      162
     ],
     [
       "Trip-Hop",
@@ -830,10 +839,10 @@
       "UK Drill",
       17,
       0,
+      3,
       0,
-      0,
-      17,
-      17
+      14,
+      14
     ],
     [
       "UK Garage",
