@@ -12,7 +12,7 @@ export function awaitingFirstSubmit(track) {
 // needs to read: what to add before the song can go public.
 export function publicSubmitBlockers(track) {
   const missing = [];
-  if (!(track?.cover_art_url||track?.cover_file_uri)) missing.push("cover art");
+  if (!(track?.cover_art_url||track?.cover_file_uri||track?._has_private_cover)) missing.push("cover art");
   if (!track?.artist?.trim()) missing.push("artist");
   if (!track?.genre) missing.push("genre");
   return missing;

@@ -7,7 +7,8 @@ import {ContentCards} from "@/components/ContentSkeleton";
 import {publicSubmitBlockers} from "@/lib/publicSubmit";
 import { useRef } from 'react';
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { base44, playlistDatabase } from "@/api/base44Client";
+import {readOwnUploads} from "@/lib/ownUploads";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { ChevronLeft, Upload as UploadIcon } from "lucide-react";
@@ -21,7 +22,6 @@ import LibraryBulkBar from "@/components/library/LibraryBulkBar";
 import BulkAddToPlaylistSheet from "@/components/library/BulkAddToPlaylistSheet";
 import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 import { useToast } from "@/components/ui/use-toast";
-import { readAllPages } from "@/lib/readPages";
 
 // YOUR UPLOADS — every song this account has posted, on its own page so the
 // Library stays for saved music. Bulk select covers playlists, un-saving and
@@ -81,13 +81,9 @@ export default function MyUploads({unfinished=false}) {
     }
     try {
       // Follow the server cursor until every upload is in — no fixed row cap.
-      let count=0;
-      const rows = await readAllPages(async options=>{
-        if(request!==loadVersion.current) throw Error("Collection changed");
-        const page=await base44.entities.Track.filter({uploader_id:owner},{sort:"-created_date",...options});
-        count+=Array.isArray(page)?page.length:(page?.items?.length||0);
-        if(request===loadVersion.current && page?.has_more)setProgress({owner,count});
-        return page;
+      const rows=await readOwnUploads(playlistDatabase,owner,{
+        current:()=>request===loadVersion.current&&account.current===owner,
+        progress:count=>setProgress({owner,count})
       });
       request === loadVersion.current && setUploadData({ owner, rows });
     } catch {
