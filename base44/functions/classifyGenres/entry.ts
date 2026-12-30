@@ -159,7 +159,7 @@ const normalize=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u03
 const cleanTitle=value=>String(value||'').replace(/\s*[([](?:feat\.?|ft\.?|featuring)\s+[^)\]]*[)\]]/gi,'').trim();
 const artistNames=value=>String(value||'').split(/\s*(?:,|&|;)\s*|\s+(?:feat\.?|ft\.?|featuring|with|and)\s+/i).map(normalize).filter(Boolean);
 const uuid=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value||'');
-const genreAliases={hiphoprap:'Hip-Hop',contemporaryrb:'R&B',rnb:'R&B',alternativerock:'Alternative',singersongwriter:'Singer/Songwriter',electronicadance:'Electronic',childrens:'Children\'s Music'};
+const genreAliases={hiphoprap:'Hip-Hop',rbsoul:'R&B',rnbsoul:'R&B',rnb:'R&B',poplatino:'Latin Pop',musicamexicana:'Regional Mexican',christian:'Christian & Gospel',urbanolatino:'Latin',traditionalfolk:'Folk',singersongwriter:'Singer/Songwriter',electronicadance:'Electronic',childrens:'Children\'s Music'};
 export function catalogGenre(genres){
  for(const genre of [...(genres||[])].sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0))){
   const key=normalize(genre.name),mapped=GENRES.find(g=>normalize(g)===key)||genreAliases[key];
@@ -169,25 +169,34 @@ export function catalogGenre(genres){
 }
 export function selectGenreRecording(track,recordings){
  const expected=normalize(cleanTitle(track.title)),artists=artistNames(track.artist),duration=Number(track.duration_seconds);
- if(!expected||!artists.length)return null;
+ if(!expected||!artists.length||!Number.isFinite(duration)||duration<=0)return null;
  const matches=(recordings||[]).filter(row=>{
   if(!uuid(row.id)||(Number(row.score)||0)<95||normalize(cleanTitle(row.title))!==expected)return false;
   const names=(row['artist-credit']||[]).map(a=>normalize(a.artist?.name||a.name));
-  if(!artists.every(a=>names.includes(a)))return false;
+  if(names[0]!==artists[0]||!artists.every(a=>names.includes(a)))return false;
   const version=String(row.disambiguation||'');
   if(/\b(live|remix|acoustic|demo|karaoke|instrumental)\b/i.test(version)&&!normalize(track.title).includes(normalize(version)))return false;
-  return !duration||(Number(row.length)>0&&Math.abs(row.length/1000-duration)<=4);
+  const album=normalize(track.album_name);
+  if(album&&album!=='unknownalbum'&&!(row.releases||[]).some(release=>normalize(release.title)===album))return false;
+  return Number(row.length)>0&&Math.abs(row.length/1000-duration)<=4;
  }).sort((a,b)=>Number(b.score)-Number(a.score)||Math.abs(Number(a.length||0)/1000-duration)-Math.abs(Number(b.length||0)/1000-duration));
- if(!duration&&matches.length>1){const lengths=matches.map(r=>Number(r.length)).filter(n=>n>0);if(lengths.length!==matches.length||Math.max(...lengths)-Math.min(...lengths)>4000)return null;}
- return matches[0]||null;
+ // A score tie or alternate recording is not proof of identity.
+ const ids=new Set(matches.map(row=>row.id));
+ return ids.size===1?matches[0]:null;
 }
 
 export function selectAppleGenre(track,results){
  const expected=normalize(cleanTitle(track.title)),artists=artistNames(track.artist),duration=Number(track.duration_seconds);
- const matches=(results||[]).filter(row=>row.kind==='song'&&Number.isSafeInteger(row.trackId)&&row.trackId>0&&normalize(cleanTitle(row.trackName))===expected&&artists.length&&artists.every(a=>artistNames(row.artistName).includes(a))&&(!duration||(Number(row.trackTimeMillis)>0&&Math.abs(row.trackTimeMillis/1000-duration)<=4)));
- if(!duration&&matches.length>1){const lengths=matches.map(r=>Number(r.trackTimeMillis));if(lengths.some(n=>!n)||Math.max(...lengths)-Math.min(...lengths)>4000)return null;}
- const genres=[...new Set(matches.map(r=>catalogGenre([{name:r.primaryGenreName,count:1}])).filter(Boolean))];
- return genres.length===1?genres[0]:null;
+ if(!expected||!artists.length||!Number.isFinite(duration)||duration<=0)return null;
+ const album=normalize(track.album_name), knownAlbum=album&&album!=='unknownalbum';
+ const release=value=>normalize(String(value||'').replace(/\s+-\s+Single$/i,''));
+ const matches=(results||[]).filter(row=>{
+  const names=artistNames(row.artistName);
+  return row.kind==='song'&&Number.isSafeInteger(row.trackId)&&row.trackId>0&&normalize(cleanTitle(row.trackName))===expected&&names[0]===artists[0]&&artists.every(a=>names.includes(a))&&Number(row.trackTimeMillis)>0&&Math.abs(row.trackTimeMillis/1000-duration)<=4&&(!knownAlbum||release(row.collectionName)===release(track.album_name));
+ });
+ const candidates=matches.map(r=>catalogGenre([{name:r.primaryGenreName,count:1}]));
+ const genres=new Set(candidates);
+ return candidates.length&&genres.size===1&&!genres.has(null)?candidates[0]:null;
 }
 
 async function catalogJson(path,deadline,provider='musicbrainz'){
@@ -205,9 +214,9 @@ async function catalogJson(path,deadline,provider='musicbrainz'){
 }
 
 export async function lookupCatalogGenre(track,deadline=Date.now()+20000){
- const key=JSON.stringify([track.title,track.artist,track.duration_seconds]),cached=genreCache.get(key);
+ const key=JSON.stringify([track.title,track.artist,track.album_name,track.duration_seconds]),cached=genreCache.get(key);
  if(cached&&cached.until>Date.now())return cached.value;
- if(!track.title||!track.artist)return null;
+ if(!track.title||!track.artist||!Number.isFinite(Number(track.duration_seconds))||Number(track.duration_seconds)<=0)return null;
  let value=null,available=false,hadFailure=false;
  try{
   const apple=await catalogJson('search?'+new URLSearchParams({term:(cleanTitle(track.title)+' '+track.artist).slice(0,350),entity:'song',media:'music',country:'US',limit:'25'}),deadline,'itunes');
@@ -233,24 +242,37 @@ export default async function handleRequest(req){
   const client=createClientFromRequest(req),user=await client.auth.me();
   if(!user)return Response.json({error:'Unauthorized'},{status:401});
   if(user.is_blocked||user.disabled||user.role!=='admin')return Response.json({error:'Administrator access required'},{status:403});
-  const body=await req.json().catch(()=>({})),force=body.force===true,publishedOnly=body.published_only===true;
-  let skip=Number.isInteger(body.skip)?Math.max(0,body.skip):0,processed=0,unmatched=0,scanned=0,lookups=0;
-  const query=publishedOnly?{approval_status:'approved',is_published:true}:{};
-  const page=await client.asServiceRole.entities.Track.filter(query,'-created_date',60,skip);
+  const body=await req.json().catch(()=>({})), audit=body.audit_only===true||body.force===true;
+  const keyset=Object.hasOwn(body,'after'), after=typeof body.after==='string'?body.after:'';
+  if(keyset&&after&&!/^[a-f0-9]{24}$/i.test(after))return Response.json({error:'Invalid catalog cursor'},{status:400});
+  let skip=Number.isInteger(body.skip)?Math.max(0,body.skip):0,last=after,processed=0,unmatched=0,scanned=0,lookups=0,unchanged=0,skipped=0,changed=0;
+  const suggestions=[];
+  // Catalog maintenance is public-only; private uploads cannot enter this job.
+  const query={approval_status:'approved',is_published:true,...(keyset&&after?{id:{$gt:after}}:{})};
+  const page=await client.asServiceRole.entities.Track.filter(query,'id',60,keyset?0:skip);
   const tracks=Array.isArray(page)?page:page?.items;
-  console.log('Genre batch',JSON.stringify({publishedOnly,skip,pageArray:Array.isArray(page),pageKeys:page&&typeof page==='object'?Object.keys(page):[],trackCount:Array.isArray(page)?page.length:page?.items?.length||0}));
   if(!Array.isArray(tracks))throw Error('Invalid track page');
   const deadline=Date.now()+42000;
+  const receipt=(has_more,extra={})=>Response.json({audit_only:audit,processed,unmatched,scanned,unchanged,skipped,changed,skip,after:last,suggestions,has_more,...extra});
+  const advance=track=>{skip++;scanned++;last=track.id;};
   for(const track of tracks){
-   if(!force&&track.genre&&track.genre!=='Other'){skip++;scanned++;continue;}
-   if(lookups>=6||Date.now()>deadline-1500)return Response.json({processed,unmatched,scanned,skip,has_more:true});
+   if(track.approval_status!=='approved'||track.is_published!==true){advance(track);skipped++;continue;}
+   if(!audit&&track.genre&&track.genre!=='Other'){advance(track);skipped++;continue;}
+   if(lookups>=6||Date.now()>deadline-1500)return receipt(true);
    let genre;
-   try{lookups++;genre=await lookupCatalogGenre(track,deadline);}catch(error){console.log('Genre catalog retry',JSON.stringify({skip,error:String(error)}));return Response.json({processed,unmatched,scanned,skip,has_more:true,retry_required:true,error:'Catalog lookup paused. Retry shortly; existing genres were kept.'});}
-   if(genre){await client.asServiceRole.entities.Track.update(track.id,{genre});processed++;}else unmatched++;
-   skip++;scanned++;
+   try{lookups++;genre=await lookupCatalogGenre(track,deadline);}catch(error){console.log('Genre catalog paused',String(error));return receipt(true,{retry_required:true,error:'Catalog lookup paused. Existing genres were kept.'});}
+   if(!genre){unmatched++;advance(track);continue;}
+   if(genre===track.genre){unchanged++;advance(track);continue;}
+   if(audit){
+    suggestions.push({id:track.id,title:String(track.title||'').slice(0,300),artist:String(track.artist||'').slice(0,300),current:track.genre||'Other',suggested:genre});
+    changed++;advance(track);continue;
+   }
+   // Re-check metadata, visibility and existing label before the deliberate Other-only update.
+   const current=await client.asServiceRole.entities.Track.get(track.id).catch(e=>e?.status===404?null:Promise.reject(e));
+   if(!current||current.is_published!==true||current.approval_status!=='approved'||current.genre!==track.genre||current.title!==track.title||current.artist!==track.artist||current.album_name!==track.album_name||current.duration_seconds!==track.duration_seconds){skipped++;advance(track);continue;}
+   await client.asServiceRole.entities.Track.update(track.id,{genre});processed++;advance(track);
   }
-  console.log('Genre batch complete',JSON.stringify({processed,unmatched,scanned,skip,hasMore:tracks.length===60}));
-  return Response.json({processed,unmatched,scanned,skip,has_more:tracks.length===60});
+  return receipt(tracks.length===60);
  }catch(error){console.log('Genre matcher error',String(error));return Response.json({error:'Catalog genre matching could not finish. Please retry.'},{status:503});}
 }
 if(typeof Deno!=='undefined')Deno.serve(handleRequest);
