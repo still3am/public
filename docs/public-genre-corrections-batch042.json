@@ -1,0 +1,67 @@
+{
+  "batch": "042",
+  "created_at": "2026-12-30T08:58:16.496Z",
+  "scope": "approved published exact recording/release metadata only",
+  "records": [
+    {
+      "id": "6b187fd2e53ed89165fb62d4",
+      "title": "Slide (Remix) (feat. Pop Smoke, A Boogie Wit da Hoodie & Chris Brown) (feat. Pop Smoke)",
+      "artist": "H.E.R., A Boogie Wit da Hoodie, Chris Brown, Pop Smoke",
+      "album_name": "Slide (Remix) (feat. Pop Smoke, A Boogie Wit da Hoodie & Chris Brown) (feat. Pop Smoke)",
+      "duration_seconds": 296,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "R&B",
+      "source": "https://music.apple.com/us/album/slide-remix-feat-pop-smoke-a-boogie-wit-da-hoodie/1494511442",
+      "evidence": "RCA original remix with all three exact named guests, R&B/Soul; official title/recording and 4:56 metadata matches 296s."
+    },
+    {
+      "id": "6b1885dcea9bc508b2a2fbfb",
+      "title": "Puppy Princess",
+      "artist": "Hot Freaks",
+      "album_name": "Puppy Princess",
+      "duration_seconds": 256,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Pop",
+      "source": "https://music.apple.com/us/album/puppy-princess-single/1583273916",
+      "evidence": "Elektra single classified Pop; artist set list track is 4:15 (catalog 256s)."
+    },
+    {
+      "id": "6af78d57cde1771d72b4fc21",
+      "title": "I Want To Be Your Boyfriend",
+      "artist": "Hot Freaks",
+      "album_name": "Hot Freaks",
+      "duration_seconds": 157,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Pop",
+      "source": "https://music.apple.com/us/album/hot-freaks/1816251385",
+      "evidence": "Nettwerk album Hot Freaks classified Pop; artist set list I Wanna Be Your Boyfriend 2:36 aligns with 157s and album/title variant."
+    },
+    {
+      "id": "6afcf78b43a689be3654498b",
+      "title": "Life Goes On",
+      "artist": "Hurricane Wisdom, Major Nine",
+      "album_name": "The Calm Before The Storm (Hurricane Season Deluxe)",
+      "duration_seconds": 204,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/the-calm-before-the-storm-hurricane-season-deluxe/1743813229",
+      "evidence": "Open Shift Distribution album Hip-Hop/Rap; exact Major Nine recording https://music.apple.com/us/song/1743813250."
+    },
+    {
+      "id": "6af78b6f31cbf0a084cd929e",
+      "title": "Igual Que Tú",
+      "artist": "Harold Velazquez, Jay Kalyl",
+      "album_name": "Igual Que Tú",
+      "duration_seconds": 237,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Christian & Gospel",
+      "source": "https://music.apple.com/us/album/igual-que-t%C3%BA-single/1870654997",
+      "evidence": "Creation Music single exact both artists, Christian category, 3 minutes aligns with 237s."
+    }
+  ]
+}
