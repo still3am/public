@@ -1,0 +1,67 @@
+{
+  "batch": "037",
+  "created_at": "2026-12-30T05:55:36.101Z",
+  "scope": "approved published tracks, exact recording/release evidence, metadata only",
+  "records": [
+    {
+      "id": "6b188ffe986c3ecbdf7a4e49",
+      "title": "Punish",
+      "artist": "Ethel Cain",
+      "album_name": "Punish",
+      "duration_seconds": 408,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Alternative",
+      "source": "https://music.apple.com/us/album/punish-single/1766052793",
+      "evidence": "Daughters of Cain Records exact single title and artist Alternative, original ~6 min, not 8-minute Punish II."
+    },
+    {
+      "id": "6b188d3852ed665db1760c77",
+      "title": "Rápido",
+      "artist": "Eladio Carrion, Jon Z, Noriel",
+      "album_name": "Sauce Boyz",
+      "duration_seconds": 306,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Latin Trap",
+      "source": "https://music.apple.com/us/album/sauce-boyz/1496451858",
+      "evidence": "Apple editorial identifies Rimas Sauce Boyz as an affirmative Latin trap album, exact Jon Z/Noriel track https://music.apple.com/us/song/1496452139. No other remix label."
+    },
+    {
+      "id": "6b188ab05ac022853bfbe729",
+      "title": "Tomando Tequila",
+      "artist": "Eslabon Armado, JHAYCO",
+      "album_name": "DESVELADO",
+      "duration_seconds": 237,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Regional Mexican",
+      "source": "https://music.apple.com/us/album/desvelado/1684856997",
+      "evidence": "DEL Records album Música Mexicana, artist track-by-track discussion identifies exact JHAYCO collaboration; exact track https://music.apple.com/us/song/1684857681. Preserve broader genre, no subgenre guessing."
+    },
+    {
+      "id": "6aff7da9162528e45afd289c",
+      "title": "My City ft. Masego",
+      "artist": "ELHAE, Masego",
+      "album_name": "My City ft. Masego",
+      "duration_seconds": 190,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "R&B",
+      "source": "https://music.apple.com/us/album/my-city-single/1558035032",
+      "evidence": "Motown exact ELHAE/Masego single R&B/Soul; same track listed on Aura III R&B/Soul."
+    },
+    {
+      "id": "6afcf17c73b49710f73f535f",
+      "title": "Kemba Walker",
+      "artist": "Eladio Carrion, Bad Bunny",
+      "album_name": "Kemba Walker",
+      "duration_seconds": 153,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Latin Trap",
+      "source": "https://music.apple.com/us/album/kemba-walker-single/1475784537",
+      "evidence": "Rimas single exact Eladio/Bad Bunny, artist's own release metadata Latin Trap https://audiomack.com/eladiocarrion/song/kemba-walker, Apple editorial identifies collaboration in Latin trap on Sauce Boyz Care Package."
+    }
+  ]
+}
