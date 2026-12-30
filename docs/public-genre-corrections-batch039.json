@@ -1,0 +1,79 @@
+{
+  "batch": "039",
+  "created_at": "2026-12-30T07:25:48.427Z",
+  "scope": "approved published exact recording/release metadata only",
+  "records": [
+    {
+      "id": "6b187f6e3da1e97243fe04ad",
+      "title": "Wasted (feat. Plies)",
+      "artist": "Gucci Mane, Plies",
+      "album_name": "The State vs. Radric Davis (Deluxe)",
+      "duration_seconds": 250,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/the-state-vs-radric-davis/342397437",
+      "evidence": "Official release Hip-Hop/Rap, exact deluxe recording featuring Plies https://music.apple.com/us/song/342397559; not remix."
+    },
+    {
+      "id": "6aff7a831a74ea869a5651e3",
+      "title": "November Rain - 2022 Version",
+      "artist": "Guns N' Roses",
+      "album_name": "November Rain / Double Talkin' Jive / You Could Be Mine",
+      "duration_seconds": 536,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Rock",
+      "source": "https://music.apple.com/us/album/use-your-illusion-i-deluxe-edition/1644782239",
+      "evidence": "Geffen 2022 release Rock, specific November Rain 2022 Version https://music.apple.com/us/song/1644782635."
+    },
+    {
+      "id": "6aff77e3293ce0690e25ef2b",
+      "title": "Never Lose Me (feat. Bryson Tiller)",
+      "artist": "Flo Milli, Bryson Tiller",
+      "album_name": "Never Lose Me",
+      "duration_seconds": 142,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/never-lose-me-single/1721637841",
+      "evidence": "RCA single Hip-Hop/Rap and specific Bryson Tiller recording https://music.apple.com/us/song/1721637855."
+    },
+    {
+      "id": "6afcff11565c4360b8d97901",
+      "title": "Low (feat. T-Pain)",
+      "artist": "Flo Rida, T-Pain",
+      "album_name": "Mail on Sunday",
+      "duration_seconds": 231,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/mail-on-sunday/275496110",
+      "evidence": "Atlantic album Hip-Hop/Rap, editorial specifically discusses Low, exact track https://music.apple.com/us/song/275496141."
+    },
+    {
+      "id": "6afcf490ab55cfe86b6ab6c9",
+      "title": "Late Night (feat. Masego)",
+      "artist": "GoldLink, Masego",
+      "album_name": "And After That, We Didn't Talk",
+      "duration_seconds": 161,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/and-after-that-we-didnt-talk/1045700450",
+      "evidence": "Official exact album Hip-Hop/Rap, exact Masego recording https://music.apple.com/us/song/1045701228."
+    },
+    {
+      "id": "6afcf44a01d746d558d9818e",
+      "title": "Landslide",
+      "artist": "Fleetwood Mac",
+      "album_name": "Fleetwood Mac",
+      "duration_seconds": 200,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Rock",
+      "source": "https://music.apple.com/us/album/fleetwood-mac/912323292",
+      "evidence": "Warner original Fleetwood Mac release, Apple editorial recognizes Landslide within album's soft rock/folk pop style; Rock is established available category."
+    }
+  ]
+}
