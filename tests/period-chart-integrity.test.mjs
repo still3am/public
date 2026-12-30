@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const code=fs.readFileSync('src/lib/periodCharts.js','utf8').replace(/^import[^;]+;/gm,'').replace(/export /g,'');
+const now=Date.now(), day=86400000;
+const tracks=[{id:'a'},{id:'b'}];
+const events=[{id:'e1',track_id:'a',created_date:new Date(now-day).toISOString()},{id:'e1',track_id:'a',created_date:new Date(now-day).toISOString()},{id:'e2',track_id:'b',created_date:new Date(now-8*day).toISOString()},{id:'private',track_id:'private',created_date:new Date(now-day).toISOString()},{id:'future',track_id:'a',created_date:new Date(now+day).toISOString()}];
+function setup({settings,hidden=[],role='admin',failRead=false,changeOnSave=false}={}){
+ let reads=0,writes=[],currentRole=role,catalog=0;
+ const env={base44:{auth:{me:async()=>({id:'admin',role:currentRole})},entities:{PlayEvent:{filter:async()=>{reads++;if(failRead)throw Error('offline');return events;}}}},audience:async()=>hidden,publishedPage:async()=>{catalog++;return tracks;},readAllPages:async f=>f({limit:200}),readAppSetting:async()=>settings,saveAppSetting:async(patch,guard)=>{if(changeOnSave)currentRole='user';await guard();writes.push(patch);return patch;}};
+ const api=new Function(...Object.keys(env),code+';return {getPeriodChart,rankPeriods};')(...Object.values(env));
+ return {...api,stats:()=>({reads,writes,catalog})};
+}
+const opt={canCompute:true,viewerId:'admin'};
+const noData=setup({settings:{chart_week:[]}});
+await assert.rejects(noData.getPeriodChart('week'),/unavailable/);
+assert.equal(noData.stats().reads,0);
+const freshEmpty=setup({settings:{chart_week:[],chart_week_at:new Date().toISOString()}});
+assert.deepEqual(await freshEmpty.getPeriodChart('week',{...opt,fresh:true}),[]);assert.equal(freshEmpty.stats().reads,0);
+const stale={chart_week:[{track_id:'b',plays:2,position:1}],chart_week_at:new Date(now-day).toISOString()};
+const blocked=setup({settings:stale,hidden:['someone']});
+assert.deepEqual(await blocked.getPeriodChart('week',opt),stale.chart_week);assert.equal(blocked.stats().catalog,0);assert.equal(blocked.stats().writes.length,0);
+const changed=setup({settings:stale,changeOnSave:true});
+assert.deepEqual(await changed.getPeriodChart('week',opt),stale.chart_week);assert.equal(changed.stats().writes.length,0);
+const failed=setup({settings:stale,failRead:true});
+assert.deepEqual(await failed.getPeriodChart('week',opt),stale.chart_week);assert.equal(failed.stats().writes.length,0);
+const admin=setup({settings:stale});
+const [a,b]=await Promise.all([admin.getPeriodChart('week',opt),admin.getPeriodChart('week',opt)]);
+assert.deepEqual(a,b);assert.equal(a[0].plays,1);assert.equal(a[0].track_id,'a');assert.equal(a[0].movement,null);assert.equal(admin.stats().writes.length,1);assert.equal(admin.stats().reads,1);
+assert.equal(admin.stats().writes[0].chart_week[0].track_id,'a');
+const member=setup({settings:stale,role:'user'});
+assert.deepEqual(await member.getPeriodChart('week',opt),stale.chart_week);assert.equal(member.stats().reads,0);
+await assert.rejects(admin.getPeriodChart('unknown'),/Unknown/);
+console.log('PASS strict chart refresh authorization, no account-filtered or stale writes, empty snapshot validation, deduplication and shared ranking');

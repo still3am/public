@@ -13,7 +13,7 @@ const chartSource=fs.readFileSync("src/pages/TopCharts.jsx","utf8"),start=chartS
 let tracks,positions,failed=false;const catalogFresh=[];const version={current:0};
 const chartCode=fs.readFileSync('src/lib/periodCharts.js','utf8').replace(/^import[^;]+;/gm,'').replace(/export /g,'');
 const getLoad=(period,response)=>{
- const read=async()=>({['chart_'+period]:response?.rows});
+ const read=async()=>({['chart_'+period]:response?.rows,['chart_'+period+'_at']:response?.rows ? new Date().toISOString() : undefined});
  const getPeriodChart=new Function('readAppSetting', chartCode+';return getPeriodChart;')(read);
  const env={period,loadVersion:version,setLoading:()=>{},setLoadError:value=>failed=value,
    getTopTracks:async fresh=>{catalogFresh.push(fresh);return [{id:"a"},{id:"b"}];},

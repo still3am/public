@@ -23,9 +23,10 @@ export async function readAppSetting(fresh=false){
  }).finally(()=>{if(inflight===request)inflight=null;});
  inflight=request;return request;
 }
-export function saveAppSetting(patch){
+export function saveAppSetting(patch,guard){
  const run=writes.then(async()=>{
   const current=await readAppSetting(true);
+  if(guard)await guard();
   const result=current?await base44.entities.AppSetting.update(current.id,patch):await base44.entities.AppSetting.create(patch);
   if(!result?.id)throw Error('Settings save was not confirmed. Please retry.');
   const updated={...current,...patch,...result};acceptAppSetting(updated);

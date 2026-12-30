@@ -34,7 +34,7 @@ export default function TopCharts() {
     try {
       const rows = await getTopTracks(fresh === true);
       let chart = [];
-      if (period !== "all") chart = await getPeriodChart(period, { canCompute: user?.role === "admin", fresh: fresh === true });
+      if (period !== "all") chart = await getPeriodChart(period, { canCompute: user?.role === "admin", viewerId: user?.id, fresh: fresh === true });
       if (request === loadVersion.current) {
         const map = new Map(rows.map((track) => [track.id, track]));
         const top = chart.filter(row => map.has(row.track_id)).slice(0, TOP_LIMIT);
@@ -59,7 +59,7 @@ export default function TopCharts() {
 
 
   const filtering = !!query.trim() || !!genre;
-  const ranks = new Map(tracks.map((track, index) => [track.id, index + 1]));
+  const ranks = new Map(tracks.map((track, index) => [track.id, period === "all" ? index + 1 : (positions.find(row => row.track_id === track.id)?.position ?? index + 1)]));
   const movements = new Map(positions.map((row) => [row.track_id, row]));
   const risingCount = period === "all" ? 0 : visible.filter((track) => (movements.get(track.id)?.growth || 0) > 0).length;
   const shown = rising && period !== "all" ? visible.filter((track) => (movements.get(track.id)?.growth || 0) > 0).sort((a, b) => movements.get(b.id).growth - movements.get(a.id).growth) : visible;
