@@ -1,0 +1,79 @@
+{
+  "batch": "044",
+  "created_at": "2026-12-30T09:53:54.370Z",
+  "scope": "approved published exact recording/release metadata only; duration mismatch held",
+  "records": [
+    {
+      "id": "6af78ba1a5c489d47f570773",
+      "title": "WELCOME (feat. Eminem)",
+      "artist": "IDK, Eminem, J Dilla",
+      "album_name": "WELCOME (feat. Eminem)",
+      "duration_seconds": 162,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/welcome-single/6828647858",
+      "evidence": "Shady/Interscope exact three named artists, Hip-Hop, 2:42 matches 162s."
+    },
+    {
+      "id": "6b1890cbf2267354e7e708e9",
+      "title": "Star",
+      "artist": "Iceage",
+      "album_name": "Star",
+      "duration_seconds": 205,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Alternative Rock",
+      "source": "https://iceage.bandcamp.com/track/star-2",
+      "evidence": "Artist official release exact 2026 Star title, alternative rock/punk tags; release length 3:25 matches 205s, Apple single https://music.apple.com/us/album/star-single/1876633303."
+    },
+    {
+      "id": "6af789bdd7e1ab51be0f589e",
+      "title": "I Love It (feat. Charli XCX)",
+      "artist": "Icona Pop, Charli xcx",
+      "album_name": "THIS IS... ICONA POP",
+      "duration_seconds": 157,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Dance-Pop",
+      "source": "https://www.beatport.com/track/i-love-it-feat-charli-xcx/20844438",
+      "evidence": "TEN/Big Beat/Atlantic exact original mix classified Dance / Pop; original 2:37 is 157s in catalog and album https://music.apple.com/us/album/this-is-icona-pop/821412482."
+    },
+    {
+      "id": "6aff79924373d6abb3626a1d",
+      "title": "No Option",
+      "artist": "Internet Money, Kevin Gates",
+      "album_name": "B4 The Storm (Expanded Edition)",
+      "duration_seconds": 202,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/thrusting-feat-swae-lee-future/1711561584?i=1711561843",
+      "evidence": "Internet Money/TenThousand Projects exact expanded album Hip-Hop/Rap, exact No Option both credited https://music.apple.com/us/song/1711562569; Qobuz 3:21 matches 202s."
+    },
+    {
+      "id": "6aff736d8607377db41b354f",
+      "title": "MAYDAY",
+      "artist": "Isaiah Falls",
+      "album_name": "LVRS PARADISE (SIDE B)",
+      "duration_seconds": 168,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "R&B",
+      "source": "https://music.apple.com/us/album/lvrs-paradise-side-b/6781810815",
+      "evidence": "LVRS ONLY exact album with MAYDAY R&B, artist-upload metadata https://audiomack.com/isaiah-falls/song/mayday-1; original 2:48 matches 168s."
+    },
+    {
+      "id": "6b1884e838002fe48db85821",
+      "title": "Replay",
+      "artist": "Iyaz",
+      "album_name": "Replay",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Pop",
+      "source": "https://music.apple.com/us/album/replay/539945303",
+      "evidence": "Reprise exact album and original single Pop, label album 3:02 matches 182s; https://music.apple.com/us/album/replay-single/326644019."
+    }
+  ]
+}
