@@ -1,0 +1,178 @@
+{
+  "batch": 54,
+  "review": "26 O-range approved published Other reviewed. Twelve exact recording matches; varied official/label metadata. Held Ozuna/Beéle generic Urbano, ambiguous unknown album, unresolved guest/variant, zero-duration.",
+  "corrections": [
+    {
+      "id": "6aff72280986f00138f95a95",
+      "title": "Make Way For The Sun",
+      "artist": "O & The Mo",
+      "album_name": "Make Way For The Sun",
+      "duration_seconds": 192,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Alternative",
+      "sources": [
+        "https://music.apple.com/us/album/1790090409?i=1790090414"
+      ],
+      "evidence": "Exact original release and alternate single, 192464ms, Alternative."
+    },
+    {
+      "id": "6b189dda49ae08a4bd22d117",
+      "title": "ABIKU (with MGK)",
+      "artist": "ODUMODUBLVCK, mgk",
+      "album_name": "INDUSTRY MACHINE (RISE OF THE MACHINE)",
+      "duration_seconds": 153,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/abiku-single/6842077528",
+        "https://music.apple.com/us/album/industry-machine-rise-of-the-machine/6847408533",
+        "https://music.apple.com/ca/playlist/hip-hop-risers/pl.5f4215904ccf45608383bff7ec6c5099"
+      ],
+      "evidence": "Same original MGK duet 2:32, album/single Hip-Hop, Def Jam label."
+    },
+    {
+      "id": "6b187f88786c964fde34e0fc",
+      "title": "understand",
+      "artist": "OMAH LAY",
+      "album_name": "Boy Alone",
+      "duration_seconds": 175,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Afropop",
+      "sources": [
+        "https://music.apple.com/us/album/1624954180?i=1624954190",
+        "https://www.chartoo.com/apple-music/song/1624954190-understand",
+        "https://www.thefader.com/2021/07/30/omah-lay-new-video-understand"
+      ],
+      "evidence": "Exact Boy Alone original 174545ms, KeyQaad/Sire metadata Afro-Pop subgenre, editorial Afrobeats lane."
+    },
+    {
+      "id": "6b1884657b28ba947c0768a1",
+      "title": "Snitch",
+      "artist": "Obie Trice, Akon",
+      "album_name": "Second Rounds On Me",
+      "duration_seconds": 241,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1444098082?i=1444098466"
+      ],
+      "evidence": "Original Second Round's On Me featuring Akon, 241253ms Hip-Hop/Rap; shorter single excluded."
+    },
+    {
+      "id": "6aff74f830a99510000e2017",
+      "title": "Miami (feat. Leon Thomas)",
+      "artist": "Odeal, Leon Thomas",
+      "album_name": "The Summer That Saved Me",
+      "duration_seconds": 217,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1822666383?i=1822666384"
+      ],
+      "evidence": "Exact Odeal and Leon Thomas The Summer That Saved Me original, 216493ms R&B/Soul."
+    },
+    {
+      "id": "6aff7e82b9bdb2fe42ac4f49",
+      "title": "North Star (feat. CeeLo Green)",
+      "artist": "Offset, CeeLo Green",
+      "album_name": "FATHER OF 4",
+      "duration_seconds": 247,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1453940914?i=1453941071"
+      ],
+      "evidence": "FATHER OF 4 same original title and CeeLo Green, 245759ms (local247 sec), label Hip-Hop/Rap."
+    },
+    {
+      "id": "6b187ff608affae55aca112c",
+      "title": "PRINCESS CUT (feat. Chlöe)",
+      "artist": "Offset, Chlöe",
+      "album_name": "SET IT OFF",
+      "duration_seconds": 250,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1707455218?i=1707455819"
+      ],
+      "evidence": "SET IT OFF same Chlöe, 250000ms, Hip-Hop/Rap."
+    },
+    {
+      "id": "6aff785e04c280395db0e079",
+      "title": "Nice To Each Other",
+      "artist": "Olivia Dean",
+      "album_name": "The Art of Loving",
+      "duration_seconds": 209,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://music.apple.com/us/album/1817609404?i=1817609406"
+      ],
+      "evidence": "The Art of Loving same studio track 209000ms Pop."
+    },
+    {
+      "id": "6aff7892687c59e8ce1537b0",
+      "title": "No Auto Durk (feat. Lil Durk)",
+      "artist": "Only The Family, Lil Durk",
+      "album_name": "Lil Durk Presents: Only the Family Involved, Vol. 2",
+      "duration_seconds": 184,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1501620713?i=1501620724"
+      ],
+      "evidence": "Only the Family Involved Vol 2 featuring Lil Durk, 184258ms Hip-Hop/Rap."
+    },
+    {
+      "id": "6b188588c45855593400beb4",
+      "title": "When Can I See You Again? - From \"Wreck-It Ralph\"/Soundtrack Version",
+      "artist": "Owl City",
+      "album_name": "Wreck-It Ralph",
+      "duration_seconds": 218,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Soundtrack",
+      "sources": [
+        "https://music.apple.com/us/album/1440624696?i=1440624920"
+      ],
+      "evidence": "Exact Disney Wreck-It Ralph original soundtrack 218093ms, excludes 216960ms compilation."
+    },
+    {
+      "id": "6afcf284cd367c2bd7276f5a",
+      "title": "KU LO SA (with Camila Cabello)",
+      "artist": "Oxlade, Camila Cabello",
+      "album_name": "KU LO SA (with Camila Cabello)",
+      "duration_seconds": 149,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Afrobeats",
+      "sources": [
+        "https://music.apple.com/us/album/1657262027?i=1657262031"
+      ],
+      "evidence": "Oxlade with Camila Cabello exact 148800ms duet single, Afrobeats."
+    },
+    {
+      "id": "6aff727279b8a528888cdb48",
+      "title": "Mama, I'm Coming Home",
+      "artist": "Ozzy Osbourne",
+      "album_name": "No More Tears (Expanded Edition)",
+      "duration_seconds": 252,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Metal",
+      "sources": [
+        "https://music.apple.com/us/album/1585398360?i=1585398546"
+      ],
+      "evidence": "No More Tears expanded anniversary studio track 251870ms Metal, excludes demo/live. Other edition classified Hard Rock but local exact expanded release governs."
+    }
+  ]
+}
