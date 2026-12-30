@@ -166,7 +166,7 @@ export default function TrackDetail() {
   },
   {
     icon: detecting ? Loader2 : Wand2,
-    label: detecting ? "Detecting genre…" : "Detect genre (AI)",
+    label: detecting ? "Detecting genre…" : "Match catalog genre",
     onClick: detectGenre
   }] :
   [];

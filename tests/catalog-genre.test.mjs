@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import ts from 'typescript';
-let user={id:'owner',role:'user'},track={id:'song',uploader_id:'owner',title:'A Song',artist:'Artist',duration_seconds:180,genre:'Soul'},writes=[],calls=0,mode='match';
+let user={id:'owner',role:'user'},track={id:'song',uploader_id:'owner',title:'A Song',artist:'Artist',duration_seconds:180,genre:'Soul',approval_status:'approved',is_published:true},writes=[],calls=0,mode='match';
 const entities={Track:{get:async()=>track,filter:async()=>[track],update:async(id,patch)=>{writes.push({id,patch});return{...track,...patch};}}};
 globalThis.__genreClient={auth:{me:async()=>user},entities,asServiceRole:{entities}};
 globalThis.fetch=async url=>{calls++;if(mode==='fail')throw Error('offline');return{ok:true,json:async()=>String(url).includes('recording/?')?{recordings:mode==='none'?[]:[recording]}:{genres:[{name:'hip hop',count:7}]}};};
 const id='12345678-1234-1234-1234-123456789abc';
 const recording={id,title:'A Song',score:100,length:180000,'artist-credit':[{artist:{name:'Artist'}}]};
-async function load(name){let s=fs.readFileSync('base44/functions/'+name+'/entry.ts','utf8');assert.ok(!s.includes('InvokeLLM'),'no built-in AI call');s=s.replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,'const createClientFromRequest=()=>globalThis.__genreClient;');const code=ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;return import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));}
+async function load(name){let s=fs.readFileSync('base44/functions/'+name+'/entry.ts','utf8');assert.ok(!s.includes('InvokeLLM'),'no built-in AI call');s=s.replace(/import\s*\{\s*createClientFromRequest\s*\}\s*from\s*[^;]+;/,'const createClientFromRequest=()=>globalThis.__genreClient;');const code=s;return import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));}
 const single=await load('detectGenre'),bulk=await load('classifyGenres');
 const apple={kind:'song',trackId:123,trackName:'A Song',artistName:'Artist',trackTimeMillis:180000,primaryGenreName:'Hip-Hop/Rap'};
 assert.equal(single.selectAppleGenre(track,[apple]),'Hip-Hop');
@@ -28,7 +27,7 @@ user={id:'owner',role:'user'};let result=await single.default(request({track_id:
 track={...track,title:'No match'};mode='none';writes=[];result=await single.default(request({track_id:'song'}));assert.equal((await result.json()).matched,false);assert.equal(writes.length,0);assert.equal(track.genre,'Soul');
 track={...track,title:'Network failure'};mode='fail';result=await single.default(request({track_id:'song'}));assert.equal(result.status,503);assert.equal(writes.length,0);
 assert.equal((await bulk.default(request({force:true}))).status,403,'bulk matching is admin only');
-user={id:'owner',role:'admin'};track={...track,title:'A Song'};mode='match';writes=[];result=await bulk.default(request({force:true}));const data=await result.json();assert.equal(data.processed,1);assert.equal(data.skip,1);assert.equal(data.has_more,false);
+user={id:'owner',role:'admin'};track={...track,title:'A Song'};mode='match';writes=[];result=await bulk.default(request({force:true}));const data=await result.json();assert.equal(data.audit_only,true);assert.equal(data.processed,0);assert.equal(data.changed,1);assert.equal(data.suggestions[0].suggested,'Hip-Hop');assert.equal(writes.length,0,'force audit never changes an existing genre');assert.equal(data.skip,1);assert.equal(data.has_more,false);
 mode='none';track={...track,title:'Unknown recording'};writes=[];result=await bulk.default(request({force:true}));assert.equal((await result.json()).unmatched,1);assert.equal(writes.length,0,'bulk leaves unmatched songs intact');
 console.log('PASS catalog genre identity, artist/version/duration checks, no-AI matching, authorization, failure preservation and bulk cursor behavior');
 
@@ -44,3 +43,29 @@ const suggestion = await single.default(request(preview));
 assert.equal(suggestion.status,200);
 assert.deepEqual(await suggestion.json(),{genre:'Hip-Hop',matched:true,source:'catalog'});
 assert.equal(writes.length,0,'upload preview does not change catalog records');
+
+// Comprehensive review is genuinely public-only, supports a stable cursor, and distinguishes matching vs a possible change.
+const validId='1234567890abcdef12345678';
+assert.equal(bulk.catalogGenre([{name:'R&B/Soul'}]),'R&B');
+assert.equal(bulk.catalogGenre([{name:'Pop Latino'}]),'Latin Pop');
+assert.equal(bulk.catalogGenre([{name:'Alternative Rock'}]),'Alternative Rock');
+assert.equal(bulk.selectAppleGenre({...track,duration_seconds:0,title:'A Song'},[apple]),null);
+assert.equal(bulk.selectAppleGenre({...track,title:'A Song',album_name:'Exact release'},[{...apple,collectionName:'Wrong release'}]),null);
+assert.equal(bulk.selectAppleGenre({...track,title:'A Song',album_name:'Exact release'},[{...apple,collectionName:'Exact release'}]),'Hip-Hop');
+assert.equal(bulk.selectAppleGenre({...track,title:'A Song'},[apple,{...apple,trackId:124,primaryGenreName:'Unknown tag'}]),null);
+assert.equal(bulk.selectGenreRecording({...track,title:'A Song',album_name:'Exact release'},[recording]),null);
+assert.equal(bulk.selectGenreRecording({...track,title:'A Song',album_name:'Exact release'},[{...recording,releases:[{title:'Exact release'}]}]).id,id);
+assert.equal(bulk.selectGenreRecording({...track,title:'A Song'},[recording,{...recording,id:'12345678-1234-1234-1234-123456789abd'}]),null);
+assert.equal(bulk.selectGenreRecording({...track,title:'A Song',artist:'Artist'},[{...recording,'artist-credit':[{artist:{name:'Someone'}},{artist:{name:'Artist'}}]}]),null);
+user={id:'admin',role:'admin'};mode='match';writes=[];
+let actualQuery,actualSort;
+entities.Track.filter=async(q,sort)=>{actualQuery=q;actualSort=sort;return [track]};
+track={...track,id:validId,title:'A Song',genre:'Hip-Hop',is_published:true,approval_status:'approved'};
+result=await bulk.default(request({audit_only:true,after:'000000000000000000000001'}));
+let receipt=await result.json();assert.equal(receipt.unchanged,1);assert.equal(receipt.after,validId);assert.equal(receipt.audit_only,true);
+assert.deepEqual(actualQuery,{approval_status:'approved',is_published:true,id:{$gt:'000000000000000000000001'}});assert.equal(actualSort,'id');assert.equal(writes.length,0);
+track={...track,is_published:false,approval_status:'private',genre:'Other'};result=await bulk.default(request({audit_only:true,after:''}));receipt=await result.json();assert.equal(receipt.skipped,1);assert.equal(receipt.changed,0);assert.equal(writes.length,0);
+track={...track,is_published:true,approval_status:'approved',genre:'Other'};result=await bulk.default(request({after:''}));receipt=await result.json();assert.equal(receipt.processed,1);assert.deepEqual(writes,[{id:validId,patch:{genre:'Hip-Hop'}}]);
+writes=[];entities.Track.get=async()=>({...track,genre:'Soul'});result=await bulk.default(request({after:''}));receipt=await result.json();assert.equal(receipt.skipped,1);assert.equal(writes.length,0);
+assert.equal((await bulk.default(request({after:'invalid'}))).status,400);
+console.log('PASS explicit all-genre audit, public-only scope, cursor, unchanged review, strict identity and stale-write guard');
