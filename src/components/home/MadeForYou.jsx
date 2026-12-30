@@ -11,6 +11,8 @@ import { useSafety } from '@/context/SafetyContext';
 import { base44 } from '@/api/base44Client';
 import { getRecentPlays } from '@/lib/recentPlays';
 import { buildPersonalMixes } from '@/lib/personalMixes';
+import {collectionQueueActive,collectionPlaybackQueue} from '@/lib/collectionPlayback';
+import {playableReleaseTrack} from '@/lib/albumDetailModel';
 import { reportActionError } from '@/lib/actionError';
 import MotionGradient from '@/components/MotionGradient';
 import TrackRow from '@/components/TrackRow';
@@ -26,11 +28,11 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
   const p = usePlayer(),{ blocked } = useSafety(),[busy, setBusy] = useState(false),[saving, setSaving] = useState(false),[saved, setSaved] = useState(null),[saveError, setSaveError] = useState('');
   const lock = useRef(false),saveLock = useRef(false),alive = useRef(true);
   useEffect(() => {alive.current = true;return () => {alive.current = false;};}, []);
-  const tracks = mix.tracks.filter((t) => !blocked.has(t.uploader_id));
-  const playing = p.isPlaying && tracks.some((t) => t.id === p.currentTrack?.id);
+  const tracks = mix.tracks.filter((t) => !blocked.has(t.uploader_id)&&playableReleaseTrack(t));
+  const active=collectionQueueActive(tracks,p.queue,p.currentTrack),playing=active&&p.isPlaying;
   async function play(shuffle = false) {
-    if (lock.current || !tracks.length) return;lock.current = true;setBusy(true);
-    try {if (!shuffle && tracks.some((t) => t.id === p.currentTrack?.id)) {p.togglePlay();return;}const queue = [...tracks];if (shuffle) for (let i = queue.length - 1; i > 0; i--) {const j = Math.floor(Math.random() * (i + 1));[queue[i], queue[j]] = [queue[j], queue[i]];}p.setShuffle(false);await p.playTrackAt(queue, 0);}
+    if (lock.current || !tracks.length || (shuffle&&tracks.length<2)) return;lock.current = true;setBusy(true);
+    try {if (!shuffle && active) {await p.togglePlay();return;}const queue=collectionPlaybackQueue(tracks,shuffle);p.setShuffle(false);await p.playTrackAt(queue,0);}
     catch (e) {reportActionError(e, 'This mix could not start. Please retry.');} finally {lock.current = false;if (alive.current) setBusy(false);}
   }
   async function save() {
@@ -59,7 +61,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
             <p className="release-subtitle">{[mix.subtitle, mix.kind==='genre'?'':tracks.length + (tracks.length === 1 ? ' song' : ' songs')].filter(Boolean).join(' · ')}</p>
             <div className="release-play-controls">
               <button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>
-                {busy ? <Loader2 size={22} className="animate-spin" /> : playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{playing ? 'Pause' : 'Play'}
+                {busy ? <Loader2 size={22} className="animate-spin" /> : playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{playing ? 'Pause' : active ? 'Resume' : 'Play'}
               </button>
               <button type="button" className="release-add-button release-shuffle-button" aria-label="Shuffle mix" disabled={busy || tracks.length < 2} onClick={() => play(true)}><Shuffle size={20} /><span>Shuffle</span></button>
             </div>
@@ -88,7 +90,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
    <div className="personal-mix-open-art" aria-hidden="true" />
    <h1>{mix.kind==="genre" ? mix.title : <BrandCopy>{mix.title}</BrandCopy>}</h1><p className="release-artist personal-mix-curator">{[...new Set(tracks.map(t=>t.artist || t.uploader_name).filter(Boolean))].slice(0,3).join(' · ') || mix.subtitle}</p>
    {headerExtra}
-   <div className="release-play-controls"><button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>{busy ? <Loader2 size={21} className="animate-spin" /> : playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}{playing ? 'Pause' : 'Play'}</button><button type="button" className="release-add-button" aria-label="Shuffle mix" disabled={busy || !tracks.length} onClick={() => play(true)}><Shuffle size={22} /></button>{saveButton}</div>
+   <div className="release-play-controls"><button type="button" className="release-play-button" disabled={busy || !tracks.length} onClick={() => play()}>{busy ? <Loader2 size={21} className="animate-spin" /> : playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}{playing ? 'Pause' : active ? 'Resume' : 'Play'}</button><button type="button" className="release-add-button" aria-label="Shuffle mix" disabled={busy || tracks.length<2} onClick={() => play(true)}><Shuffle size={22} /></button>{saveButton}</div>
   </section>
   <div className="personal-mix-page-body">
    <p className="personal-mix-page-description text-center">{mix.subtitle}</p>

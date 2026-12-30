@@ -1,5 +1,6 @@
 import {listenerAffinity,variedSongs,recordingKey} from './recommendationTaste.js';
 import {genreTracksFor,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount as plays} from './genreCatalogue.js';
+import {listeningAffinities} from './recommendationSignals.js';
 import {appearsInReleaseFeeds} from './releaseFeedVisibility.js';
 const formats = [
   ['essentials', 'Essentials', 'The most played songs in this genre.', ['#db1764', '#711fbd', '#251751']],
@@ -15,12 +16,17 @@ const formats = [
 const hash = value => Array.from(value).reduce((total, char) =>
   Math.imul(total ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 
-export function buildGenreMixes(genre, tracks, {uid='',recent:history=[],savedIds=new Set(),day=Math.floor(Date.now()/86400000)}={}) {
-  const usable = genreTracksFor(tracks,genre).filter(isGenrePlayable);
+export function buildGenreMixes(genre, tracks, {uid='',recent:history=[],savedIds=new Set(),favoriteTrackIds=[],favoriteArtists=[],dislikedTrackIds=[],recentSkipIds=[],sessions=[],day=Math.floor(Date.now()/86400000)}={}) {
+  const all = genreTracksFor(tracks,genre).filter(isGenrePlayable);
+  const excluded=new Set([...dislikedTrackIds,...recentSkipIds]);
+  const excludedRecordings=new Set(all.filter(t=>excluded.has(t.id)).map(recordingKey));
+  const usable=all.filter(t=>!excluded.has(t.id)&&!excludedRecordings.has(recordingKey(t)));
   const recent = [...usable].sort((a, b) => addedAt(b) - addedAt(a)||String(a.id).localeCompare(String(b.id)));
   const top = [...recent].sort((a, b) => plays(b) - plays(a));
   const rotationDay = day;
-  const affinity=listenerAffinity({recent:history,savedIds});
+  const affinity=listenerAffinity({recent:history.filter(t=>!excluded.has(t.id)),savedIds,favoriteTrackIds,favoriteArtists});
+  const weights=listeningAffinities(sessions,usable,day);
+  const scores=new Map(usable.map(t=>[t.id,affinity(t)+Math.min(6,weights.get(t.id)||0)]));
   const sources = {
     essentials: top,
     fresh: recent.filter(appearsInReleaseFeeds),
@@ -33,7 +39,7 @@ export function buildGenreMixes(genre, tracks, {uid='',recent:history=[],savedId
   const seen=new Set();
   return formats.slice(0, maxMixes).flatMap(([id, name, subtitle, palette]) => {
     const queue = sources[id] || [...usable].sort((a, b) =>
-      affinity(b)-affinity(a)||hash(uid+id + rotationDay + a.id) - hash(uid+id + rotationDay + b.id));
+      scores.get(b.id)-scores.get(a.id)||hash(uid+id + rotationDay + a.id) - hash(uid+id + rotationDay + b.id));
     const selection = variedSongs(queue,size,3);
     const signature=JSON.stringify(selection.map(recordingKey).sort());
     if(!selection.length||seen.has(signature))return [];

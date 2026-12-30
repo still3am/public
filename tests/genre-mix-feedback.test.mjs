@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {buildGenreMixes} from '../src/lib/genreMixes.js';
+import {genreAllSongs} from '../src/lib/genreCatalogue.js';
+const track=(id,extra={})=>({id,title:'Song '+id,artist:'Artist '+id,genre:'Hip-Hop',is_published:true,approval_status:'approved',audio_url:'synthetic',play_count:1,...extra});
+const tracks=Array.from({length:36},(_,i)=>track('t'+i,{play_count:100-i}));
+tracks.push(track('negative',{play_count:999,title:'Not for me',artist:'A'}),track('negative-copy',{title:'Not for me',artist:'A'}),track('skip',{play_count:998}),track('unapproved',{approval_status:'pending'}),track('private',{is_published:false}));
+const now=Date.now(),day=Math.floor(now/86400000);
+const result=buildGenreMixes('Hip-Hop',tracks,{uid:'u',day,dislikedTrackIds:['negative'],recentSkipIds:['skip'],favoriteTrackIds:['t30'],sessions:[{session_key:'s',track_id:'t31',started_at:new Date(now).toISOString(),listened_seconds:120,duration_seconds:125}]});
+assert.ok(result.length>0);
+const forbidden=new Set(['negative','negative-copy','skip','unapproved','private']);
+for(const m of result)assert.ok(m.tracks.every(t=>!forbidden.has(t.id)));
+assert.ok(result.find(m=>m.id==='rotation')?.tracks.some(t=>t.id==='t30'));
+assert.ok(result.find(m=>m.id==='rotation')?.tracks.some(t=>t.id==='t31'));
+const all=genreAllSongs(tracks,'Hip-Hop');assert.ok(all.rows.some(t=>t.id==='negative'));assert.ok(all.rows.some(t=>t.id==='skip'));
+assert.equal(buildGenreMixes('Hip-Hop',[tracks[0]],{dislikedTrackIds:[tracks[0].id]}).length,0);
+console.log('PASS genre mix feedback, duplicate-recording exclusion, likes/repeats and explicit browse unchanged');

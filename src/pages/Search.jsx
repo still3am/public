@@ -20,6 +20,7 @@ import { useSafety } from "@/context/SafetyContext";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import { PersonalMixContent } from "@/components/home/MadeForYou";
+import {useGenreTaste} from "@/hooks/useGenreTaste";
 import { buildGenreMixes } from "@/lib/genreMixes";
 import GenreBrowse, { GenreHeader, GenreAllSongs } from "@/components/search/GenreBrowse";
 import VinylCrate from "@/components/search/VinylCrate";
@@ -169,7 +170,8 @@ export default function Search() {
   const partial=!completeCatalogue.current&&(loadingAll||Boolean(browseError));
   // Do not expose transient playlist IDs or order while the first catalog scan
   // is incomplete. Genre browsing can paint immediately from authorized pages.
-  const genreMixes=useMemo(()=>genre&&!partial?buildGenreMixes(genre,genreTracks,{uid:user?.id,recent:recentMusic,savedIds}):[],[genre,genreTracks,partial,user?.id,recentMusic,savedIds]);
+  const genreTaste=useGenreTaste(user?.id,active&&!!genre&&!hasQuery);
+  const genreMixes=useMemo(()=>genre&&!partial&&(!user?.id||genreTaste.taste)?buildGenreMixes(genre,genreTracks,{uid:user?.id,recent:recentMusic,savedIds,favoriteTrackIds:genreTaste.taste?.favorite_track_ids||[],favoriteArtists:genreTaste.taste?.favorite_artists||[],dislikedTrackIds:genreTaste.taste?.disliked_track_ids||[],recentSkipIds:genreTaste.taste?.recent_skip_ids||[],sessions:genreTaste.sessions}):[],[genre,genreTracks,partial,user?.id,recentMusic,savedIds,genreTaste.taste,genreTaste.sessions]);
   const mixId = searchParams.get("mix");
   const genreSongs=!!genre&&!hasQuery&&!mixId&&searchParams.get("songs")==="all";
   const genreMix = genreMixes.find(mix => mix.id === mixId);
@@ -274,14 +276,14 @@ export default function Search() {
 
 
         genre && mixId && !genreMix ?
-        loadingAll ? loader :
+        loadingAll || genreTaste.loading ? loader :
         browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
         <div className="space-y-4">
-          <EmptyState title="This playlist is unavailable" description="Browse the other playlists in this genre." />
+          <EmptyState title="This playlist is unavailable" description={genreTaste.failed?"Your listening preferences couldn’t load. Browse the genre while the connection recovers.":"Browse the other playlists in this genre."} />
           <Button variant="outline" onClick={() => chooseGenre(genre)}>Back to genre</Button>
         </div> :
         genreMix ?
-        <PersonalMixContent key={genre + ":" + genreMix.id} mix={genreMix} uid={user?.id}
+        <PersonalMixContent key={(user?.id||"guest")+":"+genre+":"+genreMix.id} mix={genreMix} uid={user?.id}
           onBack={() => chooseGenre(genre)} backLabel="Back to genre" /> :
         genre ?
         <section aria-label={genre} className="min-w-0">
