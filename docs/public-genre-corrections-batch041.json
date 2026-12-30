@@ -1,0 +1,55 @@
+{
+  "batch": "041",
+  "created_at": "2026-12-30T08:25:39.782Z",
+  "scope": "approved published exact recording/release metadata; existing category audit",
+  "records": [
+    {
+      "id": "6b1882cfb2c1d694ad362c9e",
+      "title": "Song for the Countryside",
+      "artist": "Passenger, Jack Wolfe",
+      "album_name": "Song for the Countryside",
+      "duration_seconds": 149,
+      "genre": "Country",
+      "old_genre": "Country",
+      "new_genre": "Singer/Songwriter",
+      "source": "https://music.apple.com/us/album/song-for-the-countryside-feat-jack-wolfe-single/1826637699",
+      "evidence": "Exact Passenger/Jack Wolfe 2025 single explicitly Singer/Songwriter, soundtrack project but exact single metadata over inferred Country."
+    },
+    {
+      "id": "6b106b098391fce103c7d1b0",
+      "title": "Santa Claus Is Coming to Town",
+      "artist": "Frank Sinatra",
+      "album_name": "Ultimate Christmas",
+      "duration_seconds": 135,
+      "genre": "Jazz",
+      "old_genre": "Jazz",
+      "new_genre": "Holiday",
+      "source": "https://music.apple.com/us/album/ultimate-christmas/1440880106",
+      "evidence": "Universal official Holiday release; exact Frank Sinatra track https://music.apple.com/us/song/1440880512; holiday context rather than generic Jazz."
+    },
+    {
+      "id": "6afcfea68d6066f63cbe0720",
+      "title": "Love Me Not",
+      "artist": "Ravyn Lenae",
+      "album_name": "Love Me Not / Love Is Blind",
+      "duration_seconds": 213,
+      "genre": "Blues",
+      "old_genre": "Blues",
+      "new_genre": "R&B",
+      "source": "https://www.qobuz.com/us-en/album/love-me-not-love-is-blind-ravyn-lenae/fo6y7s9nybqqb",
+      "evidence": "Exact Atlantic two-track release R&B; official Bird's Eye album R&B/Soul https://music.apple.com/us/album/birds-eye/1743852410; hybrid indie pop/soul, not Blues."
+    },
+    {
+      "id": "6afcf2bc81f7747236367f17",
+      "title": "La botella",
+      "artist": "Enrique Iglesias, El Alfa",
+      "album_name": "FINAL (Vol.2)",
+      "duration_seconds": 186,
+      "genre": "Jazz",
+      "old_genre": "Jazz",
+      "new_genre": "Latin Pop",
+      "source": "https://www.beatport.com/track/la-botella/21618095",
+      "evidence": "Sony Music Latin exact Original Mix labelled Latin Pop; Apple exact album track https://music.apple.com/us/song/1727791219, Latin-pop/dembow crossover not Jazz."
+    }
+  ]
+}
