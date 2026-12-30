@@ -1,0 +1,79 @@
+{
+  "batch": "043",
+  "created_at": "2026-12-30T09:21:42.488Z",
+  "scope": "approved published exact recording/release metadata only; duration mismatch held",
+  "records": [
+    {
+      "id": "6afcffede8c7662794913b0b",
+      "title": "Just a Nigga",
+      "artist": "G Herbo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://www.beatport.com/track/just-a-nigga/22902573",
+      "evidence": "Exact Machine Entertainment Group recording classified Hip-Hop, 3:02 matches 182s."
+    },
+    {
+      "id": "6b188f6770984021a1463b98",
+      "title": "Spam 2 Lamb",
+      "artist": "G Herbo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 219,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://www.qobuz.com/us-en/album/ptsd-deluxe-g-herbo/p47cmnf031v52",
+      "evidence": "Distributor album Hip-Hop/Rap, exact G Herbo Spam 2 Lamb 3:38 matches 219s."
+    },
+    {
+      "id": "6b188f7862c99e0327ab2386",
+      "title": "Tired (feat. Lil Bibby)",
+      "artist": "G Herbo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 219,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://www.beatport.com/track/tired-feat-lil-bibby/22902153",
+      "evidence": "Machine Entertainment Group original with both named artists, Hip-Hop, 3:38 matches 219s."
+    },
+    {
+      "id": "6b1883e88eda7646047d5140",
+      "title": "Used To Be - Rasster Remix",
+      "artist": "GASHI, Rasster",
+      "album_name": "Used To Be (Rasster Remix)",
+      "duration_seconds": 152,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Dance-Pop",
+      "source": "https://www.beatport.com/label/honesty-saves-timerca-records/68006/tracks?page=1&per_page=50",
+      "evidence": "RCA exact Rasster remix listed Dance / Pop, 2:32 equals 152 seconds."
+    },
+    {
+      "id": "6b1883b749510f68c832791d",
+      "title": "That's Mine (feat. Ledri Vula)",
+      "artist": "GASHI, Ledri Vula",
+      "album_name": "That's Mine (feat. Ledri Vula)",
+      "duration_seconds": 225,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Trap",
+      "source": "https://www.beatport.com/artist/ledri-vula/745989/tracks",
+      "evidence": "Exact GASHI/Ledri Vula original single label catalog lists Trap / Future Bass, 3:44 matches 225s; nearest existing category Trap."
+    },
+    {
+      "id": "6b189bd095fc0102d80e9369",
+      "title": "Streets",
+      "artist": "Gabzy",
+      "album_name": "Unknown Album",
+      "duration_seconds": 154,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "R&B",
+      "source": "https://music.apple.com/us/album/streets-single/6837379184",
+      "evidence": "NQ Records / The Plug exact 2026 Gabzy single identified R&B/Soul; 2:31 single metadata within 3s of 154s catalog."
+    }
+  ]
+}
