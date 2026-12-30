@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { createAuthActionGate, authAvailabilityMessage } from "@/lib/authFormActions";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PasswordInput from "@/components/PasswordInput";
 import { Label } from "@/components/ui/label";
-import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
+import { UserPlus, Mail, Lock } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
@@ -24,6 +25,8 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const actionGate = useRef(null);
+  if (!actionGate.current) actionGate.current = createAuthActionGate();
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [resending,setResending]=useState(false),[resendWait,setResendWait]=useState(0);
@@ -31,13 +34,14 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if(loading)return;
+    if(loading||actionGate.current.busy)return;
     setError("");
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
     if(!accepted){setError('Accept the terms and confirm you are at least 13 to continue.');return;}
+    const end = actionGate.current.begin(); if (!end) return;
     setLoading(true);
     try {
       await base44.auth.register({ email:email.trim(), password });
@@ -45,12 +49,13 @@ export default function Register() {
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
-      setLoading(false);
+      end(); setLoading(false);
     }
   };
 
   const handleVerify = async () => {
-    if(loading||resending||otpCode.length!==6)return;
+    if(loading||resending||!/^\d{6}$/.test(otpCode))return;
+    const end = actionGate.current.begin(); if (!end) return;
     setError("");
     setLoading(true);
     try {
@@ -65,12 +70,13 @@ export default function Register() {
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {
-      setLoading(false);
+      end(); setLoading(false);
     }
   };
 
   const handleResend = async () => {
     if(resending||loading||resendWait)return;
+    const end = actionGate.current.begin(); if (!end) return;
     setResending(true);setError("");
     try {
       await base44.auth.resendOtp(email);setResendWait(30);
@@ -80,28 +86,22 @@ export default function Register() {
       });
     } catch (err) {
       setError(err.message || "Failed to resend code");
-    }finally{setResending(false);}
+    }finally{end();setResending(false);}
   };
 
-  const handleGoogle = () => {
-    if(!accepted){setError('Accept the terms and confirm you are at least 13 to continue.');return;}
-    base44.auth.loginWithProvider("google", safeReturnTo());
+
+  const handleProvider = async (provider) => {
+    if(!accepted){setError("Accept the terms and confirm you are at least 13 to continue.");return;}
+    const end = actionGate.current.begin();
+    if (!end) return;
+    setError(""); setLoading(true);
+    try {
+      await base44.auth.loginWithProvider(provider, safeReturnTo());
+    } catch (err) {
+      setError(authAvailabilityMessage(err, "Could not open sign-in. Please try again."));
+    } finally { end(); setLoading(false); }
   };
 
-  const handleApple = () => {
-    if(!accepted){setError('Accept the terms and confirm you are at least 13 to continue.');return;}
-    base44.auth.loginWithProvider("apple", safeReturnTo());
-  };
-
-  const handleFacebook = () => {
-    if(!accepted){setError('Accept the terms and confirm you are at least 13 to continue.');return;}
-    base44.auth.loginWithProvider("facebook", safeReturnTo());
-  };
-
-  const handleMicrosoft = () => {
-    if(!accepted){setError('Accept the terms and confirm you are at least 13 to continue.');return;}
-    base44.auth.loginWithProvider("microsoft", safeReturnTo());
-  };
 
   if (showOtp) {
     return (
@@ -112,7 +112,7 @@ export default function Register() {
         subtitle={`We sent a code to ${email}`}
       >
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
             {error}
           </div>
         )}
@@ -121,7 +121,7 @@ export default function Register() {
             aria-label="Email verification code" inputMode="numeric" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();handleVerify();}}}
             maxLength={6}
             value={otpCode}
-            onChange={setOtpCode}
+            onChange={code=>setOtpCode(code.replace(/\D/g,"").slice(0,6))}
             autoFocus
             autoComplete="one-time-code"
           >
@@ -138,11 +138,10 @@ export default function Register() {
         <Button
           className="w-full h-12 font-medium"
           onClick={handleVerify}
-          disabled={loading || resending || otpCode.length < 6}
+          disabled={loading || resending || !/^\d{6}$/.test(otpCode)}
         >
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Verifying...
             </>
           ) : (
@@ -151,7 +150,7 @@ export default function Register() {
         </Button>
         <p className="text-center text-sm text-muted-foreground mt-4">
           Didn't receive the code?{" "}
-          <button disabled={resending||loading||resendWait>0} onClick={handleResend} className="text-primary font-medium hover:underline disabled:opacity-50">
+          <button disabled={resending||loading||resendWait>0} onClick={handleResend} className="text-primary font-medium hover:underline disabled:opacity-50 min-h-11 px-2">
             {resending?"Sending…":resendWait?`Resend in ${resendWait}s`:"Resend"}
           </button>
         </p>
@@ -174,12 +173,19 @@ export default function Register() {
         </>
       }
     >
+      {error && (
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          {error}
+        </div>
+      )}
+
+      <div className="auth-consent mb-5 flex items-start gap-3 text-sm"><input id="register-consent" type="checkbox" checked={accepted} disabled={loading} onChange={e=>setAccepted(e.target.checked)} aria-describedby="register-policy" className="mt-1 h-5 w-5 shrink-0 accent-current"/><div><label htmlFor="register-consent" className="block min-h-6 cursor-pointer">I am at least 13 and accept the terms and community standards.</label><p id="register-policy" className="text-xs text-muted-foreground mt-1">Read the <Link className="underline" to="/terms">terms and community standards</Link> and <Link className="underline" to="/privacy">privacy policy</Link>.</p></div></div>
       <div className="space-y-3 mb-6">
         {providers.includes('apple')&&(
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          onClick={handleApple}
+          disabled={loading} onClick={()=>handleProvider("apple")}
         >
           <AppleIcon className="w-5 h-5 mr-2" />
           Continue with Apple
@@ -189,7 +195,7 @@ export default function Register() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          onClick={handleGoogle}
+          disabled={loading} onClick={()=>handleProvider("google")}
         >
           <GoogleIcon className="w-5 h-5 mr-2" />
           Continue with Google
@@ -199,7 +205,7 @@ export default function Register() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          onClick={handleFacebook}
+          disabled={loading} onClick={()=>handleProvider("facebook")}
         >
           <FacebookIcon className="w-5 h-5 mr-2" />
           Continue with Facebook
@@ -209,7 +215,7 @@ export default function Register() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          onClick={handleMicrosoft}
+          disabled={loading} onClick={()=>handleProvider("microsoft")}
         >
           <MicrosoftIcon className="w-5 h-5 mr-2" />
           Continue with Microsoft
@@ -226,14 +232,8 @@ export default function Register() {
         </div>
       </div>
 
-      {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-          {error}
-        </div>
-      )}
 
-      <label className="flex items-start gap-2 text-xs mb-4"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> <span>I am at least 13 and accept the <Link className="underline" to="/terms">terms and community standards</Link>. Read the <Link className="underline" to="/privacy">privacy policy</Link>.</span></label>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <div className="relative">
@@ -242,7 +242,6 @@ export default function Register() {
               id="email"
               type="email" inputMode="email" autoCapitalize="none" spellCheck={false}
               autoComplete="email"
-              autoFocus
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -286,7 +285,6 @@ export default function Register() {
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Creating account...
             </>
           ) : (

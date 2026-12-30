@@ -11,3 +11,9 @@
 .auth-brand-motion input{font-size:16px;}
 @media(max-width:640px){.auth-layout.auth-brand-motion{padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);}}
 @media(prefers-reduced-motion:reduce){.auth-brand-gradient canvas{transition:none!important;}}
+
+/* The first visible form stays usable with mobile keyboards and long account names. */
+.auth-content{min-width:0;overflow-wrap:anywhere;}
+.auth-layout input:not([type=checkbox]){font-size:16px;}
+.auth-consent label{line-height:1.5;}
+@media(max-width:640px){.auth-layout:not(.auth-brand-motion){padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);}.auth-layout{align-items:flex-start;}.auth-brand-motion .auth-content>.text-center{padding:16px 8px;margin-bottom:12px;}}

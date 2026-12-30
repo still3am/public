@@ -1,12 +1,13 @@
 import { safeReturnTo } from "@/lib/authReturnTo";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
+import { createAuthActionGate, authAvailabilityMessage } from "@/lib/authFormActions";
 import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PasswordInput from "@/components/PasswordInput";
 import { Label } from "@/components/ui/label";
-import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
+import { LogIn, Mail, Lock } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import AppleIcon from "@/components/AppleIcon";
@@ -22,37 +23,37 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const actionGate = useRef(null);
+  if (!actionGate.current) actionGate.current = createAuthActionGate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    const end = actionGate.current.begin();
+    if (!end) return;
     setError("");
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email.trim(), password);
       window.location.href = safeReturnTo();
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      setError(authAvailabilityMessage(err, "Could not sign in. Check your email and password, or reset your password."));
     } finally {
-      setLoading(false);
+      end(); setLoading(false);
     }
   };
 
-  const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", safeReturnTo());
+
+  const handleProvider = async (provider) => {
+    const end = actionGate.current.begin();
+    if (!end) return;
+    setError(""); setLoading(true);
+    try {
+      await base44.auth.loginWithProvider(provider, safeReturnTo());
+    } catch (err) {
+      setError(authAvailabilityMessage(err, "Could not open sign-in. Please try again."));
+    } finally { end(); setLoading(false); }
   };
 
-  const handleApple = () => {
-    base44.auth.loginWithProvider("apple", safeReturnTo());
-  };
-
-  const handleFacebook = () => {
-    base44.auth.loginWithProvider("facebook", safeReturnTo());
-  };
-
-  const handleMicrosoft = () => {
-    base44.auth.loginWithProvider("microsoft", safeReturnTo());
-  };
 
   return (
     <AuthLayout
@@ -78,7 +79,7 @@ export default function Login() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          disabled={loading} onClick={handleApple}>
+          disabled={loading} onClick={()=>handleProvider("apple")}>
           
           <AppleIcon className="w-5 h-5 mr-2" />
           Continue with Apple
@@ -88,7 +89,7 @@ export default function Login() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          disabled={loading} onClick={handleGoogle}>
+          disabled={loading} onClick={()=>handleProvider("google")}>
           
           <GoogleIcon className="w-5 h-5 mr-2" />
           Continue with Google
@@ -98,7 +99,7 @@ export default function Login() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          disabled={loading} onClick={handleFacebook}>
+          disabled={loading} onClick={()=>handleProvider("facebook")}>
           
           <FacebookIcon className="w-5 h-5 mr-2" />
           Continue with Facebook
@@ -108,7 +109,7 @@ export default function Login() {
         <Button
           variant="outline"
           className="w-full h-12 text-sm font-medium"
-          disabled={loading} onClick={handleMicrosoft}>
+          disabled={loading} onClick={()=>handleProvider("microsoft")}>
           
           <MicrosoftIcon className="w-5 h-5 mr-2" />
           Continue with Microsoft
@@ -126,13 +127,13 @@ export default function Login() {
       </div>
 
       {error &&
-      <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+      <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
         </div>
       }
 
       <nav aria-label="Privacy and support" className="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-muted-foreground mb-4 w-full"><Link to="/privacy" className="underline underline-offset-2">Privacy</Link><span aria-hidden="true">·</span><Link to="/terms" className="underline underline-offset-2">Terms</Link><span aria-hidden="true">·</span><Link to="/support" className="underline underline-offset-2">Support</Link></nav>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <div className="relative">
@@ -173,7 +174,6 @@ export default function Login() {
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ?
           <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Logging in...
             </> :
 

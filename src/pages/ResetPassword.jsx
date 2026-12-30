@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
+import { createAuthActionGate, authAvailabilityMessage } from "@/lib/authFormActions";
 import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/PasswordInput";
 import { Label } from "@/components/ui/label";
-import { Lock, Loader2, AlertTriangle } from "lucide-react";
+import { Lock, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
 export default function ResetPassword() {
@@ -15,16 +16,19 @@ export default function ResetPassword() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const actionGate = useRef(null);
+  if (!actionGate.current) actionGate.current = createAuthActionGate();
   const [expired,setExpired]=useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if(loading)return;
+    if(loading||actionGate.current.busy)return;
     setError("");
     if (newPassword !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
+    const end=actionGate.current.begin(); if(!end)return;
     setLoading(true);
     try {
       await base44.auth.resetPassword({ resetToken, newPassword });
@@ -34,9 +38,9 @@ export default function ResetPassword() {
       const status=err.status??err.response?.status;
       const invalid=[400,401,404,410,422].includes(status)&&!/password.*(?:weak|short|length|character)/i.test(err.message||"");
       setExpired(invalid);
-      setError(invalid?"This reset link has expired or has already been used. Request a new link and open the newest email.":/password.*(?:weak|short|length|character)/i.test(err.message||"")?"Choose a stronger password and try again.":"Your password could not reset. Check your connection and try again.");
+      setError(invalid?"This reset link has expired or has already been used. Request a new link and open the newest email.":/password.*(?:weak|short|length|character)/i.test(err.message||"")?"Choose a stronger password and try again.":authAvailabilityMessage(err,"Your password could not reset. Check your connection and try again."));
     } finally {
-      setLoading(false);
+      end(); setLoading(false);
     }
   };
 
@@ -66,11 +70,11 @@ export default function ResetPassword() {
       subtitle="Enter your new password below"
     >
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}{expired&&<Link to="/forgot-password" className="block mt-3 underline font-semibold">Request a new reset link</Link>}
         </div>
       )}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="password">New Password</Label>
           <div className="relative">
@@ -79,7 +83,6 @@ export default function ResetPassword() {
               id="password"
               type="password"
               autoComplete="new-password"
-              autoFocus
               placeholder="••••••••"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -107,7 +110,6 @@ export default function ResetPassword() {
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Resetting...
             </>
           ) : (
