@@ -1,0 +1,197 @@
+{
+  "batch": 30,
+  "prepared": "2026-12-30",
+  "mode": "Guarded exact approved public Track IDs; prior genre Other",
+  "records": [
+    {
+      "id": "6b18900724e3067e3ffffba3",
+      "title": "sister",
+      "artist": "2hollis",
+      "album_name": "boy",
+      "duration_seconds": 216,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Pop",
+      "references": [
+        "https://music.apple.com/us/album/boy/1746250658",
+        "https://music.apple.com/us/song/1746250850"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6afcf069ceb52b0b84fabcd6",
+      "title": "jeans",
+      "artist": "2hollis",
+      "album_name": "jeans",
+      "duration_seconds": 181,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Pop",
+      "references": [
+        "https://music.apple.com/us/album/jeans-single/1713235662"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6aff72dc7b422fd5d5032b60",
+      "title": "Many Men (Wish Death)",
+      "artist": "50 Cent",
+      "album_name": "Get Rich Or Die Tryin'",
+      "duration_seconds": 256,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Hip-Hop",
+      "references": [
+        "https://music.apple.com/us/album/in-da-club/363908?i=363878"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6b1887596efef559113bd5c3",
+      "title": "Times Like These",
+      "artist": "Addison Rae",
+      "album_name": "Addison",
+      "duration_seconds": 233,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Pop",
+      "references": [
+        "https://music.apple.com/us/album/addison/1809015416",
+        "https://music.apple.com/us/song/1809015882"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6b1885d8507d8197daaaae18",
+      "title": "Pretty Baby",
+      "artist": "Alex Sampson",
+      "album_name": "Pretty Baby",
+      "duration_seconds": 204,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Pop",
+      "references": [
+        "https://music.apple.com/us/album/pretty-baby-single/1747984284"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6aff7d3ffa563869a9d6d4b1",
+      "title": "Mr. Saxobeat - Radio Edit",
+      "artist": "Alexandra Stan",
+      "album_name": "Saxobeats",
+      "duration_seconds": 195,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Dance",
+      "references": [
+        "https://music.apple.com/us/album/saxobeats/1712539391",
+        "https://music.apple.com/us/song/1712539392"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6b188c084b55d753c4d70572",
+      "title": "s2wik",
+      "artist": "Aminé",
+      "album_name": ".mp3s",
+      "duration_seconds": 167,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Hip-Hop",
+      "references": [
+        "https://music.apple.com/us/album/mp3s-ep/1780060176",
+        "https://music.apple.com/us/song/1780060181"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6b188bd0f0831416365f28f3",
+      "title": "Passenger Princess (feat. Smino)",
+      "artist": "Aminé, Smino",
+      "album_name": "Passenger Princess / Adam",
+      "duration_seconds": 172,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Hip-Hop",
+      "references": [
+        "https://music.apple.com/us/album/passenger-princess-adam-single/1777607118",
+        "https://music.apple.com/us/song/1777612937"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6b1887e1357e93bb39d59900",
+      "title": "Rise Up",
+      "artist": "Andra Day",
+      "album_name": "Cheers to the Fall",
+      "duration_seconds": 253,
+      "genre": "Other",
+      "old": "Other",
+      "new": "R&B",
+      "references": [
+        "https://music.apple.com/us/album/cheers-to-the-fall/996787628",
+        "https://music.apple.com/us/song/996788062"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6aff74460cf95fb7190f1e90",
+      "title": "Memory Leaves",
+      "artist": "Anomalie, Masego",
+      "album_name": "Memory Leaves",
+      "duration_seconds": 197,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Electronic",
+      "references": [
+        "https://music.apple.com/us/album/memory-leaves-feat-masego-single/1608162134"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6aff7202bfde7c2244e7bac8",
+      "title": "Magic (feat. Rivers Cuomo)",
+      "artist": "B.o.B, Rivers Cuomo",
+      "album_name": "B.o.B Presents: The Adventures of Bobby Ray",
+      "duration_seconds": 196,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Hip-Hop",
+      "references": [
+        "https://music.apple.com/us/album/airplanes-pt-2-feat-eminem-hayley-williams/367433075?i=367433280",
+        "https://music.apple.com/us/song/367433166"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6aff797ed06ac49e96ef94b4",
+      "title": "No One Like The Lord/Nadie Como El Señor - Live",
+      "artist": "Bethel Music, Jenn Johnson, Christine D'Clario",
+      "album_name": "No One Like The Lord/Nadie Como El Señor (Live)",
+      "duration_seconds": 468,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Christian & Gospel",
+      "references": [
+        "https://music.apple.com/us/album/no-one-like-the-lord-nadie-como-el-se%C3%B1or-live-single/1836479971"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    },
+    {
+      "id": "6aff73eb178b6770dbb737b7",
+      "title": "Me, Myself and I",
+      "artist": "Beyoncé",
+      "album_name": "Dangerously In Love",
+      "duration_seconds": 301,
+      "genre": "Other",
+      "old": "Other",
+      "new": "R&B",
+      "references": [
+        "https://music.apple.com/us/album/dangerously-in-love/201274359",
+        "https://music.apple.com/us/playlist/2000s-r-b-hits/pl.5f3d962d8e324b66ae2c5ce9a6163833"
+      ],
+      "evidence": "Exact primary artist and title, matching named release (single/EP suffix or featured artist formatting normalized), release-specific genre metadata; no music retrieved."
+    }
+  ]
+}
