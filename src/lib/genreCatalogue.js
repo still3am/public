@@ -50,3 +50,14 @@ export function genreVideoPage(rows,limit=GENRE_VIDEO_PAGE_SIZE){
  const count=Math.max(GENRE_VIDEO_PAGE_SIZE,Math.floor(Number(limit)||GENRE_VIDEO_PAGE_SIZE));
  return rows.slice(0,count);
 }
+
+const genreSearchText=value=>clean(value).normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("en");
+export function genreAllSongs(tracks,genre,query=""){
+ const terms=genreSearchText(query).split(/\s+/).filter(Boolean);
+ const rows=genreRanking(genreTracksFor(tracks,genre)).filter(track=>{
+  const value=genreSearchText([track.title,track.artist,track.album_name].filter(Boolean).join(" "));
+  return terms.every(term=>value.includes(term));
+ });
+ const queue=rows.filter(isGenrePlayable);
+ return {rows,queue,positions:new Map(queue.map((track,index)=>[track.id,index]))};
+}

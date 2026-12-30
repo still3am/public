@@ -3,12 +3,14 @@ import {useLongPressMenu} from '@/hooks/useLongPressMenu';
 import TrackOptionsMenu from '@/components/track/TrackOptionsMenu';
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Disc3 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Disc3, Search, X } from "lucide-react";
 import { MixArt } from "@/components/home/MadeForYou";
-import { genreRanking,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE } from "@/lib/genreCatalogue";
+import { genreRanking,isGenrePlayable,genreAllSongs,newestGenreDate as addedAt,genrePlayCount,genreShelfTarget,genreVideoPage,GENRE_VIDEO_PAGE_SIZE } from "@/lib/genreCatalogue";
 import { appearsInReleaseFeeds } from "@/lib/releaseFeedVisibility";
 import ReleaseList from "@/components/ReleaseList";
 import TrackCard from "@/components/TrackCard";
+import TrackRow from "@/components/TrackRow";
+import IncrementalList from "@/components/IncrementalList";
 import ScrollShelf from "@/components/ScrollShelf";
 import { useCoverUrl } from "@/hooks/useCoverUrl";
 import { albumUrl, groupAlbums } from "@/lib/albumModel";
@@ -26,14 +28,14 @@ function Artwork({ source, className = "" }) {
     : <div className={`grid place-items-center bg-muted ${className}`}><Disc3 aria-hidden="true" /></div>;
 }
 
-export function GenreHeader({ genre, tracks, onBack,partial=false,incompleteError=false }) {
+export function GenreHeader({ genre, tracks, onBack,partial=false,incompleteError=false,backLabel="Back to all genres" }) {
   const cover = tracks.find(track => track.cover_art_url)?.cover_art_url;
   const hue = Array.from(genre).reduce((value, char) => (value * 31 + char.codePointAt(0)) % 360, 0);
 
   return <header className="genre-masthead" style={{ "--genre-hue": hue }}>
     {cover && <div aria-hidden="true" className="genre-masthead-cover"><Artwork source={cover} /></div>}
     <button data-navigation-circle="" type="button" onClick={onBack}
-      aria-label="Back to all genres" className="genre-masthead-back">
+      aria-label={backLabel} className="genre-masthead-back">
       <ArrowLeft size={20} />
     </button>
     <h1>{genre}</h1>
@@ -173,11 +175,12 @@ export default function GenreBrowse({ genre, tracks, mixes, partial=false }) {
         <MixArt mix={mix} />
       </Link>)}
     </Shelf>}
-    {popular.length > 0 && <section aria-labelledby="genre-top-songs-heading" className="genre-shelf min-w-0">
+    {!!tracks.length && <section aria-labelledby="genre-top-songs-heading" className="genre-shelf min-w-0">
       <div className="genre-shelf-heading">
-        <h2 id="genre-top-songs-heading" className="text-[22px] font-bold tracking-tight md:text-2xl">Top Songs</h2>
+        <h2 id="genre-top-songs-heading" className="text-[22px] font-bold tracking-tight md:text-2xl">{popular.length?"Top Songs":"Songs"}</h2>
+        <Link className="genre-view-all" to={{search:new URLSearchParams({genre,songs:"all"}).toString()}} state={{genreSongsEntry:true}} aria-label={`View all ${genre} songs`}>View all <ChevronRight size={15} aria-hidden="true"/></Link>
       </div>
-      <ReleaseList tracks={popular.slice(0, 16)} queue={popular} label="Top songs" />
+      {popular.length?<ReleaseList tracks={popular.slice(0, 16)} queue={popular} label="Top songs" />:<p className="text-sm text-muted-foreground">Browse the published songs in this genre.</p>}
     </section>}
 
     {releases.length > 0 && <Shelf title="Releases">
@@ -242,4 +245,24 @@ function NewsStory({ story, lead = false }) {
       </p>
     </div>
   </a>;
+}
+
+/** Full genre browse reuses the already authorized catalogue and standard rows.
+ * Search only within this genre; the playback queue follows the visible result.
+ */
+export function GenreAllSongs({genre,tracks,partial=false}){
+ const [query,setQuery]=useState("");
+ const input=useRef(null),heading=useRef(null);
+ useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
+ const {rows,queue,positions}=useMemo(()=>genreAllSongs(tracks,genre,query),[tracks,genre,query]);
+ return <section aria-labelledby="genre-all-songs-heading" className="genre-all-songs">
+   <h2 ref={heading} tabIndex={-1} id="genre-all-songs-heading" className="genre-shelf-title">All songs</h2>
+   <div className="genre-all-filter">
+     <Search size={18} aria-hidden="true"/>
+     <input ref={input} value={query} type="search" autoComplete="off" aria-label={`Search ${genre} songs`} placeholder="Find a song or artist" onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"&&query&&!e.nativeEvent.isComposing){e.preventDefault();setQuery("");}}}/>
+     {query&&<button type="button" aria-label="Clear genre search" onClick={()=>{setQuery("");input.current?.focus();}}><X size={18} aria-hidden="true"/></button>}
+   </div>
+   {!rows.length?<p className="py-8 text-sm text-muted-foreground" role="status">{partial?"More music is loading…":query.trim()?"No songs match this search.":"No published songs in this genre."}</p>:
+   <IncrementalList items={rows} resetKey={genre+":"+query} showCount={false} className="genre-all-list" renderItem={track=><TrackRow key={track.id} track={track} genreShelf hideCatalogMeta playable={positions.has(track.id)} queue={queue} queueIndex={positions.get(track.id)??-1}/>}/>}
+ </section>;
 }

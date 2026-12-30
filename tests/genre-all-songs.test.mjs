@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {genreAllSongs} from '../src/lib/genreCatalogue.js';
+const row=(id,extra={})=>({id,title:'Song '+id,artist:'Artist',genre:'Rock',is_published:true,approval_status:'approved',audio_url:'synthetic',play_count:1,...extra});
+const rows=Array.from({length:190},(_,i)=>row(String(i),{play_count:i}));
+rows.push(row('another',{genre:'Pop'}),row('private',{is_published:false}),row('rejected',{approval_status:'rejected'}),row('held',{audio_url:'',title:'Étoile',artist:'Björk'}),row('signed',{audio_url:'',_private_audio:true,title:'Étoile Acoustic',artist:'Björk'}),rows[150]);
+const all=genreAllSongs(rows,'rock');
+assert.equal(all.rows.length,192);assert.equal(all.queue.length,191);assert.equal(all.rows[0].id,'189');assert.equal(all.positions.has('held'),false);assert.equal(all.positions.has('signed'),true);
+const filtered=genreAllSongs(rows,'Rock','bjork etoile');
+assert.deepEqual(new Set(filtered.rows.map(t=>t.id)),new Set(['held','signed']));assert.deepEqual(filtered.queue.map(t=>t.id),['signed']);assert.equal(filtered.positions.get('signed'),0);
+assert.equal(genreAllSongs(rows,'Rock','does not exist').rows.length,0);
+assert.equal(genreAllSongs(rows,'Pop').rows.length,1);
+console.log('PASS complete genre list, accent-insensitive filtering, authorization markers, exact visible queue, duplicate protection and >16 songs');

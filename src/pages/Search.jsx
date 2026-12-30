@@ -21,7 +21,7 @@ import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import { PersonalMixContent } from "@/components/home/MadeForYou";
 import { buildGenreMixes } from "@/lib/genreMixes";
-import GenreBrowse, { GenreHeader } from "@/components/search/GenreBrowse";
+import GenreBrowse, { GenreHeader, GenreAllSongs } from "@/components/search/GenreBrowse";
 import VinylCrate from "@/components/search/VinylCrate";
 import SearchResults from "@/components/search/SearchResults";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -56,7 +56,7 @@ export default function Search() {
   const updateQuery = (next) => {
     setQ(next);
     const params = new URLSearchParams(searchParams);
-    params.delete("genre");params.delete("mix");setGenre(null);
+    params.delete("genre");params.delete("mix");params.delete("songs");setGenre(null);
     if (next) params.set("q", next);
     else {params.delete("q");params.delete("type");}
     setSearchParams(params, { replace: true });
@@ -66,9 +66,10 @@ export default function Search() {
     // from its own UI. Direct deep links safely replace the URL instead.
     const fromBrowse=next===null&&genre&&location.state?.genreBrowseEntry===true;
     const fromMix=next===genre&&searchParams.has("mix")&&location.state?.genreMixEntry===true;
-    if((fromBrowse||fromMix)&&window.history.state?.idx>0){navigate(-1);return;}
+    const fromSongs=next===genre&&searchParams.get("songs")==="all"&&location.state?.genreSongsEntry===true;
+    if((fromBrowse||fromMix||fromSongs)&&window.history.state?.idx>0){navigate(-1);return;}
     const params=new URLSearchParams(searchParams);
-    params.delete("q");params.delete("type");params.delete("mix");
+    params.delete("q");params.delete("type");params.delete("mix");params.delete("songs");
     if(next)params.set("genre",next);else params.delete("genre");
     setQ("");setGenre(next);
     const opening=!!next&&!genre;
@@ -170,10 +171,11 @@ export default function Search() {
   // is incomplete. Genre browsing can paint immediately from authorized pages.
   const genreMixes=useMemo(()=>genre&&!partial?buildGenreMixes(genre,genreTracks,{uid:user?.id,recent:recentMusic,savedIds}):[],[genre,genreTracks,partial,user?.id,recentMusic,savedIds]);
   const mixId = searchParams.get("mix");
+  const genreSongs=!!genre&&!hasQuery&&!mixId&&searchParams.get("songs")==="all";
   const genreMix = genreMixes.find(mix => mix.id === mixId);
   useEffect(() => {
-    if (active && mixId) window.scrollTo(0, 0);
-  }, [active, mixId]);
+    if (active && (mixId||genreSongs)) window.scrollTo(0, 0);
+  }, [active, mixId,genreSongs]);
 
   const anyResults =
   trackResults.length + artistResults.length + people.length + playlists.length;
@@ -193,7 +195,7 @@ export default function Search() {
 
         
         {/* Mobile uses the expanding bottom field. */}
-        {(!genreMix || hasQuery) && <div className="desktop-page-search relative mb-6 max-w-2xl hidden md:block">
+        {(!genreSongs&&(!genreMix || hasQuery)) && <div className="desktop-page-search relative mb-6 max-w-2xl hidden md:block">
           <SearchIcon size={18} className="absolute inset-y-0 left-4 my-auto text-foreground/40 pointer-events-none" />
           <input
             ref={desktopInputRef}
@@ -283,8 +285,8 @@ export default function Search() {
           onBack={() => chooseGenre(genre)} backLabel="Back to genre" /> :
         genre ?
         <section aria-label={genre} className="min-w-0">
-          <GenreHeader genre={genre} tracks={genreTracks} partial={partial} incompleteError={!!browseError} onBack={() => chooseGenre(null)} />
-          {genreTracks.length ? <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}<GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} partial={partial}/></> :
+          <GenreHeader genre={genre} tracks={genreTracks} partial={partial} incompleteError={!!browseError} onBack={() => chooseGenre(genreSongs?genre:null)} backLabel={genreSongs?"Back to genre":"Back to all genres"} />
+          {genreTracks.length ? <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}{genreSongs?<GenreAllSongs key={genre} genre={genre} tracks={genreTracks} partial={partial}/>:<GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} partial={partial}/>}</> :
             browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
             loadingAll ? loader :
             <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}
