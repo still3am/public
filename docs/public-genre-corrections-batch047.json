@@ -1,0 +1,138 @@
+{
+  "batch": 47,
+  "review": "56 approved published K-range Other; nine exact corrections; further K CAMP versions held pending exact durations, crossover tracks and zero-duration held.",
+  "corrections": [
+    {
+      "id": "6aff82508ee7fd7a72d7ce78",
+      "title": "On Sight",
+      "artist": "Kanye West",
+      "album_name": "Yeezus",
+      "duration_seconds": 156,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/yeezus/1440873068"
+      ],
+      "evidence": "Def Jam Yeezus Hip-Hop/Rap, On Sight 2:36."
+    },
+    {
+      "id": "6aff7825d60335fdef150a42",
+      "title": "New Slaves",
+      "artist": "Kanye West",
+      "album_name": "Yeezus",
+      "duration_seconds": 256,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/yeezus/1440873068"
+      ],
+      "evidence": "Def Jam exact New Slaves 4:16."
+    },
+    {
+      "id": "6b187fcb4fa6d9a28905a1a6",
+      "title": "These Walls",
+      "artist": "Kendrick Lamar, Bilal, Anna Wise, Thundercat",
+      "album_name": "To Pimp A Butterfly",
+      "duration_seconds": 301,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.qobuz.com/ca-en/album/to-pimp-a-butterfly-kendrick-lamar/0060254728904"
+      ],
+      "evidence": "Aftermath exact guests and 5:01 Hip-Hop/Rap album."
+    },
+    {
+      "id": "6aff7b183b5c8f3bafcae540",
+      "title": "Money Trees",
+      "artist": "Kendrick Lamar, Jay Rock",
+      "album_name": "good kid, m.A.A.d city (Deluxe)",
+      "duration_seconds": 387,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.qobuz.com/ca-en/album/good-kid-maad-city-kendrick-lamar/tmtynwrp5xr7b",
+        "https://music.amazon.com/tracks/B00BY2DL40"
+      ],
+      "evidence": "Deluxe Hip-Hop/Rap, Jay Rock exact 6:26–6:27."
+    },
+    {
+      "id": "6aff722fad7ee5e11c94bf97",
+      "title": "Makin' Me A Liar",
+      "artist": "Kameron Marlowe",
+      "album_name": "Makin' Me A Liar",
+      "duration_seconds": 183,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Country",
+      "sources": [
+        "https://www.qobuz.com/us-en/album/makin-me-a-liar-kameron-marlowe/qovu1z7yvibsw"
+      ],
+      "evidence": "Sony exact single 3:03 Country."
+    },
+    {
+      "id": "6b188206e1b852af8b69c0b3",
+      "title": "Stutter",
+      "artist": "Kevin Gates",
+      "album_name": "Luca Brasi 4",
+      "duration_seconds": 169,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.qobuz.com/us-en/album/luca-brasi-4-kevin-gates/lpoefwc0hrusb",
+        "https://tidal.com/track/451994118"
+      ],
+      "evidence": "Artist Partner Group Luca Brasi 4 hip-hop exact 2:49."
+    },
+    {
+      "id": "6b187f84ac7a38e3b167fe19",
+      "title": "Skrilla",
+      "artist": "Kodak Black",
+      "album_name": "Skrilla",
+      "duration_seconds": 216,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.beatport.com/track/skrilla/22145007"
+      ],
+      "evidence": "Atlantic original 3:36 Hip-Hop."
+    },
+    {
+      "id": "6b1884e7a84790c3be3392db",
+      "title": "TiK ToK",
+      "artist": "Kesha",
+      "album_name": "Animal (Expanded Edition)",
+      "duration_seconds": 200,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dance-Pop",
+      "sources": [
+        "https://music.apple.com/us/album/animal-expanded-edition/381237317",
+        "https://www.chartoo.com/apple-music/album/381237317-animal-expanded-edition"
+      ],
+      "evidence": "RCA release exact 3:19 to 3:20, electro-pop / pop dance."
+    },
+    {
+      "id": "6aff72cd4dd5dc513ab14c3d",
+      "title": "MANGO (Remix) [feat. Adi Oasis & Masego]",
+      "artist": "KAMAUU, Adi Oasis, Masego",
+      "album_name": "MANGO (Remix) [feat. Adi Oasis & Masego]",
+      "duration_seconds": 247,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://www.beatport.com/track/mango/25452340",
+        "https://tidal.com/album/mango-remix-feat-adi-oasis-masego/174699718"
+      ],
+      "evidence": "Atlantic exact remix guests and 4:06–4:07 R&B."
+    }
+  ],
+  "cumulativeBefore": 925,
+  "cumulativeExpected": 934
+}
