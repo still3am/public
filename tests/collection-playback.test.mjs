@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {collectionQueueActive,collectionPlaybackQueue} from "../src/lib/collectionPlayback.js";
+const rows=["a","b","c","d"].map(id=>({id}));
+const shuffled=collectionPlaybackQueue(rows,true,()=>0);
+assert.deepEqual(shuffled.map(x=>x.id),["b","c","d","a"],"actual first track changes");
+assert.deepEqual(rows.map(x=>x.id),["a","b","c","d"],"source ranking preserved");
+assert.ok(collectionQueueActive(rows,shuffled,shuffled[0]));
+assert.ok(!collectionQueueActive(rows,shuffled,{id:"missing"}));
+assert.ok(!collectionQueueActive(rows,[rows[0],rows[0],rows[2],rows[3]],rows[0]));
+assert.ok(!collectionQueueActive(rows,shuffled.slice(0,3),shuffled[0]));
+assert.deepEqual(collectionPlaybackQueue(rows,false),rows);
+assert.deepEqual(collectionPlaybackQueue([],true),[]);
+console.log("PASS: collection shuffle, source order, queue identity");
