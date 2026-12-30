@@ -1,0 +1,142 @@
+{
+  "batch": 50,
+  "review": "48 remaining approved published L-range Other rows; 9 exact corrections. Hold LION BABE Rockets 289s vs single 3min, Larry June Palisades collaborator/duration uncertain, LCD 352 vs 356, La Factoria 227 vs 242, missing duration and unclear Little Loove versions. No guessing.",
+  "corrections": [
+    {
+      "id": "6b188339fb290ea86b2c125e",
+      "title": "Seven Years",
+      "artist": "LG Malique, Lukas Graham",
+      "album_name": "Seven Years",
+      "duration_seconds": 156,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.beatport.com/track/seven-years/26429473"
+      ],
+      "evidence": "Warner original mix exact collaborator names and 2:36, Hip-Hop."
+    },
+    {
+      "id": "6aff79d5cd15cda7e17f6a68",
+      "title": "No Stars in Maybachs",
+      "artist": "LUCKI, Rylo Rodriguez, Veeze",
+      "album_name": "Dr*gs R Bad",
+      "duration_seconds": 124,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/dr-gs-r-bad/1895198113",
+        "https://musicbrainz.org/release/61b3b3cb-651e-447a-9228-a9421f0f03c8"
+      ],
+      "evidence": "Exact Dr*gs R Bad, Rylo and Veeze, 2:04; label release Hip-Hop/Rap."
+    },
+    {
+      "id": "6b106cf0bda34257f8188db5",
+      "title": "Tunechi Rollin'",
+      "artist": "Lil Wayne",
+      "album_name": "Sorry 4 The Wait",
+      "duration_seconds": 178,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/sorry-4-the-wait/1605046476",
+        "https://lilwayne.co.uk/songs/1605046505"
+      ],
+      "evidence": "Sorry 4 The Wait official 2022 streaming edition, exact 2:58, hip-hop mixtape."
+    },
+    {
+      "id": "6b188fd05bf49a04da39dd17",
+      "title": "Sleeping with My Boots On",
+      "artist": "Lily Meola",
+      "album_name": "Lucky to Be",
+      "duration_seconds": 129,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Country",
+      "sources": [
+        "https://staging.nettwerk.com/news/lily-meola-releases-anticipated-debut-album-lucky-to-be-via-nettwerk-music-group",
+        "https://musicbrainz.org/release/293a728e-7935-4361-973d-b8288e894856",
+        "https://music.apple.com/us/album/lucky-to-be/1890302182"
+      ],
+      "evidence": "Nettwerk opening song of country debut, exact 2:09."
+    },
+    {
+      "id": "6a6ae60d0233a20428cbec92",
+      "title": "Don't Blame Me (feat. Hunxho)",
+      "artist": "Lithe, Hunxho",
+      "duration_seconds": 155,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/euphoria/1849033111",
+        "https://tidal.com/album/euphoria/472462857"
+      ],
+      "evidence": "Euphoria album genre Hip-Hop/Rap and editorial track-specific rap crossover; exact Hunxho version 2:35."
+    },
+    {
+      "id": "6aff83e4b560abc659a09673",
+      "title": "Oops (I'm Sorry)",
+      "artist": "Lost Kings, GASHI, Ty Dolla $ign",
+      "album_name": "Oops (I'm Sorry)",
+      "duration_seconds": 202,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dance",
+      "sources": [
+        "https://www.sonymusic.ca/press_release/lost-kings-release-oops-im-sorry-ft-ty-dolla-ign-gashi",
+        "https://australian-charts.com/showitem.asp?cat=s&interpret=Lost+Kings+%2F+Ty+Dolla+%24ign+%2F+Gashi&titel=Oops+%28I%27m+Sorry%29",
+        "https://dancingastronaut.com/2020/10/lost-kings-hand-in-long-awaited-collaboration-with-ty-dolla-ign-and-gashi-oops-im-sorry/"
+      ],
+      "evidence": "Exact RCA/Disruptor 3:22 single. Dance/R&B crossover; primary Dance rather than specific subgenre."
+    },
+    {
+      "id": "6aff82f615e2b205889ec086",
+      "title": "Ordinary Things",
+      "artist": "Lukas Graham",
+      "album_name": "Lukas Graham (International Version)",
+      "duration_seconds": 208,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://music.apple.com/dk/playlist/lukas-graham-essentials/pl.f95fafe6b8eb4355ac57de123f157991",
+        "https://www.chartsurfer.de/artist/lukas-graham/ordinary-things-song_ghneg.html"
+      ],
+      "evidence": "Original single 3:28 chart metadata Pop; exact Lukas Graham track."
+    },
+    {
+      "id": "6aff819be3c4b508dec7e281",
+      "title": "Off to See the World",
+      "artist": "Lukas Graham, My Little Pony",
+      "album_name": "Off to See the World",
+      "duration_seconds": 184,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Soundtrack",
+      "sources": [
+        "https://music.apple.com/us/playlist/my-little-pony-essentials/pl.9db623c69db04060bbb5492d24f94dd8",
+        "https://filmmusicreporter.com/2017/09/14/my-little-pony-the-movie-soundtrack-details/"
+      ],
+      "evidence": "My Little Pony theatrical soundtrack, exact Lukas Graham recording 3:04."
+    },
+    {
+      "id": "6aff762fa37a4b23f8998c57",
+      "title": "Moment Of Silence",
+      "artist": "Luna Elle",
+      "album_name": "Moment Of Silence",
+      "duration_seconds": 187,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://audiomack.com/lunaelle/song/moment-of-silence",
+        "https://tidal.com/mix/00112db083712c0e2787dc21588188",
+        "https://music.apple.com/us/album/moment-of-silence-single/6775541195"
+      ],
+      "evidence": "Artist's single R&B, Hot Freestyle Records release and exact TIDAL 3:07."
+    }
+  ]
+}
