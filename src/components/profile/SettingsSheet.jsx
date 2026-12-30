@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
+import { pureControlState } from "@/lib/soundControlPresentation";
 import { Orbit, AudioLines, X, Lightbulb, GitMerge, Trash2, ChevronRight, Sparkles, LogIn, LogOut, Sun, Moon, Shield, Headphones, FileText } from "lucide-react";
 import { reportActionError } from "@/lib/actionError";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -28,8 +29,8 @@ function SettingRow({ icon: Icon, title, description, children, to, onClick, dan
   return to ? <Link to={to} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors"}>{content}</Link> : onClick ? <button type="button" disabled={disabled} onClick={onClick} className={cls + " hover:bg-foreground/[0.04] transition-colors disabled:opacity-50"}>{content}</button> : <div className={cls}>{content}</div>;
 }
 /** @param {any} props */
-function SettingSwitch({ checked, onChange, busy, label }) {
-  return <button type="button" role="switch" aria-label={label} aria-checked={checked} aria-busy={busy} disabled={busy} onClick={() => onChange(!checked)} className="w-14 h-11 shrink-0 grid place-items-center focus-visible:ring-2 focus-visible:ring-ring rounded-xl ">
+function SettingSwitch({ checked, onChange, busy=false, disabled=false, label }) {
+  return <button type="button" role="switch" aria-label={label} aria-checked={checked} aria-busy={busy} disabled={busy||disabled} onClick={() => onChange(!checked)} className="w-14 h-11 shrink-0 grid place-items-center focus-visible:ring-2 focus-visible:ring-ring rounded-xl ">
   <span className={"relative w-12 h-7 rounded-full transition-colors " + (checked ? "bg-foreground" : "bg-foreground/20")}><span className={"absolute top-1 left-1 w-5 h-5 rounded-full shadow-sm transition-transform " + (checked ? "translate-x-5 bg-background" : "translate-x-0 bg-background")}></span></span>
  </button>;
 }
@@ -42,6 +43,18 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const player = usePlayer();
   const appearance=usePlaybackAppearance();
   const safety = useSafety(),{ user } = useAuth();
+  const pureState=pureControlState(player),pureOperation=useRef(null),pureOwner=useRef(user?.id),sheetAlive=useRef(true),playerRef=useRef(player);pureOwner.current=user?.id;playerRef.current=player;
+  const [pureBusy,setPureBusy]=useState(false),[pureControlError,setPureControlError]=useState("");
+  useEffect(()=>{sheetAlive.current=true;return()=>{sheetAlive.current=false;pureOperation.current=null;};},[]);
+  useEffect(()=>{pureOperation.current=null;setPureBusy(false);setPureControlError("");},[user?.id]);
+  async function togglePure(enabled){
+    const current=playerRef.current,uid=pureOwner.current;
+    if(pureOperation.current||!sheetAlive.current||!pureControlState(current).allowed)return;
+    const action={};pureOperation.current=action;setPureBusy(true);setPureControlError("");
+    const valid=()=>sheetAlive.current&&pureOwner.current===uid&&pureOperation.current===action;
+    try{await current.setPureEnabled(enabled);}catch{if(valid())setPureControlError("Sound settings could not be confirmed.");}
+    finally{if(valid()){pureOperation.current=null;setPureBusy(false);}}
+  }
   const [unblocking,setUnblocking]=useState(""),[loggingOut,setLoggingOut]=useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const accountRow = useRef(null);
@@ -129,10 +142,10 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
      {player.nativeAudioMode&&<p className="px-4 text-xs text-muted-foreground" role="status">Standard audio is enabled for playback reliability. Sound effects and overlapping transitions are paused. On iPhone, use your device volume controls.</p>}
      {user && !onboardingComplete(user) && <SettingRow icon={Sparkles} title={<>Finish setting up <BrandMark/></>} description="Your taste, people and profile colors" onClick={() => {onClose();window.dispatchEvent(new Event("onboarding:open"));}} />}
      <div>
-      <SettingRow icon={AudioLines} title="PURE" description={player.pureSuspended && player.pure?.enabled ? "Paused while casting" : "Automatically adjusts your sound."}>
-       <SettingSwitch label="PURE" checked={player.pure?.enabled === true} busy={player.nativeAudioMode} onChange={player.setPureEnabled} />
+      <SettingRow icon={AudioLines} title="PURE" description={pureState.description}>
+       <SettingSwitch label="PURE" checked={player.pure?.enabled === true} busy={pureBusy} disabled={!pureState.allowed} onChange={togglePure} />
       </SettingRow>
-      {player.pureError && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{player.pureError}</p>}
+      {(pureControlError||player.pureError) && <p role="status" className="px-4 pb-3 text-xs text-muted-foreground">{pureControlError||player.pureError}</p>}
      </div>
 
      <SettingRow icon={Lightbulb} title="Replay player tips" description="Show gesture hints again." onClick={()=>{window.dispatchEvent(new Event('public:player-tips-replay'));onClose();}}/>
