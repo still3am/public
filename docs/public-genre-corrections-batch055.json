@@ -1,0 +1,238 @@
+{
+  "batch": 55,
+  "review": "58 approved published P-range Other reviewed. Exact sixteen, label and artist metadata. Held Pardyalone variants: My Bad 221 vs167s, Read Your Mind 205vs188s, unknown releases/zero duration. Passenger Life's for the Living 327 vs274 studio/269 acoustic held. No assumptions about missing versions.",
+  "corrections": [
+    {
+      "id": "6aff749cba1ff5ff31fe584e",
+      "title": "Mi Corta Edad",
+      "artist": "Pahola Marino",
+      "album_name": "Vienen Por Tu Alma",
+      "duration_seconds": 190,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Christian & Gospel",
+      "sources": [
+        "https://music.apple.com/us/album/317529490?i=317529503"
+      ],
+      "evidence": "Vienen Por Tu Alma original 190293ms Christian, excludes shorter double album."
+    },
+    {
+      "id": "6aff76a6806badf198f34bf3",
+      "title": "Muestrame",
+      "artist": "Pahola Marino",
+      "album_name": "Algo Nuevo Comienza",
+      "duration_seconds": 281,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Christian & Gospel",
+      "sources": [
+        "https://music.apple.com/us/album/6818681212?i=6818681389"
+      ],
+      "evidence": "Algo Nuevo Comienza sung version 281347ms Christian, not instrumental album."
+    },
+    {
+      "id": "6aff78ee57310c4082572214",
+      "title": "No Digas Nada",
+      "artist": "Pahola Marino",
+      "album_name": "Guardame Señor / Vienen por Tu Alma (Doble Album)",
+      "duration_seconds": 196,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Christian & Gospel",
+      "sources": [
+        "https://music.apple.com/us/album/672192671?i=672192709"
+      ],
+      "evidence": "Double album exact 195757ms Christian, excludes 198813ms other release."
+    },
+    {
+      "id": "6aff79a6b5f0d25cc6f1a8b3",
+      "title": "No Se Ha Dormido El Que Te Guarda",
+      "artist": "Pahola Marino",
+      "album_name": "Algo Nuevo Comienza",
+      "duration_seconds": 239,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Christian & Gospel",
+      "sources": [
+        "https://music.apple.com/us/album/6818681212?i=6818681399"
+      ],
+      "evidence": "Algo Nuevo Comienza original vocal track 239133ms Christian, excludes instrumental."
+    },
+    {
+      "id": "6b18826dca9663e174e8a702",
+      "title": "Tin of Soup for One",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 220,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Soundtrack",
+      "sources": [
+        "https://music.apple.com/us/album/1835854804?i=1835854809"
+      ],
+      "evidence": "Exact Harold Fry musical album, 220440ms Soundtrack."
+    },
+    {
+      "id": "6b1882b4aa8f6f68756881f8",
+      "title": "Someday",
+      "artist": "Passenger",
+      "album_name": "The Boy Who Cried Wolf",
+      "duration_seconds": 248,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Folk",
+      "sources": [
+        "https://music.apple.com/us/album/1252032972?i=1252033607"
+      ],
+      "evidence": "The Boy Who Cried Wolf exact 247893ms, label Traditional Folk; Folk category."
+    },
+    {
+      "id": "6b1882bbb25537bc3cd36af6",
+      "title": "Sweet Louise",
+      "artist": "Passenger",
+      "album_name": "The Boy Who Cried Wolf",
+      "duration_seconds": 237,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Folk",
+      "sources": [
+        "https://music.apple.com/us/album/1252032972?i=1252033263"
+      ],
+      "evidence": "The Boy Who Cried Wolf exact 236867ms, Traditional Folk."
+    },
+    {
+      "id": "6b1882f232d50ac3237a9387",
+      "title": "Shape of Love",
+      "artist": "Passenger, Boy & Bear",
+      "album_name": "Flight of the Crow",
+      "duration_seconds": 188,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Singer/Songwriter",
+      "sources": [
+        "https://passengermusic.bandcamp.com/album/flight-of-the-crow",
+        "https://passengermusic.com/products/flight-of-the-crow-digital",
+        "https://music.apple.com/us/album/flight-of-the-crow/1251542651"
+      ],
+      "evidence": "Artist official release track Boy & Bear 3:08, artist's folk/acoustic/singer-songwriter tags; broad label Pop."
+    },
+    {
+      "id": "6b1882e2369b69261065025a",
+      "title": "What You're Thinking",
+      "artist": "Passenger, Josh Pyke",
+      "album_name": "Flight of the Crow",
+      "duration_seconds": 175,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Singer/Songwriter",
+      "sources": [
+        "https://passengermusic.bandcamp.com/album/flight-of-the-crow",
+        "https://passengermusic.com/products/flight-of-the-crow-digital",
+        "https://music.apple.com/us/album/flight-of-the-crow/1251542651"
+      ],
+      "evidence": "Artist official track Josh Pyke 2:54 (local175s), folk/acoustic/singer-songwriter tags."
+    },
+    {
+      "id": "6b1882c9ab1908bd9d156b43",
+      "title": "The One You Love",
+      "artist": "Passenger, Kate Miller Heidke",
+      "album_name": "Flight of the Crow",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Singer/Songwriter",
+      "sources": [
+        "https://passengermusic.bandcamp.com/album/flight-of-the-crow",
+        "https://music.apple.com/us/song/1251543242"
+      ],
+      "evidence": "Artist original album with Kate Miller Heidke 3:02, folk/acoustic/singer-songwriter tags."
+    },
+    {
+      "id": "6b1883f982aa0f87849610eb",
+      "title": "Sangria Wine",
+      "artist": "Pharrell Williams, Camila Cabello",
+      "album_name": "Sangria Wine",
+      "duration_seconds": 203,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://music.apple.com/us/album/1383997495?i=1383997738"
+      ],
+      "evidence": "Exact original duet single 202853ms Pop, Columbia label."
+    },
+    {
+      "id": "6af78decaa909185aa922775",
+      "title": "In the Air Tonight - 2015 Remaster",
+      "artist": "Phil Collins",
+      "album_name": "Face Value (Deluxe Editon)",
+      "duration_seconds": 336,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Rock",
+      "sources": [
+        "https://music.apple.com/us/album/1076779219?i=1076779225"
+      ],
+      "evidence": "2015 remaster Face Value Deluxe exact original 335613ms Rock, excludes live/remix."
+    },
+    {
+      "id": "6b1886a105d273b9b9f42f4e",
+      "title": "Ten Cuidado",
+      "artist": "Pitbull, Farruko, IAmChino, El Alfa, Omar Courtz",
+      "album_name": "Ten Cuidado",
+      "duration_seconds": 214,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Latin",
+      "sources": [
+        "https://music.apple.com/us/album/1553978197?i=1553978198",
+        "https://www.qobuz.com/us-en/album/ten-cuidado-pitbull-farruko-iamchino/fr0xlaoj28rvc"
+      ],
+      "evidence": "Exact 213695ms original Mr.305 five performer single, broad Latin label; do not assign remix or speculative subgenre."
+    },
+    {
+      "id": "6afcfff03d2cfaa1a650ab93",
+      "title": "Lame Niggaz",
+      "artist": "Playboi Carti",
+      "album_name": "Playboi Carti",
+      "duration_seconds": 174,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1440887343?i=1440887756"
+      ],
+      "evidence": "Exact AWGE/Interscope original 173683ms Hip-Hop/Rap."
+    },
+    {
+      "id": "6aff721909655054d4b50f47",
+      "title": "Main Slime Remix (feat. Moneybagg Yo & Tay Keith)",
+      "artist": "Pooh Shiesty, Tay Keith, Moneybagg Yo",
+      "album_name": "Main Slime Remix (feat. Moneybagg Yo & Tay Keith)",
+      "duration_seconds": 235,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://www.beatport.com/track/main-slime-remix-feat-moneybagg-yo-tay-keith/25333045",
+        "https://www.qobuz.com/us-en/album/main-slime-remix-feat-moneybagg-yo-tay-keith-pooh-shiesty/iusuqjj23ccqc",
+        "https://music.apple.com/us/song/1521889534"
+      ],
+      "evidence": "Exact three artists remix 234820ms, Atlantic/1017 label Hip-Hop/Rap, excludes 186475ms original."
+    },
+    {
+      "id": "6af78a4a7141fc6770bb3a4c",
+      "title": "I Wanna Be Your Lover",
+      "artist": "Prince",
+      "album_name": "Prince",
+      "duration_seconds": 348,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1544298981?i=1544298982"
+      ],
+      "evidence": "Exact Prince studio album original long 347667ms R&B/Soul; shorter hits 180080ms excluded."
+    }
+  ]
+}
