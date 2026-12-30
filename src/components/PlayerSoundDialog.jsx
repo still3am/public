@@ -65,7 +65,7 @@ function SoundWorkspace({ onClose }) {
        onPointerDown={event=>start(event,i)} onPointerUp={event=>end(event,i)} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer} onChange={event=>band(event,i)}
        onKeyUp={event=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown"].includes(event.key)&&!gesture.current&&draft.current)flush();}}
        onBlur={()=>{if(!gesture.current&&timer.current)flush();}}/>
-      <output>{formatGain(shown.bands[i])}</output>
+      <output aria-hidden="true">{formatGain(shown.bands[i])}</output>
      </label>)}
     </div>
    </div>
@@ -76,7 +76,7 @@ function SoundWorkspace({ onClose }) {
    </div>
    {(error||p?.soundError)&&<p className="player-sound-status" role="alert">{error||p.soundError}</p>}
    {pending&&<p className="player-sound-status" role="status">Updating sound…</p>}
-   <button type="button" className="playlist-action player-sound-reset" disabled={disabled||!canResetSound(p)} onClick={()=>{cancel();void commit(DEFAULT_SOUND);}}>Reset sound</button>
+   <button type="button" className="player-sound-reset" disabled={disabled||!canResetSound(p)} onClick={()=>{cancel();void commit(DEFAULT_SOUND);}}>Reset sound</button>
   </DialogContent>
  </Dialog>;
 }
