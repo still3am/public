@@ -31,7 +31,7 @@ export default function RecapPage() {
       <Link to="/" className="annual-recap-exit"><ArrowLeft size={18} /> Home</Link>
     </header>
     <div className="annual-recap-status-body">
-      {!selection ? <><h1>{releasedYear?'Recap unavailable':'Your year is still being written.'}</h1><p>{releasedYear?'Choose an available recap.':'The first annual PUBLIC Recap arrives in December 2027. Your monthly and all-time listening are available now.'}</p><div className="recap-status-links"><Link className="annual-recap-exit" to={'/recap/month/'+month}>Monthly recap</Link><Link className="annual-recap-exit" to="/recap/all">All-time recap</Link>{releasedYear&&<Link className="annual-recap-exit" to={'/recap/'+releasedYear}>Latest annual recap</Link>}</div></> :
+      {!selection ? <><h1>{releasedYear?'Recap unavailable':'Your year is still being written.'}</h1><p>{releasedYear?'Choose an available recap.':'PUBLIC Recap arrives in December 2027. Keep listening to build your story.'}</p><div className="recap-status-links">{releasedYear?<><Link className="annual-recap-exit" to={'/recap/month/'+month}>Monthly recap</Link><Link className="annual-recap-exit" to="/recap/all">All-time recap</Link><Link className="annual-recap-exit" to={'/recap/'+releasedYear}>Latest annual recap</Link></>:<Link className="annual-recap-exit" to="/">Explore PUBLIC</Link>}</div></> :
        !user?.id ? <><h1>Your Recap</h1><p>Sign in to see your own listening history.</p><Link className="annual-recap-exit" to={'/login?returnTo='+encodeURIComponent('/recap/'+year)}>Sign in</Link></> :
        data.error ? <><h1>Your Recap couldn’t load</h1><AutoRecover scope="RecapPage.jsx1680" run={data.retry}/></> :
        <p role="status">Preparing your Recap…</p>}
