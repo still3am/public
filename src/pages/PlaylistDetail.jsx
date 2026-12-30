@@ -34,11 +34,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { formatTime } from '@/lib/audio-utils';
 import '@/components/playlist/playlist-detail.css';
-const durationLabel = (seconds) => {
-  if (!seconds) return '';
-  const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60);
-  return hours ? hours + ' hr ' + minutes + ' min' : minutes + ' min';
-};
+import {playlistSummary, playlistView, playlistQueueMatches} from '@/lib/playlistPresentation';
 function PlaylistEditRow({track, provided, isDragging, selecting, checked, disabled, onChange, onRemove}) {
   const artwork = useCoverUrl(track.cover_art_url);
   const menuButton = useRef(null);
@@ -150,20 +146,12 @@ export default function PlaylistDetail() {
   const cover=localCover||resolvedCover;
   const collage = useMemo(() => [...new Set(tracks.map((t) => t.cover_art_url).filter(Boolean))].slice(0, 4), [tracks]);
   const useCollage = !playlist?.cover_art_url && !playlist?.has_device_cover && collage.length === 4;
-  const sameQueue = tracks.length > 0 && p.queue?.length === tracks.length && tracks.every((t, i) => p.queue[i]?.id === t.id);
+  const sameQueue = useMemo(() => playlistQueueMatches(tracks,p.queue),[tracks,p.queue]);
   const playlistActive = sameQueue && tracks.some((t) => t.id === p.currentTrack?.id);
   const playlistPlaying = playlistActive && p.isPlaying;
   const filtered = !!query.trim();
-  const view = useMemo(() => {
-    const term = query.trim().toLowerCase(),rows = tracks.filter((t) => !term || [t.title, t.artist, t.uploader_name].some((s) => s?.toLowerCase().includes(term)));
-    if (sort === 'title') rows.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-    if (sort === 'artist') rows.sort((a, b) => (a.artist || '').localeCompare(b.artist || ''));
-    if (sort === 'duration') rows.sort((a, b) => (b.duration_seconds || 0) - (a.duration_seconds || 0));
-    if (sort === 'shortest') rows.sort((a, b) => (a.duration_seconds || 0) - (b.duration_seconds || 0));
-    return rows;
-  }, [tracks, query, sort]);
-  const total = tracks.reduce((n, t) => n + (t.duration_seconds || 0), 0),missing = Math.max(0, new Set(playlist?.track_ids || []).size - tracks.length);
-  const meta = [tracks.length + (tracks.length === 1 ? ' song' : ' songs'), durationLabel(total), missing > 0 ? missing + ' unavailable' : ''].filter(Boolean).join(' · ');
+  const view = useMemo(() => playlistView(tracks,query,sort),[tracks,query,sort]);
+  const meta = useMemo(() => playlistSummary(tracks,playlist?.track_ids || []),[tracks,playlist?.track_ids]);
   const showFlow = !!playlist?.flow_colors?.length;
   const allVisibleSelected = view.length > 0 && view.every((track) => selected.has(track.id));
   const originalDetails = baseline.current || playlist;
