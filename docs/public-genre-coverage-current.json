@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-30T22:23:43.721Z",
+  "asOf": "2026-12-30T22:52:03.417Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 95,
-  "historicalCorrections": 1110,
+  "historicalCorrections": 1113,
   "remainingOther": 846,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–065",
-    "corrected from in batches056–065",
-    "corrected to in batches056–065",
-    "inventory after batches056–065",
+    "unchanged verified in batches056–066",
+    "corrected from in batches056–066",
+    "corrected to in batches056–066",
+    "inventory after batches056–066",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–065 exact readback complete. Five additional populated labels from prior batches. 293 distinct tracks independently confirmed in this pass; not proof of verification of all 8664 tracks.",
+  "status": "Batches056–066 exact readback complete. 308 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 95.",
   "rows": [
     [
       "Afro House",
@@ -46,11 +46,11 @@
     [
       "Afropop",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Alternative",
@@ -91,11 +91,11 @@
     [
       "Amapiano",
       3,
-      0,
+      1,
       0,
       0,
       3,
-      3
+      2
     ],
     [
       "Ambient",
@@ -109,11 +109,11 @@
     [
       "Americana",
       1,
-      0,
+      1,
       0,
       2,
       3,
-      1
+      0
     ],
     [
       "Bachata",
@@ -163,11 +163,11 @@
     [
       "Brazilian Funk",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Brooklyn Drill",
@@ -208,11 +208,11 @@
     [
       "Contemporary Country",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Contemporary R&B",
@@ -226,11 +226,11 @@
     [
       "Corridos",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Country",
@@ -281,19 +281,19 @@
       "Deep House",
       1,
       0,
-      0,
       1,
-      2,
-      1
+      1,
+      1,
+      0
     ],
     [
       "Dembow",
       2,
-      0,
+      1,
       0,
       5,
       7,
-      2
+      1
     ],
     [
       "Disco",
@@ -344,10 +344,10 @@
       "Emo Rap",
       2,
       0,
-      0,
-      0,
+      1,
+      1,
       2,
-      2
+      1
     ],
     [
       "Experimental",
@@ -408,18 +408,18 @@
       2621,
       18,
       3,
-      23,
-      2641,
+      24,
+      2642,
       2600
     ],
     [
       "Holiday",
       4,
-      0,
+      3,
       0,
       0,
       4,
-      4
+      1
     ],
     [
       "House",
@@ -471,8 +471,8 @@
       0,
       0,
       0,
-      1,
-      1,
+      2,
+      2,
       0
     ],
     [
@@ -542,10 +542,10 @@
       "Lo-Fi",
       2,
       0,
+      1,
       0,
-      0,
-      2,
-      2
+      1,
+      1
     ],
     [
       "Memphis Rap",
@@ -820,11 +820,11 @@
     [
       "Trip-Hop",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "UK Drill",
@@ -838,11 +838,11 @@
     [
       "UK Garage",
       1,
-      0,
+      1,
       0,
       0,
       1,
-      1
+      0
     ],
     [
       "Urbano",
