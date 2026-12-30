@@ -2,7 +2,8 @@ import {ReleaseLoading} from "@/components/ContentSkeleton";
 import ArtworkViewer from "@/components/ArtworkViewer";
 import SongCatalogInfo from '@/components/SongCatalogInfo';
 import TrackCatalogLyrics from '@/components/TrackCatalogLyrics';
-import { entityRows } from "@/lib/entityRows";
+import {loadTrackPage} from "@/lib/trackPageLoad";
+import {withReadTimeout} from "@/lib/readTimeout";
 import TrackMusicVideo from "@/components/TrackMusicVideo";
 import { isYoutubeVideoId } from "@/lib/youtubeVideo";
 import "./track-editorial.css";
@@ -17,7 +18,7 @@ import LoadError from '@/components/LoadError';
 import { useRef } from 'react';
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { base44,readTrackMetadata } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import {useSafety} from "@/context/SafetyContext";
 import {playableReleaseTrack} from "@/lib/albumDetailModel";
@@ -52,6 +53,7 @@ export default function TrackDetail() {
   const {user}=useAuth(),{blocked}=useSafety();
   const scope=JSON.stringify([id,user?.id??null,user?.show_explicit??null,user?.adult_confirmed??null,[...blocked].sort()]);
   const [loadedScope,setLoadedScope]=useState(null);
+  const scopeRef=useRef(scope);scopeRef.current=scope;
   const p = usePlayer();
   const [track, setTrack] = useState(null);
   const coverUrl = useCoverUrl(track?.cover_art_url);
@@ -76,23 +78,22 @@ export default function TrackDetail() {
   }, [scope,loadedScope,track?.id,track?.genre,track?.artist,blocked]);
   const { toast } = useToast();
 
-  const loadVersion = useRef(0),detectVersion = useRef(0);
+  const loadVersion = useRef(0),detectVersion = useRef(0),detectLock=useRef(null),playLock=useRef(null);
+  const [busyScope,setBusyScope]=useState(null);
+  const playbackBusy=busyScope===scope;
+  async function runPlayback(action){
+    if(playLock.current?.scope===scope)return;
+    const token={scope};playLock.current=token;setBusyScope(scope);
+    try{await action();}catch{if(scopeRef.current===scope)toast({title:"This song couldn’t start right now.",variant:"destructive"});}
+    finally{if(playLock.current===token){playLock.current=null;setBusyScope(null);}}
+  }
   const [loadError, setLoadError] = useState(false);
   async function load() {
-    const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);
+    const request=++loadVersion.current;const isCurrent=()=>request===loadVersion.current&&scopeRef.current===scope;setLoadError(false);
     request === loadVersion.current && setLoading(true);
     try {
-      let t;
-      try {t = await base44.entities.Track.get(id);} catch (original) {
-        const status = original?.status ?? original?.response?.status;
-        if ([403, 404].includes(Number(status))) {
-          if (request === loadVersion.current) {setTrack(null);setLoadedScope(scope);}
-          return;
-        }
-        const rows = await base44.entities.Track.filter({ id }, "-created_date", 1);
-        t = (Array.isArray(rows) ? rows : entityRows(rows) || [])[0];if (!t) throw original;
-      }
-      if(request!==loadVersion.current)return;
+      const t=await loadTrackPage(base44,id,isCurrent,readTrackMetadata);
+      if(!isCurrent())return;
       // Do not retain metadata (especially private uploads) across account/route changes.
       setLoadedScope(scope);
       if(!t||(blocked.has(t.uploader_id)&&t.uploader_id!==user?.id)){setTrack(null);return;}
@@ -100,25 +101,27 @@ export default function TrackDetail() {
       setUploader(previous=>previous?.id===t.uploader_id?previous:t.uploader_id?{id:t.uploader_id,display_name:t.uploader_name||"PUBLIC member"}:null);
       // Secondary public results settle independently; a delayed credit lookup
       // must not block the artist shelf or the current track.
-      if(t.uploader_id)void getUsersByIds([t.uploader_id]).then(rows=>{if(request===loadVersion.current&&rows[0])setUploader(rows[0]);}).catch(()=>{});
-      if(t.artist)void fetchArtistTracks(t.artist).then(rows=>{if(request===loadVersion.current)setMoreTracks(rows.filter(row=>row.id!==t.id&&playableReleaseTrack(row)&&!blocked.has(row.uploader_id)));}).catch(()=>{});
-    }catch{if(request===loadVersion.current){setLoadedScope(scope);setLoadError(true);}}
-    finally{if(request===loadVersion.current)setLoading(false);}
+      if(t.uploader_id)void withReadTimeout(getUsersByIds([t.uploader_id])).then(rows=>{const row=rows.find(item=>item.id===t.uploader_id);if(isCurrent()&&row)setUploader(row);}).catch(()=>{});
+      if(t.artist)void withReadTimeout(fetchArtistTracks(t.artist),20000).then(rows=>{if(isCurrent())setMoreTracks(rows.filter(row=>row.id!==t.id&&playableReleaseTrack(row)&&!blocked.has(row.uploader_id)));}).catch(()=>{});
+    }catch{if(isCurrent()){setLoadedScope(scope);setLoadError(true);}}
+    finally{if(isCurrent())setLoading(false);}
 
   }
 
   useEffect(() => {
     detectVersion.current++;setLoadedScope(null);setTrack(null);setUploader(null);setMoreTracks([]);setEditing(false);setDetecting(false);load();
-    return () => {loadVersion.current++;};
+    return () => {loadVersion.current++;detectVersion.current++;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope,blocked]);
 
 
   async function detectGenre() {
-    if (!track || detecting) return;
-    const trackId = track.id,request = ++detectVersion.current;setDetecting(true);
+    if(!track||detectLock.current?.scope===scope)return;
+    const trackId=track.id,request=++detectVersion.current,token={scope};detectLock.current=token;setDetecting(true);
+    const isCurrent=()=>request===detectVersion.current&&scopeRef.current===scope;
     try {
       const res = await base44.functions.invoke("detectGenre", { track_id: track.id });
+      if(!isCurrent())return;
       const genre = res?.data?.genre;
       if (res?.data?.matched === false) {
         toast({ title: "No confident catalog match. Your existing genre was kept." });
@@ -129,9 +132,10 @@ export default function TrackDetail() {
         toast({ title: "Couldn't detect genre", variant: "destructive" });
       }
     } catch (e) {
-      toast({ title: e?.response?.data?.error || "Couldn't detect genre", variant: "destructive" });
+      if(isCurrent())toast({ title: e?.response?.data?.error || "Couldn't detect genre", variant: "destructive" });
     } finally {
-      if (request === detectVersion.current) setDetecting(false);
+      if(detectLock.current===token)detectLock.current=null;
+      if(isCurrent())setDetecting(false);
     }
   }
 
@@ -148,14 +152,10 @@ export default function TrackDetail() {
   const isPlaying = isCurrent && p.isPlaying;
   const displayArtist = track.artist || "";
   const canShuffle = moreTracks.length > 0 || (isCurrent && p.queue?.length > 1);
-  async function shuffleSongs() {
-    const enable = !(isCurrent && p.shuffle);
-    p.setShuffle(enable);
-    if (!isCurrent || (enable && (p.queue?.length || 0) < 2)) {
-      try {await p.playTrackAt([track, ...moreTracks], 0);}
-      catch {toast({title:"These songs couldn’t start. Please retry.",variant:"destructive"});}
-    }
-  }
+  function shuffleSongs(){return runPlayback(async()=>{
+    const enable=!(isCurrent&&p.shuffle);p.setShuffle(enable);
+    if(!isCurrent||(enable&&(p.queue?.length||0)<2))await p.playTrackAt([track,...moreTracks],0);
+  });}
 
   const ownerItems = isOwner ?
   [
@@ -191,8 +191,8 @@ export default function TrackDetail() {
         <div className="release-artist">{displayArtist ? <ArtistLinks artist={displayArtist} maxShown={8} linkClassName="hover:underline" /> : uploader && <Link to={"/profile/" + uploader.id}>{uploader.display_name || uploader.full_name || track.uploader_name}</Link>}</div>
         <p className="release-subtitle">{[track.genre, track.release_year || null, track.duration_seconds > 0 ? formatTime(track.duration_seconds) : null].filter(Boolean).join(" · ")}{track.explicit && <span className="release-explicit" aria-label="Explicit">E</span>}</p>
         <div className="release-play-controls">
-          <button type="button" className="release-play-button" aria-label={(isPlaying ? "Pause " : "Play ") + track.title} onClick={() => isCurrent ? p.togglePlay() : p.playTrackAt([track])}>{isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{isPlaying ? "Pause" : "Play"}</button>
-          <button type="button" className="release-add-button release-shuffle-button" aria-label="Shuffle playback" aria-pressed={isCurrent && !!p.shuffle} disabled={!canShuffle} title={canShuffle ? "Shuffle songs" : "No other songs available to shuffle"} onClick={shuffleSongs}><Shuffle size={20} /><span>Shuffle</span></button>
+          <button type="button" className="release-play-button" aria-label={(isPlaying ? "Pause " : "Play ") + track.title} disabled={playbackBusy} aria-busy={playbackBusy} onClick={()=>runPlayback(()=>isCurrent?p.togglePlay():p.playTrackAt([track]))}>{isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{isPlaying ? "Pause" : "Play"}</button>
+          <button type="button" className="release-add-button release-shuffle-button" aria-label="Shuffle playback" aria-pressed={isCurrent && !!p.shuffle} disabled={!canShuffle||playbackBusy} title={canShuffle ? "Shuffle songs" : "No other songs available to shuffle"} onClick={shuffleSongs}><Shuffle size={20} /><span>Shuffle</span></button>
         </div>
         </div>
       </section>

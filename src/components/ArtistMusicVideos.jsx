@@ -26,7 +26,7 @@ export default function ArtistMusicVideos({ tracks }) {
     <h2>Music Videos</h2>
     <ScrollShelf className="artist-video-shelf" label="Artist music videos" dragScroll>
       {videos.slice(0,limit).map(track=>{
-        const id=trackYoutubeIds(track)[0];
+        const id=track._has_music_video||track.music_video_file_uri?"":trackYoutubeIds(track)[0];
         return <Link key={track.id} to={'/track/'+encodeURIComponent(track.id)+'#music-video'} className="artist-video-card" aria-label={'Watch '+(track.title||'Untitled')+' music video by '+(track.artist||track.uploader_name||'Unknown artist')}>
           <VideoFrame track={track} id={id}/>
           <strong>{track.title||"Untitled"}</strong>
