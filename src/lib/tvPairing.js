@@ -47,3 +47,17 @@ export function tvSessionId(source=globalThis.crypto){
  if(typeof source.randomUUID==='function')return source.randomUUID();
  return Array.from(source.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
+
+// Separate time to reach a receiver from time the listener needs to approve it.
+export const TV_CONNECT_TIMEOUT=18000;
+export const TV_CONFIRM_TIMEOUT=60000;
+export function armTVPairingDeadline(owner,delay,onTimeout,timers={setTimeout,clearTimeout}){
+ timers.clearTimeout(owner.timeout);
+ const token=timers.setTimeout(()=>{if(owner.timeout===token){owner.timeout=null;onTimeout();}},delay);
+ owner.timeout=token;
+}
+export function matchingTVPin(sent,received){return typeof sent==="string"&&/^\d{4}$/.test(sent)&&sent===received;}
+export function initialTVPairingError(error){
+ if(error?.type==='peer-unavailable')return 'TV code unavailable or expired. Check the current code on your TV.';
+ return 'Could not reach Public TV. Check both devices are online and try again.';
+}

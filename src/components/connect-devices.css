@@ -14,3 +14,5 @@
 .connect-tv-section label{display:block;color:hsl(var(--muted-foreground));font-size:11px}.connect-tv-section input{font-variant-numeric:tabular-nums;letter-spacing:.12em}.connect-tv-options>button{flex:1}.connect-tv-section>button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px}
 .connect-device-status:not(:empty){padding:11px 13px;border-radius:12px;background:hsl(var(--muted)/.55);margin:0}.connect-devices button:disabled{opacity:.5}
 @media(max-width:600px){.connect-devices{inset:auto 12px max(12px,env(safe-area-inset-bottom))!important;width:calc(100% - 24px)!important;max-height:calc(92dvh - env(safe-area-inset-bottom))!important;transform:none!important;translate:none!important;padding:22px!important;border-radius:26px!important}}
+
+.connect-tv-section form .connect-cancel-pairing{display:block;width:100%;margin-top:8px;background:transparent;color:hsl(var(--foreground));font-weight:600}

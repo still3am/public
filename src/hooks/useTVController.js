@@ -3,7 +3,7 @@ import {publicTrack} from '@/lib/tvProtocol';
 import {makeRecentTracker} from '@/lib/recentPlays';
 import {getRecommendationTaste,rememberSkip} from '@/lib/userGenres';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
-import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts} from '@/lib/tvPairing';
+import {tvSessionId,captureTVPairing,pendingTVPairing,clearTVPairing,clearTVPairingURL,pairingAttempt,resetPairingAttempts,TV_CONNECT_TIMEOUT,TV_CONFIRM_TIMEOUT,armTVPairingDeadline,matchingTVPin,initialTVPairingError} from '@/lib/tvPairing';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {TV_PREFIX,TV_VERSION,TV_LEASE,TV_RECONNECT,digits,validState,remoteClock,replacePayload,applyQueueEdit,playerSnapshot,mergeRemoteQueue,clamp} from '@/lib/tvProtocol';
@@ -68,11 +68,15 @@ export default function useTVController(local){
    if(pending.current?.code===code&&pending.current.expires<=Date.now()){clearTVPairing();clearTVPairingURL();initialPair=null;pending.current=null;notice('This TV code has expired. Use the new code on your TV.');return;}
 
    setConnecting(true);notice('Connecting to Public TV…');
-   const owner={trackRecent:makeRecentTracker(),token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null};
+   const owner={trackRecent:makeRecentTracker(),token:tvSessionId(),peer:null,connection:null,reconnecting:false,started:Date.now(),retry:null,timeout:null,user:user?.id??null,pin:null,confirmedPin:false};
    live.current=owner;
-   function retry(){
+   // Start the network deadline before loading PeerJS. A stalled import or
+   // relay must never trap the Connect sheet in a disabled loading state.
+   const initialDeadline=(delay,message)=>armTVPairingDeadline(owner,delay,()=>{if(live.current===owner&&!snapshot.current){finish(null);notice(message);}});
+   initialDeadline(TV_CONNECT_TIMEOUT,'Could not reach Public TV in 18 seconds. Check both devices are online and try again.');
+   function retry(error){
      if(live.current!==owner)return;
-     if(!snapshot.current){finish(null);notice('TV code unavailable or expired. Check the current code on your TV.');return;}
+     if(!snapshot.current){finish(null);notice(initialTVPairingError(error));return;}
      owner.reconnecting=true;update({...snapshot.current,isPlaying:false});notice('Reconnecting to Public TV…');
      owner.lostAt??=Date.now();
      if(Date.now()-owner.lostAt>TV_RECONNECT){finish({...snapshot.current,isPlaying:false},false);setCode('');notice('TV session expired. Scan the current TV code to reconnect.');return;}
@@ -80,10 +84,16 @@ export default function useTVController(local){
    }
    function open(){
      if(live.current!==owner)return;
+     if(!owner.peer)return;
      if(owner.peer.disconnected){try{owner.peer.reconnect();}catch{};owner.retry=setTimeout(open,2000);return;}
-     const connection=owner.peer.connect(TV_PREFIX+code,{reliable:true});owner.connection=connection;
-     connection.on('open',()=>connection.send({type:'hello',v:TV_VERSION,pin:digits(4),token:owner.token,session:pending.current?.code===code?pending.current.session:undefined}));
-     connection.on('error',()=>{if(owner.connection===connection)retry();});
+     let connection;try{connection=owner.peer.connect(TV_PREFIX+code,{reliable:true});}catch(error){retry(error);return;}
+     owner.connection=connection;
+     connection.on('open',()=>{
+       if(live.current!==owner||owner.connection!==connection||owner.releasing)return;
+       owner.pin=digits(4);owner.confirmedPin=false;
+       try{connection.send({type:'hello',v:TV_VERSION,pin:owner.pin,token:owner.token,session:pending.current?.code===code?pending.current.session:undefined});}catch(error){retry(error);}
+     });
+     connection.on('error',error=>{if(owner.connection===connection)retry(error);});
      connection.on('close',()=>{if(owner.connection===connection&&!owner.releasing)retry();});
      connection.on('data',data=>{
        if(live.current!==owner||owner.connection!==connection)return;
@@ -96,9 +106,15 @@ export default function useTVController(local){
            connection.send({type:'resolved-track',requestId:data.requestId,track:{...publicTrack(track),audio_url:track.audio_url,_private_audio:!!track._private_audio}});
          }).catch(()=>{if(connection.open)connection.send({type:'resolved-track',requestId:data.requestId,error:'This file is unavailable to the connected account.'});});return;
        }
-       if(data?.type==='confirm'){notice('Confirm '+data.pin+' on your TV.');return;}
+       if(data?.type==='confirm'){
+         if(snapshot.current||!matchingTVPin(owner.pin,data.pin)){if(!snapshot.current){finish(null);notice('TV confirmation could not be verified. Pair again.');}return;}
+         if(!owner.confirmedPin){owner.confirmedPin=true;initialDeadline(TV_CONFIRM_TIMEOUT,'TV confirmation timed out. Try again with the current code.');}
+         notice('Confirm '+data.pin+' on your TV.');return;
+       }
        if(data?.type==='ready'&&data.v===TV_VERSION){
-         clearTimeout(owner.timeout);owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
+         if(!snapshot.current&&(!owner.confirmedPin||data.resumed)){finish(null);notice('TV confirmation could not be verified. Pair again.');return;}
+         if(snapshot.current&&(!data.resumed||!validState(data.state)))return;
+         clearTimeout(owner.timeout);owner.timeout=null;owner.reconnecting=false;owner.lostAt=null;setConnecting(false);lastSeen.current=Date.now();
          if(data.resumed&&validState(data.state)){
            seq.current=data.state.ack||0;presentation.current={...presentation.current,...data.state.presentation};update({...data.state,...presentation.current});
          }else{
@@ -128,8 +144,12 @@ export default function useTVController(local){
      const {default:Peer}=await import('peerjs');if(live.current!==owner)return;
      owner.peer=new Peer();owner.peer.on('open',open);owner.peer.on('error',retry);
      owner.retryNow=()=>{clearTimeout(owner.retry);owner.lostAt=Date.now();owner.reconnecting=true;setConnecting(true);notice('Reconnecting to Public TV…');open();};
-     owner.timeout=setTimeout(()=>{if(live.current===owner&&!snapshot.current){finish(null);notice('Pairing expired. Try connecting again.');}},60000);
-   }catch{finish(null);notice('This browser cannot connect to Public TV.');}
+   }catch{if(live.current===owner){finish(null);notice('This browser cannot connect to Public TV.');}}
+ }
+ function cancelPairing(){
+   if(!live.current||snapshot.current)return;
+   clearTVPairing();clearTVPairingURL();initialPair=null;initialError='';pending.current=null;
+   finish(null);notice('Pairing canceled. Music stays on this device.');
  }
  useEffect(()=>{
    const interval=setInterval(()=>{
@@ -140,7 +160,7 @@ export default function useTVController(local){
    window.addEventListener('pagehide',leave);window.addEventListener('account:cleared',leave);
    return()=>{clearInterval(interval);window.removeEventListener('pagehide',leave);window.removeEventListener('account:cleared',leave);leave();};
  },[finish,send]);
- useEffect(()=>{const owner=live.current;if(owner&&owner.user!==undefined&&owner.user!==user?.id)disconnect(false);if(owner)owner.user=user?.id;},[user?.id,disconnect]);
+ useEffect(()=>{const owner=live.current;if(owner&&owner.user!==(user?.id??null))disconnect(false);},[user?.id,disconnect]);
  const present=useCallback((key,value)=>{
    presentation.current={...presentation.current,[key]:value};
    if(key==='flowRequested')presentation.current.flow=!!value;
@@ -233,5 +253,5 @@ export default function useTVController(local){
    if(!session||!current)return;
    try{navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:current.artist||current.uploader_name||'',artwork:current.cover_art_url?[{src:current.cover_art_url}]:[]});navigator.mediaSession.playbackState=session.isPlaying?'playing':'paused';if(session.duration>0)navigator.mediaSession.setPositionState({duration:session.duration,position:Math.min(session.duration,remoteClock(session)),playbackRate:session.playbackRate||1});}catch{}
  },[current?.id,session?.isPlaying,session?.position,session?.duration]);
- return {facade,code,setCode,connect,reconnect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message,pairingRequested:!!pending.current||!!initialError};
+ return {facade,code,setCode,connect,cancelPairing,reconnect,disconnect,connecting,active:!!session,connected:!!session&&!live.current?.reconnecting,message,pairingRequested:!!pending.current||!!initialError};
 }
