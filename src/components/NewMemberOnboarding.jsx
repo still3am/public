@@ -63,14 +63,14 @@ export function WelcomeFlow({user,onDone}){
     setDraft(old=>mergeOnboardingTaste(old,taste));
     setPreferencesReady(true);
    }),
-   withOnboardingDeadline(base44.entities.PublicProfile.filter({visible:true},{sort:"-updated_date",limit:100,fields:["user_id","display_name","username","full_name","avatar_url","top_track_ids","is_artist","visible","is_public_admin","friends_family_badge","creator_role","profile_background_colors","profile_background_motion","profile_background_speed"]})),
+   withOnboardingDeadline(base44.entities.PublicProfile.filter({visible:true,profile_private:{$ne:true}},{sort:"-updated_date",limit:100,fields:["user_id","display_name","username","full_name","avatar_url","top_track_ids","is_artist","visible","is_public_admin","friends_family_badge","creator_role","profile_private"]})),
    withOnboardingDeadline(base44.entities.Follow.filter({follower_id:user.id},"-created_date",500))
   ]);
   if(!alive.current||version!==request.current)return;
   setMusicReady(result[0].status==="fulfilled"&&result[1].status==="fulfilled");
   if(result[0].status==="fulfilled")setCatalog(result[0].value);
 
-  if(result[2].status==="fulfilled")setProfiles(rows(result[2].value));
+  setProfiles(result[2].status==="fulfilled"?rows(result[2].value):[]);
   if(result[3].status==="fulfilled")setFollowing(new Set(rows(result[3].value).map(r=>r.following_id)));
   if(result.some(r=>r.status==="rejected"))setLoadError("Some choices could not load. Retry, or skip any optional step.");
   setLoading(false);
@@ -158,10 +158,10 @@ export function WelcomeFlow({user,onDone}){
   catch(e){if(alive.current)setError(errorText(e));}finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  async function follow(profile){
-  if(lock.current||followLock.current)return;const uid=profile.user_id;if(!following.has(uid)&&pendingFollows.isPending(uid)){setError(pendingFollows.cancel(uid)?"Pending follow cancelled.":"Follow is syncing. Please wait.");return;}followLock.current=true;setFollowBusy(uid);setError("");
-  try{await owner();const was=following.has(uid);await setFollowState(base44,user.id,uid,!was);
+  if(lock.current||followLock.current)return;const uid=profile.user_id;if(!uid||uid===user.id||profile.profile_private===true||blocked.has(uid))return;if(!following.has(uid)&&pendingFollows.isPending(uid)){setError(pendingFollows.cancel(uid)?"Pending follow cancelled.":"Follow is syncing. Please wait.");return;}followLock.current=true;setFollowBusy(uid);setError("");
+  try{await owner();const was=following.has(uid);const result=await setFollowState(base44,user.id,uid,!was);
    await owner();
-   if(alive.current){setFollowing(old=>{const value=new Set(old);if(was)value.delete(uid);else value.add(uid);return value;});window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid:user.id,followingId:uid,following:!was}}));}
+   if(alive.current){setFollowing(old=>{const value=new Set(old);if(result.following)value.add(uid);else value.delete(uid);return value;});window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid:user.id,followingId:uid,following:result.following}}));}
   }catch(e){if(alive.current)setError(followError(e));}finally{followLock.current=false;if(alive.current)setFollowBusy("");}
  }
  const toggle=(key,value,max)=>{const current=draft[key];if(!current.includes(value)&&current.length>=max){setError("Choose up to "+max+" "+(key==="artists"?"artists":"songs")+".");return;}update({[key]:current.includes(value)?current.filter(v=>v!==value):[...current,value]});};
@@ -206,7 +206,7 @@ export function WelcomeFlow({user,onDone}){
      <p className="onboarding-note">A few picks help shape your first mixes.</p>
     </>}
     {step===4&&<div className="onboarding-people">
-     {suggestions.slice(0,limit).map(profile=><div className="onboarding-person" key={profile.user_id}><div className="onboarding-person-avatar"><Avatar user={profile} size={48} motion/></div><span className="onboarding-person-copy"><strong>{profile.display_name?.trim()||profile.username?.trim()||profile.full_name?.trim()}</strong><small>{profile.reason}</small></span><button type="button" disabled={busy||!!followBusy} aria-pressed={following.has(profile.user_id)} aria-label={pendingFollows.isPending(profile.user_id)&&!following.has(profile.user_id)?"Cancel pending follow":following.has(profile.user_id)?"Unfollow":"Follow"} onClick={()=>follow(profile)}>{followBusy===profile.user_id?<Loader2 size={16} className="animate-spin"/>:following.has(profile.user_id)?<><Check size={14}/>Following</>:pendingFollows.isPending(profile.user_id)?"Pending · cancel":"Follow"}</button></div>)}
+     {suggestions.slice(0,limit).map(profile=><div className="onboarding-person" key={profile.user_id}><div className="onboarding-person-avatar"><Avatar user={profile} size={48} motion/></div><span className="onboarding-person-copy"><strong>{profile.display_name?.trim()||profile.username?.trim()||profile.full_name?.trim()}</strong><small>{profile.reason}</small></span><button type="button" disabled={busy||!!followBusy} aria-pressed={following.has(profile.user_id)} aria-label={pendingFollows.isPending(profile.user_id)&&!following.has(profile.user_id)?"Cancel pending follow":following.has(profile.user_id)?"Unfollow":"Follow"} onClick={()=>follow(profile)}>{followBusy===profile.user_id?"Saving…":following.has(profile.user_id)?<><Check size={14}/>Following</>:pendingFollows.isPending(profile.user_id)?"Pending · cancel":"Follow"}</button></div>)}
      {!suggestions.length&&<p className="onboarding-note">{loading?"Finding your people…":"Find friends in Search whenever you’re ready."}</p>}
      {suggestions.length>limit&&<button type="button" className="onboarding-text-button" onClick={()=>setLimit(n=>n+8)}>More people</button>}
      <p className="onboarding-note">Follow anyone you like, or keep exploring solo.</p>
@@ -221,7 +221,7 @@ export function WelcomeFlow({user,onDone}){
      <div className="onboarding-privacy-heading"><ShieldCheck size={24} strokeWidth={1.5}/><span>Your listening stays yours.</span></div>
      <label className="onboarding-sharing"><span><strong>Share my favorite songs</strong><small>Show your picks in your profile’s Top 8.</small></span><input type="checkbox" checked={draft.shareFavorites} onChange={e=>update({shareFavorites:e.target.checked,sharingChanged:true})}/></label>
      {!draft.trackIds.length&&<button type="button" className="onboarding-text-button" disabled={busy} onClick={()=>{update({step:3});setMusicTab("songs");}}>Choose favorite songs</button>}
-     <p className="onboarding-note">Your profile is public. Private playlists and your recent listening history stay private.</p>
+     <p className="onboarding-note">Your profile follows your visibility setting. Private playlists and recent listening history stay private.</p>
      <details className="onboarding-custom-colors"><summary>What people can see</summary><p className="onboarding-note">Your name, photo, profile song and public playlists. Your artist and genre picks help personalize recommendations privately.</p></details>
     </div>}
     {loadError&&step>1&&step<5&&<div className="onboarding-load-error" role="status"><p>{loadError}</p><button type="button" disabled={loading} onClick={load}>Retry</button></div>}
@@ -240,7 +240,7 @@ export function WelcomeFlow({user,onDone}){
 export default function NewMemberOnboarding(){
  const {user}=useAuth(),[forced,setForced]=useState(false),[dismissed,setDismissed]=useState(false);
  useEffect(()=>{setForced(false);setDismissed(false);},[user?.id]);
- useEffect(()=>{const open=()=>{if(onboardingComplete(user))return;setDismissed(false);setForced(true);};window.addEventListener("onboarding:open",open);return()=>window.removeEventListener("onboarding:open",open);},[user?.onboarding_completed]);
+ useEffect(()=>{const open=()=>{if(onboardingComplete(user))return;setDismissed(false);setForced(true);};window.addEventListener("onboarding:open",open);return()=>window.removeEventListener("onboarding:open",open);},[user?.id,user?.onboarding_completed]);
  if(!user?.id||dismissed||(!forced&&(user.role==="admin"||onboardingComplete(user)||!(Date.parse(user.created_date)>=ENROLLMENT_START))))return null;
  return <WelcomeFlow key={user.id} user={user} onDone={()=>{setDismissed(true);setForced(false);}}/>;
 }
