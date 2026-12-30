@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-30",
+  "batch": 32,
+  "changes": [
+    {
+      "id": "6aff828ccc1992cba70cd5a0",
+      "title": "On Up",
+      "artist": "Big Sean",
+      "album_name": "On Up",
+      "duration_seconds": 149,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/on-up-single/1759447381",
+      "evidence": "Exact artist/title and single label Hip-Hop/Rap"
+    },
+    {
+      "id": "6b18937bea4f6b868ea2e8c0",
+      "title": "Yes - vinyl version",
+      "artist": "Big Sean",
+      "album_name": "Yes",
+      "duration_seconds": 211,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/yes-single/1755429069",
+      "evidence": "Vinyl version 211s matches single 210s; Def Jam Hip-Hop/Rap"
+    },
+    {
+      "id": "6b1893ab15c8151801534215",
+      "title": "Together Forever (Big Sean & The Alchemist)",
+      "artist": "Big Sean, The Alchemist",
+      "album_name": "Together Forever",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/together-forever-single/1762895705",
+      "evidence": "Exact collaborator and title, 3min single Hip-Hop/Rap"
+    },
+    {
+      "id": "6afcf81634057faff22bd5ae",
+      "title": "Like That",
+      "artist": "Black Eyed Peas, Q-Tip, Talib Kweli, CeeLo Green, John Legend",
+      "album_name": "Monkey Business",
+      "duration_seconds": 275,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/monkey-business/1440632347",
+      "evidence": "Album editorial explicitly distinguishes Like That as rap on mixed-genre release"
+    },
+    {
+      "id": "6b1887e8442831c7893d7488",
+      "title": "WAP (feat. Megan Thee Stallion)",
+      "artist": "Cardi B, Megan Thee Stallion",
+      "album_name": "WAP (feat. Megan Thee Stallion)",
+      "duration_seconds": 188,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/wap-feat-megan-thee-stallion-single/1526746983",
+      "evidence": "Exact single and collaborators Hip-Hop/Rap"
+    },
+    {
+      "id": "6b106cf66f3c5576ab3ed271",
+      "title": "Terminal 5",
+      "artist": "Central Cee",
+      "album_name": "23",
+      "duration_seconds": 96,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/23/1596790609",
+      "evidence": "Official album genre Hip-Hop/Rap and track-specific editorial; drill hybrid, broad label retained"
+    },
+    {
+      "id": "6afcf8a6b69e1a368294f313",
+      "title": "Livin' On A Prayer",
+      "artist": "Bon Jovi",
+      "album_name": "Slippery When Wet",
+      "duration_seconds": 249,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hard Rock",
+      "source": "https://music.apple.com/us/album/slippery-when-wet/1422954626",
+      "evidence": "Hard Rock official album with explicit track commentary and exact title"
+    },
+    {
+      "id": "6b188318c16f85e0300a59fb",
+      "title": "Too Late (feat. Wiz Khalifa & Lukas Graham)",
+      "artist": "Cash Cash, Wiz Khalifa, Lukas Graham",
+      "album_name": "Too Late (feat. Wiz Khalifa & Lukas Graham)",
+      "duration_seconds": 194,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Dance",
+      "source": "https://music.apple.com/us/album/too-late-feat-wiz-khalifa-lukas-graham-single/1550373960",
+      "evidence": "Exact collaborators/artist title and single Dance"
+    }
+  ]
+}
