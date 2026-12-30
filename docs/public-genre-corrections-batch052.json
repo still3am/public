@@ -1,0 +1,141 @@
+{
+  "batch": 52,
+  "review": "51 remaining M-range Other reviewed; 9 exact recordings with Apple-authorized label metadata including release-specific Masego singles. Held M Huncho WILD N FREE 233s vs exact 205s, Mora La Culpa Latin Rap (no exact category; seek specific evidence), other ambiguous versions and zero-duration rows.",
+  "corrections": [
+    {
+      "id": "6aff842927587a79087465da",
+      "title": "Overloading (OVERDOSE)",
+      "artist": "Mavins, Crayon, Ayra Starr, LADIPOE, Magixx, Boy Spyce",
+      "album_name": "Chapter X",
+      "duration_seconds": 205,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Afrobeats",
+      "sources": [
+        "https://music.apple.com/us/album/1654739852?i=1654739859",
+        "https://itunes.apple.com/lookup?id=1654739859&country=us"
+      ],
+      "evidence": "Mavin Global Holdings exact Chapter X, all six credits, 205000ms; Afrobeats."
+    },
+    {
+      "id": "6b18926193b221bd9b5fde10",
+      "title": "Say You Want Me - Single Version",
+      "artist": "Masego",
+      "album_name": "Say You Want Me",
+      "duration_seconds": 196,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1650894253?i=1650894437",
+        "https://itunes.apple.com/lookup?id=1650894437&country=us"
+      ],
+      "evidence": "Original single 196495ms; album variant 208044ms excluded."
+    },
+    {
+      "id": "6b1891f31aee3e5316f7f2d5",
+      "title": "Two Sides (I’m So Gemini) - Single Version",
+      "artist": "Masego",
+      "album_name": "Two Sides (I’m So Gemini)",
+      "duration_seconds": 127,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1670273813?i=1670273828",
+        "https://itunes.apple.com/lookup?id=1670273828&country=us"
+      ],
+      "evidence": "Two Sides (single) 126625ms; album variant 158671ms excluded."
+    },
+    {
+      "id": "6b18924067e9160dd2f09a6f",
+      "title": "You Never Visit Me - Single Version",
+      "artist": "Masego",
+      "album_name": "Unknown Album",
+      "duration_seconds": 231,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1658151286?i=1658151472",
+        "https://itunes.apple.com/lookup?id=1658151472&country=us"
+      ],
+      "evidence": "Distinct single 230906ms matches labeled Single Version; album 254708ms excluded."
+    },
+    {
+      "id": "6b1891ab55501eb4af12a4ce",
+      "title": "Tadow - Full Crate Remix",
+      "artist": "Masego, Full Crate",
+      "album_name": "Tadow (Full Crate Remix)",
+      "duration_seconds": 189,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1773358089?i=1773358095",
+        "https://itunes.apple.com/lookup?id=1773358095&country=us"
+      ],
+      "evidence": "Exact Full Crate Remix single, 188870ms, label metadata R&B/Soul."
+    },
+    {
+      "id": "6b18813350e89c61a144d29c",
+      "title": "PTPOM 2.0",
+      "artist": "Mohead Mike, Moneybagg Yo, Big Boogie",
+      "album_name": "PTPOM 2.0",
+      "duration_seconds": 162,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1604124534?i=1604124537",
+        "https://itunes.apple.com/lookup?id=1604124537&country=us"
+      ],
+      "evidence": "Exact MoHead Mike, Moneybagg Yo, Big Boogie and PTPOM 2.0 single, 162168ms, Hip-Hop."
+    },
+    {
+      "id": "6aff7637394308ad2013235d",
+      "title": "Momentinlife",
+      "artist": "Musiq Soulchild, Kindred The Family Soul, CeeLo Green",
+      "album_name": "soulstar",
+      "duration_seconds": 284,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1443162811?i=1443163251",
+        "https://itunes.apple.com/lookup?id=1443163251&country=us"
+      ],
+      "evidence": "soulstar recording with Kindred The Family Soul and Cee-Lo, 283720ms R&B/Soul."
+    },
+    {
+      "id": "6b1885b9111e8b92ff248777",
+      "title": "Sky Is the Limit",
+      "artist": "Mark Ambor",
+      "album_name": "Hello World",
+      "duration_seconds": 159,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://music.apple.com/us/album/1732967443?i=1732967621",
+        "https://itunes.apple.com/lookup?id=1732967621&country=us"
+      ],
+      "evidence": "Exact Mark Ambor Hello World track, 159345ms Pop."
+    },
+    {
+      "id": "6b187f759d13ba3445757543",
+      "title": "Pretty Wings - uncut",
+      "artist": "Maxwell",
+      "album_name": "BLACKsummers'night (2009)",
+      "duration_seconds": 311,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/319362174?i=319362311",
+        "https://itunes.apple.com/lookup?id=319362311&country=us"
+      ],
+      "evidence": "Exact Uncut BLACKsummers'night recording, 310450ms (~311s local), R&B/Soul."
+    }
+  ]
+}
