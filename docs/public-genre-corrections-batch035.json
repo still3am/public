@@ -1,0 +1,67 @@
+{
+  "batch": "035",
+  "created_at": "2026-12-30T04:54:56.510Z",
+  "scope": "approved published tracks, exact title/artist/release; metadata only",
+  "records": [
+    {
+      "id": "6b188c57080deb723d2ff428",
+      "title": "Salgo Pa&apos; la Calle",
+      "artist": "Daddy Yankee, Randy Nota Loca",
+      "album_name": "Talento de Barrio",
+      "duration_seconds": 268,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Reggaeton",
+      "source": "https://www.beatport.com/track/salgo-pa-la-calle/23316673",
+      "evidence": "Craft Latino exact track Randy/Daddy Yankee original 4:27, Latin | Reggaeton; exact Talento de Barrio album https://music.apple.com/us/song/1786000560."
+    },
+    {
+      "id": "6b188921762f3152209a42c2",
+      "title": "Way 2 Sexy (with Future & Young Thug)",
+      "artist": "Drake, Future, Young Thug",
+      "album_name": "Certified Lover Boy",
+      "duration_seconds": 258,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/certified-lover-boy/1584449196",
+      "evidence": "OVO/Republic album Hip-Hop/Rap, exact Way 2 Sexy Future & Young Thug 4:17 track https://music.apple.com/us/song/1584449211."
+    },
+    {
+      "id": "6aff817f72b8165ac946ed75",
+      "title": "oda",
+      "artist": "Daniela Andrade",
+      "album_name": "Oda",
+      "duration_seconds": 225,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Alternative",
+      "source": "https://music.apple.com/us/album/oda/1869988890",
+      "evidence": "Crooked Lid Records Oda Alternative; exact title track https://music.apple.com/us/song/1869989309."
+    },
+    {
+      "id": "6aff7884b6836eac7b6118cb",
+      "title": "NISSAN ALTIMA",
+      "artist": "Doechii",
+      "album_name": "Alligator Bites Never Heal",
+      "duration_seconds": 128,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/alligator-bites-never-heal/1796274185",
+      "evidence": "TDE/Capitol release Hip-Hop/Rap; exact track https://music.apple.com/us/song/1763934663 and artist supplied single 2:08 https://open.spotify.com/track/0fsgieABBLYkx6rk5N3JUD."
+    },
+    {
+      "id": "6aff718fb63a194b7228e14f",
+      "title": "Now We Are Strangers",
+      "artist": "DJ HEARTSTRING",
+      "album_name": "Sentimental Ultra",
+      "duration_seconds": 268,
+      "genre": "Other",
+      "old_genre": "Other",
+      "new_genre": "Trance",
+      "source": "https://www.beatport.com/label/steel-city-dance-discs/99436/tracks",
+      "evidence": "Steel City Dance Discs listing Now We Are Strangers Original Mix 4:26 Trance (Main Floor), primary artist DJ HEARTSTRING; exact album confirmed by https://music.apple.com/us/playlist/dancexl/pl.6bf4415b83ce4f3789614ac4c3675740 (Sentimental Ultra, 4:26, secondary credit secret act not stored)."
+    }
+  ]
+}
