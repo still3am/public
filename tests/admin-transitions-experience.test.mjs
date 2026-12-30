@@ -14,7 +14,7 @@ async function load(path,stubs){
  return import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 }
 const player=await load('src/pages/SongTransitions.jsx',`
- const useNavigate=()=>()=>{},useTransitions=()=>globalThis.__transitionState;
+ const useNavigate=()=>()=>{},useTransitions=()=>globalThis.__transitionState; const useState=v=>[v,()=>{}];
  const ArrowLeft=Icon,Check=Icon,GitMerge=Icon,AlignHorizontalJustifyCenter=Icon;
  const TRANSITION_MODES={OFF:"off",CROSSFADE:"crossfade",GAPLESS:"gapless"},CROSSFADE_MIN=1,CROSSFADE_MAX=12;
 `);

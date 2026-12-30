@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, GitMerge, AlignHorizontalJustifyCenter } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTransitions } from "@/hooks/useTransitions";
@@ -44,33 +44,65 @@ function OptionTile({ active, onClick, locked, icon: Icon, title, subtitle }) {
 
 /** @param {any} props */
 function CrossfadeSlider({ value, disabled, onChange }) {
-  const pct =
-  (value - CROSSFADE_MIN) / (CROSSFADE_MAX - CROSSFADE_MIN) * 100;
+  const [preview,setPreview]=useState(null);
+  const gesture=useRef(null);
+  const cancel=event=>{
+    if(!gesture.current||(event?.pointerId!=null&&gesture.current.id!==event.pointerId))return;
+    gesture.current=null;setPreview(null);
+  };
+  useEffect(()=>{
+    if(gesture.current&&(disabled||gesture.current.start!==value))cancel();
+  },[value,disabled]);
+  const begin=event=>{
+    if(disabled||!event.isPrimary||event.button!==0||gesture.current){event.preventDefault();return;}
+    gesture.current={id:event.pointerId,start:value,pending:value,captured:false};
+    setPreview(value);
+    try{event.currentTarget.setPointerCapture(event.pointerId);gesture.current.captured=true;}catch{/* Cancel on leaving the control if capture is unavailable. */}
+  };
+  const change=event=>{
+    if(disabled)return;
+    const next=Number(event.target.value);
+    if(gesture.current){gesture.current.pending=next;setPreview(next);}
+    else if(next!==value)onChange(next);
+  };
+  const finish=event=>{
+    const active=gesture.current;
+    if(!active||active.id!==event.pointerId)return;
+    gesture.current=null;setPreview(null);
+    // Only one preference write and engine transition, after dragging ends.
+    if(!disabled&&active.start===value&&active.pending!==value)onChange(active.pending);
+  };
+  const shown=preview??value;
+  const pct=(shown-CROSSFADE_MIN)/(CROSSFADE_MAX-CROSSFADE_MIN)*100;
   return (
     <div className="rounded-2xl bg-card border border-border px-4 py-5">
         <div className="text-sm font-semibold text-foreground mb-4">
-          {value} seconds
+          {shown} seconds
         </div>
         <div className="transition-duration-slider relative h-11 flex items-center">
           <div className="relative w-full h-1.5 rounded-full bg-muted">
             <div
-              className={"absolute inset-y-0 left-0 rounded-full transition-[width] duration-150 "+(disabled?"bg-foreground/20":"bg-primary")}
+              className={"absolute inset-y-0 left-0 rounded-full "+(preview!==null?"transition-none ":"transition-[width] duration-150 motion-reduce:transition-none ")+(disabled?"bg-foreground/20":"bg-primary")}
               style={{ width: `${pct}%` }} />
             
           </div>
           <input
-            aria-label="Crossfade duration in seconds" aria-valuetext={`${value} seconds`}
+            aria-label="Crossfade duration in seconds" aria-valuetext={`${shown} seconds`}
             type="range"
             min={CROSSFADE_MIN}
             max={CROSSFADE_MAX}
             step={1}
-            value={value}
+            value={shown}
             disabled={disabled}
-            onChange={(e) => onChange(Number(e.target.value))}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed" />
+            onChange={change} onPointerDown={begin} onPointerUp={finish}
+            onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={cancel}
+            onPointerLeave={event=>{if(gesture.current&&!gesture.current.captured)cancel(event);}}
+            onTouchStart={event=>event.stopPropagation()} onTouchMove={event=>event.stopPropagation()}
+            onKeyDown={event=>{if(gesture.current)event.preventDefault();}}
+            className="absolute inset-0 w-full h-full opacity-0 touch-none cursor-pointer disabled:cursor-not-allowed" />
           
           <div
-            className={"pointer-events-none absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full shadow-md transition-colors "+(disabled?"bg-muted-foreground/35":"bg-foreground")}
+            className={"pointer-events-none absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full shadow-md transition-colors motion-reduce:transition-none "+(disabled?"bg-muted-foreground/35":"bg-foreground")}
             style={{ left: `clamp(0px, calc(${pct}% - 12px), calc(100% - 24px))` }} />
           
         </div>
@@ -86,14 +118,12 @@ function CrossfadeSlider({ value, disabled, onChange }) {
 export default function SongTransitions() {
   const nav = useNavigate();
   const t = useTransitions();
-  const lastMode = useRef(t.mode !== TRANSITION_MODES.OFF ? t.mode : TRANSITION_MODES.CROSSFADE);
-  useEffect(() => {if (t.mode !== TRANSITION_MODES.OFF) lastMode.current = t.mode;}, [t.mode]);
 
   const back = () =>
   window.history.length > 1 ? nav(-1) : nav("/profile");
 
   const masterOn = t.isCrossfade || t.isGapless;
-  const toggleMaster = () => t.setMode(masterOn ? TRANSITION_MODES.OFF : lastMode.current);
+  const toggleMaster = () => t.setMode(masterOn ? TRANSITION_MODES.OFF : (t.preferredMode||TRANSITION_MODES.CROSSFADE));
 
   const selectCrossfade = () => t.setMode(TRANSITION_MODES.CROSSFADE);
   const selectGapless = () => t.setMode(TRANSITION_MODES.GAPLESS);
@@ -127,7 +157,7 @@ export default function SongTransitions() {
               </button>
             </div>
             <p className="text-[13px] text-muted-foreground leading-snug mt-2">
-              Choose how songs join during playback. Your preferred style is kept when transitions are off.
+              {masterOn?"Choose how songs join during playback.":"Last used: "+(t.preferredMode===TRANSITION_MODES.GAPLESS?"Gapless":"Crossfade")+". Your preferred style is kept."}
             </p>
           </div>
         </section>
