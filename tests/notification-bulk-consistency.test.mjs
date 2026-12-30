@@ -1,0 +1,38 @@
+import {recapNoticeFilter} from '../src/lib/recapRelease.js';
+import {markNotificationRead,markAllNotificationsRead} from '../src/lib/notificationRead.js';
+import fs from 'node:fs';import assert from 'node:assert/strict';
+globalThis.window={dispatchEvent(){}};
+let slots=[],index=0,state={},failRead=false,failWrite=false,allAction='',failActors=false,visibleTrack=true,countUnavailable=false,releaseDelay=null,partialFailure=false;
+const records=Array.from({length:120},(_,i)=>({id:String(i),user_id:'owner',actor_id:'actor',...(i===0?{track_id:'song'}:{}),read:false,created_date:'2026-01-01T00:00:00Z'}));
+const matches=(row,q)=>Object.entries(q).every(([key,value])=>value&&typeof value==='object'&&'$lte' in value?row[key]<=value.$lte:value&&typeof value==='object'&&'$ne' in value?row[key]!==value.$ne:row[key]===value);
+const sdk={auth:{me:async()=>({id:'owner'})},entities:{Notification:{get:async id=>structuredClone(records.find(row=>row.id===id)),updateMany:async(q,patch)=>{if(failWrite)throw Error('Offline');if(partialFailure){records.find(row=>matches(row,q)).read=true;partialFailure=false;failWrite=true;throw Error('Partial');}allAction=q.created_date?'nativeAll':'nativeOne';records.filter(row=>matches(row,q)).forEach(row=>Object.assign(row,patch.$set));},filter:async(q,opts)=>{if(failRead)throw Error('Offline');if(typeof opts==='string')return records.filter(row=>matches(row,q)).slice(0,1);const start=Number(opts.cursor)||0;return {items:structuredClone(records.slice(start,start+50)),has_more:start+50<records.length,next_cursor:start+50<records.length?String(start+50):null};},count:async()=>{if(countUnavailable)throw Error('Count unavailable');return records.filter(n=>!n.read).length;},update:async()=>{if(failWrite)throw Error('Offline');},subscribe:()=>()=>{}},Track:{}},functions:{invoke:async(name,body)=>{allAction=body.action;if(body.action==='markAllRead')records.forEach(n=>n.read=true);return {data:{success:true}};}}};
+globalThis.__deps={releaseRead:()=>releaseDelay?.(),recapNoticeFilter,base44:sdk,notificationReadDatabase:sdk,readTrackMetadata:async()=>visibleTrack?[{id:'song',title:'Known Track'}]:[],markNotificationRead,markAllNotificationsRead,useAuth:()=>({user:{id:'owner'}}),getUsersByIds:async()=>{if(failActors)throw Error("Profile lookup unavailable");return [{id:"actor",display_name:"Sender"}];},coalesce:fn=>Object.assign(fn,{cancel(){}})};
+globalThis.__hooks={useRef:v=>{const i=index++;return slots[i]??=({current:v});},useState:v=>{const i=index++;if(!(i in state))state[i]=v;return [state[i],next=>state[i]=typeof next==='function'?next(state[i]):next];},useCallback:fn=>fn,useEffect:()=>{}};
+let code=fs.readFileSync('src/hooks/useNotifications.js','utf8').replace(/import[\s\S]*?from\s*["'][^"']+["'];?/g,'');
+code='const useArtistReleases=()=>({items:[],unread:0,error:false,markRead:async()=>globalThis.__deps.releaseRead(),refresh(){}});const reportActionError=()=>{};const {useCallback,useEffect,useRef,useState}=globalThis.__hooks;const {recapNoticeFilter,base44,readTrackMetadata,notificationReadDatabase,markNotificationRead,markAllNotificationsRead,useAuth,getUsersByIds,coalesce}=globalThis.__deps;\n'+code;
+const {useNotifications}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const render=()=>{index=0;return useNotifications();};
+let n=render();await n.reload();n=render();assert.equal(n.notifications.length,50);assert.equal(n.unreadCount,120);await n.loadMore();n=render();assert.equal(n.notifications.length,100);await n.loadMore();n=render();assert.equal(n.notifications.length,120);assert.equal(n.hasMore,false);
+console.log('PASS older notification pages load without losing current items');
+failWrite=true;await n.markAsRead('0');n=render();assert.equal(n.notifications[0].read,false);assert.equal(n.unreadCount,120);failWrite=false;
+console.log('PASS failed read update rolls back UI and count');
+failRead=true;await n.reload();n=render();assert.equal(n.notifications.length,120);assert.equal(n.error,true);failRead=false;
+console.log('PASS failed refresh keeps loaded notifications');
+assert.equal(n.notifications[0].actor.display_name,'Sender');failActors=true;await n.reload();n=render();assert.equal(n.notifications[0].actor.display_name,'Sender');failActors=false;
+console.log('PASS transient profile lookup failure preserves notification sender');
+assert.equal(n.notifications[0].track?.id,'song');visibleTrack=false;await n.reload();n=render();assert.equal(n.notifications[0].track,null);visibleTrack=true;
+console.log('PASS unavailable track metadata is not restored from an earlier response');
+
+await n.markAllAsRead();n=render();assert.equal(allAction,'nativeAll');assert.equal(n.unreadCount,0);assert(n.notifications.every(n=>n.read));
+console.log('PASS mark-all confirms native read flags and updates visible inbox');
+
+countUnavailable=true;records[0].read=false;await n.reload();n=render();
+assert.equal(n.countKnown,false);assert.equal(n.unreadCount,1);
+let continueRelease;releaseDelay=()=>new Promise(resolve=>{continueRelease=resolve;});
+const pending=n.markAllAsRead();await Promise.resolve();n=render();assert.equal(n.bulkPending,true);assert.equal(n.notifications[0].read,false);
+const newer={id:'new',user_id:'owner',actor_id:'actor',read:false,created_date:new Date(Date.now()+60000).toISOString()};records.unshift(newer);
+continueRelease();await pending;releaseDelay=null;n=render();assert.equal(records.find(row=>row.id==='0').read,true);assert.equal(newer.read,false);assert.equal(n.bulkPending,false);assert.equal(n.countKnown,false);
+console.log('PASS count outage does not skip persisted read update, new arrivals after click stay unread, pending UI remains truthful');
+countUnavailable=false;for(const record of records)record.read=false;await n.reload();n=render();await n.loadMore();n=render();assert(n.notifications.length>50);
+partialFailure=true;await n.markAllAsRead();n=render();assert.equal(n.bulkPending,false);assert.equal(n.notifications.length,50);assert.equal(records.find(row=>row.id==='0').read,true);assert(n.notifications.some(row=>row.id==='1'&&!row.read));failWrite=false;
+console.log('PASS partial bulk failure reloads confirmed flags and clears stale older pages');

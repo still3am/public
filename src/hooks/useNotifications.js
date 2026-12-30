@@ -31,7 +31,7 @@ export function useUnreadCount() {
           user_id: user.id,
           read: false,
         });
-        if (!cancelled) setBadge({uid:user.id,count:typeof unread==="number"?unread:0});
+        if (!cancelled&&Number.isSafeInteger(unread)&&unread>=0) setBadge({uid:user.id,count:unread});
       } catch {
         /* preserve the last confirmed unread count */
       }finally{busy=false;if(again){again=false;if(!cancelled&&!document.hidden)reload();}}
@@ -56,6 +56,7 @@ export function useNotifications(){
  const releases=useArtistReleases();
  const {user}=useAuth();
  const [owner,setOwner]=useState(null),[notifications,setNotifications]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[hasMore,setHasMore]=useState(false),[unreadCount,setUnreadCount]=useState(0);
+ const [countKnown,setCountKnown]=useState(false),[bulkPending,setBulkPending]=useState(false);
  const paging=useRef({pages:0,hasMore:false});
  const cursor=useRef(null),epoch=useRef(0),busy=useRef(false),refreshPending=useRef(false),mounted=useRef(true),account=useRef(user?.id),readingIds=useRef(new Set()),markingAll=useRef(false),mutationVersion=useRef(0);account.current=user?.id;
  const load=useCallback(async(reset=true)=>{
@@ -82,7 +83,7 @@ export function useNotifications(){
    setNotifications(prev=>{
     const previous=new Map(prev.map(n=>[n.id,n]));
     const enriched=items.map(n=>({...n,actor_id:n.actor_id||n.sender_id,actor:actorMap.get(n.actor_id||n.sender_id)||previous.get(n.id)?.actor||(n.actor_name?{id:n.actor_id||n.sender_id,display_name:n.actor_name,avatar_url:n.actor_avatar_url||''}:null),track:trackMap.get(n.track_id)||null}));
-    const merged=enriched.map(n=>markingAll.current||readingIds.current.has(n.id)?{...n,read:true}:n);
+    const merged=enriched.map(n=>readingIds.current.has(n.id)?{...n,read:true}:n);
     if(!reset)return [...prev,...merged.filter(n=>!previous.has(n.id))];
     const boundary=items.at(-1)?.created_date,headIds=new Set(items.map(n=>n.id));
     const older=page.has_more&&boundary?prev.filter(n=>!headIds.has(n.id)&&n.created_date<=boundary):[];
@@ -91,12 +92,12 @@ export function useNotifications(){
    const more=!!page.has_more&&!!page.next_cursor;
    if(!reset||paging.current.pages<=1||!more){
     cursor.current=page.next_cursor||null;paging.current={pages:reset?1:paging.current.pages+1,hasMore:more};setHasMore(more);
-   }else setHasMore(paging.current.hasMore);if(typeof count==="number"&&!markingAll.current&&!readingIds.current.size)setUnreadCount(count);
+   }else setHasMore(paging.current.hasMore);if(!markingAll.current&&!readingIds.current.size){const valid=Number.isSafeInteger(count)&&count>=0;setCountKnown(valid);if(valid)setUnreadCount(count);}
   }catch{if(request===epoch.current&&account.current===uid){setOwner(uid);setError(true);}}
   finally{if(request===epoch.current){setLoading(false);busy.current=false;if(refreshPending.current){refreshPending.current=false;if(mounted.current&&!document.hidden)queueMicrotask(()=>{if(mounted.current&&account.current===uid)load(true);});}}}
  },[user?.id]);
  useEffect(()=>{
-  mounted.current=true;refreshPending.current=false;cursor.current=null;paging.current={pages:0,hasMore:false};epoch.current++;busy.current=false;readingIds.current.clear();markingAll.current=false;mutationVersion.current++;setOwner(null);setHasMore(false);setNotifications([]);setUnreadCount(0);load(true);
+  mounted.current=true;refreshPending.current=false;cursor.current=null;paging.current={pages:0,hasMore:false};epoch.current++;busy.current=false;readingIds.current.clear();markingAll.current=false;mutationVersion.current++;setOwner(null);setHasMore(false);setNotifications([]);setUnreadCount(0);setCountKnown(false);setBulkPending(false);load(true);
   if(!user?.id)return;
   const reload=coalesce(()=>{if(!document.hidden)load(true);},1500);let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===user.id)reload();});}catch{}
   const visible=()=>{if(!document.hidden)reload();};const timer=setInterval(visible,60000);
@@ -105,17 +106,27 @@ export function useNotifications(){
  },[load,user?.id]);
  async function markAllAsRead(){
   const uid=user?.id;if(!uid||account.current!==uid||owner!==uid||markingAll.current||readingIds.current.size)return;
-  mutationVersion.current++;markingAll.current=true;const count=unreadCount,unread=new Set(notifications.filter(n=>!n.read).map(n=>n.id));
-  setNotifications(prev=>prev.map(n=>({...n,read:true})));setUnreadCount(0);
+  // Capture intent when clicked, not after the artist-release request finishes.
+  // Do not hide unread rows before the native write has been confirmed.
+  const cutoff=new Date();mutationVersion.current++;markingAll.current=true;setBulkPending(true);
   try{
    try{await releases.markRead();}catch(error){if(account.current===uid)reportActionError(error,"Release notifications couldn’t be marked read.");}
    if(account.current!==uid)return;
-   if(count)await markAllNotificationsRead(notificationReadDatabase,uid);
+   // A failed or stale count is not evidence that no records need updating.
+   await markAllNotificationsRead(notificationReadDatabase,uid,cutoff);
+   if(account.current!==uid)return;
+   setNotifications(prev=>prev.map(n=>new Date(n.created_date).getTime()<=cutoff.getTime()?{...n,read:true}:n));setUnreadCount(0);setCountKnown(false);
   }
-  catch(error){if(account.current===uid){setNotifications(prev=>prev.map(n=>unread.has(n.id)?{...n,read:false}:n));setUnreadCount(count);reportActionError(error,"Notifications could not be marked as read. Please retry.");}}
-  finally{if(account.current===uid){mutationVersion.current++;markingAll.current=false;window.dispatchEvent(new Event("notifications:changed"));load(true);}}
+  catch(error){if(account.current===uid){
+   // The server may have confirmed only some batches. Discard older pages so
+   // their cached read flags cannot misrepresent the partially completed write.
+   cursor.current=null;paging.current={pages:0,hasMore:false};setHasMore(false);setNotifications(prev=>prev.slice(0,50));setCountKnown(false);
+   reportActionError(error,"Some notifications could not be marked read. Activity will refresh.");
+  }}
+  finally{if(account.current===uid){mutationVersion.current++;markingAll.current=false;setBulkPending(false);window.dispatchEvent(new Event("notifications:changed"));await load(true);}}
  }
  async function markAsRead(id){
+  if(markingAll.current)return;
   if(id.startsWith("release:")){try{await releases.markRead(id);}catch(error){reportActionError(error,"Couldn’t mark this release as read.");}return;}
   const uid=user?.id,wasUnread=notifications.some(n=>n.id===id&&!n.read);
   if(!uid||owner!==uid||account.current!==uid||!wasUnread||markingAll.current||readingIds.current.has(id))return;
@@ -128,5 +139,5 @@ export function useNotifications(){
  const releasedIds=new Set(releases.items.map(n=>n.track_id));
  const own=!!user?.id&&owner===user.id;
  const merged=[...(own?notifications:[]).filter(n=>n.type!=="new_upload_from_followed"||!releasedIds.has(n.track_id)),...releases.items].sort((a,b)=>new Date(b.created_date).getTime()-new Date(a.created_date).getTime());
- return {notifications:merged,loading:!!user?.id&&!own||loading,error:own&&error||releases.error,hasMore:own&&hasMore,unreadCount:(own?unreadCount:0)+releases.unread,markAllAsRead,markAsRead,reload:()=>{releases.refresh();return load(true);},loadMore:()=>load(false)};
+ return {notifications:merged,loading:!!user?.id&&!own||loading,error:own&&error||releases.error,hasMore:own&&hasMore,unreadCount:(own?Math.max(unreadCount,notifications.filter(n=>!n.read).length):0)+releases.unread,countKnown:own&&countKnown&&!releases.error,bulkPending:own&&bulkPending,readPending:own&&readingIds.current.size>0,markAllAsRead,markAsRead,reload:()=>{releases.refresh();return load(true);},loadMore:()=>load(false)};
 }

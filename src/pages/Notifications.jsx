@@ -66,7 +66,7 @@ export default function Notifications() {
   const view=["all","unread","music","shared"].includes(params.get("view"))?params.get("view"):"all";
   const setView=value=>setParams(previous=>{const next=new URLSearchParams(previous);if(value==="all")next.delete("view");else next.set("view",value);return next;},{replace:true});
   const searchInput=useRef(null);
-  const { notifications, loading, error, hasMore, reload, loadMore, unreadCount, markAllAsRead, markAsRead } =
+  const { notifications, loading, error, hasMore, reload, loadMore, unreadCount, countKnown, bulkPending, readPending, markAllAsRead, markAsRead } =
   useNotifications();
 
   const visibleNotifications=notifications.filter(n=>!blocked.has(n.actor_id)&&(view!=="unread"||!n.read)&&(view!=="music"||n.type==="track_shared"||n.type==="new_upload_from_followed"||n.type==="music_request_available"||n.type==="music_request_new"||n.type==="recap_ready")&&(view!=="shared"||n.type==="track_shared"||n.type==="moment_shared")&&(!query.trim()||[actorName(n),n.track?.title,n.track?.artist,n.comment,getMessage(n)].some(value=>String(value||"").toLowerCase().includes(query.trim().toLowerCase()))));
@@ -77,26 +77,14 @@ export default function Notifications() {
       <header className="page-intro"><h1>Activity</h1><p>Music, creators and people you follow.</p></header>
       <div className="notifications-workspace">
       <aside className="notifications-toolbar" aria-label="Activity controls">
-      <div className="view-switch mb-5" role="group" aria-label="Notification filter">{[["all","All"],["unread","Unread"],["music","Music"],["shared","Shared"]].map(([value,label])=><button key={value} aria-pressed={view===value} onClick={()=>setView(value)} className={view===value?"active":""}>{label}{value==="unread"&&unreadCount>0&&<span className="ml-2 tabular-nums">{unreadCount}</span>}</button>)}</div>
+      <div className="view-switch mb-5" role="group" aria-label="Notification filter">{[["all","All"],["unread","Unread"],["music","Music"],["shared","Shared"]].map(([value,label])=><button key={value} aria-pressed={view===value} onClick={()=>setView(value)} className={view===value?"active":""}>{label}{value==="unread"&&unreadCount>0&&countKnown&&<span className="ml-2 tabular-nums">{unreadCount}</span>}</button>)}</div>
       <div className="flex items-center justify-between gap-3 mb-5">
-        
-
-
-
-
-
-
-        
-        {unreadCount > 0 &&
-        <button
-          onClick={markAllAsRead}
-          className="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition">
-          
-            <CheckCheck size={14} /> Mark all read
-          </button>
-        }
+        {(unreadCount>0||bulkPending||(!countKnown&&!loading&&notifications.length>0))&&
+        <button type="button" onClick={markAllAsRead} disabled={bulkPending||readPending} aria-busy={bulkPending}
+          className="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition disabled:opacity-60">
+          <CheckCheck size={16} aria-hidden="true"/> {bulkPending?"Marking as read…":"Mark all read"}
+        </button>}
       </div>
-
       </aside>
       <section className="notifications-results" aria-label="Activity results">
       <div className="notifications-search focus-within:border-foreground/40 flex items-center gap-3 rounded-2xl border border-border bg-card px-3"><Search size={18} aria-hidden="true"/><input ref={searchInput} className="min-w-0 flex-1 py-3 bg-transparent border-0 text-sm outline-none" type="search" aria-label="Search loaded activity" placeholder="Search loaded activity" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="w-11 h-11 grid place-items-center rounded-full shrink-0" aria-label="Clear activity search" onClick={()=>{setQuery("");searchInput.current?.focus();}}><X size={16}/></button>}</div>
@@ -106,8 +94,8 @@ export default function Notifications() {
       <>
       <EmptyState
         icon={Bell}
-        title={query.trim()?"No matching activity":hasMore?"No matches in this activity":view==="unread"?"You’re all caught up":view==="shared"?"No shared songs or Moments yet":view==="music"?"No music activity here yet":"No notifications yet"}
-        description={query.trim()?(hasMore?"Try another name, song or message, or load older activity.":"Try another name, song or message."): "When someone follows you, likes your track, sends you a song, or comments on your profile, you’ll see it here."} />
+        title={query.trim()?"No matching activity":hasMore?"No matches in this activity":view==="unread"?(countKnown&&unreadCount===0?"You’re all caught up":"No unread items in this page"):view==="shared"?"No shared songs or Moments yet":view==="music"?"No music activity here yet":"No notifications yet"}
+        description={query.trim()?(hasMore?"Try another name, song or message, or load older activity.":"Try another name, song or message."):view==="unread"?(hasMore?"Load older activity to find more unread items.":"New notifications will appear here."):"When someone follows you, likes your track, sends you a song, or comments on your profile, you’ll see it here."} />
       {(query.trim()||view!=="all")&&<div className="flex justify-center"><button type="button" className="min-h-11 rounded-full bg-foreground/5 px-5 text-sm font-semibold hover:bg-foreground/10" onClick={()=>{setView("all");setQuery("");searchInput.current?.focus();}}>Show all activity</button></div>}
       </> :
 
@@ -166,7 +154,7 @@ export default function Notifications() {
                   </span>
                 </div>
                 {!n.read &&
-            <button type="button" aria-label="Mark notification as read" title="Mark as read" onClick={handle} className="w-11 min-h-11 shrink-0 -mr-2 -mt-2 rounded-full grid place-items-center group hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-2 h-2 rounded-full bg-foreground group-hover:bg-foreground/60" aria-hidden="true"/></button>
+            <button type="button" aria-label="Mark notification as read" disabled={bulkPending} title="Mark as read" onClick={handle} className="w-11 min-h-11 disabled:opacity-50 shrink-0 -mr-2 -mt-2 rounded-full grid place-items-center group hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-2 h-2 rounded-full bg-foreground group-hover:bg-foreground/60" aria-hidden="true"/></button>
             }
               </div>;
 

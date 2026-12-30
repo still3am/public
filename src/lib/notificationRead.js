@@ -16,10 +16,10 @@ export async function markNotificationRead(client,uid,id){
 export function markAllNotificationQuery(uid, cutoff=new Date()){
  return {...recapNoticeFilter(cutoff),user_id:uid,read:false,created_date:{$lte:cutoff.toISOString()}};
 }
-export async function markAllNotificationsRead(client,uid){
+export async function markAllNotificationsRead(client,uid,cutoff=new Date()){
  await owner(client,uid);
  // Notifications arriving after this click stay unread.
- const query=markAllNotificationQuery(uid);
+ const query=markAllNotificationQuery(uid,cutoff);
  for(let page=0;page<200;page++){
   const before=rows(await client.entities.Notification.filter(query,'id',1));
   if(!before.length)return;
