@@ -43,6 +43,10 @@
         "type": "string"
       },
       "default": []
+    },
+    "submission_key": {
+      "type": "string",
+      "description": "Optional non-secret idempotency correlation key for member submissions."
     }
   },
   "required": [
