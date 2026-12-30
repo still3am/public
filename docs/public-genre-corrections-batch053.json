@@ -1,0 +1,182 @@
+{
+  "batch": 53,
+  "review": "29 N-range approved published Other records: twelve exact released recordings, selected official label metadata and documented genre, held zero-duration versions, ambiguous Nfasis, Nat & Alex, Flex Urbano and unknown category.",
+  "corrections": [
+    {
+      "id": "6aff83614ea895c57e6037cc",
+      "title": "Oye Mi Canto",
+      "artist": "N.O.R.E., Daddy Yankee, Nina Sky, Gemstar, Big Mato",
+      "album_name": "N.O.R.E. Y La Familia",
+      "duration_seconds": 241,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Reggaeton",
+      "sources": [
+        "https://music.apple.com/us/album/1444101030?i=1444101674",
+        "https://www.beatport.com/track/oye-mi-canto/23686195",
+        "https://www.universalmusic.it/popular-music/album/oye-mi-canto_30027287570/"
+      ],
+      "evidence": "N.O.R.E. y la Familia exact five performers, 240973ms; Roc La Familia original Reggaeton and Universal 4:01 radio edit."
+    },
+    {
+      "id": "6b18866ad0f8f16751e04992",
+      "title": "WOW BB",
+      "artist": "NATTI NATASHA, El Alfa, Chimbala",
+      "album_name": "WOW BB",
+      "duration_seconds": 191,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dembow",
+      "sources": [
+        "https://music.apple.com/us/album/1610807360?i=1610807361",
+        "https://www.sonymusic.es/actualidad/natti-natasha-el-alfa-y-chimbala-se-unen-bajo-la-misma-bandera-con-su-nuevo-sencillo-y-video-wow-bb/"
+      ],
+      "evidence": "Exact Pina/Sony single, 191250ms, Sony release explicitly identifies Dominican dembow."
+    },
+    {
+      "id": "6aff73ce3ca88ff215f67b23",
+      "title": "Me or Sum (feat. Future & Lil Baby)",
+      "artist": "Nardo Wick, Future, Lil Baby",
+      "album_name": "Who is Nardo Wick?",
+      "duration_seconds": 226,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1598634934?i=1598635195"
+      ],
+      "evidence": "Who is Nardo Wick? original release, Future/Lil Baby, 225530ms, Hip-Hop/Rap."
+    },
+    {
+      "id": "6af78b2495bdb9cf92b8bbcd",
+      "title": "If I Ruled the World (Imagine That) (feat. Lauryn Hill)",
+      "artist": "Nas, Ms. Lauryn Hill",
+      "album_name": "It Was Written",
+      "duration_seconds": 282,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/if-i-ruled-the-world-imagine-that-feat-lauryn-hill/1573420378?i=1573421772",
+        "https://music.apple.com/us/playlist/96-classics/pl.31740fc2475440aeab01915a545d6778"
+      ],
+      "evidence": "Nas It Was Written, Lauryn Hill, 4:42, Columbia 1996 hip-hop original."
+    },
+    {
+      "id": "6aff83a45587e8a12b17b00e",
+      "title": "ONE TRACK MIND",
+      "artist": "Naïka",
+      "album_name": "ONE TRACK MIND",
+      "duration_seconds": 201,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Indie Pop",
+      "sources": [
+        "https://music.apple.com/us/album/1852358411?i=1852358425",
+        "https://open.spotify.com/intl-fr/album/2JOvmn8Eq4nwSUjeKfBEeQ",
+        "https://www.qobuz.com/gb-en/album/one-track-mind-naika/ooq9f8dxatqcc"
+      ],
+      "evidence": "Naïka Music/AWAL original single title, exact album original 200640ms Indie Pop, excludes featured remix and Part II."
+    },
+    {
+      "id": "6b1884876eb14ba5874d5e68",
+      "title": "You’re a Jerk",
+      "artist": "New Boyz",
+      "album_name": "Skinny Jeanz and a Mic",
+      "duration_seconds": 189,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/skinny-jeanz-and-a-mic-bonus-track-version/329937441",
+        "https://help.hoopladigital.com/music/skinny-jeanz-and-a-mic-new-boyz/10903684"
+      ],
+      "evidence": "Original Skinny Jeanz and a Mic 3:09; both original Warner album and label track listing classify Hip-Hop/Rap."
+    },
+    {
+      "id": "6b1890f1349befdca9db651c",
+      "title": "Real Here Now",
+      "artist": "Nick Hakim",
+      "album_name": "Real Here Now / Water",
+      "duration_seconds": 301,
+      "genre": "Other",
+      "from": "Other",
+      "to": "R&B",
+      "sources": [
+        "https://music.apple.com/us/album/1893971865?i=1893971866"
+      ],
+      "evidence": "Exact Real Here Now/Water single, 300764ms R&B/Soul."
+    },
+    {
+      "id": "6b1887634e96c57fd699d853",
+      "title": "storm",
+      "artist": "Night Tapes",
+      "album_name": "portals//polarities",
+      "duration_seconds": 248,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Electronic",
+      "sources": [
+        "https://music.apple.com/us/album/1808825202?i=1808826278"
+      ],
+      "evidence": "Exact portals//polarities original 248264ms Electronic, excludes live/remix."
+    },
+    {
+      "id": "6afcf31bc89d3b1f8f4ca841",
+      "title": "La Jeepeta - Remix",
+      "artist": "Nio Garcia, Anuel AA, Myke Towers, Brray, Juanka",
+      "album_name": "La Jeepeta (Remix)",
+      "duration_seconds": 345,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Reggaeton",
+      "sources": [
+        "https://www.qobuz.com/us-en/album/la-jeepeta-nio-garcia-anuel-aa-myke-towers/whvfafqofqjrc",
+        "https://music.apple.com/us/album/la-jeepeta-feat-juanka-brray-remix-single/1509294956"
+      ],
+      "evidence": "Flow La Movie original remix all five credits 5:45, label distribution Reggaeton."
+    },
+    {
+      "id": "6afcf8e7ab55cfe86b6ac250",
+      "title": "Loaded Bases (feat. CeeLo Green)",
+      "artist": "Nipsey Hussle, CeeLo Green",
+      "album_name": "Victory Lap",
+      "duration_seconds": 191,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1318280317?i=1318280807"
+      ],
+      "evidence": "Victory Lap original with CeeLo Green 191398ms Hip-Hop/Rap."
+    },
+    {
+      "id": "6b18910399f197c96ef42963",
+      "title": "Willing and Able",
+      "artist": "Noah Kahan",
+      "album_name": "The Great Divide",
+      "duration_seconds": 297,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Alternative",
+      "sources": [
+        "https://music.apple.com/us/album/1872241079?i=1872241466"
+      ],
+      "evidence": "The Great Divide exact studio 297196ms Alternative, live 319496ms excluded."
+    },
+    {
+      "id": "6b18872403f2a2b51f7d6fe5",
+      "title": "Slip",
+      "artist": "Not For Radio",
+      "album_name": "Melt",
+      "duration_seconds": 212,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Alternative",
+      "sources": [
+        "https://music.apple.com/us/album/1842432948?i=1842433217"
+      ],
+      "evidence": "Exact Melt album, 212336ms Alternative."
+    }
+  ]
+}
