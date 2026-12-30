@@ -1,0 +1,729 @@
+{
+  "asOf": "2026-12-30T18:03 UTC before batch056",
+  "scope": "All approved published Track records. Counts are inventory, not independent verified genre accuracy. Historical confirmed correction count through batch055=1017 (986 Other, 9 aliases, 22 other existing). Maintain per-record audit evidence in numbered ledgers. Current baseline explicitly separates inventory, verified unchanged, corrected and remaining unchecked in this new comprehensive pass.",
+  "inventorySize": 8664,
+  "categoryCount": 90,
+  "rows": [
+    {
+      "genre": "Afrobeat",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Afrobeats",
+      "inventory": 50,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 50
+    },
+    {
+      "genre": "Afropop",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Alternative",
+      "inventory": 180,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 3,
+      "remainingForIndependentReview": 180
+    },
+    {
+      "genre": "Alternative Hip-Hop",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Alternative R&B",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Alternative Rock",
+      "inventory": 6,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 6
+    },
+    {
+      "genre": "Amapiano",
+      "inventory": 3,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 3
+    },
+    {
+      "genre": "Ambient",
+      "inventory": 5,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 5
+    },
+    {
+      "genre": "Americana",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Bachata",
+      "inventory": 127,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 127
+    },
+    {
+      "genre": "Bedroom Pop",
+      "inventory": 23,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 23
+    },
+    {
+      "genre": "Blues",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Bossa Nova",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Brazilian Funk",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Brooklyn Drill",
+      "inventory": 9,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 9
+    },
+    {
+      "genre": "Christian & Gospel",
+      "inventory": 85,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 85
+    },
+    {
+      "genre": "Cloud Rap",
+      "inventory": 3,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 3
+    },
+    {
+      "genre": "Comedy",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Contemporary Country",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Contemporary R&B",
+      "inventory": 17,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 17
+    },
+    {
+      "genre": "Corridos",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Country",
+      "inventory": 94,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 94
+    },
+    {
+      "genre": "Cumbia",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Dance",
+      "inventory": 143,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 2,
+      "remainingForIndependentReview": 143
+    },
+    {
+      "genre": "Dance-Pop",
+      "inventory": 9,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 9
+    },
+    {
+      "genre": "Dancehall",
+      "inventory": 6,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 6
+    },
+    {
+      "genre": "Deep House",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Dembow",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Disco",
+      "inventory": 4,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 4
+    },
+    {
+      "genre": "Drill",
+      "inventory": 37,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 37
+    },
+    {
+      "genre": "Drum & Bass",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Easy Listening",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Electronic",
+      "inventory": 139,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 139
+    },
+    {
+      "genre": "Emo Rap",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Experimental",
+      "inventory": 5,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 5
+    },
+    {
+      "genre": "Folk",
+      "inventory": 26,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 26
+    },
+    {
+      "genre": "Funk",
+      "inventory": 10,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 10
+    },
+    {
+      "genre": "Gospel",
+      "inventory": 7,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 7
+    },
+    {
+      "genre": "Hard Rock",
+      "inventory": 5,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 5
+    },
+    {
+      "genre": "Hip-Hop",
+      "inventory": 2621,
+      "exactVerifiedUnchangedInBatch056": 8,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 3,
+      "remainingForIndependentReview": 2613
+    },
+    {
+      "genre": "Holiday",
+      "inventory": 4,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 4
+    },
+    {
+      "genre": "House",
+      "inventory": 31,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 31
+    },
+    {
+      "genre": "Hyperpop",
+      "inventory": 3,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 3
+    },
+    {
+      "genre": "Indie",
+      "inventory": 122,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 122
+    },
+    {
+      "genre": "Indie Pop",
+      "inventory": 9,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 9
+    },
+    {
+      "genre": "Indie Rock",
+      "inventory": 7,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 7
+    },
+    {
+      "genre": "Jazz",
+      "inventory": 14,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 14
+    },
+    {
+      "genre": "Jersey Club",
+      "inventory": 9,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 9
+    },
+    {
+      "genre": "K-Pop",
+      "inventory": 9,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 9
+    },
+    {
+      "genre": "Latin",
+      "inventory": 649,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 1,
+      "plannedCorrectedToInBatch056": 1,
+      "remainingForIndependentReview": 648
+    },
+    {
+      "genre": "Latin Pop",
+      "inventory": 88,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 88
+    },
+    {
+      "genre": "Latin Rock",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Latin Trap",
+      "inventory": 20,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 20
+    },
+    {
+      "genre": "Lo-Fi",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Memphis Rap",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Merengue",
+      "inventory": 13,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 1,
+      "remainingForIndependentReview": 13
+    },
+    {
+      "genre": "Metal",
+      "inventory": 6,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 6
+    },
+    {
+      "genre": "Neo-Soul",
+      "inventory": 3,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 3
+    },
+    {
+      "genre": "New Age",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "New York Drill",
+      "inventory": 8,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 8
+    },
+    {
+      "genre": "Other",
+      "inventory": 901,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 11,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 890
+    },
+    {
+      "genre": "Phonk",
+      "inventory": 6,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 6
+    },
+    {
+      "genre": "Pop",
+      "inventory": 1196,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 1,
+      "remainingForIndependentReview": 1196
+    },
+    {
+      "genre": "Pop Punk",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Punk",
+      "inventory": 5,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 5
+    },
+    {
+      "genre": "R&B",
+      "inventory": 1071,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1071
+    },
+    {
+      "genre": "Rage",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Rap",
+      "inventory": 19,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 19
+    },
+    {
+      "genre": "Reggae",
+      "inventory": 23,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 23
+    },
+    {
+      "genre": "Reggaeton",
+      "inventory": 127,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 127
+    },
+    {
+      "genre": "Regional Mexican",
+      "inventory": 6,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 6
+    },
+    {
+      "genre": "Rock",
+      "inventory": 143,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 1,
+      "remainingForIndependentReview": 143
+    },
+    {
+      "genre": "Salsa",
+      "inventory": 19,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 19
+    },
+    {
+      "genre": "Sertanejo",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Sexy Drill",
+      "inventory": 22,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 22
+    },
+    {
+      "genre": "Singer/Songwriter",
+      "inventory": 47,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 47
+    },
+    {
+      "genre": "Soul",
+      "inventory": 76,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 76
+    },
+    {
+      "genre": "Soundtrack",
+      "inventory": 53,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 53
+    },
+    {
+      "genre": "Spoken Word",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Synth-Pop",
+      "inventory": 4,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 4
+    },
+    {
+      "genre": "Techno",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Trance",
+      "inventory": 2,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 2
+    },
+    {
+      "genre": "Trap",
+      "inventory": 165,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 165
+    },
+    {
+      "genre": "Trip-Hop",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "UK Drill",
+      "inventory": 17,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 17
+    },
+    {
+      "genre": "UK Garage",
+      "inventory": 1,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 1
+    },
+    {
+      "genre": "Urbano",
+      "inventory": 103,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 103
+    },
+    {
+      "genre": "World",
+      "inventory": 7,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 7
+    },
+    {
+      "genre": "Worship",
+      "inventory": 7,
+      "exactVerifiedUnchangedInBatch056": 0,
+      "plannedCorrectedFromInBatch056": 0,
+      "plannedCorrectedToInBatch056": 0,
+      "remainingForIndependentReview": 7
+    }
+  ],
+  "next": "Continue rotating all category buckets with cursor/IDs, group by verified album editions where possible, preserve true subgenre/crossover tags, use exact track artist title duration release or ISRC, hold ambiguous matches, record evidence for unchanged and corrected; do not equate baseline coverage or screening with verification."
+}

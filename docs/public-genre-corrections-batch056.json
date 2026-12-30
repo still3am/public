@@ -1,0 +1,263 @@
+{
+  "batch": 56,
+  "review": "Full approved public catalog inventory 8664 unique tracks, complete cursor traversal; existing K-category sample 100 and remaining Q/R Other 59 screened, recording evidence only 20 exact accepted (12 corrections and 8 unchanged). Remaining sampled tracks pending or ambiguous: no exact source evidence yet. Existing Hip-Hop tracks reviewed as well as existing Latin-to-Merengue correction; no assumption from performer alone. Rhye Open exact Electronic retailer tag but cross-genre evidence held for further research; zero-duration/mismatching versions held.",
+  "inventoryBaseline": "2026-12-30T18:03 UTC, before these corrections",
+  "corrections": [
+    {
+      "id": "6a6827f4acca248f5cd2ce51",
+      "title": "Si Antes Te Hubiera Conocido",
+      "artist": "KAROL G",
+      "duration_seconds": 196,
+      "genre": "Latin",
+      "from": "Latin",
+      "to": "Merengue",
+      "sources": [
+        "https://www.universalmusic.ca/2024/06/21/karol-g-officially-kicks-off-the-summer-with-her-new-single-si-antes-te-hubiera-conocido/",
+        "https://music.apple.com/us/album/si-antes-te-hubiera-conocido-single/1752031533"
+      ],
+      "evidence": "Original single 196s, label explicitly merengue; broad Latin narrowed."
+    },
+    {
+      "id": "6b1886e110070ef579f10a1b",
+      "title": "Reckoner",
+      "artist": "Radiohead",
+      "album_name": "In Rainbows",
+      "duration_seconds": 290,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Alternative",
+      "sources": [
+        "https://music.apple.com/us/album/in-rainbows/1109714933"
+      ],
+      "evidence": "Exact In Rainbows track 290s Alternative."
+    },
+    {
+      "id": "6aff7efc217bbe56ad070177",
+      "title": "Nude",
+      "artist": "Radiohead",
+      "album_name": "In Rainbows",
+      "duration_seconds": 255,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Alternative",
+      "sources": [
+        "https://music.apple.com/us/album/in-rainbows/1109714933"
+      ],
+      "evidence": "Exact In Rainbows track 255s Alternative."
+    },
+    {
+      "id": "6aff7b2bd5ead78826cfe591",
+      "title": "Most People (with Lukas Graham)",
+      "artist": "R3HAB, Lukas Graham",
+      "album_name": "Most People (with Lukas Graham)",
+      "duration_seconds": 141,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dance",
+      "sources": [
+        "https://music.apple.com/us/album/most-people-ep/1653123189"
+      ],
+      "evidence": "Original duet 141s Dance; remixes 158–189s excluded."
+    },
+    {
+      "id": "6b188908f2a0679f7fc8e97f",
+      "title": "Throw Sum Mo",
+      "artist": "Rae Sremmurd, Nicki Minaj, Young Thug",
+      "album_name": "SremmLife",
+      "duration_seconds": 260,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/sremmlife/1440815323"
+      ],
+      "evidence": "Original SremmLife 260s Nicki Minaj and Young Thug version, Hip-Hop/Rap."
+    },
+    {
+      "id": "6afcf1bab4acbda4c5241fea",
+      "title": "Killing In The Name",
+      "artist": "Rage Against The Machine",
+      "album_name": "Rage Against The Machine - XX (20th Anniversary Special Edition)",
+      "duration_seconds": 314,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Rock",
+      "sources": [
+        "https://music.apple.com/us/album/rage-against-the-machine-xx-20th-anniversary-special/578028823"
+      ],
+      "evidence": "Exact XX edition studio recording 314s Rock; demo 387s excluded."
+    },
+    {
+      "id": "6b1885c0d9e9a2441f4049c0",
+      "title": "THE SHADE",
+      "artist": "Rex Orange County",
+      "album_name": "WHO CARES?",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Alternative",
+      "sources": [
+        "https://music.apple.com/us/album/1606962225?i=1606962620"
+      ],
+      "evidence": "WHO CARES? 182s Alternative."
+    },
+    {
+      "id": "6b187fc21076e88847fa9be9",
+      "title": "WTHELLY",
+      "artist": "Rob49",
+      "album_name": "WTHELLY",
+      "duration_seconds": 138,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1798328583?i=1798328588"
+      ],
+      "evidence": "Original single exact title, 138s Hip-Hop/Rap; instrumental/remix titles excluded."
+    },
+    {
+      "id": "6b188113482de941c67a811a",
+      "title": "Set Me Free",
+      "artist": "Rylo Rodriguez",
+      "album_name": "Set Me Free",
+      "duration_seconds": 194,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Hip-Hop",
+      "sources": [
+        "https://music.apple.com/us/album/1605010174?i=1605010537"
+      ],
+      "evidence": "Rylo Rodriguez original single 193s vs catalog194s Hip-Hop/Rap."
+    },
+    {
+      "id": "6b1886027064c89a58413dbb",
+      "title": "What A Wonderful World (feat. Stevie Wonder)",
+      "artist": "Rod Stewart, Stevie Wonder",
+      "album_name": "Stardust...The Great American Songbook III",
+      "duration_seconds": 270,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Pop",
+      "sources": [
+        "https://music.apple.com/us/album/303077045?i=303077070"
+      ],
+      "evidence": "Exact Stardust Great American Songbook III with Stevie Wonder 270s Pop retailer metadata."
+    },
+    {
+      "id": "6b188fbf01c8ef926bce8b3b",
+      "title": "The Bridge",
+      "artist": "Ranger Trucco, Kyle Walker, Nate Katz",
+      "album_name": "The Bridge",
+      "duration_seconds": 218,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Dance",
+      "sources": [
+        "https://music.apple.com/us/album/6789256396?i=6789256397"
+      ],
+      "evidence": "Exact three artists single track 218s Dance."
+    },
+    {
+      "id": "6aff745d990c4b639ad4983a",
+      "title": "Menor",
+      "artist": "Romeo Santos, Prince Royce, Dalvin La Melodia",
+      "album_name": "Better Late Than Never",
+      "duration_seconds": 202,
+      "genre": "Other",
+      "from": "Other",
+      "to": "Latin",
+      "sources": [
+        "https://music.apple.com/us/album/1848960616?i=1848960873",
+        "https://store.sonymusic.es/en-eu/products/better-late-than-never-cd"
+      ],
+      "evidence": "Exact three credited artists, album and 202s source Latin; no track-specific narrower genre proven."
+    }
+  ],
+  "verifiedUnchanged": [
+    {
+      "id": "6b1881e76c2db6107dc85716",
+      "title": "Rare Film",
+      "artist": "K CAMP",
+      "album_name": "FLOAT",
+      "duration_seconds": 201,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1579612032",
+      "evidence": "FLOAT Rare Film 201s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6b1881716a90a66076481fdc",
+      "title": "Privacy (feat. Trey Songz)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 203,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1579612032",
+      "evidence": "Privacy featuring Trey Songz 203s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6af78f10335c9edbaaf90c32",
+      "title": "Ice Cold",
+      "artist": "K CAMP",
+      "album_name": "Kiss 5",
+      "duration_seconds": 196,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1508605610",
+      "evidence": "Kiss 5 Ice Cold 196s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6b1881e8a6626bb5842c1ab7",
+      "title": "Tatted Up (feat. Fabo)",
+      "artist": "K CAMP, FABO",
+      "album_name": "Kiss 5",
+      "duration_seconds": 196,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1508605610",
+      "evidence": "Tatted Up feat Fabo 197 vs196s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6b1881ef2d10e341d1359d65",
+      "title": "What's On Your Mind (feat. Jacquees)",
+      "artist": "K CAMP, Jacquees",
+      "album_name": "Kiss 5",
+      "duration_seconds": 232,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1508605610",
+      "evidence": "What's On Your Mind feat Jacquees 231 vs232s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6b18819b20b9559caebeae4d",
+      "title": "Stripes",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 294,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1508605610",
+      "evidence": "Trill Love (Wale, Joe Trufant) 186 vs187s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6b1881c923c06285397898e9",
+      "title": "Smart Water (feat. Sevyn Streeter)",
+      "artist": "K CAMP, Sevyn Streeter",
+      "album_name": "Kiss 5 (Deluxe)",
+      "duration_seconds": 187,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1539857132",
+      "evidence": "Smart Water feat Sevyn Streeter exact 187s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    },
+    {
+      "id": "6aff8263ee77e7a3aca846fc",
+      "title": "On The Corner",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 112,
+      "genre": "Hip-Hop",
+      "source": "https://music.apple.com/us/album/1539857132",
+      "evidence": "On The Corner 111 vs112s; authoritative release Hip-Hop/Rap matches currently Hip-Hop."
+    }
+  ],
+  "reviewedCountsByCurrentGenre": {
+    "Latin": 1,
+    "Other": 11,
+    "Hip-Hop": 8
+  }
+}
