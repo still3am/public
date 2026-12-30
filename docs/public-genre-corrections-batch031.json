@@ -1,0 +1,107 @@
+{
+  "batch": 31,
+  "prepared": "2026-12-30",
+  "mode": "Guarded exact approved public Track IDs; prior genre Other or Latin. Held Little Demon due conflicting specific labels, Mi Voz Cuesta un Billón for narrower genre confirmation, and missing-duration/album records.",
+  "records": [
+    {
+      "id": "6aff7729806badf198f34d15",
+      "title": "Na' Nuevo",
+      "artist": "Anuel AA",
+      "album_name": "Real Hasta la Muerte",
+      "duration_seconds": 283,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Latin Trap",
+      "references": [
+        "https://audiomack.com/anuel-aa/song/na-nuevo?action=playlist"
+      ],
+      "evidence": "Official artist upload with direct track Latin Trap tag and matching named album."
+    },
+    {
+      "id": "6aff776063da2848523a1d0d",
+      "title": "Narcos",
+      "artist": "Anuel AA",
+      "album_name": "Emmanuel",
+      "duration_seconds": 259,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Latin Trap",
+      "references": [
+        "https://music.apple.com/us/album/emmanuel/1515738865"
+      ],
+      "evidence": "Apple album editorial specifically identifies this track as trap; matched artist and named album."
+    },
+    {
+      "id": "6aff7e7bb44663d4f9970d14",
+      "title": "North Carolina",
+      "artist": "Anuel AA, Eladio Carrion",
+      "album_name": "Las Leyendas Nunca Mueren",
+      "duration_seconds": 177,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Latin Trap",
+      "references": [
+        "https://audiomack.com/anuel-aa/song/north-carolina"
+      ],
+      "evidence": "Official artist upload with direct Latin Trap tag; title, featured artist, album match."
+    },
+    {
+      "id": "6b188aa9a36009ede2212051",
+      "title": "Súbelo",
+      "artist": "Anuel AA, Myke Towers, JHAYCO",
+      "album_name": "Las Leyendas Nunca Mueren",
+      "duration_seconds": 240,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Reggaeton",
+      "references": [
+        "https://audiomack.com/anuel-aa/song/subelo"
+      ],
+      "evidence": "Official artist upload with direct Reggaeton tag; exact artist collaborators and album."
+    },
+    {
+      "id": "6aff7607ed587b45c6dbad4e",
+      "title": "Modo de Avión",
+      "artist": "Anuel AA",
+      "album_name": "Real Hasta la Muerte",
+      "duration_seconds": 221,
+      "genre": "Latin",
+      "old": "Latin",
+      "new": "Reggaeton",
+      "references": [
+        "https://www.allmusic.com/album/real-hasta-la-muerte-mw0003194869",
+        "https://audiomack.com/anuel-aa/song/modo-de-avon"
+      ],
+      "evidence": "AllMusic track-specific pop-reggaeton classification for Modo de Avión; official artist album and title match."
+    },
+    {
+      "id": "6afcf3b10da012d07e2e215b",
+      "title": "La Romana",
+      "artist": "Bad Bunny, El Alfa",
+      "album_name": "X 100PRE",
+      "duration_seconds": 301,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Dembow",
+      "references": [
+        "https://www.beatport.com/track/la-romana/20952836",
+        "https://audiomack.com/badbunny/song/la-romana-ft-el-alfa"
+      ],
+      "evidence": "Label's Original Mix classification Dembow; album match via artist upload. Hybrid bachata/trap/dembow, preserve label-specific classification rather than assume artist genre."
+    },
+    {
+      "id": "6b188d1482a6f0c8e34ecd56",
+      "title": "THUNDER Y LIGHTNING",
+      "artist": "Bad Bunny, Eladio Carrion",
+      "album_name": "nadie sabe lo que va a pasar mañana",
+      "duration_seconds": 217,
+      "genre": "Other",
+      "old": "Other",
+      "new": "Latin Trap",
+      "references": [
+        "https://audiomack.com/badbunny/song/thunder-y-lightning"
+      ],
+      "evidence": "Official artist track Latin Trap tag; exact contributors and album. Drill-influenced crossover; use official broad Latin Trap rather than reassign artist-wide."
+    }
+  ]
+}
