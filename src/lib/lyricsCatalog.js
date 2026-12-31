@@ -216,12 +216,74 @@ async function findLyricsCatalogRaw(track, options = {}) {
   return result;
 }
 
+
+// Published, owner-submitted lyrics are a fallback only. A valid API timeline
+// (or an explicit provider selection/instrumental designation) remains primary.
+// Scope the native read to one currently accessible, rights-confirmed song and
+// never expose pending, private, other-upload or out-of-sync lyric records.
+const lyricRows=value=>Array.isArray(value)?value:Array.isArray(value?.items)?value.items:[];
+const normalizedApprovedText=value=>String(value||'').split(/\r?\n/).map(line=>line.trim().replace(/\s+/g,' ')).filter(Boolean).join('\n');
+export function selectApprovedLyricsFallback(track,records,expectedId,durationSeconds){
+ if(track?.id!==expectedId||track.is_published!==true||track.approval_status!=='approved'||track.rights_confirmed!==true||typeof track.uploader_id!=='string'||!track.uploader_id)return null;
+ const plain=String(track.lyrics_text||'').trim(),normalized=normalizedApprovedText(plain);
+ if(!normalized||plain.length>100000)return null;
+ const duration=Number(durationSeconds)||Number(track.duration_seconds)||0,limit=duration>0?(duration+2)*1000:Infinity;
+ for(const record of records||[]){
+  if(record?.track_id!==expectedId||record.uploader_id!==track.uploader_id||record.status!=='approved'||record.out_of_sync!==false||!Array.isArray(record.lines)||record.lines.length<2||record.lines.length>2000)continue;
+  let last=-1,good=true;
+  const lines=[];
+  for(const line of record.lines){
+   const start=line?.start_time_ms,end=line?.end_time_ms,value=line?.text;
+   if(typeof value!=='string'||!value.trim()||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start<last||end<=start||end>limit){good=false;break;}
+   last=start;
+   const safe={text:value,start_time_ms:start,end_time_ms:end};
+   if(Array.isArray(line.words)&&line.words.length){
+    let prev=start;
+    const valid=line.words.every(w=>{const ok=typeof w?.text==='string'&&!!w.text.trim()&&Number.isSafeInteger(w.start_time_ms)&&Number.isSafeInteger(w.end_time_ms)&&w.start_time_ms>=prev&&w.end_time_ms>w.start_time_ms&&w.end_time_ms<=end;prev=w?.end_time_ms;return ok;});
+    if(valid)safe.words=line.words.map(w=>({text:w.text,start_time_ms:w.start_time_ms,end_time_ms:w.end_time_ms}));
+   }
+   lines.push(safe);
+  }
+  if(good&&lines.some(line=>line.start_time_ms>lines[0].start_time_ms)&&normalizedApprovedText(lines.map(line=>line.text).join('\n'))===normalized)return {available:true,text:plain,record:{lines},source:'PUBLIC approved lyrics',instrumental:false};
+ }
+ return {available:true,text:plain,record:null,source:'PUBLIC approved lyrics',instrumental:false};
+}
+async function findApprovedPublicLyrics(track,options,generation){
+ const assertCurrent=()=>{if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();};
+ assertCurrent();
+ if(typeof track?.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(track.id))return null;
+ const {base44,readTrackMetadata}=await import('../api/base44Client.js');
+ assertCurrent();
+ const condition={id:track.id,is_published:true,approval_status:'approved',rights_confirmed:true};
+ const fields=['id','uploader_id','is_published','approval_status','rights_confirmed','lyrics_text','duration_seconds'];
+ const rows=lyricRows(await readTrackMetadata(condition,{limit:1,fields}));
+ assertCurrent();
+ const current=rows[0],plainFallback=selectApprovedLyricsFallback(current,[],track.id,track.duration_seconds);
+ if(!plainFallback)return null;
+ let records=[];
+ try{records=lyricRows(await base44.entities.Lyrics.filter({track_id:track.id,uploader_id:current.uploader_id,status:'approved',out_of_sync:false},{sort:'-updated_date',limit:3,fields:['track_id','uploader_id','status','out_of_sync','lines']}));}
+ catch(error){assertCurrent();if([401,403,404].includes(Number(error?.status??error?.response?.status)))return null;}
+ assertCurrent();
+ const confirmed=lyricRows(await readTrackMetadata(condition,{limit:1,fields}))[0];
+ assertCurrent();
+ if(confirmed?.uploader_id!==current.uploader_id||normalizedApprovedText(confirmed?.lyrics_text)!==normalizedApprovedText(current.lyrics_text))return null;
+ return selectApprovedLyricsFallback(confirmed,records,track.id,track.duration_seconds);
+}
+
 export async function findLyricsCatalog(track,options={}){
  const generation=accountGeneration;
- const result=await findLyricsCatalogRaw(track,options);
+ let result=null,failure=null;
+ try{result=await findLyricsCatalogRaw(track,options);}catch(error){if(generation!==accountGeneration||options.signal?.aborted||error?.name==='AbortError')throw cancelled();failure=error;}
  if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();
  if (!choices.has(signature(track)) && !result?.instrumental) {
    rememberProviderLyrics(track, result?.text);
+   if(!result?.record){
+    let fallback=null;
+    try{fallback=await findApprovedPublicLyrics(track,options,generation);}catch(error){if(generation!==accountGeneration||options.signal?.aborted||error?.name==='AbortError')throw cancelled();}
+    if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();
+    if(fallback?.record||(!result?.available&&fallback?.available))return fallback;
+   }
  }
+ if(!result&&failure)throw failure;
  return applyAlignedLyrics(result,track);
 }
