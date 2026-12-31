@@ -1,6 +1,7 @@
 import {ReleaseLoading} from "@/components/ContentSkeleton";
 import ArtworkViewer from "@/components/ArtworkViewer";
 import SongCatalogInfo from '@/components/SongCatalogInfo';
+import {knownGenre,releaseYear} from "@/lib/trackFacts";
 import TrackCatalogLyrics from '@/components/TrackCatalogLyrics';
 import {loadTrackPage} from "@/lib/trackPageLoad";
 import {withReadTimeout} from "@/lib/readTimeout";
@@ -189,7 +190,7 @@ export default function TrackDetail() {
         <div className="track-release-info">
         <h1>{track.title}</h1>
         <div className="release-artist">{displayArtist ? <ArtistLinks artist={displayArtist} maxShown={8} linkClassName="hover:underline" /> : uploader && <Link to={"/profile/" + uploader.id}>{uploader.display_name || uploader.full_name || track.uploader_name}</Link>}</div>
-        <p className="release-subtitle">{[track.genre, track.release_year || null, track.duration_seconds > 0 ? formatTime(track.duration_seconds) : null].filter(Boolean).join(" · ")}{track.explicit && <span className="release-explicit" aria-label="Explicit">E</span>}</p>
+        <p className="release-subtitle">{[knownGenre(track.genre), releaseYear(track.release_year), Number.isFinite(Number(track.duration_seconds))&&track.duration_seconds > 0 ? formatTime(track.duration_seconds) : null].filter(Boolean).join(" · ")}{track.explicit && <span className="release-explicit" aria-label="Explicit">E</span>}</p>
         <div className="release-play-controls">
           <button type="button" className="release-play-button" aria-label={(isPlaying ? "Pause " : "Play ") + track.title} disabled={playbackBusy} aria-busy={playbackBusy} onClick={()=>runPlayback(()=>isCurrent?p.togglePlay():p.playTrackAt([track]))}>{isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}{isPlaying ? "Pause" : "Play"}</button>
           <button type="button" className="release-add-button release-shuffle-button" aria-label="Shuffle playback" aria-pressed={isCurrent && !!p.shuffle} disabled={!canShuffle||playbackBusy} title={canShuffle ? "Shuffle songs" : "No other songs available to shuffle"} onClick={shuffleSongs}><Shuffle size={20} /><span>Shuffle</span></button>
@@ -203,7 +204,7 @@ export default function TrackDetail() {
 
       <section className="release-credits" aria-label="About this song">
         <h2 className="track-details-title">About this song</h2>
-        <SongCatalogInfo key={track.id} track={track} />
+        <SongCatalogInfo key={scope} track={track} />
         
         
         
