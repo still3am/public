@@ -1,0 +1,83 @@
+{
+  "name": "SongMoment",
+  "type": "object",
+  "properties": {
+    "track_id": {
+      "type": "string"
+    },
+    "author_id": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "reaction",
+        "comment"
+      ]
+    },
+    "timestamp_ms": {
+      "type": "integer"
+    },
+    "bucket_ms": {
+      "type": "integer"
+    },
+    "emoji": {
+      "type": "string",
+      "default": ""
+    },
+    "body": {
+      "type": "string",
+      "default": ""
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "published",
+        "deleted"
+      ],
+      "default": "published"
+    },
+    "moderation_status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "not_required"
+      ]
+    }
+  },
+  "required": [
+    "track_id",
+    "author_id",
+    "request_id",
+    "kind",
+    "timestamp_ms",
+    "bucket_ms",
+    "status",
+    "moderation_status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
