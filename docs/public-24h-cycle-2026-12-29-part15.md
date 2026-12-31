@@ -36,3 +36,10 @@ Screened 120 fresh positive-duration Other records. 15 exact corrections: 3 R&B 
 
 ## Genre catalog Batch077 (2026-12-31T03:19:53.646Z)
 120 fresh positive-duration Pop IDs screened. Six exact corrections: Bam Bam → Salsa; Stay With Me, Slide, Potion, Lonely, Beat It → Dance-Pop. 33 retained (31 Ed Sheeran matched exact Apple release metadata, Take Me Back to London and Finesse via label-specific Beatport records). 81 held. All 39 exact preflight/readback; six guarded writes. Historical 1,201; 822 Other; frozen 517 verified (184 corrected,333 unchanged), 2,025 held, 6,122 unverified. No runtime code update or media retrieval. Release73 live.
+
+
+## Genre catalog Batch078 (2026-12-31T03:29:07.196Z)
+150 fresh R&B IDs screened. Three exact corrections: Tory Lanez The Over Song and SAINt JHN Ransom → Hip-Hop; Sam Smith/Alicia Keys I’m Not The Only One → Pop. 38 unchanged (Mariah the Scientist, Alicia Keys, Fridayy exact album tracks); 109 held. All 41 exact readback, three guarded writes. Historical 1,204; 822 Other; frozen 558 verified (187 corrected,371 unchanged), 2,134 held, 5,972 unverified.
+
+## Protected playback urgent report
+Owner screenshot showed What You're Thinking by Passenger, Josh Pyke. Exact public catalog record 6b1882e2369b69261065025a has approved published rights-confirmed status, private audio URI present and direct audio URL absent. Base44 editor shown zero available credits, integration limit banner and 1 day estimated renewal. No audio retrieval or privacy/rights changes; no runtime changes or purchase. First check after expected renewal and verify standard authorized playback; notify owner only after observed result. Release73 remains live.
