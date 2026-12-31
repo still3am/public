@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-31T11:52:59.935Z",
+  "asOf": "2026-12-31T13:22:54.377Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1255,
-  "remainingOther": 785,
+  "historicalCorrections": 1263,
+  "remainingOther": 779,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–086",
-    "corrected from in batches056–086",
-    "corrected to in batches056–086",
-    "inventory after batches056–086",
+    "unchanged verified in batches056–087",
+    "corrected from in batches056–087",
+    "corrected to in batches056–087",
+    "inventory after batches056–087",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–086 exact readback. 715 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–087 exact readback. 726 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       11,
       0,
-      5,
-      185,
+      6,
+      186,
       169
     ],
     [
@@ -390,8 +390,8 @@
       7,
       0,
       0,
-      0,
-      7,
+      1,
+      8,
       7
     ],
     [
@@ -543,8 +543,8 @@
       20,
       3,
       0,
-      13,
-      33,
+      15,
+      35,
       17
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      116,
+      122,
       0,
-      785,
-      785
+      779,
+      779
     ],
     [
       "Phonk",
@@ -631,11 +631,11 @@
     [
       "Pop",
       1196,
-      129,
-      22,
-      12,
-      1186,
-      1045
+      132,
+      24,
+      13,
+      1185,
+      1040
     ],
     [
       "Pop Punk",
@@ -696,8 +696,8 @@
       127,
       3,
       1,
-      28,
-      154,
+      29,
+      155,
       123
     ],
     [
@@ -777,8 +777,8 @@
       53,
       3,
       0,
-      12,
-      65,
+      14,
+      67,
       50
     ],
     [

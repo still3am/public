@@ -1,0 +1,206 @@
+{
+  "batch": 87,
+  "scope": "Six Other and two existing Pop records corrected; three valid Pop classifications retained, six unresolved recordings held. Only exact approved published records; metadata only.",
+  "decisions": [
+    {
+      "id": "6b188d6dd2063e1d9f160963",
+      "title": "Problema",
+      "artist": "Eladio Carrion",
+      "album": "SEN2 KBRN VOL. 1",
+      "seconds": 173,
+      "old": "Other",
+      "target": "Latin Trap",
+      "referenceSeconds": 173,
+      "source": "https://www.qobuz.com/no-en/album/sen2-kbrn-vol-1-eladio-carrion/u8bimjflkw4wc|https://czcomunicacion.com/comunicados/eladio-carrion-lanza-su-nuevo-mixtape-sen2-kbrn-vol-1-junto-al-video-de-problemas",
+      "reason": "Exact Rimas track duration; release announcement identifies Spanish-language trap and drill.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188d50a83990d89403c412",
+      "title": "Papá Noel",
+      "artist": "Arcángel, Eladio Carrion",
+      "album": "SR. SANTOS",
+      "seconds": 215,
+      "old": "Other",
+      "target": "Latin Trap",
+      "referenceSeconds": 214,
+      "source": "https://www.beatport.com/track/papa-noel/23096990|https://music.apple.com/us/album/sr-santos/1655984211",
+      "reason": "Exact Rimas recording, album editorial identifies Latin trap.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188c3831e47b4eebaab14d",
+      "title": "Permitame",
+      "artist": "Tony Dize, Yandel",
+      "album": "La Melodia De La Calle",
+      "seconds": 184,
+      "old": "Other",
+      "target": "Reggaeton",
+      "referenceSeconds": 184,
+      "source": "https://www.qobuz.com/nl-nl/album/permitame-tony-dize-yandel/0060251766582",
+      "reason": "Original WY album version, Yandel credit, explicit reggaeton metadata.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1886ea0fedcc4807d63bc5",
+      "title": "Somebody Else",
+      "artist": "The 1975",
+      "album": "I like it when you sleep, for you are so beautiful yet so unaware of it",
+      "seconds": 348,
+      "old": "Other",
+      "target": "Alternative",
+      "referenceSeconds": 347,
+      "source": "https://www.qobuz.com/gb-en/album/i-like-it-when-you-sleep-for-you-are-so-beautiful-yet-so-unaware-of-it-the-1975/annupnr79cipb|https://www.qobuz.com/gb-en/playlists/hi-res-masters-2016/69183531",
+      "reason": "Original album and exact duration; alternative/indie release classification.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1885e20e1dacceababb1c0",
+      "title": "Something Happens",
+      "artist": "Cory Henry",
+      "album": "Devotion",
+      "seconds": 260,
+      "old": "Other",
+      "target": "Gospel",
+      "referenceSeconds": 260,
+      "source": "https://music.apple.com/us/album/devotion-feat-the-apostle-voices-the/6804895436|https://www.qobuz.com/be-fr/album/devotion-cory-henry/zl12gnq12zllr",
+      "reason": "Cory Henry's original Devotion recording, exact duration, official gospel album.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188643a7fb7bcc432a0a06",
+      "title": "That's What Friends Are For (with Elton John, Gladys Knight & Stevie Wonder)",
+      "artist": "Dionne Warwick, Elton John, Gladys Knight, Stevie Wonder",
+      "album": "Friends",
+      "seconds": 256,
+      "old": "Other",
+      "target": "Pop",
+      "referenceSeconds": 255,
+      "source": "https://www.qobuz.com/nl-nl/album/friends-dionne-warwick/4007192596522",
+      "reason": "Exact Friends album and credited quartet; pop album and original pop benefit single.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b0ed458116b7d0a34578a77",
+      "title": "How Long Will I Love You",
+      "artist": "Ellie Goulding",
+      "album": "About Time",
+      "seconds": 154,
+      "old": "Pop",
+      "target": "Soundtrack",
+      "referenceSeconds": 153,
+      "source": "https://www.qobuz.com/gb-en/album/about-time-various-artists/0060075345728",
+      "reason": "Exact About Time soundtrack version sung by Ellie Goulding.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b0ed6fe224e22a544babef3",
+      "title": "Love Me Like You Do - From \"Fifty Shades Of Grey\"",
+      "artist": "Ellie Goulding",
+      "album": "Love Me Like You Do (From \"Fifty Shades Of Grey\")",
+      "seconds": 253,
+      "old": "Pop",
+      "target": "Soundtrack",
+      "referenceSeconds": 252,
+      "source": "https://www.top40.nl/ellie-goulding-3/love-me-like-you-do-25409|https://musicbrainz.org/release/c6558d82-036b-40e2-a6e1-a47e1d2d5574|https://music.apple.com/us/playlist/soundtrack-songs/pl.be59e7ea45054907a07aba2ae8593c1b",
+      "reason": "Soundtrack-specific single title, exact chart duration, original soundtrack release.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b0ed6e85eac5019553d70ce",
+      "title": "Lights",
+      "artist": "Ellie Goulding",
+      "album": "An Introduction To Ellie Goulding EP",
+      "seconds": 244,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 244,
+      "source": "https://music.apple.com/us/album/an-introduction-to-ellie-goulding-ep/1472007808|https://music.apple.com/us/playlist/sped-up-songs-fast-versions-from-viral-tiktok-trends/pl.927892a9f7534218a84f97fc07f84002",
+      "reason": "Exact EP, original title not sped-up, label Pop verified.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6b0ed3eaed52c3466e140c61",
+      "title": "First Time",
+      "artist": "Kygo, Ellie Goulding",
+      "album": "First Time",
+      "seconds": 194,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 193,
+      "source": "https://www.qobuz.com/dk-en/album/first-time-ellie-goulding/0886446483948|https://www.qobuz.com/us-en/album/stargazing-ep-kygo/ssblrctp4cfja",
+      "reason": "Original First Time single is Pop; same track on Dance EP, existing Pop is valid.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6afcfd3859a7137e1d1d28a8",
+      "title": "Lose Control",
+      "artist": "Teddy Swims",
+      "album": "Lose Control",
+      "seconds": 211,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 210,
+      "source": "https://www.qobuz.com/us-en/album/lose-control-teddy-swims/d112ukpo0jzba",
+      "reason": "Exact original single classified Pop despite R&B/soul crossover.",
+      "status": "verified_unchanged"
+    }
+  ],
+  "screened": [
+    {
+      "id": "6b18891fbe09d469e8a65c5d",
+      "reason": "Original album reference 215 seconds, local 218; exact edition duration not confirmed.",
+      "title": "Relationship (feat. Future)",
+      "artist": "Young Thug, Future",
+      "album": "Beautiful Thugger Girls",
+      "seconds": 218,
+      "old": "Other"
+    },
+    {
+      "id": "6b188d2dec608b6ef8ad855d",
+      "reason": "Beatport exact duration but Caribbean label too broad and subtype unresolved.",
+      "title": "PA' LA VUELTA",
+      "artist": "Eladio Carrion, Morad",
+      "album": "PA' LA VUELTA",
+      "seconds": 224,
+      "old": "Other"
+    },
+    {
+      "id": "6b188d6d52cbb71bcbd1d64e",
+      "reason": "Beatport sped-up edition 192 rather than local 217 seconds; original not verified.",
+      "title": "Pártela",
+      "artist": "Dímelo Flow, Arcángel, Eladio Carrion, Brray",
+      "album": "Always Dream",
+      "seconds": 217,
+      "old": "Other"
+    },
+    {
+      "id": "6b0ed61b27d0307689eae3a9",
+      "reason": "F1 original single 142 seconds, local 147 seconds; matching album edition unresolved.",
+      "title": "Just Keep Watching",
+      "artist": "Tate McRae",
+      "album": "F1 The Album",
+      "seconds": 147,
+      "old": "Pop"
+    },
+    {
+      "id": "6b1887636feb3bc2aebc4a13",
+      "reason": "Austra original genre found but positive duration not confirmed.",
+      "title": "Siren Song",
+      "artist": "Austra",
+      "album": "Unknown Album",
+      "seconds": 225,
+      "old": "Other"
+    },
+    {
+      "id": "6b18876c2c76b587ef060599",
+      "reason": "Mikayla Geier album genre found but original single duration unresolved.",
+      "title": "piano in the sky",
+      "artist": "Mikayla Geier",
+      "album": "piano in the sky",
+      "seconds": 130,
+      "old": "Other"
+    }
+  ],
+  "readbackVerifiedAt": "2026-12-31T13:22:54.377Z"
+}
