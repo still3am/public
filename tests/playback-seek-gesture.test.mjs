@@ -4,17 +4,17 @@ import test from 'node:test';
 const source = fs.readFileSync('src/components/PlaybackSeekSlider.jsx', 'utf8');
 const body = source.slice(source.indexOf('export function seekKeyValue'), source.indexOf('  return <div className="public-playback-seek"'))
   .replace('export function seekKeyValue', 'function seekKeyValue').replace('export default function PlaybackSeekSlider', 'function PlaybackSeekSlider')
-  + '  return { begin, change, finish, cancel, key, value, gesture };\n}';
+  + '  return { begin, move, change, finish, cancel, key, value, gesture };\n}';
 function harness() {
   let refs = [], state = [], idx = 0, sid = 0, actions = [];
   const useRef = value => refs[idx++] ?? (refs[idx - 1] = { current: value });
   const useState = value => { const i=sid++; if (!(i in state)) state[i]=value; return [state[i], next=>{state[i]=next;}]; };
   const useEffect = fn => fn();
   const { PlaybackSeekSlider, seekKeyValue } = new Function('useRef','useState','useEffect',body+'\nreturn { PlaybackSeekSlider, seekKeyValue };')(useRef,useState,useEffect);
-  const render = (duration=120,position=30,onSeek=v=>actions.push(v)) => { idx=0;sid=0;return PlaybackSeekSlider({duration,position,onSeek}); };
+  const render = (duration=120,position=30,onSeek=v=>actions.push(v),onHold) => { idx=0;sid=0;return PlaybackSeekSlider({duration,position,onSeek,onHold}); };
   return { render, actions, state, seekKeyValue };
 }
-const ev=(more={})=>({ pointerId:1,button:0,isPrimary:true,pointerType:'mouse',stopPropagation(){},preventDefault(){},currentTarget:{setPointerCapture(){}},...more });
+const ev=(more={})=>({ pointerId:1,button:0,isPrimary:true,pointerType:'mouse',stopPropagation(){},preventDefault(){},clientX:100,clientY:30,currentTarget:{setPointerCapture(){},getBoundingClientRect(){return {left:0,right:200,width:200,top:10,height:40};}},...more });
 test('finger/mouse movement updates preview only; one matching release commits',()=>{
   let h=harness(), s=h.render();s.begin(ev());s.change({target:{value:91}});s.change({target:{value:95}});
   assert.deepEqual(h.actions,[]);assert.equal(h.render().value,95);
@@ -49,4 +49,22 @@ test('native range retains touch and keyboard accessibility without pointer focu
   const css=fs.readFileSync('src/components/playback-seek-slider.css','utf8');
   assert.match(source,/type="range" aria-label="Seek playback"/);assert.match(source,/onPointerCancel=\{cancel\}/);
   assert.match(css,/:has\(input:focus-visible\)/);assert.doesNotMatch(css,/:focus-within/);assert.match(css,/@media\(pointer:coarse\).*44px/);
+});
+
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+test('long hold anchors at the exact line location, never seeks on release',async()=>{
+ const h=harness(),holds=[],s=h.render(120,30,undefined,(at,point)=>holds.push({at,point}));s.begin(ev({clientX:56}));s.change({target:{value:30}});
+ await delay(470);assert.equal(holds.length,1);assert.equal(holds[0].at,30);assert.deepEqual(holds[0].point,{x:56,y:30});s.finish(ev());s.change({target:{value:80}});assert.deepEqual(h.actions,[]);
+});
+test('fast tap with hold enabled still seeks once',()=>{
+ const h=harness(),holds=[],s=h.render(120,30,undefined,at=>holds.push(at));s.begin(ev({clientX:100}));s.finish(ev());assert.deepEqual(h.actions,[60]);assert.deepEqual(holds,[]);
+});
+test('drag movement cancels hold but preserves normal drag seeking',async()=>{
+ const h=harness(),holds=[],s=h.render(120,30,undefined,at=>holds.push(at));s.begin(ev({clientX:56}));s.move(ev({clientX:78}));s.change({target:{value:80}});await delay(470);s.finish(ev());assert.deepEqual(holds,[]);assert.deepEqual(h.actions,[80]);
+});
+test('cancelled long hold does not open or seek',async()=>{
+ const h=harness(),holds=[],s=h.render(120,30,undefined,at=>holds.push(at));s.begin(ev());s.cancel(ev());await delay(470);s.finish(ev());assert.deepEqual(holds,[]);assert.deepEqual(h.actions,[]);
+});
+test('keyboard Shift+Enter opens at current time, does not seek',()=>{
+ const h=harness(),holds=[],s=h.render(120,45,undefined,at=>holds.push(at));s.key(ev({key:'Enter',shiftKey:true}));assert.deepEqual(holds,[45]);assert.deepEqual(h.actions,[]);s.key(ev({key:'ArrowRight'}));assert.deepEqual(h.actions,[50]);
 });

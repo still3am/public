@@ -16,3 +16,5 @@
 .public-playback-seek[data-disabled="true"] input{cursor:default}
 @media(pointer:coarse){.public-playback-seek-control,.public-playback-seek-control>input{height:44px!important}.public-playback-seek-track{top:20px;bottom:20px}}
 @media(prefers-reduced-motion:reduce){.public-playback-seek-track>i{transition:none}}
+
+.public-playback-seek-track>.public-seek-moment-emoji{position:absolute;top:50%;transform:translate(-50%,calc(-100% - 5px));display:block;pointer-events:none;z-index:3;font-size:19px;line-height:1.05;white-space:nowrap;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));user-select:none;-webkit-user-select:none}.public-playback-seek-control>input{-webkit-touch-callout:none;user-select:none}.song-moments-seek-host{width:100%;min-width:0;flex-shrink:0}.public-playback-seek[data-dragging=true] .public-seek-moment-emoji{opacity:.65}@media(max-width:420px){.public-playback-seek-track>.public-seek-moment-emoji{font-size:16px}}
