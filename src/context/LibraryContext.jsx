@@ -1,4 +1,4 @@
-import {readLibraryRows} from '@/lib/libraryRows';
+import {readLibraryRows,removeVerifiedLibraryItem} from '@/lib/libraryRows';
 import {createContext,useCallback,useContext,useEffect,useRef,useState} from "react";
 import {base44} from "@/api/base44Client";
 import {useAuth} from "@/lib/AuthContext";
@@ -37,28 +37,29 @@ export function LibraryProvider({children}){
   const uid=user.id,trackId=track.id;
   if(pending.current.has(trackId))return false;
   const op={uid,desired:null};pending.current.set(trackId,op);setPendingIds(new Set(pending.current.keys()));
+  const isCurrent=()=>account.current===uid&&pending.current.get(trackId)===op;
   let wasSaved,stage="read";
   const display=saved=>setIds(previous=>{const next=new Set(previous);if(saved)next.add(trackId);else next.delete(trackId);return next;});
   try{
    // Resolve the actual saved state before toggling. A slow initial list or
    // another open tab must not turn a remove into a duplicate add.
-   const result=await readLibraryRows(base44.entities.LibraryItem,{user_id:uid,track_id:trackId},{one:true});
-   if(account.current!==uid)return false;
+   const result=await readLibraryRows(base44.entities.LibraryItem,{user_id:uid,track_id:trackId},{one:true,isCurrent});
+   if(!isCurrent())return false;
    wasSaved=result.length>0;
    stage=wasSaved?"remove":"save";
    op.desired=!wasSaved;version.current++;display(op.desired);
    const saved=wasSaved
-    ?await base44.entities.LibraryItem.deleteMany({user_id:uid,track_id:trackId})
+    ?await removeVerifiedLibraryItem(base44.entities.LibraryItem,uid,trackId,isCurrent)
     :await base44.entities.LibraryItem.create({user_id:uid,track_id:trackId});
    if(saved?.success===false)throw Error("Library save was not confirmed");
    if(!wasSaved&&!saved?.id)throw Error("Library save was not confirmed");
-   if(account.current!==uid)return false;
+   if(!isCurrent())return false;
    window.dispatchEvent(new CustomEvent(wasSaved ? "library:removed" : "library:added", { detail: { uid, id: trackId, title: track.title } }));
    setRevision(v=>v+1);
    if(typeof onConfirmed==="function")onConfirmed(!wasSaved);
    return true;
   }catch(error){
-   if(account.current===uid&&wasSaved!==undefined)display(wasSaved);
+   if(isCurrent()&&wasSaved!==undefined)display(wasSaved);
    // Preserve the SDK status instead of hiding the failed request behind false.
    if(error&&typeof error==="object")error.libraryStage=stage;
    throw error;

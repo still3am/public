@@ -16,3 +16,22 @@ export async function readLibraryRows(handler,query,{one=false,sort="id",isCurre
  }
  throw Error("Your library could not finish loading. Please try again.");
 }
+
+// The remove request may reach the server even if its acknowledgement is lost.
+// Only report success after a fresh owner-scoped read proves the row is gone.
+export async function removeVerifiedLibraryItem(handler,uid,trackId,isCurrent=()=>true){
+ if(typeof uid!=='string'||!uid||typeof trackId!=='string'||!trackId)throw Error('Select a saved song first.');
+ if(!isCurrent())throw Error('Library changed');
+ const query={user_id:uid,track_id:trackId};
+ let failure;
+ try{
+  const result=await handler.deleteMany(query);
+  if(result?.success===false)failure=Error('Library removal was not confirmed.');
+ }catch(error){failure=error;}
+ if(!isCurrent())throw Error('Library changed');
+ let remaining;
+ try{remaining=await readLibraryRows(handler,query,{one:true,isCurrent});}
+ catch(error){throw failure||error;}
+ if(remaining.length)throw failure||Error('The song is still saved in your library.');
+ return true;
+}
