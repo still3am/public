@@ -32,3 +32,7 @@ Screened 120 fresh positive-duration Other records. 15 exact corrections: 3 R&B 
 
 ## Genre catalog Batch076 (2026-12-31T03:17:13.335Z)
 150 fresh Hip-Hop IDs screened. Five verified corrections: Avenoir LINK UP, Tory Lanez Y.D.L.R., F3miii NOBLE → R&B; Justin Bieber, Cash Cobain, Eddie Benjamin SWAG → Pop; Kanii/wolfacejoeyy hate me → Dance-Pop. Seven verified Hip-Hop retained. All 12 exact preflight/readback; five guarded writes. 138 held. Historical 1,195; 822 Other; frozen 478 verified (178 corrected,300 unchanged), 1,944 held, 6,242 unverified. No runtime code update or media retrieval. Release73 live.
+
+
+## Genre catalog Batch077 (2026-12-31T03:19:53.646Z)
+120 fresh positive-duration Pop IDs screened. Six exact corrections: Bam Bam → Salsa; Stay With Me, Slide, Potion, Lonely, Beat It → Dance-Pop. 33 retained (31 Ed Sheeran matched exact Apple release metadata, Take Me Back to London and Finesse via label-specific Beatport records). 81 held. All 39 exact preflight/readback; six guarded writes. Historical 1,201; 822 Other; frozen 517 verified (184 corrected,333 unchanged), 2,025 held, 6,122 unverified. No runtime code update or media retrieval. Release73 live.
