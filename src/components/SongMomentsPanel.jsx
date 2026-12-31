@@ -35,6 +35,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  const eligibility=useSongMomentEligibility(track,userId,duration,service),key=eligibility.key,momentDuration=eligibility.duration;
  const [scope,setScope]=useState(key),[open,setOpen]=useState(false),[anchor,setAnchor]=useState(null),[target,setTarget]=useState(null),[items,setItems]=useState([]),[buckets,setBuckets]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('reaction'),[emoji,setEmoji]=useState(''),[body,setBody]=useState(''),[picker,setPicker]=useState(false),[loaded,setLoaded]=useState(false),[reportTarget,setReportTarget]=useState(null),[reason,setReason]=useState('Harassment'),[notice,setNotice]=useState(''),[readError,setReadError]=useState('');
  const [feedOpen,setFeedOpen]=useState(false),[unavailable,setUnavailable]=useState(false),[layout,setLayout]=useState(null),[revoked,setRevoked]=useState(false);
+ const panelView=feedOpen?'activity':kind==='comment'?'comment':picker?'emoji':'reactions';
  const [floats,setFloats]=useState([]),floatTimers=useRef(new Map()),floatSerial=useRef(0),lastPlayback=useRef(null),postedReaction=useRef(null);
  const version=useRef(0),identity=useRef(key),operation=useRef(null),request=useRef(null),sliderHost=useRef(null),loadingRef=useRef(null),revokedRef=useRef(false),lastReadAt=useRef(0),lastAttemptAt=useRef(0);
  identity.current=key;
@@ -42,7 +43,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  const eligibleRef=useRef(available);eligibleRef.current=available;
  const current=(v,k)=>eligibleRef.current&&!revokedRef.current&&identity.current===k&&version.current===v;
  function clearFloating(){for(const timer of floatTimers.current.values())clearTimeout(timer);floatTimers.current.clear();}
- function floatEmoji(timestamp,emojiValue){if(!available||revokedRef.current||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(momentDuration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%2?1:-1)*(8+(id%3)*3)}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
+ function floatEmoji(timestamp,emojiValue){if(!available||revokedRef.current||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(momentDuration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%2?1:-1)*(5+(id%3)*2)}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
  function resetDraft(){setEmoji('');setBody('');setPicker(false);setKind('reaction');request.current=null;}
  useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();postedReaction.current=null;lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');setReadError('');setFeedOpen(false);setUnavailable(false);lastReadAt.current=0;lastAttemptAt.current=0;revokedRef.current=false;setRevoked(false);resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
  useEffect(()=>{
@@ -73,9 +74,9 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  function openAt(seconds,point){
   if(!available||revokedRef.current||operation.current)return;
   const ms=capture(seconds,momentDuration);if(ms===null)return;
-  if(target!==ms)request.current=null;
+  if(target!==ms)resetDraft();
   setAnchor(point);setTarget(ms);setOpen(true);setFeedOpen(false);setReportTarget(null);setNotice('');if(target!==ms)setError('');
-  if(!emoji&&!body.trim()){setKind('reaction');setPicker(false);}
+  if(target!==ms||!emoji&&!body.trim()){setKind('reaction');setPicker(false);}
   if(!loadingRef.current&&Date.now()-lastAttemptAt.current>15000&&(!loaded||Date.now()-lastReadAt.current>15000))void load();
  }
  function choose(value){setEmoji(value);setPicker(false);void post(value);}
@@ -127,12 +128,12 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
    const rect=sliderHost.current?.querySelector('.public-playback-seek-track')?.getBoundingClientRect();
    const point=rect?{x:rect.left+rect.width*target/Math.max(1,durationMs(duration)),y:rect.top+rect.height/2}:anchor;
    const vv=window.visualViewport;
-   setLayout(layoutSongMomentPopover({point,viewport:{left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??window.innerWidth,height:vv?.height??window.innerHeight,layoutHeight:window.innerHeight}}));
+   setLayout(layoutSongMomentPopover({point,view:panelView,viewport:{left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??window.innerWidth,height:vv?.height??window.innerHeight,layoutHeight:window.innerHeight}}));
   };
   update();const observe=typeof ResizeObserver==='function'?new ResizeObserver(update):null;if(sliderHost.current)observe?.observe(sliderHost.current);
   window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);
   return()=>{observe?.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',update);};
- },[open,target,duration,anchor]);
+ },[open,target,duration,anchor,panelView]);
  // Start the confirmed-post animation after the sheet has closed, not behind it.
  useEffect(()=>{if(open||busy||postedReaction.current?.key!==key)return;const reaction=postedReaction.current;postedReaction.current=null;floatEmoji(reaction.timestamp,reaction.emoji);},[open,key,busy]);
  useEffect(()=>{
@@ -153,7 +154,6 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  }
  const markers=canHold?[...markerMap.values()].filter(m=>typeof m.emoji==='string'&&m.emoji).sort((a,b)=>a.seconds-b.seconds).map(m=>({...m,floating:floats.some(f=>f.timestamp===Math.round(m.seconds*1000)&&f.emoji===m.emoji)})):[];
  const nearItems=target===null?[]:items.filter(row=>Math.abs(row.timestamp_ms-target)<=5000).slice(0,12);
- const panelView=feedOpen?'activity':kind==='comment'?'comment':picker?'emoji':'reactions';
  const panelStyle=layout?.style??{left:'50%',bottom:'24px'};
  const showActivity=()=>{setFeedOpen(true);setPicker(false);setReportTarget(null);setNotice('');if(!loaded&&!loadingRef.current&&Date.now()-lastAttemptAt.current>15000)void load();};
  const back=()=>{setFeedOpen(false);setPicker(false);setKind('reaction');setReportTarget(null);setNotice('');};

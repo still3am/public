@@ -11,7 +11,7 @@ assert.deepEqual(run(p(9.9,false),p(10.1)),[]);
 assert.deepEqual(run(p(9.9),p(10.1,false)),[]);
 assert.deepEqual(run(p(9.9,true,'a'),p(10.1,true,'b')),[]);
 assert.deepEqual(crossedSongMomentReactions([{kind:'reaction',emoji:'❤️',timestamp_ms:0,bucket_ms:0}],p(0),p(.1),180),[{timestamp_ms:0,emoji:'❤️'}]);
-assert.equal(SONG_MOMENT_FLOAT_MS,2050);
+assert.equal(SONG_MOMENT_FLOAT_MS,1900);
 console.log('PASS transient emoji playback crossing without seek-triggered animation');
 
 const layout=(x,y,width,height,left=0,top=0,layoutHeight=height)=>layoutSongMomentPopover({point:{x,y},viewport:{width,height,left,top,layoutHeight}});
@@ -28,3 +28,8 @@ assert.equal(layout(100,55,280,100).placement,'center');
 assert.ok(readFinite(layout(NaN,NaN,390,840).style));
 function readFinite(style){return Object.entries(style).filter(([k])=>!k.startsWith('--')).every(([,v])=>Number.isFinite(v));}
 console.log('PASS compact palette geometry at phone, desktop, split-view, keyboard and tiny viewport bounds.');
+
+const expanded=(point,viewport)=>layoutSongMomentPopover({point,viewport,view:'emoji'});
+for(const [point,viewport] of [[{x:17,y:703},{width:390,height:844}],[{x:732,y:395},{width:740,height:480}],[{x:110,y:160},{width:320,height:230,top:60,left:25,layoutHeight:640}]]){const {style:s}=expanded(point,viewport);assert.ok(s.maxHeight<=320);assert.ok(s.left-s.width/2>=(viewport.left||0));assert.ok(s.left+s.width/2<=(viewport.left||0)+viewport.width);if(s.top!=null)assert.ok(s.top+s.maxHeight<=(viewport.top||0)+viewport.height);else assert.ok((viewport.layoutHeight||viewport.height)-s.bottom-s.maxHeight>=(viewport.top||0));}
+assert.equal(expanded({x:200,y:140},{width:390,height:680}).placement,'below');
+console.log('PASS bounded expanded emoji viewport geometry');

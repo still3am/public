@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {SmilePlus,X,Trash2,Flag,ArrowUpRight,MessageCircle,ListMusic,ChevronLeft} from 'lucide-react';
-import EmojiGlobe from '@/components/profile/EmojiGlobe';
+import SongMomentEmojiPicker from '@/components/SongMomentEmojiPicker';
 import {formatTime} from '@/lib/audio-utils';
 const stamp=ms=>formatTime(ms/1000);
 export default function SongMomentPopover({open,changeOpen,sliderHost,panelView,panelStyle,placement,track,target,unavailable,busy,nearItems,quick,quickComments,emoji,body,picker,notice,error,readError,reportTarget,reason,loading,loaded,choose,post,setPicker,setKind,setFeedOpen,setBody,setReportTarget,setReason,request,showActivity,back,seekAt,remove,report}){
@@ -22,7 +22,7 @@ export default function SongMomentPopover({open,changeOpen,sliderHost,panelView,
       <div className="song-moments-quick" role="group" aria-label="Quick reactions">{quick.map(x=><button key={x} type="button" aria-pressed={emoji===x} aria-label={`React ${x}`} disabled={busy} onClick={()=>choose(x)}>{x}</button>)}</div>
       <button className="song-moments-icon song-moments-more" type="button" aria-label="Open emoji picker" disabled={busy} onClick={()=>setPicker(true)}><SmilePlus size={22}/></button>
      </div>}
-     {panelView==='emoji'&&<div className="song-moments-expanded"><EmojiGlobe label="Choose a reaction" selected={emoji} disabled={busy} allowSkinTone onSelect={choose}/></div>}
+     {panelView==='emoji'&&<div className="song-moments-expanded"><SongMomentEmojiPicker selected={emoji} disabled={busy} onSelect={choose}/></div>}
      {panelView==='comment'&&<div className="song-moments-expanded">
       <div className="song-moments-comment-chips" role="group" aria-label="Quick comments">{quickComments.map(text=><button key={text} type="button" disabled={busy} aria-pressed={body===text} onClick={()=>{setBody(text);request.current=null;}}>{text}</button>)}</div>
       <textarea rows={2} maxLength={500} aria-label="Comment at this time" placeholder="What does this part make you feel?" value={body} disabled={busy} onChange={e=>{setBody(e.target.value);request.current=null;}}/>

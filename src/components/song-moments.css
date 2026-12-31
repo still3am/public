@@ -4,9 +4,9 @@
 .song-moments-sheet.song-moments-hold-sheet{
  position:fixed;z-index:2147483001;left:50%;transform:translateX(-50%);
  width:min(354px,calc(100vw - 24px));max-height:min(58dvh,440px);box-sizing:border-box;
- padding:6px 7px 8px;border-radius:24px;color:#fff;background:rgba(20,22,25,.77);
+ padding:6px 7px 8px;border-radius:24px;color:#fff;background:linear-gradient(145deg,rgba(23,26,31,.68),rgba(19,21,25,.79));
  -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);
- border:1px solid rgba(255,255,255,.24);box-shadow:0 9px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12);
+ border:1px solid rgba(255,255,255,.24);box-shadow:0 7px 22px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.12);
  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
  transform-origin:var(--moment-pointer,50%) 100%;animation:song-moment-panel-in 230ms cubic-bezier(.19,1,.3,1) both;
 }
@@ -53,18 +53,42 @@
 .song-moments-report-actions{display:flex;justify-content:flex-end;gap:6px}
 .song-moments-seek-host{position:relative;isolation:isolate;z-index:20;overflow:visible;width:100%;min-width:0;flex-shrink:0}
 .song-moment-floating-layer{position:absolute;z-index:30;left:12px;right:12px;top:18px;height:0;pointer-events:none;overflow:visible}
-.song-moment-floating-emoji{position:absolute;top:0;line-height:1;font-size:clamp(26px,4.5vw,34px);white-space:nowrap;pointer-events:none;will-change:transform,opacity;transform-origin:center 70%;animation:song-moment-lift 2050ms both}
-@keyframes song-moment-lift{
- 0%{opacity:0;transform:translate(-50%,-10px) rotate(var(--moment-tilt-start,-9deg)) scale(.64);animation-timing-function:cubic-bezier(.16,1,.3,1)}
- 14%{opacity:1;transform:translate(-50%,-28px) rotate(var(--moment-tilt-mid,6deg)) scale(1.05);animation-timing-function:cubic-bezier(.25,.8,.25,1)}
- 34%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-mid)),-43px) rotate(0deg) scale(1)}
- 65%{opacity:.92;transform:translate(calc(-50% + var(--moment-drift)),-61px) rotate(var(--moment-tilt-mid,6deg)) scale(.96)}
- 100%{opacity:0;transform:translate(calc(-50% + var(--moment-drift)),-84px) rotate(0deg) scale(.86)}
+.song-moment-floating-emoji{position:absolute;top:0;line-height:1;font-size:clamp(22px,3vw,27px);white-space:nowrap;pointer-events:none;will-change:transform,opacity;transform-origin:center 70%;animation:song-moment-bloom 1900ms both}
+@keyframes song-moment-bloom{
+ 0%{opacity:0;transform:translate(-50%,-18px) rotate(-5deg) scale(.72);animation-timing-function:cubic-bezier(.16,1,.3,1)}
+ 16%{opacity:1;transform:translate(-50%,-29px) rotate(var(--moment-tilt-mid,5deg)) scale(1.04);animation-timing-function:ease-out}
+ 42%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-mid)),-40px) rotate(0deg) scale(1)}
+ 75%{opacity:.8;transform:translate(calc(-50% + var(--moment-drift)),-49px) rotate(var(--moment-tilt-mid,5deg)) scale(.96)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--moment-drift)),-56px) rotate(0deg) scale(.89)}
 }
 @media(pointer:coarse){.song-moment-floating-layer{top:22px}}
 @media(prefers-reduced-motion:reduce){
  .song-moments-sheet.song-moments-hold-sheet{animation:none;transform:translateX(-50%)}
  .song-moments-sheet button{transition:none;transform:none!important}
- .song-moment-floating-emoji{animation:song-moment-fade 2050ms linear both;transform:translate(-50%,-21px);will-change:opacity}
+ .song-moment-floating-emoji{animation:song-moment-fade 1900ms linear both;transform:translate(-50%,-21px);will-change:opacity}
  @keyframes song-moment-fade{0%{opacity:0}10%,65%{opacity:1}100%{opacity:0}}
 }
+
+/* Full emoji choice shares the compact Song Moments sheet rather than a globe
+   that is clipped by shorter Stage Manager and keyboard viewports. */
+.song-moments-sheet[data-view=emoji] .song-moments-expanded{padding:2px 5px 6px}
+.song-moment-emoji-picker{min-width:0;display:flex;flex-direction:column;gap:5px}
+.song-moment-emoji-tools{display:flex;gap:6px;align-items:center}
+.song-moment-emoji-search{display:flex!important;flex:1;min-width:0;align-items:center;gap:7px;min-height:44px;padding:0 10px;border-radius:15px;background:rgba(255,255,255,.10);margin:0!important;color:rgba(255,255,255,.8)}
+.song-moment-emoji-search input{min-width:0;width:100%;height:44px;background:transparent;border:0;outline:none;color:#fff;font:inherit;font-size:16px;padding:0}
+.song-moment-emoji-search input::placeholder{color:rgba(255,255,255,.68)}
+.song-moment-emoji-search:focus-within{outline:2px solid #d1eaff;outline-offset:-2px}
+.song-moments-sheet .song-moment-emoji-tools select{width:68px;min-width:54px;flex:0 0 68px;padding:5px 4px;min-height:44px;font-size:13px;border:none;border-radius:15px;background:rgba(255,255,255,.10)}
+.song-moment-emoji-categories{display:flex;align-items:center;gap:3px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+.song-moment-emoji-categories::-webkit-scrollbar{display:none}
+.song-moments-sheet .song-moment-emoji-categories button{flex:0 0 auto;min-height:44px;padding:5px 12px;font-size:12px;font-weight:550;border-radius:999px;color:rgba(255,255,255,.76);white-space:nowrap}
+.song-moments-sheet .song-moment-emoji-categories button[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
+.song-moment-emoji-scroll{max-height:clamp(88px,24dvh,176px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;outline-offset:-2px;padding:2px}
+.song-moment-emoji-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:1px;align-items:center}
+.song-moments-sheet .song-moment-emoji-grid button{font-size:25px;line-height:1;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;transform-origin:center 70%;border-radius:12px}
+.song-moments-sheet .song-moment-emoji-grid button[aria-pressed=true]{background:rgba(255,255,255,.16)}
+.song-moments-sheet .song-moment-emoji-more{width:100%;font-size:12px;color:rgba(255,255,255,.8)}
+.song-moment-emoji-scroll p{margin:12px 6px;color:rgba(255,255,255,.78);font-size:12px}
+@media(hover:hover){.song-moments-sheet .song-moment-emoji-grid button:not(:disabled):hover{transform:translateY(-1px) rotate(-5deg) scale(1.06)}.song-moments-sheet .song-moment-emoji-grid button:nth-child(even):not(:disabled):hover{transform:translateY(-1px) rotate(5deg) scale(1.06)}}
+.song-moments-sheet .song-moment-emoji-grid button:not(:disabled):active{transform:scale(.9) rotate(-4deg)}
+@media(prefers-reduced-motion:reduce){.song-moments-sheet .song-moment-emoji-grid button{transform:none!important}}
