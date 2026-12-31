@@ -43,3 +43,10 @@ Screened 120 fresh positive-duration Other records. 15 exact corrections: 3 R&B 
 
 ## Protected playback urgent report
 Owner screenshot showed What You're Thinking by Passenger, Josh Pyke. Exact public catalog record 6b1882e2369b69261065025a has approved published rights-confirmed status, private audio URI present and direct audio URL absent. Base44 editor shown zero available credits, integration limit banner and 1 day estimated renewal. No audio retrieval or privacy/rights changes; no runtime changes or purchase. First check after expected renewal and verify standard authorized playback; notify owner only after observed result. Release73 remains live.
+
+
+## Batch079 – 2026-12-31 04:25 UTC
+Six exact Other corrections (Yo Voy and Pa' Que Retozen→Reggaeton; We Are Family 1995 remaster→Disco; Yeah 3x→Dance-Pop; You Got Me and Potato Salad→Hip-Hop). Exact duration/recording evidence; six guarded writes, six readbacks. Other 816; historical 1210, frozen 564 independently verified (193 corrected, 371 unchanged), 2134 held, 5966 unverified. Remaining loaded candidates not marked screened without evidence. No protected music fetched.
+
+## Karaoke preview and playlist deletion investigation
+Exact build preview opened, but direct checkpoint URL signed out; editor preview only remembered owner's PUBLIC account and Preview as offers viewport sizes not account selection. No NOVA sign-in/playback verified; no owner playback or account change. Actual PlaylistDetail.jsx 40389 chars invokes guarded Playlist.delete; base44Client.js 33267 chars routes Playlist lifecycle through metered securityGateway, with native membership only. Actual securityGateway entry.ts 103526 chars deletes SavedPlaylist and PlaylistCollaboration references before Playlist row, so owner-only native row deletion alone would orphan references. Do not implement that incomplete path or weaken ownership. Design a supported server-authorized owner lifecycle with reference consistency; verify with disposable fixture after available runtime. No code writes or publication this run.

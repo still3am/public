@@ -1,0 +1,81 @@
+{
+  "batch": 79,
+  "scope": "Six independently verified public tracks formerly tagged Other; recording identity and duration matched. Other candidates remain unverified.",
+  "decisions": [
+    {
+      "id": "6b188cd7f6dc92f1d8515c9c",
+      "title": "Yo Voy (feat. Daddy Yankee)",
+      "artist": "Zion & Lennox",
+      "album": "Motivando a la Yal",
+      "seconds": 232,
+      "old": "Other",
+      "target": "Reggaeton",
+      "referenceSeconds": 232,
+      "source": "https://music.apple.com/us/playlist/reggaet%C3%B3n-essentials/pl.6cfed0a93df843f9bb2b7c98a424bc52",
+      "reason": "Reggaeton Essentials: exact Zion & Lennox original, 3:52."
+    },
+    {
+      "id": "6b188c929c818167192e9be7",
+      "title": "Pa' Que Retozen",
+      "artist": "Tego Calderón",
+      "album": "El Abayarde",
+      "seconds": 152,
+      "old": "Other",
+      "target": "Reggaeton",
+      "referenceSeconds": 151,
+      "source": "https://music.apple.com/us/playlist/best-of-white-lion-records/pl.7e66281f7b5b481c921a728d82a052fe",
+      "reason": "Label history and exact El Abayarde recording, 2:31."
+    },
+    {
+      "id": "6b1887dab61036a1a6ebf28a",
+      "title": "We Are Family - 1995 Remaster",
+      "artist": "Sister Sledge",
+      "album": "We Are Family (1995 Remaster)",
+      "seconds": 217,
+      "old": "Other",
+      "target": "Disco",
+      "referenceSeconds": 216,
+      "source": "https://www.beatport.com/track/we-are-family/1525135|https://music.apple.com/co/playlist/disco-essentials/pl.88cf86bb7a8f4b5d9feb7e393e5bbc73?l=en-GB",
+      "reason": "Exact Rhino Atlantic 1995 remaster 3:36; Disco Essentials."
+    },
+    {
+      "id": "6b1884b08f13ff00c0c8f508",
+      "title": "Yeah 3x",
+      "artist": "Chris Brown",
+      "album": "F.A.M.E. (Expanded Edition)",
+      "seconds": 242,
+      "old": "Other",
+      "target": "Dance-Pop",
+      "referenceSeconds": 241,
+      "source": "https://music.apple.com/us/album/f-a-m-e-expanded-edition/422045097",
+      "reason": "Exact expanded F.A.M.E. edition 4:01; track explicitly described as Europop."
+    },
+    {
+      "id": "6b1887ca52b2ebfc1ce796ce",
+      "title": "You Got Me",
+      "artist": "The Roots, Tariq Trotter, Erykah Badu, Eve",
+      "album": "Things Fall Apart",
+      "seconds": 259,
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 259,
+      "source": "https://music.apple.com/us/album/things-fall-apart-deluxe-edition/1474131392|https://music.apple.com/us/song/1440633299",
+      "reason": "Exact original recording, featured Erykah Badu & Eve, 4:19; Hip-Hop/Rap album."
+    },
+    {
+      "id": "6b1887ad0046094f8dcf72ea",
+      "title": "Potato Salad",
+      "artist": "Tyler The Creator, A$AP Rocky",
+      "album": "Potato Salad",
+      "seconds": 182,
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 182,
+      "source": "https://music.apple.com/us/album/potato-salad-single/1437344492|https://music.apple.com/us/playlist/rap-hip-hop-bangers-2026/pl.19efa4318aeb4a0fb9bb916c47b0ebe2",
+      "reason": "Exact Columbia/RCA single, 3:02 rap playlist."
+    }
+  ],
+  "screened": [],
+  "verified": 6,
+  "confirmedAt": "2026-12-31T04:25:47.828Z"
+}
