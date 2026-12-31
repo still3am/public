@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 const events={};globalThis.window={addEventListener:(name,fn)=>events[name]=fn,dispatchEvent(){}};
 const saved=new Map();globalThis.localStorage={get length(){return saved.size;},key:i=>[...saved.keys()][i],getItem:key=>saved.get(key)||null,setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)};
 const {searchLyricsCatalog,chooseLyricsCatalogMatch,findLyricsCatalog,selectLyricsMatch}=await import('../src/lib/lyricsCatalog.js');
-const song={id:'song',title:'Example',artist:'Artist A',album_name:'Album',duration_seconds:180};
+const song={is_published:true,approval_status:'approved',id:'song',title:'Example',artist:'Artist A',album_name:'Album',duration_seconds:180};
 const row={id:123,trackName:'Example',artistName:'Artist A',duration:180,plainLyrics:'First line\nSecond line',syncedLyrics:''};let calls=0;
 globalThis.fetch=async()=>{calls++;return {ok:true,status:200,json:async()=>[row]};};
 const first=await searchLyricsCatalog(song);first.push({...row,id:999});first[0].plainLyrics='Mutated';const second=await searchLyricsCatalog(song);assert.equal(second.length,1);assert.equal(second[0].plainLyrics,row.plainLyrics);assert.equal(calls,1);

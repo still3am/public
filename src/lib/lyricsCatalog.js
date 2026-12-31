@@ -1,6 +1,9 @@
 import {readLyricsSearch,saveLyricsSearch,clearLyricsSearchCache} from './lyricsProviderCache.js';
 import { rememberProviderLyrics,clearProviderLyrics } from './searchMatching.js';
 import {applyAlignedLyrics} from './alignedLyrics.js';
+import {publicCatalogInfoAllowed} from './trackFacts.js';
+import {resolvePublicLyricTrack,savedPrivateLyrics} from './lyricsLookupScope.js';
+import {withReadTimeout} from './readTimeout.js';
 const ROOT = 'https://lrclib.net';
 const CLIENT = 'Public/1.0 (https://publicmusic.base44.app)';
 const cache = new Map();
@@ -10,6 +13,7 @@ const signature = track => JSON.stringify([track.id,track.title,track.artist,tra
 let accountGeneration=0;
 if(typeof window!=="undefined")window.addEventListener("account:cleared",()=>{accountGeneration++;cache.clear();choices.clear();for(const entry of searches.values())entry.controller.abort();searches.clear();clearLyricsSearchCache();clearProviderLyrics();});
 export function chooseLyricsCatalogMatch(track,row) {
+ if(!publicCatalogInfoAllowed(track))throw new Error('A public song is required to select provider lyrics.');
  if(!Number.isSafeInteger(row?.id)||!(lyricsResult(row)?.available||row?.instrumental===true))throw new Error("Choose a lyrics record first.");
  if(choices.size>=50)choices.delete(choices.keys().next().value);
  choices.set(signature(track),{...row});
@@ -133,6 +137,8 @@ export function selectLyricsMatch(rows,track) {
 }
 /** @param {any} track @param {{signal?:AbortSignal,broad?:boolean,titleOnly?:boolean,fresh?:boolean}} options @returns {Promise<any[]>} */
 export async function searchLyricsCatalog(track, {signal,broad=false,titleOnly=false,fresh=false} = {}) {
+  if(signal?.aborted)throw cancelled();
+  if(!publicCatalogInfoAllowed(track))return [];
   const title=cleanLyricsTitle(track.title).slice(0,200),artist=String(track.artist||'').trim().slice(0,200);
   if(!title||!artist)return [];
   if(signal?.aborted)throw cancelled();
@@ -158,6 +164,9 @@ export async function searchLyricsCatalog(track, {signal,broad=false,titleOnly=f
 /** @param {any} track @param {{signal?:AbortSignal}} options */
 export async function searchLyricsOptions(track,{signal}={}) {
  const generation=accountGeneration;
+ track=await lookupPublicScope(track,{signal},generation);
+ if(generation!==accountGeneration||signal?.aborted)throw cancelled();
+ if(!track)return [];
  let rows=[],failure=null;
  try{rows=await searchLyricsCatalog(track,{signal});}catch(error){if(signal?.aborted||error.name==='AbortError')throw error;failure=error;}
  if(!rows.some(row=>lyricsResult(row)?.available||row.instrumental===true)){
@@ -270,8 +279,22 @@ async function findApprovedPublicLyrics(track,options,generation){
  return selectApprovedLyricsFallback(confirmed,records,track.id,track.duration_seconds);
 }
 
+async function lookupPublicScope(track,options,generation){
+ const assertCurrent=()=>{if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();};
+ assertCurrent();let result=null;
+ try{result=await resolvePublicLyricTrack(track,async id=>{
+  const {readTrackMetadata}=await import('../api/base44Client.js');assertCurrent();
+  return withReadTimeout(readTrackMetadata({id,is_published:true,approval_status:'approved'},{limit:1,fields:['id','title','artist','is_published','approval_status']}),12000);
+ });}catch(error){assertCurrent();if(error?.name==='AbortError')throw error;}
+ assertCurrent();return result;
+}
+
 export async function findLyricsCatalog(track,options={}){
  const generation=accountGeneration;
+ const original=track;
+ track=await lookupPublicScope(track,options,generation);
+ if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();
+ if(!track)return savedPrivateLyrics(original);
  let result=null,failure=null;
  try{result=await findLyricsCatalogRaw(track,options);}catch(error){if(generation!==accountGeneration||options.signal?.aborted||error?.name==='AbortError')throw cancelled();failure=error;}
  if(generation!==accountGeneration||options.signal?.aborted)throw cancelled();

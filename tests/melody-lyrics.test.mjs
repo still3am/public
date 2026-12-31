@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { melodyLyricsContext, wantsMelodyLyrics, loadMelodyLyrics } from '../src/lib/melodyLyrics.js';
 import { chooseLyricsCatalogMatch, clearLyricsCatalogMatch } from '../src/lib/lyricsCatalog.js';
-const track = {id:'melody-test',title:'Example',artist:'Example Artist',duration_seconds:20};
+const track = {is_published:true,approval_status:'approved',id:'melody-test',title:'Example',artist:'Example Artist',duration_seconds:20};
 assert.equal(wantsMelodyLyrics('What does this line mean?'),true);
 assert.equal(wantsMelodyLyrics('What is this song about?'),true);
 assert.equal(wantsMelodyLyrics('Explain the chorus'),true);

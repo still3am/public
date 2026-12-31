@@ -8,7 +8,7 @@ assert.deepEqual(pause[0].words,[{text:'One',start_time_ms:1200,end_time_ms:2000
 assert.equal(parseLrc('[00:01.00]<00:01.20>One<00:03.00><00:02.20>Two\n[00:05.00]Next',6)[0].words,undefined,'backwards empty marker must not silently produce incorrect word times');
 const duplicate=parseLrc('[00:01.00]One Two\n[00:01.00]<00:01.20>One <00:02.00>Two<00:02.80>\n[00:04.00]Next',5);
 assert.deepEqual(duplicate[0].words,[{text:'One ',start_time_ms:1200,end_time_ms:2000},{text:'Two',start_time_ms:2000,end_time_ms:2800}]);
-const track={id:'test-1',title:'Synthetic song',artist:'Synthetic performer',album_name:'First version',duration_seconds:60};
+const track={is_published:true,approval_status:'approved',id:'test-1',title:'Synthetic song',artist:'Synthetic performer',album_name:'First version',duration_seconds:60};
 const searchPhrase='test words for a private session';
 rememberProviderLyrics(track,searchPhrase);
 assert.equal(scoreTrack(track,searchPhrase),LYRIC_MATCH_SCORE);

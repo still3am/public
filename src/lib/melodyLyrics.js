@@ -18,6 +18,8 @@ export function wantsMelodyLyrics(message, conversation = []) {
 
 export function melodyLyricsContext(track, result, positionSeconds) {
   const base = { trackId: track.id, title: track.title, artist: track.artist, source: result?.source || 'LRCLIB' };
+  // An upload's own saved words stay on the device; do not add them to a remote assistant context.
+  if (result?.source === 'PUBLIC saved lyrics') return { ...base, status: 'unavailable' };
   if (result?.instrumental) return { ...base, status: 'instrumental' };
   if (!result?.available || !result.text) return { ...base, status: 'unavailable' };
   const position = Number.isFinite(positionSeconds) ? Math.max(0, positionSeconds) : null;

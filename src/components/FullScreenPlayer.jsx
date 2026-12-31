@@ -99,18 +99,22 @@ export default function FullScreenPlayer({ onClose }) {
     entrance.current=animation;
     return ()=>animation.cancel();
   },[]);
-  const [lyricsAvailability, setLyricsAvailability] = useState({ trackId: null, available: false });
+  // Include the account and publication state, not just the track ID, when
+  // deciding whether a previous lyric response is still safe to display.
+  const lyricsScope=useMemo(()=>({}),[user?.id,t?.id,t?.title,t?.artist,t?.album_name,t?.duration_seconds,t?.is_published,t?.approval_status,t?.lyrics_text,p.duration]);
+  const [storedLyrics,setStoredLyrics]=useState(null);
+  const lyricsAvailability=useMemo(()=>storedLyrics?.scope===lyricsScope?storedLyrics.value:{trackId:t?.id,available:false,loading:true},[storedLyrics,lyricsScope,t?.id]);
   const [lyricsRevision, setLyricsRevision] = useState(0);
   useEffect(() => {const changed = (event) => {if (event.detail?.trackId === t?.id) setLyricsRevision((value) => value + 1);};window.addEventListener('lyrics:changed', changed);return () => window.removeEventListener('lyrics:changed', changed);}, [t?.id]);
   const lyricsRetries = useRef(0);
-  useEffect(() => {lyricsRetries.current=0;},[t?.id]);
+  useEffect(() => {lyricsRetries.current=0;},[lyricsScope]);
   useEffect(() => {
     if(!lyricsAvailability.error || lyricsAvailability.trackId!==t?.id || lyricsRetries.current>=3)return;
     const retry=()=>{if(document.visibilityState!=='hidden'){lyricsRetries.current++;setLyricsRevision(v=>v+1);}};
     const timer=setTimeout(retry,60000);
     window.addEventListener('online',retry);
     return()=>{clearTimeout(timer);window.removeEventListener('online',retry);};
-  },[lyricsAvailability.error,lyricsAvailability.trackId,t?.id,lyricsRevision]);
+  },[lyricsAvailability.error,lyricsAvailability.trackId,t?.id,lyricsRevision,lyricsScope]);
   const hasLyrics = lyricsAvailability.trackId === t?.id && lyricsAvailability.available;
   const showingLyrics = lyricsMode && !showQueue;
   const [coverFailed, setCoverFailed] = useState(false);
@@ -119,16 +123,17 @@ export default function FullScreenPlayer({ onClose }) {
   useEffect(() => {setCoverFailed(false);const retry=()=>setCoverFailed(false);window.addEventListener('online',retry);return()=>window.removeEventListener('online',retry);}, [coverUrl]);
 
 
-  // Playback lyrics come directly from LRCLIB; manual records do not replace them.
+  // The shared resolver confines provider requests to approved public songs.
   useEffect(() => {
     let alive = true;const controller = new AbortController();
+    const setLyricsAvailability=value=>setStoredLyrics({scope:lyricsScope,value});
     setLyricsAvailability({ trackId: t?.id, available: false, loading: true });
     if (!t?.id) return () => controller.abort();
     findLyricsCatalog({ ...t, duration_seconds: p.duration || t.duration_seconds }, { signal: controller.signal }).then((result) => {
       if (alive) setLyricsAvailability({ trackId: t.id, available: false, loading: false, ...result });
     }).catch((error) => {if (alive) setLyricsAvailability({ trackId: t.id, available: false, loading: false, error: error.message || 'Lyrics could not load.' });});
     return () => {alive = false;controller.abort();};
-  }, [t?.id, t?.title, t?.artist, t?.duration_seconds, p.duration, lyricsRevision]);
+  }, [lyricsScope, lyricsRevision]);
 
   useEffect(()=>{
     if(p.tv&&lyricsAvailability.trackId===t?.id&&!lyricsAvailability.loading){

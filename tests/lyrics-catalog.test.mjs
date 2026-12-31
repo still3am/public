@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {clearLyricsCatalogMatch,cleanLyricsTitle,rankLyricsCandidates,chooseLyricsCatalogMatch,parseLrc,selectLyricsMatch,lyricsResult,searchLyricsCatalog,findLyricsCatalog,searchLyricsOptions} from '../src/lib/lyricsCatalog.js';
 const sample={id:1,trackName:'My Song',artistName:'My Artist',albumName:'Album',duration:180,plainLyrics:'First line\nNext line',syncedLyrics:'[00:01.50]First line\n[00:05.00]Next line'};
-const song={title:'My Song',artist:'My Artist',album_name:'Album',duration_seconds:180};
+const song={is_published:true,approval_status:'approved',title:'My Song',artist:'My Artist',album_name:'Album',duration_seconds:180};
 assert.equal(selectLyricsMatch([{...sample,duration:220},sample],song).id,1);
 assert.equal(selectLyricsMatch([{...sample,artistName:'Another Artist'}],song),null);
 assert.equal(selectLyricsMatch([{...sample,trackName:'My Song (Live)'}],song),null);
