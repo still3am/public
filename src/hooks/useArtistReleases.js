@@ -4,11 +4,11 @@ import {useAuth} from "@/lib/AuthContext";
 import {base44} from "@/api/base44Client";
 import {readAllPages} from "@/lib/readPages";
 import {getPublishedTracks} from "@/lib/catalogCache";
-import {releaseNotifications} from "@/lib/artistReleaseModel";
+import {buildArtistReleaseViews} from "@/lib/artistReleaseModel";
 const cache=new Map();
 async function load(uid){
  let entry=cache.get(uid);if(entry&&Date.now()-entry.time<45000)return entry.promise;
- const promise=readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:uid},{...opts})).then(async subscriptions=>{if(!subscriptions.length)return {items:[],feed:[]};const tracks=await getPublishedTracks();return {items:releaseNotifications(subscriptions,tracks),feed:releaseNotifications(subscriptions,tracks,{includeEarlier:true})};});
+ const promise=readAllPages(opts=>base44.entities.ArtistSubscription.filter({created_by_id:uid},{...opts})).then(async subscriptions=>{if(!subscriptions.length)return {items:[],feed:[]};const tracks=await getPublishedTracks();return buildArtistReleaseViews(subscriptions,tracks);});
  entry={time:Date.now(),promise};cache.set(uid,entry);try{return await promise;}catch(e){if(cache.get(uid)===entry)cache.delete(uid);throw e;}
 }
 export function useArtistReleases(){
@@ -31,7 +31,7 @@ export function useArtistReleases(){
   try{
    await markArtistReleasesRead(base44,uid,targets);
    if(account.current!==uid)return;
-   const ids=new Set(targets.map(n=>n.id));setState(s=>s.uid===uid?{...s,items:s.items.map(n=>ids.has(n.id)?{...n,read:true}:n)}:s);
+   const ids=new Set(targets.map(n=>n.id)),mark=rows=>rows.map(n=>ids.has(n.id)?{...n,read:true}:n);setState(s=>s.uid===uid?{...s,items:mark(s.items),feed:mark(s.feed||[])}:s);
   }finally{cache.delete(uid);if(account.current===uid)window.dispatchEvent(new Event("notifications:changed"));}
  }
  return {items,feed:state.uid===user?.id?state.feed||[]:[],error,refresh,markRead,unread:items.filter(n=>!n.read).length};
