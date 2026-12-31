@@ -4,6 +4,9 @@ const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(valu
 const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'});
 const emojiPattern=/^(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*|[\u{1F3F4}][\u{E0020}-\u{E007E}]+\u{E007F})$/u;
 export const SONG_MOMENT_BUCKET_MS=5000;
+// These fixed product-authored phrases contain no arbitrary listener content.
+export const SONG_MOMENT_QUICK_COMMENTS=Object.freeze(["Love this transition.","On repeat.","This part hits.","The vocals!","That beat!","My favorite part."]);
+export const isSongMomentQuickComment=body=>SONG_MOMENT_QUICK_COMMENTS.includes(body);
 export const validSongMomentEmoji=value=>typeof value==='string'&&value.length<=80&&[...segmenter.segment(value)].length===1&&emojiPattern.test(value);
 export const validSongMomentId=validId;
 export function eligibleSongMomentTrack(track,id){
