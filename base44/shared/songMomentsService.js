@@ -4,7 +4,7 @@ const fail=(status,message)=>{throw new SongMomentError(status,message);};
 const statusOf=error=>Number(error?.response?.status??error?.status??0);
 const rows=page=>{if(Array.isArray(page))return page;if(Array.isArray(page?.items))return page.items;fail(503,'Song Moments could not be confirmed.');};
 const get=async(entity,id)=>entity.get(id).catch(e=>{if(statusOf(e)===404)return null;throw e;});
-const fields={list:['action','track_id'],create:['action','input'],remove:['action','track_id','moment_id']};
+const fields={list:['action','track_id'],create:['action','input'],remove:['action','track_id','moment_id'],report:['action','track_id','moment_id','reason']};
 const newest=(a,b)=>String(b.created_date||'').localeCompare(String(a.created_date||''))||String(a.id).localeCompare(String(b.id));
 const canonical=group=>[...group].sort((a,b)=>String(a.created_date||'').localeCompare(String(b.created_date||''))||String(a.id).localeCompare(String(b.id)))[0];
 const sameInput=(r,input,uid)=>r.author_id===uid&&r.track_id===input.track_id&&r.request_id===input.request_id&&r.kind===input.kind&&r.timestamp_ms===input.timestamp_ms&&r.bucket_ms===input.bucket_ms&&r.emoji===input.emoji&&r.body===input.body&&r.status==='published'&&(r.kind==='reaction'||r.moderation_status==='approved');
@@ -64,6 +64,28 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   const graph=await all(service.Follow,{following_id:uid});
   return new Set(graph.filter(r=>r.following_id===uid&&validSongMomentId(r.follower_id)).map(r=>r.follower_id));
  };
+ if(d.action==='report'){
+  const reason=d.reason;
+  if(!validSongMomentId(d.moment_id)||!['Harassment','Spam','Privacy concern','Other inappropriate content'].includes(reason))fail(422,'Choose a report reason.');
+  const row=await get(entity,d.moment_id);
+  if(row?.track_id!==tid||row.author_id===uid||row.status!=='published')fail(404,'Song Moment unavailable.');
+  const verify=async()=>{
+   await current();hidden=await blocked();track=await freshTrack();
+   const follows=await followedViewer(),person=await visiblePerson(row.author_id);
+   const fresh=await get(entity,row.id);
+   if(!person||!projectAuthorizedSongMoments([fresh],{track,viewerId:uid,authorsWhoFollowViewer:follows,visibleAuthors:new Set([row.author_id]),blockedIds:hidden}).length)fail(404,'Song Moment unavailable.');
+  };
+  await verify();
+  const query={reporter_id:uid,target_type:'song_moment',target_id:row.id,track_id:tid,status:'pending'};
+  const previous=rows(await service.Report.filter(query,'-created_date',1));
+  if(previous.length)return {success:true};
+  const recent=rows(await service.Report.filter({reporter_id:uid,created_date:{$gte:new Date(Date.now()-60000).toISOString()}},'-created_date',5));
+  if(recent.length>=5)fail(429,'Please wait a minute before reporting again.');
+  await verify();
+  await service.Report.create({...query,reason});
+  if(!rows(await service.Report.filter(query,'-created_date',1)).length)fail(503,'Report was not confirmed.');
+  return {success:true};
+ }
  if(d.action==='list'){
   // Only read records by the caller or authors who follow the caller. We never
   // return a global list or exact engagement from people outside this audience.
