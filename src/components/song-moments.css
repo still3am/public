@@ -83,8 +83,8 @@
 .song-moment-emoji-categories::-webkit-scrollbar{display:none}
 .song-moments-sheet .song-moment-emoji-categories button{flex:0 0 auto;min-height:44px;padding:5px 12px;font-size:12px;font-weight:550;border-radius:999px;color:rgba(255,255,255,.76);white-space:nowrap}
 .song-moments-sheet .song-moment-emoji-categories button[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
-.song-moment-emoji-scroll{max-height:clamp(88px,24dvh,176px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;outline-offset:-2px;padding:2px}
-.song-moment-emoji-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:1px;align-items:center}
+.song-moment-emoji-scroll{max-height:clamp(88px,23dvh,140px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;outline-offset:-2px;padding:2px}
+.song-moment-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:1px;align-items:center}
 .song-moments-sheet .song-moment-emoji-grid button{font-size:25px;line-height:1;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;transform-origin:center 70%;border-radius:12px}
 .song-moments-sheet .song-moment-emoji-grid button[aria-pressed=true]{background:rgba(255,255,255,.16)}
 .song-moments-sheet .song-moment-emoji-more{width:100%;font-size:12px;color:rgba(255,255,255,.8)}
