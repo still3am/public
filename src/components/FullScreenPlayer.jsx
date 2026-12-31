@@ -362,7 +362,7 @@ export default function FullScreenPlayer({ onClose }) {
             <div className="flex items-center gap-1 shrink-0"><PlayerTools actions={toolActions} selected={selectedTool} onSelect={setSelectedTool}/><TrackFavoriteButton trackId={t.id}/></div>
           </div>
 
-          {p.tv?<PlaybackSeekSlider key={t.id} position={p.position} duration={p.duration} onSeek={p.seek} overlay />:<SongMomentsPanel key={JSON.stringify([user?.id,t.id])} userId={user?.id} track={t} position={p.position} duration={p.duration} onSeek={p.seek} service={songMomentsService} overlay/>}
+          {p.tv?<PlaybackSeekSlider key={t.id} position={p.position} duration={p.duration} onSeek={p.seek} overlay />:<SongMomentsPanel key={JSON.stringify([user?.id,t.id])} userId={user?.id} track={t} position={p.position} duration={p.duration} playing={p.isPlaying} onSeek={p.seek} service={songMomentsService} overlay/>}
 
           {/* controls */}
           <div className="full-player-transport flex items-center justify-center gap-12 my-4 shrink-0">

@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {SmilePlus,X,Trash2,Flag,ArrowUpRight,RefreshCw} from 'lucide-react';
+import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS} from '@/lib/songMomentMotion';
 import PlaybackSeekSlider from '@/components/PlaybackSeekSlider';
 import EmojiGlobe from '@/components/profile/EmojiGlobe';
 import {rememberEmoji} from '@/components/profile/noteEmojiCatalog';
@@ -29,15 +30,18 @@ const errorText=error=>{
 // The service is provided by the authenticated, server-authorized Song Moments
 // adapter. A reaction is never displayed as published until the service confirms
 // it. This component is not mounted on the player until the service is available.
-export default function SongMomentsPanel({track,userId,position,duration,onSeek,service,overlay=true}){
+export default function SongMomentsPanel({track,userId,position,duration,playing=false,onSeek,service,overlay=true}){
  const key=JSON.stringify([userId,track?.id]);
  const [scope,setScope]=useState(key),[open,setOpen]=useState(false),[anchor,setAnchor]=useState(null),[target,setTarget]=useState(null),[items,setItems]=useState([]),[buckets,setBuckets]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('reaction'),[emoji,setEmoji]=useState(''),[body,setBody]=useState(''),[picker,setPicker]=useState(false),[loaded,setLoaded]=useState(false),[reportTarget,setReportTarget]=useState(null),[reason,setReason]=useState('Harassment'),[notice,setNotice]=useState('');
+ const [floats,setFloats]=useState([]),floatTimers=useRef(new Map()),floatSerial=useRef(0),lastPlayback=useRef(null);
  const version=useRef(0),identity=useRef(key),operation=useRef(null),request=useRef(null),sliderHost=useRef(null),loadingRef=useRef(null);
  identity.current=key;
  const available=!!(track?.id&&track.is_published&&track.approval_status==='approved'&&track.rights_confirmed!==false&&userId&&service&&durationMs(duration));
  const current=(v,k)=>identity.current===k&&version.current===v;
+ function clearFloating(){for(const timer of floatTimers.current.values())clearTimeout(timer);floatTimers.current.clear();}
+ function floatEmoji(timestamp,emojiValue){if(!available||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(duration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%3-1)*11}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
  function resetDraft(){setEmoji('');setBody('');setPicker(false);setKind('reaction');request.current=null;}
- useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');resetDraft();return()=>{version.current++;};},[key]);
+ useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
  useEffect(()=>{if(!available&&open){version.current++;operation.current=null;setOpen(false);setLoading(false);setBusy(false);}},[available,open]);
  async function load(clear=false){
   if(!available||operation.current||loadingRef.current)return;
@@ -53,6 +57,7 @@ export default function SongMomentsPanel({track,userId,position,duration,onSeek,
   }catch(e){if(current(v,k)){setItems([]);setBuckets([]);setLoaded(false);setError(errorText(e));}}
   finally{if(loadingRef.current===readToken){loadingRef.current=null;if(current(v,k))setLoading(false);}}
  }
+ function seekAt(seconds){clearFloating();setFloats([]);lastPlayback.current=null;onSeek(seconds);}
  function changeOpen(next){
   if(next)return;
   if(operation.current)return;
@@ -78,7 +83,7 @@ export default function SongMomentsPanel({track,userId,position,duration,onSeek,
    const result=await service.create({...payload,request_id:request.current.id});
    if(!current(v,k)||operation.current!==op)return;
    if(result?.success!==true)throw Error('Song Moment not confirmed');
-   if(kind==='reaction')rememberEmoji(reactionEmoji);resetDraft();operation.current=null;setBusy(false);setOpen(false);setReportTarget(null);await load();
+   if(kind==='reaction'){rememberEmoji(reactionEmoji);floatEmoji(target,reactionEmoji);}resetDraft();operation.current=null;setBusy(false);setOpen(false);setReportTarget(null);await load();
   }catch(e){if(current(v,k)&&operation.current===op)setError(errorText(e));}
   finally{if(operation.current===op){operation.current=null;if(current(v,k))setBusy(false);}}
  }
@@ -106,6 +111,12 @@ export default function SongMomentsPanel({track,userId,position,duration,onSeek,
   void load(true);
   return()=>{clearInterval(timer);for(const event of ['follows:changed','blocks:changed','account:cleared'])window.removeEventListener(event,invalidate);window.removeEventListener('focus',focus);};
  },[available,key]);
+ useEffect(()=>{
+  const previous=lastPlayback.current,next={key,position,playing};lastPlayback.current=next;
+  if(!available||scope!==key){return;}
+  if(previous?.key===key&&Math.abs(position-previous.position)>2.2){clearFloating();setFloats([]);}
+  for(const moment of crossedSongMomentReactions(items,previous,next,duration))floatEmoji(moment.timestamp_ms,moment.emoji);
+ },[key,position,playing,duration,available,scope,items]);
  const canHold=available&&scope===key;
  const markerMap=new Map();
  // Use real authorized emoji glyphs on the actual player timeline. Group
@@ -123,7 +134,8 @@ export default function SongMomentsPanel({track,userId,position,duration,onSeek,
  const x=anchor?Math.max(half+12,Math.min(viewportWidth-half-12,anchor.x)):viewportWidth/2;
  const bottom=anchor?Math.min(Math.max(12,viewportHeight-anchor.y+22),Math.max(12,viewportHeight-260)):24;
  return <div ref={sliderHost} className="song-moments-seek-host">
-  <PlaybackSeekSlider key={track?.id} position={position} duration={duration} onSeek={onSeek} overlay={overlay} onHold={canHold?openAt:undefined} momentMarkers={markers}/>
+  <PlaybackSeekSlider key={track?.id} position={position} duration={duration} onSeek={seekAt} overlay={overlay} onHold={canHold?openAt:undefined} momentMarkers={markers}/>
+  {canHold&&floats.length>0&&<div className="song-moment-floating-layer" aria-hidden="true">{floats.map(item=><span key={item.id} className="song-moment-floating-emoji" style={{left:100*item.timestamp/durationMs(duration)+'%', '--moment-drift':item.drift+'px','--moment-drift-early':item.drift*.15+'px','--moment-drift-mid':item.drift*.35+'px','--moment-drift-late':item.drift*.7+'px'}}>{item.emoji}</span>)}</div>}
   {canHold&&<Dialog.Root open={open} onOpenChange={changeOpen}>
   <Dialog.Portal>
    <Dialog.Overlay className="song-moments-overlay song-moments-hold-overlay"/>
@@ -139,7 +151,7 @@ export default function SongMomentsPanel({track,userId,position,duration,onSeek,
     {reportTarget&&<div className="song-moments-composer"><strong>Report this {reportTarget.kind}</strong><label className="song-moments-audience" htmlFor="song-moment-reason">Reason</label><select id="song-moment-reason" value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}>{['Harassment','Spam','Privacy concern','Other inappropriate content'].map(value=><option key={value}>{value}</option>)}</select><div className="song-moments-tabs"><button type="button" disabled={busy} onClick={()=>setReportTarget(null)}>Cancel</button><button type="button" disabled={busy} onClick={report}>Send report</button></div></div>}
     {error&&<p role="alert" className="song-moments-error">{error}</p>}
     <div className="song-moments-feed"><div className="song-moments-feed-heading"><h3>Reactions around this time</h3><button type="button" aria-label="Refresh moments" disabled={busy||loading} onClick={()=>load()}><RefreshCw size={17}/></button></div>
-      {loading?<p role="status">Loading moments…</p>:loaded&&nearItems.length===0?<p>No reactions here yet.</p>:nearItems.map(row=><article key={row.id}><button type="button" className="song-moments-time" aria-label={`Jump to ${stamp(row.timestamp_ms)}`} onClick={()=>onSeek(row.timestamp_ms/1000)}>{stamp(row.timestamp_ms)} <ArrowUpRight size={12}/></button><div><strong>{row.mine?'You':row.author?.display_name||'PUBLIC listener'}</strong><div>{row.kind==='reaction'?<span className="song-moments-emoji">{row.emoji}</span>:row.body}</div></div>{row.mine?<button type="button" aria-label={`Remove your ${row.kind} at ${stamp(row.timestamp_ms)}`} disabled={busy} onClick={()=>remove(row)}><Trash2 size={16}/></button>:<button type="button" aria-label={`Report ${row.kind} at ${stamp(row.timestamp_ms)}`} disabled={busy} onClick={()=>{setReportTarget(row);setReason('Harassment');setNotice('');}}><Flag size={15}/></button>}</article>)}
+      {loading?<p role="status">Loading moments…</p>:loaded&&nearItems.length===0?<p>No reactions here yet.</p>:nearItems.map(row=><article key={row.id}><button type="button" className="song-moments-time" aria-label={`Jump to ${stamp(row.timestamp_ms)}`} onClick={()=>seekAt(row.timestamp_ms/1000)}>{stamp(row.timestamp_ms)} <ArrowUpRight size={12}/></button><div><strong>{row.mine?'You':row.author?.display_name||'PUBLIC listener'}</strong><div>{row.kind==='reaction'?<span className="song-moments-emoji">{row.emoji}</span>:row.body}</div></div>{row.mine?<button type="button" aria-label={`Remove your ${row.kind} at ${stamp(row.timestamp_ms)}`} disabled={busy} onClick={()=>remove(row)}><Trash2 size={16}/></button>:<button type="button" aria-label={`Report ${row.kind} at ${stamp(row.timestamp_ms)}`} disabled={busy} onClick={()=>{setReportTarget(row);setReason('Harassment');setNotice('');}}><Flag size={15}/></button>}</article>)}
     </div>
    </Dialog.Content>
   </Dialog.Portal>

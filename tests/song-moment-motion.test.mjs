@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS} from '../src/lib/songMomentMotion.js';
+const rows=[{kind:'reaction',emoji:'🔥',timestamp_ms:10000,bucket_ms:10000},{kind:'reaction',emoji:'🔥',timestamp_ms:10020,bucket_ms:10000},{kind:'reaction',emoji:'❤️',timestamp_ms:10040,bucket_ms:10000},{kind:'comment',timestamp_ms:10060,bucket_ms:10000},{kind:'reaction',emoji:'🥹',timestamp_ms:12000,bucket_ms:10000}];
+const p=(position,playing=true,key='song')=>({position,playing,key});
+const run=(a,b)=>crossedSongMomentReactions(rows,a,b,180);
+assert.deepEqual(run(p(9.9),p(10.1)).map(r=>r.emoji),['🔥','❤️']);
+assert.deepEqual(run(p(10.1),p(10.3)),[]);
+assert.deepEqual(run(p(1),p(10.1)),[]);
+assert.deepEqual(run(p(10.1),p(9.9)),[]);
+assert.deepEqual(run(p(9.9,false),p(10.1)),[]);
+assert.deepEqual(run(p(9.9),p(10.1,false)),[]);
+assert.deepEqual(run(p(9.9,true,'a'),p(10.1,true,'b')),[]);
+assert.deepEqual(crossedSongMomentReactions([{kind:'reaction',emoji:'❤️',timestamp_ms:0,bucket_ms:0}],p(0),p(.1),180),[{timestamp_ms:0,emoji:'❤️'}]);
+assert.equal(SONG_MOMENT_FLOAT_MS,2300);
+console.log('PASS transient emoji playback crossing without seek-triggered animation');
