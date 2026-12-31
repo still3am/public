@@ -1,4 +1,4 @@
-import {eligibleSongMomentTrack,validSongMomentId,validateSongMomentInput,projectAuthorizedSongMoments,songMomentReactionBuckets} from './songMoments.js';
+import {eligibleSongMomentTrack,validSongMomentId,validateSongMomentInput,projectAuthorizedSongMoments,songMomentReactionBuckets,isSongMomentQuickComment} from './songMoments.js';
 export class SongMomentError extends Error{constructor(status,message){super(message);this.status=status;}}
 const fail=(status,message)=>{throw new SongMomentError(status,message);};
 const statusOf=error=>Number(error?.response?.status??error?.status??0);
@@ -125,7 +125,7 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
  if(reactionQuery){
   const existing=rows(await entity.filter(reactionQuery,'created_date',20));
   if(existing.length)fail(409,'You already reacted around this time. Remove your reaction to choose another.');
- }else{
+ }else if(!isSongMomentQuickComment(input.body)){
   if(typeof moderate!=='function')fail(503,'Comment moderation is temporarily unavailable. Your draft was not posted.');
   // The caller cannot supply approval; this is the existing server moderation
   // integration and may legitimately be unavailable when provider quota is out.
