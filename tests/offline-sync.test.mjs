@@ -4,16 +4,17 @@ import {readAllPages} from '../src/lib/readPages.js';
 import {offlineOrderRows,sameOfflineOrder,validOfflineReorder} from '../src/lib/offlinePresentation.js';
 const data=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 let libraryRows=[];
-let user={id:'owner',offline_track_ids:['existing'],offline_migrated:false},legacy=[{tracks:JSON.stringify([{id:'legacy'},{id:'existing'}])}],writes=0,lost=false,ignore=false;
+let user={id:'owner',offline_track_ids:['existing'],offline_migrated:false},legacy=[{tracks:JSON.stringify([{id:'legacy'},{id:'existing'}])}],writes=0,lost=false,ignore=false,unsupported=false,migrateWhileReading=false;
 globalThis.__offlineDeps={
  readAllPages,readLibraryRows:async()=>libraryRows,
  base44:{
   auth:{me:async()=>structuredClone(user)},
   functions:{invoke(){throw Error('Offline selections must not invoke a backend function');}},
   entities:{
-   OfflineSync:{filter:async query=>{assert.equal(query.user_id,user.id);return legacy;}},
+   OfflineSync:{filter:async query=>{assert.equal(query.user_id,user.id);if(migrateWhileReading){user.offline_migrated=true;user.offline_track_ids=['latest'];migrateWhileReading=false;}return legacy;}},
    User:{updateMany:async(query,patch)=>{
     assert.equal(query.id,user.id,'only own account can be updated');writes++;
+    if(unsupported)throw Object.assign(Error('Method not allowed'),{response:{status:405}});
     if(ignore)return {success:true};
     if(query.offline_migrated&&user.offline_migrated)return {success:true};
     if(patch.$addToSet)user.offline_track_ids=[...new Set([...(user.offline_track_ids||[]),...patch.$addToSet.offline_track_ids.$each])];
@@ -42,6 +43,30 @@ const before=writes;await assert.rejects(sync.getCloudList('other'),/Sign in/);a
 user.disabled=true;await assert.rejects(sync.addCloudTrack('owner',{id:'no'}),/unavailable/);assert.equal(writes,before);user.disabled=false;
 await sync.setCloudList('owner',[]);assert.deepEqual(await sync.getCloudList('owner'),[]);
 console.log('PASS foreign-account/suspended access fails and explicit account-list clearing stays cleared');
+
+// The deployed built-in User endpoint can return HTTP 405 even for valid
+// same-account writes. Keep existing selections readable without repeated writes.
+user={id:'unsupported-owner',offline_track_ids:['confirmed'],offline_migrated:false};
+legacy=[{tracks:JSON.stringify([{id:'legacy'},{id:'invalid id'}])}];
+libraryRows=[{track_id:'library'}];unsupported=true;
+const before405=writes;
+assert.deepEqual((await sync.getCloudList(user.id)).map(t=>t.id).sort(),['confirmed','legacy','library']);
+assert.equal(writes,before405+1);assert.equal(user.offline_migrated,false);
+await Promise.all([sync.getCloudList(user.id),sync.getCloudList(user.id)]);
+await assert.rejects(sync.addCloudTrack(user.id,{id:'not-saved'}),/temporarily unavailable/);
+assert.equal(writes,before405+1);assert.deepEqual(user.offline_track_ids,['confirmed']);
+migrateWhileReading=true;
+assert.deepEqual((await sync.getCloudList(user.id)).map(t=>t.id).sort(),['latest','library'],'do not resurrect legacy rows after another device migrates');
+await assert.rejects(sync.removeCloudTrack(user.id,'latest'),/temporarily unavailable/);
+assert.equal(writes,before405+1);
+user={id:'new-owner',offline_track_ids:[],offline_migrated:false};legacy=[];libraryRows=[];unsupported=false;
+await sync.addCloudTrack(user.id,{id:'new-device'});assert.deepEqual(user.offline_track_ids,['new-device']);
+assert.equal(writes,before405+3,'another account has an independent retry budget');
+user={id:'unsupported-owner',offline_track_ids:['latest'],offline_migrated:true};const realNow=Date.now;
+try{Date.now=()=>realNow()+30*60*1000+1;await sync.addCloudTrack(user.id,{id:'after-recovery'});}
+finally{Date.now=realNow;}
+assert.deepEqual(user.offline_track_ids,['latest','after-recovery']);
+console.log('PASS HTTP 405 pauses repeated writes, preserves legacy/library/device selection boundaries, and permits account-scoped recovery');
 
 const schema=JSON.parse(fs.readFileSync('base44/entities/User.jsonc','utf8'));
 const evaluate=(rule,record,actor)=>{
