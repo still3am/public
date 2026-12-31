@@ -1,16 +1,49 @@
 import { findSongInfo } from './songInfo.js';
+import { publicCatalogInfoAllowed } from './trackFacts.js';
 
-export async function melodyRelatedArtists(track) {
-  const info = await findSongInfo(track);
-  if (!/^[a-f0-9-]{36}$/i.test(info?.artistId || '')) return [];
-  const response = await fetch('https://api.listenbrainz.org/1/lb-radio/artist/' + info.artistId + "?mode=easy&max_similar_artists=8&max_recordings_per_artist=1&pop_begin=0&pop_end=100", {
-    credentials: 'omit', signal: AbortSignal.timeout(3500),
-  });
-  if (!response.ok) return [];
-  const data = await response.json();
-  return [...new Set(Object.values(data).flat()
-    .filter(row => row?.similar_artist_mbid && row.similar_artist_mbid !== info.artistId)
-    .map(row => row.similar_artist_name).filter(name => typeof name === 'string'))].slice(0, 8);
+const mbid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+export async function melodyRelatedArtists(track, { lookup = findSongInfo, fetcher = (...args) => fetch(...args), deadlineMs = 3500 } = {}) {
+  // Personal uploads, pending submissions and compact unverified records must
+  // not send their titles or artist names outside PUBLIC. Local picks still work.
+  if (!publicCatalogInfoAllowed(track) || track.is_private === true || track.visibility === 'private') return [];
+  let info;
+  try { info = await lookup(track); } catch { return []; }
+  if (!mbid(info?.artistId)) return [];
+  const seed = info.artistId.toLowerCase();
+  const controller = new AbortController();
+  let timer;
+  try {
+    // AbortSignal.timeout is missing in older iPad/Safari installations.
+    // Bound the response body as well as headers; optional enrichment never
+    // needs to hold up local recommendations.
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => { controller.abort(); reject(new Error('Related artists timed out')); }, deadlineMs);
+    });
+    const request = (async () => {
+      const response = await fetcher('https://api.listenbrainz.org/1/lb-radio/artist/' + seed + '?mode=easy&max_similar_artists=8&max_recordings_per_artist=1&pop_begin=0&pop_end=100', {
+        credentials: 'omit', signal: controller.signal,
+      });
+      if (!response.ok) return [];
+      const data = await response.json();
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return [];
+      const seen = new Set(), names = [];
+      for (const rows of Object.values(data)) {
+        if (!Array.isArray(rows)) continue;
+        for (const row of rows) {
+          if (!mbid(row?.similar_artist_mbid) || row.similar_artist_mbid.toLowerCase() === seed) continue;
+          const name = typeof row.similar_artist_name === 'string' ? row.similar_artist_name.trim() : '';
+          if (!name || name.length > 200) continue;
+          const key = name.normalize('NFKC').toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key); names.push(name);
+          if (names.length === 8) return names;
+        }
+      }
+      return names;
+    })();
+    return await Promise.race([request, deadline]);
+  } catch { return []; }
+  finally { clearTimeout(timer); }
 }
 
 export async function analyzeMelodyAudio(track) {
