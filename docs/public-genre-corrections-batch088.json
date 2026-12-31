@@ -1,0 +1,228 @@
+{
+  "batch": 88,
+  "scope": "Nine Other and one existing Pop records corrected; two valid Pop classifications retained, seven unresolved recordings held. Only exact approved published records; metadata only.",
+  "decisions": [
+    {
+      "id": "6b18900209f09d92702b7322",
+      "title": "ROCKMAN",
+      "artist": "Mk.gee",
+      "album": "ROCKMAN",
+      "seconds": 179,
+      "old": "Other",
+      "target": "Alternative",
+      "referenceSeconds": 179,
+      "source": "https://www.qobuz.com/us-en/album/rockman-mkgee/jhzeksdzb18ka",
+      "reason": "Exact R&R single classified Alternative & Indie.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188fb8903bdd375ec005e7",
+      "title": "THE GOLDEN RECORD",
+      "artist": "ivri",
+      "album": "evidence of you",
+      "seconds": 256,
+      "old": "Other",
+      "target": "Alternative",
+      "referenceSeconds": 255,
+      "source": "https://www.qobuz.com/ie-en/album/evidence-of-you-ivri/vtcy310beidj7",
+      "reason": "Exact IVRI release, track 6, alternative & indie.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188fae8688de80dc2a4702",
+      "title": "Pearl Handled Pistol",
+      "artist": "Carter Faith",
+      "album": "Unknown Album",
+      "seconds": 258,
+      "old": "Other",
+      "target": "Country",
+      "referenceSeconds": 259,
+      "source": "https://www.qobuz.com/fi-en/album/pearl-handled-pistol-laci-kaye-booth-baby-nova-carter-faith/s8uls7wtgpmc7",
+      "reason": "UMG Nashville single, matching Carter Faith title/time and country classification; release credits Booth and Baby Nova too.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188fa50f33f8e53a6484f9",
+      "title": "Raining Inside",
+      "artist": "Willow Avalon",
+      "album": "Unknown Album",
+      "seconds": 220,
+      "old": "Other",
+      "target": "Country",
+      "referenceSeconds": 220,
+      "source": "https://music.apple.com/us/album/pink-pocket-pistol/1890290131|https://music.apple.com/us/playlist/country-pop-2026-country-pop-summer/pl.9e816dfbdb5e4fd592ad1b8626db4e9f",
+      "reason": "Exact artist/title and duration on album; country-specific Warner playlist.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188fa1517b938b836fbf75",
+      "title": "Sauti",
+      "artist": "Francis Mercier, Faul & Wad, African Children's Choir",
+      "album": "Sauti",
+      "seconds": 209,
+      "old": "Other",
+      "target": "Dance",
+      "referenceSeconds": 208,
+      "source": "https://www.qobuz.com/us-en/album/sauti-francis-mercier-faul-wad-and-african-childrens-choir/id95gb788fw0b",
+      "reason": "Exact Insomniac original single, complete credits and dance category.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188d812c80e259a9112709",
+      "title": "REDBULL",
+      "artist": "Eladio Carrion, Beny Jr",
+      "album": "REDBULL",
+      "seconds": 193,
+      "old": "Other",
+      "target": "Latin",
+      "referenceSeconds": 192,
+      "source": "https://music.apple.com/us/album/redbull-single/1596365987|https://www.qobuz.com/es-es/album/redbull-eladio-carrion-beny-jr/fou0q0qvnxawa",
+      "reason": "Exact SONAR single, duration and Latin release genre; subtype not claimed.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188d12a6721272c5341abd",
+      "title": "Sauce Boy Freestyle II",
+      "artist": "Eladio Carrion",
+      "album": "Sauce Boy Freestyle II",
+      "seconds": 162,
+      "old": "Other",
+      "target": "Latin Trap",
+      "referenceSeconds": 161,
+      "source": "https://music.apple.com/us/album/sauce-boy-freestyle-ii-single/1536681291|https://music.apple.com/tc/playlist/trap-kingz/pl.5030c32a73e9459d82fae6f7b046d3ec",
+      "reason": "Exact Rimas Latin rap single and official Latin trap playlist/song duration.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b188acbb1d3032a13acc891",
+      "title": "RoCKSTAR 2.0",
+      "artist": "Duki, JHAYCO",
+      "album": "RoCKSTAR 2.0",
+      "seconds": 174,
+      "old": "Other",
+      "target": "Latin Trap",
+      "referenceSeconds": 173,
+      "source": "https://www.qobuz.com/us-en/album/rockstar-20-duki-jhayco/gfv36yb0jx8jb|https://music.apple.com/us/album/antes-de-ameri/1707867487",
+      "reason": "Exact single and hard-edged trap album editorial, same credits and duration.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b18911057b0477c46de693f",
+      "title": "Still",
+      "artist": "Kehlani",
+      "album": "Kehlani",
+      "seconds": 213,
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 213,
+      "source": "https://www.qobuz.com/us-en/album/kehlani-kehlani/bx4bqfghrxg7t|https://music.apple.com/us/album/kehlani/1895059387",
+      "reason": "Exact Atlantic track 11, self-titled R&B album.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b189e15bde583c726c36350",
+      "title": "The End Of The World - From “Avengers: Doomsday”",
+      "artist": "SIENNA SPIRO",
+      "album": "The End Of The World (From “Avengers: Doomsday”)",
+      "seconds": 171,
+      "old": "Pop",
+      "target": "Soundtrack",
+      "referenceSeconds": 171,
+      "source": "https://www.qobuz.com/us-en/album/avengers-doomsday-alan-silvestri/is3flinsoq5y5|https://www.qobuz.com/gb-en/album/the-end-of-the-world-sienna-spiro/u7vwrqzmb5k7e",
+      "reason": "Exact Marvel commissioned soundtrack recording and matching single title.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6aff788ccf868b05f1aa817a",
+      "title": "No Angels",
+      "artist": "Justin Timberlake",
+      "album": "Everything I Thought It Was",
+      "seconds": 208,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 208,
+      "source": "https://www.qobuz.com/us-en/album/everything-i-thought-it-was-justin-timberlake/r2905ipgw6yfc|https://music.apple.com/us/album/everything-i-thought-it-was/1727024213",
+      "reason": "Exact track 3 and album pop-R&B/disco crossover; retain valid Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6aff7268ae48209d3b106291",
+      "title": "Mama Said",
+      "artist": "Lukas Graham",
+      "album": "Lukas Graham",
+      "seconds": 207,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 206,
+      "source": "https://www.qobuz.com/dk-en/album/lukas-graham-blue-album-lukas-graham/vs7ap1so0oywb|https://music.apple.com/us/album/lukas-graham/1081573096",
+      "reason": "Exact original album track time and Pop designation retained.",
+      "status": "verified_unchanged"
+    }
+  ],
+  "screened": [
+    {
+      "id": "6b18931e34dcdfd61981c12d",
+      "reason": "Detroit 2 Deluxe reference is 213 seconds rather than local 235.",
+      "title": "Single Again",
+      "artist": "Big Sean",
+      "album": "Detroit 2 (Deluxe)",
+      "seconds": 235,
+      "old": "Other"
+    },
+    {
+      "id": "6b188c41a06f3be3ba70b42d",
+      "reason": "Updated original edition found; exact remastered collaborative recording not confirmed.",
+      "title": "Solos (feat. Plan B & Don Omar)",
+      "artist": "Tony Dize, Plan B, Don Omar",
+      "album": "La Melodia de la Calle (Remastered)",
+      "seconds": 233,
+      "old": "Other"
+    },
+    {
+      "id": "6b1890ccb228d106b0b24ea2",
+      "reason": "Title duration matches but cross-genre folk/alternative classification insufficiently specific.",
+      "title": "Trying Times",
+      "artist": "James Blake",
+      "album": "Trying Times",
+      "seconds": 274,
+      "old": "Other"
+    },
+    {
+      "id": "6b1892c7f586e222b48ae8ff",
+      "reason": "Exact Grateful duration found; conflicting crossover classifications, hold pending a track-specific primary genre.",
+      "title": "Wild Thoughts (feat. Rihanna & Bryson Tiller)",
+      "artist": "DJ Khaled, Rihanna, Bryson Tiller",
+      "album": "Grateful",
+      "seconds": 204,
+      "old": "Other"
+    },
+    {
+      "id": "6b189139cf9b733f191cdf9a",
+      "reason": "Recording title and duration found; exact release genre not yet confirmed from primary source.",
+      "title": "Sunken Place",
+      "artist": "Leon Thomas",
+      "album": "Genesis",
+      "seconds": 208,
+      "old": "Other"
+    },
+    {
+      "id": "6b189024c66e017810445332",
+      "reason": "Original joint EP found; track-specific exact duration not confirmed.",
+      "title": "The Ocean Is Fake",
+      "artist": "Flume, JPEGMAFIA",
+      "album": "We Live In A Society",
+      "seconds": 204,
+      "old": "Other"
+    },
+    {
+      "id": "6b1890b27008418890b4e09f",
+      "reason": "Single genre found, exact duration not confirmed.",
+      "title": "Speakers Blowing",
+      "artist": "Funk Tribu",
+      "album": "Speakers Blowing",
+      "seconds": 221,
+      "old": "Other"
+    }
+  ],
+  "readbackVerifiedAt": "2026-12-31T14:53:20Z"
+}
