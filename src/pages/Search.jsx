@@ -7,6 +7,7 @@ import {useLibrary} from '@/context/LibraryContext';
 import {getRecentPlays} from '@/lib/recentPlays';
 import { useAuth } from "@/lib/AuthContext";
 import { removeSearch, readSearchHistory, rememberSearch, clearSearchHistory } from "@/lib/searchHistory";
+import { createSearchHistoryGuard, historyRowsFor } from "@/lib/searchHistoryScope";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search as SearchIcon,
@@ -36,12 +37,32 @@ export default function Search() {
   const [recentMusic,setRecentMusic]=useState(()=>getRecentPlays());
   useEffect(()=>{const update=()=>setRecentMusic(getRecentPlays());update();window.addEventListener('recentplays:change',update);return()=>window.removeEventListener('recentplays:change',update);},[user?.id]);
   const location=useLocation(),navigate=useNavigate(),active=location.pathname==="/search";
-  const [history, setHistory] = useState(() => readSearchHistory(user?.id));
-  useEffect(() => setHistory(readSearchHistory(user?.id)), [user?.id]);
+  const owner=user?.id||"guest";
+  const historyGuard=useRef(null);
+  if(!historyGuard.current)historyGuard.current=createSearchHistoryGuard(owner);
+  historyGuard.current.sync(owner);
+  const [historyState, setHistoryState] = useState(() => ({owner,rows:readSearchHistory(user?.id)}));
+  const history=historyRowsFor(historyState,owner);
+  const setHistory=rows=>setHistoryState({owner,rows});
+  useEffect(() => {
+    if(historyGuard.current.valid(historyGuard.current.capture()))setHistoryState({owner,rows:readSearchHistory(user?.id)});
+  }, [owner,user?.id]);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQ = searchParams.get("q") || "";
   const [q, setQ] = useState(urlQ);
   const desktopInputRef = useRef(null);
+  useEffect(()=>{
+    const clear=()=>{
+      historyGuard.current.revoke();
+      setHistoryState({owner:null,rows:[]});
+      setQ("");
+      // Account changes must not pass the previous listener’s search to a new
+      // session. Do not navigate if this cached page is currently hidden.
+      if(active&&window.location.pathname==="/search")setSearchParams(previous=>{const next=new URLSearchParams(previous);next.delete("q");next.delete("type");return next;},{replace:true});
+    };
+    window.addEventListener("account:cleared",clear);
+    return()=>window.removeEventListener("account:cleared",clear);
+  },[active,setSearchParams]);
   const [genre, setGenre] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get("genre") || null;
@@ -95,9 +116,13 @@ export default function Search() {
 
   useEffect(() => {
     if (!active || !hasQuery || searching || failed || peopleFailed) return;
-    const timer = setTimeout(() => setHistory(rememberSearch(user?.id, q)), 1400);
+    const stamp=historyGuard.current.capture();
+    if(!historyGuard.current.valid(stamp))return;
+    const timer = setTimeout(() => {
+      if(historyGuard.current.valid(stamp))setHistoryState({owner,rows:rememberSearch(user?.id,q)});
+    }, 1400);
     return () => clearTimeout(timer);
-  }, [q, hasQuery, searching, failed, peopleFailed, user?.id, active]);
+  }, [q, hasQuery, searching, failed, peopleFailed, user?.id, owner, active]);
   // Keep the browse crate honest if an admin unpublishes a track mid-session.
   useUnpublishedSync((id) => {
     setAllTracks((prev) => prev.filter((t) => t.id !== id));
@@ -189,7 +214,7 @@ export default function Search() {
   return (
     <PullToRefresh onRefresh={handleRefresh} showRefreshIndicator={false}>
       <div className={genreMix && !hasQuery ? "search-page search-genre-mix artwork-content" : "search-page"}>
-        <span className="sr-only" role="status">{hasQuery && !searching && !failed ? anyResults+(anyResults===1?" result for ":" results for ")+q : ""}</span>
+        <span className="sr-only" role="status">{hasQuery && !searching && !failed ? anyResults+(anyResults===1?" result for ":" results for ")+q+(peopleFailed?". People results unavailable.":"") : ""}</span>
         {(hasQuery || !genre) && <div className="page-intro"><MusicHeading>Search</MusicHeading><p>Search songs, artists, lyrics, playlists, and people.</p></div>}
         
         
