@@ -9,10 +9,12 @@ import TrackFavoriteButton from "@/components/track/TrackFavoriteButton";
 import OverflowText from "@/components/OverflowText";
 import { copyText } from '@/lib/shareLink';
 import { createPortal } from "react-dom";
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import { usePlayer } from "@/context/PlayerContext";
 import { useColorPalette } from "@/hooks/useColorPalette";
 import { useAuth } from "@/lib/AuthContext";
+import SongMomentsPanel from "@/components/SongMomentsPanel";
+import {makeSongMomentsService} from "@/lib/songMomentsApi";
 import PlaybackSeekSlider from "@/components/PlaybackSeekSlider";
 import { shareTrack } from "@/lib/shareTrack";
 import { getTrackShareUrl, prepareTrackShare } from "@/lib/trackShareUrl";
@@ -51,6 +53,7 @@ export default function FullScreenPlayer({ onClose }) {
   const navigate = useNavigate();
   const p = usePlayer();
   const { user } = useAuth();
+  const songMomentsService=useMemo(()=>makeSongMomentsService(user?.id),[user?.id]);
   const novaAdmin=isNovaAdmin(user);
   const { isInLibrary, toggle: toggleLibrary } = useLibrary();
   const offlineCover = useOfflineCoverUrl(p.currentTrack?.id, p.currentTrack?.cover_art_url);
@@ -360,6 +363,7 @@ export default function FullScreenPlayer({ onClose }) {
           </div>
 
           <PlaybackSeekSlider key={t.id} position={p.position} duration={p.duration} onSeek={p.seek} overlay />
+          {!p.tv&&<SongMomentsPanel key={JSON.stringify([user?.id,t.id])} userId={user?.id} track={t} position={p.position} duration={p.duration} getPlaybackPosition={p.getPlaybackPosition} onSeek={p.seek} service={songMomentsService}/>}
 
           {/* controls */}
           <div className="full-player-transport flex items-center justify-center gap-12 my-4 shrink-0">

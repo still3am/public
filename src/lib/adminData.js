@@ -42,6 +42,13 @@ export async function reviewAdminReport(client,row,remove=false,dismiss=false){
  if(type==='track')await moderateAdminTrack(client,id,'rejected');
  else if(type==='moment')await client.entities.Moment.update(id,{status:'deleted',caption:'',media:[],liker_ids:[]});
  else if(type==='moment_comment')await client.entities.MomentComment.update(id,{status:'deleted',body:''});
+ else if(type==='song_moment'){
+  const item=await client.entities.SongMoment.get(id);
+  if(item?.id!==id||item.track_id!==row.track_id)throw Error('Reported Song Moment unavailable.');
+  const query={track_id:item.track_id,author_id:item.author_id,status:'published',...(item.kind==='reaction'?{kind:'reaction',bucket_ms:item.bucket_ms}:{kind:'comment',request_id:item.request_id})};
+  await client.entities.SongMoment.updateMany(query,{$set:{status:'deleted',emoji:'',body:''}});
+  if((await client.entities.SongMoment.get(id))?.status!=='deleted')throw Error('Removal could not be confirmed.');
+ }
  else {const name={comment:'ProfileComment',annotation:'TrackAnnotation',suggestion:'Suggestion',notification:'Notification',artist:'Artist'}[type];if(!name)throw Error('Use account suspension for user reports.');await client.entities[name].delete(id);}
  }
  const status=dismiss?'dismissed':'reviewed',saved=await client.entities.Report.update(row.id,{status});

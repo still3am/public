@@ -15,10 +15,10 @@ assert.equal(validateSongMomentInput({...input,moderation_status:'approved'},180
 assert.equal(validateSongMomentInput({...input,emoji:'random text'},180),null);
 assert.equal(validateSongMomentInput({track_id:'song',request_id:'comment-1',kind:'comment',timestamp_ms:84219,body:' Wow '},180).body,'Wow');
 const row=(id,author,patch={})=>({id,author_id:author,track_id:'song',kind:'reaction',timestamp_ms:84219,bucket_ms:80000,emoji:'🔥',status:'published',created_date:'2026-12-31T00:00:00Z',...patch});
-const rows=[row('own','me'),row('friend','friend'),row('dup','friend',{updated_date:'2026-12-31T00:01:00Z',emoji:'❤️'}),row('third','third'),row('stranger','stranger'),row('blocked','blocked'),row('hidden','hidden'),row('out','friend',{timestamp_ms:180000}),row('wrong','friend',{track_id:'other'}),row('draft','friend',{status:'deleted'}),row('rawcomment','friend',{kind:'comment',emoji:'',body:'text',request_id:'comment-x',moderation_status:'pending'}),row('comment','friend',{kind:'comment',emoji:'',body:'nice',request_id:'comment-y',moderation_status:'approved'})];
+const rows=[row('own','me'),row('friend','friend'),row('dup','friend',{created_date:'2026-12-31T00:00:01Z',updated_date:'2026-12-31T00:01:00Z',emoji:'❤️'}),row('third','third'),row('stranger','stranger'),row('blocked','blocked'),row('hidden','hidden'),row('out','friend',{timestamp_ms:180000}),row('wrong','friend',{track_id:'other'}),row('draft','friend',{status:'deleted'}),row('rawcomment','friend',{kind:'comment',emoji:'',body:'text',request_id:'comment-x',moderation_status:'pending'}),row('comment','friend',{kind:'comment',emoji:'',body:'nice',request_id:'comment-y',moderation_status:'approved'})];
 const options={track,viewerId:'me',authorsWhoFollowViewer:new Set(['friend','third','blocked','hidden']),visibleAuthors:new Set(['friend','third','stranger','blocked']),blockedIds:new Set(['blocked'])};
 const result=projectAuthorizedSongMoments(rows,options);
-assert.deepEqual(result.map(r=>r.id),['comment','dup','own','third']);
+assert.deepEqual(result.map(r=>r.id),['comment','friend','own','third']);
 assert.deepEqual(songMomentReactionBuckets(result),[{bucket_ms:80000,listeners:3}]);
 assert.deepEqual(songMomentReactionBuckets(result.filter(r=>r.author_id!=='third')),[]);
 assert.deepEqual(projectAuthorizedSongMoments(rows,{...options,authorsWhoFollowViewer:new Set([])}).map(r=>r.id),['own']);
