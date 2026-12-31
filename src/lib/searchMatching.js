@@ -4,6 +4,14 @@ export function editDistance(a,b){
  let before=Array.from({length:b.length+1},(_,i)=>i),previous;
  for(let i=1;i<=a.length;i++){const row=[i];for(let j=1;j<=b.length;j++){row[j]=Math.min(row[j-1]+1,before[j]+1,before[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],previous[j-2]+1);}previous=before;before=row;}return before[b.length];
 }
+// Numbers in names and titles carry identity: 3AM is not Sam, and
+// a different number is not a spelling variation (e.g. 2024 vs 2025).
+// Preserve literal/prefix search and alphabetic typo correction.
+export function fuzzyTokenDistance(word,token){
+ const digits=value=>(String(value).match(/\p{N}/gu)||[]).join("");
+ if(digits(word)!==digits(token))return Infinity;
+ return editDistance(word,token);
+}
 export function searchScore(value,query){
  const text=normalizeSearch(value),q=normalizeSearch(query);if(!q||!text)return 0;
  if(text===q)return 100;if(text.startsWith(q))return 90;if(text.includes(q))return 80;
@@ -11,7 +19,7 @@ export function searchScore(value,query){
  const words=text.split(" "),tokens=q.split(" ");
  if(tokens.every(t=>words.some(w=>w===t)))return 70;
  if(tokens.some(t=>t.length<3))return 0;
- return tokens.every(t=>words.some(w=>w.startsWith(t)||editDistance(w,t)<=(t.length>=7?2:1)))?45:0;
+ return tokens.every(t=>words.some(w=>w.startsWith(t)||fuzzyTokenDistance(w,t)<=(t.length>=7?2:1)))?45:0;
 }
 function metadataScore(text, phrase, tokens) {
  if (!text || !phrase) return 0;
@@ -26,7 +34,7 @@ function metadataScore(text, phrase, tokens) {
 
  const missing = tokens.filter(token => !words.includes(token));
  return missing.length === 1 && missing[0].length >= 4 &&
-   words.some(word => editDistance(word, missing[0]) === 1) ? 40 : 0;
+   words.some(word => fuzzyTokenDistance(word, missing[0]) === 1) ? 40 : 0;
 }
 
 export const LYRIC_MATCH_SCORE = 60;

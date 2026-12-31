@@ -1,5 +1,5 @@
 import Fuse from 'fuse.js';
-import {normalizeSearch,editDistance} from './searchMatching.js';
+import {normalizeSearch,fuzzyTokenDistance} from './searchMatching.js';
 const indexes=new WeakMap();
 function search(records,query,kind,limit){
  const text=normalizeSearch(query);if(!Array.isArray(records)||text.length<3||text.length>200)return [];
@@ -13,7 +13,7 @@ function search(records,query,kind,limit){
    const words=normalizeSearch(fields(hit.item).filter(Boolean).join(' ')).split(' ');
    let cost=0;
    for(const token of tokens){
-    const distances=words.map(word=>word===token?0:word.startsWith(token)?.2:token.length>=4?editDistance(word,token):99);
+    const distances=words.map(word=>word===token?0:word.startsWith(token)?.2:token.length>=4?fuzzyTokenDistance(word,token):99);
     const best=Math.min(...distances);if(best>(token.length>=7?2:token.length>=4?1:.2))return null;cost+=best;
    }
    return {item:hit.item,cost,score:hit.score||0};
