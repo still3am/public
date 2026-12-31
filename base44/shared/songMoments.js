@@ -25,7 +25,7 @@ export function validateSongMomentInput(input,durationSeconds){
  // before writing or returning it; if moderation fails retain the unsent draft.
  return {track_id:input.track_id,request_id:input.request_id,kind:'comment',emoji:'',body,...stamp};
 }
-const stableRowOrder=(a,b)=>String(b.updated_date||b.created_date||'').localeCompare(String(a.updated_date||a.created_date||''))||String(a.id).localeCompare(String(b.id));
+const stableRowOrder=(a,b)=>String(a.created_date||'').localeCompare(String(b.created_date||''))||String(a.id).localeCompare(String(b.id));
 export function projectAuthorizedSongMoments(rows,{track,viewerId,authorsWhoFollowViewer,visibleAuthors,blockedIds}){
  if(!eligibleSongMomentTrack(track,track?.id)||!validId(viewerId)||blockedIds.has(track.uploader_id))return [];
  const result=[],seen=new Set();
