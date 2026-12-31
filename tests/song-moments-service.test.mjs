@@ -29,6 +29,10 @@ await assert.rejects(call({action:'remove',track_id:'song',moment_id:'existingfr
 const comment={track_id:'song',request_id:'request-comment',kind:'comment',timestamp_ms:84000,body:'This part is beautiful'};
 moderation=async()=>false;await assert.rejects(call({action:'create',input:comment}),e=>e.status===422);assert.equal(rowList.some(r=>r.request_id===comment.request_id),false);
 moderation=async()=>{throw Object.assign(Error('quota'),{status:402});};await assert.rejects(call({action:'create',input:comment}),e=>e.status===402);assert.equal(rowList.some(r=>r.request_id===comment.request_id),false);
+const quick={...comment,request_id:'request-quick-comment',body:'Love this transition.'};
+assert.equal((await call({action:'create',input:quick})).success,true);
+assert.equal(rowList.find(r=>r.request_id===quick.request_id).moderation_status,'approved');
+await assert.rejects(call({action:'create',input:{...quick,request_id:'request-custom-tail',body:'Love this transition. extra text'}}),e=>e.status===402);
 moderation=async()=>true;assert.equal((await call({action:'create',input:comment})).success,true);
 currentTrack={...track,is_published:false};await assert.rejects(call({action:'list',track_id:'song'}),e=>e.status===404);
 assert.equal((await call({action:'remove',track_id:'song',moment_id:created.id})).success,true);assert.equal(rowList.find(r=>r.id===created.id).emoji,'');

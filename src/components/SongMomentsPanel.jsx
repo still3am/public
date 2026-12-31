@@ -7,6 +7,7 @@ import {formatTime} from '@/lib/audio-utils';
 import './song-moments.css';
 
 const quick=['❤️','🔥','🥹','😍','🙌','😭'];
+const quickComments=Object.freeze(["Love this transition.","On repeat.","This part hits.","The vocals!","That beat!","My favorite part."]);
 const durationMs=duration=>Number.isFinite(duration)&&duration>0?Math.floor(duration*1000):0;
 const capture=(position,duration)=>{
  const limit=durationMs(duration);
@@ -17,7 +18,7 @@ const stamp=ms=>formatTime(ms/1000);
 const validRow=(row,duration)=>row?.id&&Number.isInteger(row.timestamp_ms)&&row.timestamp_ms>=0&&row.timestamp_ms<durationMs(duration)&&['reaction','comment'].includes(row.kind);
 const errorText=error=>{
  const status=Number(error?.response?.status??error?.status);
- if(status===402)return 'This action is temporarily unavailable. Your draft is still here.';
+ if(status===402)return 'This action is temporarily unavailable. Your draft is still here. Try a quick comment instead.';
  if(status===401||status===403)return 'This account cannot use Song Moments.';
  if(status===404)return 'Song Moments are unavailable on this track.';
  if(status===429)return 'Give it a moment, then try again.';
@@ -115,7 +116,7 @@ export default function SongMomentsPanel({track,userId,position,duration,getPlay
     <div className="song-moments-composer">
      <div className="song-moments-anchor"><span>At <strong>{target===null?'—':stamp(target)}</strong></span><button type="button" disabled={busy} onClick={reanchor}>Use current time</button></div>
      <div className="song-moments-tabs" role="group" aria-label="Post type"><button type="button" aria-pressed={kind==='reaction'} disabled={busy} onClick={()=>{setKind('reaction');setPicker(false);}}>Reaction</button><button type="button" aria-pressed={kind==='comment'} disabled={busy} onClick={()=>{setKind('comment');setPicker(false);}}>Comment</button></div>
-     {kind==='reaction'?<><div className="song-moments-quick" role="group" aria-label="Quick reactions">{quick.map(x=><button key={x} type="button" aria-pressed={emoji===x} aria-label={`React ${x}`} disabled={busy} onClick={()=>choose(x)}>{x}</button>)}<button type="button" aria-label="Open emoji picker" aria-expanded={picker} disabled={busy} onClick={()=>setPicker(v=>!v)}><SmilePlus size={23}/></button></div>{picker&&<EmojiGlobe label="Choose a reaction" selected={emoji} disabled={busy} allowSkinTone onSelect={choose}/>}</>:<textarea rows={3} maxLength={500} aria-label="Comment at this time" placeholder="What does this part make you feel?" value={body} disabled={busy} onChange={e=>{setBody(e.target.value);request.current=null;}}/>}
+     {kind==='reaction'?<><div className="song-moments-quick" role="group" aria-label="Quick reactions">{quick.map(x=><button key={x} type="button" aria-pressed={emoji===x} aria-label={`React ${x}`} disabled={busy} onClick={()=>choose(x)}>{x}</button>)}<button type="button" aria-label="Open emoji picker" aria-expanded={picker} disabled={busy} onClick={()=>setPicker(v=>!v)}><SmilePlus size={23}/></button></div>{picker&&<EmojiGlobe label="Choose a reaction" selected={emoji} disabled={busy} allowSkinTone onSelect={choose}/>}</>:<><div className="song-moments-comment-chips" role="group" aria-label="Quick comments">{quickComments.map(text=><button key={text} type="button" disabled={busy} aria-pressed={body===text} onClick={()=>{setBody(text);request.current=null;}}>{text}</button>)}</div><textarea rows={3} maxLength={500} aria-label="Comment at this time" placeholder="What does this part make you feel?" value={body} disabled={busy} onChange={e=>{setBody(e.target.value);request.current=null;}}/></>}
      <p className="song-moments-audience">Visible to people you follow. You can remove it anytime.</p>
      <button className="song-moments-submit" type="button" disabled={busy||target===null||!(kind==='reaction'?emoji:body.trim())} onClick={post}>{busy?'Saving…':kind==='reaction'?'Send reaction':'Post comment'}</button>
     </div>
