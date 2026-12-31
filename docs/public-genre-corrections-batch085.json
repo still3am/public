@@ -1,0 +1,289 @@
+{
+  "batch": 85,
+  "scope": "Eight Other tracks and one existing Pop corrected; eleven Pop recordings retained; five ambiguous variants/classifications held. Exact approved public records only. No external audio fetched.",
+  "decisions": [
+    {
+      "id": "6b18850d6af9b7fe9da79f3d",
+      "title": "Shine Your Way",
+      "artist": "Alan Silvestri, Glen Ballard, Kirk DeMicco, Chris Sanders, Owl City, Yuna",
+      "album": "The Croods",
+      "seconds": 206,
+      "old": "Other",
+      "target": "Soundtrack",
+      "referenceSeconds": 206,
+      "source": "https://music.apple.com/us/album/the-croods-music-from-the-motion-picture/721293146|https://tidal.com/video/37580843",
+      "reason": "Soundtrack release and exact song duration/performers; extra local artist fields are the soundtrack's credited composers.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1884be5b37fe6cbe656662",
+      "title": "Stereo Love",
+      "artist": "Edward Maya, Vika Jigulina",
+      "album": "Stereo Love",
+      "seconds": 184,
+      "old": "Other",
+      "target": "Dance",
+      "referenceSeconds": 184,
+      "source": "https://music.apple.com/us/album/stereo-love-ep/351996342|https://www.chartoo.com/apple-music/album/351996342-stereo-love-ep",
+      "reason": "Matched the 3:04 single recording by both artists; Dance release.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1884a47c9928984df99c3d",
+      "title": "Tonight (I'm Fuckin' You)",
+      "artist": "Enrique Iglesias, Ludacris, DJ Frank E",
+      "album": "Euphoria",
+      "seconds": 232,
+      "old": "Other",
+      "target": "Latin Pop",
+      "referenceSeconds": 232,
+      "source": "https://www.beatport.com/track/tonight-im-fuckin-you/21753374",
+      "reason": "Universal original mix, exact artist credits, length and Latin Pop.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1884a306e17ebb126c80f2",
+      "title": "Teach Me How to Dougie",
+      "artist": "Cali Swag District",
+      "album": "The Kickback",
+      "seconds": 237,
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 237,
+      "source": "https://music.apple.com/us/album/the-kickback/545478653|https://www.beatport.com/track/teach-me-how-to-dougie/1979122",
+      "reason": "Exact original mix length and hip-hop album.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1881f1593f1525af6012e0",
+      "title": "Titanic (feat. Kevin Gates)",
+      "artist": "Rod Wave, Kevin Gates",
+      "album": "Ghetto Gospel",
+      "seconds": 232,
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 231,
+      "source": "https://music.apple.com/us/album/ghetto-gospel/1574408895|https://music.apple.com/us/playlist/rod-wave-essentials/pl.7f5b542393384a6492c1b81b541ea67d",
+      "reason": "Exact named feature, original Ghetto Gospel track, 3:51.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1886d982aa0f87849619a3",
+      "title": "Tacata (Remix)",
+      "artist": "Tiagz, Fuerza Regida, El Alfa",
+      "album": "Tacata (Remix)",
+      "seconds": 157,
+      "old": "Other",
+      "target": "Latin",
+      "referenceSeconds": 156,
+      "source": "https://music.apple.com/us/album/tacata-remix-single/1722722208|https://music.apple.com/us/playlist/gym-playlist/pl.u-8aAVXk6cW8kbzE",
+      "reason": "Exact remix artists and one-track 2023 release classified Latin; 2:36.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b18865687fb582e063e362e",
+      "title": "Signed, Sealed, Delivered (I'm Yours)",
+      "artist": "Stevie Wonder",
+      "album": "The Definitive Collection (Deluxe Edition)",
+      "seconds": 159,
+      "old": "Other",
+      "target": "Soul",
+      "referenceSeconds": 159,
+      "source": "https://catalog.rockhall.com/rrhof-ais/Details/fullCatalogue/200009481|https://music.apple.com/us/song/1446742822",
+      "reason": "Rock Hall original recording 2:39 and soul/R&B classification; Apple compilation recording identity matches.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1886e85924b5b75b5e0c30",
+      "title": "Steeeam",
+      "artist": "Shelly",
+      "album": "Shelly",
+      "seconds": 171,
+      "old": "Other",
+      "target": "Alternative",
+      "referenceSeconds": 170,
+      "source": "https://ca.chartoo.com/apple-music/playlist/pl.9a964a33c1484aec8fdb0cac3e7771ed-pop-chill|https://music.apple.com/us/playlist/catching-feelings/pl.0945c6598cbe4027bfe47d15db08b671",
+      "reason": "Exact title, artist, single and duration; catalog metadata Alternative.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6a6c4ad9212ac72d22520b15",
+      "title": "Shallow",
+      "artist": "Lady Gaga, Bradley Cooper",
+      "album": "",
+      "seconds": 217,
+      "old": "Pop",
+      "target": "Soundtrack",
+      "referenceSeconds": 215,
+      "source": "https://music.apple.com/ar/playlist/2010s-movie-essentials/pl.da39bf02adc7475b90fbd6a78acfe231?l=en-GB|https://music.apple.com/us/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "Both exact-title 3:35 soundtrack master and 3:37 soundtrack radio edit are classified as film songs; exact duo; no edition-specific modification.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6a6c4b483fa42fc2993d8cb9",
+      "title": "Yoü And I",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 307,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 307,
+      "source": "https://www.beatport.com/track/you-and-i/21753796",
+      "reason": "Official original mix, Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4b429ae3b675d3da0d62",
+      "title": "yes, and?",
+      "artist": "Ariana Grande",
+      "album": "",
+      "seconds": 215,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 214,
+      "source": "https://music.apple.com/us/playlist/ariana-grandes-eternal-sunshine-tour-set-list/pl.256c63df2d094d6b97058783107ccf0e",
+      "reason": "Original single in Apple Pop, 3:34.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4b187d323fdc223780f5",
+      "title": "The Way",
+      "artist": "Ariana Grande, Mac Miller",
+      "album": "",
+      "seconds": 227,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 227,
+      "source": "https://www.beatport.com/track/the-way/21784267",
+      "reason": "Universal original mix with Mac Miller and exact duration, Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4aa3aad9a71f0f6d061d",
+      "title": "Poker Face",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 237,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 237,
+      "source": "https://www.beatport.com/track/poker-face/22785685",
+      "reason": "Original Interscope recording, Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4b1391a3dc7b40fe9855",
+      "title": "The Edge Of Glory",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 321,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 321,
+      "source": "https://music.apple.com/mv/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "Official pop playlist exact Born This Way recording.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4b0839d5be37c344a024",
+      "title": "Telephone",
+      "artist": "Lady Gaga, Beyoncé",
+      "album": "",
+      "seconds": 221,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 220,
+      "source": "https://music.apple.com/us/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "Official pop playlist; named Gaga/Beyoncé recording, duration 3:40.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4af9c937c7cf4d252bec",
+      "title": "Stupid Love",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 194,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 193,
+      "source": "https://music.apple.com/us/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "Original Chromatica recording in Apple Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4ab3ba6184af0cb186df",
+      "title": "Rain On Me (with Ariana Grande)",
+      "artist": "Lady Gaga, Ariana Grande",
+      "album": "",
+      "seconds": 182,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 182,
+      "source": "https://music.apple.com/mv/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "Original Chromatica named duo, duration, Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4a60c610035e47e16fba",
+      "title": "LoveGame",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 216,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 216,
+      "source": "https://music.apple.com/us/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "The Fame original recording in Apple Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4b0f57aec71dae01627e",
+      "title": "The Dead Dance",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 229,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 228,
+      "source": "https://music.apple.com/mv/playlist/lady-gaga-essentials/pl.7317f360675246799a68763fea51fb52",
+      "reason": "Exact single and duration in Apple Pop.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a6c4b274d6d14499910ee25",
+      "title": "Vanish Into You",
+      "artist": "Lady Gaga",
+      "album": "",
+      "seconds": 245,
+      "old": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 244,
+      "source": "https://music.apple.com/us/album/mayhem/1837310866|https://music.apple.com/uz/playlist/lady-gagas-coachella-2025-set-list/pl.89389e53c2e847438b054de480d6c125",
+      "reason": "MAYHEM exact song and timing; existing Pop plausible.",
+      "status": "verified_unchanged"
+    }
+  ],
+  "screened": [
+    {
+      "id": "6b1884c59d63190b422e4442",
+      "reason": "Radio and JT Radio versions have equal 157s, local 13 Mixes edition unverified."
+    },
+    {
+      "id": "6b188623a6c6a39a4a08652b",
+      "reason": "Exact Luz recording MPB; no existing MPB taxonomy category, hold until genre taxonomy support verified."
+    },
+    {
+      "id": "6b188473756eed36bcbaa68a",
+      "reason": "Smack That label source Pop, R&B/hip-hop crossover, hold for further track classification."
+    },
+    {
+      "id": "6b1884e19114651c95bf7afc",
+      "reason": "Night Shades Alternative album versus synth-pop song; hold for track-level genre."
+    },
+    {
+      "id": "6b188482537936c9f78ea58a",
+      "reason": "2:57 version differs from longer common versions; exact release not corroborated."
+    }
+  ],
+  "readbackVerifiedAt": "2026-12-31T09:52:39.319Z"
+}
