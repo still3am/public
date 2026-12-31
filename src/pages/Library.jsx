@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
 import TrackRow from "@/components/TrackRow";
-import { base44 } from "@/api/base44Client";
+import { base44, readTrackMetadata } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
 import { useOfflineCache } from "@/hooks/useOfflineCache";
@@ -103,7 +103,15 @@ export default function Library() {
       map((i) => i.track_id).
       filter(Boolean);
       const uniqueIds=[...new Set(trackIds)],list=[];
-      for(let start=0;start<uniqueIds.length;start+=200){list.push(...await readAllPages(opts=>base44.entities.Track.filter({id:{$in:uniqueIds.slice(start,start+200)}},{sort:"-created_date",...opts})));}
+      // Saved-song cards need metadata, not pre-signed audio for the entire library.
+      // Keep the same account and only include its own or approved public songs.
+      for(let start=0;start<uniqueIds.length;start+=200){
+        const batch=uniqueIds.slice(start,start+200);
+        list.push(...await readAllPages(opts=>{
+          if(request!==loadVersion.current)throw Error("Library changed");
+          return readTrackMetadata({id:{$in:batch},$or:[{uploader_id:user.id},{is_published:true,approval_status:"approved"}]},{sort:"-created_date",...opts});
+        }));
+      }
       const order = new Map(trackIds.map((id, i) => [id, i]));
       if (request !== loadVersion.current) return;
       setEntryMap(Object.fromEntries(items.map((r) => [r.track_id, r])));
