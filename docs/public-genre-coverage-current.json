@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-31T04:25:47.828Z",
+  "asOf": "2026-12-31T04:50:32.071Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1210,
-  "remainingOther": 816,
+  "historicalCorrections": 1221,
+  "remainingOther": 806,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–079",
-    "corrected from in batches056–079",
-    "corrected to in batches056–079",
-    "inventory after batches056–079",
+    "unchanged verified in batches056–080",
+    "corrected from in batches056–080",
+    "corrected to in batches056–080",
+    "inventory after batches056–080",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–079 exact readback. 564 independent tracks verified, not all 8664; 4243 lack duration. 96 current labels.",
+  "status": "Batches056–080 exact readback. 611 independent tracks verified, not all 8664; 4243 lack duration. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -309,8 +309,8 @@
       4,
       0,
       0,
-      1,
-      5,
+      2,
+      6,
       4
     ],
     [
@@ -415,11 +415,11 @@
     [
       "Hip-Hop",
       2621,
-      68,
-      10,
+      104,
+      11,
       34,
-      2645,
-      2543
+      2644,
+      2506
     ],
     [
       "Holiday",
@@ -453,8 +453,8 @@
       122,
       0,
       0,
-      0,
-      122,
+      1,
+      123,
       122
     ],
     [
@@ -462,8 +462,8 @@
       9,
       1,
       0,
-      0,
-      9,
+      1,
+      10,
       8
     ],
     [
@@ -543,8 +543,8 @@
       20,
       3,
       0,
-      11,
-      31,
+      13,
+      33,
       17
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      85,
+      95,
       0,
-      816,
-      816
+      806,
+      806
     ],
     [
       "Phonk",
@@ -660,8 +660,8 @@
       1071,
       63,
       3,
-      18,
-      1086,
+      19,
+      1087,
       1005
     ],
     [
@@ -696,8 +696,8 @@
       127,
       3,
       1,
-      23,
-      149,
+      28,
+      154,
       123
     ],
     [
