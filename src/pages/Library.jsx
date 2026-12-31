@@ -9,6 +9,7 @@ import LoadError from '@/components/LoadError';
 import { useRef } from 'react';
 import BulkOrganizeSheet from '@/components/library/BulkOrganizeSheet';
 import { readAllPages } from '@/lib/readPages';
+import {removeVerifiedLibraryItems} from "@/lib/libraryRows";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePlayer } from "@/context/PlayerContext";
@@ -31,6 +32,10 @@ import { getRecentPlays } from "@/lib/recentPlays";
 import { useMyPlaylists } from "@/hooks/useMyPlaylists";
 
 export default function Library() {
+  const {user}=useAuth();
+  return <LibraryWorkspace key={user?.id||"signed-out"}/>;
+}
+function LibraryWorkspace() {
   const { user } = useAuth();
   const { ids, refresh, revision } = useLibrary();
   const cache = useOfflineCache();
@@ -55,6 +60,10 @@ export default function Library() {
   const [selected, setSelected] = useState(() => new Set());
   const [showBulkPlaylist, setShowBulkPlaylist] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const bulkLock=useRef(false);
+  const account=useRef(user?.id);
+  account.current=user?.id;
+  useEffect(()=>{account.current=user?.id;return()=>{account.current=null;};},[user?.id]);
   const { toast } = useToast();
   const libraryActive=useLocation().pathname==="/library";
   const { playlists, reload: reloadPlaylists, error:playlistError,loading:playlistsLoading } = useMyPlaylists();
@@ -150,6 +159,7 @@ export default function Library() {
   const removableIds = selectedIds.filter((id) => ids.has(id));
 
   const toggleSelect = (track) => {
+    if(bulkLock.current)return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(track.id)) next.delete(track.id);else
@@ -164,41 +174,53 @@ export default function Library() {
   };
 
   const removeFromLibrary = async () => {
-    if (!removableIds.length || bulkBusy || !user?.id) return;
-    setBulkBusy(true);
-    try {
-      await base44.entities.LibraryItem.deleteMany({
-        user_id: user.id,
-        track_id: { $in: removableIds }
-      });
-      setTracks(previous=>(previous||[]).filter(track=>!removableIds.includes(track.id)));
+    if(!removableIds.length||bulkLock.current||!user?.id)return;
+    const uid=user.id,current=()=>account.current===uid;
+    bulkLock.current=true;setBulkBusy(true);
+    try{
+      const result=await removeVerifiedLibraryItems(base44.entities.LibraryItem,uid,removableIds,current);
+      if(!current())return;
+      const removed=new Set(result.completed);
+      ++loadVersion.current;
+      setTracks(previous=>(previous||[]).filter(track=>!removed.has(track.id)));
+      setSelected(previous=>new Set([...previous].filter(id=>!removed.has(id))));
+      if(selectedIds.every(id=>removed.has(id))){setEditMode(false);setSelected(new Set());}
+      window.dispatchEvent(new Event('library:changed'));
       await refresh();
+      if(!current())return;
       await load();
-      toast({ title: `Removed ${removableIds.length} from your library` });
-      exitEditMode();
-    } catch {
-      toast({ title: "Couldn't remove those songs", variant: "destructive" });
-    } finally {
-      setBulkBusy(false);
+      if(!current())return;
+      const failed=result.remaining.length+result.unconfirmed.length;
+      toast({title:failed?removed.size+" removed · "+failed+" not confirmed":"Removed "+removed.size+" from your library",description:failed?"Unconfirmed songs remain selected. Your uploads and playlists are unchanged.":undefined,variant:failed?"destructive":undefined});
+    }catch{
+      if(current())toast({title:"Couldn’t confirm those removals",variant:"destructive"});
+    }finally{
+      bulkLock.current=false;if(current())setBulkBusy(false);
     }
   };
 
   const unsavePlaylist = async (playlistId) => {
-    if (!user?.id || unsavingRef.current.has(playlistId)) return;
+    if(!user?.id||unsavingRef.current.has(playlistId))return;
+    const uid=user.id,current=()=>account.current===uid;
+    const query={user_id:uid,playlist_id:playlistId};
     unsavingRef.current.add(playlistId);setUnsavingIds(new Set(unsavingRef.current));
     savedLoadVersion.current++;
-    try {
-      await base44.entities.SavedPlaylist.deleteMany({ user_id: user.id, playlist_id: playlistId });
+    try{
+      let failure;
+      try{await base44.entities.SavedPlaylist.deleteMany(query);}catch(error){failure=error;}
+      if(!current())return;
+      const remaining=await readAllPages(opts=>base44.entities.SavedPlaylist.filter(query,{sort:"-created_date",...opts}));
+      if(!current())return;
+      if(remaining.length)throw failure||Error("The playlist is still saved.");
       savedLoadVersion.current++;
-      setSavedPlaylists((previous) => (previous || []).filter((pl) => pl.id !== playlistId));
-      toast({ title: "Removed from your library" });
-    } catch {
-
-      toast({title:"Couldn’t remove this playlist. Please try again.",variant:"destructive"});} finally {
-      unsavingRef.current.delete(playlistId);setUnsavingIds(new Set(unsavingRef.current));
+      setSavedPlaylists(previous=>(previous||[]).filter(pl=>pl.id!==playlistId));
+      toast({title:"Removed from your library"});
+    }catch{
+      if(current())toast({title:"Couldn’t confirm playlist removal",variant:"destructive"});
+    }finally{
+      unsavingRef.current.delete(playlistId);if(current())setUnsavingIds(new Set(unsavingRef.current));
     }
   };
-
 
   const [libraryView, setLibraryView] = useState("overview");
   const [search, setSearch] = useState("");
@@ -221,7 +243,7 @@ export default function Library() {
   const otherPlaylists = (savedPlaylists || []).filter(matchingPlaylist);
   const recent = recentlyPlayed.filter((t) => !search.trim() || [t.title, t.artist, t.uploader_name,t.album,t.genre].some((value) => displaySearch(value).includes(needle)));
   const activeFilters = !!folder || !!tagQuery || sort !== "saved";
-  const chooseView = (value) => {setLibraryView(value);exitEditMode();setSearch("");};
+  const chooseView = (value) => {if(bulkLock.current)return;setLibraryView(value);exitEditMode();setSearch("");};
 
   return (
     <div className="library-page library-redesigned library-apple max-w-6xl mx-auto pb-10">
@@ -261,6 +283,7 @@ export default function Library() {
         <label>Sort<select value={sort} onChange={(e) => setSort(e.target.value)}><option value="saved">Recently saved</option><option value="title">Title A–Z</option><option value="artist">Artist A–Z</option></select></label>
         {activeFilters && <button className="text-xs underline underline-offset-4" onClick={() => {setFolder("");setTagQuery("");setSort("saved");}}>Reset filters</button>}
       </div>}
+      {!editMode&&((libraryView==="songs"&&!!tracks?.length)||(libraryView==="playlists"&&!!savedPlaylists?.length))&&<div className="flex justify-end mb-3"><button type="button" className="playlist-action min-h-11" onClick={()=>setEditMode(true)} aria-label={libraryView==="songs"?"Select saved songs":"Manage saved playlists"}>{libraryView==="songs"?"Select":"Manage saved"}</button></div>}
       <LibraryBulkBar playlistMode={libraryView==="playlists"} visible={libraryView==="songs"?!!tracks?.length:libraryView==="playlists"&&!!savedPlaylists?.length} active={editMode} count={selected.size} canRemove={removableIds.length > 0} busy={bulkBusy} onOrganize={() => setShowOrganize(true)} onStart={() => {setEditMode(true);}} onExit={exitEditMode} onAddToPlaylist={() => setShowBulkPlaylist(true)} onRemove={removeFromLibrary} />
       </>}
       <PullToRefresh onRefresh={async () => {await refresh();await load();await reloadPlaylists();await loadSavedPlaylists();}}>
