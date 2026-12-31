@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-31T00:21:09.991Z",
+  "asOf": "2026-12-31T00:51:39.989Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1123,
+  "historicalCorrections": 1128,
   "remainingOther": 846,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–069",
-    "corrected from in batches056–069",
-    "corrected to in batches056–069",
-    "inventory after batches056–069",
+    "unchanged verified in batches056–070",
+    "corrected from in batches056–070",
+    "corrected to in batches056–070",
+    "inventory after batches056–070",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–069 exact readback complete. 379 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
+  "status": "Batches056–070 exact readback complete. 396 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
   "rows": [
     [
       "Afro House",
@@ -631,11 +631,11 @@
     [
       "Pop",
       1196,
-      58,
+      70,
+      10,
       5,
-      5,
-      1196,
-      1133
+      1191,
+      1116
     ],
     [
       "Pop Punk",
@@ -660,8 +660,8 @@
       1071,
       25,
       0,
-      7,
-      1078,
+      10,
+      1081,
       1046
     ],
     [
@@ -687,8 +687,8 @@
       23,
       10,
       2,
-      0,
-      21,
+      1,
+      22,
       11
     ],
     [
@@ -822,8 +822,8 @@
       165,
       2,
       1,
-      1,
-      165,
+      2,
+      166,
       162
     ],
     [
