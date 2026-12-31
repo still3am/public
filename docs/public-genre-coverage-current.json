@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-31T02:49:23.618Z",
+  "asOf": "2026-12-31T03:17:13.335Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1190,
+  "historicalCorrections": 1195,
   "remainingOther": 822,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–075",
-    "corrected from in batches056–075",
-    "corrected to in batches056–075",
-    "inventory after batches056–075",
+    "unchanged verified in batches056–076",
+    "corrected from in batches056–076",
+    "corrected to in batches056–076",
+    "inventory after batches056–076",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–075 exact readback complete. 466 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
+  "status": "Batches056–076 exact readback complete. 478 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
   "rows": [
     [
       "Afro House",
@@ -273,8 +273,8 @@
       9,
       2,
       0,
-      1,
-      10,
+      2,
+      11,
       7
     ],
     [
@@ -415,11 +415,11 @@
     [
       "Hip-Hop",
       2621,
-      61,
-      5,
+      68,
+      10,
       30,
-      2646,
-      2555
+      2641,
+      2543
     ],
     [
       "Holiday",
@@ -633,8 +633,8 @@
       1196,
       70,
       10,
-      7,
-      1193,
+      8,
+      1194,
       1116
     ],
     [
@@ -660,8 +660,8 @@
       1071,
       25,
       0,
-      15,
-      1086,
+      18,
+      1089,
       1046
     ],
     [

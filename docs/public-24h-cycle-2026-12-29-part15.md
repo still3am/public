@@ -28,3 +28,7 @@ Screened 120 fresh positive-duration Other records. 15 exact corrections: 3 R&B 
 
 ## Genre catalog Batch075 (2026-12-31T02:49:23.618Z)
 120 fresh positive-duration Other records screened. Nine verified corrections: Central Cee Obsessed With You (Hip-Hop), Rihanna No Love Allowed (Reggae), Tems Mr Rebel and Looku Looku (R&B), Marino No Vengas Todavia, No Tengo Oro ni Plata, and Muchas Formas de Alabarte (Christian & Gospel), Alejandro Sanz/Camila Cabello Mi Persona Favorita (Latin Pop), Noche De Entierro (Reggaeton). 111 held, including duration mismatches and genre overlap. All nine exact guarded writes and readback confirmed. 1,190 historical verified corrections; 822 Other. Frozen 466 independently verified (173 corrected,293 unchanged), 1,806 held, 6,392 unverified. No runtime code change or media retrieval; Release73 remains live.
+
+
+## Genre catalog Batch076 (2026-12-31T03:17:13.335Z)
+150 fresh Hip-Hop IDs screened. Five verified corrections: Avenoir LINK UP, Tory Lanez Y.D.L.R., F3miii NOBLE → R&B; Justin Bieber, Cash Cobain, Eddie Benjamin SWAG → Pop; Kanii/wolfacejoeyy hate me → Dance-Pop. Seven verified Hip-Hop retained. All 12 exact preflight/readback; five guarded writes. 138 held. Historical 1,195; 822 Other; frozen 478 verified (178 corrected,300 unchanged), 1,944 held, 6,242 unverified. No runtime code update or media retrieval. Release73 live.
