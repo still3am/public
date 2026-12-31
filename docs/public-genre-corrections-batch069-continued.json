@@ -1,0 +1,248 @@
+{
+  "batch": 69,
+  "decisions": [
+    {
+      "id": "6a65c8397fdc93211d4f7570",
+      "title": "Breathe In Breathe Out",
+      "artist": "Kanye West, Ludacris",
+      "seconds": 247,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 247,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c833e7fce8d774313943",
+      "title": "Never Let Me Down",
+      "artist": "Kanye West, JAŸ-Z, J. Ivy",
+      "seconds": 324,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 324,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c83056db8181329d8a2a",
+      "title": "Spaceship",
+      "artist": "Kanye West, GLC, Consequence",
+      "seconds": 324,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 324,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c82738ac62040e66f6ef",
+      "title": "Graduation Day",
+      "artist": "Kanye West",
+      "seconds": 82,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 82,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c822fef4678215365afb",
+      "title": "Jesus Walks",
+      "artist": "Kanye West",
+      "seconds": 194,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 194,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c818928b61f0da36cdda",
+      "title": "School Spirit",
+      "artist": "Kanye West",
+      "seconds": 182,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 182,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c812d00aa3bd9a161525",
+      "title": "Through The Wire",
+      "artist": "Kanye West",
+      "seconds": 221,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 221,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c80feda4f96a29a03195",
+      "title": "Family Business",
+      "artist": "Kanye West",
+      "seconds": 279,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 279,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c80ccb212f5aff358cec",
+      "title": "Last Call",
+      "artist": "Kanye West",
+      "seconds": 761,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 761,
+      "source": "https://musicbrainz.org/release/1065bda8-c38f-4824-8ce1-248014836d3f|https://music.apple.com/us/album/the-college-dropout/1437467864",
+      "reason": "Matched title, artist and duration across official College Dropout track list and release recording metadata; existing Hip-Hop supported."
+    },
+    {
+      "id": "6a65c8774ee9c4fcee02ef8b",
+      "title": "Wasting Angels (with The Kid LAROI)",
+      "artist": "Post Malone, The Kid LAROI",
+      "seconds": 243,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 243,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c8732dc8430122c1be1d",
+      "title": "I Cannot Be (A Sadder Song) (with Gunna)",
+      "artist": "Post Malone, Gunna",
+      "seconds": 170,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 169,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c8716b619bce46a8b218",
+      "title": "I Like You (A Happier Song) (with Doja Cat)",
+      "artist": "Post Malone, Doja Cat",
+      "seconds": 193,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 192,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c86e56ec55828544b131",
+      "title": "Wrapped Around Your Finger",
+      "artist": "Post Malone",
+      "seconds": 194,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 193,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c86bf7f1a0f908d122c1",
+      "title": "Reputation",
+      "artist": "Post Malone",
+      "seconds": 248,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 248,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c8678633580c43b26a64",
+      "title": "Lemon Tree",
+      "artist": "Post Malone",
+      "seconds": 244,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 243,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c8644d34af6ef22e1a71",
+      "title": "Insane",
+      "artist": "Post Malone",
+      "seconds": 170,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 169,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c8611e506b8002e5658c",
+      "title": "Euthanasia",
+      "artist": "Post Malone",
+      "seconds": 146,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 145,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c85e08f8f95c0dd96674",
+      "title": "Waiting For A Miracle",
+      "artist": "Post Malone",
+      "seconds": 142,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 141,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a65c85ab8633b43145cff7b",
+      "title": "New Recording 12, Jan 3, 2020",
+      "artist": "Post Malone",
+      "seconds": 93,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 92,
+      "source": "https://www.qobuz.com/gb-en/album/twelve-carat-toothache-post-malone/ipdjqj7bi5vec|https://music.apple.com/us/album/twelve-carat-toothache/1623192950",
+      "reason": "Matched original album recording, artist/featured artist and duration. Genre-defying release categorized Hip-Hop/Rap; no clear stronger conflicting classification in evidence."
+    },
+    {
+      "id": "6a66e8e5b9890436d3348e95",
+      "title": "Game Time",
+      "artist": "Future, Tyla, FIFA Sound",
+      "seconds": 206,
+      "old": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 206,
+      "source": "https://www.fifa.com/en/articles/future-and-tylas-game-time-to-be-performed-at-la-opening-ceremony|https://www.qobuz.com/us-en/album/game-time-fifa-world-cup-2026-tyla-future-fifa-sound/l6el4bjzftewt",
+      "reason": "FIFA song release explicitly calls recording hip-hop, exact all three artists and duration."
+    },
+    {
+      "id": "6a66c1789e19cff371926869",
+      "title": "Lucid Dreams",
+      "artist": "Juice WRLD",
+      "seconds": 240,
+      "old": "Hip-Hop",
+      "target": "Emo Rap",
+      "referenceSeconds": 239,
+      "source": "https://music.apple.com/us/album/goodbye-good-riddance-anniversary-edition/1569747578|https://music.apple.com/us/episode/up-next-feel-a-connection/1403595213",
+      "reason": "Solo original, not Uzi remix; official Apple editorial identifies emo-rap and references the exact track."
+    },
+    {
+      "id": "6a65c87afe559f2ce3736430",
+      "title": "One Right Now (with The Weeknd)",
+      "artist": "Post Malone, The Weeknd",
+      "seconds": 193,
+      "old": "Hip-Hop",
+      "target": "Pop",
+      "referenceSeconds": 192,
+      "source": "https://www.universalmusic.it/popular-music/album/one-right-now_35206261853/|https://www.rollingstone.co.uk/music/post-malone-and-the-weeknd-release-new-track-one-right-now-4854/|https://www.harvardcrimson.com/article/2021/11/16/one-right-now-post-malone-the-weeknd-single-review/|https://open.spotify.com/album/6fgSKdHloRioPrZ9oJC7FH",
+      "reason": "Exact solo single collaboration, UMG lists POP and track-specific coverage describes electropop/synth composition; Pop better fits than generic rap album tag."
+    }
+  ],
+  "confirmedAt": "2026-12-31T00:21:09.991Z"
+}
