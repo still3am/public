@@ -2,89 +2,91 @@ import AutoRecover from "@/components/AutoRecover";
 import {useAuth} from "@/lib/AuthContext";
 import {setFollowState,followError} from "@/lib/followActions";
 import { createPortal } from "react-dom";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { getUsersByIds } from "@/lib/userLookup";
 import { readAllPages } from "@/lib/readPages";
-import { X, Search, Loader2 } from "lucide-react";
+import { loadFollowList, followListEmptyText } from "@/lib/followListScope";
+import { X, Search } from "lucide-react";
 import Avatar from "@/components/Avatar";
 
 /** @param {any} props */
-export default function FollowListModal({ userId, type, onClose }) {
+export default function FollowListModal(props) {
   const {user}=useAuth();
-  const manage=!!user?.id && user.id===userId && type==="following";
+  // The key prevents a previous account or target's rows, query and mutation
+  // state from surviving even the first render of a new session.
+  if(!user?.id || user.disabled || user.is_blocked || !props.userId) return null;
+  return <ScopedFollowList key={JSON.stringify([user.id,props.userId,props.type])} {...props} viewerId={user.id}/>;
+}
+
+function ScopedFollowList({userId,type,onClose,viewerId}) {
+  const manage=viewerId===userId && type==="following";
   const [confirm,setConfirm]=useState(null),[saving,setSaving]=useState(null);
   const [notice,setNotice]=useState("");
-  const lock=useRef(false);
-  useEffect(()=>{setConfirm(null);setNotice("");},[userId,type,user?.id]);
+  const lock=useRef(false),mounted=useRef(false),epoch=useRef(0);
+  const [revoked,setRevoked]=useState(false);
+  const searchRef=useRef(null);
+  const [users,setUsers]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState(false);
+  const [retry,setRetry]=useState(0);
+  const [query,setQuery]=useState("");
+  const [unavailable,setUnavailable]=useState(false);
+  const [partial,setPartial]=useState(false);
+  const currentAccount=()=>{try{return localStorage.getItem("public:active-account")===viewerId;}catch{return false;}};
+  const active=()=>mounted.current&&currentAccount();
+  useLayoutEffect(()=>{
+    mounted.current=true;
+    const clear=()=>{mounted.current=false;++epoch.current;setRevoked(true);setUsers([]);};
+    const revalidate=()=>{if(!active())return;++epoch.current;setUsers([]);setConfirm(null);setNotice("");setLoading(true);setRetry(n=>n+1);};
+    window.addEventListener("account:cleared",clear);
+    window.addEventListener("blocks:changed",revalidate);
+    window.addEventListener("profiles:changed",revalidate);
+    return()=>{mounted.current=false;++epoch.current;window.removeEventListener("account:cleared",clear);window.removeEventListener("blocks:changed",revalidate);window.removeEventListener("profiles:changed",revalidate);};
+  },[viewerId]);
   async function unfollow(person){
-    if(!manage||lock.current||loading)return;
+    if(!manage||!active()||lock.current||loading||!users.some(row=>row.id===person.id))return;
     if(confirm!==person.id){setConfirm(person.id);setNotice("");return;}
     lock.current=true;setSaving(person.id);
+    const started=epoch.current;
+    const valid=()=>active()&&epoch.current===started;
     const name=person.display_name||person.full_name||"this account";
     try{
-      const result=await setFollowState(base44,user.id,person.id,false);
+      const result=await setFollowState(base44,viewerId,person.id,false,{canWrite:valid});
       if(result.following!==false)throw Error("Unfollow was not confirmed.");
-      window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid:user.id,followingId:person.id,following:false}}));
-      if(identity.current===userId+":following"){
+      if(currentAccount())window.dispatchEvent(new CustomEvent("follows:changed",{detail:{uid:viewerId,followingId:person.id,following:false}}));
+      if(valid()){
         setUsers(old=>old.filter(row=>row.id!==person.id));
         setNotice("Unfollowed "+name+".");
       }
-    }catch(error){setNotice(followError(error));}
-    finally{setSaving(null);setConfirm(null);lock.current=false;}
+    }catch(error){if(valid())setNotice(followError(error));}
+    finally{lock.current=false;if(active()){setSaving(null);setConfirm(null);}}
   }
-  const searchRef=useRef(null);
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [retry, setRetry] = useState(0);
-  const [query, setQuery] = useState("");
-  const identity = useRef("");
-  const [unavailable,setUnavailable]=useState(false);
-  const [partial, setPartial] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const key = [userId, type].join(":");
-    if (identity.current !== key) {identity.current = key;setUsers([]);setQuery("");setUnavailable(false);setPartial(false);}
-    async function load() {
-      setLoading(true);setError(false);
-      try {
-        const filter =
-        type === "followers" ?
-        { following_id: userId } :
-        { follower_id: userId };
-        // Every follower, not just the first page — the counts shown on the
-        // profile are exact, so the list behind them has to be too.
-        const follows = await readAllPages((options) =>
-        base44.entities.Follow.filter(filter, {
-          sort: "-created_date",
-          ...options
-        })
-        );
-        const ids =
-        type === "followers" ?
-        follows.map((f) => f.follower_id) :
-        follows.map((f) => f.following_id);
-        if (ids.length === 0) {
-          if (!cancelled) {setUsers([]);setUnavailable(false);setPartial(false);}
-          return;
-        }
-        const uniqueIds = [...new Set(ids.filter(Boolean))];
-        let incomplete=false;
-        const details = await getUsersByIds(uniqueIds,{fresh:retry>0,onIncomplete:()=>{incomplete=true;}});
-        if (!cancelled) {const byId = new Map(details.map((person) => [person.id, person]));setUsers(uniqueIds.map((id) => byId.get(id)).filter(Boolean));setPartial(incomplete);setUnavailable(!incomplete && !details.length);}
-      } catch {if (!cancelled) setError(true);} finally {
-        if (!cancelled) setLoading(false);
-      }
+  useEffect(()=>{
+    const started=++epoch.current;
+    const valid=()=>active()&&epoch.current===started;
+    async function load(){
+      if(!valid())return;
+      setLoading(true);setError(false);setPartial(false);setUnavailable(false);setUsers([]);
+      try{
+        const result=await loadFollowList({
+          viewerId,targetId:userId,type,isCurrent:valid,
+          readBlocks:()=>readAllPages(options=>base44.entities.Block.filter({$or:[{user_id:viewerId},{blocked_user_id:viewerId}]},{sort:"-created_date",...options})),
+          readFollows:filter=>readAllPages(options=>base44.entities.Follow.filter(filter,{sort:"-created_date",...options})),
+          // Missing profiles remain omitted; native projection and authorized
+          // server lookups share their original bounded recovery/cache policy.
+          lookup:(ids,onIncomplete)=>getUsersByIds(ids,{onIncomplete})
+        });
+        if(valid()&&result){setUsers(result.users);setPartial(result.partial);setUnavailable(result.unavailable);}
+      }catch{if(valid()){setUsers([]);setError(true);}}finally{if(valid())setLoading(false);}
     }
     load();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, type, retry]);
+    return()=>{++epoch.current;};
+  },[viewerId,userId,type,retry]);
 
+  if(revoked||!currentAccount())return null;
   const visibleUsers = users.filter((person) => [person.display_name, person.full_name, person.bio].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
   return createPortal(
@@ -120,21 +122,17 @@ export default function FollowListModal({ userId, type, onClose }) {
         <div className="overflow-y-auto overscroll-contain min-h-0 flex-auto">
           {(error || partial) && <div role="status" className="mx-4 my-3 p-3 rounded-2xl bg-foreground/[.04] flex items-center justify-between gap-3 text-sm">
             <span>{loading?"Refreshing…":error?"Couldn’t refresh this list.":"Some profiles couldn’t load."}</span>
-            <AutoRecover scope="FollowListModal.jsx6609" run={()=>{if(!lock.current){setConfirm(null);setRetry(n=>n+1);}}} disabled={loading||!!saving}/>
+            <AutoRecover scope={"follow-list:"+viewerId+":"+userId+":"+type} run={()=>{if(active()&&!lock.current){setConfirm(null);setRetry(n=>n+1);}}} disabled={loading||!!saving}/>
           </div>}
           {loading && !users.length ?
-          <div role="status" aria-label="Loading profiles" className="py-16 grid place-items-center">
-              <Loader2 className="animate-spin text-foreground/30" />
-            </div> :
+          <div role="status" className="py-16 text-center text-sm text-muted-foreground">Loading profiles…</div> :
           users.length === 0 && !error ?
           <div className="py-16 text-center text-sm text-foreground/50">
-              {unavailable ? "No profiles are available to display." : type === "followers" ?
-            "No followers yet." :
-            "Not following anyone yet."}
+              {followListEmptyText({type,partial,unavailable})}
             </div> :
 
           <div className="divide-y divide-border">
-              {!error && !visibleUsers.length && query.trim() && <p className="px-5 py-8 text-center text-sm text-muted-foreground">No matches in this list.</p>}
+              {!error && !visibleUsers.length && query.trim() && <p className="px-5 py-8 text-center text-sm text-muted-foreground">{followListEmptyText({type,partial,query:true})}</p>}
               {visibleUsers.map((u) =>
             <div key={u.id} className="flex flex-wrap items-center gap-1 pr-3">
             <Link
