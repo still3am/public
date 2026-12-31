@@ -308,7 +308,7 @@ export default function FullScreenPlayer({ onClose }) {
             {showQueue && <div className="xl:hidden w-full h-full min-h-0 overflow-hidden"><QueuePanel open={showQueue} onClose={() => setShowQueue(false)} onNavigate={onClose} embedded /></div>}
             {showingLyrics &&
             <div className="xl:hidden w-full h-full overflow-hidden flex flex-col min-h-0">
-                <SyncedLyrics enableKaraoke key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />
+                <SyncedLyrics largeLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />
               </div>
             }
               <div
@@ -379,7 +379,7 @@ export default function FullScreenPlayer({ onClose }) {
         <div className={`${showLyricsPanel || showQueue ? "hidden xl:flex" : "hidden"} full-player-lyrics flex-col min-h-0 w-[440px] 2xl:w-[480px] shrink-0 bg-white/[0.06] ring-1 ring-white/10 rounded-[2rem] overflow-hidden`}>
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {showQueue && <QueuePanel open={showQueue} onClose={() => setShowQueue(false)} onNavigate={onClose} embedded />}
-            {!showQueue && showLyricsPanel && <SyncedLyrics enableKaraoke key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />}
+            {!showQueue && showLyricsPanel && <SyncedLyrics largeLyrics key={t.id} trackId={t.id} position={p.position} getPlaybackPosition={p.getPlaybackPosition} resolvedLyrics={lyricsAvailability} onSeek={p.seek} onRetry={() => setLyricsRevision((v) => v + 1)} />}
           </div>
         </div>
       </div>
