@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {resolveSongMomentDuration,songMomentMetadataIdentity,songMomentMetadataDenied,confirmedSongMomentDuration,songMomentPlayableDuration} from '../src/lib/songMomentTrackScope.js';
+const compact={id:'same',title:'Original',artist:'Artist',duration_seconds:174,_offline:true};
+const publicRow={...compact,is_published:true,approval_status:'approved',rights_confirmed:true,duration_seconds:174};
+let calls=0,active=true;
+const lookup=async query=>{calls++;assert.deepEqual(query,{id:'same',is_published:true,approval_status:'approved',rights_confirmed:true});return [publicRow];};
+assert.equal(await resolveSongMomentDuration(compact,lookup),174);assert.equal(calls,1);
+assert.equal(await resolveSongMomentDuration(publicRow,lookup),174);assert.equal(calls,1);
+for(const extra of [{is_published:false},{is_published:null},{approval_status:'pending'},{approval_status:'rejected'},{rights_confirmed:false},{rights_confirmed:null},{is_private:true},{visibility:'private'},{id:'bad path'},{artist:''}]){const candidate={...compact,...extra};assert.equal(songMomentMetadataDenied(candidate),true);assert.equal(await resolveSongMomentDuration(candidate,()=>assert.fail('explicitly ineligible record looked up')),null);}
+for(const extra of [{id:'different'},{title:'Different'},{artist:'Different'},{rights_confirmed:false},{rights_confirmed:undefined},{approval_status:'pending'},{is_published:false},{duration_seconds:0},{duration_seconds:174.5},{duration_seconds:Infinity},{duration_seconds:86401}])assert.equal(await resolveSongMomentDuration(compact,async()=>[{...publicRow,...extra}]),null);
+assert.equal(await resolveSongMomentDuration(compact,async()=>({items:[publicRow]})),174);
+assert.equal(await resolveSongMomentDuration(compact,async()=>[publicRow,publicRow]),null);
+assert.equal(await resolveSongMomentDuration(compact,async()=>[]),null);
+assert.equal(await resolveSongMomentDuration(compact,()=>assert.fail('revoked lookup'),()=>false),null);
+assert.equal(await resolveSongMomentDuration(compact,async()=>{active=false;return [publicRow];},()=>active),null);
+await assert.rejects(resolveSongMomentDuration(compact,async()=>{throw Error('network');}),/network/);
+assert.notEqual(songMomentMetadataIdentity('me',compact),songMomentMetadataIdentity('other',compact));
+assert.notEqual(songMomentMetadataIdentity('me',compact),songMomentMetadataIdentity('me',{...compact,title:'Changed'}));
+assert.equal(confirmedSongMomentDuration({...publicRow,duration_seconds:174.2}),null);
+assert.equal(songMomentPlayableDuration(174.384,174),174);
+assert.equal(songMomentPlayableDuration(173.1,174),173.1);
+assert.equal(songMomentPlayableDuration(176.1,174),0);
+assert.equal(songMomentPlayableDuration(0,174),0);
+assert.equal(songMomentPlayableDuration(174,null),0);
+console.log('PASS exact public metadata, private exclusions, cancellation, identity and duration guards (12 scenario groups).');
