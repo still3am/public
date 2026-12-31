@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import {setThemePaletteAccount} from "./useTheme.js";
 import {withReadTimeout} from "./readTimeout.js";
+import {createPublicFollowEnrollment} from "./publicFollowEnrollment.js";
 import { base44 } from '@/api/base44Client';
 import {syncPendingLikes} from "@/lib/likeActions";
 import {syncPendingPlays} from "@/lib/trackEngagementClient";
@@ -20,7 +21,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   useLayoutEffect(() => { scopeMomentDraft(user?.id); }, [user?.id]);
   const appVersion=useRef(0);
-  const authVersion=useRef(0),account=useRef(null);account.current=user?.id||null;
+  const authVersion=useRef(0),account=useRef(null),latestUser=useRef(user);account.current=user?.id||null;latestUser.current=user;
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
@@ -178,25 +179,27 @@ export const AuthProvider = ({ children }) => {
   useEffect(()=>{window.dispatchEvent(new Event("catalog:invalidate"));},[user?.id,user?.show_explicit,user?.adult_confirmed]);
 
   useEffect(() => {
-    if (!user?.id || (user.public_follow_initialized && user.public_follower_initialized)) return;
-    let stopped = false, timer, attempts = 0, busy = false, complete = false;
-    const initialize = async () => {
-      if (stopped || busy || complete) return;
-      busy = true;
-      try {
-        const actions = [!user.public_follow_initialized && "initializePublicFollow", !user.public_follower_initialized && "initializePublicFollower"].filter(Boolean);
-        const responses = await Promise.all(actions.map(action => base44.functions.invoke("securityGateway", {entity:"User",action,args:[]})));
-        if (responses.some(response => response?.data?.result?.initialized !== true)) throw Error("Follow enrollment was not confirmed");
-        complete = true;
-        if (!stopped && responses.some(response => response.data.result.changed)) window.dispatchEvent(new Event("follows:changed"));
-      } catch {
-        if (!stopped && ++attempts < 3) timer = setTimeout(initialize, attempts * 5000);
-      } finally {busy = false;}
+    if(!user?.id||!isAuthenticated)return;
+    const uid=user.id;let stopped=false,timer=null;
+    const active=()=>{if(stopped||account.current!==uid)return false;try{return localStorage.getItem('public:active-account')===uid;}catch{return false;}};
+    const runner=createPublicFollowEnrollment({
+      uid,readUser:()=>latestUser.current,isActive:active,
+      canRun:()=>!document.hidden&&navigator.onLine,
+      invoke:action=>base44.functions.invoke("securityGateway",{entity:"User",action,args:[]}),
+      onChanged:()=>window.dispatchEvent(new Event("follows:changed"))
+    });
+    const initialize=async()=>{
+      clearTimeout(timer);timer=null;
+      const result=await runner.run();
+      if(!stopped&&!result.done&&Number.isFinite(result.delay))timer=setTimeout(initialize,result.delay);
     };
+    const clear=()=>{stopped=true;runner.stop();clearTimeout(timer);};
     initialize();
-    window.addEventListener("online", initialize);
-    return () => {stopped = true;clearTimeout(timer);window.removeEventListener("online", initialize);};
-  }, [user?.id, user?.public_follow_initialized, user?.public_follower_initialized]);
+    window.addEventListener("online",initialize);
+    document.addEventListener("visibilitychange",initialize);
+    window.addEventListener("account:cleared",clear);
+    return()=>{clear();window.removeEventListener("online",initialize);document.removeEventListener("visibilitychange",initialize);window.removeEventListener("account:cleared",clear);};
+  },[user?.id,isAuthenticated]);
 
   useEffect(()=>{
     if(!user?.id)return;
