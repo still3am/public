@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-31T01:51:16.115Z",
+  "asOf": "2026-12-31T02:20:28.008Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1166,
-  "remainingOther": 846,
+  "historicalCorrections": 1181,
+  "remainingOther": 831,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–073",
-    "corrected from in batches056–073",
-    "corrected to in batches056–073",
-    "inventory after batches056–073",
+    "unchanged verified in batches056–074",
+    "corrected from in batches056–074",
+    "corrected to in batches056–074",
+    "inventory after batches056–074",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–073 exact readback complete. 442 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
+  "status": "Batches056–074 exact readback complete. 457 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
   "rows": [
     [
       "Afro House",
@@ -192,8 +192,8 @@
       85,
       2,
       0,
-      13,
-      98,
+      14,
+      99,
       83
     ],
     [
@@ -408,8 +408,8 @@
       5,
       3,
       0,
-      0,
-      5,
+      1,
+      6,
       2
     ],
     [
@@ -417,8 +417,8 @@
       2621,
       61,
       5,
-      27,
-      2643,
+      29,
+      2645,
       2555
     ],
     [
@@ -480,8 +480,8 @@
       0,
       0,
       0,
-      2,
-      2,
+      3,
+      3,
       0
     ],
     [
@@ -543,8 +543,8 @@
       20,
       3,
       0,
-      9,
-      29,
+      11,
+      31,
       17
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      55,
+      70,
       0,
-      846,
-      846
+      831,
+      831
     ],
     [
       "Phonk",
@@ -633,8 +633,8 @@
       1196,
       70,
       10,
-      5,
-      1191,
+      7,
+      1193,
       1116
     ],
     [
@@ -660,8 +660,8 @@
       1071,
       25,
       0,
-      10,
-      1081,
+      13,
+      1084,
       1046
     ],
     [
@@ -696,8 +696,8 @@
       127,
       3,
       1,
-      17,
-      143,
+      20,
+      146,
       123
     ],
     [
