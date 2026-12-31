@@ -201,7 +201,7 @@ export async function deleteAccountData(b,u){
  // Clean references while uploaded tracks, playlists and sessions still exist.
  for(let offset=0;offset<trackIds.length;offset+=100){
   const ids=trackIds.slice(offset,offset+100),q={track_id:{$in:ids}};
-  for(const name of ['PlayEvent','LibraryItem','Like','Lyrics','TrackAnnotation','LoungeQueueItem','Notification'])await erase(s,name,q);
+  for(const name of ['PlayEvent','LibraryItem','Like','Lyrics','TrackAnnotation','SongMoment','LoungeQueueItem','Notification'])await erase(s,name,q);
   await s.entities.Playlist.updateMany({track_ids:{$in:ids}},{$pull:{track_ids:{$in:ids}}});
   await s.entities.PublicProfile.updateMany({featured_track_id:{$in:ids}},{$set:{featured_track_id:''}});
   await s.entities.PublicProfile.updateMany({top_track_ids:{$in:ids}},{$pull:{top_track_ids:{$in:ids}}});
@@ -252,7 +252,7 @@ export async function deleteAccountData(b,u){
   MelodyVoiceProfile:{user_id:id},ArtistApplication:{user_id:id},RecommendationDismissal:{user_id:id},ListeningSession:{created_by_id:id},PurePreset:{created_by_id:id},ArtistSubscription:{created_by_id:id},PlaylistCollaboration:{owner_id:id},
   MomentView:{user_id:id},Moment:{user_id:id},MomentComment:{$or:[{user_id:id},{note_owner:id}]},
   PlayEvent:{user_id:id},Lyrics:{uploader_id:id},Like:{user_id:id},
-  NoteReaction:{$or:[{user_id:id},{profile_id:id}]},PublicNote:{user_id:id},ProfileComment:{$or:[{author_id:id},{profile_id:id}]},TrackAnnotation:{author_id:id},
+  NoteReaction:{$or:[{user_id:id},{profile_id:id}]},PublicNote:{user_id:id},ProfileComment:{$or:[{author_id:id},{profile_id:id}]},TrackAnnotation:{author_id:id},SongMoment:{author_id:id},
   Suggestion:{user_id:id},Follow:{$or:[{follower_id:id},{following_id:id}]},
   Notification:{$or:[{user_id:id},{actor_id:id}]},Report:{reporter_id:id},
   Message:{$or:[{sender_id:id},{recipient_id:id}]},Conversation:{participant_ids:{$in:[id]},is_group:{$ne:true}},MessagePreference:{user_id:id},MessageTyping:{user_id:id},
