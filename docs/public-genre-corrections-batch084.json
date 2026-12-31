@@ -1,0 +1,155 @@
+{
+  "batch": 84,
+  "scope": "Five Other tracks corrected and five existing R&B recordings retained; four ambiguous versions or classifications held. Exact approved public records only. No external audio fetched.",
+  "decisions": [
+    {
+      "id": "6b106abc8a3eee8b892e71a6",
+      "title": "Return The Favor - Main",
+      "artist": "Keri Hilson, Timbaland",
+      "album": "In A Perfect World...",
+      "seconds": 329,
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 329,
+      "source": "https://www.beatport.com/track/return-the-favor/20903271|https://music.apple.com/us/album/in-a-perfect-world/1442422053",
+      "reason": "Label-supplied Main version; Beatport exact R&B and 5:29.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6aff83b2c2e947e70b00e2e5",
+      "title": "One Way Or Another - Remastered 2001",
+      "artist": "Blondie",
+      "album": "Parallel Lines (Remastered)",
+      "seconds": 215,
+      "old": "Other",
+      "target": "Rock",
+      "referenceSeconds": 215,
+      "source": "https://www.qobuz.com/au-en/album/parallel-lines-blondie/0724353359959|https://music.apple.com/us/album/one-way-or-another-remastered-2001/1877197130?i=1877197134",
+      "reason": "Exact 2001 remaster from Parallel Lines; confirmed Rock on Apple.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6aff839c1bd2d8a50bd768ee",
+      "title": "One Too Many Times",
+      "artist": "Jordan Ward, Joony",
+      "album": "JRNY",
+      "seconds": 143,
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 143,
+      "source": "https://music.apple.com/us/album/jrny-ep/1767485700|https://songbpm.com/%40jordan-ward/one-too-many-times-l51uv",
+      "reason": "JRNY duo exact recording, R&B release; matching duration.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6aff838aaaf91483291a3f2f",
+      "title": "One Sided",
+      "artist": "Myles Lloyd",
+      "album": "One Sided",
+      "seconds": 182,
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 182,
+      "source": "https://music.apple.com/us/album/one-sided-single/6778115990|https://songdata.io/track/04Z06rmw8BMSBahqr3KvS4/One-Sided-by-Myles-Lloyd",
+      "reason": "Single R&B/Soul; duration corroborated by matching title/artist/release.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6aff818acade5bf9d0985f46",
+      "title": "Off Road",
+      "artist": "Rory, Masego, Freddie Gibbs",
+      "album": "Off Road",
+      "seconds": 176,
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 176,
+      "source": "https://www.qobuz.com/ca-en/album/off-road-rory/d23sajzpwp1mb",
+      "reason": "Qobuz Avant Garden release exact named feature credits and R&B, 2:56.",
+      "status": "corrected_verified"
+    },
+    {
+      "id": "6b1892bdd4bd14171bf4e0bf",
+      "title": "Run Me Dry",
+      "artist": "Bryson Tiller",
+      "album": "True to Self",
+      "seconds": 169,
+      "old": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 169,
+      "source": "https://music.apple.com/us/album/true-to-self/1233821036?uo=4",
+      "reason": "Exact album track with 2:49 duration and R&B/Soul; plausible existing classification.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6b1892ab294321c43e03352b",
+      "title": "Somethin Tells Me",
+      "artist": "Bryson Tiller",
+      "album": "True to Self",
+      "seconds": 194,
+      "old": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 194,
+      "source": "https://music.apple.com/us/album/true-to-self/1233821036|https://en.wikipedia.org/wiki/Somethin_Tells_Me",
+      "reason": "Exact album/single identification and duration; R&B/Soul.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6aff78413647989e49286108",
+      "title": "Next To You",
+      "artist": "Bryson Tiller",
+      "album": "A N N I V E R S A R Y",
+      "seconds": 190,
+      "old": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 190,
+      "source": "https://music.apple.com/us/album/a-n-n-i-v-e-r-s-a-r-y/1533349969|https://www.beatport.com/track/next-to-you-original-mix/14303891",
+      "reason": "Exact 3:10 RCA release and Apple R&B classification.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6b1892f0823525da4e4d2e63",
+      "title": "Persuasion (feat. Victoria Monét)",
+      "artist": "Bryson Tiller, Victoria Monét",
+      "album": "Bryson Tiller",
+      "seconds": 170,
+      "old": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 169,
+      "source": "https://www.beatport.com/track/persuasion/21362070|https://music.apple.com/us/album/bryson-tiller/1735996601",
+      "reason": "Exact 2:49 RCA R&B track featuring Victoria Monét.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6aff8331a8d817434f27aa3d",
+      "title": "Outta Time (feat. Drake)",
+      "artist": "Bryson Tiller, Drake",
+      "album": "A N N I V E R S A R Y",
+      "seconds": 199,
+      "old": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 198,
+      "source": "https://music.apple.com/us/album/a-n-n-i-v-e-r-s-a-r-y/1533349969|https://www.chartoo.com/apple-music/song/1533349985-outta-time-feat-drake",
+      "reason": "Exact 3:18 album recording with Drake; R&B plausible.",
+      "status": "verified_unchanged"
+    }
+  ],
+  "screened": [
+    {
+      "id": "6b106cf06c7fb3459f325ebc",
+      "reason": "Surf reference 184s vs 196s; hold version."
+    },
+    {
+      "id": "6aff83eafa41c15462daac13",
+      "reason": "Rhye Open electronic/R&B cross-classification; hold."
+    },
+    {
+      "id": "6b1892bce5b8636ee43b86ad",
+      "reason": "Sorrows Beatport Trap/Future Bass, Apple vocal R&B/Soul; hold."
+    },
+    {
+      "id": "6aff82c9ca7648450aeec6d9",
+      "reason": "Timberlake release genre Pop/Rock but exact track timing not confirmed."
+    }
+  ],
+  "readbackVerifiedAt": "2026-12-31T08:53:29.493Z"
+}
