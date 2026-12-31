@@ -1,4 +1,4 @@
-import { ListPlus, Trash2, FolderMinus, Loader2 } from "lucide-react";
+import { ListPlus, Trash2, FolderMinus } from "lucide-react";
 
 // Bulk edit toolbar for the library: toggles selection mode, then acts on
 // everything currently selected.
@@ -6,6 +6,7 @@ import { ListPlus, Trash2, FolderMinus, Loader2 } from "lucide-react";
 export default function LibraryBulkBar({
   visible,
   playlistMode = false,
+  showStart = false,
   active,
   count,
   canRemove,
@@ -23,7 +24,7 @@ export default function LibraryBulkBar({
   if (!active) {
     return (
       <div className="flex justify-end mb-3">
-        
+        {showStart&&<button type="button" onClick={onStart} className="playlist-action min-h-11" aria-label="Select uploads">Select</button>}
       </div>);
 
   }
@@ -31,7 +32,7 @@ export default function LibraryBulkBar({
   if (playlistMode) return <div className="flex items-center justify-between gap-3 mb-4 p-3 border rounded-xl"><p className="text-xs text-muted-foreground">Use the × on a saved playlist to remove its shortcut.</p><button className="playlist-action" onClick={onExit}>Done</button></div>;
 
   const actionClass =
-  "inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold border border-border hover:bg-accent transition disabled:opacity-40 disabled:hover:bg-transparent";
+  "inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full text-xs font-bold border border-border hover:bg-accent transition disabled:opacity-40 disabled:hover:bg-transparent";
 
   return (
     <div className="bulk-toolbar sticky top-2 z-30 mb-4 rounded-2xl border border-border bg-card/95 backdrop-blur px-3 py-2.5 shadow-sm">
@@ -39,7 +40,7 @@ export default function LibraryBulkBar({
         <span className="text-xs font-bold mr-auto tabular-nums">
           {count} selected
         </span>
-        {busy && <Loader2 size={14} className="animate-spin text-foreground/50" />}
+        {busy && <span role="status" className="text-xs text-muted-foreground">Working…</span>}
         <button onClick={onAddToPlaylist} disabled={!count || busy} className={actionClass}>
           <ListPlus size={14} /> Add to playlist
         </button>
@@ -53,14 +54,15 @@ export default function LibraryBulkBar({
         <button
           onClick={onDelete}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold border border-destructive/40 text-destructive hover:bg-destructive/10 transition disabled:opacity-40">
+          className="inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full text-xs font-bold border border-destructive/40 text-destructive hover:bg-destructive/10 transition disabled:opacity-40">
           
             <Trash2 size={14} /> Delete uploads
           </button>
         }
         <button
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-foreground text-background">
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-full text-xs font-bold bg-foreground text-background">
           
           Done
         </button>

@@ -8,6 +8,7 @@ import {publicSubmitBlockers} from "@/lib/publicSubmit";
 import { useRef } from 'react';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { base44, playlistDatabase } from "@/api/base44Client";
+import {removeVerifiedLibraryItems} from '@/lib/libraryRows';
 import {readOwnUploads} from "@/lib/ownUploads";
 import { useAuth } from "@/lib/AuthContext";
 import { useLibrary } from "@/context/LibraryContext";
@@ -26,7 +27,11 @@ import { useToast } from "@/components/ui/use-toast";
 // YOUR UPLOADS — every song this account has posted, on its own page so the
 // Library stays for saved music. Bulk select covers playlists, un-saving and
 // deleting, the same actions the Library bar offers.
-export default function MyUploads({unfinished=false}) {
+export default function MyUploads(props) {
+  const {user}=useAuth();
+  return <MyUploadsWorkspace key={`${user?.id||"signed-out"}:${!!props.unfinished}`} {...props}/>;
+}
+function MyUploadsWorkspace({unfinished=false}) {
   const { user } = useAuth();
   const { ids, refresh } = useLibrary();
   const { playlists,error:playlistError,reload:reloadPlaylists } = useMyPlaylists();
@@ -55,8 +60,10 @@ export default function MyUploads({unfinished=false}) {
   const [loadError, setLoadError] = useState(false);
   const [progress,setProgress]=useState(null);
   const copyLock=useRef(false);
+  const mutationLock=useRef(false);
   const [copying,setCopying]=useState(null);
   const account=useRef(owner);
+  account.current=owner;
   useEffect(()=>{account.current=owner;setEditing(null);setShowBulkPlaylist(false);return()=>{account.current=null;};},[owner]);
   async function editFile(track) {
     if(copyLock.current)return;
@@ -99,6 +106,7 @@ export default function MyUploads({unfinished=false}) {
   const removableIds = selectedIds.filter((id) => ids.has(id));
 
   const toggleSelect = (track) => {
+    if(mutationLock.current)return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(track.id)) next.delete(track.id);else
@@ -112,48 +120,57 @@ export default function MyUploads({unfinished=false}) {
     setSelected(new Set());
   };
 
+  const finishSelection=(completed)=>{
+    setSelected(previous=>new Set([...previous].filter(id=>!completed.includes(id))));
+    if(selectedIds.every(id=>completed.includes(id))){setEditMode(false);setSelected(new Set());}
+  };
   const removeFromLibrary = async () => {
-    if (!removableIds.length||busy||!user?.id) return;
-    setBusy(true);
+    if(!removableIds.length||mutationLock.current||!owner) return;
+    mutationLock.current=true;setBusy(true);
+    const current=()=>account.current===owner;
     try {
-      await base44.entities.LibraryItem.deleteMany({
-        user_id: user.id,
-        track_id: { $in: removableIds }
-      });
+      const result=await removeVerifiedLibraryItems(base44.entities.LibraryItem,owner,removableIds,current);
+      if(!current())return;
       await refresh();
-      toast({ title: `Removed ${removableIds.length} from your library` });
-      exitEditMode();
+      if(!current())return;
+      finishSelection(result.completed);
+      const count=result.completed.length,failed=result.remaining.length+result.unconfirmed.length;
+      window.dispatchEvent(new Event('library:changed'));
+      toast({title:failed?`${count} removed · ${failed} not confirmed`:`Removed ${count} from your library`,description:failed?"Unconfirmed songs remain selected. Your original uploads are unchanged.":undefined,variant:failed?"destructive":undefined});
     } catch {
-      toast({ title: "Couldn't remove those songs", variant: "destructive" });
+      if(current())toast({title:"Couldn’t confirm those removals",variant:"destructive"});
     } finally {
-      setBusy(false);
+      mutationLock.current=false;if(current())setBusy(false);
     }
   };
 
   const deleteUploads = async () => {
-    if(visibleUploads.some(t=>selected.has(t.id)&&t.is_published)){toast({title:'Select only private uploads. Shared releases are managed in Admin.'});return;}
-    if (!selectedIds.length||busy||!window.confirm(`Permanently delete ${selectedIds.length} uploads? This withdraws pending requests. Approved catalog copies stay available.`)) return;
-    setBusy(true);
+    if(!selectedIds.length||mutationLock.current||!owner)return;
+    if(visibleUploads.some(t=>selected.has(t.id)&&(t.is_published||t.uploader_id!==owner))){toast({title:'Select only your private uploads. Shared releases are managed in Admin.'});return;}
+    if(!window.confirm(`Permanently delete ${selectedIds.length} uploads? This withdraws pending requests. Approved catalog copies stay available.`))return;
+    const requested=[...selectedIds],current=()=>account.current===owner;
+    mutationLock.current=true;setBusy(true);
     try {
-      await base44.entities.Track.deleteMany({ id: { $in: selectedIds } });
-      // Clear the saved-library rows that pointed at these uploads, so nothing
-      // is left favourited but unplayable.
-      await base44.entities.LibraryItem.deleteMany({
-        user_id: user.id,
-        track_id: { $in: selectedIds }
-      }).catch(() => {});
-      await refresh();
-      await load();
-      toast({
-        title: `Deleted ${selectedIds.length} ${
-        selectedIds.length === 1 ? "upload" : "uploads"}`
-
-      });
-      exitEditMode();
+      // Use the existing secured lifecycle; it owns publication checks and
+      // reference cleanup. Never substitute a raw administrative Track delete.
+      let failure;
+      try{await base44.entities.Track.deleteMany({id:{$in:requested}});}catch(error){failure=error;}
+      if(!current())return;
+      ++loadVersion.current;
+      const confirmed=await readOwnUploads(playlistDatabase,owner,{current});
+      if(!current())return;
+      const existing=new Set(confirmed.map(t=>t.id)),completed=requested.filter(id=>!existing.has(id));
+      setUploadData({owner,rows:confirmed});
+      setLoadError(false);
+      await Promise.allSettled([refresh(),publication.refresh()]);
+      if(!current())return;
+      finishSelection(completed);
+      const failed=requested.length-completed.length;
+      toast({title:failed?`${completed.length} deleted · ${failed} not deleted`:`Deleted ${completed.length} ${completed.length===1?"upload":"uploads"}`,description:failed?(failure?.status===402||failure?.response?.status===402?"The upload service is unavailable. Remaining files are still selected.":"Remaining files are still in your uploads."):undefined,variant:failed?"destructive":undefined});
     } catch {
-      toast({ title: "Couldn't delete those uploads", variant: "destructive" });
+      if(current())toast({title:"Couldn’t confirm deletion",description:"Refresh your uploads before trying again.",variant:"destructive"});
     } finally {
-      setBusy(false);
+      mutationLock.current=false;if(current())setBusy(false);
     }
   };
 
@@ -173,10 +190,11 @@ export default function MyUploads({unfinished=false}) {
 
       <LibraryBulkBar
         visible={!!workspaceUploads?.length}
+        showStart
         active={editMode}
         count={selectedIds.length}
         canRemove={removableIds.length > 0}
-        canDelete={selectedIds.length > 0}
+        canDelete={selectedIds.length > 0 && visibleUploads.filter(t=>selected.has(t.id)).every(t=>!t.is_published&&t.uploader_id===owner)}
         busy={busy}
         onStart={() => setEditMode(true)}
         onExit={exitEditMode}
@@ -185,7 +203,7 @@ export default function MyUploads({unfinished=false}) {
         onDelete={deleteUploads} />
       
 
-      <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" onClick={()=>setQuery("")}>Clear search</button>}{!unfinished&&<select aria-label="Upload status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="private">Private</option></select>}<select aria-label="Sort uploads" value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
+      <div className="collection-tools"><input aria-label="Search your uploads" placeholder="Search songs, artists, or genres" disabled={busy} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setQuery("");}}/>{query&&<button type="button" className="playlist-action" disabled={busy} onClick={()=>setQuery("")}>Clear search</button>}{!unfinished&&<select aria-label="Upload status" disabled={busy} value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All uploads</option><option value="approved">Published</option><option value="private">Private</option></select>}<select aria-label="Sort uploads" disabled={busy} value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="plays">Most played</option></select></div>
       <PullToRefresh onRefresh={async()=>{await Promise.all([load(),publication.refresh()]);}}>
         {loadError && <LoadError message="Your uploads couldn’t refresh." onRetry={load} />}
         {uploads === null && loadError ? null : uploads === null ?
