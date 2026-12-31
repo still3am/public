@@ -64,33 +64,52 @@ export function assertAccountSwitchContext(currentId, currentToken, targetId, ta
 
 // Validate with only the remembered session so a login cookie can't make an
 // expired account look valid or return the identity of the current account.
-export async function verifyRememberedAccount(id, appId) {
+export async function verifyRememberedAccount(id, appId, { signal } = {}) {
   const account = readAccounts().find(entry => entry.id === id);
   if (account) {
-    const response = await fetch("/api/apps/" + encodeURIComponent(appId) + "/entities/User/me", {
-      credentials: "omit",
-      cache: "no-store",
-      headers: { Authorization: "Bearer " + account.token, "X-App-Id": appId },
-      signal: AbortSignal.timeout(10000),
-    });
+    // AbortSignal.timeout is not available on some installed Safari versions.
+    // Keep the deadline through response decoding, not just the initial fetch.
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const cancelled = () => Object.assign(Error("Saved session verification cancelled"), { cancelled: true });
+    if (signal?.aborted) throw cancelled();
+    signal?.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, 10000);
     const assertUnchanged = () => {
+      if (signal?.aborted) throw cancelled();
+      if (controller.signal.aborted) throw Error("Saved session verification timed out");
       if (readAccounts().find(entry => entry.id === id)?.token !== account.token) {
         throw Error("Saved session changed during verification");
       }
     };
-    assertUnchanged();
-    if (response.ok) {
-      const user = await response.json();
-      // Decoding the response can yield to a sign-out in a different tab.
+    try {
+      const response = await fetch("/api/apps/" + encodeURIComponent(appId) + "/entities/User/me", {
+        credentials: "omit",
+        cache: "no-store",
+        headers: { Authorization: "Bearer " + account.token, "X-App-Id": appId },
+        signal: controller.signal,
+      });
       assertUnchanged();
-      if (!user || typeof user.id !== "string" || !user.id) throw Error("Failed to verify saved session");
-      if (user.id === id && !user.is_blocked && !user.disabled) return account.token;
-    } else if (response.status !== 401 && response.status !== 403) {
-      throw Error("Failed to verify saved session");
+      if (response.ok) {
+        const user = await response.json();
+        // Decoding the response can yield to a sign-out or cancellation.
+        assertUnchanged();
+        if (!user || typeof user.id !== "string" || !user.id) throw Error("Failed to verify saved session");
+        if (user.id === id && !user.is_blocked && !user.disabled) return account.token;
+      } else if (response.status !== 401 && response.status !== 403) {
+        throw Error("Failed to verify saved session");
+      }
+      assertUnchanged();
+      const remaining = readAccounts().filter(entry => entry.id !== id || entry.token !== account.token);
+      window.localStorage.setItem(ACCOUNT_SESSIONS_KEY, JSON.stringify(remaining));
+    } catch (error) {
+      if (signal?.aborted) throw cancelled();
+      if (controller.signal.aborted) throw Error("Saved session verification timed out");
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
     }
-    assertUnchanged();
-    const remaining = readAccounts().filter(entry => entry.id !== id || entry.token !== account.token);
-    window.localStorage.setItem(ACCOUNT_SESSIONS_KEY, JSON.stringify(remaining));
   }
   throw Object.assign(Error("Saved session expired"), { expired: true });
 }

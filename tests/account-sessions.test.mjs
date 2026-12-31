@@ -89,4 +89,47 @@ await assert.rejects(verifyRememberedAccount("two","demo"),{message:"Failed to v
 assert.deepEqual(listAccounts().map(a=>a.id),["two"],"incomplete response cannot discard accounts");
 persistent.setItem(ACCOUNT_SESSIONS_KEY,JSON.stringify([{id:"two",token:"mock-two"},{id:"two",token:"duplicate"},{id:123,token:"x"},{id:"bad",token:{}}]));
 assert.deepEqual(listAccounts().map(a=>a.id),["two"]);
-console.log("PASS: remembered accounts, identity validation, expired sessions, retry and sign-out");
+// Cancellation must never discard an otherwise expired-looking saved session.
+const cancel = new AbortController();
+let completeVerification;
+globalThis.fetch = (_url, options) => new Promise(resolve => {
+  assert.ok(options.signal instanceof AbortSignal);
+  completeVerification = resolve;
+});
+const cancelled = verifyRememberedAccount("two", "demo", { signal: cancel.signal });
+cancel.abort();
+completeVerification(new Response(null, { status: 401 }));
+await assert.rejects(cancelled, { cancelled: true });
+assert.deepEqual(listAccounts().map(a=>a.id), ["two"]);
+let decode;
+const duringJson = new AbortController();
+globalThis.fetch = async () => ({ ok:true, json:()=>new Promise(resolve=>{decode=resolve;}) });
+const cancelledDecode = verifyRememberedAccount("two","demo",{signal:duringJson.signal});
+await Promise.resolve();
+duringJson.abort();
+decode({ id:"other" });
+await assert.rejects(cancelledDecode,{cancelled:true});
+assert.deepEqual(listAccounts().map(a=>a.id),["two"]);
+const preAborted = new AbortController(); preAborted.abort();
+globalThis.fetch = () => { throw Error("must not start network"); };
+await assert.rejects(verifyRememberedAccount("two","demo",{signal:preAborted.signal}),{cancelled:true});
+// Deadline aborts the request and never removes an unverified account.
+const savedSetTimeout=globalThis.setTimeout, savedClearTimeout=globalThis.clearTimeout;
+let fireDeadline, cleared=false;
+try {
+  globalThis.setTimeout=(fn,ms)=>{ assert.equal(ms,10000); fireDeadline=fn; return 123; };
+  globalThis.clearTimeout=id=>{ assert.equal(id,123); cleared=true; };
+  globalThis.fetch=(_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}));
+  const timedOut=verifyRememberedAccount("two","demo");
+  fireDeadline();
+  await assert.rejects(timedOut,{message:"Saved session verification timed out"});
+  assert.equal(cleared,true);
+  assert.deepEqual(listAccounts().map(a=>a.id),["two"]);
+} finally { globalThis.setTimeout=savedSetTimeout; globalThis.clearTimeout=savedClearTimeout; }
+const savedTimeout = AbortSignal.timeout;
+try {
+  AbortSignal.timeout = undefined;
+  globalThis.fetch = async () => Response.json({id:"two"});
+  assert.equal(await verifyRememberedAccount("two","demo"),"mock-two");
+} finally { AbortSignal.timeout = savedTimeout; }
+console.log("PASS: remembered accounts, identity validation, expired sessions, cancellation, legacy Safari and sign-out");
