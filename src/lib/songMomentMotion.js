@@ -1,5 +1,5 @@
 // UI-only reaction motion; never changes seek position or playback rate.
-export const SONG_MOMENT_FLOAT_MS=3000;
+export const SONG_MOMENT_FLOAT_MS=2050;
 export function crossedSongMomentReactions(items,previous,next,duration){
  if(!previous||!next||previous.key!==next.key||!previous.playing||!next.playing||
     !Number.isFinite(previous.position)||!Number.isFinite(next.position)||!Number.isFinite(duration)||duration<=0)return [];
@@ -16,4 +16,22 @@ export function crossedSongMomentReactions(items,previous,next,duration){
   result.push({timestamp_ms:row.timestamp_ms,emoji:row.emoji});
  }
  return result.sort((a,b)=>a.timestamp_ms-b.timestamp_ms).slice(0,3);
+}
+
+// The panel follows the selected timestamp within the actual app viewport,
+// including iPad Stage Manager, zoom and the mobile keyboard.
+export function layoutSongMomentPopover({point,viewport}){
+ const x0=Number.isFinite(viewport?.left)?viewport.left:0,y0=Number.isFinite(viewport?.top)?viewport.top:0;
+ const w=Number.isFinite(viewport?.width)&&viewport.width>0?viewport.width:390,h=Number.isFinite(viewport?.height)&&viewport.height>0?viewport.height:700;
+ const full=Number.isFinite(viewport?.layoutHeight)&&viewport.layoutHeight>0?viewport.layoutHeight:y0+h;
+ const gutter=Math.min(12,w/8,h/8),gap=14;
+ const width=Math.max(1,Math.min(354,w-gutter*2));
+ const rawX=Number.isFinite(point?.x)?point.x:x0+w/2;
+ const rawY=Number.isFinite(point?.y)?point.y:y0+h/2;
+ const left=Math.max(x0+gutter+width/2,Math.min(x0+w-gutter-width/2,rawX));
+ const y=Math.max(y0+gutter,Math.min(y0+h-gutter,rawY));
+ const above=y-(y0+gutter)-gap,below=y0+h-gutter-y-gap;
+ const placement=Math.max(above,below)<120?'center':above>=120||above>=below?'above':'below';
+ const maxHeight=Math.max(1,Math.min(placement==='center'?h-gutter*2:placement==='above'?above:below,440));
+ return {placement,style:{left,width,maxHeight,...(placement==='above'?{bottom:Math.max(0,full-y+gap)}:placement==='below'?{top:y+gap}:{top:y0+gutter}),'--moment-pointer':Math.max(18,Math.min(width-18,rawX-left+width/2))+'px'}};
 }

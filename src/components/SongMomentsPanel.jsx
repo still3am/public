@@ -1,9 +1,7 @@
-import {useEffect,useRef,useState} from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import {SmilePlus,X,Trash2,Flag,ArrowUpRight,RefreshCw} from 'lucide-react';
-import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS} from '@/lib/songMomentMotion';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS,layoutSongMomentPopover} from '@/lib/songMomentMotion';
 import PlaybackSeekSlider from '@/components/PlaybackSeekSlider';
-import EmojiGlobe from '@/components/profile/EmojiGlobe';
+import SongMomentPopover from '@/components/SongMomentPopover';
 import {rememberEmoji} from '@/components/profile/noteEmojiCatalog';
 import {formatTime} from '@/lib/audio-utils';
 import './song-moments.css';
@@ -22,7 +20,9 @@ const errorText=error=>{
  const status=Number(error?.response?.status??error?.status);
  if(status===402)return 'This action is temporarily unavailable. Your draft is still here. Try a quick comment instead.';
  if(status===401||status===403)return 'This account cannot use Song Moments.';
- if(status===404)return 'Song Moments are unavailable on this track.';
+ if(status===404)return 'This song isn’t ready for reactions yet.';
+ if(status===409)return 'This action conflicts with activity already saved. Open activity before trying again.';
+ if(status===422)return 'Choose a supported emoji or a valid point in the song.';
  if(status===429)return 'Give it a moment, then try again.';
  return 'Could not confirm this action. Your draft is still here.';
 };
@@ -32,49 +32,49 @@ const errorText=error=>{
 // it. This component is not mounted on the player until the service is available.
 export default function SongMomentsPanel({track,userId,position,duration,playing=false,onSeek,service,overlay=true}){
  const key=JSON.stringify([userId,track?.id]);
- const [scope,setScope]=useState(key),[open,setOpen]=useState(false),[anchor,setAnchor]=useState(null),[target,setTarget]=useState(null),[items,setItems]=useState([]),[buckets,setBuckets]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('reaction'),[emoji,setEmoji]=useState(''),[body,setBody]=useState(''),[picker,setPicker]=useState(false),[loaded,setLoaded]=useState(false),[reportTarget,setReportTarget]=useState(null),[reason,setReason]=useState('Harassment'),[notice,setNotice]=useState('');
+ const [scope,setScope]=useState(key),[open,setOpen]=useState(false),[anchor,setAnchor]=useState(null),[target,setTarget]=useState(null),[items,setItems]=useState([]),[buckets,setBuckets]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('reaction'),[emoji,setEmoji]=useState(''),[body,setBody]=useState(''),[picker,setPicker]=useState(false),[loaded,setLoaded]=useState(false),[reportTarget,setReportTarget]=useState(null),[reason,setReason]=useState('Harassment'),[notice,setNotice]=useState(''),[readError,setReadError]=useState('');
+ const [feedOpen,setFeedOpen]=useState(false),[unavailable,setUnavailable]=useState(false),[layout,setLayout]=useState(null),[revoked,setRevoked]=useState(false);
  const [floats,setFloats]=useState([]),floatTimers=useRef(new Map()),floatSerial=useRef(0),lastPlayback=useRef(null),postedReaction=useRef(null);
- const version=useRef(0),identity=useRef(key),operation=useRef(null),request=useRef(null),sliderHost=useRef(null),loadingRef=useRef(null);
+ const version=useRef(0),identity=useRef(key),operation=useRef(null),request=useRef(null),sliderHost=useRef(null),loadingRef=useRef(null),revokedRef=useRef(false),lastReadAt=useRef(0),lastAttemptAt=useRef(0);
  identity.current=key;
- const available=!!(track?.id&&track.is_published&&track.approval_status==='approved'&&track.rights_confirmed!==false&&userId&&service&&durationMs(duration));
- const current=(v,k)=>identity.current===k&&version.current===v;
+ const available=!revoked&&!!(track?.id&&track.is_published&&track.approval_status==='approved'&&track.rights_confirmed!==false&&userId&&service&&durationMs(duration));
+ const current=(v,k)=>!revokedRef.current&&identity.current===k&&version.current===v;
  function clearFloating(){for(const timer of floatTimers.current.values())clearTimeout(timer);floatTimers.current.clear();}
- function floatEmoji(timestamp,emojiValue){if(!available||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(duration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%3-1)*11}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
+ function floatEmoji(timestamp,emojiValue){if(!available||revokedRef.current||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(duration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%2?1:-1)*(8+(id%3)*3)}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
  function resetDraft(){setEmoji('');setBody('');setPicker(false);setKind('reaction');request.current=null;}
- useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();postedReaction.current=null;lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
+ useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();postedReaction.current=null;lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');setReadError('');setFeedOpen(false);setUnavailable(false);lastReadAt.current=0;lastAttemptAt.current=0;revokedRef.current=false;setRevoked(false);resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
  useEffect(()=>{if(!available&&open){version.current++;operation.current=null;setOpen(false);setLoading(false);setBusy(false);}},[available,open]);
  async function load(clear=false){
-  if(!available||operation.current||loadingRef.current)return;
-  const readToken={};loadingRef.current=readToken;
-  const v=++version.current,k=key;setLoading(true);setError('');
+  if(!available||revokedRef.current||operation.current||loadingRef.current)return;
+  const readToken={};loadingRef.current=readToken;lastAttemptAt.current=Date.now();
+  const v=++version.current,k=key;setLoading(true);
   if(clear){setItems([]);setBuckets([]);setLoaded(false);}
   try{
    const response=await service.list({track_id:track.id});
    if(!current(v,k))return;
    if(!Array.isArray(response?.items)||!Array.isArray(response?.buckets))throw Error('Song Moments not confirmed');
    setItems(response.items.filter(r=>validRow(r,duration)));
-   setBuckets(response.buckets.filter(b=>Number.isInteger(b.bucket_ms)&&b.bucket_ms>=0&&b.bucket_ms<durationMs(duration)&&Number.isInteger(b.listeners)&&b.listeners>=3));setLoaded(true);
-  }catch(e){if(current(v,k)){setItems([]);setBuckets([]);setLoaded(false);setError(errorText(e));}}
+   setBuckets(response.buckets.filter(b=>Number.isInteger(b.bucket_ms)&&b.bucket_ms>=0&&b.bucket_ms<durationMs(duration)&&Number.isInteger(b.listeners)&&b.listeners>=3));setLoaded(true);setUnavailable(false);setReadError('');lastReadAt.current=Date.now();
+  }catch(e){if(current(v,k)){setItems([]);setBuckets([]);setLoaded(false);setUnavailable(Number(e?.response?.status??e?.status)===404);setReadError(Number(e?.response?.status??e?.status)===404?'This song isn’t ready for reactions yet.':'Activity couldn’t load. PUBLIC will try again.');}}
   finally{if(loadingRef.current===readToken){loadingRef.current=null;if(current(v,k))setLoading(false);}}
  }
  function seekAt(seconds){clearFloating();setFloats([]);lastPlayback.current=null;onSeek(seconds);}
  function changeOpen(next){
   if(next)return;
-  if(operation.current)return;
-  setOpen(false);setReportTarget(null);setNotice('');setError('');
+  setOpen(false);setFeedOpen(false);setReportTarget(null);setNotice('');
  }
  function openAt(seconds,point){
-  if(!available||operation.current)return;
+  if(!available||revokedRef.current||operation.current)return;
   const ms=capture(seconds,duration);if(ms===null)return;
   if(target!==ms)request.current=null;
-  setAnchor(point);setTarget(ms);setOpen(true);setReportTarget(null);setNotice('');setError('');
+  setAnchor(point);setTarget(ms);setOpen(true);setFeedOpen(false);setReportTarget(null);setNotice('');if(target!==ms)setError('');
   if(!emoji&&!body.trim()){setKind('reaction');setPicker(false);}
-  if(!loadingRef.current)void load();
+  if(!loadingRef.current&&Date.now()-lastAttemptAt.current>15000&&(!loaded||Date.now()-lastReadAt.current>15000))void load();
  }
  function choose(value){setEmoji(value);setPicker(false);void post(value);}
  async function post(selectedEmoji){
   const reactionEmoji=selectedEmoji??emoji;
-  if(!available||!open||target===null||operation.current||!(kind==='reaction'?reactionEmoji:body.trim()))return;
+  if(!available||revokedRef.current||unavailable||!open||target===null||operation.current||!(kind==='reaction'?reactionEmoji:body.trim()))return;
   loadingRef.current=null;const k=key,v=++version.current,op={};operation.current=op;setBusy(true);setLoading(false);setError('');
   const payload={track_id:track.id,kind,timestamp_ms:target,...(kind==='reaction'?{emoji:reactionEmoji}:{body:body.trim()})};
   const fingerprint=JSON.stringify(payload);
@@ -84,11 +84,11 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
    if(!current(v,k)||operation.current!==op)return;
    if(result?.success!==true)throw Error('Song Moment not confirmed');
    if(kind==='reaction'){rememberEmoji(reactionEmoji);postedReaction.current={key,timestamp:target,emoji:reactionEmoji};}resetDraft();operation.current=null;setBusy(false);setOpen(false);setReportTarget(null);await load();
-  }catch(e){if(current(v,k)&&operation.current===op)setError(errorText(e));}
+  }catch(e){if(current(v,k)&&operation.current===op){const status=Number(e?.response?.status??e?.status);setError(errorText(e));if(status===404)setUnavailable(true);if(status===409){setFeedOpen(true);setPicker(false);operation.current=null;setBusy(false);void load();}}}
   finally{if(operation.current===op){operation.current=null;if(current(v,k))setBusy(false);}}
  }
  async function remove(row){
-  if(!available||operation.current||!row.mine||!validRow(row,duration))return;
+  if(!available||revokedRef.current||operation.current||!row.mine||!validRow(row,duration))return;
   loadingRef.current=null;const k=key,v=++version.current,op={};operation.current=op;setBusy(true);setLoading(false);setError('');
   try{const result=await service.remove({track_id:track.id,moment_id:row.id});if(!current(v,k)||operation.current!==op)return;if(result?.success!==true)throw Error('Removal not confirmed');operation.current=null;setBusy(false);await load();}
   catch(e){if(current(v,k)&&operation.current===op)setError(errorText(e));}
@@ -96,7 +96,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  }
  async function report(){
   const row=reportTarget;
-  if(!available||operation.current||!row||row.mine||!validRow(row,duration)||!service.report)return;
+  if(!available||revokedRef.current||operation.current||!row||row.mine||!validRow(row,duration)||!service.report)return;
   loadingRef.current=null;const k=key,v=++version.current,op={};operation.current=op;setBusy(true);setLoading(false);setError('');setNotice('');
   try{const result=await service.report({track_id:track.id,moment_id:row.id,reason});if(!current(v,k)||operation.current!==op)return;if(result?.success!==true)throw Error('Report was not confirmed');setReportTarget(null);setNotice('Report sent to PUBLIC.');}
   catch(e){if(current(v,k)&&operation.current===op)setError(errorText(e));}
@@ -104,18 +104,33 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  }
  useEffect(()=>{
   if(!available)return;
-  const invalidate=()=>{setItems([]);setBuckets([]);setReportTarget(null);if(!operation.current){version.current++;loadingRef.current=null;void load(true);}};
-  for(const event of ['follows:changed','blocks:changed','account:cleared'])window.addEventListener(event,invalidate);
-  const focus=()=>{if(document.visibilityState==='visible'&&!operation.current)void load();};
-  window.addEventListener('focus',focus);const timer=setInterval(()=>{if(document.visibilityState==='visible'&&!operation.current)void load();},45000);
-  void load(true);
-  return()=>{clearInterval(timer);for(const event of ['follows:changed','blocks:changed','account:cleared'])window.removeEventListener(event,invalidate);window.removeEventListener('focus',focus);};
+  const invalidate=()=>{setItems([]);setBuckets([]);clearFloating();setFloats([]);setReportTarget(null);setLoaded(false);lastReadAt.current=0;if(!operation.current){version.current++;loadingRef.current=null;void load(true);}};
+  const revoke=()=>{revokedRef.current=true;version.current++;operation.current=null;loadingRef.current=null;lastReadAt.current=0;postedReaction.current=null;lastPlayback.current=null;clearFloating();setFloats([]);setItems([]);setBuckets([]);setOpen(false);setFeedOpen(false);setRevoked(true);setBusy(false);setLoading(false);resetDraft();};
+  for(const event of ['follows:changed','blocks:changed'])window.addEventListener(event,invalidate);
+  window.addEventListener('account:cleared',revoke);
+  const focus=()=>{if(document.visibilityState==='visible'&&!operation.current&&!revokedRef.current&&Date.now()-lastAttemptAt.current>15000&&Date.now()-lastReadAt.current>15000)void load();};
+  const visibility=()=>{if(document.visibilityState==='hidden'){clearFloating();setFloats([]);lastPlayback.current=null;}else focus();};
+  window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);
+  const timer=setInterval(focus,45000);void load(true);
+  return()=>{clearInterval(timer);for(const event of ['follows:changed','blocks:changed'])window.removeEventListener(event,invalidate);window.removeEventListener('account:cleared',revoke);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);};
  },[available,key]);
+ useLayoutEffect(()=>{
+  if(!open||target===null)return;
+  const update=()=>{
+   const rect=sliderHost.current?.querySelector('.public-playback-seek-track')?.getBoundingClientRect();
+   const point=rect?{x:rect.left+rect.width*target/Math.max(1,durationMs(duration)),y:rect.top+rect.height/2}:anchor;
+   const vv=window.visualViewport;
+   setLayout(layoutSongMomentPopover({point,viewport:{left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??window.innerWidth,height:vv?.height??window.innerHeight,layoutHeight:window.innerHeight}}));
+  };
+  update();const observe=typeof ResizeObserver==='function'?new ResizeObserver(update):null;if(sliderHost.current)observe?.observe(sliderHost.current);
+  window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);
+  return()=>{observe?.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);window.visualViewport?.removeEventListener('scroll',update);};
+ },[open,target,duration,anchor]);
  // Start the confirmed-post animation after the sheet has closed, not behind it.
- useEffect(()=>{if(open||postedReaction.current?.key!==key)return;const reaction=postedReaction.current;postedReaction.current=null;floatEmoji(reaction.timestamp,reaction.emoji);},[open,key]);
+ useEffect(()=>{if(open||busy||postedReaction.current?.key!==key)return;const reaction=postedReaction.current;postedReaction.current=null;floatEmoji(reaction.timestamp,reaction.emoji);},[open,key,busy]);
  useEffect(()=>{
   const previous=lastPlayback.current,next={key,position,playing};lastPlayback.current=next;
-  if(!available||scope!==key){return;}
+  if(!available||scope!==key||revokedRef.current){return;}
   if(previous?.key===key&&Math.abs(position-previous.position)>2.2){clearFloating();setFloats([]);}
   for(const moment of crossedSongMomentReactions(items,previous,next,duration))floatEmoji(moment.timestamp_ms,moment.emoji);
  },[key,position,playing,duration,available,scope,items]);
@@ -129,34 +144,15 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
   if(!markerMap.has(displayBucket))markerMap.set(displayBucket,{id:String(displayBucket),seconds:row.timestamp_ms/1000,emoji:row.kind==='reaction'?row.emoji:'💬',label:stamp(row.timestamp_ms)});
   else if(markerMap.get(displayBucket).emoji==='💬'&&row.kind==='reaction')markerMap.set(displayBucket,{id:String(displayBucket),seconds:row.timestamp_ms/1000,emoji:row.emoji,label:stamp(row.timestamp_ms)});
  }
- const markers=canHold?[...markerMap.values()].filter(m=>typeof m.emoji==='string'&&m.emoji).sort((a,b)=>a.seconds-b.seconds):[];
+ const markers=canHold?[...markerMap.values()].filter(m=>typeof m.emoji==='string'&&m.emoji).sort((a,b)=>a.seconds-b.seconds).map(m=>({...m,floating:floats.some(f=>f.timestamp===Math.round(m.seconds*1000)&&f.emoji===m.emoji)})):[];
  const nearItems=target===null?[]:items.filter(row=>Math.abs(row.timestamp_ms-target)<=5000).slice(0,12);
- const viewportWidth=typeof window==='undefined'?480:window.innerWidth,viewportHeight=typeof window==='undefined'?800:window.innerHeight;
- const half=Math.min(215,(viewportWidth-24)/2);
- const x=anchor?Math.max(half+12,Math.min(viewportWidth-half-12,anchor.x)):viewportWidth/2;
- const bottom=anchor?Math.min(Math.max(12,viewportHeight-anchor.y+22),Math.max(12,viewportHeight-260)):24;
+ const panelView=feedOpen?'activity':kind==='comment'?'comment':picker?'emoji':'reactions';
+ const panelStyle=layout?.style??{left:'50%',bottom:'24px'};
+ const showActivity=()=>{setFeedOpen(true);setPicker(false);setReportTarget(null);setNotice('');if(!loaded&&!loadingRef.current&&Date.now()-lastAttemptAt.current>15000)void load();};
+ const back=()=>{setFeedOpen(false);setPicker(false);setKind('reaction');setReportTarget(null);setNotice('');};
  return <div ref={sliderHost} className="song-moments-seek-host">
   <PlaybackSeekSlider key={track?.id} position={position} duration={duration} onSeek={seekAt} overlay={overlay} onHold={canHold?openAt:undefined} momentMarkers={markers}/>
-  {canHold&&floats.length>0&&<div className="song-moment-floating-layer" aria-hidden="true">{floats.map(item=><span key={item.id} className="song-moment-floating-emoji" style={{left:100*item.timestamp/durationMs(duration)+'%', '--moment-drift':item.drift+'px','--moment-drift-early':item.drift*.15+'px','--moment-drift-mid':item.drift*.35+'px','--moment-drift-late':item.drift*.7+'px','--moment-tilt-start':item.id%2?'-19deg':'19deg','--moment-tilt-mid':item.id%2?'9deg':'-9deg','--moment-tilt-end':item.id%2?'14deg':'-14deg'}}>{item.emoji}</span>)}</div>}
-  {canHold&&<Dialog.Root open={open} onOpenChange={changeOpen}>
-  <Dialog.Portal>
-   <Dialog.Overlay className="song-moments-overlay song-moments-hold-overlay"/>
-   <Dialog.Content className="song-moments-sheet song-moments-hold-sheet" style={{left:x,bottom}} onCloseAutoFocus={e=>{e.preventDefault();sliderHost.current?.querySelector('input')?.focus({preventScroll:true});}} onInteractOutside={e=>{if(busy)e.preventDefault();}} onEscapeKeyDown={e=>{if(busy)e.preventDefault();}} onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()}>
-    <header><div><Dialog.Title>At {target===null?'—':stamp(target)}</Dialog.Title><Dialog.Description>{track.title} · {track.artist}</Dialog.Description></div><Dialog.Close asChild><button type="button" aria-label="Close song moments" disabled={busy}><X size={20}/></button></Dialog.Close></header>
-    <div className="song-moments-composer">
-     <div className="song-moments-tabs" role="group" aria-label="Post type"><button type="button" aria-pressed={kind==='reaction'} disabled={busy} onClick={()=>{setKind('reaction');setPicker(false);}}>Reaction</button><button type="button" aria-pressed={kind==='comment'} disabled={busy} onClick={()=>{setKind('comment');setPicker(false);}}>Comment</button></div>
-     {kind==='reaction'?<><div className="song-moments-quick" role="group" aria-label="Quick reactions">{quick.map(x=><button key={x} type="button" aria-pressed={emoji===x} aria-label={`React ${x}`} disabled={busy} onClick={()=>choose(x)}>{x}</button>)}<button type="button" aria-label="Open emoji picker" aria-expanded={picker} disabled={busy} onClick={()=>setPicker(v=>!v)}><SmilePlus size={23}/></button></div>{picker&&<EmojiGlobe label="Choose a reaction" selected={emoji} disabled={busy} allowSkinTone onSelect={choose}/>}</>:<><div className="song-moments-comment-chips" role="group" aria-label="Quick comments">{quickComments.map(text=><button key={text} type="button" disabled={busy} aria-pressed={body===text} onClick={()=>{setBody(text);request.current=null;}}>{text}</button>)}</div><textarea rows={3} maxLength={500} aria-label="Comment at this time" placeholder="What does this part make you feel?" value={body} disabled={busy} onChange={e=>{setBody(e.target.value);request.current=null;}}/></>}
-     <p className="song-moments-audience">Visible to people you follow. You can remove it anytime.</p>
-     {kind==='comment'&&<button className="song-moments-submit" type="button" disabled={busy||target===null||!body.trim()} onClick={()=>post()}>{busy?'Saving…':'Post comment'}</button>}{kind==='reaction'&&busy&&<p role="status" className="song-moments-audience">Saving…</p>}
-    </div>
-    {notice&&<p role="status" className="song-moments-audience">{notice}</p>}
-    {reportTarget&&<div className="song-moments-composer"><strong>Report this {reportTarget.kind}</strong><label className="song-moments-audience" htmlFor="song-moment-reason">Reason</label><select id="song-moment-reason" value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}>{['Harassment','Spam','Privacy concern','Other inappropriate content'].map(value=><option key={value}>{value}</option>)}</select><div className="song-moments-tabs"><button type="button" disabled={busy} onClick={()=>setReportTarget(null)}>Cancel</button><button type="button" disabled={busy} onClick={report}>Send report</button></div></div>}
-    {error&&<p role="alert" className="song-moments-error">{error}</p>}
-    <div className="song-moments-feed"><div className="song-moments-feed-heading"><h3>Reactions around this time</h3><button type="button" aria-label="Refresh moments" disabled={busy||loading} onClick={()=>load()}><RefreshCw size={17}/></button></div>
-      {loading?<p role="status">Loading moments…</p>:loaded&&nearItems.length===0?<p>No reactions here yet.</p>:nearItems.map(row=><article key={row.id}><button type="button" className="song-moments-time" aria-label={`Jump to ${stamp(row.timestamp_ms)}`} onClick={()=>seekAt(row.timestamp_ms/1000)}>{stamp(row.timestamp_ms)} <ArrowUpRight size={12}/></button><div><strong>{row.mine?'You':row.author?.display_name||'PUBLIC listener'}</strong><div>{row.kind==='reaction'?<span className="song-moments-emoji">{row.emoji}</span>:row.body}</div></div>{row.mine?<button type="button" aria-label={`Remove your ${row.kind} at ${stamp(row.timestamp_ms)}`} disabled={busy} onClick={()=>remove(row)}><Trash2 size={16}/></button>:<button type="button" aria-label={`Report ${row.kind} at ${stamp(row.timestamp_ms)}`} disabled={busy} onClick={()=>{setReportTarget(row);setReason('Harassment');setNotice('');}}><Flag size={15}/></button>}</article>)}
-    </div>
-   </Dialog.Content>
-  </Dialog.Portal>
- </Dialog.Root>}
+  {canHold&&floats.length>0&&<div className="song-moment-floating-layer" aria-hidden="true">{floats.map(item=><span key={item.id} className="song-moment-floating-emoji" style={{left:100*item.timestamp/durationMs(duration)+'%', '--moment-drift':item.drift+'px','--moment-drift-mid':item.drift*.45+'px','--moment-tilt-start':item.id%2?'-9deg':'9deg','--moment-tilt-mid':item.id%2?'6deg':'-6deg'}}>{item.emoji}</span>)}</div>}
+  {canHold&&<SongMomentPopover {...{open,changeOpen,sliderHost,panelView,panelStyle,placement:layout?.placement??'above',track,target,unavailable,busy,nearItems,quick,quickComments,emoji,body,picker,notice,error,readError,reportTarget,reason,loading,loaded,choose,post,setPicker,setKind,setFeedOpen,setBody,setReportTarget,setReason,request,showActivity,back,seekAt,remove,report}}/>}
  </div>;
 }

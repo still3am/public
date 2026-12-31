@@ -111,7 +111,7 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
   return <div className="public-playback-seek" data-overlay={overlay} data-dragging={preview !== null} data-disabled={!limit}>
     <div className="public-playback-seek-control" style={{ '--seek-progress': (limit ? value / limit * 100 : 0) + '%' }}>
       {preview !== null && <output className="pm-seek-time" aria-hidden="true">{formatTime(value)}</output>}
-      <div className="public-playback-seek-track" aria-hidden="true"><div /><i />{momentMarkers.map(marker=><span key={marker.id} className="public-seek-moment-emoji" style={{left:100*clamp(marker.seconds)/Math.max(1,limit)+'%'}} title={marker.label} aria-hidden="true">{marker.emoji}</span>)}</div>
+      <div className="public-playback-seek-track" aria-hidden="true"><div /><i />{momentMarkers.map(marker=><span key={marker.id} className="public-seek-moment-emoji" style={{left:100*clamp(marker.seconds)/Math.max(1,limit)+'%'}} title={marker.label} data-floating={marker.floating||undefined} aria-hidden="true">{marker.emoji}</span>)}</div>
       <input type="range" aria-label="Seek playback" aria-valuetext={formatTime(value) + ' of ' + formatTime(limit)}
         min={0} max={limit || 1} step="0.1" value={value} disabled={!limit} aria-description={onHold?"Press and hold to add a Song Moment. Keyboard: Shift plus Enter.":undefined}
         onKeyDown={key}

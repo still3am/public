@@ -1,20 +1,70 @@
-.song-moments-trigger{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;padding:8px 10px;min-height:44px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;opacity:.82;cursor:pointer}.song-moments-trigger:hover,.song-moments-trigger:focus-visible{opacity:1;background:rgba(255,255,255,.09)}.song-moments-trigger:focus-visible,.song-moments-sheet button:focus-visible,.song-moments-sheet textarea:focus-visible{outline:2px solid #b7defb;outline-offset:2px}.song-moments-overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);backdrop-filter:blur(4px);z-index:2147483000}.song-moments-sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:2147483001;width:min(100%,540px);max-height:min(86dvh,760px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:20px 22px max(20px,env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#151619;color:#f7f7f8;box-shadow:0 -30px 90px rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.10);font-family:inherit}
-.song-moments-sheet header,.song-moments-anchor,.song-moments-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.song-moments-sheet header h2{font-size:23px;font-weight:700;letter-spacing:-.025em;margin:0}.song-moments-sheet header p{margin:4px 0 0;color:#b7b9c0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:80vw}.song-moments-sheet button{font:inherit;cursor:pointer;border:0;background:transparent;color:inherit;min-height:44px;border-radius:12px;padding:6px 10px}.song-moments-sheet button:disabled{cursor:default;opacity:.46}.song-moments-timeline{position:relative;height:44px;margin:14px 8px 6px}.song-moments-rail{position:absolute;top:21px;left:0;right:0;height:3px;background:#53555b;border-radius:999px}.song-moments-sheet .song-moments-marker{position:absolute;top:0;transform:translateX(-50%);width:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}.song-moments-marker span{display:block;width:9px;height:9px;border-radius:50%;background:#c9e5ff;box-shadow:0 0 12px rgba(170,218,255,.55)}.song-moments-composer{padding:14px;border-radius:19px;background:#24262b}.song-moments-anchor{font-size:14px;color:#b9bdc7}.song-moments-anchor strong{color:white;font-variant-numeric:tabular-nums}.song-moments-anchor button{font-size:12px;color:#d0eaff}.song-moments-tabs{display:flex;gap:7px;margin:6px 0 10px}.song-moments-sheet .song-moments-tabs button{flex:1;font-size:13px;font-weight:600;color:#bfc2c9}.song-moments-tabs button[aria-pressed=true]{color:white;background:#3b3e44}.song-moments-quick{display:flex;overflow-x:auto;gap:3px;scrollbar-width:none}.song-moments-sheet .song-moments-quick button{min-width:44px;font-size:23px;padding:7px 5px}.song-moments-quick button[aria-pressed=true]{background:#3f424a;box-shadow:inset 0 0 0 1px rgba(210,235,255,.55)}.song-moments-sheet textarea{resize:vertical;width:100%;border:1px solid #484b51;border-radius:14px;background:#1a1b1f;padding:12px;color:inherit;font:inherit;font-size:14px}.song-moments-audience{font-size:12px;color:#b6b9c0;line-height:1.45;margin:10px 0}.song-moments-sheet .song-moments-submit{display:block;width:100%;background:#f2f3f7;color:#17181a;font-size:14px;font-weight:700;border-radius:999px}.song-moments-feed{margin-top:18px}.song-moments-feed h3{font-size:15px;margin:0;font-weight:650}.song-moments-feed p{color:#b7b9c0;font-size:13px;margin:12px 0;line-height:1.5}.song-moments-feed article{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #303239}.song-moments-feed article strong{font-size:12px;color:#bfc2c9}.song-moments-feed article div{overflow-wrap:anywhere}.song-moments-sheet .song-moments-time{display:flex;align-items:center;gap:3px;color:#cbdef8;font-size:12px;font-variant-numeric:tabular-nums}.song-moments-emoji{font-size:25px}.song-moments-error{font-size:13px;color:#ffb8ab;line-height:1.45;margin:12px 0}
-@media(min-width:768px){.song-moments-sheet{bottom:24px;border-radius:28px;max-height:calc(100dvh - 48px)}}@media(prefers-reduced-motion:reduce){.song-moments-sheet,.song-moments-overlay{animation:none!important;transition:none!important}}
-
-@media(max-width:420px){.song-moments-trigger span{display:none}.song-moments-trigger{min-width:44px;justify-content:center}.song-moments-sheet{padding-left:16px;padding-right:16px}}
-.song-moments-sheet select{display:block;width:100%;min-height:44px;padding:9px 12px;border:1px solid #484b51;border-radius:12px;background:#1a1b1f;color:#f7f7f8;font:inherit}.song-moments-sheet select:focus-visible{outline:2px solid #b7defb;outline-offset:2px}.song-moments-trigger{align-self:flex-end;margin-top:0;margin-bottom:-5px}.song-moments-sheet header>div{min-width:0;flex:1}.song-moments-sheet header p{max-width:100%}
-
-.song-moments-comment-chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.song-moments-sheet .song-moments-comment-chips button{font-size:12px;min-height:36px;background:#33363c;padding:6px 11px;border-radius:999px;color:#d7d9df}.song-moments-comment-chips button[aria-pressed=true]{background:#d8e9fc;color:#151619;box-shadow:inset 0 0 0 1px #fff}@media(pointer:coarse){.song-moments-sheet .song-moments-comment-chips button{min-height:44px}}
-
-.song-moments-hold-overlay{background:rgba(0,0,0,.10);backdrop-filter:none}.song-moments-sheet.song-moments-hold-sheet{width:min(calc(100vw - 24px),430px);max-height:min(58dvh,440px);border-radius:22px;overflow:auto;padding:14px 16px 15px;background:rgba(25,26,30,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 48px rgba(0,0,0,.40);border:1px solid rgba(255,255,255,.14)}.song-moments-hold-sheet header h2{font-size:18px}.song-moments-hold-sheet header p{font-size:12px}.song-moments-hold-sheet .song-moments-composer{background:transparent;padding:0;margin-top:2px}.song-moments-hold-sheet .song-moments-tabs{margin:3px 0 6px}.song-moments-hold-sheet .song-moments-tabs button{min-height:38px;border-radius:999px}.song-moments-hold-sheet .song-moments-quick{justify-content:space-between}.song-moments-hold-sheet .song-moments-audience{margin:6px 0;font-size:11px}.song-moments-hold-sheet .song-moments-feed{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.10)}.song-moments-hold-sheet .song-moments-feed h3{font-size:13px}.song-moments-hold-sheet .song-moments-feed p{font-size:12px;margin:5px 0}.song-moments-hold-sheet .song-moments-feed article{padding:3px 0}.song-moments-hold-sheet .song-moments-emoji{font-size:20px}@media(pointer:coarse){.song-moments-hold-sheet .song-moments-tabs button{min-height:44px}}@media(prefers-reduced-motion:reduce){.public-seek-moment-emoji{transition:none!important}}
-
-.song-moments-seek-host{position:relative}.song-moment-floating-layer{position:absolute;z-index:5;left:12px;right:12px;top:18px;height:0;pointer-events:none;overflow:visible}.song-moment-floating-emoji{position:absolute;top:-2px;line-height:1;font-size:30px;white-space:nowrap;pointer-events:none;text-shadow:0 2px 9px rgba(0,0,0,.38);will-change:transform,opacity;animation:song-moment-rise 2300ms cubic-bezier(.18,.7,.27,1) both}@keyframes song-moment-rise{0%{opacity:0;transform:translate(-50%,2px) rotate(var(--moment-tilt-start,-10deg)) scale(.7)}12%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-early)),-12px) rotate(var(--moment-tilt-mid,5deg)) scale(1.04)}34%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-mid)),-32px) rotate(var(--moment-tilt-mid,5deg)) scale(1)}67%{opacity:.92;transform:translate(calc(-50% + var(--moment-drift-late)),-58px) rotate(var(--moment-tilt-end,-7deg)) scale(.98)}100%{opacity:0;transform:translate(calc(-50% + var(--moment-drift)),-88px) rotate(var(--moment-tilt-end,-7deg)) scale(.88)}}@media(pointer:coarse){.song-moment-floating-layer{top:22px}}@media(prefers-reduced-motion:reduce){.song-moment-floating-emoji{animation:song-moment-fade 2300ms linear both;transform:translate(-50%,-12px);will-change:opacity}@keyframes song-moment-fade{0%{opacity:0}12%,65%{opacity:1}100%{opacity:0}}}
-
-.song-moment-floating-emoji:nth-child(odd){--moment-tilt-start:-14deg;--moment-tilt-mid:5deg;--moment-tilt-end:10deg}.song-moment-floating-emoji:nth-child(even){--moment-tilt-start:13deg;--moment-tilt-mid:-4deg;--moment-tilt-end:-9deg}.song-moments-hold-sheet .song-moments-quick button{transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .16s}.song-moments-hold-sheet .song-moments-quick button:nth-child(odd):hover{transform:rotate(-7deg) scale(1.08)}.song-moments-hold-sheet .song-moments-quick button:nth-child(even):hover{transform:rotate(7deg) scale(1.08)}.song-moments-hold-sheet .song-moments-quick button:active{transform:scale(.93)}@media(prefers-reduced-motion:reduce){.song-moments-hold-sheet .song-moments-quick button{transition:none!important;transform:none!important}}
-
-/* More legible, playful reaction motion. The glyph is anchored to the actual seek point. */
-.song-moments-seek-host{isolation:isolate;z-index:20;overflow:visible}.song-moment-floating-layer{z-index:30;overflow:visible}.song-moment-floating-emoji{font-size:clamp(34px,5vw,44px);text-shadow:0 3px 15px rgba(0,0,0,.75);filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));animation:song-moment-rise 3000ms linear both}
-@keyframes song-moment-rise{0%{opacity:1;transform:translate(-50%,0) rotate(var(--moment-tilt-start,-19deg)) scale(.76);animation-timing-function:cubic-bezier(.16,1,.26,1)}16%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-early)),-25px) rotate(var(--moment-tilt-mid,9deg)) scale(1.15);animation-timing-function:ease-out}48%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-mid)),-64px) rotate(var(--moment-tilt-end,14deg)) scale(1.05)}75%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-late)),-94px) rotate(var(--moment-tilt-mid,9deg)) scale(.98)}100%{opacity:0;transform:translate(calc(-50% + var(--moment-drift)),-124px) rotate(var(--moment-tilt-end,14deg)) scale(.83)}}
-.song-moments-hold-sheet .song-moments-quick button:active{transform:rotate(-10deg) scale(1.13)}.song-moments-hold-sheet .song-moments-quick button:nth-child(even):active{transform:rotate(10deg) scale(1.13)}
-@media(prefers-reduced-motion:reduce){.song-moment-floating-emoji{animation:song-moment-fade 3000ms linear both;transform:translate(-50%,-16px);will-change:opacity}.song-moments-hold-sheet .song-moments-quick button:active,.song-moments-hold-sheet .song-moments-quick button:nth-child(even):active{transform:none}}
+/* Compact, timeline-anchored reaction palette. A secondary view expands only
+   when the listener chooses comments, activity or the complete emoji picker. */
+.song-moments-hold-overlay{position:fixed;inset:0;z-index:2147483000;background:transparent}
+.song-moments-sheet.song-moments-hold-sheet{
+ position:fixed;z-index:2147483001;left:50%;transform:translateX(-50%);
+ width:min(354px,calc(100vw - 24px));max-height:min(58dvh,440px);box-sizing:border-box;
+ padding:6px 7px 8px;border-radius:24px;color:#fff;background:rgba(20,22,25,.77);
+ -webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);
+ border:1px solid rgba(255,255,255,.24);box-shadow:0 9px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ transform-origin:var(--moment-pointer,50%) 100%;animation:song-moment-panel-in 230ms cubic-bezier(.19,1,.3,1) both;
+}
+.song-moments-sheet[data-placement=below]{transform-origin:var(--moment-pointer,50%) 0}
+.song-moments-sheet[data-placement=center]{transform-origin:center}
+@keyframes song-moment-panel-in{from{opacity:0;transform:translateX(-50%) translateY(5px) scale(.96)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.song-moments-header{display:flex;align-items:center;gap:2px;min-width:0;padding:0 2px}
+.song-moments-header h2{flex:1;min-width:0;white-space:nowrap;font-size:14px;letter-spacing:-.015em;font-weight:650;font-variant-numeric:tabular-nums;margin:0;padding:0 6px}
+.song-moments-header-actions{display:flex;align-items:center;gap:0}
+.song-moments-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.song-moments-sheet button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;min-height:44px;min-width:44px;border-radius:13px;padding:6px 9px;transition:background .15s ease,transform .17s cubic-bezier(.2,.8,.2,1)}
+.song-moments-sheet button:disabled{cursor:default;opacity:.55}
+.song-moments-sheet button:focus-visible,.song-moments-sheet textarea:focus-visible,.song-moments-sheet select:focus-visible{outline:2px solid #d1eaff;outline-offset:-2px}
+.song-moments-sheet .song-moments-icon{position:relative;padding:0;width:44px;min-width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:rgba(255,255,255,.88)}
+.song-moments-icon i{position:absolute;right:8px;top:8px;width:6px;height:6px;border-radius:50%;background:#d2eaff;box-shadow:0 0 0 2px rgba(20,22,25,.75)}
+.song-moments-reaction-row{display:flex;gap:2px;align-items:center;padding:0 1px}
+.song-moments-quick{flex:1;min-width:0;display:flex;align-items:center;justify-content:safe space-between;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.song-moments-quick::-webkit-scrollbar{display:none}
+.song-moments-sheet .song-moments-quick button{width:44px;min-width:44px;max-width:44px;height:44px;padding:0;flex:0 0 44px;border-radius:15px;font-size:25px;line-height:1;display:grid;place-items:center;transform-origin:center 65%}
+.song-moments-sheet .song-moments-quick button[aria-pressed=true]{background:rgba(255,255,255,.14)}
+.song-moments-sheet .song-moments-more{border-left:1px solid rgba(255,255,255,.11);border-radius:13px}
+@media(hover:hover){.song-moments-sheet button:not(:disabled):hover{background:rgba(255,255,255,.1)}.song-moments-quick button:not(:disabled):hover{transform:translateY(-2px) rotate(-5deg) scale(1.07)}.song-moments-quick button:nth-child(even):not(:disabled):hover{transform:translateY(-2px) rotate(5deg) scale(1.07)}}
+.song-moments-sheet button:not(:disabled):active{transform:scale(.93)}
+.song-moments-sheet .song-moments-quick button:not(:disabled):active{transform:scale(.9) rotate(-5deg)}
+.song-moments-expanded{padding:4px 7px 7px;min-width:0}
+.song-moments-expanded strong,.song-moments-expanded label{font-size:13px;display:block;margin:4px 0}
+.song-moments-comment-chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.song-moments-sheet .song-moments-comment-chips button{font-size:12px;min-height:44px;padding:6px 10px;border-radius:999px;color:#fff;background:rgba(255,255,255,.09)}
+.song-moments-sheet .song-moments-comment-chips button[aria-pressed=true]{background:#d6ebf9;color:#14202b}
+.song-moments-sheet textarea,.song-moments-sheet select{resize:vertical;width:100%;min-height:44px;border:1px solid rgba(255,255,255,.19);border-radius:14px;background:rgba(0,0,0,.23);padding:10px;color:#fff;font:inherit;font-size:16px;box-sizing:border-box}
+.song-moments-sheet textarea::placeholder{color:rgba(255,255,255,.72)}
+.song-moments-sheet select option{color:#fff;background:#24262b}
+.song-moments-sheet .song-moments-submit{width:100%;background:#eef7ff;color:#14191f;font-size:14px;font-weight:650;border-radius:999px}
+.song-moments-audience,.song-moments-status,.song-moments-error{font-size:12px;line-height:1.4;margin:5px 8px;color:rgba(255,255,255,.84);overflow-wrap:anywhere}
+.song-moments-error{color:#ffd1cd}
+.song-moments-feed{padding:3px 7px 7px}
+.song-moments-feed p{font-size:13px;line-height:1.4;color:rgba(255,255,255,.82);margin:8px 3px}
+.song-moments-feed article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.song-moments-feed article:last-child{border-bottom:0}
+.song-moments-feed article strong{font-size:12px;color:rgba(255,255,255,.8)}
+.song-moments-feed article div{overflow-wrap:anywhere}
+.song-moments-sheet .song-moments-time{display:flex;align-items:center;gap:3px;color:#d8ebff;font-size:12px;font-variant-numeric:tabular-nums}
+.song-moments-emoji{font-size:22px}
+.song-moments-report-actions{display:flex;justify-content:flex-end;gap:6px}
+.song-moments-seek-host{position:relative;isolation:isolate;z-index:20;overflow:visible;width:100%;min-width:0;flex-shrink:0}
+.song-moment-floating-layer{position:absolute;z-index:30;left:12px;right:12px;top:18px;height:0;pointer-events:none;overflow:visible}
+.song-moment-floating-emoji{position:absolute;top:0;line-height:1;font-size:clamp(26px,4.5vw,34px);white-space:nowrap;pointer-events:none;will-change:transform,opacity;transform-origin:center 70%;animation:song-moment-lift 2050ms both}
+@keyframes song-moment-lift{
+ 0%{opacity:0;transform:translate(-50%,-10px) rotate(var(--moment-tilt-start,-9deg)) scale(.64);animation-timing-function:cubic-bezier(.16,1,.3,1)}
+ 14%{opacity:1;transform:translate(-50%,-28px) rotate(var(--moment-tilt-mid,6deg)) scale(1.05);animation-timing-function:cubic-bezier(.25,.8,.25,1)}
+ 34%{opacity:1;transform:translate(calc(-50% + var(--moment-drift-mid)),-43px) rotate(0deg) scale(1)}
+ 65%{opacity:.92;transform:translate(calc(-50% + var(--moment-drift)),-61px) rotate(var(--moment-tilt-mid,6deg)) scale(.96)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--moment-drift)),-84px) rotate(0deg) scale(.86)}
+}
+@media(pointer:coarse){.song-moment-floating-layer{top:22px}}
+@media(prefers-reduced-motion:reduce){
+ .song-moments-sheet.song-moments-hold-sheet{animation:none;transform:translateX(-50%)}
+ .song-moments-sheet button{transition:none;transform:none!important}
+ .song-moment-floating-emoji{animation:song-moment-fade 2050ms linear both;transform:translate(-50%,-21px);will-change:opacity}
+ @keyframes song-moment-fade{0%{opacity:0}10%,65%{opacity:1}100%{opacity:0}}
+}
