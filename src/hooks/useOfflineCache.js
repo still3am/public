@@ -1,4 +1,5 @@
 import {offlineOrderRows,sameOfflineOrder,validOfflineReorder} from "@/lib/offlinePresentation";
+import {createOfflineArtworkLoader} from "@/lib/offlineArtwork";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {requestPersistentStorage,putTrack,getRecord,putCoverArt,listRecords,deleteRecord,clearAll,getOrderIds,patchOfflineOrder,commitOfflineReorder,clearMeta,getOfflineAccount} from "@/lib/offlineCache";
 import {base44} from "@/api/base44Client";
@@ -8,10 +9,11 @@ import {getCloudList,addCloudTrack,addCloudTracks} from "@/lib/offlineSync";
 const EVT="offlinecache:change",STATUS="offlinecache:downloads";
 const jobs=new Map(),autoQueued=new Set(),retryAfter=new Map(),removals=new Map(),cloudJobs=new Map(),storageReads=new Map(),cloudKnown=new Map();
 const downloadPause=new Map(),syncResults=new Map(),coverRepairs=new Map(),coverRetryAfter=new Map();
+const artworkLoader=createOfflineArtworkLoader();
 let generation=0;
 const emit=event=>window.dispatchEvent(new Event(event));
 function reportSync(uid,patch){const next={uid,error:false,pending:0,...syncResults.get(uid),...patch};syncResults.set(uid,next);emit(STATUS);return next;}
-const invalidate=()=>{syncResults.clear();generation++;jobs.clear();autoQueued.clear();retryAfter.clear();downloadPause.clear();removals.clear();cloudJobs.clear();cloudKnown.clear();storageReads.clear();coverRepairs.clear();coverRetryAfter.clear();emit(STATUS);};
+const invalidate=()=>{artworkLoader.cancelAll();syncResults.clear();generation++;jobs.clear();autoQueued.clear();retryAfter.clear();downloadPause.clear();removals.clear();cloudJobs.clear();cloudKnown.clear();storageReads.clear();coverRepairs.clear();coverRetryAfter.clear();emit(STATUS);};
 // Track menus share one pending device read instead of loading every audio
 // blob again for each song card mounted on the page.
 window.addEventListener(EVT,()=>storageReads.clear());
@@ -25,28 +27,6 @@ window.addEventListener("offlinecache:account",invalidate);
 const suppressedFor=uid=>{try{return new Set(JSON.parse(localStorage.getItem("public:offline:suppressed:"+uid)||"[]"));}catch{return new Set();}};
 function suppress(uid,ids,remove=false){if(!uid)return;try{const set=suppressedFor(uid);ids.forEach(id=>remove?set.delete(id):set.add(id));localStorage.setItem("public:offline:suppressed:"+uid,JSON.stringify([...set]));}catch{}}
 window.addEventListener("library:added",event=>{const detail=/** @type {CustomEvent} */ (event).detail;if(detail?.uid&&detail?.id){suppress(detail.uid,[detail.id],true);emit(EVT);}});
-async function toImageBlob(res) {
-  const raw = await res.blob();
-  if (raw.type && raw.type.startsWith("image/")) return raw;
-  const buf = await raw.arrayBuffer();
-  const b = new Uint8Array(buf);
-  let type = null;
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
-    type = "image/png";
-  } else if (
-    b.length >= 12 &&
-    b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-    b[8] === 0x57 && b[9] === 0x42 && b[10] === 0x50 && b[11] === 0x50
-  ) {
-    type = "image/webp";
-  } else if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) {
-    type = "image/gif";
-  }
-  else if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) type = "image/jpeg";
-  return type ? new Blob([buf], { type }) : null;
-}
-
- 
 // Every mounted download button shares this repair queue. Never refetch the
 // same cover simultaneously; keep failed repairs off the hot render path.
 function repairMissingCovers(uid, rows, valid){
@@ -58,8 +38,7 @@ function repairMissingCovers(uid, rows, valid){
   for(const row of need){
    if(!valid()||!navigator.onLine)return;
    const key=uid+":"+row.id;coverRetryAfter.set(key,Date.now()+300000);
-   try{const response=await fetch(row.cover_art_url,{signal:AbortSignal.timeout(10000)});if(!response.ok)continue;
-    const blob=await toImageBlob(response);
+   try{const blob=await artworkLoader.load(row.cover_art_url,valid);
     if(!blob||!valid())continue;
     const saved=await putCoverArt(row.id,blob,uid,()=>valid(),row.cover_art_url);
     if(saved){coverRetryAfter.delete(key);changed=true;}
@@ -114,8 +93,7 @@ export function useOfflineCache(){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
    let blob;
    try{const response=await fetch(track.audio_url,{signal:controller.signal});if(!response.ok)throw Error("Audio download failed");blob=await response.blob();if(!blob.size||/text\/html|application\/json/.test(blob.type))throw Error("Invalid audio download");}finally{clearTimeout(timer);}
-   let cover=null;
-   try{if(track.cover_art_url){const response=await fetch(track.cover_art_url,{signal:AbortSignal.timeout(10000)});if(response.ok)cover=await toImageBlob(response);}}catch{}
+   const cover=await artworkLoader.load(track.cover_art_url,valid);
    if(!valid())return false;
    // Check authorization/generation after opening the DB, before queueing the
    // write. Never delete a committed file merely because the account changed.
@@ -189,7 +167,7 @@ export function useOfflineCache(){
  const clearAllCache=useCallback(async()=>{
   if(!active())return false;
   const ids=[...new Set([...records.map(row=>row.id),...(cloudKnown.get(uid)||[]),...[...jobs.values()].filter(job=>job.uid===uid).map(job=>job.id)])];
-  generation++;jobs.clear();autoQueued.clear();retryAfter.clear();cloudJobs.clear();emit(STATUS);
+  artworkLoader.cancelAll();generation++;jobs.clear();autoQueued.clear();retryAfter.clear();cloudJobs.clear();emit(STATUS);
   try{await clearAll(uid);suppress(uid,ids);await clearMeta(uid).catch(()=>{});emit(EVT);return true;}catch{return false;}
  },[uid,active,records]);
  const visible=active()&&loadedFor.current===uid;

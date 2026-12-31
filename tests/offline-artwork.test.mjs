@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { createOfflineArtworkLoader } from "../src/lib/offlineArtwork.js";
+const bytes = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0]);
+const url="https://example.invalid/synthetic-cover";
+const make=(fn,extra={})=>createOfflineArtworkLoader({fetcher:fn,...extra});
+let loader=make(async()=>new Response(bytes,{headers:{"content-type":"image/png"}}));
+assert.equal((await loader.load(url)).type,"image/png");
+loader=make(async()=>new Response(bytes,{headers:{"content-type":"application/octet-stream"}}));
+assert.equal((await loader.load(url)).type,"image/png");
+loader=make(async()=>new Response("<html>error</html>",{headers:{"content-type":"text/html"}}));
+assert.equal(await loader.load(url),null);
+assert.equal(await make(async()=>new Response(null,{status:403})).load(url),null);
+assert.equal(await make(()=>{throw Error("No request expected")}).load(url,()=>false),null);
+let signal;
+loader=make(async(_url,opts)=>{signal=opts.signal;return new Response(bytes,{headers:{"content-length":"100"}})},{maxBytes:16});
+assert.equal(await loader.load(url),null);assert.equal(signal.aborted,true);
+loader=make(async(_url,opts)=>{signal=opts.signal;return new Response(new Uint8Array(20),{headers:{"content-type":"image/png"}})},{maxBytes:16});
+assert.equal(await loader.load(url),null);assert.equal(signal.aborted,true);
+loader=make(async()=>({ok:true,headers:new Headers(),body:null,blob:async()=>new Blob([bytes],{type:"image/png"})}));
+assert.equal((await loader.load(url)).size,12);
+let valid=true;
+loader=make(async()=>{valid=false;return new Response(bytes)});
+assert.equal(await loader.load(url,()=>valid),null);
+let unblock;
+loader=make((_url,opts)=>new Promise(resolve=>{signal=opts.signal;unblock=resolve}));
+const pending=loader.load(url);loader.cancelAll();unblock(new Response(bytes));
+assert.equal(await pending,null);assert.equal(signal.aborted,true);
+loader=make((_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener("abort",()=>reject(Error("timeout")),{once:true})),{deadlineMs:5});
+assert.equal(await loader.load(url),null);
+const saved=AbortSignal.timeout;
+try {AbortSignal.timeout=undefined;assert.equal((await make(async()=>new Response(bytes)).load(url)).type,"image/png");}
+finally {AbortSignal.timeout=saved;}
+console.log("PASS: offline artwork, image detection, optional failure, size bounds, stale account, cancellation, timeout, legacy Safari");
