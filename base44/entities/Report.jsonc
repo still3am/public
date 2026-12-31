@@ -33,6 +33,7 @@
         "artist",
         "moment",
         "moment_comment",
+        "song_moment",
         "note"
       ]
     },
@@ -43,8 +44,12 @@
       "type": "string",
       "default": ""
     },
-    "note_key": {"type":"string"},
-    "note_owner": {"type":"string"},
+    "note_key": {
+      "type": "string"
+    },
+    "note_owner": {
+      "type": "string"
+    },
     "moment_id": {
       "type": "string"
     }
