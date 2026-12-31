@@ -110,7 +110,7 @@ export default async function handleRequest(req) {
   if(d.action==='moderate') {
    admin();const r=await s.entities.Report.get(d.id);
    if(d.remove) {
-    const map={track:'Track',comment:'ProfileComment',annotation:'TrackAnnotation',suggestion:'Suggestion',notification:'Notification',artist:'Artist',moment:'Moment',moment_comment:'MomentComment'};
+    const map={track:'Track',comment:'ProfileComment',annotation:'TrackAnnotation',suggestion:'Suggestion',notification:'Notification',artist:'Artist',moment:'Moment',moment_comment:'MomentComment',song_moment:'SongMoment'};
     const name=map[r.target_type||'track'],id=r.target_id||r.track_id;
     if(r.target_type==='note'){
      const note=await readNoteScope(s,r.target_id,r.note_key);
@@ -126,6 +126,14 @@ export default async function handleRequest(req) {
     }else if(name==='Track')await s.entities.Track.update(id,{is_published:false,approval_status:'rejected'});
     else if(name==='Moment')await s.entities.Moment.update(id,{status:'deleted',caption:'',lyric_excerpt:'',media:[],liker_ids:[],emoji_reactions:[]});
     else if(name==='MomentComment')await s.entities.MomentComment.update(id,{status:'deleted',body:''});
+    else if(name==='SongMoment'){
+     const target=await s.entities.SongMoment.get(id);
+     if(target?.id!==id||target.track_id!==r.track_id)err('Reported Song Moment unavailable',404);
+     const query={track_id:target.track_id,author_id:target.author_id,status:'published',...(target.kind==='reaction'?{kind:'reaction',bucket_ms:target.bucket_ms}:{kind:'comment',request_id:target.request_id})};
+     await s.entities.SongMoment.updateMany(query,{$set:{status:'deleted',emoji:'',body:''}});
+     const confirmed=await s.entities.SongMoment.get(id);
+     if(confirmed?.status!=='deleted')err('Removal could not be confirmed',409);
+    }
     else if(name)await s.entities[name].delete(id);
     else err('Use account suspension for user reports');
    }
