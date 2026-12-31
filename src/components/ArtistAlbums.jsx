@@ -1,5 +1,6 @@
 import AutoRecover from "@/components/AutoRecover";
 import {findSongInfo} from '@/lib/songInfo';
+import {publicCatalogInfoAllowed} from '@/lib/trackFacts';
 import {canInferAlbum,rememberAlbumInfo,applyAlbumInfo} from '@/lib/albumEnrichment';
 import {memo,useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -24,7 +25,7 @@ function ArtistAlbums({tracks,artistName}){
  const [recoveredRevision,setRecoveredRevision]=useState(0),[identifying,setIdentifying]=useState(false);
  useEffect(()=>{let active=true;
  // Limit optional external credit enrichment per artist visit; render the existing albums immediately.
- const missing=tracks.filter(t=>{const row=applyAlbumInfo(t);return canInferAlbum(row);}).slice(0,6);
+ const missing=tracks.filter(t=>{const row=applyAlbumInfo(t);return publicCatalogInfoAllowed(row)&&canInferAlbum(row);}).slice(0,6);
  if(!missing.length){setIdentifying(false);return;}
  setIdentifying(true);
  (async()=>{let recovered=false;for(const track of missing){if(!active)break;try{const info=await findSongInfo(track);if(active&&rememberAlbumInfo(track,info))recovered=true;}catch{break;}}if(active){if(recovered)setRecoveredRevision(n=>n+1);setIdentifying(false);}})();
