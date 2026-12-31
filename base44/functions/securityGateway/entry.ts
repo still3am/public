@@ -524,7 +524,7 @@ export default async function handleRequest(req) {
           if(old.is_published&&old.approval_status==='approved'&&!isAdmin)fail('Approved catalog releases cannot be deleted with a personal copy. Contact an administrator.',409);
           await svc.entities.CatalogSubmission.updateMany({source_track_id:id,status:'pending'},{$set:{status:'withdrawn',review_note:'Private source removed by owner.'}});
           // Keep the track until cleanup succeeds so a failed request remains retryable.
-          for(const name of ['Like','Lyrics','TrackAnnotation','LibraryItem','PlayEvent','LoungeQueueItem','Notification','PublicNote'])await svc.entities[name].deleteMany({track_id:id});
+          for(const name of ['Like','Lyrics','TrackAnnotation','SongMoment','LibraryItem','PlayEvent','LoungeQueueItem','Notification','PublicNote'])await svc.entities[name].deleteMany({track_id:id});
           await svc.entities.Playlist.updateMany({track_ids:{$in:[id]}},{$pull:{track_ids:id}});
           await svc.entities.PublicProfile.updateMany({featured_track_id:id},{$set:{featured_track_id:''}});
           await svc.entities.PublicProfile.updateMany({top_track_ids:{$in:[id]}},{$pull:{top_track_ids:id}});
