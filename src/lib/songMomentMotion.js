@@ -1,5 +1,5 @@
 // UI-only reaction motion; never changes seek position or playback rate.
-export const SONG_MOMENT_FLOAT_MS=2300;
+export const SONG_MOMENT_FLOAT_MS=3000;
 export function crossedSongMomentReactions(items,previous,next,duration){
  if(!previous||!next||previous.key!==next.key||!previous.playing||!next.playing||
     !Number.isFinite(previous.position)||!Number.isFinite(next.position)||!Number.isFinite(duration)||duration<=0)return [];

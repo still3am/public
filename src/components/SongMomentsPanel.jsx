@@ -33,7 +33,7 @@ const errorText=error=>{
 export default function SongMomentsPanel({track,userId,position,duration,playing=false,onSeek,service,overlay=true}){
  const key=JSON.stringify([userId,track?.id]);
  const [scope,setScope]=useState(key),[open,setOpen]=useState(false),[anchor,setAnchor]=useState(null),[target,setTarget]=useState(null),[items,setItems]=useState([]),[buckets,setBuckets]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('reaction'),[emoji,setEmoji]=useState(''),[body,setBody]=useState(''),[picker,setPicker]=useState(false),[loaded,setLoaded]=useState(false),[reportTarget,setReportTarget]=useState(null),[reason,setReason]=useState('Harassment'),[notice,setNotice]=useState('');
- const [floats,setFloats]=useState([]),floatTimers=useRef(new Map()),floatSerial=useRef(0),lastPlayback=useRef(null);
+ const [floats,setFloats]=useState([]),floatTimers=useRef(new Map()),floatSerial=useRef(0),lastPlayback=useRef(null),postedReaction=useRef(null);
  const version=useRef(0),identity=useRef(key),operation=useRef(null),request=useRef(null),sliderHost=useRef(null),loadingRef=useRef(null);
  identity.current=key;
  const available=!!(track?.id&&track.is_published&&track.approval_status==='approved'&&track.rights_confirmed!==false&&userId&&service&&durationMs(duration));
@@ -41,7 +41,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  function clearFloating(){for(const timer of floatTimers.current.values())clearTimeout(timer);floatTimers.current.clear();}
  function floatEmoji(timestamp,emojiValue){if(!available||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(duration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%3-1)*11}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
  function resetDraft(){setEmoji('');setBody('');setPicker(false);setKind('reaction');request.current=null;}
- useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
+ useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();postedReaction.current=null;lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
  useEffect(()=>{if(!available&&open){version.current++;operation.current=null;setOpen(false);setLoading(false);setBusy(false);}},[available,open]);
  async function load(clear=false){
   if(!available||operation.current||loadingRef.current)return;
@@ -83,7 +83,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
    const result=await service.create({...payload,request_id:request.current.id});
    if(!current(v,k)||operation.current!==op)return;
    if(result?.success!==true)throw Error('Song Moment not confirmed');
-   if(kind==='reaction'){rememberEmoji(reactionEmoji);floatEmoji(target,reactionEmoji);}resetDraft();operation.current=null;setBusy(false);setOpen(false);setReportTarget(null);await load();
+   if(kind==='reaction'){rememberEmoji(reactionEmoji);postedReaction.current={key,timestamp:target,emoji:reactionEmoji};}resetDraft();operation.current=null;setBusy(false);setOpen(false);setReportTarget(null);await load();
   }catch(e){if(current(v,k)&&operation.current===op)setError(errorText(e));}
   finally{if(operation.current===op){operation.current=null;if(current(v,k))setBusy(false);}}
  }
@@ -111,6 +111,8 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
   void load(true);
   return()=>{clearInterval(timer);for(const event of ['follows:changed','blocks:changed','account:cleared'])window.removeEventListener(event,invalidate);window.removeEventListener('focus',focus);};
  },[available,key]);
+ // Start the confirmed-post animation after the sheet has closed, not behind it.
+ useEffect(()=>{if(open||postedReaction.current?.key!==key)return;const reaction=postedReaction.current;postedReaction.current=null;floatEmoji(reaction.timestamp,reaction.emoji);},[open,key]);
  useEffect(()=>{
   const previous=lastPlayback.current,next={key,position,playing};lastPlayback.current=next;
   if(!available||scope!==key){return;}
@@ -135,7 +137,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  const bottom=anchor?Math.min(Math.max(12,viewportHeight-anchor.y+22),Math.max(12,viewportHeight-260)):24;
  return <div ref={sliderHost} className="song-moments-seek-host">
   <PlaybackSeekSlider key={track?.id} position={position} duration={duration} onSeek={seekAt} overlay={overlay} onHold={canHold?openAt:undefined} momentMarkers={markers}/>
-  {canHold&&floats.length>0&&<div className="song-moment-floating-layer" aria-hidden="true">{floats.map(item=><span key={item.id} className="song-moment-floating-emoji" style={{left:100*item.timestamp/durationMs(duration)+'%', '--moment-drift':item.drift+'px','--moment-drift-early':item.drift*.15+'px','--moment-drift-mid':item.drift*.35+'px','--moment-drift-late':item.drift*.7+'px'}}>{item.emoji}</span>)}</div>}
+  {canHold&&floats.length>0&&<div className="song-moment-floating-layer" aria-hidden="true">{floats.map(item=><span key={item.id} className="song-moment-floating-emoji" style={{left:100*item.timestamp/durationMs(duration)+'%', '--moment-drift':item.drift+'px','--moment-drift-early':item.drift*.15+'px','--moment-drift-mid':item.drift*.35+'px','--moment-drift-late':item.drift*.7+'px','--moment-tilt-start':item.id%2?'-19deg':'19deg','--moment-tilt-mid':item.id%2?'9deg':'-9deg','--moment-tilt-end':item.id%2?'14deg':'-14deg'}}>{item.emoji}</span>)}</div>}
   {canHold&&<Dialog.Root open={open} onOpenChange={changeOpen}>
   <Dialog.Portal>
    <Dialog.Overlay className="song-moments-overlay song-moments-hold-overlay"/>
