@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-31T00:51:39.989Z",
+  "asOf": "2026-12-31T00:59:43.974Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1128,
+  "historicalCorrections": 1149,
   "remainingOther": 846,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–070",
-    "corrected from in batches056–070",
-    "corrected to in batches056–070",
-    "inventory after batches056–070",
+    "unchanged verified in batches056–071",
+    "corrected from in batches056–071",
+    "corrected to in batches056–071",
+    "inventory after batches056–071",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–070 exact readback complete. 396 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
+  "status": "Batches056–071 exact readback complete. 418 distinct tracks independently confirmed this pass, not all 8664; 4243 lack duration. Current labels 96.",
   "rows": [
     [
       "Afro House",
@@ -48,8 +48,8 @@
       50,
       3,
       0,
-      1,
-      51,
+      2,
+      52,
       47
     ],
     [
@@ -192,8 +192,8 @@
       85,
       2,
       0,
-      1,
-      86,
+      13,
+      98,
       83
     ],
     [
@@ -282,8 +282,8 @@
       6,
       2,
       0,
-      2,
-      8,
+      3,
+      9,
       4
     ],
     [
@@ -318,8 +318,8 @@
       37,
       3,
       0,
-      0,
-      37,
+      1,
+      38,
       34
     ],
     [
@@ -515,10 +515,10 @@
       "Latin",
       649,
       1,
-      4,
+      25,
       2,
-      647,
-      644
+      626,
+      623
     ],
     [
       "Latin Pop",
@@ -543,8 +543,8 @@
       20,
       3,
       0,
-      2,
-      22,
+      5,
+      25,
       17
     ],
     [
@@ -696,8 +696,8 @@
       127,
       3,
       1,
-      7,
-      133,
+      10,
+      136,
       123
     ],
     [
@@ -721,11 +721,11 @@
     [
       "Salsa",
       19,
-      0,
+      1,
       0,
       0,
       19,
-      19
+      18
     ],
     [
       "Sertanejo",
