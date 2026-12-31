@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {summarizeAlbumFacts,formatAlbumRuntime} from '../src/lib/albumFacts.js';
+const t=(id,duration_seconds,release_year,genre)=>({id,duration_seconds,release_year,genre});
+let facts=summarizeAlbumFacts([t('a',210,2024,'R&B'),t('b',240,'2024','r&b')]);
+assert.deepEqual(facts,{count:2,year:2024,genre:'R&B',genres:['R&B'],runtime:'7 min 30 sec',fullDuration:true,durationIncomplete:false});
+facts=summarizeAlbumFacts([t('a',210,2024,'R&B'),t('b',0,0,'Other')]);
+assert.equal(facts.durationIncomplete,true);assert.equal(facts.fullDuration,false);assert.equal(facts.runtime,'3 min 30 sec');assert.equal(facts.year,null);assert.equal(facts.genre,null);assert.deepEqual(facts.genres,['R&B']);
+facts=summarizeAlbumFacts([t('a',300,2020,'Rock'),t('b','120',2021,' Pop ')]);
+assert.equal(facts.year,null);assert.equal(facts.genre,null);assert.deepEqual(facts.genres,['Pop','Rock']);assert.equal(facts.runtime,'7 min');
+facts=summarizeAlbumFacts([t('a',Infinity,'not year','unknown genre'),t('b',true,true,'None'),t('c',-123,2201,'n/a'),t('e','0x30',2020.5,' Other ')]);
+assert.equal(facts.runtime,'');assert.equal(facts.year,null);assert.equal(facts.genre,null);assert.deepEqual(facts.genres,[]);assert.equal(facts.durationIncomplete,true);
+facts=summarizeAlbumFacts([t('a',45,2020,'Jazz'),t('a',45,2020,'Jazz'),{duration_seconds:3600}]);
+assert.equal(facts.count,1);assert.equal(facts.runtime,'45 sec');assert.equal(facts.year,2020);
+assert.deepEqual(summarizeAlbumFacts([]),{count:0,year:null,genre:null,genres:[],runtime:'',fullDuration:false,durationIncomplete:false});
+assert.equal(formatAlbumRuntime(3600),'1 hr');assert.equal(formatAlbumRuntime(7500),'2 hr 5 min');assert.equal(formatAlbumRuntime(0),'');assert.equal(formatAlbumRuntime(600.99),'10 min');assert.equal(formatAlbumRuntime(61),'1 min 1 sec');
+console.log('Album facts: seven scenario groups passed.');
