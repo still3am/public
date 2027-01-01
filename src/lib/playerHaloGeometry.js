@@ -26,3 +26,10 @@ export function haloTime(seconds){
  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),rest=String(s%60).padStart(2,"0");
  return h?h+":"+String(m).padStart(2,"0")+":"+rest:m+":"+rest;
 }
+
+// Bloom stays behind the true clock. It never paints an unplayed section.
+export function playerHaloTrail(percent){
+ const played=finite(percent)?clamp(percent,0,100):0;
+ const length=Math.min(7.5,played),core=Math.min(2.2,played);
+ return {length,offset:-(played-length),core,coreOffset:-(played-core),visible:played>0&&played<100};
+}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {playerHaloPath,playerHaloProgress,playerHaloShouldEase,haloTime} from "../src/lib/playerHaloGeometry.js";
+import {playerHaloPath,playerHaloProgress,playerHaloShouldEase,haloTime,playerHaloTrail} from "../src/lib/playerHaloGeometry.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("real rounded perimeter starts at top center and closes clockwise",()=>{
  assert.equal(playerHaloPath(320,66,22),"M 160 1.5 H 298 A 20.5 20.5 0 0 1 318.5 22 V 44 A 20.5 20.5 0 0 1 298 64.5 H 22 A 20.5 20.5 0 0 1 1.5 44 V 22 A 20.5 20.5 0 0 1 22 1.5 H 160 Z");
@@ -34,7 +34,7 @@ test("one real perimeter in mini-player, full desktop seek and song moment contr
  assert.ok(!bar.includes('width:percent+"%"'));
  assert.ok(bar.includes("<PlaybackSeekSlider"));
  assert.equal((bar.match(/<section aria-label="Music player"/g)||[]).length,1);
- assert.equal((halo.match(/pathLength="100"/g)||[]).length,3);
+ assert.equal((halo.match(/pathLength="100"/g)||[]).length,6);
  assert.ok(halo.includes('strokeDashoffset={progress.headOffset}'));
  assert.ok(halo.includes('role="progressbar"'));assert.ok(halo.includes('aria-valuetext='));
  assert.ok(halo.includes("ResizeObserver"));assert.ok(!halo.includes("requestAnimationFrame("));
@@ -42,3 +42,24 @@ test("one real perimeter in mini-player, full desktop seek and song moment contr
  assert.ok(css.includes(".player-dock-mobile-progress{display:none}"));
  assert.ok(css.includes("prefers-reduced-motion:no-preference"));
 });
+
+ test("glow tail and core end at actual progress, never extend into remaining time",()=>{
+ for(const percent of [0,.1,1,2.2,7.5,25,50,99.9,100,140]){
+  const p=Math.min(100,Math.max(0,percent)),trail=playerHaloTrail(percent);
+  assert.ok(trail.length<=p&&trail.core<=p);
+  assert.ok(Math.abs(-trail.offset+trail.length-p)<1e-9);
+  assert.ok(Math.abs(-trail.coreOffset+trail.core-p)<1e-9);
+  assert.equal(trail.visible,p>0&&p<100);
+ }
+ assert.deepEqual(playerHaloTrail(50),{length:7.5,offset:-42.5,core:2.2,coreOffset:-47.8,visible:true});
+ });
+ test("one edge-only bloom filter, stationary progress and high-contrast fallback",()=>{
+ const halo=read("src/components/PlayerProgressHalo.jsx"),css=read("src/components/player-dock.css");
+ assert.equal((halo.match(/feGaussianBlur/g)||[]).length,1);
+ assert.ok(halo.includes('className="player-halo-bloom-layer"'));
+ assert.ok(halo.includes('strokeDashoffset={trail.offset}'));
+ assert.ok(halo.includes('strokeDashoffset={trail.coreOffset}'));
+ assert.ok(css.includes('player-halo-bloom-layer{display:none}'));
+ assert.ok(css.includes('--player-halo-bloom:#8fceff'));
+ assert.ok(!css.includes('animation:player-halo'));
+ });
