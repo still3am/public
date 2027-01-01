@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T18:52:42.378Z",
+  "asOf": "2027-01-01T19:20:14.752Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1515,
+  "historicalCorrections": 1527,
   "remainingOther": 574,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–136",
-    "corrected from in batches056–136",
-    "corrected to in batches056–136",
-    "inventory after batches056–136",
+    "unchanged verified in batches056–137",
+    "corrected from in batches056–137",
+    "corrected to in batches056–137",
+    "inventory after batches056–137",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–136 exact readback. 1323 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–137 exact readback. 1340 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       33,
       0,
-      29,
-      209,
+      38,
+      218,
       147
     ],
     [
@@ -262,11 +262,11 @@
     [
       "Dance",
       143,
-      29,
-      4,
-      9,
-      148,
-      110
+      32,
+      5,
+      11,
+      149,
+      106
     ],
     [
       "Dance-Pop",
@@ -343,11 +343,11 @@
     [
       "Electronic",
       139,
-      20,
-      7,
+      21,
+      9,
       3,
-      135,
-      112
+      133,
+      109
     ],
     [
       "Emo Rap",
@@ -435,8 +435,8 @@
       31,
       5,
       1,
-      2,
-      32,
+      3,
+      33,
       25
     ],
     [
@@ -712,11 +712,11 @@
     [
       "Rock",
       143,
-      37,
+      38,
+      15,
       6,
-      6,
-      143,
-      100
+      134,
+      90
     ],
     [
       "Salsa",

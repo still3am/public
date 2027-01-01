@@ -1,0 +1,225 @@
+{
+  "asOf": "2027-01-01T19:20:14.752Z",
+  "batch": 137,
+  "scope": "Exact published, approved, rights-confirmed tracks in Rock, Dance and Electronic; recording and reference duration within one second; retain valid crossovers.",
+  "decisions": [
+    {
+      "id": "6a69e70dddd4b94d0f660a65",
+      "title": "Everyday Life",
+      "artist": "Coldplay",
+      "duration_seconds": 259,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 258,
+      "source": "https://music.apple.com/us/album/everyday-life/1484143521",
+      "reason": "Exact album track and specific Alternative label"
+    },
+    {
+      "id": "6a69e7012364f41c3ffa8c52",
+      "title": "Champion Of The World",
+      "artist": "Coldplay",
+      "duration_seconds": 258,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 257,
+      "source": "https://music.apple.com/us/album/everyday-life/1484143521",
+      "reason": "Exact album title and duration, Alternative"
+    },
+    {
+      "id": "6a69e6b63882bab2280af373",
+      "title": "Daddy",
+      "artist": "Coldplay",
+      "duration_seconds": 298,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 298,
+      "source": "https://music.apple.com/us/album/everyday-life/1484143521",
+      "reason": "Exact album title and duration, Alternative"
+    },
+    {
+      "id": "6a69e6a3765e29c7eb5f4228",
+      "title": "Arabesque",
+      "artist": "Coldplay",
+      "duration_seconds": 340,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 340,
+      "source": "https://music.apple.com/us/album/everyday-life/1484143521",
+      "reason": "Exact album title and duration, Alternative"
+    },
+    {
+      "id": "6a69e68fbb663b424a1746c9",
+      "title": "Old Friends",
+      "artist": "Coldplay",
+      "duration_seconds": 147,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 146,
+      "source": "https://music.apple.com/us/album/everyday-life/1484143521",
+      "reason": "Exact album title and duration, Alternative"
+    },
+    {
+      "id": "6a69e7506436251b5e50b56a",
+      "title": "Violet Hill",
+      "artist": "Coldplay",
+      "duration_seconds": 223,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 222,
+      "source": "https://music.apple.com/us/album/viva-la-vida-or-death-and-all-his-friends/1122773394",
+      "reason": "Exact original recording, Alternative"
+    },
+    {
+      "id": "6a69e70c1a7b515a7bcb472c",
+      "title": "Always in My Head",
+      "artist": "Coldplay",
+      "duration_seconds": 217,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 216,
+      "source": "https://music.apple.com/us/album/ghost-stories/829909653",
+      "reason": "Exact studio recording, Alternative"
+    },
+    {
+      "id": "6a69e6e812a31320d0d08d40",
+      "title": "Flags",
+      "artist": "Coldplay",
+      "duration_seconds": 217,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 216,
+      "source": "https://www.qobuz.com/us-en/album/flags-coldplay/vhdty830j13ea",
+      "reason": "Exact single, Alternative & Indie"
+    },
+    {
+      "id": "6a69e6832aacdcba3e314faa",
+      "title": "Fix You - Live in Buenos Aires",
+      "artist": "Coldplay",
+      "duration_seconds": 328,
+      "genre": "Rock",
+      "target": "Alternative",
+      "referenceSeconds": 327,
+      "source": "https://www.qobuz.com/us-en/album/fix-you-coldplay/qpv3oahmu7tla",
+      "reason": "Exact named live recording, Alternative & Indie"
+    },
+    {
+      "id": "6a69e697380999d0896abd90",
+      "title": "See You Soon",
+      "artist": "Coldplay",
+      "duration_seconds": 171,
+      "genre": "Rock",
+      "target": "Rock",
+      "referenceSeconds": 171,
+      "source": "https://www.qobuz.com/us-en/album/the-blue-room-coldplay/0724388782555",
+      "reason": "Exact EP recording labeled Rock; existing crossover valid"
+    },
+    {
+      "id": "6b188473b2312db844437f20",
+      "title": "Sexy Bitch (feat. Akon)",
+      "artist": "David Guetta, Akon",
+      "album_name": "One More Love",
+      "duration_seconds": 196,
+      "genre": "Dance",
+      "target": "House",
+      "referenceSeconds": 195,
+      "source": "https://www.beatport.com/track/sexy-bitch-feat-akon/14607463",
+      "reason": "Explicit Electro House original, mapped to existing House"
+    },
+    {
+      "id": "6a6adfaaae9f7f5752f58074",
+      "title": "All Falls Down",
+      "artist": "Alan Walker, Noah Cyrus, Digital Farm Animals, Juliander",
+      "duration_seconds": 199,
+      "genre": "Electronic",
+      "target": "Dance",
+      "referenceSeconds": 199,
+      "source": "https://www.beatport.com/track/all-falls-down/9879642",
+      "reason": "Exact original credited collaborators, Dance/Pop"
+    },
+    {
+      "id": "6a67f3125ff4d6324759ce0b",
+      "title": "Good Things Fall Apart (with Jon Bellion)",
+      "artist": "ILLENIUM, Jon Bellion",
+      "duration_seconds": 217,
+      "genre": "Electronic",
+      "target": "Dance",
+      "referenceSeconds": 216,
+      "source": "https://www.beatport.com/track/good-things-fall-apart/12423563",
+      "reason": "Original mix, Dance/Pop"
+    },
+    {
+      "id": "6b0ed77da460dc35aacb7071",
+      "title": "Stargazing",
+      "artist": "Kygo, Justin Jesso",
+      "album_name": "Stargazing - EP",
+      "duration_seconds": 237,
+      "genre": "Dance",
+      "target": "Dance",
+      "referenceSeconds": 236,
+      "source": "https://www.qobuz.com/us-en/album/stargazing-ep-kygo/ssblrctp4cfja",
+      "reason": "Exact EP, Dance"
+    },
+    {
+      "id": "6b0ed74254cc888eef05b65d",
+      "title": "Raging (feat. Kodaline)",
+      "artist": "Kygo, Kodaline",
+      "album_name": "Raging (feat. Kodaline)",
+      "duration_seconds": 224,
+      "genre": "Dance",
+      "target": "Dance",
+      "referenceSeconds": 224,
+      "source": "https://www.beatport.com/track/raging/7792401",
+      "reason": "Exact original mix Dance/Pop"
+    },
+    {
+      "id": "6b0ed750b0026d29562bc0d0",
+      "title": "Rockabye (feat. Sean Paul & Anne-Marie)",
+      "artist": "Clean Bandit, Anne-Marie, Sean Paul",
+      "album_name": "What Is Love? (Deluxe Edition)",
+      "duration_seconds": 250,
+      "genre": "Dance",
+      "target": "Dance",
+      "referenceSeconds": 251,
+      "source": "https://www.qobuz.com/us-en/album/what-is-love-clean-bandit/pgjhfrkz8ghba",
+      "reason": "Exact deluxe album and collaborators, Electronic Dance"
+    },
+    {
+      "id": "6a6819d30301deb88d02e24f",
+      "title": "Powerful (feat. Ellie Goulding & Tarrus Riley)",
+      "artist": "Major Lazer, Ellie Goulding, Tarrus Riley",
+      "duration_seconds": 206,
+      "genre": "Electronic",
+      "target": "Electronic",
+      "referenceSeconds": 206,
+      "source": "https://www.beatport.com/track/powerful/20362978",
+      "reason": "Exact original collaborations, Electronica label; retained crossover"
+    }
+  ],
+  "holds": [
+    {
+      "title": "Coloratura",
+      "reason": "Progressive rock crossover; album pop tag not enough to change."
+    },
+    {
+      "title": "We Be Burnin'",
+      "reason": "Multiple versions and broad Pop/Dancehall descriptors; no exact version confirmation."
+    },
+    {
+      "title": "Beautiful Now",
+      "reason": "Exact original duration not confirmed; only extended and intro."
+    }
+  ],
+  "readback": {
+    "exact": 17,
+    "updated": 12
+  },
+  "counts": {
+    "historicalCorrections": 1527,
+    "remainingOther": 574,
+    "corrected": 510,
+    "screened_not_confirmed": 1861,
+    "unchanged": 830,
+    "unverified": 5463,
+    "verified": 1340
+  }
+}
