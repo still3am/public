@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T10:52:33.516Z",
+  "asOf": "2027-01-01T11:20:33.946Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch119 exact readback. 1089 independently verified distinct records (414 corrected, 675 unchanged), 2002 screened/unconfirmed, 5573 without per-ID outcome. Historical 1431 verified corrections distinct from this pass; 620 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch120 exact readback. 1098 independently verified distinct records (419 corrected, 679 unchanged), 1997 screened/unconfirmed, 5569 without per-ID outcome. Historical 1436 verified corrections distinct from this pass; 615 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -504,9 +504,9 @@
     [
       "Other",
       901,
-      281,
+      286,
       0,
-      242,
+      237,
       378
     ],
     [
@@ -521,9 +521,9 @@
       "Pop",
       1196,
       27,
-      153,
+      157,
       168,
-      848
+      844
     ],
     [
       "Pop Punk",

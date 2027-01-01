@@ -1,0 +1,259 @@
+{
+  "batch": 120,
+  "asOf": "2027-01-01T11:20:33.946Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6b188473756eed36bcbaa68a",
+        "title": "Smack That",
+        "artist": "Akon, Eminem",
+        "album_name": "Konvicted",
+        "duration_seconds": 212,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 213,
+      "source": "https://www.qobuz.com/ie-en/album/smack-that-eminem-akon/0060251712218",
+      "reason": "Konvict original explicit single with Eminem; Hip-Hop/Rap"
+    },
+    {
+      "row": {
+        "id": "6b18876c2c76b587ef060599",
+        "title": "piano in the sky",
+        "artist": "Mikayla Geier",
+        "album_name": "piano in the sky",
+        "duration_seconds": 130,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 130,
+      "source": "https://www.qobuz.com/us-en/album/hot-pot-mikayla-geier/d8hp5m65f18db ; https://music.apple.com/us/album/hot-pot/1838999441",
+      "reason": "AWAL HOT POT recording Pop"
+    },
+    {
+      "row": {
+        "id": "6b1887a55e6b3cd8eb131c06",
+        "title": "Tú",
+        "artist": "maye",
+        "album_name": "Tú",
+        "duration_seconds": 207,
+        "genre": "Other"
+      },
+      "target": "Latin Pop",
+      "refSeconds": 206,
+      "source": "https://www.qobuz.com/us-en/album/tu-maye/yb821p3p56gfc ; https://music.apple.com/us/album/t%C3%BA-single/1477112157",
+      "reason": "EO/Pink Poetry original single Apple Pop Latino"
+    },
+    {
+      "row": {
+        "id": "6b1887a28d8f4a98152ffb56",
+        "title": "Time Time Time (I'm in the Palm of Your Hand)",
+        "artist": "Yndling",
+        "album_name": "Time Time Time (I'm in the Palm of Your Hand)",
+        "duration_seconds": 210,
+        "genre": "Other"
+      },
+      "target": "Alternative",
+      "refSeconds": 211,
+      "source": "https://music.apple.com/us/album/time-time-time-im-in-the-palm-of-your-hand-single/1840640169 ; https://open.spotify.com/album/3EKXvszVGLCqYN3eriHXIO",
+      "reason": "Spirit Goth single and album exact recording Alternative"
+    },
+    {
+      "row": {
+        "id": "6b1884e19114651c95bf7afc",
+        "title": "You Make Me Feel... (feat. Sabi)",
+        "artist": "Cobra Starship, Sabi",
+        "album_name": "Night Shades",
+        "duration_seconds": 216,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 215,
+      "source": "https://www.qobuz.com/us-en/album/night-shades-cobra-starship/0075679967060 ; https://music.apple.com/us/album/you-make-me-feel-feat-sabi-single/523492197",
+      "reason": "Original Fueled By Ramen recording Apple Pop; dance-pop crossover"
+    },
+    {
+      "row": {
+        "id": "6b1885426109eb1b342ddace",
+        "title": "The Tornado",
+        "artist": "Owl City",
+        "album_name": "Coco Moon",
+        "duration_seconds": 289,
+        "genre": "Pop"
+      },
+      "target": "Pop",
+      "refSeconds": 289,
+      "source": "https://www.qobuz.com/us-en/album/coco-moon-owl-city/la8m0fd1ry6ma",
+      "reason": "Original Sky Harbor Pop album"
+    },
+    {
+      "row": {
+        "id": "6b1884f1825f3d50f4424f2b",
+        "title": "Vitamin Sea",
+        "artist": "Owl City",
+        "album_name": "Coco Moon",
+        "duration_seconds": 278,
+        "genre": "Pop"
+      },
+      "target": "Pop",
+      "refSeconds": 278,
+      "source": "https://www.qobuz.com/us-en/album/coco-moon-owl-city/la8m0fd1ry6ma",
+      "reason": "Original Sky Harbor Pop album"
+    },
+    {
+      "row": {
+        "id": "6b18852e41877a3bf3ceeb3a",
+        "title": "Up All Night",
+        "artist": "Owl City",
+        "album_name": "Ultraviolet",
+        "duration_seconds": 231,
+        "genre": "Pop"
+      },
+      "target": "Pop",
+      "refSeconds": 230,
+      "source": "https://www.qobuz.com/us-en/album/ultraviolet-owl-city/0060254735408",
+      "reason": "Original Republic Pop EP"
+    },
+    {
+      "row": {
+        "id": "6b188500f52b10d96b7b5ba0",
+        "title": "Wolf Bite",
+        "artist": "Owl City",
+        "album_name": "Ultraviolet",
+        "duration_seconds": 230,
+        "genre": "Pop"
+      },
+      "target": "Pop",
+      "refSeconds": 229,
+      "source": "https://www.qobuz.com/us-en/album/ultraviolet-owl-city/0060254735408",
+      "reason": "Original Republic Pop EP"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b1887a55e6b3cd8eb131c06",
+      "title": "Tú",
+      "artist": "maye",
+      "album_name": "Tú",
+      "duration_seconds": 207,
+      "genre": "Latin Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1887a28d8f4a98152ffb56",
+      "title": "Time Time Time (I'm in the Palm of Your Hand)",
+      "artist": "Yndling",
+      "album_name": "Time Time Time (I'm in the Palm of Your Hand)",
+      "duration_seconds": 210,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18876c2c76b587ef060599",
+      "title": "piano in the sky",
+      "artist": "Mikayla Geier",
+      "album_name": "piano in the sky",
+      "duration_seconds": 130,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1885426109eb1b342ddace",
+      "title": "The Tornado",
+      "artist": "Owl City",
+      "album_name": "Coco Moon",
+      "duration_seconds": 289,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18852e41877a3bf3ceeb3a",
+      "title": "Up All Night",
+      "artist": "Owl City",
+      "album_name": "Ultraviolet",
+      "duration_seconds": 231,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188500f52b10d96b7b5ba0",
+      "title": "Wolf Bite",
+      "artist": "Owl City",
+      "album_name": "Ultraviolet",
+      "duration_seconds": 230,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1884f1825f3d50f4424f2b",
+      "title": "Vitamin Sea",
+      "artist": "Owl City",
+      "album_name": "Coco Moon",
+      "duration_seconds": 278,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1884e19114651c95bf7afc",
+      "title": "You Make Me Feel... (feat. Sabi)",
+      "artist": "Cobra Starship, Sabi",
+      "album_name": "Night Shades",
+      "duration_seconds": 216,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188473756eed36bcbaa68a",
+      "title": "Smack That",
+      "artist": "Akon, Eminem",
+      "album_name": "Konvicted",
+      "duration_seconds": 212,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "title": "Relationship",
+      "reason": "218 vs 215 seconds"
+    },
+    {
+      "title": "We No Speak Americano",
+      "reason": "157 seconds matches JT edit but title not exact"
+    },
+    {
+      "title": "Samurai",
+      "reason": "Exact MPB recording; no matching existing MPB category, keep pending taxonomy decision"
+    },
+    {
+      "title": "Siren Song",
+      "reason": "225 vs 217 seconds"
+    },
+    {
+      "title": "Take over Control",
+      "reason": "177 vs 208 seconds radio edit"
+    }
+  ],
+  "historicalCorrections": 1436,
+  "remainingOther": 615,
+  "independentVerified": 1098
+}
