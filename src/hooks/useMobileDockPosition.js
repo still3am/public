@@ -67,14 +67,14 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
  return {edge,preference,edges,setPosition,geometry,getGeometry};
 }
 
-// Shared desktop pickup: hold or drag P., rotate near the target and settle
-// magnetically. A quick pull on the *collapsed* grip still reveals normally.
-export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCustomize}){
+// Shared desktop pickup from the clear mobile grip. Fast inward pulls reveal;
+// holding the grip picks up the full dock and its magnetic orientation.
+export function useMobileDockRelocation({navRef,position,dock,blocked,route}){
  const cleanup=useRef(null),settling=useRef(null),suppress=useRef(false);
- const latest=useRef({position,dock,blocked,onCustomize});latest.current={position,dock,blocked,onCustomize};
+ const latest=useRef({position,dock,blocked});latest.current={position,dock,blocked};
  const report=()=>window.dispatchEvent(new Event("public:rail-motion-settled"));
  useEffect(()=>()=>{cleanup.current?.();settling.current?.cancel()},[route,blocked]);
- function start(e,fromGrip){
+ function start(e){
   const cur=latest.current,nav=navRef.current,handle=e.currentTarget;
   if(!e.isPrimary||e.button!==0||cur.blocked||!nav)return;
   cleanup.current?.();suppress.current=false;
@@ -82,7 +82,7 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCu
   const measured=cur.position.getGeometry.current?.()??cur.position.geometry;
   const canRelocate=!!measured&&measured.edges.length>1;
   const geom=measured??{bounds:{left:0,top:0,right:innerWidth,bottom:innerHeight},edges:[original]};
-  if(fromGrip)cur.dock.gripHandlers.onPointerDown(e);
+  cur.dock.gripHandlers.onPointerDown(e);
   const landing=settling.current;
   if(landing?.playState==="running")landing.pause();
   let active=false,stopped=false,disqualified=false,next=original,frame=0,base,grab,grabPixels,px=x,py=y;
@@ -110,7 +110,7 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCu
    nav.dataset.dockDragging="true";
    nav.dataset.dockTarget=original;
    // Keep the captured grip mounted but reveal the entire bar as it lifts.
-   if(fromGrip)latest.current.dock.gripHandlers.onPointerCancel();
+   latest.current.dock.gripHandlers.onPointerCancel();
    measure();
    if(!base.width||!base.height){delete nav.dataset.dockDragging;delete nav.dataset.dockTarget;return}
    grab=railGrab(original,held,{x,y});grabPixels=railGrabPixels(original,base,grab);
@@ -122,12 +122,8 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCu
    if(stopped||p.pointerId!==id)return;
    px=p.clientX;py=p.clientY;
    if(!active){
-    if(fromGrip){
-     if(Math.hypot(px-x,py-y)>=railPickupSlop(p.pointerType)){clearTimeout(timer);disqualified=true;}
-     latest.current.dock.gripHandlers.onPointerMove(p);return;
-    }
-    if(Math.hypot(px-x,py-y)<railPickupSlop(p.pointerType))return;
-    begin();if(!active)return;
+    if(Math.hypot(px-x,py-y)>=railPickupSlop(p.pointerType)){clearTimeout(timer);disqualified=true;}
+    latest.current.dock.gripHandlers.onPointerMove(p);return;
    }
    if(p.cancelable)p.preventDefault();
    if(!frame)frame=requestAnimationFrame(()=>render());
@@ -141,10 +137,8 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCu
    document.removeEventListener("visibilitychange",visibility);handle.removeEventListener("lostpointercapture",stop);
    try{if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id)}catch{}
    if(!active){
-    if(fromGrip){
-     if(p?.type==="pointerup")latest.current.dock.gripHandlers.onPointerUp(p);
-     else latest.current.dock.gripHandlers.onPointerCancel();
-    }
+    if(p?.type==="pointerup")latest.current.dock.gripHandlers.onPointerUp(p);
+    else latest.current.dock.gripHandlers.onPointerCancel();
     if(landing?.playState==="paused")landing.play();else report();
     return;
    }
@@ -178,12 +172,11 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCu
   window.addEventListener("pointermove",move,true);window.addEventListener("pointerup",stop,true);window.addEventListener("pointercancel",stop,true);
   window.addEventListener("blur",cancel);window.addEventListener("resize",cancel);
  }
- function click(e,fromGrip){
+ function click(e){
   if(suppress.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppress.current=false;return}
-  if(fromGrip)latest.current.dock.gripHandlers.onClick(e);else latest.current.onCustomize();
+  latest.current.dock.gripHandlers.onClick(e);
  }
  return {
-  gripHandlers:{onPointerDown:e=>start(e,true),onClick:e=>click(e,true),onContextMenu:e=>e.preventDefault()},
-  brandHandlers:{onPointerDown:e=>start(e,false),onClick:e=>click(e,false),onDragStart:e=>e.preventDefault(),onContextMenu:e=>e.preventDefault()}
+  gripHandlers:{onPointerDown:start,onClick:click,onContextMenu:e=>e.preventDefault(),onDragStart:e=>e.preventDefault()}
  };
 }

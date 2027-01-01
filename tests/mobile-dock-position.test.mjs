@@ -14,8 +14,8 @@ test("live bar wires account edge to reveal; search stays at bottom",()=>{
 test("grip drag never commandeers ordinary tab or profile; direct control has settings alternative",()=>{
  assert.ok(bar.includes('data-mobile-dock-reveal className="mobile-dock-reveal"'));
  assert.ok(bar.includes('{...relocation.gripHandlers}'));
- assert.ok(bar.includes('{...relocation.brandHandlers}'));
- assert.ok(bar.includes('aria-label="Move navigation"'));
+ assert.ok(!bar.includes('aria-label="Move navigation"'));
+ assert.ok(!bar.includes('mobile-dock-brand'));
  assert.ok(bar.includes('profilePress.handlers'));
  assert.ok(hook.includes('RAIL_PICKUP_MS'));
  assert.ok(hook.includes('window.addEventListener("pointermove",move,true)'));

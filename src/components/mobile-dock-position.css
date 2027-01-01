@@ -73,16 +73,6 @@
 }
 
 @media(max-width:767px){
- /* The P. handle is always visible while navigation is shown. Narrow phones
-    scroll the tab row like the desktop rail instead of shrinking tap targets. */
- html body .public-app .mobile-tab-bar:not([data-mobile-edge=left]):not([data-mobile-edge=right])>.mobile-nav-pill{
-  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;
- }
- html body .public-app .mobile-tab-bar>.mobile-nav-pill::-webkit-scrollbar{display:none}
- html body .public-app .mobile-tab-bar .mobile-dock-brand{
-  min-width:44px;touch-action:none!important;cursor:grab;user-select:none;-webkit-touch-callout:none;scroll-snap-align:start;
- }
- html body .public-app .mobile-tab-bar[data-dock-dragging=true] .mobile-dock-brand{cursor:grabbing}
  html body .public-app .mobile-tab-bar[data-dock-dragging=true] > :is(.mobile-nav-pill,.mobile-nav-search){
   opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;pointer-events:none!important;
  }

@@ -15,7 +15,7 @@ function target(){
 }
 function fixture({collapsed=false,edges=["bottom","top","left","right"]}={}){
  const window=target(),document=target(),handle=target(),captured=new Set(),timers=new Map(),frames=new Map();
- let i=0,commits=[],gestures=[],reveal=0,customize=0;
+ let i=0,commits=[],gestures=[],reveal=0;
  handle.setPointerCapture=id=>captured.add(id);handle.hasPointerCapture=id=>captured.has(id);
  handle.releasePointerCapture=id=>{captured.delete(id);handle.fire("lostpointercapture",{pointerId:id})};
  const el={dataset:{mobileEdge:"bottom",mobileDocked:"bottom"},style:{translate:""},isConnected:true,
@@ -33,24 +33,24 @@ function fixture({collapsed=false,edges=["bottom","top","left","right"]}={}){
  const dock={collapsed,reveal(){reveal++},gripHandlers:{onPointerDown(){gestures.push("down")},onPointerMove(){gestures.push("move")},onPointerUp(){gestures.push("up")},onPointerCancel(){gestures.push("cancel")},onClick(){gestures.push("click")}}};
  const hook=new Function("window","document","innerWidth","setTimeout","clearTimeout","requestAnimationFrame","cancelAnimationFrame","useRef","useEffect","flushSync","Event",source)(window,document,390,
   fn=>{const id=++i;timers.set(id,fn);return id},id=>timers.delete(id),fn=>{const id=++i;frames.set(id,fn);return id},id=>frames.delete(id),value=>({current:value}),()=>{},fn=>fn(),class {constructor(type){this.type=type}});
- const h=hook({navRef:{current:el},position,dock,blocked:false,route:"/",onCustomize:()=>customize++});
- const press=(grip=false)=>{const pick=grip?h.gripHandlers:h.brandHandlers;pick.onPointerDown({isPrimary:true,button:0,pointerId:7,clientX:grip?195:35,clientY:780,currentTarget:handle});return pick};
+ const h=hook({navRef:{current:el},position,dock,blocked:false,route:"/"});
+ const press=()=>{const pick=h.gripHandlers;pick.onPointerDown({isPrimary:true,button:0,pointerId:7,clientX:195,clientY:780,currentTarget:handle});return pick};
  const flush=map=>{for(const [id,fn] of [...map]){map.delete(id);fn()}};
- return {el,h,press,window,handle,captured,commits,gestures,timers,frames,flushTimers:()=>flush(timers),flushFrames:()=>flush(frames),reveal:()=>reveal,customize:()=>customize};
+ return {el,h,press,window,handle,captured,commits,gestures,timers,frames,flushTimers:()=>flush(timers),flushFrames:()=>flush(frames),reveal:()=>reveal};
 }
-test("P. immediately picks up on movement, turns full dock near side, and persists only on release",()=>{
- const f=fixture(),p=f.press();
+test("Holding the clear grip picks up the full dock, rotates, and persists only on release",()=>{
+ const f=fixture({collapsed:true}),p=f.press();f.flushTimers();
  f.window.fire("pointermove",{pointerId:7,clientX:20,clientY:350,pointerType:"touch"});f.flushFrames();
  assert.equal(f.el.dataset.dockDragging,"true");assert.equal(f.el.dataset.mobileEdge,"left");assert.equal(f.el.dataset.mobileDocked,"bottom");
  f.window.fire("pointerup",{pointerId:7,clientX:20,clientY:350});assert.deepEqual(f.commits,["left"]);assert.equal(f.el.dataset.dockDragging,undefined);assert.equal(f.captured.size,0);
- p.onClick({detail:1,preventDefault(){},stopPropagation(){}});assert.equal(f.customize(),0);
+ p.onClick({detail:1,preventDefault(){},stopPropagation(){}});assert.ok(!f.gestures.includes("click"));
 });
 test("collapsed grip short pull reveals, stationary hold drags full dock",()=>{
- let f=fixture({collapsed:true});f.press(true);
+ let f=fixture({collapsed:true});f.press();
  f.window.fire("pointermove",{pointerId:7,clientX:195,clientY:735,pointerType:"touch"});f.flushTimers();
  assert.equal(f.el.dataset.dockDragging,undefined);
  f.window.fire("pointerup",{pointerId:7,clientX:195,clientY:735});assert.deepEqual(f.gestures,["down","move","up"]);assert.deepEqual(f.commits,[]);
- f=fixture({collapsed:true});f.press(true);f.flushTimers();assert.equal(f.el.dataset.dockDragging,"true");
+ f=fixture({collapsed:true});f.press();f.flushTimers();assert.equal(f.el.dataset.dockDragging,"true");
  f.window.fire("pointermove",{pointerId:7,clientX:370,clientY:360,pointerType:"touch"});f.flushFrames();assert.equal(f.el.dataset.mobileEdge,"right");
  f.window.fire("pointerup",{pointerId:7,clientX:370,clientY:360});assert.deepEqual(f.commits,["right"]);assert.equal(f.reveal(),1);
 });
@@ -59,7 +59,7 @@ test("cancellation or lost capture restores old edge without storing anything",(
  f.handle.fire("lostpointercapture",{pointerId:7});assert.equal(f.el.dataset.mobileEdge,"bottom");assert.deepEqual(f.commits,[]);assert.equal(f.el.dataset.dockDragging,undefined);assert.equal(f.captured.size,0);
 });
 test("single-edge small viewport still permits basic grip reveal",()=>{
- const f=fixture({collapsed:true,edges:["bottom"]});f.press(true);f.flushTimers();
+ const f=fixture({collapsed:true,edges:["bottom"]});f.press();f.flushTimers();
  f.window.fire("pointermove",{pointerId:7,clientX:195,clientY:738,pointerType:"touch"});
  f.window.fire("pointerup",{pointerId:7,clientX:195,clientY:738});assert.deepEqual(f.gestures,["down","move","up"]);assert.deepEqual(f.commits,[]);
 });
