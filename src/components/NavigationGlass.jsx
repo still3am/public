@@ -96,10 +96,16 @@ export function useGlassReflections(){
   const halo=createHaloActivity({allowed:()=>!document.hidden&&!reduced.matches});
   const isGrip=el=>el.matches(".mobile-dock-reveal-rim");
   const gripIsCollapsed=el=>el.closest(".mobile-tab-bar")?.dataset.collapsed==="true";
+  const isMobilePane=el=>el.matches(".mobile-nav-pill,.mobile-nav-search");
+  const rimIsVisible=el=>{
+    if(isGrip(el)&&!gripIsCollapsed(el))return false;
+    if(isMobilePane(el)&&gripIsCollapsed(el)&&!el.closest(".mobile-tab-bar")?.hasAttribute("data-dock-revealing"))return false;
+    return getComputedStyle(el).visibility!=="hidden";
+  };
   const wakeRim=(el,measure=true)=>{
     if(!el?.matches(rimSelector)||!el.matches(selector))return;
-    if(isGrip(el)&&!gripIsCollapsed(el))return;
-    if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height||getComputedStyle(el).visibility==="hidden")return;}
+    if(!rimIsVisible(el))return;
+    if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height)return;}
     halo.pulse(el,isGrip(el)?4800:undefined);
   };
   let corner=0,navigation=false,level=0,echoX,echoY,settling=false;
@@ -285,6 +291,7 @@ export function useGlassReflections(){
   // Measure only on resize. Each straight and semicircle gets time proportional to its length.
   const rims=new Set();
   let visibleGrip=null;
+  let visibleMobilePanes=new Set();
   const wakeRims=()=>{for(const el of rims)wakeRim(el);};
   const wakeFocused=event=>{wakeRim(event.target.closest?.(".mobile-dock-reveal")?.querySelector(".mobile-dock-reveal-rim")||event.target.closest?.(selector));};
   const sizing=typeof ResizeObserver==="undefined"?null:new ResizeObserver(entries=>{
@@ -302,13 +309,14 @@ export function useGlassReflections(){
     for(const el of rims)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       sizing?.unobserve(el);rims.delete(el);
     }
-    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches&&getComputedStyle(el).visibility!=="hidden"&&(!isGrip(el)||gripIsCollapsed(el)));
+    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches&&rimIsVisible(el));
     scanFrame=0;
     for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       resetTone(el);activeSurfaces.delete(el);
     }
-    if(contrastMedia.matches){visibleGrip=null;return;}
+    if(contrastMedia.matches){visibleGrip=null;visibleMobilePanes.clear();return;}
     let nextGrip=null;
+    const nextMobilePanes=new Set();
     const tones=[];
     const position=(scrollSource?.scrollTop||0)+(scrollSource?.scrollLeft||0);
     const light=(33+12*Math.sin(position/260)).toFixed(1)+"%";
@@ -325,6 +333,13 @@ export function useGlassReflections(){
         }
         continue;
       }
+      if(isMobilePane(el)){
+        // Search and the pill are already mounted. Restart their light on
+        // every reveal, including a finger scrub, not only on initial mount.
+        if(!rimIsVisible(el))continue;
+        nextMobilePanes.add(el);
+        if(!visibleMobilePanes.has(el))wakeRim(el);
+      }
       if(el.matches(".glass-sample"))continue;
       activeSurfaces.add(el);
       // Do not sample the animated middle of a drag; the dock emits its final position.
@@ -335,6 +350,7 @@ export function useGlassReflections(){
       for(const target of [el,...el.querySelectorAll(controls)])tones.push([target,opaque?"":toneAt(el,target)]);
     }
     visibleGrip=nextGrip;
+    visibleMobilePanes=nextMobilePanes;
     for(const [target,tone] of tones){
       if(tone===(target.dataset.pmTone||""))continue;
       if(tone)target.dataset.pmTone=tone;else target.removeAttribute("data-pm-tone");
@@ -343,7 +359,7 @@ export function useGlassReflections(){
   const queueScan=()=>{if(!document.hidden&&!scanFrame)scanFrame=requestAnimationFrame(refresh)};
   const visibility=()=>{
     document.documentElement.toggleAttribute('data-public-motion-paused',document.hidden);
-    if(document.hidden){visibleGrip=null;stop();halo.clear();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
+    if(document.hidden){visibleGrip=null;visibleMobilePanes.clear();stop();halo.clear();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
   };
   const scroll=event=>{
     if(!activeSurfaces.size||document.hidden)return;
@@ -365,7 +381,7 @@ export function useGlassReflections(){
     });
     if(changed||[...activeSurfaces].some(el=>!el.isConnected))queueScan();
   });
-  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed"]});
+  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed","data-dock-revealing"]});
   surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-public-palette","data-profile-palette-mode"]});
   visibility();document.addEventListener('visibilitychange',visibility);
   contrastMedia.addEventListener?.("change",queueScan);
@@ -378,7 +394,7 @@ export function useGlassReflections(){
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
-  const motionPreferenceChanged=()=>{stop();visibleGrip=null;if(reduced.matches)halo.clear();else wakeRims();queueScan();};
+  const motionPreferenceChanged=()=>{stop();visibleGrip=null;visibleMobilePanes.clear();if(reduced.matches)halo.clear();else wakeRims();queueScan();};
   reduced.addEventListener?.("change",motionPreferenceChanged);
   return ()=>{
     stop();halo.clear();document.removeEventListener('visibilitychange',visibility);document.documentElement.removeAttribute('data-public-motion-paused');

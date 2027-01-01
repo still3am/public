@@ -29,13 +29,32 @@ test("collapsed grip shares bounded rim orbit and scaled lighting",()=>{
  assert.ok(css.includes("--halo-axis:ellipse 13px 5px"));
  assert.ok(css.includes("mobile-dock-reveal-rim)::before"));
  assert.ok(glass.includes('if(grip){if(surface)clear();wakeRim(grip);return;}'));
- assert.ok(glass.includes('getComputedStyle(el).visibility==="hidden"'));
+ assert.ok(glass.includes('getComputedStyle(el).visibility!=="hidden"'));
 });
 
 test("grip animates immediately on each collapse, runs two quick laps, and pauses when hidden",()=>{
  assert.ok(glass.includes('if(visibleGrip!==el)wakeRim(el)'));
  assert.ok(glass.includes('halo.pulse(el,isGrip(el)?4800:undefined)'));
- assert.ok(glass.includes('(!isGrip(el)||gripIsCollapsed(el))'));
+ assert.ok(glass.includes('if(isGrip(el)&&!gripIsCollapsed(el))return false;'));
  assert.ok(css.includes('animation-duration:2.4s'));
  assert.ok(css.includes('animation:pm-grip-halo-sweep 2.4s linear infinite'));
+});
+
+
+test("the two main panes wake on every reveal and stop while fully collapsed",()=>{
+ assert.ok(glass.includes('if(!visibleMobilePanes.has(el))wakeRim(el)'));
+ assert.ok(glass.includes('visibleMobilePanes=nextMobilePanes'));
+ assert.ok(glass.includes('halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches&&rimIsVisible(el))'));
+ assert.ok(glass.includes('"data-collapsed","data-dock-revealing"'));
+ const helper=glass.slice(glass.indexOf('const gripIsCollapsed='),glass.indexOf('const wakeRim='));
+ const make=(kind,collapsed,revealing,visibility="visible")=>({matches:s=>s.split(',').includes(kind),closest:()=>({dataset:{collapsed:String(collapsed)},hasAttribute:()=>revealing}),visibility});
+ const visible=new Function('isGrip','getComputedStyle',helper+'return rimIsVisible;')(el=>el.matches('.mobile-dock-reveal-rim'),el=>({visibility:el.visibility}));
+ for(const pane of ['.mobile-nav-pill','.mobile-nav-search']){
+  assert.equal(visible(make(pane,false,false)),true);
+  assert.equal(visible(make(pane,true,false)),false);
+  assert.equal(visible(make(pane,true,true)),true);
+  assert.equal(visible(make(pane,false,false,'hidden')),false);
+ }
+ assert.equal(visible(make('.mobile-dock-reveal-rim',true,false)),true);
+ assert.equal(visible(make('.mobile-dock-reveal-rim',false,false)),false);
 });

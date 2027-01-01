@@ -106,7 +106,7 @@ export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = 
    const nav=navRef.current;
    if(!nav)return;
    const progress=dockRevealProgress(edge,dx,dy);
-   nav.setAttribute("data-dock-revealing","");
+   if(!nav.hasAttribute("data-dock-revealing"))nav.setAttribute("data-dock-revealing","");
    nav.style.setProperty("--public-dock-reveal-progress",progress.toFixed(3));
   },
   onPointerUp(event){
