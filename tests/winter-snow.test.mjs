@@ -8,8 +8,8 @@ test("winter is enabled by default December and January, switch is available yea
  assert.equal(snowPreference("off",new Date(2027,0,1)),false);assert.equal(snowPreference("on",new Date(2027,5,1)),true);
 });
 test("density bounded for phone, tablet and huge displays",()=>{
- assert.ok(snowCount(390,844)>=20);assert.ok(snowCount(1024,1366)>snowCount(390,844));
- assert.equal(snowCount(10000,10000),120);assert.equal(snowCount(0,900),0);assert.equal(snowCount(NaN,800),0);
+ assert.ok(snowCount(390,844)>=32);assert.ok(snowCount(1024,1366)>snowCount(390,844));
+ assert.equal(snowCount(10000,10000),136);assert.equal(snowCount(0,900),0);assert.equal(snowCount(NaN,800),0);
 });
 test("snow drifts downward, wraps, and cannot jump after hidden tab suspension",()=>{
  const flake=makeSnowflake(390,844,()=>.5);const y=flake.y;advanceSnowflake(flake,5,390,844);assert.ok(flake.y>y&&flake.y-y<5);
