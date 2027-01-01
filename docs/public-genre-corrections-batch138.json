@@ -1,0 +1,126 @@
+{
+  "asOf": "2027-01-01T19:51:55.554Z",
+  "batch": 138,
+  "scope": "Four exact approved publicly published Latin tracks. Preserve correct broad labels if no narrower reliable genre.",
+  "decisions": [
+    {
+      "id": "6b188d2c4e0af90a7245f941",
+      "title": "Padre Tiempo",
+      "artist": "Eladio Carrion",
+      "album_name": "3MEN2 KBRN",
+      "duration_seconds": 220,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Latin",
+      "referenceSeconds": 219,
+      "source": "https://www.beatport.com/track/padre-tiempo/23091206",
+      "reason": "Exact label original Latin, no unambiguous narrower official genre."
+    },
+    {
+      "id": "6b188d09d286747970bbcf81",
+      "title": "TQMQA",
+      "artist": "Eladio Carrion",
+      "album_name": "TQMQA",
+      "duration_seconds": 170,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Latin",
+      "referenceSeconds": 169,
+      "source": "https://www.beatport.com/track/tqmqa/23094484",
+      "reason": "Exact label original Latin, no unambiguous narrower official genre."
+    },
+    {
+      "id": "6b188a9b08ab168a649fb37c",
+      "title": "Somos Iguales",
+      "artist": "JHAYCO, Zion & Lennox",
+      "album_name": "Somos Iguales",
+      "duration_seconds": 237,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Reggaeton",
+      "referenceSeconds": 237,
+      "source": "https://music.apple.com/us/album/somos-iguales-single/1650911616",
+      "reason": "Single explicitly describes reggaeton; official UMG compilation track 3:57 https://music.apple.com/us/album/sonidos-efervescentes-vol-4/1689655145"
+    },
+    {
+      "id": "6b1888e70274c852f4170c8c",
+      "title": "Por Ti",
+      "artist": "Dalvin La Melodia",
+      "album_name": "Por Ti",
+      "duration_seconds": 199,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Bachata",
+      "referenceSeconds": 199,
+      "source": "https://music.apple.com/us/playlist/dalvin-la-melodias-la-bachata-volvi%C3%B3-set-list/pl.19a41fc7ffdc4243b092cc1660e8bcce",
+      "reason": "Exact 3:19 original single in official Bachata Volvió setlist; original tropical single https://music.apple.com/us/album/por-ti-single/1810061721; artist’s bachata tour"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b188d2c4e0af90a7245f941",
+      "title": "Padre Tiempo",
+      "artist": "Eladio Carrion",
+      "album_name": "3MEN2 KBRN",
+      "duration_seconds": 220,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188d09d286747970bbcf81",
+      "title": "TQMQA",
+      "artist": "Eladio Carrion",
+      "album_name": "TQMQA",
+      "duration_seconds": 170,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188a9b08ab168a649fb37c",
+      "title": "Somos Iguales",
+      "artist": "JHAYCO, Zion & Lennox",
+      "album_name": "Somos Iguales",
+      "duration_seconds": 237,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1888e70274c852f4170c8c",
+      "title": "Por Ti",
+      "artist": "Dalvin La Melodia",
+      "album_name": "Por Ti",
+      "duration_seconds": 199,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "holds": [
+    "JHAYCO Famouz duration variants",
+    "PLEBADA additional contributor not verified"
+  ],
+  "totals": {
+    "historical": 1529,
+    "other": 574,
+    "verified": 1344,
+    "corrected": 512,
+    "unchanged": 832,
+    "screened": 1857,
+    "noOutcome": 5463
+  }
+}
