@@ -1,0 +1,314 @@
+{
+  "asOf": "2027-01-01T18:21:02.381Z",
+  "batch": 135,
+  "scope": "Exact published, approved, rights-confirmed tracks in Pop, Hip-Hop and R&B; recording and reference duration within one second; valid crossovers retained.",
+  "decisions": [
+    {
+      "id": "6b188721074d76134be06764",
+      "title": "West Coast",
+      "artist": "Lana Del Rey",
+      "album_name": "Ultraviolence (Deluxe)",
+      "duration_seconds": 257,
+      "genre": "Pop",
+      "target": "Alternative",
+      "referenceSeconds": 256,
+      "source": "https://music.apple.com/us/album/ultraviolence-deluxe/1440818509",
+      "reason": "Exact deluxe album title and Alternative label"
+    },
+    {
+      "id": "6b188587a59e3d2a4dece039",
+      "title": "Verge",
+      "artist": "Owl City, Aloe Blacc",
+      "album_name": "Mobile Orchestra",
+      "duration_seconds": 213,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 212,
+      "source": "https://www.qobuz.com/us-en/album/mobile-orchestra-owl-city/0060254734751",
+      "reason": "Exact album and Aloe Blacc appearance; Pop"
+    },
+    {
+      "id": "6b18853ce99c8b6ccef24df3",
+      "title": "You’re Not Alone",
+      "artist": "Owl City, Britt Nicole",
+      "album_name": "Mobile Orchestra",
+      "duration_seconds": 235,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 234,
+      "source": "https://www.qobuz.com/us-en/album/mobile-orchestra-owl-city/0060254734751",
+      "reason": "Exact album and Britt Nicole appearance; Pop"
+    },
+    {
+      "id": "6b188525efc0e72f36b9bcfb",
+      "title": "Silhouette",
+      "artist": "Owl City",
+      "album_name": "The Midsummer Station",
+      "duration_seconds": 252,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 251,
+      "source": "https://www.qobuz.com/nz-en/album/the-midsummer-station-owl-city/0060253707205",
+      "reason": "Exact album, Pop"
+    },
+    {
+      "id": "6b188c24a384a39d7492843b",
+      "title": "Sage Time",
+      "artist": "Aminé",
+      "album_name": "13 Months of Sunshine",
+      "duration_seconds": 186,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 186,
+      "source": "https://music.apple.com/us/album/vacay/1803733232?i=1803733241",
+      "reason": "Exact original album, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b188c13d0a2e8217e6c81bc",
+      "title": "Vacay",
+      "artist": "Aminé",
+      "album_name": "13 Months of Sunshine",
+      "duration_seconds": 143,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 142,
+      "source": "https://music.apple.com/us/album/vacay/1803733232?i=1803733241",
+      "reason": "Exact original album, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b188c11274b178427405050",
+      "title": "Temptations",
+      "artist": "Aminé",
+      "album_name": "13 Months of Sunshine",
+      "duration_seconds": 153,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 152,
+      "source": "https://music.apple.com/us/album/vacay/1803733232?i=1803733241",
+      "reason": "Exact original album, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b188c0b97ea4b15bebe15f6",
+      "title": "Raspberry Kisses",
+      "artist": "Aminé",
+      "album_name": "13 Months of Sunshine",
+      "duration_seconds": 182,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 181,
+      "source": "https://music.apple.com/us/album/vacay/1803733232?i=1803733241",
+      "reason": "Exact original album, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b188c044336645f2fb1823d",
+      "title": "Sossaup",
+      "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA, Amaarae",
+      "album_name": "KAYTRAMINÉ",
+      "duration_seconds": 156,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 156,
+      "source": "https://www.qobuz.com/be-nl/album/kaytramine-kaytramine-amine-kaytranada/e32d8usory3cb",
+      "reason": "Exact original Amaarae collaboration, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b188bef0ac8381777f59d0e",
+      "title": "Rebuke",
+      "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA",
+      "album_name": "KAYTRAMINÉ",
+      "duration_seconds": 118,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 118,
+      "source": "https://www.qobuz.com/be-nl/album/kaytramine-kaytramine-amine-kaytranada/e32d8usory3cb",
+      "reason": "Exact original duo, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b188bc893d9edad6db0c0e5",
+      "title": "Westside",
+      "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA",
+      "album_name": "KAYTRAMINÉ",
+      "duration_seconds": 144,
+      "genre": "Hip-Hop",
+      "target": "Hip-Hop",
+      "referenceSeconds": 144,
+      "source": "https://www.qobuz.com/be-nl/album/kaytramine-kaytramine-amine-kaytranada/e32d8usory3cb",
+      "reason": "Exact original duo, Hip-Hop/Rap"
+    },
+    {
+      "id": "6b1886569f83ef848e7da2e4",
+      "title": "Superstition - Single Version",
+      "artist": "Stevie Wonder",
+      "album_name": "Number Ones",
+      "duration_seconds": 245,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 244,
+      "source": "https://www.qobuz.com/us-en/album/number-1s-stevie-wonder/bxlz5sxmt5gkb",
+      "reason": "Exact single version on Number 1s; R&B/Soul"
+    },
+    {
+      "id": "6b188644f25d37772346bac8",
+      "title": "Sir Duke",
+      "artist": "Stevie Wonder",
+      "album_name": "Songs In The Key Of Life",
+      "duration_seconds": 232,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 232,
+      "source": "https://www.qobuz.com/us-en/album/songs-in-the-key-of-life-stevie-wonder/nk7a8xdshzotc",
+      "reason": "Exact original album, R&B/Soul"
+    },
+    {
+      "id": "6b18863d2c753a3a0f210e74",
+      "title": "Part-Time Lover",
+      "artist": "Stevie Wonder",
+      "album_name": "In Square Circle",
+      "duration_seconds": 253,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 252,
+      "source": "https://music.apple.com/us/album/in-square-circle/1443168466",
+      "reason": "Exact album original, R&B/Soul"
+    },
+    {
+      "id": "6b18862c4431e06f5d5b7b8d",
+      "title": "You Are The Sunshine Of My Life",
+      "artist": "Stevie Wonder",
+      "album_name": "Talking Book",
+      "duration_seconds": 178,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 178,
+      "source": "https://www.qobuz.com/us-en/album/talking-book-stevie-wonder/0060253700237",
+      "reason": "Exact album version R&B"
+    },
+    {
+      "id": "6b18862204a654fd3cd89d0d",
+      "title": "Ribbon In The Sky",
+      "artist": "Stevie Wonder",
+      "album_name": "Original Musiquarium",
+      "duration_seconds": 337,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 336,
+      "source": "https://www.qobuz.com/us-en/album/original-musiquarium-stevie-wonder/ymk54phhy8t9b",
+      "reason": "Exact Original Musiquarium R&B/Soul"
+    },
+    {
+      "id": "6b188601845d573cb9c8ce57",
+      "title": "Yester‐Me, Yester‐You, Yesterday",
+      "artist": "Stevie Wonder",
+      "album_name": "My Cherie Amour",
+      "duration_seconds": 185,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 185,
+      "source": "https://www.qobuz.com/nl-nl/album/my-cherie-amour-stevie-wonder/0073746351792",
+      "reason": "Exact album version R&B"
+    },
+    {
+      "id": "6b1885fa52711f24b2c32a70",
+      "title": "You Haven't Done Nothin'",
+      "artist": "Stevie Wonder",
+      "album_name": "The Definitive Collection",
+      "duration_seconds": 203,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 202,
+      "source": "https://www.qobuz.com/us-en/album/the-definitive-collection-stevie-wonder/ok7b2mt92di5a",
+      "reason": "Exact compilation and track R&B/Soul"
+    },
+    {
+      "id": "6b1884d0a7fb7bcc432a054b",
+      "title": "Party Rock Anthem",
+      "artist": "LMFAO, Lauren Bennett, GoonRock",
+      "album_name": "Sorry For Party Rocking",
+      "duration_seconds": 262,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 262,
+      "source": "https://www.beatport.com/track/party-rock-anthem/20906394",
+      "reason": "Exact original credited label Pop"
+    },
+    {
+      "id": "6b1884c3db75f7c1e6f862c2",
+      "title": "Sexy And I Know It",
+      "artist": "LMFAO",
+      "album_name": "Sorry For Party Rocking",
+      "duration_seconds": 200,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 199,
+      "source": "https://www.beatport.com/track/sexy-and-i-know-it/20906395",
+      "reason": "Exact original credited label Pop"
+    },
+    {
+      "id": "6b1884e838002fe48db85821",
+      "title": "Replay",
+      "artist": "Iyaz",
+      "album_name": "Replay",
+      "duration_seconds": 182,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 181,
+      "source": "https://www.qobuz.com/us-en/album/replay-iyaz/0093624968351",
+      "reason": "Exact release title/artist unfeatured album version Pop"
+    },
+    {
+      "id": "6b18879aa7600bf7babaf016",
+      "title": "viscus",
+      "artist": "Oklou, FKA twigs",
+      "album_name": "choke enough (Deluxe)",
+      "duration_seconds": 221,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 220,
+      "source": "https://www.qobuz.com/us-en/playlists/oklou/64412370",
+      "reason": "Exact deluxe version; Pop per https://music.apple.com/us/album/choke-enough-deluxe/6780692259"
+    },
+    {
+      "id": "6b188ffc96700943fa96f17d",
+      "title": "take me by the hand",
+      "artist": "Oklou, Bladee",
+      "album_name": "choke enough",
+      "duration_seconds": 172,
+      "genre": "Pop",
+      "target": "Pop",
+      "referenceSeconds": 171,
+      "source": "https://www.qobuz.com/us-en/playlists/oklou/64412370",
+      "reason": "Exact title/artists original album, pop label corroborated by label description; Pop/electronic crossover retained"
+    }
+  ],
+  "holds": [
+    {
+      "title": "Unbelievable",
+      "reason": "194s vs 192s, hold"
+    },
+    {
+      "title": "This Isn't the End",
+      "reason": "204s vs 202s, hold"
+    },
+    {
+      "title": "We Can Work It Out",
+      "reason": "196s vs 199s, hold"
+    },
+    {
+      "title": "Part-Time Lover single",
+      "reason": "224s vs 222s, hold"
+    }
+  ],
+  "readback": {
+    "exact": 23,
+    "updated": 1
+  },
+  "counts": {
+    "historicalCorrections": 1513,
+    "remainingOther": 574,
+    "corrected": 496,
+    "screened_not_confirmed": 1878,
+    "unchanged": 813,
+    "unverified": 5477,
+    "verified": 1309
+  }
+}

@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T17:53:22.224Z",
+  "asOf": "2027-01-01T18:21:02.381Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1512,
+  "historicalCorrections": 1513,
   "remainingOther": 574,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–125",
-    "corrected from in batches056–125",
-    "corrected to in batches056–125",
-    "inventory after batches056–125",
+    "unchanged verified in batches056–135",
+    "corrected from in batches056–135",
+    "corrected to in batches056–135",
+    "inventory after batches056–135",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–134 exact readback. 1286 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–135 exact readback. 1309 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       33,
       0,
-      28,
-      208,
+      29,
+      209,
       147
     ],
     [
@@ -415,11 +415,11 @@
     [
       "Hip-Hop",
       2621,
-      156,
+      163,
       11,
       95,
       2705,
-      2454
+      2447
     ],
     [
       "Holiday",
@@ -631,11 +631,11 @@
     [
       "Pop",
       1196,
-      162,
-      27,
+      170,
+      28,
       50,
-      1219,
-      1007
+      1218,
+      998
     ],
     [
       "Pop Punk",
@@ -658,11 +658,11 @@
     [
       "R&B",
       1071,
-      110,
+      117,
       6,
       49,
       1114,
-      955
+      948
     ],
     [
       "Rage",
