@@ -1,0 +1,148 @@
+{
+  "asOf": "2027-01-01T22:20:59.212Z",
+  "batch": 142,
+  "scope": "Fresh R&B sample: five exact recordings verified, one correction and four retained crossovers.",
+  "decisions": [
+    {
+      "id": "6a6eaff6d951c0a1d4fa6a0f",
+      "title": "Favorite Song",
+      "artist": "Toosii",
+      "duration_seconds": 204,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 203,
+      "source": "https://music.apple.com/us/album/favorite-song-single/1670755692",
+      "durationSource": "https://www.qobuz.com/se-en/album/naujour-toosii/pgxweq2a2liab",
+      "reason": "Original single and original Capitol album both Hip-Hop/Rap; exact solo version 3:23."
+    },
+    {
+      "id": "6a6c4a81494de6d229591062",
+      "title": "My Favorite Part",
+      "artist": "Mac Miller, Ariana Grande",
+      "duration_seconds": 216,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 215,
+      "source": "https://music.apple.com/us/song/1746247035",
+      "durationSource": "https://www.qobuz.com/ca-en/album/the-divine-feminine-mac-miller/0093624918844",
+      "reason": "Warner original 3:35 singing duet; release editorial identifies soul/R&B crossover and track included in R&B collection, retain."
+    },
+    {
+      "id": "6a6d2f8808aab964edefbbe7",
+      "title": "American Boy",
+      "artist": "Estelle, Kanye West",
+      "duration_seconds": 285,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 284,
+      "source": "https://music.apple.com/us/album/american-boy-feat-kanye-west-single/1349339781",
+      "durationSource": "https://www.qobuz.com/us-en/album/american-boy-estelle/er3sf7ycirw0b",
+      "reason": "Original Estelle/Kanye single explicitly R&B/Soul; exact 4:44 original length."
+    },
+    {
+      "id": "6a6c4ab4cd91e47db83dad2c",
+      "title": "Remember the Time",
+      "artist": "Michael Jackson",
+      "duration_seconds": 239,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 240,
+      "source": "https://music.apple.com/us/playlist/new-jack-swing-essentials/pl.b379924af6474e20982b1545db2bffd9",
+      "durationSource": "https://www.qobuz.com/gb-en/album/dangerous-michael-jackson/0884977307832?ectrans=1",
+      "reason": "Original Dangerous album 4:00; Apple R&B New Jack Swing editorial lists exact song."
+    },
+    {
+      "id": "6a6c4a3c185c109f1d755a6d",
+      "title": "In the Closet",
+      "artist": "Michael Jackson",
+      "duration_seconds": 391,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 392,
+      "source": "https://music.apple.com/us/playlist/new-jack-swing-essentials/pl.b379924af6474e20982b1545db2bffd9",
+      "durationSource": "https://www.qobuz.com/es-es/album/dangerous-michael-jackson/0884977307832",
+      "reason": "Original Dangerous album 6:32; Apple R&B New Jack Swing editorial lists exact song."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6a6eaff6d951c0a1d4fa6a0f",
+      "title": "Favorite Song",
+      "artist": "Toosii",
+      "duration_seconds": 204,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6d2f8808aab964edefbbe7",
+      "title": "American Boy",
+      "artist": "Estelle, Kanye West",
+      "duration_seconds": 285,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6c4ab4cd91e47db83dad2c",
+      "title": "Remember the Time",
+      "artist": "Michael Jackson",
+      "duration_seconds": 239,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6c4a81494de6d229591062",
+      "title": "My Favorite Part",
+      "artist": "Mac Miller, Ariana Grande",
+      "duration_seconds": 216,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6c4a3c185c109f1d755a6d",
+      "title": "In the Closet",
+      "artist": "Michael Jackson",
+      "duration_seconds": 391,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "holds": [
+    "Most initial R&B sample tracks have zero catalog duration; hold.",
+    "Ariana Grande Positions pop/R&B crossover, no blanket relabel.",
+    "Daniel Caesar FRONTAL LOBE MUZIK original R&B classification confirmed but exact track-duration evidence incomplete."
+  ],
+  "totals": {
+    "historical": 1539,
+    "other": 574,
+    "verified": 1372,
+    "corrected": 522,
+    "unchanged": 850,
+    "screened": 1840,
+    "noOutcome": 5452
+  }
+}
