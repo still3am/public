@@ -1,0 +1,69 @@
+{
+  "asOf": "2027-01-01T22:55:06.543Z",
+  "batch": 143,
+  "scope": "Fresh Hip-Hop sample, four exact retained recordings. Indie sample 52 has no positive stored duration; no guessing. No Track writes required.",
+  "decisions": [
+    {
+      "id": "6b189c14110dcad5819c7c05",
+      "title": "Most Highest",
+      "artist": "Lil Baby",
+      "album_name": "FRESH (Deluxe)",
+      "duration_seconds": 210,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 210,
+      "source": "https://music.apple.com/us/album/fresh-deluxe/6839383557",
+      "reason": "FRESH (Deluxe), Quality Control/Motown, Apple original hip-hop album 3:30."
+    },
+    {
+      "id": "6b1892a1591e730e8890ec9d",
+      "title": "THRU THE NIGHT (feat. Bryson Tiller)",
+      "artist": "Jack Harlow, Bryson Tiller",
+      "album_name": "Confetti",
+      "duration_seconds": 128,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 128,
+      "source": "https://www.qobuz.com/us-en/album/confetti-jack-harlow/behezwanuxvha",
+      "reason": "Exact Confetti Generation Now/Atlantic track, 2:08 and Apple Hip-Hop editorial."
+    },
+    {
+      "id": "6b188f60b6b5ecad3e1be1ab",
+      "title": "Statement",
+      "artist": "G Herbo",
+      "album_name": "25",
+      "duration_seconds": 140,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 140,
+      "source": "https://www.qobuz.com/se-en/album/25-g-herbo/n4bjr2v0k4j4a",
+      "reason": "25 original Republic album Hip-Hop/Rap 2:20."
+    },
+    {
+      "id": "6b188f3af56448ed9b26ee8f",
+      "title": "Real Talk",
+      "artist": "Roddy Ricch",
+      "album_name": "The Big 3",
+      "duration_seconds": 183,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 183,
+      "source": "https://music.apple.com/us/album/the-big-3-single/1630478439",
+      "reason": "The Big 3 original Atlantic single 3:03, Hip-Hop/Rap."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
