@@ -79,3 +79,11 @@ test("preview is inert and cancellable, and pointer motion is disabled for reduc
  assert.ok(css.includes('[data-collapsed=true][data-dock-revealing] > :is(.mobile-nav-pill,.mobile-nav-search)'));
  assert.ok(css.includes('visibility:visible;transition:none!important;pointer-events:none!important'));
 });
+test("collapsed grip has a transparent center and retains a generous hit area",()=>{
+ const normal=css.match(/\.public-app \.mobile-tab-bar > \.mobile-dock-reveal > span\{([^}]+)\}/)?.[1];
+ const glass=css.match(/\.public-app\[data-nav-glass=on\] \.mobile-tab-bar > \.mobile-dock-reveal > span\{([^}]+)\}/)?.[1];
+ assert.ok(normal?.includes("background:transparent"));
+ assert.ok(glass?.includes("background:transparent"));
+ assert.ok(css.includes("min-width:72px;width:72px;height:44px;min-height:44px"));
+ assert.ok(css.includes("@media(prefers-reduced-transparency:reduce),(prefers-contrast:more)"));
+});

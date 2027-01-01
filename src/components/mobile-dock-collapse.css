@@ -14,14 +14,21 @@
   border:0;background:transparent;color:hsl(var(--foreground));
   pointer-events:auto;touch-action:none;cursor:pointer;z-index:1;
  }
+ /* A clear edge-lit grip, not an opaque home indicator. The hit area is unchanged. */
  .public-app .mobile-tab-bar > .mobile-dock-reveal > span{
-  display:block;width:39px;height:5px;border-radius:999px;
-  background:hsl(var(--foreground)/.72);
-  box-shadow:0 0 0 1px hsl(var(--background)/.6),0 1px 4px hsl(var(--background)/.75);
+  display:block;width:39px;height:7px;border-radius:999px;
+  background:transparent;
+  box-shadow:inset 0 0 0 .5px hsl(var(--foreground)/.34),inset 0 .65px .5px hsl(var(--foreground)/.42),inset 0 -.65px .5px hsl(var(--foreground)/.22),0 1px 3px hsl(var(--background)/.22);
  }
  .public-app[data-nav-glass=on] .mobile-tab-bar > .mobile-dock-reveal > span{
-  background:linear-gradient(180deg,hsl(var(--foreground)/.9),hsl(var(--foreground)/.55));
-  box-shadow:inset 0 1px .5px rgb(255 255 255/.22),0 0 0 .5px hsl(var(--background)/.8),0 2px 6px hsl(var(--background)/.45);
+  background:transparent;
+  box-shadow:inset 0 0 0 .5px hsl(var(--foreground)/.32),inset 0 .65px .5px rgb(255 255 255/.58),inset 0 -.65px .5px rgb(174 204 231/.34),0 1px 3px hsl(var(--background)/.18);
+ }
+ @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .public-app .mobile-tab-bar > .mobile-dock-reveal > span,
+  .public-app[data-nav-glass=on] .mobile-tab-bar > .mobile-dock-reveal > span{
+   background:hsl(var(--foreground));box-shadow:none;
+  }
  }
  .public-app .mobile-tab-bar > .mobile-dock-reveal:focus-visible{
   outline:2px solid hsl(var(--foreground));outline-offset:-3px;border-radius:14px;
@@ -46,5 +53,5 @@
   .public-app .mobile-tab-bar > .mobile-dock-reveal > span{animation:mobile-dock-grip-in 180ms ease both;}
   @keyframes mobile-dock-grip-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
  }
- @media(forced-colors:active){.public-app .mobile-tab-bar > .mobile-dock-reveal > span{background:ButtonText;box-shadow:none}}
+ @media(forced-colors:active){.public-app .mobile-tab-bar > .mobile-dock-reveal > span,.public-app[data-nav-glass=on] .mobile-tab-bar > .mobile-dock-reveal > span{background:ButtonText;box-shadow:none}}
 }
