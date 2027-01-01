@@ -36,9 +36,9 @@ export function projectAuthorizedSongMoments(rows,{track,viewerId,authorsWhoFoll
  // All sets are server-derived at request time. Nothing from an untrusted
  // client can populate them; no author identities are broadcast to a song room.
  for(const row of [...rows].sort(stableRowOrder)){
-  if(row?.track_id!==track.id||row.status!=='published'||!validId(row.id)||!validId(row.author_id)||blockedIds.has(row.author_id))continue;
+  if(row?.track_id!==track.id||!['published','private'].includes(row.status)||!validId(row.id)||!validId(row.author_id)||blockedIds.has(row.author_id))continue;
   const mine=row.author_id===viewerId;
-  if(!mine&&(!authorsWhoFollowViewer.has(row.author_id)||!visibleAuthors.has(row.author_id)))continue;
+  if(!mine&&(row.status==='private'||!authorsWhoFollowViewer.has(row.author_id)||!visibleAuthors.has(row.author_id)))continue;
   const stamp=exactSongMomentStamp(row.timestamp_ms,track.duration_seconds);
   if(!stamp||row.bucket_ms!==stamp.bucket_ms)continue;
   const isReaction=row.kind==='reaction'&&validSongMomentEmoji(row.emoji);
@@ -46,7 +46,7 @@ export function projectAuthorizedSongMoments(rows,{track,viewerId,authorsWhoFoll
   if(!isReaction&&!isComment)continue;
   const key=isReaction?JSON.stringify([row.author_id,stamp.bucket_ms,'reaction']):JSON.stringify([row.author_id,row.request_id,'comment']);
   if(seen.has(key))continue;seen.add(key);
-  result.push({id:row.id,author_id:row.author_id,kind:row.kind,...stamp,emoji:isReaction?row.emoji:'',body:isComment?row.body:'',mine,created_date:row.created_date});
+  result.push({id:row.id,author_id:row.author_id,kind:row.kind,...stamp,emoji:isReaction?row.emoji:'',body:isComment?row.body:'',mine,visibility:row.status==='private'?'private':'followed',created_date:row.created_date});
  }
  return result.sort((a,b)=>a.timestamp_ms-b.timestamp_ms||a.id.localeCompare(b.id));
 }
@@ -56,7 +56,7 @@ export function projectAuthorizedSongMoments(rows,{track,viewerId,authorsWhoFoll
 export function songMomentReactionBuckets(authorizedRows,minimumListeners=3){
  const groups=new Map();
  for(const row of authorizedRows){
-  if(row.kind!=='reaction'||!validSongMomentEmoji(row.emoji)||!Number.isSafeInteger(row.bucket_ms)||row.bucket_ms<0||!validId(row.author_id))continue;
+  if(row.visibility==='private'||row.kind!=='reaction'||!validSongMomentEmoji(row.emoji)||!Number.isSafeInteger(row.bucket_ms)||row.bucket_ms<0||!validId(row.author_id))continue;
   if(!groups.has(row.bucket_ms))groups.set(row.bucket_ms,new Set());
   groups.get(row.bucket_ms).add(row.author_id);
  }
