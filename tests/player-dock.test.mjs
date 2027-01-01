@@ -22,7 +22,7 @@ const stubs=`const useLocation=()=>({key:"library",pathname:"/library"});const R
 const useState=value=>{const index=globalThis.__dockStateIndex++;return [value,next=>globalThis.__dockUpdates.push([index,next])];},useRef=value=>({current:value}),useEffect=()=>{};
 const usePlayer=()=>globalThis.__dockPlayer,useToast=()=>({toast(){}}),useSidebarCollapsed=()=>({collapsed:false}),useOfflineCoverUrl=(id,url)=>url,useCoverUrl=url=>url;
 const Play="play",Pause="pause",SkipBack="previous",SkipForward="next",Volume2="volume",VolumeX="muted",ListMusic="queue",X="close";
-const PureBadge="pure",OverflowText="overflow",FullScreenPlayer="full-player",PlaybackSeekSlider="seek",QueuePanel="queue-panel",TrackOptionsMenu="track-options";\n`;
+const PureBadge="pure",OverflowText="overflow",FullScreenPlayer="full-player",PlaybackSeekSlider="seek",QueuePanel="queue-panel",TrackOptionsMenu="track-options",PlayerProgressHalo="player-progress-halo";\n`;
 const source=fs.readFileSync('src/components/PlayerBar.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const code=ts.transpileModule(stubs+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const {default:PlayerBar}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));

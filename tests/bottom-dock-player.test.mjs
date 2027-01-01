@@ -17,7 +17,7 @@ const React=globalThis.__React,{useState,useRef,useEffect}=React,usePlayer=()=>g
 const useOfflineCoverUrl=(id,url)=>url,useCoverUrl=url=>url;
 const Play=()=>null,Pause=Play,SkipBack=Play,SkipForward=Play,Volume2=Play,VolumeX=Play,ListMusic=Play,X=Play,Tv=Play;
 const OverflowText=({text})=>React.createElement("span",null,text),PureBadge=()=>null;
-const FullScreenPlayer=()=>null,QueuePanel=()=>null,TrackOptionsMenu=()=>null,PlaybackSeekSlider=()=>null;
+const FullScreenPlayer=()=>null,QueuePanel=()=>null,TrackOptionsMenu=()=>null,PlaybackSeekSlider=()=>null,PlayerProgressHalo=({position,duration})=>React.createElement("div",{className:"player-dock-mobile-progress",role:"progressbar","data-position":position,"data-duration":duration});
 `);
 const html=renderToStaticMarkup(React.createElement(bar.default));
 assert.equal((html.match(/player-surface/g)||[]).length,1,"exactly one player dock is mounted");
@@ -47,7 +47,7 @@ assert.match(surface.bottom,/90px/,"the capsule floats clear of the bottom dock"
 assert.equal(surface["--pm-player-radius"],"22px","the mobile capsule radius is reused");
 const layout=find("player-dock>.player-dock-layout");
 assert.equal(layout.display,"flex");assert.equal(layout["min-height"],"64px");assert.equal(layout.padding,"8px 10px","mobile height and padding are reused");
-assert.equal(find("player-dock-mobile-progress").display,"block","the mobile progress strip is shown");
+assert.equal(find("player-dock-mobile-progress").display,"block","the mobile perimeter progress is shown");
 assert.equal(find("player-dock .player-dock-mobile-controls").display,"flex");
 assert.equal(find("player-dock :is(.player-dock-center,.player-dock-tools)").display,"none","desktop-only seek, timestamps, volume and queue tools are condensed away");
 assert.equal(find("player-dock .player-dock-button")["min-height"],"44px","compact controls keep 44px tap targets");
