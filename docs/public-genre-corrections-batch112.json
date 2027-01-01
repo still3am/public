@@ -1,0 +1,221 @@
+{
+  "batch": 112,
+  "scope": "Approved published rights-confirmed positive-duration tracks only; exact original release metadata, preserving broad genres for crossover.",
+  "decisions": [
+    {
+      "id": "6a65c73b8d0eabddcb987709",
+      "title": "La Mentira   Remix",
+      "artist": "Brytiago, Rafa Pabón, Sech, Myke Towers, Cazzu, Rauw Alejandro",
+      "duration_seconds": 389,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 388,
+      "source": "https://music.apple.com/us/album/la-mentira-remix-feat-myke-towers-cazzu-rauw-alejandro/1785740232",
+      "reason": "Original Business Music single Urbano latino; Qobuz exact remix and collaborators 6:28 https://www.qobuz.com/us-en/album/la-mentira-brytiago-rafa-pabon-sech/b9dzfiw66dqsa.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a65c7487aa1126ad876a8d8",
+      "title": "Bellaquita",
+      "artist": "Dalex, Lenny Tavárez",
+      "duration_seconds": 205,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 204,
+      "source": "https://music.apple.com/us/album/bellaquita-single/1477914746",
+      "reason": "Original Rich Music single Urbano latino; Qobuz 3:24 https://www.qobuz.com/nl-nl/album/bellaquita-dalex-lenny-tavarez/ftbphyvql0dub; not the longer remix.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a65c74f1fbd8fd206e070aa",
+      "title": "Vuelva A Ver (Remix)",
+      "artist": "Dalex, Lyanno, Sech, Justin Quiles, Rauw Alejandro",
+      "duration_seconds": 267,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 266,
+      "source": "https://music.apple.com/us/album/climaxxx/1461611602",
+      "reason": "Original Climaxxx Urbano latino, Qobuz final remix track 4:26 https://www.qobuz.com/us-en/album/climaxxx-dalex/dw36vq0xh4dvc, named collaborators on Apple track 1461615426.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a65c8038c66ce4dd6c104ee",
+      "title": "Días Lluviosos (with Lenny Tavarez)",
+      "artist": "Juhn, Lenny Tavarez",
+      "duration_seconds": 282,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Latin",
+      "referenceSeconds": 281,
+      "source": "https://music.apple.com/us/album/d%C3%ADas-lluviosos-single/1701002515",
+      "reason": "Original 2019 single Latin; Apple editorial Trap Latino playlist exact 4:41 https://music.apple.com/us/playlist/trap-latino/pl.21175a77fe9d4355baf4ac6ef9d09d08.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a65c8c105dfb9a77954309b",
+      "title": "PSL",
+      "artist": "Sech",
+      "duration_seconds": 176,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 176,
+      "source": "https://music.apple.com/us/album/42/1558956285",
+      "reason": "Original 42 Urbano Latino, Qobuz lists exact PSL 2:56 https://www.qobuz.com/dk-en/album/42-sech/yjpxtojfx07nb.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a65c74bcf1d5f1bfb2cdb36",
+      "title": "Hola   Remix",
+      "artist": "Dalex, Lenny Tavárez, Chencho Corleone, Juhn, Dímelo Flow",
+      "duration_seconds": 250,
+      "genre": "Latin",
+      "old": "Latin",
+      "target": "Latin",
+      "referenceSeconds": 249,
+      "source": "https://music.apple.com/us/album/hola-feat-juhn-d%C3%ADmelo-flow-remix-single/1484738139",
+      "reason": "Original Rich Music Urbano latino; retain broad Latin, Qobuz exact remix 4:09 https://www.qobuz.com/us-en/album/hola-dalex-lenny-tavarez-chencho-corleone-feat-juhn-dimelo-flow/p55gjqxoxnuub.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a65c8451cb139532486aefc",
+      "title": "PERO TÚ",
+      "artist": "KAROL G, Quevedo",
+      "album_name": "",
+      "duration_seconds": 184,
+      "genre": "Latin",
+      "old": "Latin",
+      "target": "Latin",
+      "referenceSeconds": 183,
+      "source": "https://music.apple.com/us/album/ma%C3%B1ana-ser%C3%A1-bonito/1670245862",
+      "reason": "Original album Urbano latino; Qobuz 3:03 with Quevedo https://www.qobuz.com/ie-en/album/manana-sera-bonito-karol-g/xkz9dy8i5wvqc; retain broad Latin.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a65c84946853edc6658cced",
+      "title": "DAÑAMOS LA AMISTAD",
+      "artist": "KAROL G, Sech",
+      "duration_seconds": 175,
+      "genre": "Latin",
+      "old": "Latin",
+      "target": "Latin",
+      "referenceSeconds": 175,
+      "source": "https://music.apple.com/us/album/ma%C3%B1ana-ser%C3%A1-bonito/1670245862",
+      "reason": "Original album Urbano latino with Sech; Qobuz 2:55 https://www.qobuz.com/ie-en/album/manana-sera-bonito-karol-g/xkz9dy8i5wvqc; retain broad Latin.",
+      "status": "verified_unchanged"
+    },
+    {
+      "id": "6a65c8c9bc9d3171abcbba72",
+      "title": "Wao",
+      "artist": "Sech",
+      "duration_seconds": 178,
+      "genre": "Latin",
+      "old": "Latin",
+      "target": "Latin",
+      "referenceSeconds": 177,
+      "source": "https://music.apple.com/us/album/42/1558956285",
+      "reason": "Original 42 Urbano latino; Qobuz 2:57 https://www.qobuz.com/dk-en/album/42-sech/yjpxtojfx07nb; retain broad Latin.",
+      "status": "verified_unchanged"
+    }
+  ],
+  "held": [],
+  "readback": [
+    {
+      "id": "6a65c8c9bc9d3171abcbba72",
+      "title": "Wao",
+      "artist": "Sech",
+      "duration_seconds": 178,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c8c105dfb9a77954309b",
+      "title": "PSL",
+      "artist": "Sech",
+      "duration_seconds": 176,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c84946853edc6658cced",
+      "title": "DAÑAMOS LA AMISTAD",
+      "artist": "KAROL G, Sech",
+      "duration_seconds": 175,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c8451cb139532486aefc",
+      "title": "PERO TÚ",
+      "artist": "KAROL G, Quevedo",
+      "album_name": "",
+      "duration_seconds": 184,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c8038c66ce4dd6c104ee",
+      "title": "Días Lluviosos (with Lenny Tavarez)",
+      "artist": "Juhn, Lenny Tavarez",
+      "duration_seconds": 282,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c74f1fbd8fd206e070aa",
+      "title": "Vuelva A Ver (Remix)",
+      "artist": "Dalex, Lyanno, Sech, Justin Quiles, Rauw Alejandro",
+      "duration_seconds": 267,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c74bcf1d5f1bfb2cdb36",
+      "title": "Hola   Remix",
+      "artist": "Dalex, Lenny Tavárez, Chencho Corleone, Juhn, Dímelo Flow",
+      "duration_seconds": 250,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c7487aa1126ad876a8d8",
+      "title": "Bellaquita",
+      "artist": "Dalex, Lenny Tavárez",
+      "duration_seconds": 205,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c73b8d0eabddcb987709",
+      "title": "La Mentira   Remix",
+      "artist": "Brytiago, Rafa Pabón, Sech, Myke Towers, Cazzu, Rauw Alejandro",
+      "duration_seconds": 389,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "asOf": "2027-01-01T07:22:38.039Z",
+  "historicalCorrections": 1398,
+  "remainingOther": 652
+}
