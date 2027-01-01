@@ -1,0 +1,331 @@
+{
+  "batch": 116,
+  "scope": "Approved published rights-confirmed positive-duration tracks; original release or label metadata; preserve valid crossovers.",
+  "decisions": [
+    {
+      "id": "6b188f9a54514f5b1e4e7c12",
+      "title": "Safe",
+      "artist": "Michaël Brun, John Legend, Rutshelle Guillaume",
+      "album_name": "Safe",
+      "duration_seconds": 196,
+      "genre": "Other",
+      "old": "Other",
+      "target": "World",
+      "referenceSeconds": 195,
+      "source": "https://www.qobuz.com/se-en/album/safe-john-legend-michael-brun-rutshelle-guillaume/ikal7nt60ttva",
+      "reason": "Original Astralwerks collaboration World; Apple Worldwide single; exact 3:15.",
+      "status": "corrected"
+    },
+    {
+      "id": "6b189bba4c0917b5f5089cf1",
+      "title": "Where Yo Drive At",
+      "artist": "Pivot Gang",
+      "album_name": "Unknown Album",
+      "duration_seconds": 219,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 218,
+      "source": "https://www.qobuz.com/us-en/album/at-the-table-again-pivot-gang/y4q19h58uxuy3",
+      "reason": "Original label release Hip-Hop/Rap; 3:38 track one.",
+      "status": "corrected"
+    },
+    {
+      "id": "6b189b8dc55fb1ad389c42a2",
+      "title": "paracord",
+      "artist": "isobel",
+      "album_name": "Unknown Album",
+      "duration_seconds": 210,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Indie Pop",
+      "referenceSeconds": 209,
+      "source": "https://music.apple.com/us/album/scarlet/6823722856",
+      "reason": "Original indie pop album; Apple New in Alternative confirms exact track 3:29.",
+      "status": "corrected"
+    },
+    {
+      "id": "6b189e1bbd3c8d57d590d9b4",
+      "title": "altafarra_remix",
+      "artist": "KAROL G, La Obsesion",
+      "album_name": "altafarra_remix",
+      "duration_seconds": 158,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Latin",
+      "referenceSeconds": 158,
+      "source": "https://music.apple.com/us/album/altafarra-remix-single/6839088571",
+      "reason": "Bichota label Latin single; Apple Latin Risers exact 2:38.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a69d9083c23861628645f2c",
+      "title": "Summertime Blue",
+      "artist": "Norah Jones, John Legend",
+      "duration_seconds": 210,
+      "genre": "Jazz",
+      "old": "Jazz",
+      "target": "Pop",
+      "referenceSeconds": 210,
+      "source": "https://www.qobuz.com/us-en/album/summertime-blue-john-legend-norah-jones/pie5cwda23h2b",
+      "reason": "Exact Blue Note single 3:30; both Apple Music and Qobuz classify Pop.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcf15ec4f8d7f21a1af1f3",
+      "title": "Keep on Walking Mr Fry",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 227,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 226,
+      "source": "https://www.qobuz.com/us-en/album/one-for-the-road-songs-from-the-unlikely-pilgrimage-of-harold-fry-the-musical-passenger/w7a91uzgdde3a",
+      "reason": "Original musical album, track 6; Apple soundtrack.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b18826dca9663e174e8a702",
+      "title": "Tin of Soup for One",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 220,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 220,
+      "source": "https://www.qobuz.com/us-en/album/one-for-the-road-songs-from-the-unlikely-pilgrimage-of-harold-fry-the-musical-passenger/w7a91uzgdde3a",
+      "reason": "Original musical album, track 2; Apple soundtrack.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b1882be9546952b3785f431",
+      "title": "The Road Is Long",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 250,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 249,
+      "source": "https://www.qobuz.com/us-en/album/one-for-the-road-songs-from-the-unlikely-pilgrimage-of-harold-fry-the-musical-passenger/w7a91uzgdde3a",
+      "reason": "Original musical album, track 5; Apple soundtrack.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b18941350aebbdb9b283bb4",
+      "title": "Perfect for Me",
+      "artist": "Justin Timberlake",
+      "album_name": "TROLLS World Tour (Original Motion Picture Soundtrack)",
+      "duration_seconds": 227,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 227,
+      "source": "https://music.apple.com/us/album/trolls-world-tour-original-motion-picture-soundtrack/1487574536",
+      "reason": "Exact original soundtrack track 17.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b188537cc3148d05f04c2cc",
+      "title": "Waving Through a Window - From Dear Evan Hansen",
+      "artist": "Owl City",
+      "album_name": "Waving Through A Window (From Dear Evan Hansen)",
+      "duration_seconds": 248,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 247,
+      "source": "https://music.apple.com/us/album/waving-through-a-window-from-dear-evan-hansen-single/1250945105",
+      "reason": "Original Broadway licensed soundtrack single.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b1888287fc21d28fe075977",
+      "title": "WYA",
+      "artist": "Russ, sosocamo",
+      "album_name": "GOAT (Original Motion Picture Soundtrack)",
+      "duration_seconds": 108,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 107,
+      "source": "https://music.apple.com/no/album/im-good-from-the-movie-goat/1870623290",
+      "reason": "Exact original soundtrack track 9.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6aff819be3c4b508dec7e281",
+      "title": "Off to See the World",
+      "artist": "Lukas Graham, My Little Pony",
+      "album_name": "Off to See the World",
+      "duration_seconds": 184,
+      "genre": "Soundtrack",
+      "old": "Soundtrack",
+      "target": "Soundtrack",
+      "referenceSeconds": 184,
+      "source": "https://music.apple.com/us/playlist/my-little-pony-essentials/pl.9db623c69db04060bbb5492d24f94dd8",
+      "reason": "Explicit film soundtrack single at 3:04; movie attribution on local artist.",
+      "status": "unchanged"
+    }
+  ],
+  "held": [
+    {
+      "title": "CANDELA",
+      "reason": "212 local, label playlist 214, collaborator omitted."
+    },
+    {
+      "title": "Simple",
+      "reason": "215 local, Qobuz deluxe 254."
+    },
+    {
+      "title": "Respond to Sound",
+      "reason": "198 local vs 191 original."
+    },
+    {
+      "title": "Coming Home",
+      "reason": "202 local vs 167 original album."
+    },
+    {
+      "title": "Single Again",
+      "reason": "235 local vs 213 original single."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b189e1bbd3c8d57d590d9b4",
+      "title": "altafarra_remix",
+      "artist": "KAROL G, La Obsesion",
+      "album_name": "altafarra_remix",
+      "duration_seconds": 158,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b189bba4c0917b5f5089cf1",
+      "title": "Where Yo Drive At",
+      "artist": "Pivot Gang",
+      "album_name": "Unknown Album",
+      "duration_seconds": 219,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b189b8dc55fb1ad389c42a2",
+      "title": "paracord",
+      "artist": "isobel",
+      "album_name": "Unknown Album",
+      "duration_seconds": 210,
+      "genre": "Indie Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18941350aebbdb9b283bb4",
+      "title": "Perfect for Me",
+      "artist": "Justin Timberlake",
+      "album_name": "TROLLS World Tour (Original Motion Picture Soundtrack)",
+      "duration_seconds": 227,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188f9a54514f5b1e4e7c12",
+      "title": "Safe",
+      "artist": "Michaël Brun, John Legend, Rutshelle Guillaume",
+      "album_name": "Safe",
+      "duration_seconds": 196,
+      "genre": "World",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1888287fc21d28fe075977",
+      "title": "WYA",
+      "artist": "Russ, sosocamo",
+      "album_name": "GOAT (Original Motion Picture Soundtrack)",
+      "duration_seconds": 108,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188537cc3148d05f04c2cc",
+      "title": "Waving Through a Window - From Dear Evan Hansen",
+      "artist": "Owl City",
+      "album_name": "Waving Through A Window (From Dear Evan Hansen)",
+      "duration_seconds": 248,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1882be9546952b3785f431",
+      "title": "The Road Is Long",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 250,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18826dca9663e174e8a702",
+      "title": "Tin of Soup for One",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 220,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff819be3c4b508dec7e281",
+      "title": "Off to See the World",
+      "artist": "Lukas Graham, My Little Pony",
+      "album_name": "Off to See the World",
+      "duration_seconds": 184,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf15ec4f8d7f21a1af1f3",
+      "title": "Keep on Walking Mr Fry",
+      "artist": "Passenger",
+      "album_name": "One for the Road (Songs from the Unlikely Pilgrimage of Harold Fry the Musical)",
+      "duration_seconds": 227,
+      "genre": "Soundtrack",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69d9083c23861628645f2c",
+      "title": "Summertime Blue",
+      "artist": "Norah Jones, John Legend",
+      "duration_seconds": 210,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "asOf": "2027-01-01T09:19:37.688Z",
+  "historicalCorrections": 1417,
+  "remainingOther": 634
+}

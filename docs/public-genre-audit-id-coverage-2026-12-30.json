@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T08:52:42.101Z",
+  "asOf": "2027-01-01T09:19:37.688Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch115 exact readback. 1052 independently verified distinct records (395 corrected, 657 unchanged), 2039 screened/unconfirmed, 5573 without per-ID outcome. Historical 1412 verified corrections distinct from this pass; 638 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch116 exact readback. 1064 independently verified distinct records (400 corrected, 664 unchanged), 2027 screened/unconfirmed, 5573 without per-ID outcome. Historical 1417 verified corrections distinct from this pass; 634 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -392,9 +392,9 @@
     [
       "Jazz",
       14,
-      0,
+      1,
       4,
-      5,
+      4,
       5
     ],
     [
@@ -504,9 +504,9 @@
     [
       "Other",
       901,
-      263,
+      267,
       0,
-      260,
+      256,
       378
     ],
     [
@@ -641,8 +641,8 @@
       "Soundtrack",
       53,
       0,
-      3,
-      12,
+      10,
+      5,
       38
     ],
     [
