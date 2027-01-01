@@ -7,7 +7,7 @@ const get=async(entity,id)=>entity.get(id).catch(e=>{if(statusOf(e)===404)return
 const fields={list:['action','track_id'],create:['action','input'],remove:['action','track_id','moment_id'],report:['action','track_id','moment_id','reason']};
 const newest=(a,b)=>String(b.created_date||'').localeCompare(String(a.created_date||''))||String(a.id).localeCompare(String(b.id));
 const canonical=group=>[...group].sort((a,b)=>String(a.created_date||'').localeCompare(String(b.created_date||''))||String(a.id).localeCompare(String(b.id)))[0];
-const sameInput=(r,input,uid)=>r.author_id===uid&&r.track_id===input.track_id&&r.request_id===input.request_id&&r.kind===input.kind&&r.timestamp_ms===input.timestamp_ms&&r.bucket_ms===input.bucket_ms&&r.emoji===input.emoji&&r.body===input.body&&r.status==='published'&&(r.kind==='reaction'||r.moderation_status==='approved');
+const sameInput=(r,input,uid)=>r.author_id===uid&&r.track_id===input.track_id&&r.request_id===input.request_id&&r.kind===input.kind&&r.timestamp_ms===input.timestamp_ms&&r.bucket_ms===input.bucket_ms&&r.emoji===input.emoji&&r.body===input.body&&['published','private'].includes(r.status)&&(r.kind==='reaction'||r.moderation_status==='approved');
 // Keep pagination bounded and fail closed if complete audience state cannot
 // be established. SDK object pagination is not inferred from a full array.
 async function all(entity,query,cap=4000){
@@ -35,7 +35,7 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   await current();
   // Remove only the caller's content. Keep an empty tombstone for replay and
   // rate checks; account and track deletion must erase these records too.
-  const query={track_id:row.track_id,author_id:uid,status:'published',...(row.kind==='reaction'?{kind:'reaction',bucket_ms:row.bucket_ms}:{kind:'comment',request_id:row.request_id})};
+  const query={track_id:row.track_id,author_id:uid,status:{$in:['published','private']},...(row.kind==='reaction'?{kind:'reaction',bucket_ms:row.bucket_ms}:{kind:'comment',request_id:row.request_id})};
   await entity.updateMany(query,{$set:{status:'deleted',emoji:'',body:''}});
   const residual=rows(await entity.filter(query,'id',1));
   const confirmed=await get(entity,row.id);
@@ -59,6 +59,13 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   const profile=rows(pages)[0];
   if(person?.id!==id||person.disabled||person.is_blocked||profile?.user_id!==id||profile.visible!==true||profile.profile_private===true)return null;
   return {display_name:String(profile.display_name||profile.username||'PUBLIC listener').slice(0,100),username:String(profile.username||'').slice(0,100),avatar_url:typeof profile.avatar_url==='string'&&profile.avatar_url.startsWith('https://')?profile.avatar_url:'',user_id:id};
+ };
+ // Private profiles may record their own timed activity. A distinct stored
+ // status keeps it self-only even after the profile goes public or an old reader runs.
+ const postingStatus=async()=>{
+  const profile=rows(await service.PublicProfile.filter({user_id:uid},'-updated_date',1))[0];
+  if(profile?.user_id!==uid||profile.visible!==true)return null;
+  return profile.profile_private===false?'published':'private';
  };
  const followedViewer=async()=>{
   const graph=await all(service.Follow,{following_id:uid});
@@ -93,7 +100,7 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   let recent=[];
   for(let i=0;i<authors.length;i+=100){
    const group=authors.slice(i,i+100);
-   const page=rows(await entity.filter({track_id:tid,author_id:{$in:group},status:'published'},'-created_date',100));
+   const page=rows(await entity.filter({track_id:tid,author_id:{$in:group},$or:[{status:'published'},{status:'private',author_id:uid}]},'-created_date',100));
    recent.push(...page.filter(r=>r.track_id===tid&&group.includes(r.author_id)));
   }
   recent=[...new Map(recent.sort(newest).map(r=>[r.id,r])).values()].slice(0,100);
@@ -103,25 +110,28 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   const nowFollows=await followedViewer(),candidates=[...new Set(recent.map(r=>r.author_id))].filter(id=>id===uid||nowFollows.has(id)&&!hidden.has(id));
   const publicProfiles=new Map();
   for(let i=0;i<candidates.length;i+=5){const people=await Promise.all(candidates.slice(i,i+5).map(visiblePerson));for(const person of people)if(person)publicProfiles.set(person.user_id,person);}
+  const scope=await postingStatus();
   await current();hidden=await blocked();track=await freshTrack();
   const finalFollows=await followedViewer();
   const items=projectAuthorizedSongMoments(recent,{track,viewerId:uid,authorsWhoFollowViewer:finalFollows,visibleAuthors:new Set(publicProfiles.keys()),blockedIds:hidden}).map(row=>({...row,author:publicProfiles.get(row.author_id)||null}));
-  return {items,buckets:songMomentReactionBuckets(items),coverage:'recent_authorized',has_more:recent.length===100};
+  return {items,buckets:songMomentReactionBuckets(items),coverage:'recent_authorized',has_more:recent.length===100,posting_visibility:scope==='private'?'private':scope==='published'?'followed':null};
  }
  const input=validateSongMomentInput(d.input,track.duration_seconds);
  if(!input)fail(422,'Choose a valid timestamp and reaction or comment.');
- if(!await visiblePerson(uid))fail(403,'A visible public profile is required to post a Song Moment.');
+ const visibility=await postingStatus();
+ if(!visibility)fail(403,'An active profile is required to post a Song Moment.');
+ const reply=row=>({success:true,id:row.id,visibility:row.status==='private'?'private':'followed'});
  const byRequest={author_id:uid,request_id:input.request_id};
  const priorRequest=async()=>rows(await entity.filter(byRequest,'created_date',20));
  let prior=await priorRequest();
  if(prior.length){
   if(!prior.every(row=>sameInput(row,input,uid)))fail(409,'This request was already used. Make a new selection.');
-  return {success:true,id:canonical(prior).id,replayed:true};
+  return {...reply(canonical(prior)),replayed:true};
  }
  const quotaRows=rows(await entity.filter({author_id:uid,created_date:{$gte:new Date(Date.now()-60000).toISOString()}},'-created_date',30));
  const last10=quotaRows.filter(r=>Date.parse(r.created_date)>=Date.now()-10000).length;
  if(quotaRows.length>=30||last10>=5)fail(429,'Give it a moment, then try again.');
- const reactionQuery=input.kind==='reaction'?{author_id:uid,track_id:tid,kind:'reaction',bucket_ms:input.bucket_ms,status:'published'}:null;
+ const reactionQuery=input.kind==='reaction'?{author_id:uid,track_id:tid,kind:'reaction',bucket_ms:input.bucket_ms,status:{$in:['published','private']}}:null;
  if(reactionQuery){
   const existing=rows(await entity.filter(reactionQuery,'created_date',20));
   if(existing.length)fail(409,'You already reacted around this time. Remove your reaction to choose another.');
@@ -132,20 +142,25 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   if(await moderate(input.body)!==true)fail(422,'This comment cannot be posted. Try rewording it.');
  }
  await current();hidden=await blocked();track=await freshTrack();
- if(!await visiblePerson(uid)||!validateSongMomentInput(d.input,track.duration_seconds))fail(409,'This song or your profile changed.');
+ if(await postingStatus()!==visibility||!validateSongMomentInput(d.input,track.duration_seconds))fail(409,'This song or your profile changed.');
  prior=await priorRequest();
- if(prior.length){if(!prior.every(row=>sameInput(row,input,uid)))fail(409,'This request was already used.');return {success:true,id:canonical(prior).id,replayed:true};}
+ if(prior.length){if(!prior.every(row=>sameInput(row,input,uid)))fail(409,'This request was already used.');return {...reply(canonical(prior)),replayed:true};}
+ const clearOwn=async id=>{if(!validSongMomentId(id))return;await entity.updateMany({id,author_id:uid,track_id:tid,status:{$in:['published','private']}},{$set:{status:'deleted',emoji:'',body:''}});};
  let saved;
- try{saved=await entity.create({...input,author_id:uid,status:'published',moderation_status:input.kind==='comment'?'approved':'not_required'});}
+ try{saved=await entity.create({...input,author_id:uid,status:visibility,moderation_status:input.kind==='comment'?'approved':'not_required'});}
  catch(error){
   prior=await priorRequest();
   if(!prior.length||!prior.every(row=>sameInput(row,input,uid)))throw error;
+  if(prior.some(row=>row.status!==visibility)){
+   // A lost response must never silently turn a private attempt into a social post.
+   if(visibility==='private')for(const row of prior)if(row.status==='published')await clearOwn(row.id);
+   fail(409,'This song or your profile changed.');
+  }
  }
- if(saved&&(!validSongMomentId(saved.id)||!sameInput(saved,input,uid)))fail(503,'Song Moment was not confirmed.');
- const clearOwn=async id=>{if(!validSongMomentId(id))return;await entity.updateMany({id,author_id:uid,track_id:tid,status:'published'},{$set:{status:'deleted',emoji:'',body:''}});};
  try{
+  if(saved&&(!validSongMomentId(saved.id)||!sameInput(saved,input,uid)||saved.status!==visibility))fail(503,'Song Moment was not confirmed.');
   await current();hidden=await blocked();track=await freshTrack();
-  if(!await visiblePerson(uid)||!validateSongMomentInput(d.input,track.duration_seconds))fail(409,'This song or your profile changed.');
+  if(await postingStatus()!==visibility||!validateSongMomentInput(d.input,track.duration_seconds))fail(409,'This song or your profile changed.');
   prior=await priorRequest();
   if(!prior.length||!prior.every(row=>sameInput(row,input,uid)))fail(409,'Song Moment could not be confirmed.');
   // Deterministic reconciliation limits duplicate rows from concurrent calls,
@@ -153,10 +168,10 @@ export async function executeSongMoment({scoped,service,uid,moderate},d){
   const competing=reactionQuery?rows(await entity.filter(reactionQuery,'created_date',20)):prior;
   if(!competing.length)fail(503,'Song Moment was not confirmed.');
   const chosen=canonical(competing);
-  if(!sameInput(chosen,input,uid)){if(saved)await clearOwn(saved.id);fail(409,'A reaction already exists at this point.');}
+  if(!sameInput(chosen,input,uid)||chosen.status!==visibility){if(saved)await clearOwn(saved.id);fail(409,'A reaction already exists at this point.');}
   for(const duplicate of competing)if(duplicate.id!==chosen.id&&duplicate.author_id===uid)await clearOwn(duplicate.id);
   const confirmed=await get(entity,chosen.id);await current();
-  if(!confirmed||!sameInput(confirmed,input,uid))fail(503,'Song Moment was not confirmed.');
-  return {success:true,id:chosen.id};
+  if(!confirmed||!sameInput(confirmed,input,uid)||confirmed.status!==visibility)fail(503,'Song Moment was not confirmed.');
+  return reply(chosen);
  }catch(error){if(saved)await clearOwn(saved.id);throw error;}
 }
