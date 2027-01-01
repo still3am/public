@@ -3,21 +3,21 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import * as React from 'react';
 import {homeUpdatesPath} from '../src/lib/homeUpdates.js';
-import {orderHomeUpdatePeople,homeMomentAge} from '../src/lib/homeUpdateShelf.js';
+import {orderHomeUpdatePeople,homeMomentAge,homeViewerSnapshot} from '../src/lib/homeUpdateShelf.js';
 const state=[],refs=[],nav=[],notes=[],route={params:null,state:null};let si=0,ri=0,pendingHold;
 const now=Date.now(),author=(id,is_following=true)=>({user_id:id,is_following,has_unseen:true,author:{display_name:id},posts:[{id:id+'-post',seen:false}]});
 // Hook order in HomeMomentBubbles: 0 followed profiles, 1 posting-history snapshot, 2 shelf snapshot, 3 composer, 4 clock.
 state[2]={viewer:'me',items:[author('stranger',false),author('friend'),author('another'),author('me',false)],loading:false,error:''};state[4]=now;
 const useState=initial=>{const i=si++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v;}];};
 const useRef=initial=>{const i=ri++;refs[i]??={current:initial};return refs[i];};
-globalThis.__pmHomeTest={React,useState,useRef,homeUpdatesPath,orderHomeUpdatePeople,homeMomentAge,nav,notes,route,startReactionPress:(_event,fire)=>{pendingHold=fire;return {cancel(){pendingHold=null;},move(event){if(event.clientX>10)pendingHold=null;}};}};
-const shim=`const {React,useState,useRef,homeUpdatesPath,orderHomeUpdatePeople,homeMomentAge,nav,notes,route,startReactionPress}=globalThis.__pmHomeTest;
-const useCallback=fn=>fn,useMemo=fn=>fn(),useEffect=()=>{},useLayoutEffect=()=>{},useMatch=()=>route.params?{params:route.params}:null,useLocation=()=>({state:route.state}),useNavigate=()=>(p,opts)=>{nav.push(p);route.state=opts?.state;route.params=typeof p==='string'&&p.startsWith('/updates/')?{personId:p.slice(9)}:null;};
-const getMomentDraft=()=>null;
+globalThis.__pmHomeTest={React,useState,useRef,homeUpdatesPath,orderHomeUpdatePeople,homeMomentAge,homeViewerSnapshot,nav,notes,route,startReactionPress:(_event,fire)=>{pendingHold=fire;return {cancel(){pendingHold=null;},move(event){if(event.clientX>10)pendingHold=null;}};}};
+const shim=`const {React,useState,useRef,homeUpdatesPath,orderHomeUpdatePeople,homeMomentAge,homeViewerSnapshot,nav,notes,route,startReactionPress}=globalThis.__pmHomeTest;
+const useCallback=fn=>fn,useMemo=fn=>fn(),useEffect=()=>{},useLayoutEffect=()=>{},useMatch=()=>route.params?{params:route.params}:null,useLocation=()=>({pathname:'/',state:route.state}),useNavigate=()=>(p,opts)=>{nav.push(p);route.state=opts?.state;route.params=typeof p==='string'&&p.startsWith('/updates/')?{personId:p.slice(9)}:null;};
+const getMomentDraft=()=>null,MOMENTS_PAUSED_NOTICE='Moments temporarily unavailable';
 const useHomeNotes=()=>({people:notes,loading:false});
 const usePlayer=()=>({}),useSafety=()=>({blocked:new Set()});
 const nextMomentDeadline=()=>Infinity,recentMomentPeople=items=>items;
-const Blank=()=>null,Link=Blank,Avatar=Blank,Plus=Blank,ChevronLeft=Blank,ChevronRight=Blank,Loader2=Blank,RefreshCw=Blank,MessageCircle=Blank,Disc3=Blank,UserRound=Blank,X=Blank,Dialog=Blank,DialogContent=Blank,DialogHeader=Blank,DialogTitle=Blank,DialogDescription=Blank;
+const Blank=()=>null,Link=Blank,Avatar=Blank,NoteStickers=Blank,AutoRecover=Blank,Plus=Blank,ChevronLeft=Blank,ChevronRight=Blank,Loader2=Blank,RefreshCw=Blank,MessageCircle=Blank,Disc3=Blank,UserRound=Blank,X=Blank,Dialog=Blank,DialogContent=Blank,DialogHeader=Blank,DialogTitle=Blank,DialogDescription=Blank;
 function ShareUpdateChooser(){}
 const ScrollShelf=Blank,Suspense=Blank,lazy=fn=>fn.toString().includes('HomeMomentStage')?function StageStub(){}:fn.toString().includes('PublicNotes')?function NoteStub(){}:function ComposerStub(){};
 `;
@@ -93,4 +93,23 @@ assert.ok(greeting>=0&&greeting<genreColumn&&genreColumn<bubbles&&bubbles<homeSo
 notes.splice(0);
 assert.equal(button(render({id:'guest-turned-listener'}),'friend, Moment, new Moment'),undefined,'an old account’s Moments bubbles never flash after switching accounts');
 assert.equal(button(render(null),'friend, Moment, new Moment'),undefined,'signed-out visitors do not see previous private Following bubbles');
+// A previous account's profile fallback and kept-post age must not render while another account's reads are delayed or denied.
+const oldPhoto='https://example.test/fixture-old-avatar.png';
+const oldProfile={user_id:'only-a',author:{display_name:'Only A',avatar_url:oldPhoto}};
+state[0]={viewer:'me',rows:[oldProfile]};state[1]={viewer:'me',key:'only-a',dates:{'only-a':now-12*86400000}};
+state[2]={viewer:'me',items:[],loading:false,error:''};
+const oldTree=render({id:'me'});
+assert.equal(find(oldTree,node=>node.props?.to==='/profile/only-a').length,1);
+assert.equal(find(oldTree,node=>node.props?.user?.avatar_url===oldPhoto).length,1);
+assert.equal(find(oldTree,node=>node.props?.className==='home-update-age').length,1);
+for(const nextViewer of [{id:'account-b'},null]){
+ const changed=render(nextViewer);
+ assert.equal(find(changed,node=>node.props?.to==='/profile/only-a').length,0);
+ assert.equal(find(changed,node=>node.props?.user?.avatar_url===oldPhoto).length,0);
+ assert.equal(find(changed,node=>node.props?.className==='home-update-age').length,0);
+}
+state[2]={viewer:'account-b',items:[],loading:false,error:'Read denied'};
+assert.equal(find(render({id:'account-b'}),node=>node.props?.to==='/profile/only-a').length,0);
+state[0]=null;state[1]=null;state[2]=null;
+assert.doesNotThrow(()=>render(null),'signed-out cold mount safely renders with no retained snapshots');
 console.log('PASS unified sharing, Notes and Moments in the same deck, Following-only profiles and expiry');

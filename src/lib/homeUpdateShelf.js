@@ -35,3 +35,8 @@ export function homeMomentAge(person,dates,now=Date.now(),historyComplete=true){
  const days=Math.floor((now-time)/DAY);
  return days>=7?days:null;
 }
+
+// Require an authenticated viewer and matching visibility scope before rendering any retained response.
+export function homeViewerSnapshot(snapshot,viewer,key){
+ return viewer&&snapshot?.viewer===viewer&&(key===undefined||snapshot.key===key)?snapshot:null;
+}

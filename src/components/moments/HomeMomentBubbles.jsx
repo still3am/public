@@ -12,7 +12,7 @@ import {base44} from '@/api/base44Client';
 import {readAllPages} from '@/lib/readPages';
 import {recentMomentPeople,nextMomentDeadline} from '@/lib/momentStories';
 import {homeUpdatesPath} from '@/lib/homeUpdates';
-import {orderHomeUpdatePeople,homeMomentAge} from '@/lib/homeUpdateShelf';
+import {orderHomeUpdatePeople,homeMomentAge,homeViewerSnapshot} from '@/lib/homeUpdateShelf';
 import {getMomentDraft} from '@/lib/momentDrafts';
 import {startReactionPress} from '@/lib/reactionPress';
 import ShareUpdateChooser from './ShareUpdateChooser';
@@ -27,7 +27,7 @@ export default function HomeMomentBubbles({user}){
  const {pathname}=useLocation();
  const following=useHomeNotes(uid,{active:pathname==='/'});
  const [followedProfileSnapshot,setFollowedProfiles]=useState(null);
- const followedProfiles=followedProfileSnapshot?.viewer===uid?followedProfileSnapshot.rows:[];
+ const followedProfiles=homeViewerSnapshot(followedProfileSnapshot,uid)?.rows||[];
  useEffect(()=>{
   if(!uid||pathname!=='/')return;
   let active=true,request=0;
@@ -38,7 +38,7 @@ export default function HomeMomentBubbles({user}){
     const ids=[...new Set(follows.map(row=>row.following_id).filter(Boolean))];
     const profiles=ids.length?await readAllPages(opts=>base44.entities.PublicProfile.filter({user_id:{$in:ids},visible:true},{sort:'-created_date',...opts})):[];
     if(active&&request===stamp)setFollowedProfiles({viewer:uid,rows:profiles.map(profile=>({user_id:profile.user_id,author:profile}))});
-   }catch{/* keep whoever already loaded on the shelf */}
+   }catch(error){if(active&&request===stamp&&[401,403].includes(Number(error?.response?.status??error?.status)))setFollowedProfiles(null);/* keep same-viewer rows on transient failure */}
   };
   const changed=event=>{if(event.detail?.uid&&event.detail.uid!==uid)return;if(event.detail?.following===false)setFollowedProfiles(old=>old?.viewer===uid?{...old,rows:old.rows.filter(row=>row.user_id!==event.detail.followingId)}:old);refresh();};
   refresh();window.addEventListener('follows:changed',changed);
@@ -57,7 +57,7 @@ export default function HomeMomentBubbles({user}){
  useEffect(()=>{
   if(!uid||pathname!=='/'||!historyKey)return;
   let active=true,version=0;
-  const refresh=async()=>{const stamp=++version;try{
+  const refresh=async()=>{const stamp=++version;setHistory(null);try{
    const dates=await withReadTimeout(readHomePublicMomentDates(uid,historyKey.split('|')),12000);
    if(active&&stamp===version)setHistory({viewer:uid,key:historyKey,dates});
   }catch{if(active&&stamp===version)setHistory(null);}};
@@ -65,7 +65,7 @@ export default function HomeMomentBubbles({user}){
   return()=>{active=false;version++;window.removeEventListener('moments:changed',refresh);window.removeEventListener('blocks:changed',refresh);};
  },[uid,pathname,historyKey]);
  const [snapshot,setSnapshot]=useState(null),[composer,setComposer]=useState(''),[now,setNow]=useState(Date.now);
- const shelf=snapshot?.viewer===uid?snapshot:null;
+ const shelf=homeViewerSnapshot(snapshot,uid);
  const items=shelf?.items||[],error=shelf?.error||'',loading=!!uid&&(!shelf||shelf.loading);
  const updateItems=useCallback(map=>setSnapshot(old=>old?.viewer===uid?{...old,items:map(old.items)}:old),[uid]);
  const lastTrigger=useRef(null),ownButton=useRef(null),hold=useRef(null),held=useRef(false);
@@ -91,7 +91,7 @@ export default function HomeMomentBubbles({user}){
  people.push(...followed.filter(row=>!known.has(row.user_id)).map(row=>({...row,author:row.user_id===uid?user:row.author,posts:[]})));
  const ordered=orderHomeUpdatePeople(people,uid,now);
  const own=ordered.find(row=>row.user_id===uid),shelfPeople=ordered.filter(row=>row.user_id!==uid);
- const publicDates=history?.viewer===uid&&history?.key===historyKey?history.dates:null;
+ const publicDates=homeViewerSnapshot(history,uid,historyKey)?.dates||null;
  const ageReliable=!loading&&!error;
  const canBlurAge=ageReliable&&!shelf?.partial&&!following.loading&&!following.failed&&!following.limited;
  const waiting=loading||!!uid&&following.loading;
