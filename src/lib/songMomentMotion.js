@@ -36,3 +36,13 @@ export function layoutSongMomentPopover({point,viewport,view='reactions'}){
  const maxHeight=Math.max(1,Math.min(placement==='center'?h-gutter*2:placement==='above'?above:below,view==='emoji'?320:440));
  return {placement,style:{left,width,maxHeight,...(placement==='above'?{bottom:Math.max(0,full-y+gap)}:placement==='below'?{top:y+gap}:{top:y0+gutter}),'--moment-pointer':Math.max(18,Math.min(width-18,rawX-left+width/2))+'px'}};
 }
+
+// The existing PUBLIC reaction dock sits in the visual viewport, rather than
+// inside the playback card; its shared arc stays intact in Stage Manager.
+export function layoutSongMomentDock(viewport,globe=false){
+ const left=Number.isFinite(viewport?.left)?viewport.left:0,top=Number.isFinite(viewport?.top)?viewport.top:0;
+ const width=Number.isFinite(viewport?.width)&&viewport.width>0?viewport.width:390,height=Number.isFinite(viewport?.height)&&viewport.height>0?viewport.height:700;
+ const layoutWidth=Number.isFinite(viewport?.layoutWidth)?viewport.layoutWidth:left+width,layoutHeight=Number.isFinite(viewport?.layoutHeight)?viewport.layoutHeight:top+height;
+ const gutter=Math.min(8,height/8),maxHeight=Math.max(1,height-gutter*2);
+ return {left,right:Math.max(0,layoutWidth-left-width),width:Math.min(510,width),maxHeight,...(globe?{top:top+height/2,bottom:'auto'}:{top:'auto',bottom:Math.max(0,layoutHeight-top-height)})};
+}

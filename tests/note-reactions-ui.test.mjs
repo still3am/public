@@ -15,7 +15,8 @@ const EmojiGlobe="emoji-globe",rememberEmoji=()=>{},SmilePlus="smile",Loader2="s
 const Sheet={Root:"root",Portal:"portal",Overlay:"overlay",Content:"content",Title:"title",Description:"description",Close:"close"},publishStickers=()=>{},AutoRecover="recover";
 const ReelHeart="reel-heart",PopoverAnchor="popover-anchor",Popover="popover",PopoverContent="popover-content",PopoverTrigger="popover-trigger",Dialog="dialog",DialogContent="dialog-content",DialogHeader="dialog-header",DialogTitle="dialog-title",DialogDescription="dialog-description";
 `;
-const source=fs.readFileSync('src/components/profile/NoteReactions.jsx','utf8').replace(/^import[^;]+;/gm,'');
+const sharedArc=fs.readFileSync('src/components/profile/ReactionArc.jsx','utf8').replace(/^import[^;]+;/gm,'').replace('export default function ReactionArc','function ReactionArc');
+const source=sharedArc+'\n'+fs.readFileSync('src/components/profile/NoteReactions.jsx','utf8').replace(/^import[^;]+;/gm,'');
 const code=ts.transpileModule(stubs+source,{compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const Component=(await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default;
 const find=(node,test)=>!node||typeof node!=='object'?[]:[...(test(node)?[node]:[]),...React.Children.toArray(node.props?.children).flatMap(n=>find(n,test))];

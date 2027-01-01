@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS,layoutSongMomentPopover} from '../src/lib/songMomentMotion.js';
+import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS,layoutSongMomentPopover,layoutSongMomentDock} from '../src/lib/songMomentMotion.js';
 const rows=[{kind:'reaction',emoji:'🔥',timestamp_ms:10000,bucket_ms:10000},{kind:'reaction',emoji:'🔥',timestamp_ms:10020,bucket_ms:10000},{kind:'reaction',emoji:'❤️',timestamp_ms:10040,bucket_ms:10000},{kind:'comment',timestamp_ms:10060,bucket_ms:10000},{kind:'reaction',emoji:'🥹',timestamp_ms:12000,bucket_ms:10000}];
 const p=(position,playing=true,key='song')=>({position,playing,key});
 const run=(a,b)=>crossedSongMomentReactions(rows,a,b,180);
@@ -33,3 +33,9 @@ const expanded=(point,viewport)=>layoutSongMomentPopover({point,viewport,view:'e
 for(const [point,viewport] of [[{x:17,y:703},{width:390,height:844}],[{x:732,y:395},{width:740,height:480}],[{x:110,y:160},{width:320,height:230,top:60,left:25,layoutHeight:640}]]){const {style:s}=expanded(point,viewport);assert.ok(s.maxHeight<=320);assert.ok(s.left-s.width/2>=(viewport.left||0));assert.ok(s.left+s.width/2<=(viewport.left||0)+viewport.width);if(s.top!=null)assert.ok(s.top+s.maxHeight<=(viewport.top||0)+viewport.height);else assert.ok((viewport.layoutHeight||viewport.height)-s.bottom-s.maxHeight>=(viewport.top||0));}
 assert.equal(expanded({x:200,y:140},{width:390,height:680}).placement,'below');
 console.log('PASS bounded expanded emoji viewport geometry');
+
+for(const viewport of [{left:0,top:0,width:390,height:844,layoutWidth:390,layoutHeight:844},{left:80,top:50,width:340,height:300,layoutWidth:850,layoutHeight:900},{left:0,top:0,width:1200,height:720,layoutWidth:1200,layoutHeight:720}]){
+ const dock=layoutSongMomentDock(viewport);assert.ok(dock.width<=viewport.width&&dock.maxHeight<=viewport.height);assert.ok(dock.bottom+viewport.height<=viewport.layoutHeight);assert.equal(dock.left,viewport.left);assert.equal(dock.right,viewport.layoutWidth-viewport.left-viewport.width);
+ const sphere=layoutSongMomentDock(viewport,true);assert.equal(sphere.top,viewport.top+viewport.height/2);assert.ok(sphere.top-sphere.maxHeight/2>=viewport.top);
+}
+console.log('PASS shared reaction dock visual viewport and globe bounds');

@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS,layoutSongMomentPopover} from '@/lib/songMomentMotion';
+import {crossedSongMomentReactions,SONG_MOMENT_FLOAT_MS,layoutSongMomentPopover,layoutSongMomentDock} from '@/lib/songMomentMotion';
 import PlaybackSeekSlider from '@/components/PlaybackSeekSlider';
 import SongMomentPopover from '@/components/SongMomentPopover';
 import {rememberEmoji} from '@/components/profile/noteEmojiCatalog';
@@ -7,7 +7,6 @@ import {formatTime} from '@/lib/audio-utils';
 import useSongMomentEligibility from '@/hooks/useSongMomentEligibility';
 import './song-moments.css';
 
-const quick=['❤️','🔥','🥹','😍','🙌','😭'];
 const quickComments=Object.freeze(["Love this transition.","On repeat.","This part hits.","The vocals!","That beat!","My favorite part."]);
 const durationMs=duration=>Number.isFinite(duration)&&duration>0?Math.floor(duration*1000):0;
 const capture=(position,duration)=>{
@@ -20,7 +19,8 @@ const validRow=(row,duration)=>row?.id&&Number.isInteger(row.timestamp_ms)&&row.
 const errorText=error=>{
  const status=Number(error?.response?.status??error?.status);
  if(status===402)return 'This action is temporarily unavailable. Your draft is still here. Try a quick comment instead.';
- if(status===401||status===403)return 'This account cannot use Song Moments.';
+ if(status===401)return 'Sign in again to use Song Moments.';
+ if(status===403)return 'Song Moments couldn’t confirm your profile. Your draft is still here.';
  if(status===404)return 'This song isn’t ready for reactions yet.';
  if(status===409)return 'This action conflicts with activity already saved. Open activity before trying again.';
  if(status===422)return 'Choose a supported emoji or a valid point in the song.';
@@ -34,7 +34,7 @@ const errorText=error=>{
 export default function SongMomentsPanel({track,userId,position,duration,playing=false,onSeek,service,overlay=true}){
  const eligibility=useSongMomentEligibility(track,userId,duration,service),key=eligibility.key,momentDuration=eligibility.duration;
  const [scope,setScope]=useState(key),[open,setOpen]=useState(false),[anchor,setAnchor]=useState(null),[target,setTarget]=useState(null),[items,setItems]=useState([]),[buckets,setBuckets]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState('reaction'),[emoji,setEmoji]=useState(''),[body,setBody]=useState(''),[picker,setPicker]=useState(false),[loaded,setLoaded]=useState(false),[reportTarget,setReportTarget]=useState(null),[reason,setReason]=useState('Harassment'),[notice,setNotice]=useState(''),[readError,setReadError]=useState('');
- const [feedOpen,setFeedOpen]=useState(false),[unavailable,setUnavailable]=useState(false),[layout,setLayout]=useState(null),[revoked,setRevoked]=useState(false);
+ const [feedOpen,setFeedOpen]=useState(false),[unavailable,setUnavailable]=useState(false),[layout,setLayout]=useState(null),[revoked,setRevoked]=useState(false),[postingVisibility,setPostingVisibility]=useState(null);
  const panelView=feedOpen?'activity':kind==='comment'?'comment':picker?'emoji':'reactions';
  const [floats,setFloats]=useState([]),floatTimers=useRef(new Map()),floatSerial=useRef(0),lastPlayback=useRef(null),postedReaction=useRef(null);
  const version=useRef(0),identity=useRef(key),operation=useRef(null),request=useRef(null),sliderHost=useRef(null),loadingRef=useRef(null),revokedRef=useRef(false),lastReadAt=useRef(0),lastAttemptAt=useRef(0);
@@ -45,7 +45,7 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  function clearFloating(){for(const timer of floatTimers.current.values())clearTimeout(timer);floatTimers.current.clear();}
  function floatEmoji(timestamp,emojiValue){if(!available||revokedRef.current||!Number.isSafeInteger(timestamp)||timestamp<0||timestamp>=durationMs(momentDuration)||typeof emojiValue!=='string'||!emojiValue||document.visibilityState==='hidden')return;const id=++floatSerial.current,k=key;setFloats(previous=>[...previous,{id,timestamp,emoji:emojiValue,drift:(id%2?1:-1)*(5+(id%3)*2)}].slice(-4));const timer=setTimeout(()=>{floatTimers.current.delete(id);if(identity.current===k)setFloats(previous=>previous.filter(item=>item.id!==id));},SONG_MOMENT_FLOAT_MS);floatTimers.current.set(id,timer);}
  function resetDraft(){setEmoji('');setBody('');setPicker(false);setKind('reaction');request.current=null;}
- useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();postedReaction.current=null;lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');setReadError('');setFeedOpen(false);setUnavailable(false);lastReadAt.current=0;lastAttemptAt.current=0;revokedRef.current=false;setRevoked(false);resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
+ useEffect(()=>{version.current++;operation.current=null;loadingRef.current=null;clearFloating();postedReaction.current=null;lastPlayback.current=null;setFloats([]);setScope(key);setOpen(false);setAnchor(null);setTarget(null);setItems([]);setBuckets([]);setLoaded(false);setLoading(false);setBusy(false);setError('');setReportTarget(null);setNotice('');setReadError('');setFeedOpen(false);setUnavailable(false);setPostingVisibility(null);lastReadAt.current=0;lastAttemptAt.current=0;revokedRef.current=false;setRevoked(false);resetDraft();return()=>{version.current++;clearFloating();lastPlayback.current=null;};},[key]);
  useEffect(()=>{
   if(available)return;
   version.current++;operation.current=null;loadingRef.current=null;lastReadAt.current=0;lastAttemptAt.current=0;
@@ -62,8 +62,8 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
    if(!current(v,k))return;
    if(!Array.isArray(response?.items)||!Array.isArray(response?.buckets))throw Error('Song Moments not confirmed');
    setItems(response.items.filter(r=>validRow(r,momentDuration)));
-   setBuckets(response.buckets.filter(b=>Number.isInteger(b.bucket_ms)&&b.bucket_ms>=0&&b.bucket_ms<durationMs(momentDuration)&&Number.isInteger(b.listeners)&&b.listeners>=3));setLoaded(true);setUnavailable(false);setReadError('');lastReadAt.current=Date.now();
-  }catch(e){if(current(v,k)){setItems([]);setBuckets([]);setLoaded(false);setUnavailable(Number(e?.response?.status??e?.status)===404);setReadError(Number(e?.response?.status??e?.status)===404?'This song isn’t ready for reactions yet.':'Activity couldn’t load. PUBLIC will try again.');}}
+   setBuckets(response.buckets.filter(b=>Number.isInteger(b.bucket_ms)&&b.bucket_ms>=0&&b.bucket_ms<durationMs(momentDuration)&&Number.isInteger(b.listeners)&&b.listeners>=3));setLoaded(true);setUnavailable(false);setPostingVisibility(['private','followed'].includes(response.posting_visibility)?response.posting_visibility:null);setReadError('');lastReadAt.current=Date.now();
+  }catch(e){if(current(v,k)){setItems([]);setBuckets([]);setLoaded(false);setPostingVisibility(null);setUnavailable(Number(e?.response?.status??e?.status)===404);setReadError(Number(e?.response?.status??e?.status)===404?'This song isn’t ready for reactions yet.':'Activity couldn’t load. PUBLIC will try again.');}}
   finally{if(loadingRef.current===readToken){loadingRef.current=null;if(current(v,k))setLoading(false);}}
  }
  function seekAt(seconds){clearFloating();setFloats([]);lastPlayback.current=null;onSeek(seconds);}
@@ -128,7 +128,8 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
    const rect=sliderHost.current?.querySelector('.public-playback-seek-track')?.getBoundingClientRect();
    const point=rect?{x:rect.left+rect.width*target/Math.max(1,durationMs(duration)),y:rect.top+rect.height/2}:anchor;
    const vv=window.visualViewport;
-   setLayout(layoutSongMomentPopover({point,view:panelView,viewport:{left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??window.innerWidth,height:vv?.height??window.innerHeight,layoutHeight:window.innerHeight}}));
+   const viewport={left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??window.innerWidth,height:vv?.height??window.innerHeight,layoutHeight:window.innerHeight,layoutWidth:window.innerWidth};
+   setLayout(panelView==='reactions'||panelView==='emoji'?{style:layoutSongMomentDock(viewport,panelView==='emoji')}:layoutSongMomentPopover({point,view:panelView,viewport}));
   };
   update();const observe=typeof ResizeObserver==='function'?new ResizeObserver(update):null;if(sliderHost.current)observe?.observe(sliderHost.current);
   window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);
@@ -160,6 +161,6 @@ export default function SongMomentsPanel({track,userId,position,duration,playing
  return <div ref={sliderHost} className="song-moments-seek-host">
   <PlaybackSeekSlider key={track?.id} position={position} duration={duration} onSeek={seekAt} overlay={overlay} onHold={canHold?openAt:undefined} momentMarkers={markers}/>
   {canHold&&floats.length>0&&<div className="song-moment-floating-layer" aria-hidden="true">{floats.map(item=><span key={item.id} className="song-moment-floating-emoji" style={{left:100*item.timestamp/durationMs(duration)+'%', '--moment-drift':item.drift+'px','--moment-drift-mid':item.drift*.45+'px','--moment-tilt-start':item.id%2?'-9deg':'9deg','--moment-tilt-mid':item.id%2?'6deg':'-6deg'}}>{item.emoji}</span>)}</div>}
-  {canHold&&<SongMomentPopover {...{open,changeOpen,sliderHost,panelView,panelStyle,placement:layout?.placement??'above',track,target,unavailable,busy,nearItems,quick,quickComments,emoji,body,picker,notice,error,readError,reportTarget,reason,loading,loaded,choose,post,setPicker,setKind,setFeedOpen,setBody,setReportTarget,setReason,request,showActivity,back,seekAt,remove,report}}/>}
+  {canHold&&<SongMomentPopover {...{open,changeOpen,sliderHost,panelView,panelStyle,placement:layout?.placement??'above',track,target,postingVisibility,unavailable,busy,nearItems,quickComments,emoji,body,picker,notice,error,readError,reportTarget,reason,loading,loaded,choose,post,setPicker,setKind,setFeedOpen,setBody,setReportTarget,setReason,request,showActivity,back,seekAt,remove,report}}/>}
  </div>;
 }

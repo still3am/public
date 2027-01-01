@@ -24,4 +24,9 @@ assert.deepEqual(songMomentReactionBuckets(result.filter(r=>r.author_id!=='third
 assert.deepEqual(projectAuthorizedSongMoments(rows,{...options,authorsWhoFollowViewer:new Set([])}).map(r=>r.id),['own']);
 assert.deepEqual(projectAuthorizedSongMoments(rows,{...options,blockedIds:new Set(['artist'])}),[]);
 assert.deepEqual(projectAuthorizedSongMoments(rows,{...options,track:{...track,is_published:false}}),[]);
+const hiddenPrivate=row('private-other','friend',{status:'private'}),minePrivate=row('private-mine','me',{status:'private'});
+assert.deepEqual(projectAuthorizedSongMoments([hiddenPrivate,minePrivate],options).map(r=>r.id),['private-mine']);
+assert.equal(projectAuthorizedSongMoments([minePrivate],options)[0].visibility,'private');
+assert.deepEqual(songMomentReactionBuckets(projectAuthorizedSongMoments([minePrivate,row('friend','friend'),row('third','third')],options)),[]);
+assert.equal(validateSongMomentInput({...input,status:'published'},180),null);
 console.log('PASS timed reaction policy, exact timestamp, audience direction and aggregate privacy');
