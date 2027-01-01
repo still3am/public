@@ -8,24 +8,28 @@
  --step:clamp(50px,15vw,72px);position:relative;display:flex;flex:none;box-sizing:border-box;
  width:100%;height:calc(var(--step) + 58px);padding:5px calc((100% - var(--step))/2) 0;
  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;
- touch-action:pan-x;scrollbar-width:none;align-items:flex-start;
+ touch-action:pan-y pinch-zoom;scrollbar-width:none;align-items:flex-start;-webkit-overflow-scrolling:touch;scroll-behavior:auto;
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)
 }
 .pm-emoji-arc::-webkit-scrollbar{display:none}
 .pm-emoji-arc button{
  flex:0 0 var(--step);height:var(--step);display:grid;place-items:center;
- scroll-snap-align:center;transform:translateY(var(--drop,0px));background:none;border:none;
- touch-action:pan-x;padding:0;outline:none;user-select:none;-webkit-touch-callout:none
+ scroll-snap-align:center;scroll-snap-stop:normal;transform:translateY(var(--drop,0px));background:none;border:none;
+ touch-action:pan-y pinch-zoom;padding:0;outline:none;user-select:none;-webkit-touch-callout:none
 }
 .pm-emoji-arc button span{
  display:grid;place-items:center;width:94%;aspect-ratio:1;border-radius:50%;
  background:rgb(40 41 48/.82);background:color-mix(in srgb,hsl(var(--palette-hue,235) var(--palette-saturation,12%) 20%) 76%,rgb(36 36 40/.52));
  font:normal calc(var(--step)*.54)/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
- transform:scale(var(--size,1));box-shadow:inset 0 1px 1px #ffffff24,0 3px 9px #0002
+ transform:rotate(var(--tilt,0deg)) scale(var(--size,1));box-shadow:inset 0 1px 1px #ffffff24,0 3px 9px #0002
 }
 .pm-emoji-arc button:is([aria-pressed=true],:focus-visible) span{outline:2px solid white;outline-offset:1px}
-.pm-emoji-arc button:active span{transform:scale(.84)}
+.pm-emoji-arc button:active span{transform:rotate(var(--tilt,0deg)) scale(calc(var(--size,1)*.93))}
+.pm-emoji-arc[data-dragging=true]{scroll-snap-type:none;cursor:grabbing}
+.pm-emoji-arc[data-dragging=true] button,.pm-emoji-arc[data-dragging=true] button span{cursor:grabbing;pointer-events:none}
+.pm-emoji-arc[data-dragging=true] button:active span{transform:rotate(var(--tilt,0deg)) scale(var(--size,1))}
+@media(hover:hover){.pm-emoji-arc{cursor:grab}}
 .pm-emoji-tools{display:flex;align-items:center;gap:10px}
 .pm-emoji-tools button,.pm-emoji-message{background:#191a20e8;color:white;min-height:44px;padding:0 18px;border-radius:24px;font-size:14px;display:flex;align-items:center;gap:8px}
 .pm-emoji-tools button:last-child{background:white;color:#131418;font-weight:600}
@@ -34,7 +38,7 @@
 .pm-emoji-feedback{position:fixed;left:5%;right:5%;bottom:15%;z-index:99;background:#17171bef;color:white;border-radius:18px;font-size:13px;padding:10px;text-align:center;pointer-events:none}
 .pm-sync-note{position:absolute;top:100%;right:0;width:max-content;color:white;background:#111e;padding:3px 8px;border-radius:12px;font-size:11px}
 @media(max-height:480px){.pm-emoji-dock[role=dialog]{overflow-y:auto}.pm-emoji-dock .pm-emoji-arc{--step:50px;height:88px}}
-@media(prefers-reduced-motion:no-preference){.pm-emoji-arc button span{transition:transform .1s ease-out}.pm-emoji-dock{animation:pm-arc-in .22s ease-out}}
+@media(prefers-reduced-motion:no-preference){.pm-emoji-dock{animation:pm-arc-in .22s ease-out}}
 @keyframes pm-arc-in{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-transparency:reduce){.pm-emoji-arc button span,.pm-emoji-tools button:first-child{background:#24252b}}
 

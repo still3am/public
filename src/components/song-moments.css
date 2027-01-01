@@ -95,7 +95,9 @@
 
 /* The song timeline now uses the exact same arc and globe as Notes/Moments.
    Only its stacking/context controls differ, to sit above the full player. */
-.pm-emoji-shade.song-moments-native-shade{z-index:2147483000}
+.pm-emoji-shade.song-moments-native-shade{z-index:2147483000;background:linear-gradient(transparent 22%,rgb(0 0 0/.22) 44%,rgb(6 9 18/.75) 72%,rgb(6 9 18/.94) 100%)}
+.pm-emoji-dock.song-moments-native-dock:not([data-globe])::before{content:"";position:absolute;inset:-8px -8px 0;z-index:-1;pointer-events:none;border-radius:32px 32px 0 0;background:linear-gradient(180deg,rgb(14 18 28/.70),rgb(11 14 22/.88));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 100%);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 100%)}
+@media(prefers-reduced-transparency:reduce){.pm-emoji-dock.song-moments-native-dock:not([data-globe])::before{background:#151821;-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none}}
 .pm-emoji-dock.song-moments-native-dock[role=dialog]{z-index:2147483001;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;gap:4px;max-width:100%;outline:none}
 .song-moments-native-dock .song-moments-header{width:min(92%,380px);flex:none;color:#fff}
 .song-moments-native-dock .song-moments-header h2{font-size:14px;text-align:left}

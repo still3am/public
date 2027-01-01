@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../src/components/profile/ReactionArc.jsx',import.meta.url),'utf8');
+const helper=fs.readFileSync(new URL('../src/components/profile/reactionArcMotion.js',import.meta.url),'utf8').replaceAll('export function','function');
+const start=source.indexOf(' useEffect(()=>{'),end=source.indexOf('\n },[selected]);');
+assert.ok(start>=0&&end>start);
+const handlers={},captures=new Set(),scrolls=[];
+const el={children:Array.from({length:15},(_,i)=>({offsetLeft:219+i*72,offsetWidth:72,style:{setProperty(){}}})),clientWidth:510,scrollWidth:1518,scrollLeft:0,dataset:{},addEventListener:(k,v)=>handlers[k]=v,removeEventListener:k=>delete handlers[k],setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id),scrollTo:o=>{scrolls.push(o);el.scrollLeft=o.left}};
+const effect=new Function('scroller','choices','selected','window','requestAnimationFrame','cancelAnimationFrame','ResizeObserver',helper+'\n'+source.slice(start+16,end));
+const cleanup=effect({current:el},Array.from({length:15},(_,i)=>i===6?'❤️':String(i)),'❤️',{matchMedia:()=>({matches:false})},()=>1,()=>{},undefined);
+const ev=(x,t,extra={})=>({pointerId:1,pointerType:'mouse',button:0,isPrimary:true,buttons:1,clientX:x,clientY:20,timeStamp:t,cancelable:true,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},detail:1,...extra});
+assert.equal(el.scrollLeft,432);
+handlers.pointerdown(ev(200,0,{pointerType:'touch'}));handlers.pointermove(ev(120,25,{pointerType:'touch',buttons:0}));assert.equal(el.scrollLeft,512);assert.equal(el.dataset.dragging,'true');assert.ok(captures.has(1));
+handlers.lostpointercapture(ev(120,26,{target:{}}));assert.equal(el.dataset.dragging,'true');
+handlers.pointerup(ev(120,35,{pointerType:'touch',buttons:0}));assert.equal(el.dataset.dragging,undefined);assert.ok(!captures.has(1));
+// Reset viewport before testing mouse gesture.
+el.scrollLeft=432;
+handlers.pointerdown(ev(200,0,{pointerType:'touch'}));handlers.pointermove(ev(197,25,{pointerType:'touch',clientY:47,buttons:0}));assert.equal(el.scrollLeft,432);assert.equal(el.dataset.dragging,undefined);
+handlers.pointercancel(ev(197,30,{pointerType:'touch',buttons:0}));
+handlers.pointerdown(ev(200,40));handlers.pointermove(ev(196,45));assert.equal(el.dataset.dragging,undefined);
+handlers.pointermove(ev(130,110));assert.equal(el.scrollLeft,502);assert.equal(el.dataset.dragging,'true');assert.ok(captures.has(1));
+handlers.pointerup(ev(130,123,{buttons:0}));assert.equal(scrolls.at(-1).behavior,'smooth');assert.equal(el.dataset.dragging,undefined);assert.ok(!captures.has(1));
+const click=ev(130,90);handlers.click(click);assert.ok(click.prevented&&click.stopped);
+handlers.pointerdown(ev(100,100));const tap=ev(100,105);handlers.click(tap);assert.ok(!tap.prevented);
+handlers.pointerdown(ev(200,120));handlers.pointermove(ev(130,150));handlers.pointercancel(ev(130,160,{buttons:0}));assert.equal(el.dataset.dragging,undefined);assert.ok(!captures.has(1));
+cleanup();assert.equal(Object.keys(handlers).length,0);console.log('Reaction arc direct touch and mouse, vertical rejection, cancellation, suppression and cleanup passed');
