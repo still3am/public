@@ -1,0 +1,198 @@
+{
+  "asOf": "2027-01-01T18:52:42.378Z",
+  "batch": 136,
+  "scope": "Exact published, approved, rights-confirmed tracks in R&B; recording and reference duration within one second; two more-specific Soul labels, valid crossovers retained.",
+  "decisions": [
+    {
+      "id": "6b1887e1357e93bb39d59900",
+      "title": "Rise Up",
+      "artist": "Andra Day",
+      "album_name": "Cheers to the Fall",
+      "duration_seconds": 253,
+      "genre": "R&B",
+      "target": "Soul",
+      "referenceSeconds": 253,
+      "source": "https://www.qobuz.com/dk-en/album/cheers-to-the-fall-andra-day/0093624927556",
+      "reason": "Exact original, specifically labeled Soul."
+    },
+    {
+      "id": "6b187f759d13ba3445757543",
+      "title": "Pretty Wings - uncut",
+      "artist": "Maxwell",
+      "album_name": "BLACKsummers'night (2009)",
+      "duration_seconds": 311,
+      "genre": "R&B",
+      "target": "Soul",
+      "referenceSeconds": 310,
+      "source": "https://www.qobuz.com/us-en/album/blacksummersnight-2009-maxwell/0884977106770",
+      "reason": "Exact uncut version and specifically labeled Soul."
+    },
+    {
+      "id": "6b0ed7aafeca8966bda20166",
+      "title": "Trust",
+      "artist": "Keyshia Cole, Monica",
+      "album_name": "A Different Me",
+      "duration_seconds": 253,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 253,
+      "source": "https://www.qobuz.com/us-en/album/a-different-me-keyshia-cole/0060251791018",
+      "reason": "Original album version with Monica, R&B."
+    },
+    {
+      "id": "6b0ed730ee4ee0c3df51ccce",
+      "title": "Playa Cardz Right",
+      "artist": "Keyshia Cole, 2Pac",
+      "album_name": "A Different Me",
+      "duration_seconds": 291,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 291,
+      "source": "https://www.qobuz.com/us-en/album/a-different-me-keyshia-cole/0060251791018",
+      "reason": "Original album version with 2Pac, R&B."
+    },
+    {
+      "id": "6b0ed7728e2460eda682e0a6",
+      "title": "Shoulda Let You Go",
+      "artist": "Keyshia Cole, Amina",
+      "album_name": "Just Like You",
+      "duration_seconds": 221,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 220,
+      "source": "https://www.qobuz.com/us-en/album/just-like-you-keyshia-cole/r6yearqtnh5za",
+      "reason": "Exact album version, R&B."
+    },
+    {
+      "id": "6b0ed6ccfb858ae0f6c71df8",
+      "title": "Last Night",
+      "artist": "Keyshia Cole, Diddy",
+      "album_name": "Just Like You",
+      "duration_seconds": 256,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 255,
+      "source": "https://www.qobuz.com/dk-en/album/just-like-you-keyshia-cole/0060251763939",
+      "reason": "Same album bonus version, exact Diddy credit, R&B."
+    },
+    {
+      "id": "6b0ed3e3b0e7a71fbcc8b2fd",
+      "title": "Fallin' Out",
+      "artist": "Keyshia Cole",
+      "album_name": "Just Like You",
+      "duration_seconds": 267,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 267,
+      "source": "https://www.qobuz.com/us-en/album/just-like-you-keyshia-cole/r6yearqtnh5za",
+      "reason": "Exact album version, R&B."
+    },
+    {
+      "id": "6b0ed3f60509ebfa85895cd4",
+      "title": "Girls Need Love (with Drake) - Remix",
+      "artist": "Summer Walker, Drake",
+      "album_name": "Last Day Of Summer",
+      "duration_seconds": 222,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 222,
+      "source": "https://www.qobuz.com/us-en/album/last-day-of-summer-summer-walker/q1bs555n9r2xc",
+      "reason": "Exact remix, R&B."
+    },
+    {
+      "id": "6b0ed7234072fbbecb263d73",
+      "title": "No Love (with SZA)",
+      "artist": "Summer Walker, SZA",
+      "album_name": "Still Over It",
+      "duration_seconds": 232,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 231,
+      "source": "https://www.qobuz.com/us-en/album/still-over-it-summer-walker/fep8kzhzd6phc",
+      "reason": "Exact SZA collaboration, R&B."
+    },
+    {
+      "id": "6b0ed734cbbd1ec6774cf564",
+      "title": "Playing Games (with Bryson Tiller) - Extended Version",
+      "artist": "Summer Walker, Bryson Tiller",
+      "album_name": "Over It",
+      "duration_seconds": 143,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 142,
+      "source": "https://www.qobuz.com/nz-en/album/over-it-summer-walker/wpp1gg0p4c73a",
+      "reason": "Exact extended version with Bryson Tiller, R&B."
+    },
+    {
+      "id": "6b18844d8bba508db00b0faa",
+      "title": "Yessirr",
+      "artist": "Tory Lanez",
+      "album_name": "Chixtape 5",
+      "duration_seconds": 224,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 223,
+      "source": "https://www.qobuz.com/us-en/album/chixtape-5-tory-lanez/idy6yvks6csfb",
+      "reason": "Exact album track, R&B."
+    },
+    {
+      "id": "6b188444c35220f143cef422",
+      "title": "Room 112 (feat. Nyce & Slim)",
+      "artist": "Tory Lanez, Nyce, Slim",
+      "album_name": "Chixtape 5",
+      "duration_seconds": 215,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 215,
+      "source": "https://www.qobuz.com/us-en/album/chixtape-5-tory-lanez/idy6yvks6csfb",
+      "reason": "Exact album recording, R&B."
+    },
+    {
+      "id": "6b18800d19f8e60371dba604",
+      "title": "Sorry Not Sorry",
+      "artist": "Bryson Tiller",
+      "album_name": "T R A P S O U L",
+      "duration_seconds": 201,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 200,
+      "source": "https://www.qobuz.com/us-en/album/t-r-a-p-s-o-u-l-bryson-tiller/0886445447804",
+      "reason": "Original label album R&B; conflicting Beatport genre mappings, retain existing crossover."
+    },
+    {
+      "id": "6b106abeef3f202aef6911bc",
+      "title": "Pretty Girl Rock",
+      "artist": "Keri Hilson",
+      "album_name": "No Boys Allowed",
+      "duration_seconds": 244,
+      "genre": "R&B",
+      "target": "R&B",
+      "referenceSeconds": 243,
+      "source": "https://www.qobuz.com/us-en/album/no-boys-allowed-keri-hilson/0060252753680",
+      "reason": "Exact main version, R&B."
+    }
+  ],
+  "holds": [
+    {
+      "title": "Recovery",
+      "reason": "Pop listing, R&B-influenced crossover, original 180 vs 182s; retain pending exact version"
+    },
+    {
+      "title": "Stand Still - Live",
+      "reason": "studio reference only; live not independently confirmed"
+    }
+  ],
+  "readback": {
+    "exact": 14,
+    "updated": 2
+  },
+  "counts": {
+    "historicalCorrections": 1515,
+    "remainingOther": 574,
+    "corrected": 498,
+    "screened_not_confirmed": 1878,
+    "unchanged": 825,
+    "unverified": 5463,
+    "verified": 1323
+  }
+}
