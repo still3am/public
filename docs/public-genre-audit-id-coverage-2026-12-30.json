@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T12:49:48.293Z",
+  "asOf": "2027-01-01T13:19:20.630Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch123 exact readback. 1133 independently verified distinct records (443 corrected, 690 unchanged), 1973 screened/unconfirmed, 5558 without per-ID outcome. Historical 1460 verified corrections distinct from this pass; 591 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch124 exact readback. 1142 independently verified distinct records (447 corrected, 695 unchanged), 1973 screened/unconfirmed, 5549 without per-ID outcome. Historical 1464 verified corrections distinct from this pass; 587 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -385,8 +385,8 @@
       "Indie Rock",
       7,
       0,
-      1,
       3,
+      1,
       3
     ],
     [
@@ -473,8 +473,8 @@
       "Metal",
       6,
       0,
-      1,
-      5,
+      2,
+      4,
       0
     ],
     [
@@ -504,10 +504,10 @@
     [
       "Other",
       901,
-      310,
+      314,
       0,
-      220,
-      371
+      225,
+      362
     ],
     [
       "Phonk",
@@ -593,8 +593,8 @@
       "Rock",
       143,
       6,
-      17,
-      41,
+      19,
+      39,
       79
     ],
     [

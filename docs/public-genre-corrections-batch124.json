@@ -1,0 +1,262 @@
+{
+  "batch": 124,
+  "asOf": "2027-01-01T13:19:20.630Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6b188e419b1dc737d699b308",
+        "title": "watermelon sugar",
+        "artist": "TyFontaine",
+        "album_name": "Unknown Album",
+        "duration_seconds": 151,
+        "genre": "Other"
+      },
+      "target": "R&B",
+      "refSeconds": 151,
+      "source": "https://www.qobuz.com/ie-en/album/watermelon-sugar-tyfontaine/rz43epbq08vba",
+      "reason": "HighTide original TyFontaine with featured Joony, R&B"
+    },
+    {
+      "row": {
+        "id": "6b18881086a44c731099cdb8",
+        "title": "run it",
+        "artist": "Noah Mejia, sosocamo",
+        "album_name": "run it",
+        "duration_seconds": 107,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 107,
+      "source": "https://music.apple.com/us/album/run-it-single/1879629428 ; https://music.amazon.com/tracks/B0GPTJMW4L",
+      "reason": "Exact artist pair and official Hip-Hop/Rap release + duration"
+    },
+    {
+      "row": {
+        "id": "6b188ecc8eaebfb19e677627",
+        "title": "We Gon Find Out",
+        "artist": "Breez Kennedy",
+        "album_name": "Unknown Album",
+        "duration_seconds": 174,
+        "genre": "Other"
+      },
+      "target": "R&B",
+      "refSeconds": 173,
+      "source": "https://www.beatport.com/track/we-gon-find-out/21917074",
+      "reason": "Original Def Jam label R&B"
+    },
+    {
+      "row": {
+        "id": "6b188cd0f99bbbc3ef8f97b1",
+        "title": "TALISMAN",
+        "artist": "Sasha",
+        "album_name": "TALISMÁN",
+        "duration_seconds": 164,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 164,
+      "source": "https://music.apple.com/us/album/talisman-single/6795702722 ; https://tidal.com/mix/00022947e9a4f43e890f704f3fe7d1",
+      "reason": "ADA Latin original single Urbano Latino plus exact duration"
+    },
+    {
+      "row": {
+        "id": "6b1886dbe2ede80ec0533dc0",
+        "title": "Wildflower",
+        "artist": "Beach House",
+        "album_name": "Depression Cherry",
+        "duration_seconds": 219,
+        "genre": "Indie Rock"
+      },
+      "target": "Indie Rock",
+      "refSeconds": 219,
+      "source": "https://www.qobuz.com/us-en/album/depression-cherry-beach-house/wqk5g4w23vh94 ; https://www.qobuz.com/us-en/playlists/beach-house/13741763",
+      "reason": "Sub Pop exact album and track, Alternative & Indie and indie rock editorial"
+    },
+    {
+      "row": {
+        "id": "6b1886e2616c492a3812ebe0",
+        "title": "Simulation Swarm",
+        "artist": "Big Thief",
+        "album_name": "Dragon New Warm Mountain I Believe In You",
+        "duration_seconds": 253,
+        "genre": "Indie Rock"
+      },
+      "target": "Indie Rock",
+      "refSeconds": 252,
+      "source": "https://www.qobuz.com/us-en/album/dragon-new-warm-mountain-i-believe-in-you-big-thief/ej2nc8ycad0ba ; https://www.qobuz.com/us-en/album/simulation-swarm-big-thief/s1gkk2816z1ta",
+      "reason": "4AD exact album and song, Rock Alternative & Indie"
+    },
+    {
+      "row": {
+        "id": "6aff727279b8a528888cdb48",
+        "title": "Mama, I'm Coming Home",
+        "artist": "Ozzy Osbourne",
+        "album_name": "No More Tears (Expanded Edition)",
+        "duration_seconds": 252,
+        "genre": "Metal"
+      },
+      "target": "Metal",
+      "refSeconds": 252,
+      "source": "https://music.apple.com/us/album/no-more-tears-30th-anniversary-expanded-edition/1585398360 ; https://www.qobuz.com/us-en/album/memoirs-of-a-madman-ozzy-osbourne/0886444776660",
+      "reason": "Expanded Metal album, original recording length"
+    },
+    {
+      "row": {
+        "id": "6af7893972ce35196fab5d4b",
+        "title": "I Hate Myself for Loving You",
+        "artist": "Joan Jett & the Blackhearts",
+        "album_name": "Up Your Alley",
+        "duration_seconds": 247,
+        "genre": "Rock"
+      },
+      "target": "Rock",
+      "refSeconds": 246,
+      "source": "https://www.qobuz.com/us-en/album/up-your-alley-joan-jett-the-blackhearts/0074644414622",
+      "reason": "Exact original album Rock track"
+    },
+    {
+      "row": {
+        "id": "6a69e702cc9aafbe9c65fc7e",
+        "title": "Shiver",
+        "artist": "Coldplay",
+        "duration_seconds": 304,
+        "genre": "Rock"
+      },
+      "target": "Rock",
+      "refSeconds": 304,
+      "source": "https://www.qobuz.com/us-en/album/parachutes-coldplay/0067003016254",
+      "reason": "Parachutes original rock recording, indie rock described"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b188ecc8eaebfb19e677627",
+      "title": "We Gon Find Out",
+      "artist": "Breez Kennedy",
+      "album_name": "Unknown Album",
+      "duration_seconds": 174,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e419b1dc737d699b308",
+      "title": "watermelon sugar",
+      "artist": "TyFontaine",
+      "album_name": "Unknown Album",
+      "duration_seconds": 151,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188cd0f99bbbc3ef8f97b1",
+      "title": "TALISMAN",
+      "artist": "Sasha",
+      "album_name": "TALISMÁN",
+      "duration_seconds": 164,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18881086a44c731099cdb8",
+      "title": "run it",
+      "artist": "Noah Mejia, sosocamo",
+      "album_name": "run it",
+      "duration_seconds": 107,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1886e2616c492a3812ebe0",
+      "title": "Simulation Swarm",
+      "artist": "Big Thief",
+      "album_name": "Dragon New Warm Mountain I Believe In You",
+      "duration_seconds": 253,
+      "genre": "Indie Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1886dbe2ede80ec0533dc0",
+      "title": "Wildflower",
+      "artist": "Beach House",
+      "album_name": "Depression Cherry",
+      "duration_seconds": 219,
+      "genre": "Indie Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff727279b8a528888cdb48",
+      "title": "Mama, I'm Coming Home",
+      "artist": "Ozzy Osbourne",
+      "album_name": "No More Tears (Expanded Edition)",
+      "duration_seconds": 252,
+      "genre": "Metal",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af7893972ce35196fab5d4b",
+      "title": "I Hate Myself for Loving You",
+      "artist": "Joan Jett & the Blackhearts",
+      "album_name": "Up Your Alley",
+      "duration_seconds": 247,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e702cc9aafbe9c65fc7e",
+      "title": "Shiver",
+      "artist": "Coldplay",
+      "duration_seconds": 304,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "id": "6b18885ab1d3032a13acc22e",
+      "title": "Where You Been",
+      "reason": "182s versus 177s TIDAL; hold"
+    },
+    {
+      "id": "6b188166828c544863a00cfb",
+      "title": "Wedding Bands",
+      "reason": "Duration and guest identity unconfirmed"
+    },
+    {
+      "id": "6b188e8135ca5d5009e5f706",
+      "title": "USED TO FREESTYLE",
+      "reason": "Exact source duration unavailable"
+    },
+    {
+      "id": "6b188e87a1bddda55eb09152",
+      "title": "Stainless $Teel",
+      "reason": "Exact duration but authoritative release genre not confirmed"
+    },
+    {
+      "id": "6b188efbfce26e0ce30933ab",
+      "title": "Uber",
+      "reason": "Duration matches mixtape, authoritative album genre unclear"
+    }
+  ],
+  "historicalCorrections": 1464,
+  "remainingOther": 587,
+  "independentVerified": 1142
+}
