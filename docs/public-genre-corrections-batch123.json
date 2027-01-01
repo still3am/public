@@ -1,0 +1,258 @@
+{
+  "batch": 123,
+  "asOf": "2027-01-01T12:49:48.293Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6aff843f21930f743a152b94",
+        "title": "Overtime",
+        "artist": "Yoko Gold",
+        "album_name": "Unknown Album",
+        "duration_seconds": 161,
+        "genre": "Other"
+      },
+      "target": "R&B",
+      "refSeconds": 161,
+      "source": "https://audiomack.com/yoko-gold/album/gemini-moon ; https://tidal.com/mix/00046e3dd651e11d8ceec7415f8ebe",
+      "reason": "Artist-owned release R&B; TIDAL exact duration"
+    },
+    {
+      "row": {
+        "id": "6aff83aad3a09a65e0935d17",
+        "title": "One Track Minded",
+        "artist": "Joony",
+        "album_name": "Unknown Album",
+        "duration_seconds": 140,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 139,
+      "source": "https://www.qobuz.com/us-en/album/one-track-minded-kelz-joony/ml7lbp0n07tia",
+      "reason": "211 single with JOONY main artist, Kelz featured, exact title and duration"
+    },
+    {
+      "row": {
+        "id": "6aff828579bce6a0dcb99178",
+        "title": "on track",
+        "artist": "Gäelle",
+        "album_name": "on track",
+        "duration_seconds": 143,
+        "genre": "Other"
+      },
+      "target": "R&B",
+      "refSeconds": 142,
+      "source": "https://www.qobuz.com/se-en/album/on-track-gaelle/g3ogabqdokyr3",
+      "reason": "Exact single, self-released R&B"
+    },
+    {
+      "row": {
+        "id": "6aff81fc106f5b8fa7a05acf",
+        "title": "Ole",
+        "artist": "Sofia Ly",
+        "album_name": "Unknown Album",
+        "duration_seconds": 167,
+        "genre": "Other"
+      },
+      "target": "R&B",
+      "refSeconds": 166,
+      "source": "https://www.qobuz.com/us-en/album/ole-sofia-ly/nbazv1im2yyjg",
+      "reason": "Pulse Records original R&B single"
+    },
+    {
+      "row": {
+        "id": "6aff7d80f470f2b0c7e6b56f",
+        "title": "Must Be",
+        "artist": "Tkay Maidza",
+        "album_name": "Must Be",
+        "duration_seconds": 175,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 175,
+      "source": "https://www.qobuz.com/au-en/album/must-be-tkay-maidza/h6a4ai2ishp3j",
+      "reason": "Dew Process original Hip-Hop/Rap single"
+    },
+    {
+      "row": {
+        "id": "6aff7e3ceb7b74dd14094e43",
+        "title": "No Me Importa un Carajo",
+        "artist": "Eladio Carrion, Ovi",
+        "album_name": "Sauce Boyz 2",
+        "duration_seconds": 190,
+        "genre": "Other"
+      },
+      "target": "Latin",
+      "refSeconds": 190,
+      "source": "https://www.qobuz.com/us-en/album/sauce-boyz-2-eladio-carrion/imozzqosmhsxc ; https://music.apple.com/us/album/sauce-boyz-2/1597422749",
+      "reason": "Exact album recording and credited Ovi, Apple Latin album"
+    },
+    {
+      "row": {
+        "id": "6a67f3e58ef42efc68f91f6b",
+        "title": "Wanna Know",
+        "artist": "Sabrina Claudio",
+        "duration_seconds": 242,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 241,
+      "source": "https://www.beatport.com/track/wanna-know/25489643",
+      "reason": "Original recording label metadata"
+    },
+    {
+      "row": {
+        "id": "6a67f426fda3da932a587845",
+        "title": "Belong to You",
+        "artist": "Sabrina Claudio",
+        "duration_seconds": 187,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 186,
+      "source": "https://www.beatport.com/track/belong-to-you/25489647",
+      "reason": "Solo original, not remix/acoustic"
+    },
+    {
+      "row": {
+        "id": "6a66fafe643d1d65ba7d3e67",
+        "title": "Ciao!",
+        "artist": "Bryson Tiller",
+        "duration_seconds": 125,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 125,
+      "source": "https://www.beatport.com/track/ciao/21367600",
+      "reason": "Original RCA R&B recording"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6aff843f21930f743a152b94",
+      "title": "Overtime",
+      "artist": "Yoko Gold",
+      "album_name": "Unknown Album",
+      "duration_seconds": 161,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff83aad3a09a65e0935d17",
+      "title": "One Track Minded",
+      "artist": "Joony",
+      "album_name": "Unknown Album",
+      "duration_seconds": 140,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff828579bce6a0dcb99178",
+      "title": "on track",
+      "artist": "Gäelle",
+      "album_name": "on track",
+      "duration_seconds": 143,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff81fc106f5b8fa7a05acf",
+      "title": "Ole",
+      "artist": "Sofia Ly",
+      "album_name": "Unknown Album",
+      "duration_seconds": 167,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7e3ceb7b74dd14094e43",
+      "title": "No Me Importa un Carajo",
+      "artist": "Eladio Carrion, Ovi",
+      "album_name": "Sauce Boyz 2",
+      "duration_seconds": 190,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7d80f470f2b0c7e6b56f",
+      "title": "Must Be",
+      "artist": "Tkay Maidza",
+      "album_name": "Must Be",
+      "duration_seconds": 175,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f426fda3da932a587845",
+      "title": "Belong to You",
+      "artist": "Sabrina Claudio",
+      "duration_seconds": 187,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f3e58ef42efc68f91f6b",
+      "title": "Wanna Know",
+      "artist": "Sabrina Claudio",
+      "duration_seconds": 242,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66fafe643d1d65ba7d3e67",
+      "title": "Ciao!",
+      "artist": "Bryson Tiller",
+      "duration_seconds": 125,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "id": "6aff83cac5c06e410d71c8f9",
+      "title": "Only Girl (In The World) - The Bimbo Jones Club",
+      "reason": "252s; exact club edition duration not confirmed"
+    },
+    {
+      "id": "6aff836fe03d2f3e59d833cc",
+      "title": "One Hunnid",
+      "reason": "Source features Fetty Wap, local duration/edition not confirmed"
+    },
+    {
+      "id": "6aff83daf7ceef79ff62adb6",
+      "title": "OOOOOOO",
+      "reason": "No exact recording verified"
+    },
+    {
+      "id": "6aff750dc919229d7462c5c2",
+      "title": "Midnight Blue",
+      "reason": "272s versus 270s source; hold"
+    },
+    {
+      "id": "6a66ed6771cdf302c5475018",
+      "title": "Last Call",
+      "reason": "Mixed album Soul and specific Beatport Hip-Hop; retain pending genre resolution"
+    }
+  ],
+  "historicalCorrections": 1460,
+  "remainingOther": 591,
+  "independentVerified": 1133
+}
