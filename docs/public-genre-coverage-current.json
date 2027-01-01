@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T19:51:55.554Z",
+  "asOf": "2027-01-01T20:19:41.355Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1529,
+  "historicalCorrections": 1531,
   "remainingOther": 574,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–138",
-    "corrected from in batches056–138",
-    "corrected to in batches056–138",
-    "inventory after batches056–138",
+    "unchanged verified in batches056–139",
+    "corrected from in batches056–139",
+    "corrected to in batches056–139",
+    "inventory after batches056–139",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–138 exact readback. 1344 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–139 exact readback. 1358 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       33,
       0,
-      38,
-      218,
+      39,
+      219,
       147
     ],
     [
@@ -451,11 +451,11 @@
     [
       "Indie",
       122,
-      11,
-      3,
+      23,
+      5,
       2,
-      121,
-      108
+      119,
+      94
     ],
     [
       "Indie Pop",
@@ -633,8 +633,8 @@
       1196,
       170,
       28,
-      50,
-      1218,
+      51,
+      1219,
       998
     ],
     [

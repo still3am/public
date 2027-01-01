@@ -1,0 +1,318 @@
+{
+  "asOf": "2027-01-01T20:19:41.355Z",
+  "batch": 139,
+  "scope": "14 exact published approved Indie recordings; Qobuz label-supplied duration and genre or original Apple Music album. Retain legitimate Alternative & Indie crossover.",
+  "decisions": [
+    {
+      "id": "6a67f3a0520c5aa43baac43f",
+      "title": "Pears",
+      "artist": "Weston Estate",
+      "duration_seconds": 142,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 141,
+      "source": "https://www.qobuz.com/ie-en/album/maggie-valley-weston-estate/x7aa8qlhnh3vb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f36bf034d81b8bc6bc1a",
+      "title": "Silence",
+      "artist": "Weston Estate",
+      "duration_seconds": 133,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 133,
+      "source": "https://www.qobuz.com/ie-en/album/maggie-valley-weston-estate/x7aa8qlhnh3vb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f36191b80d30a5ee370f",
+      "title": "Daisies",
+      "artist": "Weston Estate",
+      "duration_seconds": 203,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 203,
+      "source": "https://www.qobuz.com/ie-en/album/maggie-valley-weston-estate/x7aa8qlhnh3vb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f35b1192caa1b1cd52a2",
+      "title": "Sixty",
+      "artist": "Weston Estate",
+      "duration_seconds": 137,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 136,
+      "source": "https://www.qobuz.com/ie-en/album/maggie-valley-weston-estate/x7aa8qlhnh3vb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f34d8433988279613234",
+      "title": "I Saw Something",
+      "artist": "Weston Estate",
+      "duration_seconds": 200,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 200,
+      "source": "https://www.qobuz.com/ie-en/album/superbloom-weston-estate/cfgd1xbfgs8mb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f32e74a2e35eda613080",
+      "title": "Camouflage",
+      "artist": "Weston Estate",
+      "duration_seconds": 184,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 184,
+      "source": "https://www.qobuz.com/ie-en/album/superbloom-weston-estate/cfgd1xbfgs8mb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f392d6a526cbf5d45d03",
+      "title": "GO!",
+      "artist": "Weston Estate",
+      "duration_seconds": 144,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 143,
+      "source": "https://www.qobuz.com/ie-en/album/superbloom-weston-estate/cfgd1xbfgs8mb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f328591e2537d758eaa5",
+      "title": "Pressure",
+      "artist": "Weston Estate",
+      "duration_seconds": 136,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 136,
+      "source": "https://www.qobuz.com/ie-en/album/superbloom-weston-estate/cfgd1xbfgs8mb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f322a19889c868e2cf09",
+      "title": "Temerity",
+      "artist": "Weston Estate",
+      "duration_seconds": 206,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 205,
+      "source": "https://www.qobuz.com/ie-en/album/superbloom-weston-estate/cfgd1xbfgs8mb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f334ac74f63661c344c5",
+      "title": "Stop Me",
+      "artist": "Weston Estate",
+      "duration_seconds": 148,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 147,
+      "source": "https://www.qobuz.com/ie-en/album/superbloom-weston-estate/cfgd1xbfgs8mb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f39979c231761049d694",
+      "title": "Drown",
+      "artist": "Weston Estate",
+      "duration_seconds": 182,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 181,
+      "source": "https://www.qobuz.com/ie-en/album/drown-weston-estate/wyxk9c8xhx10a",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f381957ca276b1b310eb",
+      "title": "Where Do We Go?",
+      "artist": "Weston Estate",
+      "album_name": "",
+      "duration_seconds": 171,
+      "genre": "Indie",
+      "target": "Indie",
+      "referenceSeconds": 170,
+      "source": "https://www.qobuz.com/ie-en/album/where-do-we-go-weston-estate/cm2ptpydao1xb",
+      "reason": "Exact label-provided original title, artist, duration; Alternative & Indie valid crossover, retain Indie."
+    },
+    {
+      "id": "6a67f37721210fa2586829d4",
+      "title": "Close The Door",
+      "artist": "Weston Estate",
+      "duration_seconds": 232,
+      "genre": "Indie",
+      "target": "Pop",
+      "referenceSeconds": 231,
+      "source": "https://www.qobuz.com/us-en/album/close-the-door-weston-estate/dvc70kicv4ric",
+      "reason": "Original Arista single Qobuz Pop label, exact title/artist and duration."
+    },
+    {
+      "id": "6a6827382c46090a09235720",
+      "title": "Male Fantasy",
+      "artist": "Billie Eilish",
+      "duration_seconds": 195,
+      "genre": "Indie",
+      "target": "Alternative",
+      "referenceSeconds": 194,
+      "source": "https://music.apple.com/us/album/happier-than-ever/1564530719",
+      "reason": "Original Darkroom/Interscope album track, Apple Music Alternative label and exact duration."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6a6827382c46090a09235720",
+      "title": "Male Fantasy",
+      "artist": "Billie Eilish",
+      "duration_seconds": 195,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f3a0520c5aa43baac43f",
+      "title": "Pears",
+      "artist": "Weston Estate",
+      "duration_seconds": 142,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f39979c231761049d694",
+      "title": "Drown",
+      "artist": "Weston Estate",
+      "duration_seconds": 182,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f392d6a526cbf5d45d03",
+      "title": "GO!",
+      "artist": "Weston Estate",
+      "duration_seconds": 144,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f381957ca276b1b310eb",
+      "title": "Where Do We Go?",
+      "artist": "Weston Estate",
+      "album_name": "",
+      "duration_seconds": 171,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f37721210fa2586829d4",
+      "title": "Close The Door",
+      "artist": "Weston Estate",
+      "duration_seconds": 232,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f36bf034d81b8bc6bc1a",
+      "title": "Silence",
+      "artist": "Weston Estate",
+      "duration_seconds": 133,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f36191b80d30a5ee370f",
+      "title": "Daisies",
+      "artist": "Weston Estate",
+      "duration_seconds": 203,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f35b1192caa1b1cd52a2",
+      "title": "Sixty",
+      "artist": "Weston Estate",
+      "duration_seconds": 137,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f34d8433988279613234",
+      "title": "I Saw Something",
+      "artist": "Weston Estate",
+      "duration_seconds": 200,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f334ac74f63661c344c5",
+      "title": "Stop Me",
+      "artist": "Weston Estate",
+      "duration_seconds": 148,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f32e74a2e35eda613080",
+      "title": "Camouflage",
+      "artist": "Weston Estate",
+      "duration_seconds": 184,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f328591e2537d758eaa5",
+      "title": "Pressure",
+      "artist": "Weston Estate",
+      "duration_seconds": 136,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f322a19889c868e2cf09",
+      "title": "Temerity",
+      "artist": "Weston Estate",
+      "duration_seconds": 206,
+      "genre": "Indie",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "holds": [
+    "Hypnotized original additional performers, version unclear",
+    "Other singles without exact duration"
+  ],
+  "totals": {
+    "historical": 1531,
+    "other": 574,
+    "verified": 1358,
+    "corrected": 514,
+    "unchanged": 844,
+    "screened": 1843,
+    "noOutcome": 5463
+  }
+}
