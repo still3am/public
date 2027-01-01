@@ -54,7 +54,15 @@
 .playlist-collaborator-error{padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:13px}
 
 /* Genre playlists live inside Search, outside the artwork routes. */
-.public-app .desktop-workspace > .app-content:has(> [data-page="search"]:not(.hidden) .search-genre-mix){max-width:none;padding-top:0}
+/* Treat Search mixes as real release surfaces from the parent route, not
+   just from a late-rendered child. The announcement banner retains its height. */
+html .public-app .desktop-workspace>#main-content.genre-mix-content,
+.public-app .desktop-workspace > .app-content:has(> [data-page="search"]:not(.hidden) .search-genre-mix){
+ max-width:none;padding-top:0;margin-top:0;
+}
+.public-app #main-content.genre-mix-content>.page-surface[data-page="search"]:not(.hidden){
+ display:flow-root;margin-top:0;padding-top:0;
+}
 .public-app .artwork-content .playlist-release-page .release-toolbar-actions .release-round[aria-pressed="true"]{background:#fff;color:#17171a}
 .public-app .artwork-content .playlist-release-page .release-toolbar-actions .release-round:hover:not([aria-pressed="true"]):not(:disabled){background:#17171acc}
 .pl-genre-brand{position:absolute;inset:0;display:grid;place-items:center}
