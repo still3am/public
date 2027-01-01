@@ -1,0 +1,343 @@
+{
+  "batch": 125,
+  "asOf": "2027-01-01T13:50:43.936Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6b18830f3369dfbf4fbb1bfb",
+        "title": "Tættere End Vi Tror (feat. Benjamin Hav, Christopher, Saint clara, Don Stefano, Jada, Lukas Graham, Mads Langer & Tessa)",
+        "artist": "P3",
+        "album_name": "Unknown Album",
+        "duration_seconds": 271,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 271,
+      "source": "https://www.qobuz.com/us-en/album/taettere-end-vi-tror-feat-benjamin-hav-christopher-saint-clara-don-stefano-jada-lukas-graham-mads-langer-tessa-p3/ygbqti3w1wpba",
+      "reason": "Exact DR single in Pop"
+    },
+    {
+      "row": {
+        "id": "6b187ffc1d1f4afa04aa426e",
+        "title": "Tryin",
+        "artist": "Jharrel Jerome",
+        "album_name": "Unknown Album",
+        "duration_seconds": 285,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 284,
+      "source": "https://music.apple.com/us/album/love-pack-ep/1712367176 ; https://music.amazon.com/tracks/B0CL7XDHD7",
+      "reason": "Love Pack Hip-Hop/Rap EP and track length"
+    },
+    {
+      "row": {
+        "id": "6b18885ad663d23a72210dd4",
+        "title": "Page",
+        "artist": "Mdot 59",
+        "album_name": "Unknown Album",
+        "duration_seconds": 88,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 87,
+      "source": "https://audiomack.com/mdot-59-1/song/page ; https://readdork.com/album/no-love-left-mdot-59",
+      "reason": "Artist-released original Hip-Hop/Rap, featured R2R Moe; exact duration"
+    },
+    {
+      "row": {
+        "id": "6b188c5df13f39807953730a",
+        "title": "Sin Control",
+        "artist": "Jo Gold",
+        "album_name": "Sin Control",
+        "duration_seconds": 146,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 146,
+      "source": "https://www.listaindie.es/blog/jo-gold-presenta-sin-control-un-nuevo-sencillo-cargado-de-energia-pasion-y-ritmo-urbano/ ; https://music.amazon.in/albums/B0H3982W51",
+      "reason": "Release press announcement describes urban Latin and exact single duration"
+    },
+    {
+      "row": {
+        "id": "6a67ca565ead2b46c651ec8c",
+        "title": "Estocolmo",
+        "artist": "Romeo Santos, Prince Royce",
+        "duration_seconds": 239,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 239,
+      "source": "https://www.beatport.com/artist/romeo-santos/938350/tracks?page=1&per_page=100",
+      "reason": "Sony Music Latin exact Bachata original"
+    },
+    {
+      "row": {
+        "id": "6a67b8dd18217f9a576cc4bc",
+        "title": "Lokita Por Mí",
+        "artist": "Romeo Santos, Prince Royce",
+        "duration_seconds": 239,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 239,
+      "source": "https://www.beatport.com/artist/romeo-santos/938350/tracks?page=1&per_page=100",
+      "reason": "Sony Music Latin exact Bachata original"
+    },
+    {
+      "row": {
+        "id": "6a67cab7f75e8cf4c1a871a8",
+        "title": "La Amaré",
+        "artist": "Romeo Santos, Prince Royce",
+        "duration_seconds": 258,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 257,
+      "source": "https://www.beatport.com/artist/romeo-santos/938350/tracks?page=1&per_page=100",
+      "reason": "Sony Music Latin exact Bachata original"
+    },
+    {
+      "row": {
+        "id": "6a67b956a2f98e7a74f34530",
+        "title": "La Bachata",
+        "artist": "Manuel Turizo",
+        "duration_seconds": 163,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 162,
+      "source": "https://www.beatport.com/track/la-bachata/20867552",
+      "reason": "Sony Music Latin original Bachata single"
+    },
+    {
+      "row": {
+        "id": "6a6827a0b1dc25225d413c09",
+        "title": "Papasito",
+        "artist": "KAROL G",
+        "duration_seconds": 167,
+        "genre": "Merengue"
+      },
+      "target": "Merengue",
+      "refSeconds": 167,
+      "source": "https://www.beatport.com/track/papasito/20931219",
+      "reason": "Original Bichota/Interscope Merengue"
+    },
+    {
+      "row": {
+        "id": "6a67b95b06293dd3af50a23e",
+        "title": "Propuesta Indecente",
+        "artist": "Romeo Santos",
+        "duration_seconds": 235,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 235,
+      "source": "https://www.beatport.com/es/track/propuesta-indecente/21523879",
+      "reason": "Exact original Bachata"
+    },
+    {
+      "row": {
+        "id": "6a67cad0743b934a6017c8bc",
+        "title": "La Diabla",
+        "artist": "Romeo Santos",
+        "duration_seconds": 239,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 239,
+      "source": "https://music.apple.com/us/album/f%C3%B3rmula-vol-1/471342193 ; https://music.apple.com/us/album/f%C3%B3rmula-vol-2-deluxe-edition/804149407",
+      "reason": "Exact album track length; editorial describes debut Bachata style"
+    },
+    {
+      "row": {
+        "id": "6a67b9690e1ada37e878b0f9",
+        "title": "Llévame Contigo",
+        "artist": "Romeo Santos",
+        "duration_seconds": 226,
+        "genre": "Bachata"
+      },
+      "target": "Bachata",
+      "refSeconds": 226,
+      "source": "https://music.apple.com/us/album/f%C3%B3rmula-vol-1/471342193 ; https://music.apple.com/us/album/f%C3%B3rmula-vol-2-deluxe-edition/804149407",
+      "reason": "Exact album track length; editorial describes debut Bachata style"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b188c5df13f39807953730a",
+      "title": "Sin Control",
+      "artist": "Jo Gold",
+      "album_name": "Sin Control",
+      "duration_seconds": 146,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18885ad663d23a72210dd4",
+      "title": "Page",
+      "artist": "Mdot 59",
+      "album_name": "Unknown Album",
+      "duration_seconds": 88,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18830f3369dfbf4fbb1bfb",
+      "title": "Tættere End Vi Tror (feat. Benjamin Hav, Christopher, Saint clara, Don Stefano, Jada, Lukas Graham, Mads Langer & Tessa)",
+      "artist": "P3",
+      "album_name": "Unknown Album",
+      "duration_seconds": 271,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b187ffc1d1f4afa04aa426e",
+      "title": "Tryin",
+      "artist": "Jharrel Jerome",
+      "album_name": "Unknown Album",
+      "duration_seconds": 285,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6827a0b1dc25225d413c09",
+      "title": "Papasito",
+      "artist": "KAROL G",
+      "duration_seconds": 167,
+      "genre": "Merengue",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67cad0743b934a6017c8bc",
+      "title": "La Diabla",
+      "artist": "Romeo Santos",
+      "duration_seconds": 239,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67cab7f75e8cf4c1a871a8",
+      "title": "La Amaré",
+      "artist": "Romeo Santos, Prince Royce",
+      "duration_seconds": 258,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67ca565ead2b46c651ec8c",
+      "title": "Estocolmo",
+      "artist": "Romeo Santos, Prince Royce",
+      "duration_seconds": 239,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67b9690e1ada37e878b0f9",
+      "title": "Llévame Contigo",
+      "artist": "Romeo Santos",
+      "duration_seconds": 226,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67b95b06293dd3af50a23e",
+      "title": "Propuesta Indecente",
+      "artist": "Romeo Santos",
+      "duration_seconds": 235,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67b956a2f98e7a74f34530",
+      "title": "La Bachata",
+      "artist": "Manuel Turizo",
+      "duration_seconds": 163,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67b8dd18217f9a576cc4bc",
+      "title": "Lokita Por Mí",
+      "artist": "Romeo Santos, Prince Royce",
+      "duration_seconds": 239,
+      "genre": "Bachata",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "id": "6b1881199c9d27a9e2e4545b",
+      "title": "SERIOUS — THE COMMISSION",
+      "reason": "166s vs 162s"
+    },
+    {
+      "id": "6b18872bcf446ec974b5c39d",
+      "title": "Warm in the Shadows",
+      "reason": "546s vs 581s"
+    },
+    {
+      "id": "6b188e5f87b2b18dedfbc2d9",
+      "title": "PIMPIN'",
+      "reason": "187s vs 167s"
+    },
+    {
+      "id": "6aff83025cee4006868759d5",
+      "title": "OTRA NOCHE MA",
+      "reason": "132s vs 137s"
+    },
+    {
+      "id": "6aff81846d9a644aa13b0429",
+      "title": "off Balance◡̈",
+      "reason": "66s vs release around two minutes"
+    },
+    {
+      "id": "6b18888baafec03cf2fbdd5e",
+      "title": "Pushing",
+      "reason": "165s vs 152s"
+    },
+    {
+      "id": "6b188df05a26490fb55fcdbe",
+      "title": "Pesadilla",
+      "reason": "140s vs 142s"
+    },
+    {
+      "id": "6b188c87300a395e110a8299",
+      "title": "Pa la Ocasion",
+      "reason": "Exact 202s but source genre Alte lacks equivalent category"
+    },
+    {
+      "id": "6b18887288df97da62e9e322",
+      "title": "The Beauty",
+      "reason": "Exact duration but genre not verified"
+    }
+  ],
+  "historicalCorrections": 1468,
+  "remainingOther": 583,
+  "independentVerified": 1154
+}

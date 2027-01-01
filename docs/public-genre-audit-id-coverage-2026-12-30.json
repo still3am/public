@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T13:19:20.630Z",
+  "asOf": "2027-01-01T13:50:43.936Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch124 exact readback. 1142 independently verified distinct records (447 corrected, 695 unchanged), 1973 screened/unconfirmed, 5549 without per-ID outcome. Historical 1464 verified corrections distinct from this pass; 587 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch125 exact readback. 1154 independently verified distinct records (451 corrected, 703 unchanged), 1974 screened/unconfirmed, 5536 without per-ID outcome. Historical 1468 verified corrections distinct from this pass; 583 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -97,8 +97,8 @@
       "Bachata",
       127,
       1,
-      10,
-      30,
+      17,
+      23,
       86
     ],
     [
@@ -465,8 +465,8 @@
       "Merengue",
       13,
       0,
-      0,
       1,
+      0,
       12
     ],
     [
@@ -504,10 +504,10 @@
     [
       "Other",
       901,
-      314,
+      318,
       0,
-      225,
-      362
+      234,
+      349
     ],
     [
       "Phonk",
