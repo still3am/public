@@ -1,0 +1,253 @@
+{
+  "asOf": "2027-01-01T16:51:09.896Z",
+  "batch": 132,
+  "scope": "Approved published rights-confirmed public tracks only; five genre corrections and six confirmed retained Soul recordings; legitimate crossovers preserved.",
+  "decisions": [
+    {
+      "id": "6b188599c12354cdbf1edee3",
+      "title": "You & I (Nobody in the World)",
+      "artist": "John Legend",
+      "album_name": "Love In The Future (Expanded Edition)",
+      "duration_seconds": 253,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 252,
+      "source": "https://music.apple.com/us/album/love-in-the-future-expanded-edition/1441844369; https://music.apple.com/us/playlist/songs-to-soothe-a-sore-head/pl.cf7d61e536084b3bb0fd3d715ecc0ead",
+      "reason": "Vintage soul release, exact album track."
+    },
+    {
+      "id": "6aff7385fe8bd2aad47209e6",
+      "title": "Me and Your Mama",
+      "artist": "Childish Gambino",
+      "album_name": "\"Awaken, My Love!\"",
+      "duration_seconds": 379,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 379,
+      "source": "https://music.apple.com/us/album/awaken-my-love/1771719334; https://music.apple.com/us/playlist/the-best-new-music/pl.e1aae402f6614310a90eed1ff2688d41",
+      "reason": "Editorial specifically describes funk and soul; valid crossover despite Rap album label."
+    },
+    {
+      "id": "6afcf49f3ecf08addf2b2360",
+      "title": "Lately",
+      "artist": "Stevie Wonder",
+      "album_name": "Hotter Than July",
+      "duration_seconds": 245,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 245,
+      "source": "https://music.apple.com/us/album/hotter-than-july/1440820988",
+      "reason": "Exact R&B/Soul album recording."
+    },
+    {
+      "id": "6a69e8894dcced49a40c8db0",
+      "title": "Wild Horses (feat. Adam Levine) - Unplugged Live at the Brooklyn Academy of Music, Brooklyn, NY - July 2005",
+      "artist": "Alicia Keys, Adam Levine",
+      "duration_seconds": 365,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 364,
+      "source": "https://music.apple.com/us/album/unplugged-20th-anniversary/1831338365",
+      "reason": "Exact credited live arrangement from July 2005."
+    },
+    {
+      "id": "6a69d9725361235b2d902b4c",
+      "title": "Cold Shoulder",
+      "artist": "Adele",
+      "duration_seconds": 192,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 191,
+      "source": "https://www.qobuz.com/us-en/album/cold-shoulder-adele/rrbn4fovv3pmb; https://music.apple.com/us/album/19/1545382283",
+      "reason": "Exact title in original label Pop single and album."
+    },
+    {
+      "id": "6a69d96ca30a9f40d03a90ef",
+      "title": "Melt My Heart to Stone",
+      "artist": "Adele",
+      "duration_seconds": 204,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 203,
+      "source": "https://music.apple.com/us/album/19/1545382283",
+      "reason": "Exact Pop album track."
+    },
+    {
+      "id": "6a69d6e3f9de078dfc0d1a11",
+      "title": "Moon River",
+      "artist": "Frank Ocean",
+      "duration_seconds": 188,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 188,
+      "source": "https://music.apple.com/us/album/moon-river-single/1349524897; https://music.apple.com/us/playlist/daydreaming/pl.df9027fb50854b91aa7289296fde5fd8",
+      "reason": "Exact Blonded Pop single, same length."
+    },
+    {
+      "id": "6a69c6865445f1dbf4918bb0",
+      "title": "After Last Night (with Thundercat & Bootsy Collins)",
+      "artist": "Bruno Mars, Anderson .Paak, Silk Sonic, Thundercat, Bootsy Collins",
+      "duration_seconds": 249,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 249,
+      "source": "https://music.apple.com/us/album/an-evening-with-silk-sonic/1612867237",
+      "reason": "Exact retrospective soul recording."
+    },
+    {
+      "id": "6a69c658937f981b79e975a6",
+      "title": "Love's Train",
+      "artist": "Bruno Mars, Anderson .Paak, Silk Sonic",
+      "duration_seconds": 307,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 307,
+      "source": "https://music.apple.com/us/album/an-evening-with-silk-sonic/1612867237",
+      "reason": "Exact retrospective soul recording."
+    },
+    {
+      "id": "6a69c5ff1620fae9bb7633ca",
+      "title": "Something Inbetween",
+      "artist": "Olivia Dean",
+      "duration_seconds": 152,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 152,
+      "source": "https://music.apple.com/us/album/the-art-of-loving/1817609404",
+      "reason": "Exact Pop original album track."
+    },
+    {
+      "id": "6a69c5a29d42bc65c09f8a38",
+      "title": "Dy-Na-Mi-Tee",
+      "artist": "Olivia Dean",
+      "duration_seconds": 182,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 182,
+      "source": "https://music.apple.com/us/album/dy-na-mi-tee-apple-music-home-session-single/1558684143; https://www.soundcharts.com/en/song/237ab054-ea7a-4a5f-bc12-c90a7682f9dc",
+      "reason": "Alternative Home Session cover, exact artist and 3:02 identified."
+    }
+  ],
+  "holds": [],
+  "readback": [
+    {
+      "id": "6b188599c12354cdbf1edee3",
+      "title": "You & I (Nobody in the World)",
+      "artist": "John Legend",
+      "album_name": "Love In The Future (Expanded Edition)",
+      "duration_seconds": 253,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7385fe8bd2aad47209e6",
+      "title": "Me and Your Mama",
+      "artist": "Childish Gambino",
+      "album_name": "\"Awaken, My Love!\"",
+      "duration_seconds": 379,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf49f3ecf08addf2b2360",
+      "title": "Lately",
+      "artist": "Stevie Wonder",
+      "album_name": "Hotter Than July",
+      "duration_seconds": 245,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e8894dcced49a40c8db0",
+      "title": "Wild Horses (feat. Adam Levine) - Unplugged Live at the Brooklyn Academy of Music, Brooklyn, NY - July 2005",
+      "artist": "Alicia Keys, Adam Levine",
+      "duration_seconds": 365,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69d9725361235b2d902b4c",
+      "title": "Cold Shoulder",
+      "artist": "Adele",
+      "duration_seconds": 192,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69d96ca30a9f40d03a90ef",
+      "title": "Melt My Heart to Stone",
+      "artist": "Adele",
+      "duration_seconds": 204,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69d6e3f9de078dfc0d1a11",
+      "title": "Moon River",
+      "artist": "Frank Ocean",
+      "duration_seconds": 188,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c6865445f1dbf4918bb0",
+      "title": "After Last Night (with Thundercat & Bootsy Collins)",
+      "artist": "Bruno Mars, Anderson .Paak, Silk Sonic, Thundercat, Bootsy Collins",
+      "duration_seconds": 249,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c658937f981b79e975a6",
+      "title": "Love's Train",
+      "artist": "Bruno Mars, Anderson .Paak, Silk Sonic",
+      "duration_seconds": 307,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5ff1620fae9bb7633ca",
+      "title": "Something Inbetween",
+      "artist": "Olivia Dean",
+      "duration_seconds": 152,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5a29d42bc65c09f8a38",
+      "title": "Dy-Na-Mi-Tee",
+      "artist": "Olivia Dean",
+      "duration_seconds": 182,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 481,
+    "screened_not_confirmed": 1900,
+    "unchanged": 768,
+    "unverified": 5515
+  }
+}
