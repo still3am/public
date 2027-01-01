@@ -18,10 +18,10 @@ export function mobileDockEligibleEdges(bounds, horizontalSize, verticalSize) {
   const fitsHorizontal = positive(horizontalSize?.width) > 0 && positive(horizontalSize?.height) > 0 &&
     horizontalSize.width <= bounds.width && horizontalSize.height <= bounds.usableBottom - bounds.top;
   if (!bounds.keyboard && fitsHorizontal) edges.push("top");
-  // Never squeeze a vertical dock into portrait or inadequate split-screen space.
+  // A slim portrait rail is permitted only when the complete rail fits.
   const fitsVertical = positive(verticalSize?.width) > 0 && positive(verticalSize?.height) > 0 &&
-    bounds.width >= 560 && bounds.width > bounds.height &&
-    verticalSize.width <= Math.min(72, bounds.width / 5) &&
+    bounds.width >= 280 &&
+    verticalSize.width <= Math.min(72, bounds.width / 4) &&
     verticalSize.height <= bounds.usableBottom - bounds.top;
   if (!bounds.keyboard && fitsVertical) edges.push("left", "right");
   return edges;
@@ -66,4 +66,17 @@ export function mobileDockDrag(point, grab, baseSize, bounds) {
     left: clamp(x - width * clamp(finite(grab?.x, .5), 0, 1), bounds.left, bounds.right - width),
     top: clamp(y - height * clamp(finite(grab?.y, .5), 0, 1), bounds.top, bounds.bottom - height)
   };
+}
+
+// A grip has one intent: quick movement reveals; a stationary hold relocates.
+export const MOBILE_DOCK_HOLD_MS=360;
+export const MOBILE_DOCK_HOLD_SLOP=8;
+export function mobileDockGripIntent({elapsed,dx,dy,held=false}){
+ if(held)return "relocate";
+ if(Math.hypot(dx,dy)>=MOBILE_DOCK_HOLD_SLOP)return "reveal";
+ return elapsed>=MOBILE_DOCK_HOLD_MS?"relocate":"waiting";
+}
+export function mobileDockRailSize(count){
+ const n=Math.min(5,Math.max(2,Math.round(finite(count,5))));
+ return {width:60,height:48*n+10+8+60};
 }

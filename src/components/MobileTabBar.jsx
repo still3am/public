@@ -5,6 +5,8 @@ import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationS
 import "./music-surface.css";
 import "./mobile-dock-collapse.css";
 import {useMobileDockCollapse} from "@/hooks/useMobileDockCollapse";
+import {useMobileDockPosition,useMobileDockRelocation} from "@/hooks/useMobileDockPosition";
+import "./mobile-dock-position.css";
 import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -65,7 +67,9 @@ function PhoneBar({user}) {
   const onSearch = loc.pathname === "/search";
   const expanded = onSearch || searchOpen;
   const query = onSearch ? params.get("q") || "" : "";
-  const dock=useMobileDockCollapse({enabled:autoCollapse,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search,navRef});
+  const position=useMobileDockPosition({userId:user?.id,navRef,expanded,count:tabs.length+1});
+  const dock=useMobileDockCollapse({enabled:autoCollapse,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search,navRef,edge:position.edge});
+  const grip=useMobileDockRelocation({navRef,position,dock,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search});
   const profilePress = useLongPressMenu(!user || expanded, { allowMouse: true });
   const profilePressSignal = profilePress.signal;
 
@@ -190,10 +194,10 @@ function PhoneBar({user}) {
     const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);
     observer?.observe(bar);
     return ()=>observer?.disconnect();
-  },[loc.pathname,layoutKey,expanded,moreOpen]);
+  },[loc.pathname,layoutKey,expanded,moreOpen,position.edge]);
   const moreActive = ![...pins,"/search","/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
   return <>
-    <nav ref={navRef} data-collapsed={dock.collapsed?"true":"false"} aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
+    <nav ref={navRef} data-mobile-edge={position.edge} style={{"--mobile-dock-count":tabs.length+1,"--mobile-dock-side-top":(position.geometry?.sideTop??60)+"px"}} data-collapsed={dock.collapsed?"true":"false"} aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
       {expanded ? <>
         <NavLink to={returnTo} onClick={returnFromSearch} className="mobile-search-home" aria-label={"Return to " + returnLabel} title={"Return to " + returnLabel}><ReturnIcon size={25} strokeWidth={1.9} aria-hidden="true" /></NavLink>
         <form role="search" className="mobile-search-field" onSubmit={(event) => {event.preventDefault();inputRef.current?.blur();}}>
@@ -237,10 +241,10 @@ function PhoneBar({user}) {
         </div>
         <NavLink to="/search" tabIndex={dock.collapsed?-1:undefined} aria-hidden={dock.collapsed||undefined} onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
       </>}
-      <button type="button" aria-label="Show navigation and search" aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1} data-mobile-dock-reveal className="mobile-dock-reveal" {...dock.gripHandlers}><span aria-hidden="true" className="mobile-dock-reveal-rim"/></button>
+      <button type="button" aria-label="Show navigation and search" aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1} data-mobile-dock-reveal className="mobile-dock-reveal" title="Tap or pull inward to reveal. Hold and drag to move." aria-description="Hold and drag to move navigation to another edge." {...grip}><span aria-hidden="true" className="mobile-dock-reveal-rim"/></button>
     </nav>
     {moreOpen && <MobileMoreSheet destinations={extras} onCustomize={customize} onClose={() => setMoreOpen(false)} />}
-    {editing && <NavigationSettings mobile autoCollapse={autoCollapse} onAutoCollapseChange={changeAutoCollapse} choices={phoneDefaults} pins={pins} links={links} close={()=>setEditing(false)} trigger={menuRef} save={save}/>}
+    {editing && <NavigationSettings mobile autoCollapse={autoCollapse} onAutoCollapseChange={changeAutoCollapse} mobilePosition={position.preference} mobileEdges={position.edges} onMobilePositionChange={position.setPosition} choices={phoneDefaults} pins={pins} links={links} close={()=>setEditing(false)} trigger={menuRef} save={save}/>}
     {accountsOpen && user && (
       <AccountPicker
         user={user}

@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mobileDockBounds, mobileDockEligibleEdges, normalizeMobileDockEdge, effectiveMobileDockEdge, selectMobileDockEdge, mobileDockLanding, mobileDockDrag } from "../src/lib/mobileDockGeometry.js";
+import { mobileDockBounds, mobileDockEligibleEdges, normalizeMobileDockEdge, effectiveMobileDockEdge, selectMobileDockEdge, mobileDockLanding, mobileDockDrag,mobileDockGripIntent,mobileDockRailSize } from "../src/lib/mobileDockGeometry.js";
 const h={width:350,height:64},v={width:60,height:290};
 const portrait=mobileDockBounds({width:390,height:844,safe:{top:47,bottom:34},playerHeight:72});
 const landscape=mobileDockBounds({width:748,height:428,safe:{left:24,right:24,top:10,bottom:15},playerHeight:64});
-test("portrait offers only horizontal docks; safe areas remain clear",()=>{
-  assert.deepEqual(mobileDockEligibleEdges(portrait,h,v),["bottom","top"]);
+test("portrait offers four edges when the whole rail fits; safe areas remain clear",()=>{
+  assert.deepEqual(mobileDockEligibleEdges(portrait,h,v),["bottom","top","left","right"]);
   assert.equal(mobileDockLanding("top",portrait,h).top,57);
   assert.equal(mobileDockLanding("bottom",portrait,h).top+64,800);
 });
@@ -22,7 +22,7 @@ test("search and keyboard return temporarily to the established bottom field",()
   assert.equal(normalizeMobileDockEdge("bad"),"bottom");
 });
 test("magnetic edge changes resist center jitter and never select unavailable sides",()=>{
-  const edges=mobileDockEligibleEdges(portrait,h,v);
+  const edges=mobileDockEligibleEdges(portrait,h,{width:60,height:999});
   assert.equal(selectMobileDockEdge({x:200,y:420},portrait,edges,"bottom",60),"bottom");
   assert.equal(selectMobileDockEdge({x:14,y:60},portrait,edges,"bottom"),"top");
   assert.equal(selectMobileDockEdge({x:375,y:795},portrait,edges,"top"),"bottom");
@@ -47,3 +47,14 @@ test("tiny or invalid viewport degrades safely",()=>{
   assert.ok(mobileDockLanding("bottom",small,h).width>=0);
   assert.ok(mobileDockLanding("bottom",small,h).height>=0);
 });
+ test("portrait rail fits with five full 48px tabs; short displays fall back",()=>{
+ const rail=mobileDockRailSize(5);assert.deepEqual(rail,{width:60,height:318});
+ assert.deepEqual(mobileDockEligibleEdges(portrait,h,rail),["bottom","top","left","right"]);
+ assert.deepEqual(mobileDockEligibleEdges({...portrait,usableBottom:portrait.top+240},h,rail),["bottom","top"]);
+ });
+ test("stationary hold relocates but immediate movement is a reveal",()=>{
+ assert.equal(mobileDockGripIntent({elapsed:100,dx:0,dy:-20}),"reveal");
+ assert.equal(mobileDockGripIntent({elapsed:359,dx:3,dy:4}),"waiting");
+ assert.equal(mobileDockGripIntent({elapsed:360,dx:3,dy:4}),"relocate");
+ assert.equal(mobileDockGripIntent({elapsed:500,dx:100,dy:90,held:true}),"relocate");
+ });

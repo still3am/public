@@ -1,11 +1,15 @@
 /* Collapse both controls together without changing the measured dock or the page. */
 @media (max-width:767px) {
+ .public-app .mobile-tab-bar{--dock-hide-x:0%;--dock-hide-y:70%;--grip-enter-x:0px;--grip-enter-y:5px;}
+ .public-app .mobile-tab-bar[data-mobile-edge=top]{--dock-hide-y:-70%;--grip-enter-y:-5px;}
+ .public-app .mobile-tab-bar[data-mobile-edge=left]{--dock-hide-x:-70%;--dock-hide-y:0%;--grip-enter-x:-5px;--grip-enter-y:0px;}
+ .public-app .mobile-tab-bar[data-mobile-edge=right]{--dock-hide-x:70%;--dock-hide-y:0%;--grip-enter-x:5px;--grip-enter-y:0px;}
  .public-app .mobile-tab-bar[data-collapsed=true]{
   background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   pointer-events:none;
  }
  .public-app .mobile-tab-bar[data-collapsed=true] > :is(.mobile-nav-pill,.mobile-nav-search){
-  opacity:0!important;transform:translateY(70%);visibility:hidden;pointer-events:none!important;
+  opacity:0!important;transform:translate(var(--dock-hide-x),var(--dock-hide-y)) scale(.92);visibility:hidden;pointer-events:none!important;
  }
  .public-app .mobile-tab-bar > .mobile-dock-reveal{
   position:absolute;left:50%;bottom:0;transform:translateX(-50%);
@@ -67,14 +71,14 @@
      remain inert until release commits the open state. */
   .public-app .mobile-tab-bar[data-collapsed=true][data-dock-revealing] > :is(.mobile-nav-pill,.mobile-nav-search){
    opacity:var(--public-dock-reveal-progress,0)!important;
-   transform:translateY(calc((1 - var(--public-dock-reveal-progress,0)) * 70%));
+   transform:translate(calc((1 - var(--public-dock-reveal-progress,0)) * var(--dock-hide-x)),calc((1 - var(--public-dock-reveal-progress,0)) * var(--dock-hide-y))) scale(calc(.92 + .08 * var(--public-dock-reveal-progress,0)));
    visibility:visible;transition:none!important;pointer-events:none!important;
   }
   .public-app .mobile-tab-bar[data-dock-revealing] > .mobile-dock-reveal > span{
    opacity:calc(1 - var(--public-dock-reveal-progress,0) * .55);animation:none;
   }
   .public-app .mobile-tab-bar[data-collapsed=true] > .mobile-dock-reveal > span{animation:mobile-dock-grip-in 240ms cubic-bezier(.16,1,.28,1) both;}
-  @keyframes mobile-dock-grip-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  @keyframes mobile-dock-grip-in{from{opacity:0;transform:translate(var(--grip-enter-x),var(--grip-enter-y))}to{opacity:1;transform:none}}
  }
  @media(forced-colors:active){.public-app .mobile-tab-bar > .mobile-dock-reveal > span,.public-app[data-nav-glass=on] .mobile-tab-bar > .mobile-dock-reveal > span{background:ButtonText;box-shadow:none}}
 }

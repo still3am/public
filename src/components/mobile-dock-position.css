@@ -1,0 +1,75 @@
+/* Four-edge floating navigation. The page's content box never gets a side gutter. */
+@media(max-width:767px){
+ html body .public-app .mobile-tab-bar[data-mobile-edge=top]:not(.mobile-search-expanded){
+  top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;
+ }
+ html body .public-app .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]):not(.mobile-search-expanded){
+  --pm-bar-size:60px;
+  top:var(--mobile-dock-side-top);bottom:auto;width:60px;min-width:60px;max-width:60px;
+  height:calc(48px * var(--mobile-dock-count,5) + 78px);margin:0;
+  flex-direction:column;gap:8px;align-items:center;justify-content:flex-start;
+ }
+ html body .public-app .mobile-tab-bar[data-mobile-edge=left]:not(.mobile-search-expanded){
+  left:calc(12px + env(safe-area-inset-left,0px));right:auto;
+ }
+ html body .public-app .mobile-tab-bar[data-mobile-edge=right]:not(.mobile-search-expanded){
+  right:calc(12px + env(safe-area-inset-right,0px));left:auto;
+ }
+ html body .public-app .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right])>.mobile-nav-pill{
+  flex:0 0 auto;box-sizing:border-box;width:60px;height:calc(48px * var(--mobile-dock-count,5) + 10px);
+  grid-template-columns:1fr!important;grid-template-rows:repeat(var(--mobile-dock-count,5),48px);padding:4px;
+ }
+ html body .public-app .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]) .mobile-nav-tab{
+  width:100%;height:48px;min-height:48px;
+ }
+ html body .public-app .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right])>.mobile-nav-search{
+  flex:none;width:60px;min-width:60px;height:60px;min-height:60px;
+ }
+ .public-app .mobile-tab-bar[data-mobile-edge=top]>.mobile-dock-reveal{
+  top:0;bottom:auto;place-items:start center;padding:8px 0 0;
+ }
+ .public-app .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right])>.mobile-dock-reveal{
+  top:50%;bottom:auto;width:44px;min-width:44px;height:72px;min-height:72px;
+  transform:translateY(-50%);
+ }
+ .public-app .mobile-tab-bar[data-mobile-edge=left]>.mobile-dock-reveal{left:0;right:auto;padding:0 0 0 8px;place-items:center start;}
+ .public-app .mobile-tab-bar[data-mobile-edge=right]>.mobile-dock-reveal{right:0;left:auto;padding:0 8px 0 0;place-items:center end;}
+ .public-app .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right])>.mobile-dock-reveal>span{width:7px;height:39px;}
+ /* Dragging the clear grip is deliberately distinct from opening the bar.
+    It follows the actual finger without shifting the underlying content. */
+ html body .public-app .mobile-tab-bar[data-dock-dragging=true]{
+  transform:translate3d(var(--mobile-dock-drag-x,0px),var(--mobile-dock-drag-y,0px),0);
+  z-index:65;transition:none!important;
+ }
+ html body .public-app .mobile-tab-bar[data-dock-dragging=true]>.mobile-dock-reveal>span{
+  box-shadow:inset 0 0 0 1px rgb(238 249 255/.8),0 0 6px rgb(156 214 255/.5);
+ }
+ @media(prefers-reduced-motion:no-preference){
+  .public-app .mobile-tab-bar[data-dock-dragging=true]>.mobile-dock-reveal>span{
+   animation:none;scale:1.22;transition:scale 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease;
+  }
+ }
+ /* Ensure keyboard focus can be scrolled away from a dock without moving the page. */
+ html:has(.mobile-tab-bar[data-mobile-edge=top]){scroll-padding-top:calc(80px + env(safe-area-inset-top,0px))}
+ html:has(.mobile-tab-bar[data-mobile-edge=left]){scroll-padding-left:76px}
+ html:has(.mobile-tab-bar[data-mobile-edge=right]){scroll-padding-right:76px}
+}
+
+/* Rotate the existing shared rim on vertical capsules instead of replacing it. */
+@media(prefers-reduced-motion:no-preference){
+ html body .public-app[data-nav-glass=on] .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]) :is(.mobile-nav-pill,.mobile-dock-reveal-rim)::before{
+  --pm-edge-x:calc(100% - var(--pm-cross));--pm-edge-y:var(--pm-long);
+  --pm-wake-x:calc(var(--pm-edge-x) + 32px * sin(var(--pm-edge-turn)));--pm-wake-y:calc(var(--pm-edge-y) - 32px * cos(var(--pm-edge-turn)));
+  --halo-axis:ellipse 44px 118px;--halo-echo:ellipse 32px 80px;
+  --halo-silk:ellipse 42px 120px;--pm-silk-point:calc(100% - var(--pm-silk-cross)) var(--pm-silk-long);
+  --halo-tail:ellipse 42px 116px;--pm-tail-point:calc(100% - var(--pm-tail-cross)) var(--pm-tail-long);
+  --halo-fade:ellipse 42px 111px;--pm-fade-point:calc(100% - var(--pm-fade-cross)) var(--pm-fade-long);
+  --halo-mist:ellipse 42px 106px;--pm-mist-point:calc(100% - var(--pm-mist-cross)) var(--pm-mist-long);
+  --halo-end:ellipse 42px 101px;--pm-end-point:calc(100% - var(--pm-end-cross)) var(--pm-end-long);
+ }
+ html body .public-app[data-nav-glass=on] .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]) .mobile-dock-reveal-rim::before{
+  --halo-axis:ellipse 5px 13px;--halo-echo:ellipse 4px 9px;--halo-wake-axis:ellipse 5px 14px;
+  --halo-silk:ellipse 5px 13px;--halo-tail:ellipse 5px 11px;--halo-fade:ellipse 4px 10px;--halo-mist:ellipse 4px 9px;--halo-end:ellipse 4px 8px;
+  --pm-wake-x:calc(var(--pm-edge-x) + 5px * sin(var(--pm-edge-turn)));--pm-wake-y:calc(var(--pm-edge-y) - 5px * cos(var(--pm-edge-turn)));
+ }
+}

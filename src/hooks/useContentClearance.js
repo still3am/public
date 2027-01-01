@@ -4,7 +4,7 @@ export function useContentClearance(trackId,path){
  useEffect(()=>{
   const root=document.documentElement,viewport=window.visualViewport;let frame=0;
   const surfaces='.public-app .mobile-tab-bar,.public-app .player-surface,.public-app aside.desktop-sidebar';
-  const isBottomSurface=element=>!element.matches('aside.desktop-sidebar')||element.dataset.docked==='bottom';
+  const isBottomSurface=element=>element.matches('.mobile-tab-bar')?(!element.dataset.mobileEdge||element.dataset.mobileEdge==='bottom'):!element.matches('aside.desktop-sidebar')||element.dataset.docked==='bottom';
   const update=()=>{frame=0;
    const small=window.matchMedia("(max-width:767px)").matches;
    const focused=document.activeElement,typing=focused?.matches?.('input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]');
@@ -23,7 +23,7 @@ export function useContentClearance(trackId,path){
   const dockObserver=typeof MutationObserver!=="undefined"?new MutationObserver(schedule):null;
   document.querySelectorAll(surfaces).forEach(element=>{
    observer?.observe(element);
-   if(element.matches('aside.desktop-sidebar'))dockObserver?.observe(element,{attributes:true,attributeFilter:['data-docked']});
+   if(element.matches('aside.desktop-sidebar,.mobile-tab-bar'))dockObserver?.observe(element,{attributes:true,attributeFilter:['data-docked','data-mobile-edge']});
   });
   window.addEventListener("resize",schedule);viewport?.addEventListener("resize",schedule);viewport?.addEventListener("scroll",schedule);document.addEventListener("focusin",schedule);document.addEventListener("focusout",schedule);schedule();
   return()=>{cancelAnimationFrame(frame);observer?.disconnect();dockObserver?.disconnect();window.removeEventListener("resize",schedule);viewport?.removeEventListener("resize",schedule);viewport?.removeEventListener("scroll",schedule);document.removeEventListener("focusin",schedule);document.removeEventListener("focusout",schedule);root.removeAttribute("data-public-editing-keyboard");root.style.removeProperty("--public-measured-clearance");};
