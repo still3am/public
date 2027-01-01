@@ -237,7 +237,7 @@ function PhoneBar({user}) {
         </div>
         <NavLink to="/search" tabIndex={dock.collapsed?-1:undefined} aria-hidden={dock.collapsed||undefined} onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
       </>}
-      {dock.collapsed && <button type="button" aria-label="Show navigation and search" data-mobile-dock-reveal className="mobile-dock-reveal" {...dock.gripHandlers}><span aria-hidden="true"/></button>}
+      <button type="button" aria-label="Show navigation and search" aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1} data-mobile-dock-reveal className="mobile-dock-reveal" {...dock.gripHandlers}><span aria-hidden="true" className="mobile-dock-reveal-rim"/></button>
     </nav>
     {moreOpen && <MobileMoreSheet destinations={extras} onCustomize={customize} onClose={() => setMoreOpen(false)} />}
     {editing && <NavigationSettings mobile autoCollapse={autoCollapse} onAutoCollapseChange={changeAutoCollapse} choices={phoneDefaults} pins={pins} links={links} close={()=>setEditing(false)} trigger={menuRef} save={save}/>}

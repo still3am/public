@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const css=readFileSync(new URL("../src/components/navigation-orbit.css",import.meta.url),"utf8");
 const glass=readFileSync(new URL("../src/components/NavigationGlass.jsx",import.meta.url),"utf8");
-const shared=":is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,aside.public-mini-rail[data-edge])";
+const shared=":is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])";
 test("round Search and Return use the same original orbit and tail rules as navigation",()=>{
  assert.equal(css.split(shared).length-1,5);
  assert.ok(css.includes(shared+"::before"));
@@ -11,10 +11,10 @@ test("round Search and Return use the same original orbit and tail rules as navi
  assert.ok(css.includes("--pm-silk-lap:mod(var(--pm-lap) - 0.085, 2)"));
 });
 test("same measured radius and activity lifecycle for search and nav",()=>{
- assert.ok(glass.includes('const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,aside.public-mini-rail[data-edge]"'));
+ assert.ok(glass.includes('const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]"'));
  assert.ok(glass.includes('sizing?.observe(el,{box:"border-box"});wakeRim(el)'));
  assert.ok(css.includes(shared+"[data-pm-halo-active]::before"));
- assert.ok(css.includes("data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home)::before"));
+ assert.ok(css.includes("data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim)::before"));
 });
 test("round lighting follows its smaller radius instead of overlighting the whole button",()=>{
  assert.ok(css.includes("--halo-axis:circle calc(var(--r-edge) * 1.18)"));
@@ -24,4 +24,10 @@ test("round lighting follows its smaller radius instead of overlighting the whol
 test("high contrast and reduced transparency continue to disable rim effect",()=>{
  assert.ok(css.includes(shared+"::before{content:none!important;animation:none!important}"));
  assert.ok(css.includes("@media(prefers-reduced-motion:no-preference)"));
+});
+test("collapsed grip shares bounded rim orbit and scaled lighting",()=>{
+ assert.ok(css.includes("--halo-axis:ellipse 13px 5px"));
+ assert.ok(css.includes("mobile-dock-reveal-rim)::before"));
+ assert.ok(glass.includes('if(grip){if(surface)clear();wakeRim(grip);return;}'));
+ assert.ok(glass.includes('getComputedStyle(el).visibility==="hidden"'));
 });

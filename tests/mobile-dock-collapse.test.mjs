@@ -87,3 +87,11 @@ test("collapsed grip has a transparent center and retains a generous hit area",(
  assert.ok(css.includes("min-width:72px;width:72px;height:44px;min-height:44px"));
  assert.ok(css.includes("@media(prefers-reduced-transparency:reduce),(prefers-contrast:more)"));
 });
+
+test("grip crossfades into the navigation with a gentle spring and remains untabbable when expanded",()=>{
+ assert.ok(bar.includes('aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1}'));
+ assert.ok(bar.includes('className="mobile-dock-reveal-rim"'));
+ assert.ok(css.includes('transform 330ms cubic-bezier(.16,1,.28,1)'));
+ assert.ok(css.includes('linear(0,.075,.206,.365'));
+ assert.ok(css.includes('background:var(--pm-orbit,transparent)'));
+});

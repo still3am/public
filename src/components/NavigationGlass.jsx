@@ -90,11 +90,11 @@ export function GlassControl({compact=false}){
 // One passive listener set for the dock, search, player and live preview.
 export function useGlassReflections(){
  useEffect(()=>{
-  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
+  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,aside.public-mini-rail[data-edge]";
+  const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]";
   const halo=createHaloActivity({allowed:()=>!document.hidden&&!reduced.matches});
-  const wakeRim=(el,measure=true)=>{if(!el?.matches(rimSelector)||!el.matches(selector))return;if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height)return;}halo.pulse(el);};
+  const wakeRim=(el,measure=true)=>{if(!el?.matches(rimSelector)||!el.matches(selector))return;if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height||getComputedStyle(el).visibility==="hidden")return;}halo.pulse(el);};
   let corner=0,navigation=false,level=0,echoX,echoY,settling=false;
   // Map the final radius at either end onto a quarter circle. Both coordinates
   // meet the straight section tangentially, even on a square search button.
@@ -185,6 +185,8 @@ export function useGlassReflections(){
   function point(e){
     if(!e.isPrimary || reduced.matches)return;
     if(e.type==="pointermove" && pressed && e.buttons===0){clear();return;}
+    const grip=e.target.closest?.(".mobile-dock-reveal")?.querySelector(".mobile-dock-reveal-rim");
+    if(grip){if(surface)clear();wakeRim(grip);return;}
     const next=e.target.closest?.(selector);
     if(surface!==next)clear();
     if(!next)return;
@@ -276,7 +278,7 @@ export function useGlassReflections(){
   // Measure only on resize. Each straight and semicircle gets time proportional to its length.
   const rims=new Set();
   const wakeRims=()=>{for(const el of rims)wakeRim(el);};
-  const wakeFocused=event=>{wakeRim(event.target.closest?.(selector));};
+  const wakeFocused=event=>{wakeRim(event.target.closest?.(".mobile-dock-reveal")?.querySelector(".mobile-dock-reveal-rim")||event.target.closest?.(selector));};
   const sizing=typeof ResizeObserver==="undefined"?null:new ResizeObserver(entries=>{
     for(const entry of entries){
       const el=entry.target;
@@ -292,7 +294,7 @@ export function useGlassReflections(){
     for(const el of rims)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       sizing?.unobserve(el);rims.delete(el);
     }
-    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches);
+    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches&&getComputedStyle(el).visibility!=="hidden");
     scanFrame=0;
     for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       resetTone(el);activeSurfaces.delete(el);
@@ -305,7 +307,7 @@ export function useGlassReflections(){
       if(!rims.has(el)&&el.matches(rimSelector)){
         rims.add(el);sizing?.observe(el,{box:"border-box"});wakeRim(el);
       }
-      if(el.matches(".glass-sample"))continue;
+      if(el.matches(".glass-sample,.mobile-dock-reveal-rim"))continue;
       activeSurfaces.add(el);
       // Do not sample the animated middle of a drag; the dock emits its final position.
       if(el.matches("[data-dragging=true]"))continue;
@@ -344,7 +346,7 @@ export function useGlassReflections(){
     });
     if(changed||[...activeSurfaces].some(el=>!el.isConnected))queueScan();
   });
-  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme"]});
+  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed"]});
   surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-public-palette","data-profile-palette-mode"]});
   visibility();document.addEventListener('visibilitychange',visibility);
   contrastMedia.addEventListener?.("change",queueScan);
