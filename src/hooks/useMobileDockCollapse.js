@@ -6,7 +6,7 @@ const scrollOwner = target => target === document || target === document.documen
 const excluded = target => target?.closest?.(".mobile-tab-bar, .player-surface, [role=dialog], [role=menu], input, textarea, select, [contenteditable], [role=slider]");
 const clock = () => performance.now();
 
-export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route, navRef, edge = "bottom" }) {
+export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route, navRef, edge = "bottom", scopeRef=null, scrollSelector=".app-content,.desktop-workspace", paneSelector=".mobile-nav-pill,.mobile-nav-search", focusSelector=".mobile-nav-tab", mediaQuery="(max-width: 767px)", extraExcluded="" }) {
  const machine = useRef(initialDockCollapse()), [collapsed, setCollapsed] = useState(false);
  const gesture = useRef(null), gripStart = useRef(null), gripSuppress = useRef(false), suppressRevealUntil=useRef(0);
  const hideStart=useRef(null),hideSuppressUntil=useRef(0),previousEnabled=useRef(enabled);
@@ -42,10 +42,12 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
   previousEnabled.current=enabled;
  }, [enabled, blocked, route, edge, reveal, clearGripPreview,clearHidePreview]);
  useEffect(() => {
-  if (!enabled || blocked || !window.matchMedia("(max-width: 767px)").matches) return;
-  let owner = document.scrollingElement, last = owner?.scrollTop ?? 0, intentUntil = 0, intentDirection=0;
+  if (!enabled || blocked || !window.matchMedia(mediaQuery).matches) return;
+  const inScope=target=>!scopeRef||!!scopeRef.current?.contains(target);
+  const ignore=target=>excluded(target)||(extraExcluded&&target?.closest?.(extraExcluded));
+  let owner = scopeRef?.current?.querySelector(scrollSelector)||document.scrollingElement, last = owner?.scrollTop ?? 0, intentUntil = 0, intentDirection=0;
   const pickOwner=target=>{
-   const node=target?.closest?.(".app-content,.desktop-workspace");
+   const node=target?.closest?.(scrollSelector);
    const next=node&&node.scrollHeight>node.clientHeight+2&&/^(auto|scroll)$/.test(getComputedStyle(node).overflowY)?node:document.scrollingElement;
    if(next&&owner!==next){owner=next;last=next.scrollTop;}
   };
@@ -54,14 +56,14 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
    const now=clock();if(now>=intentUntil||direction!==intentDirection)machine.current=resetDockCollapseTravel(machine.current);
    intentDirection=direction;intentUntil=now+ms;
   };
-  const disallowed = () => document.hidden || !window.matchMedia("(max-width: 767px)").matches ||
+  const disallowed = () => document.hidden || !window.matchMedia(mediaQuery).matches ||
     document.documentElement.matches(".modal-open,[data-public-editing-keyboard]") ||
     !!document.querySelector('[role="dialog"][data-state="open"]') ||
     !!document.activeElement?.closest?.("input,textarea,select,[contenteditable]") ||
     !!(navRef.current?.contains(document.activeElement) && document.activeElement?.matches?.(":focus-visible") && !document.activeElement?.matches?.("[data-mobile-dock-reveal]"));
   const touchStart = e => {
    machine.current=resetDockCollapseTravel(machine.current);
-   if (e.touches.length !== 1 || excluded(e.target)) { gesture.current = null; intentUntil=0;intentDirection=0; return; }
+   if (e.touches.length !== 1 || !inScope(e.target) || ignore(e.target)) { gesture.current = null; intentUntil=0;intentDirection=0; return; }
    pickOwner(e.target);
    const t = e.touches[0];
    gesture.current = { x:t.clientX, y:t.clientY, lastX:t.clientX,lastY:t.clientY,vertical:false };
@@ -79,14 +81,16 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
    }
   };
   const stopIntent = () => { gesture.current=null; intentUntil=0;intentDirection=0; machine.current=resetDockCollapseTravel(machine.current); };
+  // A snap feed may complete its intentional vertical movement shortly after touchend.
+  const touchEnd=()=>{if(scopeRef&&gesture.current?.vertical){gesture.current=null;intentUntil=clock()+260;}else stopIntent();};
   const wheel = e => {
-   if(!excluded(e.target)&&!e.ctrlKey&&!disallowed()){
+   if(inScope(e.target)&&!ignore(e.target)&&!e.ctrlKey&&!disallowed()){
     const direction=dockScrollDirection(e.deltaX,e.deltaY);
     if(direction){pickOwner(e.target);setIntent(direction,180);}
    }
   };
   const scroll = e => {
-   const next=scrollOwner(e.target);
+   const next=scopeRef?(inScope(e.target)&&e.target?.matches?.(scrollSelector)?e.target:null):scrollOwner(e.target);
    if (!next) return;
    if (owner!==next) { owner=next; last=next.scrollTop; return; }
    const top=next.scrollTop, delta=top-last;last=top;
@@ -103,7 +107,7 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
   };
   window.addEventListener("touchstart",touchStart,{passive:true,capture:true});
   window.addEventListener("touchmove",touchMove,{passive:true,capture:true});
-  window.addEventListener("touchend",stopIntent,{passive:true,capture:true});
+  window.addEventListener("touchend",touchEnd,{passive:true,capture:true});
   window.addEventListener("touchcancel",stopIntent,{passive:true,capture:true});
   window.addEventListener("wheel",wheel,{passive:true,capture:true});
   window.addEventListener("scroll",scroll,{passive:true,capture:true});
@@ -114,7 +118,7 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
   return ()=>{
    window.removeEventListener("touchstart",touchStart,true);
    window.removeEventListener("touchmove",touchMove,true);
-   window.removeEventListener("touchend",stopIntent,true);
+   window.removeEventListener("touchend",touchEnd,true);
    window.removeEventListener("touchcancel",stopIntent,true);
    window.removeEventListener("wheel",wheel,true);
    window.removeEventListener("scroll",scroll,true);
@@ -124,7 +128,7 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
    document.removeEventListener("visibilitychange",suspend);
    stopIntent();
   };
- }, [enabled,blocked,route,edge,reveal,navRef,clearGripPreview]);
+ }, [enabled,blocked,route,edge,reveal,navRef,clearGripPreview,scopeRef,scrollSelector,mediaQuery,extraExcluded]);
  const shown=!forceOpen&&collapsed;
  // Explicit outward swipe works independently of scroll auto-hide.
  // Native pointer capture is left to the original target; global listeners
@@ -156,7 +160,7 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
  },[edge,blocked,forceOpen,route,hide,navRef,clearHidePreview]);
  const navHandlers={
   onPointerDownCapture(e){
-   if(!e.isPrimary||e.button!==0||shown||blocked||forceOpen||!e.target.closest?.(".mobile-nav-pill,.mobile-nav-search"))return;
+   if(!e.isPrimary||e.button!==0||shown||blocked||forceOpen||!e.target.closest?.(paneSelector)||!!document.querySelector('[role="dialog"][data-state="open"]'))return;
    hideSuppressUntil.current=0;hideStart.current={id:e.pointerId,x:e.clientX,y:e.clientY,edge,moved:false,outward:false};
   },
   onClickCapture(e){if(e.detail!==0&&clock()<hideSuppressUntil.current){e.preventDefault();e.stopPropagation();hideSuppressUntil.current=0;}}
@@ -197,7 +201,7 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
   onClick(event){
    if(gripSuppress.current&&event.detail!==0){gripSuppress.current=false;return;}
    clearGripPreview();reveal();
-   if(event.detail===0)requestAnimationFrame(()=>navRef.current?.querySelector(".mobile-nav-tab")?.focus({preventScroll:true}));
+   if(event.detail===0)requestAnimationFrame(()=>navRef.current?.querySelector(focusSelector)?.focus({preventScroll:true}));
   }
  };
  return {collapsed:shown,reveal,keepCollapsedForRelocation,gripHandlers,navHandlers};

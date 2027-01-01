@@ -24,6 +24,7 @@ import { UploadProvider } from '@/context/UploadContext';
 import Layout from '@/components/Layout';
 import DialogFocusManager from '@/components/DialogFocusManager';
 import GlobalStatus from '@/components/GlobalStatus';
+import MomentsDock from '@/components/moments/MomentsDock';
 import OfflineSyncManager from '@/components/OfflineSyncManager';
 
 
@@ -88,6 +89,8 @@ const MyUploads=lazy(()=>import('@/pages/MyUploads'));
 const UnfinishedUploads=lazy(()=>import('@/pages/UnfinishedUploads'));
 const Lounge=lazy(()=>import('@/pages/Lounge'));
 
+function MomentsRoute(){return <><Moments/><MomentsDock/></>;}
+
 function LegacyUpdatesRoute(){
   const {personId}=useParams();
   return <Navigate replace to={'/moments?'+new URLSearchParams({author:personId,recent:'1',updates:'1'}).toString()}/>;
@@ -135,8 +138,8 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Home />} />
         <Route path="/updates/:personId" element={<LegacyUpdatesRoute />} />
         <Route path="/search" element={<Search />} />
-        <Route path="/moments" element={<Moments />} />
-        <Route path="/moments/:id" element={<Moments />} />
+        <Route path="/moments" element={<MomentsRoute />} />
+        <Route path="/moments/:id" element={<MomentsRoute />} />
         <Route path="/top" element={<TopCharts />} />
         <Route path="/recent" element={<RecentlyAdded />} />
         <Route path="/track/:id" element={<TrackDetail />} />

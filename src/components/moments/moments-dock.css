@@ -1,0 +1,78 @@
+/* Fullscreen Moments keeps back, create and every reel action intact.
+   Its central scope tabs use the neutral, shared navigation Halo. */
+html body .public-app .public-reels .reels-header[data-public-moments-nav]{
+ display:grid!important;opacity:1!important;visibility:visible!important;transform:none!important;translate:none!important;
+}
+html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]{
+ position:relative;display:flex!important;align-items:center;justify-content:center;justify-self:center;gap:2px;padding:3px;opacity:1!important;visibility:visible!important;transform:none;
+ width:max-content;max-width:100%;min-width:0;border-radius:9999px;touch-action:pan-x;
+ background:#16161670;color:#fff;pointer-events:auto;
+}
+html body .public-app[data-nav-glass=on] .public-reels .reels-tabs[data-public-moments-tabs]{
+ color:var(--pm-ink,#fff);
+}
+html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]>[data-public-moment-icon]{
+ display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+ font-size:0!important;line-height:0;gap:0;padding:0;border-radius:50%;color:inherit;background:transparent;
+}
+html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]>[data-public-moment-icon][aria-pressed=true]{
+ background:rgb(255 255 255/.19);background:color-mix(in srgb,currentColor 17%,transparent);color:inherit;box-shadow:inset 0 0 0 .5px rgb(255 255 255/.18);
+}
+html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]>[data-public-moment-icon]::before{
+ content:"";width:23px;height:23px;background:currentColor;display:block;
+ mask:var(--public-moments-icon) center/contain no-repeat;-webkit-mask:var(--public-moments-icon) center/contain no-repeat;
+}
+[data-public-moment-icon=discover]{--public-moments-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m16 8-2.5 5.5L8 16l2.5-5.5z'/%3E%3C/svg%3E")}
+[data-public-moment-icon=following]{--public-moments-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M20 21v-2a4 4 0 0 0-3-3.87M15 3.13a4 4 0 0 1 0 7.75'/%3E%3Ccircle cx='10' cy='7' r='4'/%3E%3C/svg%3E")}
+[data-public-moment-icon=mine]{--public-moments-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2'/%3E%3C/svg%3E")}
+html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]>[data-public-moment-icon]>*{display:none}
+html body .public-app .public-reels [data-public-moments-nav][data-collapsed=true] .reels-tabs[data-public-moments-tabs]{
+ opacity:0!important;visibility:hidden!important;transform:translateY(-70%) scale(.92);pointer-events:none!important;
+}
+html body .public-app .public-reels .public-moments-grip{
+ position:absolute;z-index:9;top:0;left:50%;transform:translateX(-50%);
+ display:grid;place-items:start center;min-width:72px;width:72px;min-height:44px;height:44px;padding:10px 0 0;
+ border:0;background:transparent;box-shadow:none;pointer-events:auto;touch-action:none;cursor:pointer;color:white;
+}
+html body .public-app .public-reels [data-public-moments-nav]:not([data-collapsed=true]) .public-moments-grip{
+ opacity:0;visibility:hidden;pointer-events:none;
+}
+html body .public-app .public-reels .public-moments-grip>span{
+ position:relative;display:block;width:39px;height:7px;border-radius:999px;background:transparent;
+ box-shadow:inset 0 0 0 .5px #ffffff52,inset 0 .65px .5px #ffffff94,inset 0 -.65px .5px #aecce757,0 1px 3px #0003;
+}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
+ .public-app[data-nav-glass=on] .public-moments-grip>.mobile-dock-reveal-rim::before{
+  content:"";position:absolute;inset:0;padding:.75px;border-radius:inherit;pointer-events:none;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;background:var(--pm-orbit,transparent);
+ }
+}
+@media(max-width:767px){html body .public-app .public-reels .public-moments-grip{top:env(safe-area-inset-top,0px)}}
+@media(prefers-reduced-motion:no-preference){
+ html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]{
+  transition:opacity 210ms cubic-bezier(.2,.7,.25,1),transform 330ms cubic-bezier(.16,1,.28,1),visibility 0s linear;
+ }
+ html body .public-app .public-reels [data-public-moments-nav][data-collapsed=true] .reels-tabs[data-public-moments-tabs]{
+  transition:opacity 190ms cubic-bezier(.35,0,.6,1),transform 250ms cubic-bezier(.3,0,.6,1),visibility 0s linear 250ms;
+ }
+ html body .public-app .public-reels .public-moments-grip{transition:opacity 180ms ease,visibility 0s linear}
+ html body .public-app .public-reels [data-public-moments-nav][data-collapsed=true][data-dock-revealing] .reels-tabs[data-public-moments-tabs]{
+  opacity:var(--public-dock-reveal-progress,0)!important;visibility:visible!important;pointer-events:none!important;transition:none!important;
+  transform:translateY(calc(-70% * (1 - var(--public-dock-reveal-progress,0)))) scale(calc(.92 + .08 * var(--public-dock-reveal-progress,0)));
+ }
+ html body .public-app .public-reels [data-public-moments-nav][data-dock-hiding] .reels-tabs[data-public-moments-tabs]{
+  opacity:calc(1 - var(--public-dock-hide-progress,0))!important;transition:none!important;
+  transform:translateY(calc(-70% * var(--public-dock-hide-progress,0))) scale(calc(1 - .08 * var(--public-dock-hide-progress,0)));
+ }
+ html body .public-app .public-reels [data-public-moments-nav][data-dock-hiding] .public-moments-grip{
+  opacity:var(--public-dock-hide-progress,0);visibility:visible;pointer-events:none;transition:none;
+ }
+ html body .public-app .public-reels [data-public-moments-nav][data-dock-revealing] .public-moments-grip>span{
+  opacity:calc(1 - var(--public-dock-reveal-progress,0) * .55);
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ html body .public-app .public-reels .public-moments-grip>span{background:currentColor;box-shadow:none}
+ html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]{background:#151515!important;color:#fff!important}
+}
