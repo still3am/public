@@ -1,0 +1,175 @@
+{
+  "asOf": "2027-01-01T21:50:44.434Z",
+  "batch": 141,
+  "scope": "Fresh Pop sample: exact original release and positive duration; five corrections and one confirmed Pop recording.",
+  "decisions": [
+    {
+      "id": "6a6ae743228bb0c6dcb10c14",
+      "title": "Potion",
+      "artist": "Calvin Harris, Dua Lipa, Young Thug",
+      "duration_seconds": 215,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Dance",
+      "referenceSeconds": 214,
+      "source": "https://music.apple.com/us/album/potion-single/1623671399",
+      "durationSource": "https://www.qobuz.com/au-en/album/potion-calvin-harris-dua-lipa-young-thug/vla3r1gl5nnwa",
+      "reason": "Exact Sony single classified Dance by Apple and Qobuz."
+    },
+    {
+      "id": "6a69e6b0ee80df9e2b84ca95",
+      "title": "High Speed",
+      "artist": "Coldplay",
+      "duration_seconds": 257,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Alternative",
+      "referenceSeconds": 256,
+      "source": "https://music.apple.com/us/album/parachutes/1122782080",
+      "durationSource": "https://www.qobuz.com/us-en/album/the-blue-room-coldplay/0724388782555",
+      "reason": "Original Parlophone recording, Apple Alternative album and original Blue Room version 4:16."
+    },
+    {
+      "id": "6a69e739db44259d90af86ff",
+      "title": "Orphans",
+      "artist": "Coldplay",
+      "duration_seconds": 198,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Alternative",
+      "referenceSeconds": 197,
+      "source": "https://music.apple.com/us/album/everyday-life/1484143521",
+      "durationSource": "https://www.qobuz.com/gb-en/album/everyday-life-coldplay/jbf3l42z3fxtc",
+      "reason": "Original 2019 Parlophone alternative album, original song 3:17."
+    },
+    {
+      "id": "6a69e71dfe58c60c8b506d15",
+      "title": "Magic",
+      "artist": "Coldplay",
+      "duration_seconds": 285,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Alternative",
+      "referenceSeconds": 285,
+      "source": "https://music.apple.com/us/album/ghost-stories/829909653",
+      "durationSource": "https://www.qobuz.com/us-en/album/magic-coldplay/0825646306756",
+      "reason": "Original 2014 Parlophone alternative album and single match, not remix."
+    },
+    {
+      "id": "6a6ae082818f783fada0a41a",
+      "title": "I Just Want a Lover",
+      "artist": "Noah Cyrus",
+      "duration_seconds": 202,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 201,
+      "source": "https://music.apple.com/us/album/the-hardest-part-deluxe/1655192660",
+      "durationSource": "https://www.qobuz.com/us-en/album/the-hardest-part-noah-cyrus/gfatrx3egw3jb",
+      "reason": "Artist explicitly identifies this track as classic upbeat country, original Columbia version 3:21."
+    },
+    {
+      "id": "6a6ae02cc3cbc5893502c85e",
+      "title": "Cannonball",
+      "artist": "PJ Harding, Noah Cyrus",
+      "duration_seconds": 153,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 152,
+      "source": "https://music.apple.com/us/album/people-dont-change-ep/1563032305",
+      "durationSource": "https://www.qobuz.com/gb-en/album/people-dont-change-pj-harding-noah-cyrus/b78eknhrxaujc",
+      "reason": "Original RCA EP classified Pop, original track 2:32 matches; retain."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6a6ae743228bb0c6dcb10c14",
+      "title": "Potion",
+      "artist": "Calvin Harris, Dua Lipa, Young Thug",
+      "duration_seconds": 215,
+      "genre": "Dance",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae082818f783fada0a41a",
+      "title": "I Just Want a Lover",
+      "artist": "Noah Cyrus",
+      "duration_seconds": 202,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae02cc3cbc5893502c85e",
+      "title": "Cannonball",
+      "artist": "PJ Harding, Noah Cyrus",
+      "duration_seconds": 153,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e739db44259d90af86ff",
+      "title": "Orphans",
+      "artist": "Coldplay",
+      "duration_seconds": 198,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e71dfe58c60c8b506d15",
+      "title": "Magic",
+      "artist": "Coldplay",
+      "duration_seconds": 285,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e6b0ee80df9e2b84ca95",
+      "title": "High Speed",
+      "artist": "Coldplay",
+      "duration_seconds": 257,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "holds": [
+    "Ponyo on the Cliff by the Sea 110s vs original recording 164s; exact version unavailable.",
+    "Taylor Swift I Knew It, I Knew You original soundtrack identity confirmed but exact duration not verified.",
+    "The Worst of You 210s vs original 199s; hold.",
+    "Coldplay ALL MY LOVE 240s versus different released durations; hold.",
+    "Remaining country-pop crossover records require individual evidence."
+  ],
+  "totals": {
+    "historical": 1538,
+    "other": 574,
+    "verified": 1367,
+    "corrected": 521,
+    "unchanged": 846,
+    "screened": 1840,
+    "noOutcome": 5457
+  }
+}
