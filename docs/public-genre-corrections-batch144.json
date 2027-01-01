@@ -1,0 +1,72 @@
+{
+  "asOf": "2027-01-01T23:21:43.692Z",
+  "batch": 144,
+  "scope": "Four exact Hip-Hop original recordings verified and retained. No Track mutations required. Hold versions with unavailable duration or identity mismatch.",
+  "decisions": [
+    {
+      "id": "6b188bcfc4f966c6beb4c596",
+      "title": "REDMERCEDES",
+      "artist": "Aminé",
+      "album_name": "REDMERCEDES",
+      "duration_seconds": 170,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 169,
+      "source": "https://www.qobuz.com/us-en/album/redmercedes-amine/0060255748950",
+      "reason": "Original Republic/Universal single Hip-Hop/Rap 2:49 (stored 2:50)."
+    },
+    {
+      "id": "6b188efb1f88b90200018c0f",
+      "title": "Splash Warning (feat. Future, Roddy Ricch and Young Thug)",
+      "artist": "Meek Mill, Future, Roddy Ricch, Young Thug",
+      "album_name": "Championships",
+      "duration_seconds": 169,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 168,
+      "source": "https://www.qobuz.com/co-es/album/championships-meek-mill/ppr2aiyqpk1fb",
+      "reason": "Original Maybach/Atlantic Championships, exact featured vocalists, 2:48 (stored 2:49).",
+      "durationSource": "https://music.apple.com/us/album/championships/1445099321"
+    },
+    {
+      "id": "6b188bca3ee4fdf95f63c7c9",
+      "title": "Woodlawn",
+      "artist": "Aminé",
+      "album_name": "Limbo",
+      "duration_seconds": 143,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 143,
+      "source": "https://music.apple.com/us/album/limbo/1521742168?at=10l4PB&ct=albumAM&uo=4",
+      "reason": "Republic original Limbo track 2:23, Hip-Hop/Rap.",
+      "durationSource": "https://music.apple.com/us/album/limbo/1521742168"
+    },
+    {
+      "id": "6b188bfed7544d5df7cfdcf2",
+      "title": "REEL IT IN",
+      "artist": "Aminé",
+      "album_name": "ONEPOINTFIVE",
+      "duration_seconds": 121,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 121,
+      "source": "https://music.apple.com/us/album/onepointfive/1423772324",
+      "reason": "Original Republic ONEPOINTFIVE Hip-Hop/Rap; exact 2:01 track on official Apple editorial listing.",
+      "durationSource": "https://music.apple.com/us/playlist/soulection-fit/pl.d7b72e3652c94902b2722aadaaa4d444"
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
