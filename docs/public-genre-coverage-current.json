@@ -1,10 +1,10 @@
 {
-  "asOf": "2027-01-01T09:19:37.688Z",
+  "asOf": "2027-01-01T09:52:06.864Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1417,
-  "remainingOther": 634,
+  "historicalCorrections": 1423,
+  "remainingOther": 628,
   "columns": [
     "genre",
     "inventory before batch056",
@@ -14,7 +14,7 @@
     "inventory after batches056–114",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–116 exact readback. 1064 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–117 exact readback. 1075 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -64,11 +64,11 @@
     [
       "Alternative",
       180,
-      14,
+      19,
       0,
       16,
       196,
-      166
+      161
     ],
     [
       "Alternative Hip-Hop",
@@ -516,8 +516,8 @@
       649,
       31,
       42,
-      16,
-      623,
+      17,
+      624,
       576
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      267,
+      273,
       0,
-      634,
-      634
+      628,
+      628
     ],
     [
       "Phonk",
@@ -633,8 +633,8 @@
       1196,
       153,
       27,
-      31,
-      1200,
+      32,
+      1201,
       1016
     ],
     [
@@ -696,8 +696,8 @@
       127,
       3,
       1,
-      36,
-      162,
+      37,
+      163,
       123
     ],
     [
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      13,
-      107,
+      16,
+      110,
       94
     ],
     [
