@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T16:51:09.896Z",
+  "asOf": "2027-01-01T17:21:08.893Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1498,
+  "historicalCorrections": 1511,
   "remainingOther": 574,
   "columns": [
     "genre",
@@ -14,7 +14,7 @@
     "inventory after batches056–125",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–132 exact readback. 1249 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–133 exact readback. 1268 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -514,11 +514,11 @@
     [
       "Latin",
       649,
-      34,
-      42,
+      40,
+      55,
       20,
-      627,
-      573
+      614,
+      554
     ],
     [
       "Latin Pop",
@@ -696,8 +696,8 @@
       127,
       4,
       1,
-      40,
-      166,
+      42,
+      168,
       122
     ],
     [
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      26,
-      120,
+      37,
+      131,
       94
     ],
     [
