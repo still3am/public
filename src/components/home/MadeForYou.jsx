@@ -53,7 +53,7 @@ export function PersonalMixContent({ mix, uid, onBack, headerExtra = null, backL
           </div>
           <div className="release-art">
             <MotionGradient colors={mix.palette} speed={1.05} pauseWhenCovered className="absolute inset-0" />
-            {mix.kind === 'genre' && <div className="pl-genre-brand"><Logo width="160px" className="personal-mix-logo" /></div>}
+            <div className="pl-genre-brand" aria-hidden="true"><Logo width="160px" className="personal-mix-logo" /></div>
           </div>
           <div className="track-hero-shade" aria-hidden="true" />
           <div className="track-release-info">
