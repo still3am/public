@@ -1,0 +1,380 @@
+{
+  "batch": 122,
+  "asOf": "2027-01-01T12:22:21.624Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6aff798b4e82da37d806df6d",
+        "title": "No One Told Us - Extended Version",
+        "artist": "50 Cent, Leon Thomas, Fetty Wap",
+        "album_name": "No One Told Us (Extended Version)",
+        "duration_seconds": 185,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 184,
+      "source": "https://www.qobuz.com/gb-en/album/no-one-told-us-extended-version-50-cent-feat-leon-thomas-and-fetty-wap/mzrm0id6j9x6d",
+      "reason": "G-Unit extended single Hip-Hop/Rap"
+    },
+    {
+      "row": {
+        "id": "6aff7756b3ae820489abfabb",
+        "title": "Nanana",
+        "artist": "Kendo Kaponi, Anuel AA",
+        "album_name": "Nanana",
+        "duration_seconds": 237,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 237,
+      "source": "https://music.apple.com/us/album/nanana-single/1447425718 ; https://music.apple.com/co/playlist/ovy-on-the-drums-the-producers/pl.23e7b07d99e7448b9e71798750dcbe3c?l=en-GB",
+      "reason": "Kendo Music original single Latin Rap and official producer playlist duration"
+    },
+    {
+      "row": {
+        "id": "6aff76b1860f17c1326e0265",
+        "title": "Mula",
+        "artist": "Eladio Carrion, Big Soto",
+        "album_name": "Mula",
+        "duration_seconds": 309,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 308,
+      "source": "https://music.apple.com/us/album/mula-single/1470570372 ; https://music.apple.com/us/playlist/eladio-carri%C3%B3ns-the-sauce-usa-tour-set-list/pl.e807479a7f58488f95b8234ef2204fb8",
+      "reason": "Rimas original Latin Rap single and editorial exact time"
+    },
+    {
+      "row": {
+        "id": "6aff761c3d4022ab127054ec",
+        "title": "MOKA",
+        "artist": "Kapo",
+        "album_name": "TU OG FAVORITO",
+        "duration_seconds": 188,
+        "genre": "Other"
+      },
+      "target": "Reggaeton",
+      "refSeconds": 187,
+      "source": "https://www.qobuz.com/us-en/album/tu-og-favorito-kapo/p0et46vsh7yfb",
+      "reason": "Actual album solo track Reggaeton"
+    },
+    {
+      "row": {
+        "id": "6aff75f99d6680fc14e7a52b",
+        "title": "Mochilera",
+        "artist": "Reykon, Kapo",
+        "album_name": "Mochilera",
+        "duration_seconds": 229,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 228,
+      "source": "https://www.qobuz.com/us-en/album/mochilera-reykon-kapo/pjj4xqe70iuhb ; https://music.apple.com/us/album/mochilera-single/1772985952",
+      "reason": "Ciudad de Dios original Apple Urbano Latino"
+    },
+    {
+      "row": {
+        "id": "6aff75cfa73eb76fe49a58f7",
+        "title": "MIRAME REMIX",
+        "artist": "Blessd, Anuel AA, Ovy On The Drums",
+        "album_name": "MIRAME REMIX",
+        "duration_seconds": 239,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 238,
+      "source": "https://www.qobuz.com/nz-en/album/mirame-remix-blessd-anuel-aa-ovy-on-the-drums/ny963mpegwu6a ; https://music.apple.com/us/album/m%C3%ADrame-remix-single/1783432791",
+      "reason": "Warner Latin exact remix, Apple Urbano Latino"
+    },
+    {
+      "row": {
+        "id": "6aff74f13483f0075f7f33d9",
+        "title": "Mi Voz Cuesta un Billón",
+        "artist": "Anuel AA, Mora",
+        "album_name": "Las Leyendas Nunca Mueren",
+        "duration_seconds": 229,
+        "genre": "Other"
+      },
+      "target": "Reggaeton",
+      "refSeconds": 228,
+      "source": "https://www.qobuz.com/es-es/album/las-leyendas-nunca-mueren-anuel-aa/igzr05htfz0ja",
+      "reason": "RHLM original album Reggaeton catalog"
+    },
+    {
+      "row": {
+        "id": "6aff743ee891e40059852945",
+        "title": "Memory Be a Blade",
+        "artist": "waterbaby",
+        "album_name": "Memory Be a Blade",
+        "duration_seconds": 221,
+        "genre": "Other"
+      },
+      "target": "Alternative",
+      "refSeconds": 221,
+      "source": "https://www.qobuz.com/us-en/album/memory-be-a-blade-waterbaby/unk0vkh9zvdjc",
+      "reason": "Sub Pop recording Alternative & Indie"
+    },
+    {
+      "row": {
+        "id": "6aff743495612141afd780df",
+        "title": "Memory (with GASHI)",
+        "artist": "Cheat Codes, Space Primates, GASHI",
+        "album_name": "Memory (with GASHI)",
+        "duration_seconds": 158,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 158,
+      "source": "https://www.qobuz.com/se-en/album/hellraisers-part-3-cheat-codes/bsy4y00626vsb",
+      "reason": "Original Cheat Codes recording Pop"
+    },
+    {
+      "row": {
+        "id": "6aff7783b193ea7ef3ea9424",
+        "title": "Natural",
+        "artist": "Shelly",
+        "album_name": "Shelly",
+        "duration_seconds": 164,
+        "genre": "Other"
+      },
+      "target": "Alternative",
+      "refSeconds": 163,
+      "source": "https://www.qobuz.com/us-en/album/shelly-shelly/qqctoqnrullqa",
+      "reason": "Orange Hill original EP Alternative & Indie"
+    },
+    {
+      "row": {
+        "id": "6b188aa9a36009ede2212051",
+        "title": "Súbelo",
+        "artist": "Anuel AA, Myke Towers, JHAYCO",
+        "album_name": "Las Leyendas Nunca Mueren",
+        "duration_seconds": 240,
+        "genre": "Reggaeton"
+      },
+      "target": "Reggaeton",
+      "refSeconds": 239,
+      "source": "https://www.qobuz.com/es-es/album/las-leyendas-nunca-mueren-anuel-aa/igzr05htfz0ja",
+      "reason": "RHLM exact album recording Reggaeton"
+    },
+    {
+      "row": {
+        "id": "6b1889daa2cbd46361b7c985",
+        "title": "rookie of the year",
+        "artist": "Young Miko",
+        "album_name": "att.",
+        "duration_seconds": 169,
+        "genre": "Latin"
+      },
+      "target": "Latin",
+      "refSeconds": 169,
+      "source": "https://www.qobuz.com/us-en/album/att-young-miko/bq648lt53zaqc ; https://music.apple.com/us/album/att-apple-music-edition/1734324964",
+      "reason": "Original Wave Music album Latin umbrella; retain valid broad crossover"
+    },
+    {
+      "row": {
+        "id": "6b1889c972edf1f5b3a4aada",
+        "title": "princess peach",
+        "artist": "Young Miko",
+        "album_name": "att.",
+        "duration_seconds": 166,
+        "genre": "Latin"
+      },
+      "target": "Latin",
+      "refSeconds": 166,
+      "source": "https://www.qobuz.com/us-en/album/att-young-miko/bq648lt53zaqc ; https://music.apple.com/us/album/att-apple-music-edition/1734324964",
+      "reason": "Original Wave Music album Latin crossover; retain broad label"
+    },
+    {
+      "row": {
+        "id": "6b1889b4cfbc76248a172e10",
+        "title": "pinot grigio",
+        "artist": "Young Miko",
+        "album_name": "att.",
+        "duration_seconds": 188,
+        "genre": "Latin"
+      },
+      "target": "Latin",
+      "refSeconds": 187,
+      "source": "https://www.qobuz.com/us-en/album/att-young-miko/bq648lt53zaqc ; https://music.apple.com/us/album/att-apple-music-edition/1734324964",
+      "reason": "Original Wave Music album Latin crossover; retain broad label"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b188aa9a36009ede2212051",
+      "title": "Súbelo",
+      "artist": "Anuel AA, Myke Towers, JHAYCO",
+      "album_name": "Las Leyendas Nunca Mueren",
+      "duration_seconds": 240,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1889daa2cbd46361b7c985",
+      "title": "rookie of the year",
+      "artist": "Young Miko",
+      "album_name": "att.",
+      "duration_seconds": 169,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1889c972edf1f5b3a4aada",
+      "title": "princess peach",
+      "artist": "Young Miko",
+      "album_name": "att.",
+      "duration_seconds": 166,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1889b4cfbc76248a172e10",
+      "title": "pinot grigio",
+      "artist": "Young Miko",
+      "album_name": "att.",
+      "duration_seconds": 188,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff798b4e82da37d806df6d",
+      "title": "No One Told Us - Extended Version",
+      "artist": "50 Cent, Leon Thomas, Fetty Wap",
+      "album_name": "No One Told Us (Extended Version)",
+      "duration_seconds": 185,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7783b193ea7ef3ea9424",
+      "title": "Natural",
+      "artist": "Shelly",
+      "album_name": "Shelly",
+      "duration_seconds": 164,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7756b3ae820489abfabb",
+      "title": "Nanana",
+      "artist": "Kendo Kaponi, Anuel AA",
+      "album_name": "Nanana",
+      "duration_seconds": 237,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff76b1860f17c1326e0265",
+      "title": "Mula",
+      "artist": "Eladio Carrion, Big Soto",
+      "album_name": "Mula",
+      "duration_seconds": 309,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff761c3d4022ab127054ec",
+      "title": "MOKA",
+      "artist": "Kapo",
+      "album_name": "TU OG FAVORITO",
+      "duration_seconds": 188,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff75f99d6680fc14e7a52b",
+      "title": "Mochilera",
+      "artist": "Reykon, Kapo",
+      "album_name": "Mochilera",
+      "duration_seconds": 229,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff75cfa73eb76fe49a58f7",
+      "title": "MIRAME REMIX",
+      "artist": "Blessd, Anuel AA, Ovy On The Drums",
+      "album_name": "MIRAME REMIX",
+      "duration_seconds": 239,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff74f13483f0075f7f33d9",
+      "title": "Mi Voz Cuesta un Billón",
+      "artist": "Anuel AA, Mora",
+      "album_name": "Las Leyendas Nunca Mueren",
+      "duration_seconds": 229,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff743ee891e40059852945",
+      "title": "Memory Be a Blade",
+      "artist": "waterbaby",
+      "album_name": "Memory Be a Blade",
+      "duration_seconds": 221,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff743495612141afd780df",
+      "title": "Memory (with GASHI)",
+      "artist": "Cheat Codes, Space Primates, GASHI",
+      "album_name": "Memory (with GASHI)",
+      "duration_seconds": 158,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "title": "Métele Sazón",
+      "reason": "249 vs 242 seconds original album"
+    },
+    {
+      "title": "Milkshake - Radio Mix",
+      "reason": "187 vs 182 seconds exact named radio mix"
+    },
+    {
+      "title": "Mon amour",
+      "reason": "Duration association unconfirmed"
+    },
+    {
+      "title": "Midnight Sun",
+      "reason": "No exact recording match"
+    }
+  ],
+  "historicalCorrections": 1454,
+  "remainingOther": 597,
+  "independentVerified": 1124
+}

@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T11:50:06.927Z",
+  "asOf": "2027-01-01T12:22:21.624Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1444,
-  "remainingOther": 607,
+  "historicalCorrections": 1454,
+  "remainingOther": 597,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–121",
-    "corrected from in batches056–121",
-    "corrected to in batches056–121",
-    "inventory after batches056–121",
+    "unchanged verified in batches056–122",
+    "corrected from in batches056–122",
+    "corrected to in batches056–122",
+    "inventory after batches056–122",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–121 exact readback. 1110 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–122 exact readback. 1124 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       19,
       0,
-      17,
-      197,
+      19,
+      199,
       161
     ],
     [
@@ -417,8 +417,8 @@
       2621,
       150,
       11,
-      83,
-      2693,
+      84,
+      2694,
       2460
     ],
     [
@@ -514,11 +514,11 @@
     [
       "Latin",
       649,
-      31,
+      34,
       42,
       17,
       624,
-      576
+      573
     ],
     [
       "Latin Pop",
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      294,
+      304,
       0,
-      607,
-      607
+      597,
+      597
     ],
     [
       "Phonk",
@@ -633,8 +633,8 @@
       1196,
       157,
       27,
-      37,
-      1206,
+      38,
+      1207,
       1012
     ],
     [
@@ -694,11 +694,11 @@
     [
       "Reggaeton",
       127,
-      3,
+      4,
       1,
-      38,
-      164,
-      123
+      40,
+      166,
+      122
     ],
     [
       "Regional Mexican",
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      19,
-      113,
+      23,
+      117,
       94
     ],
     [
