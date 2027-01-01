@@ -20,4 +20,4 @@ export default class SongMomentDiscussion extends Actor {
  }
 }
 
-// Revision: pre-reviewed, fixed quick comments only; arbitrary comments remain moderated.
+// Revision: private-profile self-only Song Moments; fixed quick comments remain, arbitrary comments moderated.
