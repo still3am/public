@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T07:52:44.502Z",
+  "asOf": "2027-01-01T08:19:59.185Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1404,
-  "remainingOther": 646,
+  "historicalCorrections": 1409,
+  "remainingOther": 641,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–113",
-    "corrected from in batches056–113",
-    "corrected to in batches056–113",
-    "inventory after batches056–113",
+    "unchanged verified in batches056–114",
+    "corrected from in batches056–114",
+    "corrected to in batches056–114",
+    "inventory after batches056–114",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–113 exact readback. 1034 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–114 exact readback. 1044 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -48,8 +48,8 @@
       50,
       8,
       0,
-      3,
-      53,
+      4,
+      54,
       42
     ],
     [
@@ -262,11 +262,11 @@
     [
       "Dance",
       143,
-      25,
+      29,
       4,
       8,
       147,
-      114
+      110
     ],
     [
       "Dance-Pop",
@@ -417,8 +417,8 @@
       2621,
       146,
       11,
-      75,
-      2685,
+      76,
+      2686,
       2464
     ],
     [
@@ -433,11 +433,11 @@
     [
       "House",
       31,
-      2,
+      3,
       1,
       1,
       31,
-      28
+      27
     ],
     [
       "Hyperpop",
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      255,
+      260,
       0,
-      646,
-      646
+      641,
+      641
     ],
     [
       "Phonk",
@@ -633,8 +633,8 @@
       1196,
       153,
       27,
-      29,
-      1198,
+      30,
+      1199,
       1016
     ],
     [
@@ -777,8 +777,8 @@
       53,
       3,
       0,
-      18,
-      71,
+      19,
+      72,
       50
     ],
     [
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      11,
-      105,
+      12,
+      106,
       94
     ],
     [

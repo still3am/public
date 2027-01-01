@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T07:52:44.502Z",
+  "asOf": "2027-01-01T08:19:59.185Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch113 exact readback. 1034 independently verified distinct records (387 corrected, 647 unchanged), 2057 screened/unconfirmed, 5573 without per-ID outcome. Historical 1404 verified corrections distinct from this pass; 646 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch114 exact readback. 1044 independently verified distinct records (392 corrected, 652 unchanged), 2047 screened/unconfirmed, 5573 without per-ID outcome. Historical 1409 verified corrections distinct from this pass; 641 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -209,8 +209,8 @@
       "Dance",
       143,
       4,
-      25,
-      53,
+      29,
+      49,
       61
     ],
     [
@@ -353,8 +353,8 @@
       "House",
       31,
       1,
-      2,
-      14,
+      3,
+      13,
       14
     ],
     [
@@ -504,9 +504,9 @@
     [
       "Other",
       901,
-      255,
+      260,
       0,
-      268,
+      263,
       378
     ],
     [
