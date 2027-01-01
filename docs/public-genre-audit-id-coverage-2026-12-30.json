@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T05:50:40.966Z",
+  "asOf": "2027-01-01T06:22:05.311Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch109 exact readback. 994 independently verified distinct records (369 corrected, 625 unchanged), 2097 screened/unconfirmed, 5573 without per-ID outcome. Historical 1386 verified corrections distinct from this pass; 664 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch110 exact readback. 1001 independently verified distinct records (371 corrected, 630 unchanged), 2090 screened/unconfirmed, 5573 without per-ID outcome. Historical 1388 verified corrections distinct from this pass; 662 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -193,8 +193,8 @@
       "Country",
       94,
       3,
-      14,
-      59,
+      18,
+      55,
       18
     ],
     [
@@ -504,9 +504,9 @@
     [
       "Other",
       901,
-      237,
+      239,
       0,
-      286,
+      284,
       378
     ],
     [
@@ -593,8 +593,8 @@
       "Rock",
       143,
       6,
-      16,
-      42,
+      17,
+      41,
       79
     ],
     [

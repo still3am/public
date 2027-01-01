@@ -1,0 +1,240 @@
+{
+  "batch": 110,
+  "scope": "Approved published rights-confirmed tracks only; exact readback",
+  "decisions": [
+    {
+      "id": "6b189b9df57ed0e6fe510dbd",
+      "title": "For Life",
+      "artist": "Lizzie Berchie",
+      "album_name": "Unknown Album",
+      "duration_seconds": 188,
+      "genre": "Other",
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 187,
+      "source": "https://www.qobuz.com/ie-en/album/tender-is-the-fall-lizzie-berchie/jlhvb3h1j8xvj",
+      "reason": "Original Dowa Star/Ditto EP exact track 3:07, R&B.",
+      "status": "corrected"
+    },
+    {
+      "id": "6b189bc4d5cdaccf4c11ab04",
+      "title": "blue eyes",
+      "artist": "ATRIP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 292,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Dance-Pop",
+      "referenceSeconds": 292,
+      "source": "https://www.beatport.com/label/tanzpartei/377623/tracks",
+      "reason": "TANZPARTEI label original mix 4:52 Dance/Pop; Jessica Winter collaborator omitted locally, no metadata change besides genre.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a6ae0dec1971644ed2f4a57",
+      "title": "Something in the Orange",
+      "artist": "Zach Bryan",
+      "duration_seconds": 228,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 228,
+      "source": "https://music.apple.com/us/playlist/zach-bryan-sing/pl.aa6a5763a42b4db2af83ea142b5dbacf",
+      "reason": "Exact original single 3:48, Apple Music Country and official Qobuz single.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a6ae07cb897b3700b15fd18",
+      "title": "I Remember Everything (feat. Kacey Musgraves)",
+      "artist": "Zach Bryan, Kacey Musgraves",
+      "duration_seconds": 227,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 227,
+      "source": "https://music.apple.com/us/playlist/zach-bryan-sing/pl.aa6a5763a42b4db2af83ea142b5dbacf",
+      "reason": "Exact album track 3:47, Apple Music Country.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a6ae0ce9862ea6e8fe86855",
+      "title": "Pink Skies",
+      "artist": "Zach Bryan",
+      "duration_seconds": 195,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 194,
+      "source": "https://music.apple.com/xk/playlist/speakin-easy/pl.6492d1e3a5a1423fa15540046fc67771",
+      "reason": "Exact Pink Skies single 3:14 in official curated list; Americana crossover; retained Country.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6af789c963f64f999a08899e",
+      "title": "I Love Rock 'N Roll",
+      "artist": "Joan Jett & the Blackhearts",
+      "album_name": "I Love Rock 'N' Roll (Expanded Edition)",
+      "duration_seconds": 175,
+      "genre": "Rock",
+      "old": "Rock",
+      "target": "Rock",
+      "referenceSeconds": 175,
+      "source": "https://music.apple.com/lc/playlist/joan-jett-the-blackhearts-essentials/pl.5df328192533434a9d3880a9cebc8dbe",
+      "reason": "Exact Expanded Edition track 2:55, Apple Music Rock.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a6ae120ab5fe9250b8a0cad",
+      "title": "Worst Way",
+      "artist": "Riley Green",
+      "duration_seconds": 221,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 220,
+      "source": "https://music.apple.com/jp/playlist/riley-green-essentials/pl.6b3710b797f24a2b96cf5759ccab547a?l=en-US",
+      "reason": "Original Way Out Here recording 3:40, country.",
+      "status": "unchanged"
+    }
+  ],
+  "held": [
+    {
+      "id": "6b189d9158ebe9216def0086",
+      "title": "iRRidescent",
+      "artist": "Smino",
+      "album_name": "Unknown Album",
+      "duration_seconds": 194,
+      "genre": "Other",
+      "reason": "Original Smino single192s vs stored194."
+    },
+    {
+      "id": "6b189d58608d4000986b8e14",
+      "title": "What Happened to Love",
+      "artist": "Kaleb Cohen",
+      "album_name": "Unknown Album",
+      "duration_seconds": 193,
+      "genre": "Other",
+      "reason": "Official Kaleb Cohen original187s vs193."
+    },
+    {
+      "id": "6b1890a8877eb900ce728db7",
+      "title": "Seeing Is Forgetting",
+      "artist": "Elori Saxl",
+      "album_name": "Unknown Album",
+      "duration_seconds": 2251,
+      "genre": "Other",
+      "reason": "37:31 stored duration may be entire Elori Saxl/Henry Solomon release; exact track identity unconfirmed."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b189d9158ebe9216def0086",
+      "title": "iRRidescent",
+      "artist": "Smino",
+      "album_name": "Unknown Album",
+      "duration_seconds": 194,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b189d58608d4000986b8e14",
+      "title": "What Happened to Love",
+      "artist": "Kaleb Cohen",
+      "album_name": "Unknown Album",
+      "duration_seconds": 193,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b189bc4d5cdaccf4c11ab04",
+      "title": "blue eyes",
+      "artist": "ATRIP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 292,
+      "genre": "Dance-Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b189b9df57ed0e6fe510dbd",
+      "title": "For Life",
+      "artist": "Lizzie Berchie",
+      "album_name": "Unknown Album",
+      "duration_seconds": 188,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1890a8877eb900ce728db7",
+      "title": "Seeing Is Forgetting",
+      "artist": "Elori Saxl",
+      "album_name": "Unknown Album",
+      "duration_seconds": 2251,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af789c963f64f999a08899e",
+      "title": "I Love Rock 'N Roll",
+      "artist": "Joan Jett & the Blackhearts",
+      "album_name": "I Love Rock 'N' Roll (Expanded Edition)",
+      "duration_seconds": 175,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae120ab5fe9250b8a0cad",
+      "title": "Worst Way",
+      "artist": "Riley Green",
+      "duration_seconds": 221,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0dec1971644ed2f4a57",
+      "title": "Something in the Orange",
+      "artist": "Zach Bryan",
+      "duration_seconds": 228,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0ce9862ea6e8fe86855",
+      "title": "Pink Skies",
+      "artist": "Zach Bryan",
+      "duration_seconds": 195,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae07cb897b3700b15fd18",
+      "title": "I Remember Everything (feat. Kacey Musgraves)",
+      "artist": "Zach Bryan, Kacey Musgraves",
+      "duration_seconds": 227,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "asOf": "2027-01-01T06:22:05.311Z",
+  "historicalCorrections": 1388,
+  "remainingOther": 662
+}
