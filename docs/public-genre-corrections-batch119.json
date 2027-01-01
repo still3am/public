@@ -1,6 +1,6 @@
 {
   "batch": 119,
-  "asOf": "2027-01-01T10:52:11.683Z",
+  "asOf": "2027-01-01T10:52:33.516Z",
   "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
   "decisions": [
     {
@@ -199,5 +199,11 @@
   ],
   "historicalCorrections": 1431,
   "remainingOther": 620,
-  "independentVerified": 1092
+  "independentVerified": 1089,
+  "newIndependentVerified": 4,
+  "reconfirmedPreviouslyVerified": [
+    "Thinkin Bout You",
+    "Good Days",
+    "Snooze"
+  ]
 }
