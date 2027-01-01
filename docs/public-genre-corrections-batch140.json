@@ -1,0 +1,98 @@
+{
+  "asOf": "2027-01-01T21:23:19.193Z",
+  "batch": 140,
+  "scope": "Three exact previously screened Reggaeton recordings: original release and positive duration corroborated, Apple Music editorial classifier, retain legitimate crossover.",
+  "decisions": [
+    {
+      "id": "6a6c4a6414035bec06638c3d",
+      "title": "Mami",
+      "artist": "Piso 21, Black Eyed Peas",
+      "duration_seconds": 230,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Latin Pop",
+      "referenceSeconds": 229,
+      "source": "https://music.apple.com/us/album/mami-single/1473988864",
+      "durationSource": "https://www.qobuz.com/us-en/album/el-amor-en-los-tiempos-del-perreo-piso-21/oqwfq7jwhaq4b",
+      "reason": "Original Warner Music single identifies Latin Pop; original album 229s matches 230s catalog duration."
+    },
+    {
+      "id": "6a6c49ab38c7cdb373c0d217",
+      "title": "El Teke Teke",
+      "artist": "Carlos Vives, Black Eyed Peas, Play-N-Skillz",
+      "duration_seconds": 178,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Dancehall",
+      "referenceSeconds": 177,
+      "source": "https://music.apple.com/us/album/en-la-selva/1621425633?i=1621426024",
+      "durationSource": "https://www.qobuz.com/us-en/album/el-teke-teke-carlos-vives-black-eyed-peas-play-n-skillz/h0a7qboeqmuha",
+      "reason": "Original Sony Music Latin single 177s matches 178s; Apple Music editorial explicitly describes dancehall sound."
+    },
+    {
+      "id": "6a6ad853c8fbc1ec8d68f4b0",
+      "title": "Nostálgico",
+      "artist": "Rvssian, Rauw Alejandro, Chris Brown",
+      "duration_seconds": 210,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Reggaeton",
+      "referenceSeconds": 209,
+      "source": "https://music.apple.com/us/album/nost%C3%A1lgico-single/1581849567",
+      "durationSource": "https://www.qobuz.com/us-en/album/nostalgico-rvssian-rauw-alejandro-chris-brown/in0wlozaxenfb",
+      "reason": "Original Sony Latin release 209s matches 210s; Apple Music original Urbano Latino and RGTN Fire editorial verify legitimate crossover, retain Reggaeton."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6a6c4a6414035bec06638c3d",
+      "title": "Mami",
+      "artist": "Piso 21, Black Eyed Peas",
+      "duration_seconds": 230,
+      "genre": "Latin Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6c49ab38c7cdb373c0d217",
+      "title": "El Teke Teke",
+      "artist": "Carlos Vives, Black Eyed Peas, Play-N-Skillz",
+      "duration_seconds": 178,
+      "genre": "Dancehall",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ad853c8fbc1ec8d68f4b0",
+      "title": "Nostálgico",
+      "artist": "Rvssian, Rauw Alejandro, Chris Brown",
+      "duration_seconds": 210,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "holds": [
+    "RITMO original Epic duration 221 seconds versus catalog 215; exact version unresolved.",
+    "BAILAR CONTIGO original title verified, exact duration unclear in accessible original release pages.",
+    "Culo Chapa and Cuando Te Eplotemo track-specific genre not confirmed by authoritative release."
+  ],
+  "totals": {
+    "historical": 1533,
+    "other": 574,
+    "verified": 1361,
+    "corrected": 516,
+    "unchanged": 845,
+    "screened": 1840,
+    "noOutcome": 5463
+  }
+}

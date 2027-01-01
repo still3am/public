@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T20:19:41.355Z",
+  "asOf": "2027-01-01T21:23:19.193Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1531,
+  "historicalCorrections": 1533,
   "remainingOther": 574,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–139",
-    "corrected from in batches056–139",
-    "corrected to in batches056–139",
-    "inventory after batches056–139",
+    "unchanged verified in batches056–140",
+    "corrected from in batches056–140",
+    "corrected to in batches056–140",
+    "inventory after batches056–140",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–139 exact readback. 1358 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–140 exact readback. 1361 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -282,8 +282,8 @@
       6,
       3,
       0,
-      4,
-      10,
+      5,
+      11,
       3
     ],
     [
@@ -525,8 +525,8 @@
       88,
       6,
       0,
-      7,
-      95,
+      8,
+      96,
       82
     ],
     [
@@ -694,11 +694,11 @@
     [
       "Reggaeton",
       127,
-      4,
-      1,
+      5,
+      3,
       43,
-      169,
-      122
+      167,
+      119
     ],
     [
       "Regional Mexican",
