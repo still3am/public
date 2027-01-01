@@ -1,3 +1,7 @@
+import {createLikeSignalCache,peekRecommendationSessions,queueListeningAffinities,mergeListeningSessions} from '../src/lib/recommendationSignals.js';
+import {createQueueTasteHistory} from '../src/lib/queueTasteHistory.js';
+import {serializePreferenceWrite} from '../src/lib/preferenceFeedback.js';
+globalThis.__queueTasteTestDeps={createLikeSignalCache,peekRecommendationSessions,queueListeningAffinities,mergeListeningSessions,createQueueTasteHistory,serializePreferenceWrite,pendingListening:()=>[]};
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {withReadTimeout} from '../src/lib/readTimeout.js';
@@ -15,7 +19,7 @@ globalThis.__recapAudit={useEffect:f=>{effect??=f;},useState:v=>[state??=v,v=>{s
 const recap=await load('const {useEffect,useState,base44,readAllPages,pendingListening,syncListeningHistory}=globalThis.__recapAudit;'+recapSource);
 recap.useRecapHistory('owner');effect();await new Promise(r=>setImmediate(r));assert.equal(syncCalled,1);assert.equal(state.loading,false,'stalled outbox must not block recap reads');assert.equal(state.sessions[0].id,'session');
 globalThis.__prefAudit={withReadTimeout:p=>withReadTimeout(p,5),base44:{entities:{UserGenre:{filter:()=>new Promise(()=>{})}}}};
-const pref=await load('const {withReadTimeout,base44}=globalThis.__prefAudit;const GENRES=[];'+fs.readFileSync('src/lib/userGenres.js','utf8').replace(/^import[^;]+;/gm,''));
+const pref=await load('const {withReadTimeout,base44}=globalThis.__prefAudit;const {createLikeSignalCache,peekRecommendationSessions,queueListeningAffinities,mergeListeningSessions,createQueueTasteHistory,serializePreferenceWrite,pendingListening}=globalThis.__queueTasteTestDeps;const GENRES=[];'+fs.readFileSync('src/lib/userGenres.js','utf8').replace(/^import[^;]+;/gm,''));
 await assert.rejects(pref.getUserMusicPreferences('owner'),e=>e.code==='READ_TIMEOUT');
 console.log('PASS malformed listening cache recovery, nonblocking recap outbox and preference timeout');
 
