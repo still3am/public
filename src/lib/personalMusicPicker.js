@@ -1,3 +1,13 @@
+import {freshPickerPart} from './playlistPickerRecovery.js';
+
+// A successful empty read replaces that source, even when another source fails.
+// An absent result means no online request was made, not an empty successful read.
+export function resolvePersonalPickerParts(previous,results,includeUploads){
+ const saved=results[0]?freshPickerPart(previous.saved,results[0]):previous.saved;
+ const uploads=!includeUploads?[]:results[1]?freshPickerPart(previous.uploads,results[1]):previous.uploads;
+ return {saved,uploads,failed:!results.length||results.some(result=>result.status==='rejected')};
+}
+
 // Personal picker rows never go into an AI prompt or a shared catalog.
 // Keep the signed-in account's actual downloads available alongside native reads.
 export function personalPickerRows({uid,native=[],downloads=[],blocked=new Set(),allowExplicit=true}){

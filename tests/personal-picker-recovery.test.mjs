@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {resolvePersonalPickerParts,personalPickerRows} from '../src/lib/personalMusicPicker.js';
+const publicRow={id:'old-saved',uploader_id:'other',is_published:true,approval_status:'approved'}, own={id:'own',uploader_id:'me'};
+const prior={saved:[publicRow],uploads:[own]};
+const ok=value=>({status:'fulfilled',value}), fail=status=>({status:'rejected',reason:{response:{status}}});
+assert.deepEqual(resolvePersonalPickerParts(prior,[ok([]),fail(503)],true),{saved:[],uploads:[own],failed:true});
+assert.deepEqual(resolvePersonalPickerParts(prior,[fail(403),ok([own])],true),{saved:[],uploads:[own],failed:true});
+assert.deepEqual(resolvePersonalPickerParts(prior,[ok([publicRow]),fail(401)],true),{saved:[publicRow],uploads:[],failed:true});
+assert.deepEqual(resolvePersonalPickerParts(prior,[fail(503),ok([])],true),{saved:[publicRow],uploads:[],failed:true});
+assert.deepEqual(resolvePersonalPickerParts(prior,[],true),{...prior,failed:true});
+assert.deepEqual(resolvePersonalPickerParts(prior,[],false),{saved:[publicRow],uploads:[],failed:true});
+assert.deepEqual(resolvePersonalPickerParts(prior,[ok([]),ok([])],true),{saved:[],uploads:[],failed:false});
+const partial=resolvePersonalPickerParts(prior,[fail(403),ok([own])],true);
+assert.deepEqual(personalPickerRows({uid:'me',native:[...partial.saved,...partial.uploads]}),[own]);
+assert.deepEqual(personalPickerRows({uid:'other-account',native:[own]}),[]);
+console.log('PASS personal picker independent source replacement, authorization denial, offline preservation and account isolation');
