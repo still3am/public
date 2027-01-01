@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
 import {flushSync} from "react-dom";
 import {RAIL_PICKUP_MS,railPickupSlop,railTarget,railGrab,railGrabPixels,railTranslate,railLandingMotion} from "@/lib/railDragGeometry";
-import {mobileDockBounds,mobileDockEligibleEdges,mobileDockLanding,normalizeMobileDockEdge,effectiveMobileDockEdge,mobileDockRailSize} from "@/lib/mobileDockGeometry";
+import {mobileDockPlayerPlan,normalizeMobileDockEdge,effectiveMobileDockEdge} from "@/lib/mobileDockGeometry";
 
 const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const bottomOnly=["bottom"];
@@ -13,12 +13,16 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
  const key="public:phone-nav-edge:v1:"+(userId??"guest");
  const [preference,setPreference]=useState(()=>{try{return normalizeMobileDockEdge(localStorage.getItem(key))}catch{return "bottom"}});
  const [geometry,setGeometry]=useState(null);
- const getGeometry=useRef(null);
+ const getGeometry=useRef(null),playerBefore=useRef(null),playerMotion=useRef(null);
  const setPosition=useCallback(edge=>{
   const next=normalizeMobileDockEdge(edge);
+  const surface=navRef.current?.closest(".public-app")?.querySelector(".player-surface.player-dock");
+  if(next!==preference&&surface&&surface.dataset.dragging!=="true"&&!reduced()){
+   const rect=surface.getBoundingClientRect();if(rect.width&&rect.height)playerBefore.current=rect;
+  }
   setPreference(next);
   try{localStorage.setItem(key,next);return true}catch{return false}
- },[key]);
+ },[key,navRef,preference]);
  useLayoutEffect(()=>{
   const nav=navRef.current,app=nav?.closest(".public-app");
   if(!nav||!app)return;
@@ -37,22 +41,21 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
    const width=window.innerWidth,height=window.innerHeight,vv=window.visualViewport;
    const keyboard=!!(vv&&height-vv.height-vv.offsetTop>100);
    const nextPlayer=app.querySelector(".player-surface.player-dock");
-   if(player!==nextPlayer){if(player)ro?.unobserve(player);player=nextPlayer;if(player)ro?.observe(player)}
-   const pr=player?.getBoundingClientRect();
-   const base=mobileDockBounds({width,height,safe,keyboard,margin:12});
-   const playerHeight=pr&&pr.width>0&&pr.height>0&&getComputedStyle(player).visibility!=="hidden"
-    ?Math.max(0,base.bottom-pr.top+12):0;
-   const bounds=mobileDockBounds({width,height,safe,keyboard,playerHeight,margin:12});
-   const horizontal={width:Math.min(520,bounds.width),height:64};
-   const vertical=mobileDockRailSize(count);
-   const edges=mobileDockEligibleEdges(bounds,horizontal,vertical);
-   const value={bounds,edges,sideTop:mobileDockLanding("left",bounds,vertical).top,vertical};
+   if(player!==nextPlayer){
+    if(player)ro?.unobserve(player);
+    playerObserver?.disconnect();player=nextPlayer;
+    if(player){ro?.observe(player);const controls=player.querySelector(".player-dock-mobile-controls");if(controls)playerObserver?.observe(controls,{childList:true});}
+   }
+   const value=mobileDockPlayerPlan({width,height,safe,keyboard,count,hasPlayer:!!player,connectedTV:!!player?.querySelector(".player-dock-mobile-controls .player-tv-connected")});
+   app.style.setProperty("--mobile-side-player-top",value.sidePlayerTop+"px");
+   app.style.setProperty("--mobile-side-player-height",value.sidePlayerHeight+"px");
    setGeometry(previous=>same(previous,value)?previous:value);
    return value;
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure)};
   const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(schedule);
   ro?.observe(document.documentElement);
+  const playerObserver=typeof MutationObserver==="undefined"?null:new MutationObserver(schedule);
   const mo=typeof MutationObserver==="undefined"?null:new MutationObserver(schedule);
   mo?.observe(app,{childList:true}); // Player appearance/disappearance, not every scroll.
   getGeometry.current=measure;
@@ -60,10 +63,23 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
   window.visualViewport?.addEventListener("resize",schedule);
   window.visualViewport?.addEventListener("scroll",schedule);
   measure();
-  return ()=>{getGeometry.current=null;cancelAnimationFrame(frame);ro?.disconnect();mo?.disconnect();probe.remove();window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule)};
+  return ()=>{getGeometry.current=null;cancelAnimationFrame(frame);ro?.disconnect();mo?.disconnect();playerObserver?.disconnect();app.style.removeProperty("--mobile-side-player-top");app.style.removeProperty("--mobile-side-player-height");probe.remove();window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule)};
  },[navRef,count]);
  const edges=geometry?.edges??bottomOnly;
  const edge=effectiveMobileDockEdge(preference,edges,{searchExpanded:expanded});
+ useLayoutEffect(()=>{
+  const previous=playerBefore.current;playerBefore.current=null;
+  const surface=navRef.current?.closest(".public-app")?.querySelector(".player-surface.player-dock");
+  if(!previous||!surface?.animate||reduced()||surface.dataset.dragging==="true")return;
+  playerMotion.current?.cancel();
+  const end=surface.getBoundingClientRect(),m=railLandingMotion(previous,end);
+  if(m.distance>1&&end.width&&end.height){
+   playerMotion.current=surface.animate([{translate:m.x+"px "+m.y+"px"},{translate:"0px 0px"}],{duration:m.duration,easing:m.easing});
+   const a=playerMotion.current;
+   a.onfinish=()=>{if(playerMotion.current===a)playerMotion.current=null;};
+  }
+ },[edge,navRef]);
+ useEffect(()=>()=>playerMotion.current?.cancel(),[]);
  return {edge,preference,edges,setPosition,geometry,getGeometry};
 }
 

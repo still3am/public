@@ -87,3 +87,38 @@
   box-shadow:inset 0 0 0 1px #eaf8ffad,inset 0 0 5px #9ad9ff75,0 0 13px #8bcbff45!important;
  }
 }
+
+/* The mini-player belongs to the committed mobile edge, not the old bottom
+   navigation reservation. Reuse the same mounted player and controls. */
+@media(max-width:767px){
+ html body .public-app:not(.moments-route):has(.mobile-tab-bar[data-mobile-docked=top]) .player-surface.player-dock{
+  bottom:calc(8px + env(safe-area-inset-bottom,0px));
+ }
+ html body .public-app:not(.moments-route):has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock{
+  --pm-player-radius:27px;position:fixed;top:var(--mobile-side-player-top);bottom:auto;
+  width:60px;min-width:60px;max-width:60px;height:var(--mobile-side-player-height,156px);
+  box-sizing:border-box;border-radius:27px;margin:0;padding:0;touch-action:manipulation;
+ }
+ html body .public-app:has(.mobile-tab-bar[data-mobile-docked=left]) .player-surface.player-dock{
+  left:calc(12px + env(safe-area-inset-left,0px));right:auto;
+ }
+ html body .public-app:has(.mobile-tab-bar[data-mobile-docked=right]) .player-surface.player-dock{
+  right:calc(12px + env(safe-area-inset-right,0px));left:auto;
+ }
+ html body .public-app:has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock>.player-dock-mobile-progress{
+  height:3px;margin:5px 11px 0;border-radius:99px;
+ }
+ html body .public-app:has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock>.player-dock-layout{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;height:calc(100% - 8px);padding:4px 4px 6px;gap:4px;
+ }
+ html body .public-app:has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock .player-dock-track{
+  flex:0 0 44px;width:44px;height:44px;min-height:44px;max-width:44px;gap:0;justify-content:center;border-radius:13px;
+ }
+ html body .public-app:has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock .player-dock-art{
+  flex:0 0 44px;width:44px;height:44px;
+ }
+ html body .public-app:has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock .player-dock-meta{display:none;}
+ html body .public-app:has(.mobile-tab-bar:is([data-mobile-docked=left],[data-mobile-docked=right])) .player-surface.player-dock .player-dock-mobile-controls{
+  display:flex;flex-direction:column;gap:4px;align-items:center;flex:none;
+ }
+}

@@ -4,7 +4,15 @@ export function useContentClearance(trackId,path){
  useEffect(()=>{
   const root=document.documentElement,viewport=window.visualViewport;let frame=0;
   const surfaces='.public-app .mobile-tab-bar,.public-app .player-surface,.public-app aside.desktop-sidebar';
-  const isBottomSurface=element=>element.matches('.mobile-tab-bar')?(!element.dataset.mobileDocked||element.dataset.mobileDocked==='bottom'):!element.matches('aside.desktop-sidebar')||element.dataset.docked==='bottom';
+  const isBottomSurface=element=>{
+   if(element.matches('.mobile-tab-bar'))return !element.dataset.mobileDocked||element.dataset.mobileDocked==='bottom';
+   if(element.matches('aside.desktop-sidebar'))return element.dataset.docked==='bottom';
+   if(element.matches('.player-surface')&&window.matchMedia("(max-width:767px)").matches){
+    const edge=element.closest('.public-app')?.querySelector('.mobile-tab-bar')?.dataset.mobileDocked;
+    if(edge==='left'||edge==='right')return false;
+   }
+   return true;
+  };
   const update=()=>{frame=0;
    const small=window.matchMedia("(max-width:767px)").matches;
    const focused=document.activeElement,typing=focused?.matches?.('input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]');
