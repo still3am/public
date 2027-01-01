@@ -96,7 +96,10 @@ export function useGlassReflections(){
   const isMobilePane=el=>el.matches(".mobile-nav-pill,.mobile-nav-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action]");
   const rimIsVisible=el=>{
     const mobile=el.closest(".mobile-tab-bar,.reels-header[data-public-moments-nav]");
-    if(el.matches("[data-public-moments-action]")&&el.dataset.momentsActionCollapsed==="true")return false;
+    if(el.matches(".reels-tabs[data-public-moments-tabs],[data-public-moments-action]")){
+      const header=el.closest(".reels-header[data-public-moments-nav]")||el.closest(".moments-route")?.querySelector(".reels-header[data-public-moments-nav]");
+      if(header&&(header.hasAttribute("inert")||header.getAttribute("aria-hidden")==="true"||getComputedStyle(header).opacity==="0"||getComputedStyle(header).visibility==="hidden"))return false;
+    }
     if(isGrip(el)&&!gripIsCollapsed(el))return false;
     if(isMobilePane(el)&&gripIsCollapsed(el)&&!mobile?.hasAttribute("data-dock-revealing"))return false;
     if(el.getClientRects?.().length===0)return false;
@@ -367,7 +370,7 @@ export function useGlassReflections(){
     });
     if(changed||[...activeSurfaces].some(el=>!el.isConnected))queueScan();
   });
-  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed","data-dock-revealing","data-mobile-edge","data-dock-dragging","data-public-moments-nav","data-public-moments-tabs","data-public-moments-action","data-moments-action-collapsed"]});
+  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed","data-dock-revealing","data-mobile-edge","data-dock-dragging","data-public-moments-nav","data-public-moments-tabs","data-public-moments-action","aria-hidden","inert"]});
   surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-public-palette","data-profile-palette-mode"]});
   visibility();document.addEventListener('visibilitychange',visibility);
   contrastMedia.addEventListener?.("change",queueScan);
