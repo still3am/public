@@ -1,4 +1,5 @@
 import AutoRecover from "@/components/AutoRecover";
+import WinterSnow from "@/components/home/WinterSnow";
 import HomeMomentBubbles from '@/components/moments/HomeMomentBubbles';
 import {BrandCopy} from '@/components/Logo';
 import MusicHeading from "../components/MusicHeading";
@@ -258,7 +259,7 @@ function HomeFeed({ user }) {
   return (
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="home-page home-redesigned">
-        <header className="home-welcome"><div className="home-welcome-copy"><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><MelodyLauncher /></div></header>
+        <header className="home-welcome"><div className="home-welcome-copy"><MusicHeading>{greeting}{homeName && <span><span className="home-greeting-comma">, </span>{homeName}</span>}</MusicHeading></div><div className="home-header-actions"><WinterSnow/><MelodyLauncher /></div></header>
         {feed.spotlight.length > 0 ? <HomeSpotlight autoRotate tracks={feed.spotlight} currentTrackId={p.currentTrack?.id} isPlaying={p.isPlaying} onSelect={(queue, index) => {if (p.currentTrack?.id === queue[index]?.id) p.togglePlay();else {p.setShuffle(false);p.playTrackAt(queue, index);}}} /> : loading ? <HomeSpotlightSkeleton/> : null}
         <section className="home-genre-column" aria-label="Browse genres">
           {feed.genreList.length > 0 ? <nav className="home-genre-links" aria-label="Browse genres">{feed.genreList.map((genre) => <Link key={genre} to={`/search?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</nav> : loading ? <div className="home-genre-links home-genre-skeleton" aria-hidden="true">{[64,72,56,88,68,80].map((width,index)=><span key={index} style={{width}}/>)}</div> : null}

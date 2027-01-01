@@ -1,0 +1,33 @@
+.public-winter-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  contain: strict;
+  opacity: .84;
+}
+.public-winter-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .18s ease, transform .18s ease, background .18s ease;
+}
+.public-winter-toggle[aria-pressed="true"] {color: #689dc8;}
+.public-winter-toggle:hover {background: hsl(var(--foreground) / .055);}
+.public-winter-toggle:active {transform: scale(.93);}
+.public-winter-toggle:focus-visible {outline: 2px solid currentColor;outline-offset: 2px;}
+.public-winter-toggle:disabled {opacity: .38;cursor: default;}
+@media(prefers-reduced-motion: reduce) {
+  .public-winter-snow {display: none!important;}
+  .public-winter-toggle {transition: none;}
+}
