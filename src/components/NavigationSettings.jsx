@@ -50,7 +50,7 @@ export function useMenuHold(showSettings){
  };
 }
 
-export function NavigationSettings({pins,links,close,save,trigger,choices=defaults,mobile=false}){
+export function NavigationSettings({pins,links,close,save,trigger,choices=defaults,mobile=false,autoCollapse=true,onAutoCollapseChange}){
  const glass=useNavigationGlass();
  const position=useRailPosition();
  const [positionNotice,setPositionNotice]=useState('');
@@ -106,6 +106,7 @@ export function NavigationSettings({pins,links,close,save,trigger,choices=defaul
        <span className="h-5 w-px bg-foreground/20"/><UserRound data-nav-move="profile" size={20}/><MoreHorizontal data-nav-move="more" size={21}/>{mobile && <Search data-nav-move="search" size={20}/>}
      </div>
      </div><GlassControl compact/>
+     {mobile && onAutoCollapseChange && <div className="flex items-center justify-between gap-3 border-t border-border/60 py-3"><div><h3 className="text-sm font-semibold">Auto-hide navigation</h3><p className="text-xs text-muted-foreground mt-1">Reveal with a reverse scroll or the small grip.</p></div><button type="button" role="switch" aria-label="Auto-hide navigation" aria-checked={autoCollapse} onClick={()=>onAutoCollapseChange(!autoCollapse)} className={"shrink-0 w-12 h-11 rounded-full relative transition-colors "+(autoCollapse?"bg-foreground text-background":"bg-muted text-foreground")}><span aria-hidden="true" className={"absolute left-1 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-current transition-transform "+(autoCollapse?"translate-x-5":"translate-x-0")}/></button></div>}
      {!mobile && <section className="border-t border-border/60 py-3" aria-labelledby="dock-position-label">
        <div className="flex items-baseline justify-between gap-2"><h3 id="dock-position-label" className="text-sm font-semibold">Dock position</h3><span className="text-xs text-muted-foreground">Applies immediately</span></div>
        <p className="text-xs text-muted-foreground mt-1 mb-3">Choose an edge or drag P. to move the navigation.</p>

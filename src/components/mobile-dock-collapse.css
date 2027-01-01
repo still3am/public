@@ -1,0 +1,36 @@
+/* Collapse both controls together without changing the measured dock or the page. */
+@media (max-width:767px) {
+ .public-app .mobile-tab-bar[data-collapsed=true]{
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  pointer-events:none;
+ }
+ .public-app .mobile-tab-bar[data-collapsed=true] > :is(.mobile-nav-pill,.mobile-nav-search){
+  opacity:0!important;transform:translateY(70%);visibility:hidden;pointer-events:none!important;
+ }
+ .public-app .mobile-tab-bar > .mobile-dock-reveal{
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  display:grid;place-items:end center;padding:0 0 8px;
+  min-width:64px;width:64px;height:44px;min-height:44px;
+  border:0;background:transparent;color:hsl(var(--foreground));
+  pointer-events:auto;touch-action:none;cursor:pointer;z-index:1;
+ }
+ .public-app .mobile-tab-bar > .mobile-dock-reveal > span{
+  display:block;width:35px;height:5px;border-radius:999px;
+  background:hsl(var(--foreground)/.72);
+  box-shadow:0 0 0 1px hsl(var(--background)/.6),0 1px 4px hsl(var(--background)/.75);
+ }
+ .public-app .mobile-tab-bar > .mobile-dock-reveal:focus-visible{
+  outline:2px solid hsl(var(--foreground));outline-offset:-3px;border-radius:14px;
+ }
+ @media(prefers-reduced-motion:no-preference){
+  .public-app .mobile-tab-bar:not(.mobile-search-expanded) > :is(.mobile-nav-pill,.mobile-nav-search){
+   transition:opacity 160ms ease,transform 200ms cubic-bezier(.25,.8,.25,1),visibility 0s linear;
+  }
+  .public-app .mobile-tab-bar[data-collapsed=true] > :is(.mobile-nav-pill,.mobile-nav-search){
+   transition:opacity 150ms ease,transform 180ms cubic-bezier(.25,.8,.25,1),visibility 0s linear 180ms;
+  }
+  .public-app .mobile-tab-bar > .mobile-dock-reveal > span{animation:mobile-dock-grip-in 180ms ease both;}
+  @keyframes mobile-dock-grip-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ }
+ @media(forced-colors:active){.public-app .mobile-tab-bar > .mobile-dock-reveal > span{background:ButtonText;box-shadow:none}}
+}
