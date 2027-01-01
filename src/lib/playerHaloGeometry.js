@@ -34,6 +34,21 @@ export function playerHaloTrail(percent){
  return {length,offset:-(played-length),core,coreOffset:-(played-core),visible:played>0&&played<100};
 }
 
+// Blend between adjacent artwork hues in OKLab rather than channel-space RGB.
+// Convert back into bounded sRGB for SVG support on mobile browsers.
+const linear=n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
+const encoded=n=>Math.round(255*clamp(n<=.0031308?12.92*n:1.055*Math.max(0,n)**(1/2.4)-.055,0,1));
+function toOKLab(rgb){
+ const [r,g,b]=rgb.map(linear);
+ const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+ return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s];
+}
+function fromOKLab([L,a,b]){
+ const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+ return [4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(encoded);
+}
+const rgbString=rgb=>"rgb("+rgb.join(", ")+")";
+const mixArtwork=(a,b,f)=>{const A=toOKLab(a),B=toOKLab(b);return fromOKLab(A.map((n,i)=>n+(B[i]-n)*f));};
 // The artwork's existing Flow palette, without accepting arbitrary CSS values.
 export function playerHaloCoverStyle(palette){
  const colors=(Array.isArray(palette)?palette:[]).flatMap(value=>{
@@ -44,9 +59,16 @@ export function playerHaloCoverStyle(palette){
  });
  if(!colors.length)return undefined;
  const [a,b=a,c=b]=colors;
- const tint=(rgb,target,f)=>"rgb("+rgb.map(n=>Math.round(n+(target-n)*f)).join(", ")+")";
+ const tint=(rgb,target,f)=>rgb.map(n=>Math.round(n+(target-n)*f));
+ const tones=(prefix,[start,middle,end])=>({
+  [prefix+"start"]:rgbString(start),[prefix+"middle"]:rgbString(middle),[prefix+"end"]:rgbString(end),
+  [prefix+"blend-a"]:rgbString(mixArtwork(start,middle,.5)),[prefix+"blend-b"]:rgbString(mixArtwork(middle,end,.5))
+ });
+ const dark=[tint(a,255,.43),tint(b,255,.28),tint(c,255,.34)];
+ const light=[tint(a,0,.36),tint(b,0,.37),tint(c,0,.38)];
  return {
-  "--player-halo-art-start":tint(a,255,.43),"--player-halo-art-middle":tint(b,255,.28),"--player-halo-art-end":tint(c,255,.34),"--player-halo-art-tip":tint(a,255,.65),"--player-halo-art-bloom":tint(a,255,.13),
-  "--player-halo-art-light-start":tint(a,0,.36),"--player-halo-art-light-middle":tint(b,0,.37),"--player-halo-art-light-end":tint(c,0,.38),"--player-halo-art-light-tip":tint(a,0,.23)
+  ...tones("--player-halo-art-",dark),...tones("--player-halo-art-light-",light),
+  "--player-halo-art-tip":rgbString(tint(a,255,.65)),"--player-halo-art-bloom":rgbString(tint(a,255,.13)),
+  "--player-halo-art-light-tip":rgbString(tint(a,0,.23))
  };
 }

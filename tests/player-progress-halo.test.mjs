@@ -73,3 +73,24 @@ test("Cover Flow colors are safe, adapt to tone and reset for monochrome art",()
  assert.notEqual(style["--player-halo-art-start"],style["--player-halo-art-middle"]);
  assert.ok(read("src/components/PlayerProgressHalo.jsx").includes("useColorPalette(coverUrl,true,5)"));
 });
+
+test("artwork shades bridge perceptually, transitioning only color and keeping the edge driven by real elapsed time",()=>{
+ const style=playerHaloCoverStyle(["#e02030","#117ced","#29ad64"]);
+ for(const prefix of ["--player-halo-art-","--player-halo-art-light-"]){
+  for(const [blend,a,b] of [["blend-a","start","middle"],["blend-b","middle","end"]]){
+   assert.match(style[prefix+blend],/^rgb\(\d+, \d+, \d+\)$/);
+   assert.notEqual(style[prefix+blend],style[prefix+a]);
+   assert.notEqual(style[prefix+blend],style[prefix+b]);
+   assert.ok(style[prefix+blend].match(/\d+/g).map(Number).every(n=>n>=0&&n<=255));
+  }
+ }
+ const halo=read("src/components/PlayerProgressHalo.jsx"),css=read("src/components/player-dock.css");
+ assert.equal((halo.match(/<stop offset=/g)||[]).length,5);
+ assert.ok(halo.includes('className="player-halo-blend-a"'));
+ assert.ok(halo.includes('className="player-halo-blend-b"'));
+ for(const layer of ["trail","tip-bloom","head"])assert.ok(halo.includes('className="player-halo-'+layer+'" d={geometry.path} pathLength="100" fill="none" stroke={`url(#${gradientId})`}'));
+ assert.ok(css.includes('transition:stop-color 280ms'));
+ assert.ok(css.includes('data-cover-colored=false'));
+ assert.ok(css.includes('data-pm-tone=light'));
+ assert.ok(!halo.includes("setTimeout("));
+});

@@ -12,14 +12,28 @@
 .player-progress-halo>svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 .player-halo-track{stroke:hsl(var(--foreground)/.14);stroke-width:1.1}
 .player-halo-played{stroke-width:1.65;stroke-linecap:round}
-.player-halo-head{stroke:var(--player-halo-active-tip,var(--player-halo-tip));stroke-width:2.35;stroke-linecap:round}
+.player-halo-head{stroke-width:2.35;stroke-linecap:round}
+.player-progress-halo[data-cover-colored=false] .player-halo-head{stroke:var(--player-halo-active-tip,var(--player-halo-tip))}
 /* One filtered group, with a low continuous aura and a tapered optical tail.
    The sharp core is kept above it so the glass remains clear and readable. */
 .player-halo-aura{stroke-width:4.8;stroke-linecap:round;opacity:var(--player-halo-aura-opacity)}
-.player-halo-trail{stroke:var(--player-halo-active-bloom,var(--player-halo-bloom));stroke-width:6.5;stroke-linecap:round;opacity:.72}
-.player-halo-tip-bloom{stroke:var(--player-halo-active-tip,var(--player-halo-tip));stroke-width:7.2;stroke-linecap:round;opacity:.92}
+.player-halo-trail{stroke-width:6.5;stroke-linecap:round;opacity:.72}
+.player-progress-halo[data-cover-colored=false] .player-halo-trail{stroke:var(--player-halo-active-bloom,var(--player-halo-bloom))}
+.player-halo-tip-bloom{stroke-width:7.2;stroke-linecap:round;opacity:.92}
+.player-progress-halo[data-cover-colored=false] .player-halo-tip-bloom{stroke:var(--player-halo-active-tip,var(--player-halo-tip))}
+.player-progress-halo[data-cover-colored=true] .player-halo-aura{opacity:calc(var(--player-halo-aura-opacity)*.82)}
+.player-progress-halo[data-cover-colored=true] .player-halo-trail{opacity:.64}
+.player-progress-halo[data-cover-colored=true] .player-halo-tip-bloom{opacity:.82}
 .player-halo-light{stop-color:var(--player-halo-active-start,var(--player-halo-start))}
 .player-halo-blue{stop-color:var(--player-halo-active-middle,var(--player-halo-middle))}
+.player-halo-blend-a{stop-color:var(--player-halo-active-blend-a,var(--player-halo-active-middle,var(--player-halo-middle)))}
+.player-halo-blend-b{stop-color:var(--player-halo-active-blend-b,var(--player-halo-active-middle,var(--player-halo-middle)))}
+/* Preserve the original neutral optical ramp when no artwork hue was sampled. */
+.player-progress-halo[data-cover-colored=false] .player-halo-blend-a{stop-color:color-mix(in srgb,var(--player-halo-start),var(--player-halo-middle))}
+.player-progress-halo[data-cover-colored=false] .player-halo-blend-b{stop-color:color-mix(in srgb,var(--player-halo-middle),var(--player-halo-end))}
+@media(prefers-reduced-motion:no-preference){
+ .player-progress-halo stop{transition:stop-color 280ms cubic-bezier(.2,.65,.3,1)}
+}
 .player-halo-silver{stop-color:var(--player-halo-active-end,var(--player-halo-end))}
 html .public-app[data-nav-glass=on] .player-surface.player-dock>.player-progress-halo{
  --player-halo-start:#506b89;--player-halo-middle:#79b7df;--player-halo-end:#8495af;--player-halo-tip:#407eae;--player-halo-bloom:#6cb8ed;--player-halo-aura-opacity:.62;
@@ -35,7 +49,7 @@ html body .public-app[data-nav-glass=on] .player-surface.player-dock[data-pm-ton
 }
 @media(forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce){
  .public-app .player-halo-bloom-layer{display:none}
- .public-app .player-halo-played,.public-app .player-halo-head{stroke:currentColor;filter:none}
+ .public-app .player-progress-halo[data-cover-colored] :is(.player-halo-played,.player-halo-head){stroke:currentColor;filter:none}
  .public-app .player-halo-track{stroke:currentColor;opacity:.25}
 }
 
@@ -179,6 +193,6 @@ html body .public-app[data-nav-glass=on] .player-surface.player-dock[data-pm-ton
 }
 
 /* Artwork-driven progress, with tone-specific legibility and neutral fallback. */
-.player-progress-halo{--player-halo-active-start:var(--player-halo-art-light-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-light-middle,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-light-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-light-tip,var(--player-halo-tip));--player-halo-active-bloom:var(--player-halo-art-bloom,var(--player-halo-bloom));}
-html.dark .public-app .player-surface.player-dock>.player-progress-halo,html .public-app .player-surface.player-dock[data-pm-tone=dark]>.player-progress-halo{--player-halo-active-start:var(--player-halo-art-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-middle,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-tip,var(--player-halo-tip));}
-html body .public-app .player-surface.player-dock[data-pm-tone=light]>.player-progress-halo{--player-halo-active-start:var(--player-halo-art-light-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-light-middle,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-light-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-light-tip,var(--player-halo-tip));}
+.player-progress-halo{--player-halo-active-start:var(--player-halo-art-light-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-light-middle,var(--player-halo-middle));--player-halo-active-blend-a:var(--player-halo-art-light-blend-a,var(--player-halo-middle));--player-halo-active-blend-b:var(--player-halo-art-light-blend-b,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-light-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-light-tip,var(--player-halo-tip));--player-halo-active-bloom:var(--player-halo-art-bloom,var(--player-halo-bloom));}
+html.dark .public-app .player-surface.player-dock>.player-progress-halo,html .public-app .player-surface.player-dock[data-pm-tone=dark]>.player-progress-halo{--player-halo-active-start:var(--player-halo-art-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-middle,var(--player-halo-middle));--player-halo-active-blend-a:var(--player-halo-art-blend-a,var(--player-halo-middle));--player-halo-active-blend-b:var(--player-halo-art-blend-b,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-tip,var(--player-halo-tip));}
+html body .public-app .player-surface.player-dock[data-pm-tone=light]>.player-progress-halo{--player-halo-active-start:var(--player-halo-art-light-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-light-middle,var(--player-halo-middle));--player-halo-active-blend-a:var(--player-halo-art-light-blend-a,var(--player-halo-middle));--player-halo-active-blend-b:var(--player-halo-art-light-blend-b,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-light-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-light-tip,var(--player-halo-tip));}
