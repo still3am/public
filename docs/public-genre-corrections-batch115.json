@@ -1,0 +1,229 @@
+{
+  "batch": 115,
+  "scope": "Approved published rights-confirmed positive-duration tracks; original release or label metadata; preserve valid crossovers.",
+  "decisions": [
+    {
+      "id": "6afcf24059cd0ace683165d6",
+      "title": "Know Your Worth (feat. Davido & Tems)",
+      "artist": "Khalid, Disclosure, Davido, Tems",
+      "album_name": "Know Your Worth (feat. Davido & Tems)",
+      "duration_seconds": 191,
+      "genre": "Other",
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 191,
+      "source": "https://music.apple.com/us/album/know-your-worth-feat-davido-tems-single/1509122542",
+      "reason": "Original RCA single R&B/Soul; Qobuz UK/CA same exact 191 seconds, R&B; house crossover.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcf27775e4dd83e30a8a1f",
+      "title": "KTM",
+      "artist": "JHAYCO, Bryant Myers, Luar La L",
+      "album_name": "KTM",
+      "duration_seconds": 367,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 366,
+      "source": "https://music.apple.com/us/album/ktm-single/1736623224",
+      "reason": "Original Universal Latino single Urbano; Qobuz exact collaborator recording 6:06.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcf21dd62a3af6f3a0483f",
+      "title": "Kle Kou",
+      "artist": "Kenny Haiti",
+      "album_name": "Time To Shine",
+      "duration_seconds": 146,
+      "genre": "Other",
+      "old": "Other",
+      "target": "World",
+      "referenceSeconds": 146,
+      "source": "https://www.qobuz.com/ie-en/album/time-to-shine-kenny-haiti/hzut2sexxl2ec",
+      "reason": "Original DM4L album World track 3 at 2:26, Apple Worldwide release.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a6ae04baf29c61ad0f34277",
+      "title": "Dear August",
+      "artist": "PJ Harding, Noah Cyrus",
+      "duration_seconds": 201,
+      "genre": "Folk",
+      "old": "Folk",
+      "target": "Folk",
+      "referenceSeconds": 200,
+      "source": "https://www.sonymusic.ca/press_release/pj-harding-noah-cyrus-release-collaborative-debut-ep-people-dont-change-out-now",
+      "reason": "Label confirms folk-country lead single, Qobuz EP 3:20.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a6ae08b8cb59857d055c37f",
+      "title": "If There's A Heaven",
+      "artist": "Noah Cyrus, Stephen Wilson Jr.",
+      "duration_seconds": 302,
+      "genre": "Folk",
+      "old": "Folk",
+      "target": "Folk",
+      "referenceSeconds": 301,
+      "source": "https://www.qobuz.com/gb-en/album/if-theres-a-heaven-noah-cyrus-stephen-wilson-jr/ipiunk2mqcaga",
+      "reason": "Original Columbia release Folk and 5:01.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b0ed3fe92f7549cf5fc9e6e",
+      "title": "Give It Up to Me",
+      "artist": "Sean Paul",
+      "album_name": "The Trinity",
+      "duration_seconds": 242,
+      "genre": "Dancehall",
+      "old": "Dancehall",
+      "target": "Dancehall",
+      "referenceSeconds": 242,
+      "source": "https://music.apple.com/bs/playlist/2000s-dancehall-essentials/pl.767d5aff946c4ee1b4a2410ff0007876",
+      "reason": "Exact Trinity album version and duration in Apple dancehall editorial.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b0ef152793846e9d6931ace",
+      "title": "I'm Still in Love with You (feat. Sasha)",
+      "artist": "Sean Paul, Sasha, Jeremy Harding, Murray Elias",
+      "album_name": "Dutty Rock (20th Anniversary)",
+      "duration_seconds": 273,
+      "genre": "Reggae",
+      "old": "Reggae",
+      "target": "Reggae",
+      "referenceSeconds": 273,
+      "source": "https://music.apple.com/us/playlist/reggae-gold/pl.ee997fca1d114a95b1064316d1638e27",
+      "reason": "VP Records label Reggae Gold, exact Dutty Rock 20th Anniversary version, Sasha.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b0ed7b5fadc852e15b51be8",
+      "title": "We Be Burnin’",
+      "artist": "Sean Paul",
+      "album_name": "The Trinity",
+      "duration_seconds": 215,
+      "genre": "Reggae",
+      "old": "Reggae",
+      "target": "Reggae",
+      "referenceSeconds": 215,
+      "source": "https://music.apple.com/us/playlist/reggae-dancehall-heat-algoriddim-djay/pl.1ddab7eb7079462391d191b026ca7941",
+      "reason": "The Trinity 3:35 Recognize It version in reggae/dancehall editorial; retain broad reggae.",
+      "status": "unchanged"
+    }
+  ],
+  "held": [
+    {
+      "title": "Leave You (Never)",
+      "reason": "178s local matches video, Qobuz audio 168s."
+    },
+    {
+      "title": "Vinegar",
+      "reason": "210s local, original 186s."
+    },
+    {
+      "title": "IRREVERENTE",
+      "reason": "175s local vs 173s original."
+    },
+    {
+      "title": "I Can Change",
+      "reason": "352s local vs 355-356s album."
+    },
+    {
+      "title": "Dial Drunk (with Post Malone)",
+      "reason": "Exact version with alternative release label, folk crossover plausible; require more specific genre evidence before changing."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b0ef152793846e9d6931ace",
+      "title": "I'm Still in Love with You (feat. Sasha)",
+      "artist": "Sean Paul, Sasha, Jeremy Harding, Murray Elias",
+      "album_name": "Dutty Rock (20th Anniversary)",
+      "duration_seconds": 273,
+      "genre": "Reggae",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b0ed7b5fadc852e15b51be8",
+      "title": "We Be Burnin’",
+      "artist": "Sean Paul",
+      "album_name": "The Trinity",
+      "duration_seconds": 215,
+      "genre": "Reggae",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b0ed3fe92f7549cf5fc9e6e",
+      "title": "Give It Up to Me",
+      "artist": "Sean Paul",
+      "album_name": "The Trinity",
+      "duration_seconds": 242,
+      "genre": "Dancehall",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf27775e4dd83e30a8a1f",
+      "title": "KTM",
+      "artist": "JHAYCO, Bryant Myers, Luar La L",
+      "album_name": "KTM",
+      "duration_seconds": 367,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf24059cd0ace683165d6",
+      "title": "Know Your Worth (feat. Davido & Tems)",
+      "artist": "Khalid, Disclosure, Davido, Tems",
+      "album_name": "Know Your Worth (feat. Davido & Tems)",
+      "duration_seconds": 191,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf21dd62a3af6f3a0483f",
+      "title": "Kle Kou",
+      "artist": "Kenny Haiti",
+      "album_name": "Time To Shine",
+      "duration_seconds": 146,
+      "genre": "World",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae08b8cb59857d055c37f",
+      "title": "If There's A Heaven",
+      "artist": "Noah Cyrus, Stephen Wilson Jr.",
+      "duration_seconds": 302,
+      "genre": "Folk",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae04baf29c61ad0f34277",
+      "title": "Dear August",
+      "artist": "PJ Harding, Noah Cyrus",
+      "duration_seconds": 201,
+      "genre": "Folk",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "asOf": "2027-01-01T08:52:42.101Z",
+  "historicalCorrections": 1412,
+  "remainingOther": 638
+}

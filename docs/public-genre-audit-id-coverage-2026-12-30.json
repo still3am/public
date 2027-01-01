@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T08:19:59.185Z",
+  "asOf": "2027-01-01T08:52:42.101Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch114 exact readback. 1044 independently verified distinct records (392 corrected, 652 unchanged), 2047 screened/unconfirmed, 5573 without per-ID outcome. Historical 1409 verified corrections distinct from this pass; 641 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch115 exact readback. 1052 independently verified distinct records (395 corrected, 657 unchanged), 2039 screened/unconfirmed, 5573 without per-ID outcome. Historical 1412 verified corrections distinct from this pass; 638 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -225,8 +225,8 @@
       "Dancehall",
       6,
       0,
-      2,
-      4,
+      3,
+      3,
       0
     ],
     [
@@ -305,8 +305,8 @@
       "Folk",
       26,
       1,
-      4,
-      9,
+      6,
+      7,
       12
     ],
     [
@@ -504,9 +504,9 @@
     [
       "Other",
       901,
-      260,
-      0,
       263,
+      0,
+      260,
       378
     ],
     [
@@ -569,8 +569,8 @@
       "Reggae",
       23,
       2,
-      10,
-      2,
+      12,
+      0,
       9
     ],
     [

@@ -1,10 +1,10 @@
 {
-  "asOf": "2027-01-01T08:19:59.185Z",
+  "asOf": "2027-01-01T08:52:42.101Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1409,
-  "remainingOther": 641,
+  "historicalCorrections": 1412,
+  "remainingOther": 638,
   "columns": [
     "genre",
     "inventory before batch056",
@@ -14,7 +14,7 @@
     "inventory after batches056–114",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–114 exact readback. 1044 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–115 exact readback. 1052 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -280,11 +280,11 @@
     [
       "Dancehall",
       6,
-      2,
+      3,
       0,
       4,
       10,
-      4
+      3
     ],
     [
       "Deep House",
@@ -370,11 +370,11 @@
     [
       "Folk",
       26,
-      4,
+      6,
       1,
       2,
       27,
-      21
+      19
     ],
     [
       "Funk",
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      260,
+      263,
       0,
-      641,
-      641
+      638,
+      638
     ],
     [
       "Phonk",
@@ -660,8 +660,8 @@
       1071,
       100,
       5,
-      41,
-      1107,
+      42,
+      1108,
       966
     ],
     [
@@ -685,11 +685,11 @@
     [
       "Reggae",
       23,
-      10,
+      12,
       2,
       4,
       25,
-      11
+      9
     ],
     [
       "Reggaeton",
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      12,
-      106,
+      13,
+      107,
       94
     ],
     [
@@ -867,8 +867,8 @@
       7,
       0,
       0,
-      1,
-      8,
+      2,
+      9,
       7
     ],
     [
