@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T07:22:38.039Z",
+  "asOf": "2027-01-01T07:52:44.502Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1398,
-  "remainingOther": 652,
+  "historicalCorrections": 1404,
+  "remainingOther": 646,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–112",
-    "corrected from in batches056–112",
-    "corrected to in batches056–112",
-    "inventory after batches056–112",
+    "unchanged verified in batches056–113",
+    "corrected from in batches056–113",
+    "corrected to in batches056–113",
+    "inventory after batches056–113",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–112 exact readback. 1021 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–113 exact readback. 1034 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -417,8 +417,8 @@
       2621,
       146,
       11,
-      73,
-      2683,
+      75,
+      2685,
       2464
     ],
     [
@@ -471,8 +471,8 @@
       7,
       1,
       0,
-      1,
-      8,
+      2,
+      9,
       6
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      249,
+      255,
       0,
-      652,
-      652
+      646,
+      646
     ],
     [
       "Phonk",
@@ -660,8 +660,8 @@
       1071,
       100,
       5,
-      39,
-      1105,
+      41,
+      1107,
       966
     ],
     [
@@ -766,11 +766,11 @@
     [
       "Soul",
       76,
-      11,
+      18,
       1,
-      4,
-      79,
-      64
+      5,
+      80,
+      57
     ],
     [
       "Soundtrack",
