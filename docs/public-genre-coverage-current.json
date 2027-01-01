@@ -1,10 +1,10 @@
 {
-  "asOf": "2027-01-01T14:21:24.830Z",
+  "asOf": "2027-01-01T14:50:14.207Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1474,
-  "remainingOther": 577,
+  "historicalCorrections": 1477,
+  "remainingOther": 574,
   "columns": [
     "genre",
     "inventory before batch056",
@@ -14,7 +14,7 @@
     "inventory after batches056–125",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–126 exact readback. 1165 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–127 exact readback. 1174 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -417,8 +417,8 @@
       2621,
       150,
       11,
-      92,
-      2702,
+      93,
+      2703,
       2460
     ],
     [
@@ -516,8 +516,8 @@
       649,
       34,
       42,
-      19,
-      626,
+      20,
+      627,
       573
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      324,
+      327,
       0,
-      577,
-      577
+      574,
+      574
     ],
     [
       "Phonk",
@@ -633,8 +633,8 @@
       1196,
       157,
       27,
-      39,
-      1208,
+      40,
+      1209,
       1012
     ],
     [
@@ -712,11 +712,11 @@
     [
       "Rock",
       143,
-      19,
+      25,
       6,
       6,
       143,
-      118
+      112
     ],
     [
       "Salsa",

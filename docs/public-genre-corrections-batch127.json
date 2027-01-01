@@ -1,0 +1,502 @@
+{
+  "asOf": "2027-01-01T14:50:14.207Z",
+  "batch": 127,
+  "scope": "Approved public tracks only; metadata-only; 3 corrections, 6 retained, 6 held.",
+  "decisions": [
+    {
+      "id": "6b1881b1949aca06653631fd",
+      "title": "Real Me (feat. Young Dolph)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 232,
+      "genre": "Other",
+      "target": "Hip-Hop",
+      "refSeconds": 231,
+      "source": "https://www.beatport.com/track/real-me-feat-young-dolph/24413027"
+    },
+    {
+      "id": "6b189b0d4f9872f80472b287",
+      "title": "“What’s your dream?”, “Don’t have one”",
+      "artist": "Mark Lee",
+      "album_name": "Unknown Album",
+      "duration_seconds": 190,
+      "genre": "Other",
+      "target": "Pop",
+      "refSeconds": 190,
+      "source": "https://music.apple.com/us/album/windmill/6838634324; https://music.amazon.com/albums/B0HSRSY63H"
+    },
+    {
+      "id": "6b1888ab7d02889b2ad39194",
+      "title": "Pasa Cantando - Ensamble etéreo",
+      "artist": "Ensamble etéreo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 283,
+      "genre": "Other",
+      "target": "Latin",
+      "refSeconds": 284,
+      "source": "https://audiomack.com/ensamble-etereo/song/pasa-cantando-ensamble-etereo; https://music.amazon.com/tracks/B0FPT27WCD"
+    },
+    {
+      "id": "6aff73084416a9f336d919cd",
+      "title": "Mary Jane's Last Dance",
+      "artist": "Tom Petty and the Heartbreakers",
+      "album_name": "Greatest Hits",
+      "duration_seconds": 274,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 274,
+      "source": "https://music.apple.com/us/album/greatest-hits/1469579555; https://music.amazon.com/tracks/B07KLNX815"
+    },
+    {
+      "id": "6afcf4c395a05f0167e55a96",
+      "title": "Layla",
+      "artist": "Derek & The Dominos",
+      "album_name": "Layla And Other Assorted Love Songs (Remastered 2010)",
+      "duration_seconds": 424,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 424,
+      "source": "https://music.apple.com/us/album/layla-and-other-assorted-love-songs/1530983137; https://music.amazon.com/albums/B004SF2KNI"
+    },
+    {
+      "id": "6afcf305cd9fd1336e3d69a7",
+      "title": "La Grange - 2005 Remaster",
+      "artist": "ZZ Top",
+      "album_name": "Tres Hombres (Expanded 2006 Remaster)",
+      "duration_seconds": 230,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 230,
+      "source": "https://music.apple.com/us/album/tres-hombres/1728071278; https://www.qobuz.com/us-en/album/tres-hombres-zz-top/l3cpsy16ntngw"
+    },
+    {
+      "id": "6af78decaa909185aa922775",
+      "title": "In the Air Tonight - 2015 Remaster",
+      "artist": "Phil Collins",
+      "album_name": "Face Value (Deluxe Editon)",
+      "duration_seconds": 336,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 335,
+      "source": "https://music.apple.com/us/album/face-value-deluxe-edition/1076779219; https://www.qobuz.com/us-en/album/face-value-phil-collins/0603497879786"
+    },
+    {
+      "id": "6afcf1fb0932f50590d2b740",
+      "title": "Kiss the Ladder",
+      "artist": "Fleshwater",
+      "album_name": "We're Not Here to Be Loved",
+      "duration_seconds": 77,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 77,
+      "source": "https://www.qobuz.com/gb-en/album/were-not-here-to-be-loved-fleshwater/wjs7kqy6x65ab; Alternative & Indie within Rock"
+    },
+    {
+      "id": "6af78e34202413119ff09669",
+      "title": "iris",
+      "artist": "mgk, Julia Wolf",
+      "album_name": "iris",
+      "duration_seconds": 197,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 196,
+      "source": "https://www.qobuz.com/gb-en/album/iris-mgk-julia-wolf/kz6d8lgwiei4b; Alternative & Indie within Rock"
+    }
+  ],
+  "holds": [
+    {
+      "id": "6b1881680420480055ea59c5",
+      "title": "Take It From Me",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 232,
+      "genre": "Other",
+      "reason": "Retail 206s; mixtape 230s vs 232s"
+    },
+    {
+      "id": "6b1882b0732b181708818ea2",
+      "title": "Someone You Loved (Cover)",
+      "artist": "Passenger",
+      "album_name": "Unknown Album",
+      "duration_seconds": 180,
+      "genre": "Other",
+      "reason": "Patchwork version 183s vs 180s"
+    },
+    {
+      "id": "6b1882f97e46647fd28691af",
+      "title": "Say Forever",
+      "artist": "Lukas Graham",
+      "album_name": "Unknown Album",
+      "duration_seconds": 309,
+      "genre": "Other",
+      "reason": "Album version 248s vs 309s"
+    },
+    {
+      "id": "6b188dfd03f5f0672f864cbc",
+      "title": "Pesadillas",
+      "artist": "Ognvndo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 227,
+      "genre": "Other",
+      "reason": "Music video reported 231s, feature credit absent, audio duration unconfirmed"
+    },
+    {
+      "id": "6b188e119676b5bad26d237d",
+      "title": "Yk It’s Junaa - Vibra de Hippies",
+      "artist": "VibesFame",
+      "album_name": "Unknown Album",
+      "duration_seconds": 148,
+      "genre": "Other",
+      "reason": "Secondary duration 147s; exact release genre not verified"
+    },
+    {
+      "id": "6b1891165cf01a20fba57ca1",
+      "title": "She Going to Have My Kids",
+      "artist": "Conscious Lacon",
+      "album_name": "Unknown Album",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "reason": "Hip-hop single confirmed; exact duration unavailable"
+    }
+  ],
+  "preflight": [
+    {
+      "id": "6b189b0d4f9872f80472b287",
+      "title": "“What’s your dream?”, “Don’t have one”",
+      "artist": "Mark Lee",
+      "album_name": "Unknown Album",
+      "duration_seconds": 190,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1891165cf01a20fba57ca1",
+      "title": "She Going to Have My Kids",
+      "artist": "Conscious Lacon",
+      "album_name": "Unknown Album",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e119676b5bad26d237d",
+      "title": "Yk It’s Junaa - Vibra de Hippies",
+      "artist": "VibesFame",
+      "album_name": "Unknown Album",
+      "duration_seconds": 148,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188dfd03f5f0672f864cbc",
+      "title": "Pesadillas",
+      "artist": "Ognvndo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 227,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1888ab7d02889b2ad39194",
+      "title": "Pasa Cantando - Ensamble etéreo",
+      "artist": "Ensamble etéreo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 283,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1882f97e46647fd28691af",
+      "title": "Say Forever",
+      "artist": "Lukas Graham",
+      "album_name": "Unknown Album",
+      "duration_seconds": 309,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1882b0732b181708818ea2",
+      "title": "Someone You Loved (Cover)",
+      "artist": "Passenger",
+      "album_name": "Unknown Album",
+      "duration_seconds": 180,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881b1949aca06653631fd",
+      "title": "Real Me (feat. Young Dolph)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 232,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881680420480055ea59c5",
+      "title": "Take It From Me",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 232,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff73084416a9f336d919cd",
+      "title": "Mary Jane's Last Dance",
+      "artist": "Tom Petty and the Heartbreakers",
+      "album_name": "Greatest Hits",
+      "duration_seconds": 274,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf4c395a05f0167e55a96",
+      "title": "Layla",
+      "artist": "Derek & The Dominos",
+      "album_name": "Layla And Other Assorted Love Songs (Remastered 2010)",
+      "duration_seconds": 424,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf305cd9fd1336e3d69a7",
+      "title": "La Grange - 2005 Remaster",
+      "artist": "ZZ Top",
+      "album_name": "Tres Hombres (Expanded 2006 Remaster)",
+      "duration_seconds": 230,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf1fb0932f50590d2b740",
+      "title": "Kiss the Ladder",
+      "artist": "Fleshwater",
+      "album_name": "We're Not Here to Be Loved",
+      "duration_seconds": 77,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78e34202413119ff09669",
+      "title": "iris",
+      "artist": "mgk, Julia Wolf",
+      "album_name": "iris",
+      "duration_seconds": 197,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78decaa909185aa922775",
+      "title": "In the Air Tonight - 2015 Remaster",
+      "artist": "Phil Collins",
+      "album_name": "Face Value (Deluxe Editon)",
+      "duration_seconds": 336,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b189b0d4f9872f80472b287",
+      "title": "“What’s your dream?”, “Don’t have one”",
+      "artist": "Mark Lee",
+      "album_name": "Unknown Album",
+      "duration_seconds": 190,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1891165cf01a20fba57ca1",
+      "title": "She Going to Have My Kids",
+      "artist": "Conscious Lacon",
+      "album_name": "Unknown Album",
+      "duration_seconds": 182,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e119676b5bad26d237d",
+      "title": "Yk It’s Junaa - Vibra de Hippies",
+      "artist": "VibesFame",
+      "album_name": "Unknown Album",
+      "duration_seconds": 148,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188dfd03f5f0672f864cbc",
+      "title": "Pesadillas",
+      "artist": "Ognvndo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 227,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1888ab7d02889b2ad39194",
+      "title": "Pasa Cantando - Ensamble etéreo",
+      "artist": "Ensamble etéreo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 283,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1882f97e46647fd28691af",
+      "title": "Say Forever",
+      "artist": "Lukas Graham",
+      "album_name": "Unknown Album",
+      "duration_seconds": 309,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1882b0732b181708818ea2",
+      "title": "Someone You Loved (Cover)",
+      "artist": "Passenger",
+      "album_name": "Unknown Album",
+      "duration_seconds": 180,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881b1949aca06653631fd",
+      "title": "Real Me (feat. Young Dolph)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 232,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881680420480055ea59c5",
+      "title": "Take It From Me",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 232,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff73084416a9f336d919cd",
+      "title": "Mary Jane's Last Dance",
+      "artist": "Tom Petty and the Heartbreakers",
+      "album_name": "Greatest Hits",
+      "duration_seconds": 274,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf4c395a05f0167e55a96",
+      "title": "Layla",
+      "artist": "Derek & The Dominos",
+      "album_name": "Layla And Other Assorted Love Songs (Remastered 2010)",
+      "duration_seconds": 424,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf305cd9fd1336e3d69a7",
+      "title": "La Grange - 2005 Remaster",
+      "artist": "ZZ Top",
+      "album_name": "Tres Hombres (Expanded 2006 Remaster)",
+      "duration_seconds": 230,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf1fb0932f50590d2b740",
+      "title": "Kiss the Ladder",
+      "artist": "Fleshwater",
+      "album_name": "We're Not Here to Be Loved",
+      "duration_seconds": 77,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78e34202413119ff09669",
+      "title": "iris",
+      "artist": "mgk, Julia Wolf",
+      "album_name": "iris",
+      "duration_seconds": 197,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78decaa909185aa922775",
+      "title": "In the Air Tonight - 2015 Remaster",
+      "artist": "Phil Collins",
+      "album_name": "Face Value (Deluxe Editon)",
+      "duration_seconds": 336,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 460,
+    "screened_not_confirmed": 1975,
+    "unchanged": 714,
+    "unverified": 5515
+  }
+}
