@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T15:19:59.374Z",
+  "asOf": "2027-01-01T15:29:59.385Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1479,
+  "historicalCorrections": 1492,
   "remainingOther": 574,
   "columns": [
     "genre",
@@ -14,7 +14,7 @@
     "inventory after batches056–125",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–128 exact readback. 1191 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–129 exact readback. 1207 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       19,
       0,
-      20,
-      200,
+      27,
+      207,
       161
     ],
     [
@@ -633,8 +633,8 @@
       1196,
       157,
       27,
-      40,
-      1209,
+      46,
+      1215,
       1012
     ],
     [
@@ -766,11 +766,11 @@
     [
       "Soul",
       76,
-      18,
-      1,
+      21,
+      14,
       5,
-      80,
-      57
+      67,
+      41
     ],
     [
       "Soundtrack",

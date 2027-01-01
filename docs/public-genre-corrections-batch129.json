@@ -1,0 +1,498 @@
+{
+  "asOf": "2027-01-01T15:29:59.385Z",
+  "batch": 129,
+  "scope": "Approved public tracks only; metadata-only; 13 corrections, 3 retained.",
+  "decisions": [
+    {
+      "id": "6a69c60c70b97bc22d81f93a",
+      "title": "Cross My Mind",
+      "artist": "Olivia Dean",
+      "duration_seconds": 170,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 170,
+      "source": "https://music.apple.com/us/album/growth-ep/1576791264; https://www.qobuz.com/us-en/album/growth-olivia-dean/ngz5wh2jkfj6b; https://music.amazon.com/albums/B09B33CNRS"
+    },
+    {
+      "id": "6a69c60ca8428c175d846971",
+      "title": "Float",
+      "artist": "Olivia Dean",
+      "duration_seconds": 183,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 183,
+      "source": "https://music.apple.com/us/album/growth-ep/1576791264; https://www.qobuz.com/us-en/album/growth-olivia-dean/ngz5wh2jkfj6b; https://music.amazon.com/albums/B09B33CNRS"
+    },
+    {
+      "id": "6a69c5f659818d498d512885",
+      "title": "Be My Own Boyfriend",
+      "artist": "Olivia Dean",
+      "duration_seconds": 208,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 208,
+      "source": "https://music.apple.com/us/album/growth-ep/1576791264; https://www.qobuz.com/us-en/album/growth-olivia-dean/ngz5wh2jkfj6b; https://music.amazon.com/albums/B09B33CNRS"
+    },
+    {
+      "id": "6a69c56e2647c60ea1c2f643",
+      "title": "Fall Again",
+      "artist": "Olivia Dean",
+      "duration_seconds": 171,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 171,
+      "source": "https://music.apple.com/us/album/growth-ep/1576791264; https://www.qobuz.com/us-en/album/growth-olivia-dean/ngz5wh2jkfj6b; https://music.amazon.com/albums/B09B33CNRS"
+    },
+    {
+      "id": "6a69c61accefbf006818e4ce",
+      "title": "Echo",
+      "artist": "Olivia Dean",
+      "duration_seconds": 198,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 198,
+      "source": "https://music.apple.com/us/album/what-am-i-gonna-do-on-sundays-ep/1535058665; https://www.qobuz.com/us-en/album/what-am-i-gonna-do-on-sundays-olivia-dean/sisvflzteyunb; https://music.amazon.com/tracks/B08KWKXW42"
+    },
+    {
+      "id": "6a69c5a740cca156bcbc89a7",
+      "title": "What Am I Gonna Do On Sundays?",
+      "artist": "Olivia Dean",
+      "duration_seconds": 209,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 209,
+      "source": "https://music.apple.com/us/album/what-am-i-gonna-do-on-sundays-ep/1535058665; https://www.qobuz.com/us-en/album/what-am-i-gonna-do-on-sundays-olivia-dean/sisvflzteyunb; https://music.amazon.com/tracks/B08KWKXW42"
+    },
+    {
+      "id": "6a69c59bd0d7870ad68d870d",
+      "title": "Out",
+      "artist": "Olivia Dean",
+      "duration_seconds": 245,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 245,
+      "source": "https://music.apple.com/us/album/what-am-i-gonna-do-on-sundays-ep/1535058665; https://www.qobuz.com/us-en/album/what-am-i-gonna-do-on-sundays-olivia-dean/sisvflzteyunb; https://music.amazon.com/tracks/B08KWKXW42"
+    },
+    {
+      "id": "6a69c633aa564832b4eec7fd",
+      "title": "Reason To Stay",
+      "artist": "Olivia Dean",
+      "duration_seconds": 199,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 199,
+      "source": "https://music.apple.com/us/album/ok-love-you-bye-ep/1486982848; https://www.qobuz.com/us-en/album/ok-love-you-bye-olivia-dean/tn5653b3y8x1a; https://music.amazon.com/tracks/B081J4WBT2"
+    },
+    {
+      "id": "6a69c5d6895fa582522cc6e4",
+      "title": "Password Change",
+      "artist": "Olivia Dean",
+      "duration_seconds": 206,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 206,
+      "source": "https://music.apple.com/us/album/ok-love-you-bye-ep/1486982848; https://www.qobuz.com/us-en/album/ok-love-you-bye-olivia-dean/tn5653b3y8x1a; https://music.amazon.com/tracks/B081J4WBT2"
+    },
+    {
+      "id": "6a69c5e9412c46c9832bb283",
+      "title": "Touching Toes",
+      "artist": "Olivia Dean",
+      "duration_seconds": 132,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 132,
+      "source": "https://www.qobuz.com/us-en/album/touching-toes-olivia-dean/xpwtdbgqzyokb; https://music.apple.com/us/album/touching-toes-single/1778291945"
+    },
+    {
+      "id": "6a69c5e208dc14c1a2c98e00",
+      "title": "Time",
+      "artist": "Olivia Dean",
+      "duration_seconds": 224,
+      "genre": "Soul",
+      "target": "Pop",
+      "refSeconds": 224,
+      "source": "https://www.qobuz.com/us-en/album/time-olivia-dean/okxvkx3cepjkc; https://music.apple.com/us/album/time-single/1752475637"
+    },
+    {
+      "id": "6a69c5b1fbf0065dcefdc97e",
+      "title": "Crosswords",
+      "artist": "Olivia Dean",
+      "duration_seconds": 153,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 153,
+      "source": "https://www.qobuz.com/fi-en/album/crosswords-olivia-dean/slc9xn5hx54yc; https://music.apple.com/us/album/crosswords-single/1499521265"
+    },
+    {
+      "id": "6a69c59c5445f1dbf4918904",
+      "title": "Baby Come Home",
+      "artist": "Olivia Dean",
+      "duration_seconds": 188,
+      "genre": "Soul",
+      "target": "Alternative",
+      "refSeconds": 188,
+      "source": "https://www.qobuz.com/us-en/album/baby-come-home-olivia-dean/ejgl574dibx3b; https://music.apple.com/us/album/baby-come-home-single/1513480596"
+    },
+    {
+      "id": "6a69c627a77bf038a8285592",
+      "title": "Ladies Room",
+      "artist": "Olivia Dean",
+      "duration_seconds": 220,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 220,
+      "source": "https://music.apple.com/us/album/messy/1676252821; https://www.qobuz.com/us-en/album/messy-olivia-dean/qeplqfibw19ic; https://music.amazon.com/albums/B0BXT899ZG; soul/R&B/pop crossover and conflicting release labels, preserve Soul"
+    },
+    {
+      "id": "6a69c5f3c1c2ff6dc0bcbff7",
+      "title": "UFO",
+      "artist": "Olivia Dean",
+      "duration_seconds": 154,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 154,
+      "source": "https://music.apple.com/us/album/messy/1676252821; https://www.qobuz.com/us-en/album/messy-olivia-dean/qeplqfibw19ic; https://music.amazon.com/albums/B0BXT899ZG; soul/R&B/pop crossover and conflicting release labels, preserve Soul"
+    },
+    {
+      "id": "6a69c621260181dd775884ee",
+      "title": "The Hardest Part",
+      "artist": "Olivia Dean",
+      "duration_seconds": 176,
+      "genre": "Soul",
+      "target": "Soul",
+      "refSeconds": 176,
+      "source": "https://music.apple.com/us/album/messy/1676252821; https://www.qobuz.com/us-en/album/messy-olivia-dean/qeplqfibw19ic; https://music.amazon.com/albums/B0BXT899ZG; soul/R&B/pop crossover and conflicting release labels, preserve Soul"
+    }
+  ],
+  "holds": [],
+  "preflight": [
+    {
+      "id": "6a69c633aa564832b4eec7fd",
+      "title": "Reason To Stay",
+      "artist": "Olivia Dean",
+      "duration_seconds": 199,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c627a77bf038a8285592",
+      "title": "Ladies Room",
+      "artist": "Olivia Dean",
+      "duration_seconds": 220,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c621260181dd775884ee",
+      "title": "The Hardest Part",
+      "artist": "Olivia Dean",
+      "duration_seconds": 176,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c61accefbf006818e4ce",
+      "title": "Echo",
+      "artist": "Olivia Dean",
+      "duration_seconds": 198,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c60c70b97bc22d81f93a",
+      "title": "Cross My Mind",
+      "artist": "Olivia Dean",
+      "duration_seconds": 170,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c60ca8428c175d846971",
+      "title": "Float",
+      "artist": "Olivia Dean",
+      "duration_seconds": 183,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5f659818d498d512885",
+      "title": "Be My Own Boyfriend",
+      "artist": "Olivia Dean",
+      "duration_seconds": 208,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5f3c1c2ff6dc0bcbff7",
+      "title": "UFO",
+      "artist": "Olivia Dean",
+      "duration_seconds": 154,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5e9412c46c9832bb283",
+      "title": "Touching Toes",
+      "artist": "Olivia Dean",
+      "duration_seconds": 132,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5e208dc14c1a2c98e00",
+      "title": "Time",
+      "artist": "Olivia Dean",
+      "duration_seconds": 224,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5d6895fa582522cc6e4",
+      "title": "Password Change",
+      "artist": "Olivia Dean",
+      "duration_seconds": 206,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5b1fbf0065dcefdc97e",
+      "title": "Crosswords",
+      "artist": "Olivia Dean",
+      "duration_seconds": 153,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5a740cca156bcbc89a7",
+      "title": "What Am I Gonna Do On Sundays?",
+      "artist": "Olivia Dean",
+      "duration_seconds": 209,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c59c5445f1dbf4918904",
+      "title": "Baby Come Home",
+      "artist": "Olivia Dean",
+      "duration_seconds": 188,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c59bd0d7870ad68d870d",
+      "title": "Out",
+      "artist": "Olivia Dean",
+      "duration_seconds": 245,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c56e2647c60ea1c2f643",
+      "title": "Fall Again",
+      "artist": "Olivia Dean",
+      "duration_seconds": 171,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "readback": [
+    {
+      "id": "6a69c633aa564832b4eec7fd",
+      "title": "Reason To Stay",
+      "artist": "Olivia Dean",
+      "duration_seconds": 199,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c627a77bf038a8285592",
+      "title": "Ladies Room",
+      "artist": "Olivia Dean",
+      "duration_seconds": 220,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c621260181dd775884ee",
+      "title": "The Hardest Part",
+      "artist": "Olivia Dean",
+      "duration_seconds": 176,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c61accefbf006818e4ce",
+      "title": "Echo",
+      "artist": "Olivia Dean",
+      "duration_seconds": 198,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c60c70b97bc22d81f93a",
+      "title": "Cross My Mind",
+      "artist": "Olivia Dean",
+      "duration_seconds": 170,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c60ca8428c175d846971",
+      "title": "Float",
+      "artist": "Olivia Dean",
+      "duration_seconds": 183,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5f659818d498d512885",
+      "title": "Be My Own Boyfriend",
+      "artist": "Olivia Dean",
+      "duration_seconds": 208,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5f3c1c2ff6dc0bcbff7",
+      "title": "UFO",
+      "artist": "Olivia Dean",
+      "duration_seconds": 154,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5e9412c46c9832bb283",
+      "title": "Touching Toes",
+      "artist": "Olivia Dean",
+      "duration_seconds": 132,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5e208dc14c1a2c98e00",
+      "title": "Time",
+      "artist": "Olivia Dean",
+      "duration_seconds": 224,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5d6895fa582522cc6e4",
+      "title": "Password Change",
+      "artist": "Olivia Dean",
+      "duration_seconds": 206,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5b1fbf0065dcefdc97e",
+      "title": "Crosswords",
+      "artist": "Olivia Dean",
+      "duration_seconds": 153,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c5a740cca156bcbc89a7",
+      "title": "What Am I Gonna Do On Sundays?",
+      "artist": "Olivia Dean",
+      "duration_seconds": 209,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c59c5445f1dbf4918904",
+      "title": "Baby Come Home",
+      "artist": "Olivia Dean",
+      "duration_seconds": 188,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c59bd0d7870ad68d870d",
+      "title": "Out",
+      "artist": "Olivia Dean",
+      "duration_seconds": 245,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69c56e2647c60ea1c2f643",
+      "title": "Fall Again",
+      "artist": "Olivia Dean",
+      "duration_seconds": 171,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 475,
+    "screened_not_confirmed": 1942,
+    "unchanged": 732,
+    "unverified": 5515
+  }
+}
