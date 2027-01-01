@@ -1,0 +1,345 @@
+{
+  "asOf": "2027-01-01T15:49:15.396Z",
+  "batch": 130,
+  "scope": "Approved public tracks only; metadata verification, 14 retained and 1 held; no Track mutations.",
+  "decisions": [
+    {
+      "id": "6b1890a7c8d61fc2f6db29a6",
+      "title": "Wishbone",
+      "artist": "Julia Wolf",
+      "album_name": "Wishbone",
+      "duration_seconds": 172,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 172,
+      "source": "https://www.qobuz.com/gb-en/album/wishbone-julia-wolf/jtdud9v9p2aja"
+    },
+    {
+      "id": "6afcf7a5b76c9e086779329d",
+      "title": "Life Is A Storm",
+      "artist": "Julia Wolf",
+      "album_name": "Life Is A Storm",
+      "duration_seconds": 158,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 158,
+      "source": "https://www.qobuz.com/gb-en/album/life-is-a-storm-julia-wolf/p1hknwq85wgpa"
+    },
+    {
+      "id": "6afcf47d6f4af028ae8633d1",
+      "title": "Last Summer",
+      "artist": "Julia Wolf",
+      "album_name": "Last Summer",
+      "duration_seconds": 176,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 176,
+      "source": "https://music.apple.com/us/album/last-summer-single/1791850582; https://music.amazon.com/tracks/B0DTMZN1BQ"
+    },
+    {
+      "id": "6af78dd1071762cb9599b70c",
+      "title": "In My Room - Acoustic",
+      "artist": "Julia Wolf",
+      "album_name": "In My Room (Acoustic)",
+      "duration_seconds": 175,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 175,
+      "source": "https://www.qobuz.com/us-en/album/in-my-room-julia-wolf/qr800zwy1whnb"
+    },
+    {
+      "id": "6b18872403f2a2b51f7d6fe5",
+      "title": "Slip",
+      "artist": "Not For Radio",
+      "album_name": "Melt",
+      "duration_seconds": 212,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 212,
+      "source": "https://www.qobuz.com/us-en/album/melt-not-for-radio/tv160auqvhvma"
+    },
+    {
+      "id": "6aff82e7c7064c90a17b9332",
+      "title": "Orange County (feat. Bizarrap, Kara Jackson and Anoushka Shankar)",
+      "artist": "Gorillaz, Bizarrap, Kara Jackson, Anoushka Shankar",
+      "album_name": "The Mountain",
+      "duration_seconds": 208,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 208,
+      "source": "https://www.qobuz.com/us-en/album/the-hardest-thing-feat-tony-allen-orange-county-feat-bizarrap-kara-jackson-and-anoushka-shankar-gorillaz/j8rzia3pk4djd"
+    },
+    {
+      "id": "6aff817f72b8165ac946ed75",
+      "title": "oda",
+      "artist": "Daniela Andrade",
+      "album_name": "Oda",
+      "duration_seconds": 225,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 225,
+      "source": "https://music.apple.com/us/album/oda/1869988890; https://music.amazon.com/albums/B0GHHKVN7H"
+    },
+    {
+      "id": "6b188364e77dc576639cad1b",
+      "title": "rumours (feat. mark johns)",
+      "artist": "gnash, Mark Johns",
+      "album_name": "us",
+      "duration_seconds": 151,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 151,
+      "source": "https://www.qobuz.com/us-en/album/us-gnash/0075679911902; https://music.amazon.com/en-co/albums/B01D9PF82M?trackAsin=B01D9PFFQQ"
+    },
+    {
+      "id": "6af788ac875ee1cd9a652b03",
+      "title": "I AM SLOWLY BUT SURELY LOSING HOPE",
+      "artist": "Bladee",
+      "album_name": "Spiderr",
+      "duration_seconds": 153,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 153,
+      "source": "https://music.apple.com/us/album/spiderr/1644137747; https://www.qobuz.com/us-en/album/spiderr-bladee/euhvjqdmadwca"
+    },
+    {
+      "id": "6aff7eb702dc3df2cb4ae121",
+      "title": "Not Enough",
+      "artist": "Pardyalone",
+      "album_name": "Unknown Album",
+      "duration_seconds": 181,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 180,
+      "source": "https://music.apple.com/us/album/chasing-shadows-ep/1784162390; https://music.amazon.com/albums/B0DPW5YNG1"
+    },
+    {
+      "id": "6aff77a22303ee0da4302e6e",
+      "title": "Needed to Know",
+      "artist": "Pardyalone",
+      "album_name": "Unknown Album",
+      "duration_seconds": 164,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 164,
+      "source": "https://music.apple.com/us/album/chasing-shadows-ep/1784162390; https://music.amazon.com/albums/B0DPW5YNG1"
+    },
+    {
+      "id": "6aff75ebb3fca171854e2130",
+      "title": "Misremember",
+      "artist": "Pardyalone",
+      "album_name": "Unknown Album",
+      "duration_seconds": 205,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 204,
+      "source": "https://music.apple.com/us/album/misremember-single/1772311184; https://music.amazon.com/albums/B0DJH9PP7P"
+    },
+    {
+      "id": "6afcfd940970f3b9a354215d",
+      "title": "Lost in the Grey",
+      "artist": "Pardyalone",
+      "album_name": "Lost in the Grey",
+      "duration_seconds": 162,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 162,
+      "source": "https://music.apple.com/us/album/lost-in-the-grey-single/1769200608; https://music.amazon.com/albums/B0DJH9PP7P"
+    },
+    {
+      "id": "6aff741027e57404daf2ce73",
+      "title": "Meet You There",
+      "artist": "Pardyalone",
+      "album_name": "Meet You There",
+      "duration_seconds": 140,
+      "genre": "Alternative",
+      "target": "Alternative",
+      "refSeconds": 140,
+      "source": "https://music.apple.com/us/album/meet-you-there-single/1888023817; https://music.amazon.com/albums/B0GTWWFMGX"
+    }
+  ],
+  "holds": [
+    {
+      "id": "6aff7ea3641f004382462ed7",
+      "title": "Not a Home",
+      "artist": "Pardyalone",
+      "album_name": "Not a Home",
+      "duration_seconds": 169,
+      "genre": "Alternative",
+      "reason": "Original album track 169 seconds and acoustic 170s; exact original release genre not yet confirmed, do not select acoustic based only on duration."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b1890a7c8d61fc2f6db29a6",
+      "title": "Wishbone",
+      "artist": "Julia Wolf",
+      "album_name": "Wishbone",
+      "duration_seconds": 172,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18872403f2a2b51f7d6fe5",
+      "title": "Slip",
+      "artist": "Not For Radio",
+      "album_name": "Melt",
+      "duration_seconds": 212,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188364e77dc576639cad1b",
+      "title": "rumours (feat. mark johns)",
+      "artist": "gnash, Mark Johns",
+      "album_name": "us",
+      "duration_seconds": 151,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff82e7c7064c90a17b9332",
+      "title": "Orange County (feat. Bizarrap, Kara Jackson and Anoushka Shankar)",
+      "artist": "Gorillaz, Bizarrap, Kara Jackson, Anoushka Shankar",
+      "album_name": "The Mountain",
+      "duration_seconds": 208,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff817f72b8165ac946ed75",
+      "title": "oda",
+      "artist": "Daniela Andrade",
+      "album_name": "Oda",
+      "duration_seconds": 225,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7eb702dc3df2cb4ae121",
+      "title": "Not Enough",
+      "artist": "Pardyalone",
+      "album_name": "Unknown Album",
+      "duration_seconds": 181,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7ea3641f004382462ed7",
+      "title": "Not a Home",
+      "artist": "Pardyalone",
+      "album_name": "Not a Home",
+      "duration_seconds": 169,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff77a22303ee0da4302e6e",
+      "title": "Needed to Know",
+      "artist": "Pardyalone",
+      "album_name": "Unknown Album",
+      "duration_seconds": 164,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff75ebb3fca171854e2130",
+      "title": "Misremember",
+      "artist": "Pardyalone",
+      "album_name": "Unknown Album",
+      "duration_seconds": 205,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff741027e57404daf2ce73",
+      "title": "Meet You There",
+      "artist": "Pardyalone",
+      "album_name": "Meet You There",
+      "duration_seconds": 140,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcfd940970f3b9a354215d",
+      "title": "Lost in the Grey",
+      "artist": "Pardyalone",
+      "album_name": "Lost in the Grey",
+      "duration_seconds": 162,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf7a5b76c9e086779329d",
+      "title": "Life Is A Storm",
+      "artist": "Julia Wolf",
+      "album_name": "Life Is A Storm",
+      "duration_seconds": 158,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf47d6f4af028ae8633d1",
+      "title": "Last Summer",
+      "artist": "Julia Wolf",
+      "album_name": "Last Summer",
+      "duration_seconds": 176,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78dd1071762cb9599b70c",
+      "title": "In My Room - Acoustic",
+      "artist": "Julia Wolf",
+      "album_name": "In My Room (Acoustic)",
+      "duration_seconds": 175,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af788ac875ee1cd9a652b03",
+      "title": "I AM SLOWLY BUT SURELY LOSING HOPE",
+      "artist": "Bladee",
+      "album_name": "Spiderr",
+      "duration_seconds": 153,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 475,
+    "screened_not_confirmed": 1928,
+    "unchanged": 746,
+    "unverified": 5515
+  }
+}
