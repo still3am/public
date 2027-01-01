@@ -126,3 +126,37 @@ html body .public-app .public-reels .public-moments-grip{height:52px;min-height:
   visibility:hidden!important;
  }
 }
+
+/* The immersive header uses clean water-like glass. Keep the orbit on a thin
+   masked edge and remove the interior glare, tint and magnified light streaks. */
+html body .public-app[data-nav-glass=on] :is(.reels-tabs[data-public-moments-tabs],[data-public-moments-action]){
+ background-color:transparent!important;background-image:none!important;
+ -webkit-backdrop-filter:blur(.65px) saturate(102%)!important;backdrop-filter:blur(.65px) saturate(102%)!important;
+ box-shadow:none!important;--pm-shine:0;--pm-return:0;
+}
+html body .public-app[data-nav-glass=on] .moments-route [data-public-moments-action],
+html body .public-app[data-nav-glass=on].moments-route [data-public-moments-action]{background-color:transparent!important}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
+ html body .public-app[data-nav-glass=on] :is(.reels-tabs[data-public-moments-tabs],[data-public-moments-action])::before{
+  padding:1px;pointer-events:none;
+  background:var(--pm-orbit,transparent),linear-gradient(145deg,#ffffff35,#a1d7ff18 38%,#adbed321 70%,#ffffff2b)!important;
+  opacity:.88;
+ }
+}
+html body .public-app[data-nav-glass=on] .reels-tabs[data-public-moments-tabs]::after{
+ background:rgb(255 255 255/.10);background:color-mix(in srgb,currentColor 12%,transparent);box-shadow:none;
+}
+@media(max-width:767px){
+ html body .public-app .moments-route .reels-back[data-public-moments-action],
+ html body .public-app.moments-route .reels-back[data-public-moments-action]{
+  top:calc(env(safe-area-inset-top,0px) + 10px)!important;width:44px;height:44px;min-height:44px;
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ html body .public-app[data-nav-glass=on] :is(.reels-tabs[data-public-moments-tabs],[data-public-moments-action]){
+  background:#151515!important;color:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important
+ }
+ html body .public-app[data-nav-glass=on] .moments-route [data-public-moments-action],
+ html body .public-app[data-nav-glass=on].moments-route [data-public-moments-action]{background:#151515!important}
+ html body .public-app[data-nav-glass=on] :is(.reels-tabs[data-public-moments-tabs],[data-public-moments-action])::before{content:none!important}
+}

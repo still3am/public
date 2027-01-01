@@ -64,3 +64,14 @@ test("Back and create share the same motion and material without changing action
  assert.equal(isOutwardDockSwipe("top",0,-26,24),true);
  assert.equal(isOutwardDockSwipe("bottom",0,26),false);
 });
+
+test("glare-free glass confines illumination to a thin masked edge",()=>{
+ const css=read("src/components/moments/moments-dock.css");
+ const clean=css.slice(css.indexOf("/* The immersive header uses clean water-like glass."));
+ assert.ok(clean.includes("background-color:transparent!important;background-image:none!important"));
+ assert.ok(clean.includes("box-shadow:none!important;--pm-shine:0;--pm-return:0"));
+ assert.ok(clean.includes("padding:1px;pointer-events:none"));
+ assert.ok(clean.includes("background:var(--pm-orbit,transparent)"));
+ assert.ok(clean.includes("top:calc(env(safe-area-inset-top,0px) + 10px)!important"));
+ assert.ok(clean.includes("prefers-reduced-transparency:reduce"));
+});
