@@ -1,20 +1,20 @@
 {
-  "asOf": "2027-01-01T05:22:33.077Z",
+  "asOf": "2027-01-01T05:50:40.966Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1383,
-  "remainingOther": 667,
+  "historicalCorrections": 1386,
+  "remainingOther": 664,
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–108",
-    "corrected from in batches056–108",
-    "corrected to in batches056–108",
-    "inventory after batches056–108",
+    "unchanged verified in batches056–109",
+    "corrected from in batches056–109",
+    "corrected to in batches056–109",
+    "inventory after batches056–109",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–108 exact readback. 985 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–109 exact readback. 994 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       14,
       0,
-      15,
-      195,
+      16,
+      196,
       166
     ],
     [
@@ -244,11 +244,11 @@
     [
       "Country",
       94,
-      11,
+      14,
       3,
       4,
       95,
-      80
+      77
     ],
     [
       "Cumbia",
@@ -516,8 +516,8 @@
       649,
       21,
       42,
-      12,
-      619,
+      13,
+      620,
       586
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      234,
+      237,
       0,
-      667,
-      667
+      664,
+      664
     ],
     [
       "Phonk",
@@ -712,11 +712,11 @@
     [
       "Rock",
       143,
-      15,
+      16,
       6,
       6,
       143,
-      122
+      121
     ],
     [
       "Salsa",
@@ -766,11 +766,11 @@
     [
       "Soul",
       76,
-      9,
+      11,
       1,
       4,
       79,
-      66
+      64
     ],
     [
       "Soundtrack",
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      2,
-      96,
+      3,
+      97,
       94
     ],
     [

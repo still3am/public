@@ -1,0 +1,272 @@
+{
+  "batch": 109,
+  "scope": "Approved published rights-confirmed tracks only; exact readback",
+  "decisions": [
+    {
+      "id": "6b188d2dec608b6ef8ad855d",
+      "title": "PA' LA VUELTA",
+      "artist": "Eladio Carrion, Morad",
+      "album_name": "PA' LA VUELTA",
+      "duration_seconds": 224,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Latin",
+      "referenceSeconds": 224,
+      "source": "https://music.apple.com/us/album/pa-la-vuelta-single/1700711206",
+      "reason": "Rimas official original single Latin; Apple artist essentials confirms 3:44, Latin rap crossover.",
+      "status": "corrected"
+    },
+    {
+      "id": "6b188d6d52cbb71bcbd1d64e",
+      "title": "Pártela",
+      "artist": "Dímelo Flow, Arcángel, Eladio Carrion, Brray",
+      "album_name": "Always Dream",
+      "duration_seconds": 217,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 217,
+      "source": "https://music.apple.com/us/album/always-dream/1626218272",
+      "reason": "Original RichMusic album and artist interview identify exact collaborators and perreo context; exact 3:37 album metadata at https://jpfreitas.com/noticias/assunto/album/dimelo-flow-always-dream-ufd65nb4. Broad urbano.",
+      "status": "corrected"
+    },
+    {
+      "id": "6b1890ccb228d106b0b24ea2",
+      "title": "Trying Times",
+      "artist": "James Blake",
+      "album_name": "Trying Times",
+      "duration_seconds": 274,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Alternative",
+      "referenceSeconds": 274,
+      "source": "https://www.qobuz.com/us-en/album/trying-times-james-blake/co4p4knyls9st",
+      "reason": "Original album Alternative & Indie; album vinyl track listing 4:34 at https://whitenoiserecords.org/products/james-blake-trying-times. Separate COLORS performance also 4:34 but same broad classification.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a6ae127a128bf5e5c1961b8",
+      "title": "You Should Probably Leave",
+      "artist": "Chris Stapleton",
+      "duration_seconds": 214,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 213,
+      "source": "https://www.qobuz.com/us-en/playlists/best-of-country-2021/7158332",
+      "reason": "Original Starting Over master 3:33, country editorial.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a6ae0f7400bb6f9358033e7",
+      "title": "Tennessee Whiskey",
+      "artist": "Chris Stapleton",
+      "duration_seconds": 293,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 293,
+      "source": "https://www.qobuz.com/us-en/album/traveller-chris-stapleton/0060254796148",
+      "reason": "Original Mercury Traveller track 4:53, country.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a6ae0e995dbc8bf2a211161",
+      "title": "Starting Over",
+      "artist": "Chris Stapleton",
+      "duration_seconds": 240,
+      "genre": "Country",
+      "old": "Country",
+      "target": "Country",
+      "referenceSeconds": 240,
+      "source": "https://www.qobuz.com/us-en/playlists/chris-stapleton/5032513",
+      "reason": "Original titled track 4:00, original album Country.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6b18875219babb0885aa9007",
+      "title": "Sisters of the Moon - 2015 Remaster",
+      "artist": "Fleetwood Mac",
+      "album_name": "Tusk (Deluxe Edition)",
+      "duration_seconds": 283,
+      "genre": "Rock",
+      "old": "Rock",
+      "target": "Rock",
+      "referenceSeconds": 284,
+      "source": "https://www.qobuz.com/us-en/playlists/fleetwod-mac-1/4841651",
+      "reason": "Exact Tusk Deluxe 2015 remaster 4:44, rock.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6aff83481397e4ac3ced79da",
+      "title": "Overjoyed",
+      "artist": "Stevie Wonder",
+      "album_name": "In Square Circle",
+      "duration_seconds": 223,
+      "genre": "Soul",
+      "old": "Soul",
+      "target": "Soul",
+      "referenceSeconds": 222,
+      "source": "https://www.qobuz.com/us-en/playlists/quiet-storm/49806801",
+      "reason": "Exact In Square Circle album version 3:42, Motown quiet storm soul.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6afcfef7fa5e1bafbfac268d",
+      "title": "Love's In Need Of Love Today",
+      "artist": "Stevie Wonder",
+      "album_name": "Songs In The Key Of Life",
+      "duration_seconds": 426,
+      "genre": "Soul",
+      "old": "Soul",
+      "target": "Soul",
+      "referenceSeconds": 425,
+      "source": "https://www.qobuz.com/ie-en/album/songs-in-the-key-of-life-stevie-wonder/0060253780968",
+      "reason": "Exact original album 7:05, Qobuz Spring Soul classification.",
+      "status": "unchanged"
+    }
+  ],
+  "held": [
+    {
+      "id": "6b188c41a06f3be3ba70b42d",
+      "title": "Solos (feat. Plan B & Don Omar)",
+      "artist": "Tony Dize, Plan B, Don Omar",
+      "album_name": "La Melodia de la Calle (Remastered)",
+      "duration_seconds": 233,
+      "genre": "Other",
+      "reason": "Exact remastered guest configuration not confirmed; 224s original Plan B version differs from 233s."
+    },
+    {
+      "id": "6b188f3aef04c365245b47dd",
+      "title": "the remedy for a broken heart (why am I so in love)",
+      "artist": "XXXTENTACION",
+      "album_name": "?",
+      "duration_seconds": 160,
+      "genre": "Other",
+      "reason": "Exact 160s recording confirmed, but original label Pop vs emo-rap style; hold classification pending track-specific genre."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b1890ccb228d106b0b24ea2",
+      "title": "Trying Times",
+      "artist": "James Blake",
+      "album_name": "Trying Times",
+      "duration_seconds": 274,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188f3aef04c365245b47dd",
+      "title": "the remedy for a broken heart (why am I so in love)",
+      "artist": "XXXTENTACION",
+      "album_name": "?",
+      "duration_seconds": 160,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188d6d52cbb71bcbd1d64e",
+      "title": "Pártela",
+      "artist": "Dímelo Flow, Arcángel, Eladio Carrion, Brray",
+      "album_name": "Always Dream",
+      "duration_seconds": 217,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188d2dec608b6ef8ad855d",
+      "title": "PA' LA VUELTA",
+      "artist": "Eladio Carrion, Morad",
+      "album_name": "PA' LA VUELTA",
+      "duration_seconds": 224,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188c41a06f3be3ba70b42d",
+      "title": "Solos (feat. Plan B & Don Omar)",
+      "artist": "Tony Dize, Plan B, Don Omar",
+      "album_name": "La Melodia de la Calle (Remastered)",
+      "duration_seconds": 233,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18875219babb0885aa9007",
+      "title": "Sisters of the Moon - 2015 Remaster",
+      "artist": "Fleetwood Mac",
+      "album_name": "Tusk (Deluxe Edition)",
+      "duration_seconds": 283,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff83481397e4ac3ced79da",
+      "title": "Overjoyed",
+      "artist": "Stevie Wonder",
+      "album_name": "In Square Circle",
+      "duration_seconds": 223,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcfef7fa5e1bafbfac268d",
+      "title": "Love's In Need Of Love Today",
+      "artist": "Stevie Wonder",
+      "album_name": "Songs In The Key Of Life",
+      "duration_seconds": 426,
+      "genre": "Soul",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae127a128bf5e5c1961b8",
+      "title": "You Should Probably Leave",
+      "artist": "Chris Stapleton",
+      "duration_seconds": 214,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0f7400bb6f9358033e7",
+      "title": "Tennessee Whiskey",
+      "artist": "Chris Stapleton",
+      "duration_seconds": 293,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0e995dbc8bf2a211161",
+      "title": "Starting Over",
+      "artist": "Chris Stapleton",
+      "duration_seconds": 240,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "asOf": "2027-01-01T05:50:40.966Z",
+  "historicalCorrections": 1386,
+  "remainingOther": 664
+}
