@@ -89,7 +89,6 @@ export default function AlbumDetail(){
     <div className="track-detail-columns">
      <section className="track-page-section album-tracklist" aria-label="Album songs">
       <h2 className="track-details-title">{hasOrder?"Tracklist":"Available tracks"} <span className="pm-runtime">{count} {count===1?'song':'songs'}{fullDuration&&runtime?' · '+runtime:''}</span></h2>
-      {!hasOrder&&<p className="album-song-count">Original track positions are unavailable for this catalog selection.</p>}
       <div className="album-song-list">{album.tracks.map((track)=>{const i=queueIndexes.get(track.id)??-1,position=hasOrder?(multiDisc?(albumPosition(track.disc_number)||1)+"."+albumPosition(track.track_number):String(albumPosition(track.track_number))):"";return <TrackRow key={track.id} track={track} positionLabel={position} showArt={false} compactRelease hideCatalogMeta playable={i>=0} queue={albumQueue} queueIndex={i}/>;})}</div>
 
      </section>
