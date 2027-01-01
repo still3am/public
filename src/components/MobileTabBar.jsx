@@ -68,7 +68,7 @@ function PhoneBar({user}) {
   const expanded = onSearch || searchOpen;
   const query = onSearch ? params.get("q") || "" : "";
   const position=useMobileDockPosition({userId:user?.id,navRef,expanded,count:tabs.length+1});
-  const dock=useMobileDockCollapse({enabled:autoCollapse,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search,navRef,edge:position.edge});
+  const dock=useMobileDockCollapse({enabled:autoCollapse,blocked:expanded||moreOpen||editing||accountsOpen,forceOpen:expanded,route:loc.pathname+loc.search,navRef,edge:position.edge});
   const relocation=useMobileDockRelocation({navRef,position,dock,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search});
   const profilePress = useLongPressMenu(!user || expanded, { allowMouse: true });
   const profilePressSignal = profilePress.signal;
@@ -201,7 +201,7 @@ function PhoneBar({user}) {
   },[loc.pathname,layoutKey,expanded,moreOpen,position.edge]);
   const moreActive = ![...pins,"/search","/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
   return <>
-    <nav ref={navRef} data-mobile-edge={position.edge} data-mobile-docked={position.edge} style={{"--mobile-dock-count":tabs.length+1,"--mobile-dock-side-top":(position.geometry?.sideTop??60)+"px"}} data-collapsed={dock.collapsed?"true":"false"} aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
+    <nav ref={navRef} {...dock.navHandlers} data-mobile-edge={position.edge} data-mobile-docked={position.edge} style={{"--mobile-dock-count":tabs.length+1,"--mobile-dock-side-top":(position.geometry?.sideTop??60)+"px"}} data-collapsed={dock.collapsed?"true":"false"} aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
       {expanded ? <>
         <NavLink to={returnTo} onClick={returnFromSearch} className="mobile-search-home" aria-label={"Return to " + returnLabel} title={"Return to " + returnLabel}><ReturnIcon size={25} strokeWidth={1.9} aria-hidden="true" /></NavLink>
         <form role="search" className="mobile-search-field" onSubmit={(event) => {event.preventDefault();inputRef.current?.blur();}}>

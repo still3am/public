@@ -35,8 +35,8 @@ test("player remains horizontal and hugs safe bottom independent of nonbottom na
 });
 test("relocation stays collapsed, ordinary route reset and quick reveal remain distinct",()=>{
  const hook=read("src/hooks/useMobileDockCollapse.js"),drag=read("src/hooks/useMobileDockPosition.js");
- assert.ok(hook.includes("pendingRelocation.current=nextEdge!==edge?{edge:nextEdge,route}:null;"));
- assert.ok(hook.includes("pending?.edge===edge&&pending.route===route"));
- assert.ok(hook.includes("machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);return;"));
+ assert.ok(hook.includes("suppressRevealUntil.current=clock()+420;"));
+ assert.ok(hook.includes("machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);"));
+ assert.ok(hook.includes("const shown=!forceOpen&&collapsed;"));
  assert.ok(drag.includes("keepCollapsedForRelocation(next)"));assert.ok(!drag.includes("latest.current.dock.reveal()"));
 });

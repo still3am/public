@@ -1,43 +1,59 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { initialDockCollapse, mobileDockCollapseStep, isInwardDockSwipe, resetDockCollapseTravel, dockRevealProgress } from "@/lib/mobileDockCollapse";
+import { initialDockCollapse, mobileDockCollapseStep, isInwardDockSwipe, resetDockCollapseTravel, dockRevealProgress, dockScrollIntentMatches, dockScrollDirection, dockHideProgress, isOutwardDockSwipe } from "@/lib/mobileDockCollapse";
 
 const scrollOwner = target => target === document || target === document.documentElement || target === document.body
   ? document.scrollingElement : target?.matches?.(".app-content, .desktop-workspace") ? target : null;
 const excluded = target => target?.closest?.(".mobile-tab-bar, .player-surface, [role=dialog], [role=menu], input, textarea, select, [contenteditable], [role=slider]");
 const clock = () => performance.now();
 
-export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = "bottom" }) {
+export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route, navRef, edge = "bottom" }) {
  const machine = useRef(initialDockCollapse()), [collapsed, setCollapsed] = useState(false);
- const gesture = useRef(null), gripStart = useRef(null), gripSuppress = useRef(false), pendingRelocation=useRef(null);
+ const gesture = useRef(null), gripStart = useRef(null), gripSuppress = useRef(false), suppressRevealUntil=useRef(0);
+ const hideStart=useRef(null),hideSuppressUntil=useRef(0),previousEnabled=useRef(enabled);
  const clearGripPreview=useCallback(()=>{
   const nav=navRef.current;
   nav?.removeAttribute("data-dock-revealing");
   nav?.style.removeProperty("--public-dock-reveal-progress");
  },[navRef]);
+ const clearHidePreview=useCallback(()=>{
+  const nav=navRef.current;
+  nav?.removeAttribute("data-dock-hiding");nav?.style.removeProperty("--public-dock-hide-progress");
+ },[navRef]);
+ const hide=useCallback(()=>{
+  suppressRevealUntil.current=clock()+420;
+  machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);
+ },[]);
  const reveal = useCallback(() => {
-  pendingRelocation.current=null;
+  suppressRevealUntil.current=0;
   machine.current = initialDockCollapse();
   gripStart.current=null;
   setCollapsed(false);
  }, []);
- const keepCollapsedForRelocation=useCallback(nextEdge=>{
-  pendingRelocation.current=nextEdge!==edge?{edge:nextEdge,route}:null;
-  machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);
- },[edge,route]);
+ const keepCollapsedForRelocation=hide;
  // Remove transient pointer styling after React has committed the open state.
- useLayoutEffect(()=>{if(!collapsed)clearGripPreview()},[collapsed,clearGripPreview]);
- useEffect(()=>()=>clearGripPreview(),[clearGripPreview]);
+ useLayoutEffect(()=>{if(!collapsed)clearGripPreview();else clearHidePreview()},[collapsed,clearGripPreview,clearHidePreview]);
+ useEffect(()=>()=>{clearGripPreview();clearHidePreview()},[clearGripPreview,clearHidePreview]);
+ // A route, dock edge, modal or orientation change is context, not a reveal
+ // gesture. Search temporarily forces its own controls visible.
  useEffect(() => {
-  clearGripPreview();
-  const pending=pendingRelocation.current;pendingRelocation.current=null;
-  if(enabled&&!blocked&&pending?.edge===edge&&pending.route===route){
-   machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);return;
-  }
-  reveal();
- }, [enabled, blocked, route, edge, reveal, clearGripPreview]);
+  clearGripPreview();clearHidePreview();hideStart.current=null;
+  machine.current=resetDockCollapseTravel(machine.current);
+  if(previousEnabled.current&&!enabled)reveal();
+  previousEnabled.current=enabled;
+ }, [enabled, blocked, route, edge, reveal, clearGripPreview,clearHidePreview]);
  useEffect(() => {
   if (!enabled || blocked || !window.matchMedia("(max-width: 767px)").matches) return;
-  let owner = document.scrollingElement, last = owner?.scrollTop ?? 0, intentUntil = 0;
+  let owner = document.scrollingElement, last = owner?.scrollTop ?? 0, intentUntil = 0, intentDirection=0;
+  const pickOwner=target=>{
+   const node=target?.closest?.(".app-content,.desktop-workspace");
+   const next=node&&node.scrollHeight>node.clientHeight+2&&/^(auto|scroll)$/.test(getComputedStyle(node).overflowY)?node:document.scrollingElement;
+   if(next&&owner!==next){owner=next;last=next.scrollTop;}
+  };
+  const setIntent=(direction,ms)=>{
+   if(!direction)return;
+   const now=clock();if(now>=intentUntil||direction!==intentDirection)machine.current=resetDockCollapseTravel(machine.current);
+   intentDirection=direction;intentUntil=now+ms;
+  };
   const disallowed = () => document.hidden || !window.matchMedia("(max-width: 767px)").matches ||
     document.documentElement.matches(".modal-open,[data-public-editing-keyboard]") ||
     !!document.querySelector('[role="dialog"][data-state="open"]') ||
@@ -45,23 +61,28 @@ export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = 
     !!(navRef.current?.contains(document.activeElement) && document.activeElement?.matches?.(":focus-visible") && !document.activeElement?.matches?.("[data-mobile-dock-reveal]"));
   const touchStart = e => {
    machine.current=resetDockCollapseTravel(machine.current);
-   if (e.touches.length !== 1 || excluded(e.target)) { gesture.current = null; intentUntil=0; return; }
+   if (e.touches.length !== 1 || excluded(e.target)) { gesture.current = null; intentUntil=0;intentDirection=0; return; }
+   pickOwner(e.target);
    const t = e.touches[0];
-   gesture.current = { x:t.clientX, y:t.clientY, vertical:false };
+   gesture.current = { x:t.clientX, y:t.clientY, lastX:t.clientX,lastY:t.clientY,vertical:false };
   };
   const touchMove = e => {
    const g=gesture.current;
-   if (!g || e.touches.length !== 1 || disallowed()) { intentUntil=0; return; }
+   if (!g || e.touches.length !== 1 || disallowed()) { intentUntil=0;intentDirection=0; return; }
    const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y;
-   if (Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.3) { gesture.current=null; intentUntil=0; return; }
+   const stepX=t.clientX-g.lastX,stepY=t.clientY-g.lastY;g.lastX=t.clientX;g.lastY=t.clientY;
+   if (Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.3) { gesture.current=null; intentUntil=0;intentDirection=0; return; }
    if (Math.abs(dy)>12 && Math.abs(dy)>Math.abs(dx)*1.3) g.vertical=true;
-   if (g.vertical) intentUntil=clock()+260;
+   if(g.vertical){
+    const direction=-dockScrollDirection(stepX,stepY);
+    if(direction)setIntent(direction,260);
+   }
   };
-  const stopIntent = () => { gesture.current=null; intentUntil=0; machine.current=resetDockCollapseTravel(machine.current); };
+  const stopIntent = () => { gesture.current=null; intentUntil=0;intentDirection=0; machine.current=resetDockCollapseTravel(machine.current); };
   const wheel = e => {
-   if(!excluded(e.target) && !e.ctrlKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)*1.3 && !disallowed()){
-    const now=clock();if(now>=intentUntil)machine.current=resetDockCollapseTravel(machine.current);
-    intentUntil=now+180;
+   if(!excluded(e.target)&&!e.ctrlKey&&!disallowed()){
+    const direction=dockScrollDirection(e.deltaX,e.deltaY);
+    if(direction){pickOwner(e.target);setIntent(direction,180);}
    }
   };
   const scroll = e => {
@@ -69,22 +90,27 @@ export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = 
    if (!next) return;
    if (owner!==next) { owner=next; last=next.scrollTop; return; }
    const top=next.scrollTop, delta=top-last;last=top;
-   const before=machine.current, after=mobileDockCollapseStep(before, {delta,scrollTop:top,blocked:disallowed(),intentional:clock()<intentUntil});
+   const before=machine.current, after=mobileDockCollapseStep(before, {delta,scrollTop:top,blocked:disallowed(),intentional:dockScrollIntentMatches(delta,intentDirection,intentUntil,clock(),suppressRevealUntil.current)});
    machine.current=after;
    if (before.collapsed!==after.collapsed) setCollapsed(after.collapsed);
   };
-  const stopAndReveal=()=>{stopIntent();clearGripPreview();reveal();};
-  const focus=event=>{if(!event.target.closest?.("[data-mobile-dock-reveal]"))stopAndReveal();};
+  const suspend=()=>{stopIntent();clearGripPreview();};
+  const focus=event=>{
+   // Tapping content, playback or an input should never reveal navigation.
+   if(event.target.closest?.("[data-mobile-dock-reveal]"))return;
+   suspend();
+   if(navRef.current?.contains(event.target)&&event.target.matches?.(":focus-visible"))reveal();
+  };
   window.addEventListener("touchstart",touchStart,{passive:true,capture:true});
   window.addEventListener("touchmove",touchMove,{passive:true,capture:true});
   window.addEventListener("touchend",stopIntent,{passive:true,capture:true});
   window.addEventListener("touchcancel",stopIntent,{passive:true,capture:true});
   window.addEventListener("wheel",wheel,{passive:true,capture:true});
   window.addEventListener("scroll",scroll,{passive:true,capture:true});
-  window.addEventListener("resize",stopAndReveal);
-  window.addEventListener("blur",stopAndReveal);
+  window.addEventListener("resize",suspend);
+  window.addEventListener("blur",suspend);
   window.addEventListener("focusin",focus);
-  document.addEventListener("visibilitychange",stopAndReveal);
+  document.addEventListener("visibilitychange",suspend);
   return ()=>{
    window.removeEventListener("touchstart",touchStart,true);
    window.removeEventListener("touchmove",touchMove,true);
@@ -92,14 +118,49 @@ export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = 
    window.removeEventListener("touchcancel",stopIntent,true);
    window.removeEventListener("wheel",wheel,true);
    window.removeEventListener("scroll",scroll,true);
-   window.removeEventListener("resize",stopAndReveal);
-   window.removeEventListener("blur",stopAndReveal);
+   window.removeEventListener("resize",suspend);
+   window.removeEventListener("blur",suspend);
    window.removeEventListener("focusin",focus);
-   document.removeEventListener("visibilitychange",stopAndReveal);
+   document.removeEventListener("visibilitychange",suspend);
    stopIntent();
   };
  }, [enabled,blocked,route,edge,reveal,navRef,clearGripPreview]);
- const shown=enabled&&!blocked&&collapsed;
+ const shown=!forceOpen&&collapsed;
+ // Explicit outward swipe works independently of scroll auto-hide.
+ // Native pointer capture is left to the original target; global listeners
+ // follow the swipe outside its hit box without stealing short taps.
+ useEffect(()=>{
+  const cancel=()=>{if(hideStart.current?.moved)hideSuppressUntil.current=clock()+400;hideStart.current=null;clearHidePreview()};
+  const move=e=>{
+   const g=hideStart.current;if(!g||e.pointerId!==g.id)return;
+   const dx=e.clientX-g.x,dy=e.clientY-g.y;
+   g.moved ||=Math.hypot(dx,dy)>=9;
+   const progress=dockHideProgress(g.edge,dx,dy);
+   if(progress<=0){if(g.moved)clearHidePreview();return;}
+   g.outward=true;if(e.cancelable)e.preventDefault();
+   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+   const nav=navRef.current;if(!nav)return;
+   if(!nav.hasAttribute("data-dock-hiding"))nav.setAttribute("data-dock-hiding","");
+   nav.style.setProperty("--public-dock-hide-progress",progress.toFixed(3));
+  };
+  const end=e=>{
+   const g=hideStart.current;if(!g||e.pointerId!==g.id)return;
+   hideStart.current=null;
+   const dx=e.clientX-g.x,dy=e.clientY-g.y;
+   if(g.moved||Math.hypot(dx,dy)>=9)hideSuppressUntil.current=clock()+400;
+   if(isOutwardDockSwipe(g.edge,dx,dy)){if(e.cancelable)e.preventDefault();hide();}
+   else clearHidePreview();
+  };
+  window.addEventListener("pointermove",move,{capture:true,passive:false});window.addEventListener("pointerup",end,true);window.addEventListener("pointercancel",cancel,true);window.addEventListener("blur",cancel);window.addEventListener("resize",cancel);
+  return ()=>{cancel();window.removeEventListener("pointermove",move,true);window.removeEventListener("pointerup",end,true);window.removeEventListener("pointercancel",cancel,true);window.removeEventListener("blur",cancel);window.removeEventListener("resize",cancel)};
+ },[edge,blocked,forceOpen,route,hide,navRef,clearHidePreview]);
+ const navHandlers={
+  onPointerDownCapture(e){
+   if(!e.isPrimary||e.button!==0||shown||blocked||forceOpen||!e.target.closest?.(".mobile-nav-pill,.mobile-nav-search"))return;
+   hideSuppressUntil.current=0;hideStart.current={id:e.pointerId,x:e.clientX,y:e.clientY,edge,moved:false,outward:false};
+  },
+  onClickCapture(e){if(e.detail!==0&&clock()<hideSuppressUntil.current){e.preventDefault();e.stopPropagation();hideSuppressUntil.current=0;}}
+ };
  const gripHandlers={
   onPointerDown(event){
    if(!event.isPrimary||event.button!==0)return;
@@ -139,5 +200,5 @@ export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = 
    if(event.detail===0)requestAnimationFrame(()=>navRef.current?.querySelector(".mobile-nav-tab")?.focus({preventScroll:true}));
   }
  };
- return {collapsed:shown,reveal,keepCollapsedForRelocation,gripHandlers};
+ return {collapsed:shown,reveal,keepCollapsedForRelocation,gripHandlers,navHandlers};
 }
