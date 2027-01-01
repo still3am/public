@@ -1,0 +1,261 @@
+{
+  "batch": 118,
+  "scope": "Approved published rights-confirmed positive-duration tracks; original release or label metadata; preserve valid crossovers.",
+  "decisions": [
+    {
+      "id": "6afcf743f36e94a23ec7ef61",
+      "title": "Liberace",
+      "artist": "Frank Miami, Farruko, Anuel AA",
+      "album_name": "Liberace",
+      "duration_seconds": 255,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Reggaeton",
+      "referenceSeconds": 255,
+      "source": "https://www.qobuz.com/no-en/album/liberace-frank-miami-farruko-anuel-aa/nc8c4s71twcdv",
+      "reason": "Original Carbon Fiber release, Reggaeton, exact 4:15.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcfd12c68da1468779c7a5",
+      "title": "Los Intocables",
+      "artist": "Ñengo Flow, Sinfonico, Anuel AA",
+      "album_name": "Los Intocables",
+      "duration_seconds": 219,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Urbano",
+      "referenceSeconds": 218,
+      "source": "https://music.apple.com/us/album/los-intocables-feat-anuel-aa-single/1707061268",
+      "reason": "Original ONErpm release Latin Rap mapped to Urbano; Qobuz exact 3:38 and Anuel collaborator.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcfebc0d22acdaeef171ba",
+      "title": "Love Sex Magic (feat. Justin Timberlake)",
+      "artist": "Ciara, Justin Timberlake",
+      "album_name": "Fantasy Ride",
+      "duration_seconds": 221,
+      "genre": "Other",
+      "old": "Other",
+      "target": "R&B",
+      "referenceSeconds": 220,
+      "source": "https://www.qobuz.com/us-en/album/fantasy-ride-ciara/k1bau1jjithkb",
+      "reason": "Original Fantasy Ride track 2, 3:40; label Filtr R&B editorial confirms same recording; dance-pop crossover.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcf862251803e1f44891d3",
+      "title": "Liquorice",
+      "artist": "80purppp, ARDN",
+      "album_name": "If Anything,",
+      "duration_seconds": 138,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 137,
+      "source": "https://www.qobuz.com/nz-en/album/if-anything-80purppp/xvfx7qy7kk310",
+      "reason": "Original VIOLET HIGH Hip-Hop/Rap album, track 6 ARDN and 2:17.",
+      "status": "corrected"
+    },
+    {
+      "id": "6afcf33015b22958c6bf5959",
+      "title": "La Noche Oscura (feat. Anuel AA)",
+      "artist": "Jory Boy, Anuel AA",
+      "album_name": "Otra Liga",
+      "duration_seconds": 228,
+      "genre": "Other",
+      "old": "Other",
+      "target": "Hip-Hop",
+      "referenceSeconds": 227,
+      "source": "https://www.qobuz.com/us-en/album/otra-liga-jory-boy/by9elmw2pckec",
+      "reason": "Original Otra Liga Hip-Hop/Rap EP, track 5 exact feature and duration.",
+      "status": "corrected"
+    },
+    {
+      "id": "6a66fadb09fa8f2952d1f3aa",
+      "title": "Cutesy",
+      "artist": "BNXN",
+      "duration_seconds": 182,
+      "genre": "Afrobeats",
+      "old": "Afrobeats",
+      "target": "Afrobeats",
+      "referenceSeconds": 181,
+      "source": "https://music.apple.com/us/album/captain/1817243687",
+      "reason": "Original BNXN Afropop album and artist interview; exact 3:01, hip-hop crossover.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a67cbd26ba1b12a7fca36f9",
+      "title": "TaTaTa (feat. Travis Scott)",
+      "artist": "Burna Boy, Travis Scott",
+      "duration_seconds": 151,
+      "genre": "Afrobeats",
+      "old": "Afrobeats",
+      "target": "Afrobeats",
+      "referenceSeconds": 150,
+      "source": "https://music.apple.com/us/playlist/afrobeats-workout/pl.9a34a64942bb4df7a22f1e8d4327c755",
+      "reason": "Exact Apple Afrobeats editorial; baile funk crossover.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a67f6070d42e7e804043edd",
+      "title": "Diana",
+      "artist": "Fireboy DML, Chris Brown, Shenseea",
+      "duration_seconds": 232,
+      "genre": "Afrobeats",
+      "old": "Afrobeats",
+      "target": "Afrobeats",
+      "referenceSeconds": 232,
+      "source": "https://music.apple.com/us/album/playboy/1633281947",
+      "reason": "Original Afrobeats album exact track 7 and artist explanation of hybrid Afropop/R&B/dancehall.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a69e480136eff93f4fe358f",
+      "title": "Alaye",
+      "artist": "Wizkid, Asake",
+      "duration_seconds": 156,
+      "genre": "Afrobeats",
+      "old": "Afrobeats",
+      "target": "Afrobeats",
+      "referenceSeconds": 155,
+      "source": "https://music.apple.com/us/album/real-vol-1-ep/1867908237",
+      "reason": "Apple original release 2:35, describes Afrobeats context.",
+      "status": "unchanged"
+    },
+    {
+      "id": "6a69e4a59a4ac1289df49fd0",
+      "title": "Turbulence",
+      "artist": "Wizkid, Asake",
+      "duration_seconds": 146,
+      "genre": "Afrobeats",
+      "old": "Afrobeats",
+      "target": "Afrobeats",
+      "referenceSeconds": 145,
+      "source": "https://music.apple.com/us/album/real-vol-1-ep/1867908237",
+      "reason": "Apple original release 2:25; Afrobeats and amapiano crossover.",
+      "status": "unchanged"
+    }
+  ],
+  "held": [
+    {
+      "title": "Li Dous",
+      "reason": "World label identified but exact duration not verified."
+    },
+    {
+      "title": "La Oveja",
+      "reason": "Exact recording duration not verified."
+    }
+  ],
+  "readback": [
+    {
+      "id": "6afcfebc0d22acdaeef171ba",
+      "title": "Love Sex Magic (feat. Justin Timberlake)",
+      "artist": "Ciara, Justin Timberlake",
+      "album_name": "Fantasy Ride",
+      "duration_seconds": 221,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcfd12c68da1468779c7a5",
+      "title": "Los Intocables",
+      "artist": "Ñengo Flow, Sinfonico, Anuel AA",
+      "album_name": "Los Intocables",
+      "duration_seconds": 219,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf862251803e1f44891d3",
+      "title": "Liquorice",
+      "artist": "80purppp, ARDN",
+      "album_name": "If Anything,",
+      "duration_seconds": 138,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf743f36e94a23ec7ef61",
+      "title": "Liberace",
+      "artist": "Frank Miami, Farruko, Anuel AA",
+      "album_name": "Liberace",
+      "duration_seconds": 255,
+      "genre": "Reggaeton",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf33015b22958c6bf5959",
+      "title": "La Noche Oscura (feat. Anuel AA)",
+      "artist": "Jory Boy, Anuel AA",
+      "album_name": "Otra Liga",
+      "duration_seconds": 228,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e4a59a4ac1289df49fd0",
+      "title": "Turbulence",
+      "artist": "Wizkid, Asake",
+      "duration_seconds": 146,
+      "genre": "Afrobeats",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e480136eff93f4fe358f",
+      "title": "Alaye",
+      "artist": "Wizkid, Asake",
+      "duration_seconds": 156,
+      "genre": "Afrobeats",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67f6070d42e7e804043edd",
+      "title": "Diana",
+      "artist": "Fireboy DML, Chris Brown, Shenseea",
+      "duration_seconds": 232,
+      "genre": "Afrobeats",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a67cbd26ba1b12a7fca36f9",
+      "title": "TaTaTa (feat. Travis Scott)",
+      "artist": "Burna Boy, Travis Scott",
+      "duration_seconds": 151,
+      "genre": "Afrobeats",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66fadb09fa8f2952d1f3aa",
+      "title": "Cutesy",
+      "artist": "BNXN",
+      "duration_seconds": 182,
+      "genre": "Afrobeats",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "asOf": "2027-01-01T10:21:46.855Z",
+  "historicalCorrections": 1428,
+  "remainingOther": 623
+}
