@@ -92,7 +92,7 @@ export function useGlassReflections(){
  useEffect(()=>{
   const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  const rimSelector=".glass-sample,.mobile-nav-pill,aside.public-mini-rail[data-edge]";
+  const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,aside.public-mini-rail[data-edge]";
   const halo=createHaloActivity({allowed:()=>!document.hidden&&!reduced.matches});
   const wakeRim=(el,measure=true)=>{if(!el?.matches(rimSelector)||!el.matches(selector))return;if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height)return;}halo.pulse(el);};
   let corner=0,navigation=false,level=0,echoX,echoY,settling=false;

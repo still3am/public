@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const css=readFileSync(new URL("../src/components/navigation-orbit.css",import.meta.url),"utf8");
+const glass=readFileSync(new URL("../src/components/NavigationGlass.jsx",import.meta.url),"utf8");
+const shared=":is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,aside.public-mini-rail[data-edge])";
+test("round Search and Return use the same original orbit and tail rules as navigation",()=>{
+ assert.equal(css.split(shared).length-1,5);
+ assert.ok(css.includes(shared+"::before"));
+ assert.ok(css.includes("animation:pm-edge-lap 7.6s linear infinite"));
+ assert.ok(css.includes("--pm-silk-lap:mod(var(--pm-lap) - 0.085, 2)"));
+});
+test("same measured radius and activity lifecycle for search and nav",()=>{
+ assert.ok(glass.includes('const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,aside.public-mini-rail[data-edge]"'));
+ assert.ok(glass.includes('sizing?.observe(el,{box:"border-box"});wakeRim(el)'));
+ assert.ok(css.includes(shared+"[data-pm-halo-active]::before"));
+ assert.ok(css.includes("data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home)::before"));
+});
+test("round lighting follows its smaller radius instead of overlighting the whole button",()=>{
+ assert.ok(css.includes("--halo-axis:circle calc(var(--r-edge) * 1.18)"));
+ assert.ok(css.includes("--halo-end:circle calc(var(--r-edge) * .80)"));
+ assert.ok(css.includes("var(--halo-wake-axis,circle 137px)"));
+});
+test("high contrast and reduced transparency continue to disable rim effect",()=>{
+ assert.ok(css.includes(shared+"::before{content:none!important;animation:none!important}"));
+ assert.ok(css.includes("@media(prefers-reduced-motion:no-preference)"));
+});
