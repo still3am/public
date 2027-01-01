@@ -77,6 +77,6 @@ export function mobileDockGripIntent({elapsed,dx,dy,held=false}){
  return elapsed>=MOBILE_DOCK_HOLD_MS?"relocate":"waiting";
 }
 export function mobileDockRailSize(count){
- const n=Math.min(5,Math.max(2,Math.round(finite(count,5))));
+ const n=Math.min(6,Math.max(2,Math.round(finite(count,6))));
  return {width:60,height:48*n+10+8+60};
 }

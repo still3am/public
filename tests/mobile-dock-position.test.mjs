@@ -13,12 +13,15 @@ test("live bar wires account edge to reveal; search stays at bottom",()=>{
 });
 test("grip drag never commandeers ordinary tab or profile; direct control has settings alternative",()=>{
  assert.ok(bar.includes('data-mobile-dock-reveal className="mobile-dock-reveal"'));
- assert.ok(bar.includes('{...grip}'));
+ assert.ok(bar.includes('{...relocation.gripHandlers}'));
+ assert.ok(bar.includes('{...relocation.brandHandlers}'));
+ assert.ok(bar.includes('aria-label="Move navigation"'));
  assert.ok(bar.includes('profilePress.handlers'));
- assert.ok(hook.includes('MOBILE_DOCK_HOLD_MS'));
- assert.ok(hook.includes('dock.gripHandlers.onPointerDown(event)'));
- assert.ok(hook.includes('dock.gripHandlers.onPointerUp(event)'));
- assert.ok(hook.includes('position.setPosition(requested)'));
+ assert.ok(hook.includes('RAIL_PICKUP_MS'));
+ assert.ok(hook.includes('window.addEventListener("pointermove",move,true)'));
+ assert.ok(hook.includes('cur.dock.gripHandlers.onPointerDown(e)'));
+ assert.ok(hook.includes('latest.current.dock.gripHandlers.onPointerUp(p)'));
+ assert.ok(hook.includes('position.setPosition(next)'));
  assert.ok(settings.includes("mobileEdges.includes(edge)"));
  assert.ok(settings.includes("mobile?onMobilePositionChange(edge):setRailPosition(edge)"));
 });
@@ -30,10 +33,12 @@ test("both panes rotate, collapse in their edge direction and keep finger-sized 
  assert.ok(collapse.includes('--dock-hide-x:70%;--dock-hide-y:0%'));
  assert.ok(collapse.includes('--dock-hide-y:-70%'));
  assert.ok(css.includes('--pm-edge-x:calc(100% - var(--pm-cross))'));
- assert.ok(css.includes('translate3d(var(--mobile-dock-drag-x'));
+ assert.ok(hook.includes('nav.style.translate=offset.x'));
+ assert.ok(css.includes('width:7px!important;height:39px!important'));
+ assert.ok(css.includes('opacity:1!important;visibility:visible!important;transform:none!important'));
 });
 test("top and side nav do not count as bottom content obstruction",()=>{
- assert.ok(clear.includes("element.dataset.mobileEdge==='bottom'"));
- assert.ok(clear.includes("'data-docked','data-mobile-edge'"));
+ assert.ok(clear.includes("element.dataset.mobileDocked==='bottom'"));
+ assert.ok(clear.includes("'data-docked','data-mobile-docked'"));
  assert.ok(!css.includes(".app-content"));
 });

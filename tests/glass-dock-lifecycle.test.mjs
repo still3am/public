@@ -30,7 +30,7 @@ globalThis.cancelAnimationFrame=id=>frames.delete(id);
 const fire=(target,type,fields={})=>{const event=new Event(type,{cancelable:true});Object.assign(event,fields);target.dispatchEvent(event);};
 const flushTimers=()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}};
 const flushFrames=()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn();}};
-const rail=await load("src/components/useRailDock.js",`
+const rail=await load("src/components/useRailDock.js",fs.readFileSync("src/lib/railDragGeometry.js","utf8").replace(/\bexport /g,"")+"\n"+`
  const edges=["left","right","top","bottom"],readRailPosition=()=>globalThis.__rail.edge,subscribeRailPosition=()=>()=>{};
  const setRailPosition=(position,options)=>globalThis.__rail.commits.push([position,options]);
  const useSyncExternalStore=(_,read)=>read(),useRef=value=>({current:value}),useEffect=()=>{},useLayoutEffect=()=>{},useLocation=()=>({pathname:"/"});

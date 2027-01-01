@@ -13,6 +13,7 @@ import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router
 import { Home, GalleryVerticalEnd, ArrowLeft, Search, X, User, Library as LibraryIcon } from "lucide-react";
 import { useUnreadCount } from "@/hooks/useNotifications";
 import Avatar from "@/components/Avatar";
+import Logo from "@/components/Logo";
 import MobileMoreSheet, {mobileDestinations} from "@/components/MobileMoreSheet";
 import AccountPicker from "@/components/profile/AccountPicker";
 import { useLongPressMenu } from "@/hooks/useLongPressMenu";
@@ -67,9 +68,9 @@ function PhoneBar({user}) {
   const onSearch = loc.pathname === "/search";
   const expanded = onSearch || searchOpen;
   const query = onSearch ? params.get("q") || "" : "";
-  const position=useMobileDockPosition({userId:user?.id,navRef,expanded,count:tabs.length+1});
+  const position=useMobileDockPosition({userId:user?.id,navRef,expanded,count:tabs.length+2});
   const dock=useMobileDockCollapse({enabled:autoCollapse,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search,navRef,edge:position.edge});
-  const grip=useMobileDockRelocation({navRef,position,dock,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search});
+  const relocation=useMobileDockRelocation({navRef,position,dock,blocked:expanded||moreOpen||editing||accountsOpen,route:loc.pathname+loc.search,onCustomize:customize});
   const profilePress = useLongPressMenu(!user || expanded, { allowMouse: true });
   const profilePressSignal = profilePress.signal;
 
@@ -178,6 +179,10 @@ function PhoneBar({user}) {
       if(!active || !active.offsetWidth){bar.removeAttribute("data-selection");return}
       // Keep the highlight inside the rounded rim even in narrow split views.
       const size=Math.min(active.offsetHeight,active.offsetWidth,Math.max(0,bar.clientHeight-10),48);
+      if(first&&bar.scrollWidth>bar.clientWidth){
+        if(active.offsetLeft<bar.scrollLeft)bar.scrollLeft=active.offsetLeft;
+        else if(active.offsetLeft+active.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=active.offsetLeft+active.offsetWidth-bar.clientWidth;
+      }
       const x=active.offsetLeft+(active.offsetWidth-size)/2;
       const y=active.offsetTop+(active.offsetHeight-size)/2;
       const previous=Number(bar.dataset.center);
@@ -197,7 +202,7 @@ function PhoneBar({user}) {
   },[loc.pathname,layoutKey,expanded,moreOpen,position.edge]);
   const moreActive = ![...pins,"/search","/profile"].some((path) => loc.pathname === path || path !== "/" && loc.pathname.startsWith(path + "/"));
   return <>
-    <nav ref={navRef} data-mobile-edge={position.edge} style={{"--mobile-dock-count":tabs.length+1,"--mobile-dock-side-top":(position.geometry?.sideTop??60)+"px"}} data-collapsed={dock.collapsed?"true":"false"} aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
+    <nav ref={navRef} data-mobile-edge={position.edge} data-mobile-docked={position.edge} style={{"--mobile-dock-count":tabs.length+2,"--mobile-dock-side-top":(position.geometry?.sideTop??60)+"px"}} data-collapsed={dock.collapsed?"true":"false"} aria-label={expanded ? "Search navigation" : "Main navigation"} className={"mobile-tab-bar md:hidden" + (expanded ? " mobile-search-expanded" : "")}>
       {expanded ? <>
         <NavLink to={returnTo} onClick={returnFromSearch} className="mobile-search-home" aria-label={"Return to " + returnLabel} title={"Return to " + returnLabel}><ReturnIcon size={25} strokeWidth={1.9} aria-hidden="true" /></NavLink>
         <form role="search" className="mobile-search-field" onSubmit={(event) => {event.preventDefault();inputRef.current?.blur();}}>
@@ -206,7 +211,8 @@ function PhoneBar({user}) {
           {query && <button type="button" aria-label="Clear search" onClick={() => {updateQuery("");inputRef.current?.focus({ preventScroll: true });}}><X size={18} /></button>}
         </form>
       </> : <>
-        <div ref={pill} aria-hidden={dock.collapsed||undefined} className="mobile-nav-pill pm-moving-tabs" style={{gridTemplateColumns:`repeat(${tabs.length+1},minmax(0,1fr))`}}>
+        <div ref={pill} aria-hidden={dock.collapsed||undefined} className="mobile-nav-pill pm-moving-tabs" style={{gridTemplateColumns:`repeat(${tabs.length+2},minmax(44px,1fr))`}}>
+          <button type="button" tabIndex={dock.collapsed?-1:undefined} aria-label="Move navigation" title="Hold or drag P. to move navigation. Tap to customize." data-player-tip="relocate" className="mobile-nav-tab mobile-dock-brand" {...relocation.brandHandlers}><Logo compact width={19} label=""/></button>
           {tabs.map(({ to, label, Icon, end }) => {
             const canSwitchAccounts = to === "/profile" && !!user;
             return (
@@ -241,7 +247,7 @@ function PhoneBar({user}) {
         </div>
         <NavLink to="/search" tabIndex={dock.collapsed?-1:undefined} aria-hidden={dock.collapsed||undefined} onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
       </>}
-      <button type="button" aria-label="Show navigation and search" aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1} data-mobile-dock-reveal className="mobile-dock-reveal" title="Tap or pull inward to reveal. Hold and drag to move." aria-description="Hold and drag to move navigation to another edge." {...grip}><span aria-hidden="true" className="mobile-dock-reveal-rim"/></button>
+      <button type="button" aria-label="Show navigation and search" aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1} data-mobile-dock-reveal className="mobile-dock-reveal" title="Tap or pull inward to reveal. Hold and drag to move." aria-description="Hold and drag to move navigation to another edge." {...relocation.gripHandlers}><span aria-hidden="true" className="mobile-dock-reveal-rim"/></button>
     </nav>
     {moreOpen && <MobileMoreSheet destinations={extras} onCustomize={customize} onClose={() => setMoreOpen(false)} />}
     {editing && <NavigationSettings mobile autoCollapse={autoCollapse} onAutoCollapseChange={changeAutoCollapse} mobilePosition={position.preference} mobileEdges={position.edges} onMobilePositionChange={position.setPosition} choices={phoneDefaults} pins={pins} links={links} close={()=>setEditing(false)} trigger={menuRef} save={save}/>}

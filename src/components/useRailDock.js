@@ -1,6 +1,7 @@
 import {useEffect,useRef,useLayoutEffect,useSyncExternalStore} from 'react';
 import {useLocation} from 'react-router-dom';
 import '@/components/rail-dock.css';
+import {railTarget,railPickupSlop,RAIL_PICKUP_MS,railLandingMotion} from '@/lib/railDragGeometry';
 import {RAIL_EDGES as edges,readRailPosition,setRailPosition,subscribeRailPosition} from '@/lib/railPosition';
 export function useRailPosition(){return useSyncExternalStore(subscribeRailPosition,readRailPosition,()=> 'left')}
 export default function useRailDock(){
@@ -97,16 +98,10 @@ export default function useRailDock(){
   }
   function render(commit=false){
    frame=0;
-   const distances=[px,innerWidth-px,py,innerHeight-py];
-   const closest=distances.indexOf(Math.min(...distances));
-   // Resist diagonal jitter in the middle, but allow precise corner placement.
-   const threshold=Math.min(46,10+Math.max(0,distances[closest])*.15);
-   if(distances[closest]+threshold<distances[edges.indexOf(next)]){
-    next=edges[closest];
-    el.dataset.target=next;
-   }
+   const target=railTarget({x:px,y:py},{left:0,top:0,right:innerWidth,bottom:innerHeight},edges,next);
+   if(target.edge!==next){next=target.edge;el.dataset.target=next;}
    // Let the target indicator lead. Turn the bar only near the destination.
-   if(el.dataset.edge!==next&&(commit||distances[edges.indexOf(next)]<Math.min(126,Math.min(innerWidth,innerHeight)*.18))){
+   if(el.dataset.edge!==next&&(commit||target.distance<target.turnDistance)){
     el.dataset.edge=next;
     measure();
     const vertical=el.dataset.edge==='left'||el.dataset.edge==='right';
@@ -130,7 +125,7 @@ export default function useRailDock(){
   // Capture on the actual button during pointerdown, while the pointer is live.
   // Window capture listeners still work if the browser rejects capture.
   try{handle.setPointerCapture(id)}catch{}
-  const timer=setTimeout(begin,300);
+  const timer=setTimeout(begin,RAIL_PICKUP_MS);
   function begin(){
    clearTimeout(timer);
    if(stopped||!el.isConnected||innerWidth<768)return stop();
@@ -154,7 +149,7 @@ export default function useRailDock(){
    const dx=p.clientX-x,dy=p.clientY-y;
    px=p.clientX;py=p.clientY;
    if(!active){
-    if(Math.hypot(dx,dy)<(p.pointerType==='touch'?9:6))return;
+    if(Math.hypot(dx,dy)<railPickupSlop(p.pointerType))return;
     begin();
     if(!active)return;
    }
@@ -192,11 +187,9 @@ export default function useRailDock(){
     if(nav.scrollHeight>nav.clientHeight)nav.scrollTop+=item.top-box.top+(item.height-box.height)/2;
    }
    if(!reduced && el.animate && el.isConnected&&rect.width&&end.width){
-    const dx=rect.left+rect.width/2-end.left-end.width/2;
-    const dy=rect.top+rect.height/2-end.top-end.height/2;
-    const distance=Math.hypot(dx,dy);
-    if(distance>0.5){watchLanding(el.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
-     {duration:Math.min(465,170+Math.sqrt(distance)*11),easing:'cubic-bezier(.22,.72,.25,1)'}));return;}
+    const motion=railLandingMotion(rect,end);
+    if(motion.distance>0.5){watchLanding(el.animate([{translate:motion.x+'px '+motion.y+'px'},{translate:'0px 0px'}],
+     {duration:motion.duration,easing:motion.easing}));return;}
    }
    reportSettled();
   }

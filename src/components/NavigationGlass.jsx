@@ -98,8 +98,9 @@ export function useGlassReflections(){
   const gripIsCollapsed=el=>el.closest(".mobile-tab-bar")?.dataset.collapsed==="true";
   const isMobilePane=el=>el.matches(".mobile-nav-pill,.mobile-nav-search");
   const rimIsVisible=el=>{
-    if(isGrip(el)&&!gripIsCollapsed(el))return false;
-    if(isMobilePane(el)&&gripIsCollapsed(el)&&!el.closest(".mobile-tab-bar")?.hasAttribute("data-dock-revealing"))return false;
+    const mobile=el.closest(".mobile-tab-bar"),dragging=mobile?.dataset.dockDragging==="true";
+    if(isGrip(el)&&(!gripIsCollapsed(el)||dragging))return false;
+    if(isMobilePane(el)&&gripIsCollapsed(el)&&!mobile?.hasAttribute("data-dock-revealing")&&!dragging)return false;
     return getComputedStyle(el).visibility!=="hidden";
   };
   const wakeRim=(el,measure=true)=>{
@@ -381,7 +382,7 @@ export function useGlassReflections(){
     });
     if(changed||[...activeSurfaces].some(el=>!el.isConnected))queueScan();
   });
-  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed","data-dock-revealing"]});
+  surfaces.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-nav-glass","data-edge","data-theme","data-collapsed","data-dock-revealing","data-mobile-edge","data-dock-dragging"]});
   surfaces.observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-public-palette","data-profile-palette-mode"]});
   visibility();document.addEventListener('visibilitychange',visibility);
   contrastMedia.addEventListener?.("change",queueScan);

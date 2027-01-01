@@ -47,8 +47,8 @@ test("tiny or invalid viewport degrades safely",()=>{
   assert.ok(mobileDockLanding("bottom",small,h).width>=0);
   assert.ok(mobileDockLanding("bottom",small,h).height>=0);
 });
- test("portrait rail fits with five full 48px tabs; short displays fall back",()=>{
- const rail=mobileDockRailSize(5);assert.deepEqual(rail,{width:60,height:318});
+ test("portrait rail fits with six full 48px tabs; short displays fall back",()=>{
+ const rail=mobileDockRailSize(6);assert.deepEqual(rail,{width:60,height:366});
  assert.deepEqual(mobileDockEligibleEdges(portrait,h,rail),["bottom","top","left","right"]);
  assert.deepEqual(mobileDockEligibleEdges({...portrait,usableBottom:portrait.top+240},h,rail),["bottom","top"]);
  });

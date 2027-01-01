@@ -1,8 +1,9 @@
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
-import {mobileDockBounds,mobileDockEligibleEdges,mobileDockLanding,normalizeMobileDockEdge,effectiveMobileDockEdge,selectMobileDockEdge,mobileDockRailSize,MOBILE_DOCK_HOLD_MS,mobileDockGripIntent} from "@/lib/mobileDockGeometry";
+import {flushSync} from "react-dom";
+import {RAIL_PICKUP_MS,railPickupSlop,railTarget,railGrab,railGrabPixels,railTranslate,railLandingMotion} from "@/lib/railDragGeometry";
+import {mobileDockBounds,mobileDockEligibleEdges,mobileDockLanding,normalizeMobileDockEdge,effectiveMobileDockEdge,mobileDockRailSize} from "@/lib/mobileDockGeometry";
 
 const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const isSide=edge=>edge==="left"||edge==="right";
 const bottomOnly=["bottom"];
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
@@ -66,99 +67,123 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
  return {edge,preference,edges,setPosition,geometry,getGeometry};
 }
 
-// A distinct stationary hold starts a drag; quick swipes/taps keep the normal
-// reveal gesture. No tab, menu or profile control is used as a drag surface.
-export function useMobileDockRelocation({navRef,position,dock,blocked,route}){
- const drag=useRef(null),timer=useRef(null),settle=useRef(null),animation=useRef(null);
- const latest=useRef({position,dock,blocked});latest.current={position,dock,blocked};
- const clearTimer=()=>{if(timer.current!==null){clearTimeout(timer.current);timer.current=null}};
- function clearDrag(){
-  clearTimer();drag.current=null;
-  const nav=navRef.current;
-  if(!nav)return;
-  nav.removeAttribute("data-dock-dragging");
-  nav.removeAttribute("data-dock-target");
-  nav.removeAttribute("data-dock-revealing");
-  nav.style.removeProperty("--public-dock-reveal-progress");
-  nav.style.removeProperty("--mobile-dock-drag-x");
-  nav.style.removeProperty("--mobile-dock-drag-y");
- }
- function finishMotion(){
-  const previous=settle.current;settle.current=null;
-  const nav=navRef.current;
-  if(!previous||!nav||reduced()||!nav.animate)return;
-  animation.current?.cancel();
-  const rect=nav.getBoundingClientRect();
-  const x=previous.left+previous.width/2-rect.left-rect.width/2;
-  const y=previous.top+previous.height/2-rect.top-rect.height/2;
-  if(Math.abs(x)+Math.abs(y)<2)return;
-  animation.current=nav.animate([{transform:"translate3d("+x+"px,"+y+"px,0)"},{transform:"none"}],
-   {duration:360,easing:"cubic-bezier(.16,1,.28,1)"});
-  const a=animation.current;
-  a.onfinish=()=>{if(animation.current===a){animation.current=null;window.dispatchEvent(new Event("public:rail-motion-settled"))}};
- }
- useLayoutEffect(finishMotion,[position.edge,dock.collapsed]);
- useEffect(()=>{
-  const cancel=()=>{if(drag.current){latest.current.dock.gripHandlers.onPointerCancel();clearDrag()}};
-  window.addEventListener("blur",cancel);window.addEventListener("resize",cancel);
-  document.addEventListener("visibilitychange",cancel);
-  return ()=>{cancel();clearTimer();animation.current?.cancel();animation.current=null;settle.current=null;window.removeEventListener("blur",cancel);window.removeEventListener("resize",cancel);document.removeEventListener("visibilitychange",cancel)};
- },[route,blocked]);
- function begin(event){
-  if(!event.isPrimary||event.button!==0||latest.current.blocked)return;
-  animation.current?.cancel();animation.current=null;
-  const id=event.pointerId,x=event.clientX,y=event.clientY;
-  drag.current={id,x,y,started:performance.now(),held:false,disqualified:false};
-  dock.gripHandlers.onPointerDown(event);
-  clearTimer();
-  timer.current=setTimeout(()=>{
-   timer.current=null;
-   const d=drag.current,nav=navRef.current,cur=latest.current;
-   if(!d||d.id!==id||d.disqualified||cur.blocked||!nav||!cur.dock.collapsed)return;
-   const geom=cur.position.getGeometry.current?.()??cur.position.geometry;
-   if(!geom||geom.edges.length<2)return;
-   d.held=true;d.geom=geom;d.candidate=cur.position.edge;d.rect=nav.querySelector(".mobile-dock-reveal")?.getBoundingClientRect()??nav.getBoundingClientRect();
-   cur.dock.gripHandlers.onPointerCancel();
-   nav.setAttribute("data-dock-dragging","true");nav.setAttribute("data-dock-target",d.candidate);
-   // Move the small clear grip itself. The complete dock expands at landing.
-  },MOBILE_DOCK_HOLD_MS);
- }
- function move(event){
-  const d=drag.current;
-  if(!d||d.id!==event.pointerId)return;
-  const dx=event.clientX-d.x,dy=event.clientY-d.y;
-  if(!d.held){
-   if(mobileDockGripIntent({elapsed:performance.now()-d.started,dx,dy})==="reveal"){
-    clearTimer();d.disqualified=true;
+// Shared desktop pickup: hold or drag P., rotate near the target and settle
+// magnetically. A quick pull on the *collapsed* grip still reveals normally.
+export function useMobileDockRelocation({navRef,position,dock,blocked,route,onCustomize}){
+ const cleanup=useRef(null),settling=useRef(null),suppress=useRef(false);
+ const latest=useRef({position,dock,blocked,onCustomize});latest.current={position,dock,blocked,onCustomize};
+ const report=()=>window.dispatchEvent(new Event("public:rail-motion-settled"));
+ useEffect(()=>()=>{cleanup.current?.();settling.current?.cancel()},[route,blocked]);
+ function start(e,fromGrip){
+  const cur=latest.current,nav=navRef.current,handle=e.currentTarget;
+  if(!e.isPrimary||e.button!==0||cur.blocked||!nav)return;
+  cleanup.current?.();suppress.current=false;
+  const id=e.pointerId,x=e.clientX,y=e.clientY,original=cur.position.edge;
+  const measured=cur.position.getGeometry.current?.()??cur.position.geometry;
+  const canRelocate=!!measured&&measured.edges.length>1;
+  const geom=measured??{bounds:{left:0,top:0,right:innerWidth,bottom:innerHeight},edges:[original]};
+  if(fromGrip)cur.dock.gripHandlers.onPointerDown(e);
+  const landing=settling.current;
+  if(landing?.playState==="running")landing.pause();
+  let active=false,stopped=false,disqualified=false,next=original,frame=0,base,grab,grabPixels,px=x,py=y;
+  const motionReduced= reduced();
+  const bounds=geom.bounds;
+  const viewport={left:bounds.left,top:bounds.top,right:bounds.right,bottom:bounds.bottom};
+  const measure=()=>{nav.style.translate="";base=nav.getBoundingClientRect()};
+  function render(commit=false){
+   frame=0;
+   const target=railTarget({x:px,y:py},viewport,geom.edges,next);
+   if(target.edge!==next){next=target.edge;nav.dataset.dockTarget=next}
+   if(nav.dataset.mobileEdge!==next&&(commit||target.distance<target.turnDistance)){
+    nav.dataset.mobileEdge=next;measure();grabPixels=railGrabPixels(next,base,grab);
    }
-   dock.gripHandlers.onPointerMove(event);return;
+   const offset=railTranslate({x:px,y:py},base,grabPixels,viewport);
+   nav.style.translate=offset.x+"px "+offset.y+"px";
   }
-  const nav=navRef.current;
-  if(!nav)return;
-  const b=d.geom.bounds,r=d.rect;
-  const x=Math.max(b.left-r.left,Math.min(b.right-r.right,dx));
-  const y=Math.max(b.top-r.top,Math.min(b.bottom-r.bottom,dy));
-  nav.style.setProperty("--mobile-dock-drag-x",x+"px");
-  nav.style.setProperty("--mobile-dock-drag-y",y+"px");
-  d.candidate=selectMobileDockEdge({x:event.clientX,y:event.clientY},b,d.geom.edges,d.candidate);
-  if(nav.dataset.dockTarget!==d.candidate)nav.dataset.dockTarget=d.candidate;
+  try{handle.setPointerCapture(id)}catch{}
+  const timer=setTimeout(begin,RAIL_PICKUP_MS);
+  function begin(){
+   clearTimeout(timer);
+   if(stopped||disqualified||!canRelocate||!nav.isConnected||innerWidth>=768)return;
+   const held=nav.getBoundingClientRect();
+   landing?.cancel();
+   nav.dataset.dockDragging="true";
+   nav.dataset.dockTarget=original;
+   // Keep the captured grip mounted but reveal the entire bar as it lifts.
+   if(fromGrip)latest.current.dock.gripHandlers.onPointerCancel();
+   measure();
+   if(!base.width||!base.height){delete nav.dataset.dockDragging;delete nav.dataset.dockTarget;return}
+   grab=railGrab(original,held,{x,y});grabPixels=railGrabPixels(original,base,grab);
+   active=true;suppress.current=true;
+   window.base44NativeBridge?.haptics?.impact("light");
+   render();
+  }
+  function move(p){
+   if(stopped||p.pointerId!==id)return;
+   px=p.clientX;py=p.clientY;
+   if(!active){
+    if(fromGrip){
+     if(Math.hypot(px-x,py-y)>=railPickupSlop(p.pointerType)){clearTimeout(timer);disqualified=true;}
+     latest.current.dock.gripHandlers.onPointerMove(p);return;
+    }
+    if(Math.hypot(px-x,py-y)<railPickupSlop(p.pointerType))return;
+    begin();if(!active)return;
+   }
+   if(p.cancelable)p.preventDefault();
+   if(!frame)frame=requestAnimationFrame(()=>render());
+  }
+  function stop(p){
+   if(stopped||(p&&p.pointerId!==id))return;
+   stopped=true;clearTimeout(timer);cleanup.current=null;
+   cancelAnimationFrame(frame);
+   window.removeEventListener("pointermove",move,true);window.removeEventListener("pointerup",stop,true);window.removeEventListener("pointercancel",stop,true);
+   window.removeEventListener("blur",cancel);window.removeEventListener("resize",cancel);
+   document.removeEventListener("visibilitychange",visibility);handle.removeEventListener("lostpointercapture",stop);
+   try{if(handle.hasPointerCapture?.(id))handle.releasePointerCapture(id)}catch{}
+   if(!active){
+    if(fromGrip){
+     if(p?.type==="pointerup")latest.current.dock.gripHandlers.onPointerUp(p);
+     else latest.current.dock.gripHandlers.onPointerCancel();
+    }
+    if(landing?.playState==="paused")landing.play();else report();
+    return;
+   }
+   const commit=p?.type==="pointerup"&&nav.isConnected&&innerWidth<768;
+   if(commit){px=p.clientX;py=p.clientY;render(true)}
+   const rect=nav.getBoundingClientRect();
+   nav.dataset.mobileEdge=commit?next:original;
+   nav.style.translate="";
+   if(commit){
+    // Commit the account's actual dock position before removing the drag layer.
+    flushSync(()=>{latest.current.position.setPosition(next);latest.current.dock.reveal()});
+    window.base44NativeBridge?.haptics?.impact("light");
+   }
+   delete nav.dataset.dockDragging;delete nav.dataset.dockTarget;
+   if(!commit)nav.dataset.mobileEdge=original;
+   const end=nav.getBoundingClientRect();
+   if(!motionReduced&&nav.animate&&rect.width&&end.width){
+    const m=railLandingMotion(rect,end);
+    if(m.distance>.5){
+     const a=nav.animate([{translate:m.x+"px "+m.y+"px"},{translate:"0px 0px"}],{duration:m.duration,easing:m.easing});
+     settling.current=a;const done=()=>{if(settling.current===a){settling.current=null;report()}};
+     a.onfinish=done;a.oncancel=done;return;
+    }
+   }
+   report();
+  }
+  const cancel=()=>stop(),visibility=()=>{if(document.hidden)cancel()};
+  cleanup.current=cancel;
+  handle.addEventListener("lostpointercapture",stop);
+  document.addEventListener("visibilitychange",visibility);
+  window.addEventListener("pointermove",move,true);window.addEventListener("pointerup",stop,true);window.addEventListener("pointercancel",stop,true);
+  window.addEventListener("blur",cancel);window.addEventListener("resize",cancel);
  }
- function end(event){
-  const d=drag.current;
-  clearTimer();
-  if(!d||d.id!==event.pointerId)return;
-  if(!d.held){drag.current=null;dock.gripHandlers.onPointerUp(event);return}
-  // Capture the dragged center before the edge changes size/orientation.
-  settle.current=navRef.current?.querySelector(".mobile-dock-reveal")?.getBoundingClientRect()??null;
-  const requested=d.candidate;
-  clearDrag();
-  position.setPosition(requested);
-  dock.reveal();
+ function click(e,fromGrip){
+  if(suppress.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppress.current=false;return}
+  if(fromGrip)latest.current.dock.gripHandlers.onClick(e);else latest.current.onCustomize();
  }
- function cancel(){
-  if(!drag.current)return;
-  dock.gripHandlers.onPointerCancel();clearDrag();
- }
- return {onPointerDown:begin,onPointerMove:move,onPointerUp:end,onPointerCancel:cancel,onLostPointerCapture:cancel,onClick:dock.gripHandlers.onClick,
-  onContextMenu:event=>event.preventDefault()};
+ return {
+  gripHandlers:{onPointerDown:e=>start(e,true),onClick:e=>click(e,true),onContextMenu:e=>e.preventDefault()},
+  brandHandlers:{onPointerDown:e=>start(e,false),onClick:e=>click(e,false),onDragStart:e=>e.preventDefault(),onContextMenu:e=>e.preventDefault()}
+ };
 }
