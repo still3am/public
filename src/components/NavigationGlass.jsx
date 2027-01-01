@@ -94,7 +94,14 @@ export function useGlassReflections(){
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
   const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]";
   const halo=createHaloActivity({allowed:()=>!document.hidden&&!reduced.matches});
-  const wakeRim=(el,measure=true)=>{if(!el?.matches(rimSelector)||!el.matches(selector))return;if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height||getComputedStyle(el).visibility==="hidden")return;}halo.pulse(el);};
+  const isGrip=el=>el.matches(".mobile-dock-reveal-rim");
+  const gripIsCollapsed=el=>el.closest(".mobile-tab-bar")?.dataset.collapsed==="true";
+  const wakeRim=(el,measure=true)=>{
+    if(!el?.matches(rimSelector)||!el.matches(selector))return;
+    if(isGrip(el)&&!gripIsCollapsed(el))return;
+    if(measure){const box=el.getBoundingClientRect();if(!box.width||!box.height||getComputedStyle(el).visibility==="hidden")return;}
+    halo.pulse(el,isGrip(el)?4800:undefined);
+  };
   let corner=0,navigation=false,level=0,echoX,echoY,settling=false;
   // Map the final radius at either end onto a quarter circle. Both coordinates
   // meet the straight section tangentially, even on a square search button.
@@ -277,6 +284,7 @@ export function useGlassReflections(){
   }
   // Measure only on resize. Each straight and semicircle gets time proportional to its length.
   const rims=new Set();
+  let visibleGrip=null;
   const wakeRims=()=>{for(const el of rims)wakeRim(el);};
   const wakeFocused=event=>{wakeRim(event.target.closest?.(".mobile-dock-reveal")?.querySelector(".mobile-dock-reveal-rim")||event.target.closest?.(selector));};
   const sizing=typeof ResizeObserver==="undefined"?null:new ResizeObserver(entries=>{
@@ -294,12 +302,13 @@ export function useGlassReflections(){
     for(const el of rims)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       sizing?.unobserve(el);rims.delete(el);
     }
-    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches&&getComputedStyle(el).visibility!=="hidden");
+    halo.prune(el=>el.isConnected&&el.matches(selector)&&!reduced.matches&&getComputedStyle(el).visibility!=="hidden"&&(!isGrip(el)||gripIsCollapsed(el)));
     scanFrame=0;
     for(const el of activeSurfaces)if(!el.isConnected||!el.matches(selector)||contrastMedia.matches){
       resetTone(el);activeSurfaces.delete(el);
     }
-    if(contrastMedia.matches)return;
+    if(contrastMedia.matches){visibleGrip=null;return;}
+    let nextGrip=null;
     const tones=[];
     const position=(scrollSource?.scrollTop||0)+(scrollSource?.scrollLeft||0);
     const light=(33+12*Math.sin(position/260)).toFixed(1)+"%";
@@ -307,7 +316,16 @@ export function useGlassReflections(){
       if(!rims.has(el)&&el.matches(rimSelector)){
         rims.add(el);sizing?.observe(el,{box:"border-box"});wakeRim(el);
       }
-      if(el.matches(".glass-sample,.mobile-dock-reveal-rim"))continue;
+      if(isGrip(el)){
+        // The grip is mounted even when invisible. Start a real lap on every
+        // collapsed-state entrance, not just its first DOM mount or hover.
+        if(gripIsCollapsed(el)&&getComputedStyle(el).visibility!=="hidden"){
+          nextGrip=el;
+          if(visibleGrip!==el)wakeRim(el);
+        }
+        continue;
+      }
+      if(el.matches(".glass-sample"))continue;
       activeSurfaces.add(el);
       // Do not sample the animated middle of a drag; the dock emits its final position.
       if(el.matches("[data-dragging=true]"))continue;
@@ -316,6 +334,7 @@ export function useGlassReflections(){
       const opaque=!backdropSupported||glassOpacity(parseFloat(getComputedStyle(el).getPropertyValue("--pm-glass-alpha")))>.74;
       for(const target of [el,...el.querySelectorAll(controls)])tones.push([target,opaque?"":toneAt(el,target)]);
     }
+    visibleGrip=nextGrip;
     for(const [target,tone] of tones){
       if(tone===(target.dataset.pmTone||""))continue;
       if(tone)target.dataset.pmTone=tone;else target.removeAttribute("data-pm-tone");
@@ -324,7 +343,7 @@ export function useGlassReflections(){
   const queueScan=()=>{if(!document.hidden&&!scanFrame)scanFrame=requestAnimationFrame(refresh)};
   const visibility=()=>{
     document.documentElement.toggleAttribute('data-public-motion-paused',document.hidden);
-    if(document.hidden){stop();halo.clear();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
+    if(document.hidden){visibleGrip=null;stop();halo.clear();clearTimeout(rest);cancelAnimationFrame(scanFrame);scanFrame=0;}else queueScan();
   };
   const scroll=event=>{
     if(!activeSurfaces.size||document.hidden)return;
@@ -359,7 +378,7 @@ export function useGlassReflections(){
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
   for(const [type,fn] of Object.entries(events))window.addEventListener(type,fn,{passive:true,capture:true});
   document.documentElement.addEventListener("pointerleave",clear);
-  const motionPreferenceChanged=()=>{stop();if(reduced.matches)halo.clear();else wakeRims();queueScan();};
+  const motionPreferenceChanged=()=>{stop();visibleGrip=null;if(reduced.matches)halo.clear();else wakeRims();queueScan();};
   reduced.addEventListener?.("change",motionPreferenceChanged);
   return ()=>{
     stop();halo.clear();document.removeEventListener('visibilitychange',visibility);document.documentElement.removeAttribute('data-public-motion-paused');

@@ -31,3 +31,11 @@ test("collapsed grip shares bounded rim orbit and scaled lighting",()=>{
  assert.ok(glass.includes('if(grip){if(surface)clear();wakeRim(grip);return;}'));
  assert.ok(glass.includes('getComputedStyle(el).visibility==="hidden"'));
 });
+
+test("grip animates immediately on each collapse, runs two quick laps, and pauses when hidden",()=>{
+ assert.ok(glass.includes('if(visibleGrip!==el)wakeRim(el)'));
+ assert.ok(glass.includes('halo.pulse(el,isGrip(el)?4800:undefined)'));
+ assert.ok(glass.includes('(!isGrip(el)||gripIsCollapsed(el))'));
+ assert.ok(css.includes('animation-duration:2.4s'));
+ assert.ok(css.includes('animation:pm-grip-halo-sweep 2.4s linear infinite'));
+});

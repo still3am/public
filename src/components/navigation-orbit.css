@@ -156,6 +156,7 @@
 /* A scaled instance of the very same orbit for the clear collapsed grip. */
 @media(prefers-reduced-motion:no-preference){
  .public-app[data-nav-glass=on] .mobile-dock-reveal-rim::before{
+  animation-duration:2.4s;
   --halo-axis:ellipse 13px 5px;--halo-echo:ellipse 9px 4px;
   --halo-wake-axis:ellipse 14px 5px;
   --halo-silk:ellipse 13px 5px;--halo-tail:ellipse 11px 5px;
@@ -165,6 +166,19 @@
   --pm-palette-rim:linear-gradient(145deg,#ffffff38,#a1d7ff0b 38%,#adbed31c 70%,#ffffff28);
  }
 }
+/* Older WebKit without CSS trigonometry can still show a moving light on
+   the masked rim rather than a blank or permanently illuminated grip. */
+@supports not (width:calc(1px * sin(1rad))){
+ @media(prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+  .public-app[data-nav-glass=on] .mobile-dock-reveal-rim::before{
+   --pm-orbit:linear-gradient(90deg,transparent 18%,#a1d7ff33 36%,#fff 50%,#b8e9ff7a 62%,transparent 82%);
+   background-size:240% 100%!important;
+   animation:pm-grip-halo-sweep 2.4s linear infinite;
+  }
+  @keyframes pm-grip-halo-sweep{from{background-position:150% 0}to{background-position:-150% 0}}
+ }
+}
+
 /* Halo pickup. The dock owns hold timing, pointer capture and cancellation. */
 @property --halo-pass{syntax:"<percentage>";inherits:false;initial-value:150%}
 @media (prefers-reduced-motion:no-preference){
