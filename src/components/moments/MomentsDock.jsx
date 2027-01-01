@@ -8,8 +8,6 @@ import "./moments-dock.css";
 const scopes=new Map([["discover","discover"],["following","following"],["mine","mine"]]);
 const tabPane=".reels-tabs[data-public-moments-tabs]";
 const actionPane="[data-public-moments-action]";
-// iPad Stage Manager and split windows can place system controls over the app\u0027s top corners.
-const ipadWindow=()=>typeof navigator!=="undefined"&&(navigator.maxTouchPoints||0)>1&&(/iPad/i.test(navigator.userAgent)||/Mac/i.test(navigator.platform));
 const interactive=".reels-header,.reels-back,.reel-actions,.reel-caption,.reel-menu,.moment-photo-controls,button,a,summary";
 function identifyTabs(tabs){
  for(const control of tabs.querySelectorAll("button,a")){
@@ -55,7 +53,7 @@ export default function MomentsDock(){
   return ()=>{alive=false;observer.disconnect();navRef.current=null;scopeRef.current=null;};
  },[]);
  const dock=useMobileDockCollapse({enabled:!!host&&auto,blocked:!host,route:location.pathname+location.search,navRef,scopeRef,edge:"top",scrollSelector:".reels-feed",paneSelector:tabPane+","+actionPane,hideSwipeThreshold:24,focusSelector:tabPane+" button[aria-pressed=true]",mediaQuery:"(min-width: 0px)",extraExcluded:interactive});
- useLayoutEffect(()=>{if(!host)return;host.header.setAttribute("data-public-moments-nav","");host.header.dataset.momentsTabletWindow=String(ipadWindow());host.tabs.setAttribute("data-public-moments-tabs","");for(const action of host.actions)action.setAttribute("data-public-moments-action","");return ()=>{host.header.removeAttribute("data-public-moments-nav");host.header.removeAttribute("data-moments-tablet-window");host.header.removeAttribute("data-collapsed");host.tabs.removeAttribute("data-public-moments-tabs");host.tabs.removeAttribute("inert");for(const action of host.actions){action.removeAttribute("data-public-moments-action");action.removeAttribute("data-moments-action-collapsed");action.removeAttribute("inert");}};},[host]);
+ useLayoutEffect(()=>{if(!host)return;host.header.setAttribute("data-public-moments-nav","");host.tabs.setAttribute("data-public-moments-tabs","");for(const action of host.actions)action.setAttribute("data-public-moments-action","");return ()=>{host.header.removeAttribute("data-public-moments-nav");host.header.removeAttribute("data-collapsed");host.tabs.removeAttribute("data-public-moments-tabs");host.tabs.removeAttribute("inert");for(const action of host.actions){action.removeAttribute("data-public-moments-action");action.removeAttribute("data-moments-action-collapsed");action.removeAttribute("inert");}};},[host]);
  useLayoutEffect(()=>{
   if(!host)return;
   host.header.dataset.collapsed=String(dock.collapsed);

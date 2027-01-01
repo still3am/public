@@ -25,7 +25,7 @@ test("existing Moments routes and tab behavior remain; only existing scope contr
  assert.ok(layer.includes('control.setAttribute("aria-label",label)'));
  assert.ok(layer.includes('host.tabs.toggleAttribute("inert",dock.collapsed)'));
  assert.ok(css.includes("font-size:0!important"));
- assert.ok(css.includes("width:var(--moments-tab-size);height:var(--moments-tab-size);min-height:44px"));
+ assert.ok(css.includes("width:44px;height:44px;min-height:44px"));
  assert.ok(css.includes("aria-pressed=true"));
  assert.ok(!layer.includes("onFollow")&&!layer.includes("momentsApi")&&!layer.includes("base44"));
 });
@@ -58,7 +58,7 @@ test("Back and create share the same motion and material without changing action
  assert.ok(layer.includes('action.toggleAttribute("inert",dock.collapsed)'));
  assert.ok(css.includes('[data-moments-action-collapsed=true]'));
  assert.ok(css.includes('--moment-scope-index:2'));
- assert.ok(css.includes('translateX(calc(var(--moment-scope-index) * (var(--moments-tab-size) + var(--moments-tab-gap))))'));
+ assert.ok(css.includes('translateX(calc(var(--moment-scope-index) * 46px))'));
  assert.ok(orbit.includes('[data-public-moments-action])::before'));
  assert.ok(glass.includes('data-moments-action-collapsed'));
  assert.equal(isOutwardDockSwipe("top",0,-26,24),true);
@@ -72,22 +72,16 @@ test("glare-free glass confines illumination to a thin masked edge",()=>{
  assert.ok(clean.includes("box-shadow:none!important;--pm-shine:0;--pm-return:0"));
  assert.ok(clean.includes("padding:1px;pointer-events:none"));
  assert.ok(clean.includes("background:var(--pm-orbit,transparent)"));
- assert.ok(clean.includes("top:calc(env(safe-area-inset-top,0px) + 7px + (clamp(46px,13.33vw,54px) + 8px - 44px)/2)!important"));
+ assert.ok(clean.includes("top:calc(env(safe-area-inset-top,0px) + 10px)!important"));
  assert.ok(clean.includes("prefers-reduced-transparency:reduce"));
 });
 
-test("larger center navigation and no side glare, with compact iPad window clearance",()=>{
+test("original Moments pill position is retained and icons are independently centered",()=>{
  const layer=read("src/components/moments/MomentsDock.jsx"),css=read("src/components/moments/moments-dock.css");
- assert.ok(css.includes("--moments-tab-size:clamp(46px,13.33vw,54px)"));
- assert.ok(css.includes("width:25px;height:25px;background:currentColor"));
- assert.ok(css.includes("var(--moments-tab-size) + var(--moments-tab-gap)"));
- assert.ok(layer.includes("navigator.maxTouchPoints"));
- assert.ok(layer.includes("host.header.dataset.momentsTabletWindow=String(ipadWindow())"));
- assert.ok(css.includes("padding-top:calc(env(safe-area-inset-top,0px) + 66px)!important"));
- assert.ok(css.includes("backdrop-filter:none!important"));
- assert.ok(css.includes("[data-public-moments-action]::after{content:none!important}"));
- for(const w of [320,375,390,430,600,767]){
-  const tab=Math.min(54,Math.max(46,w*.1333)),pill=tab*3+2*4+2*4+2;
-  assert.ok(pill+2*44+24<=w);
- }
+ assert.ok(!layer.includes("momentsTabletWindow"));
+ assert.ok(!css.includes("data-moments-tablet-window"));
+ assert.ok(css.includes("width:44px;height:44px;min-height:44px"));
+ assert.ok(css.includes("position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%)"));
+ assert.ok(css.includes("display:flex!important;align-items:center;justify-content:center"));
+ assert.ok(css.includes("translateX(calc(var(--moment-scope-index) * 46px))"));
 });
