@@ -220,7 +220,7 @@ export default function PlayerBar(){
       style={{"--player-sidebar-width":collapsed?"76px":"256px","--dock-drag":dragY+"px","--dock-fade":visualFade}}
       onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onTouchCancel={cancelGesture}
       onClickCapture={event=>{if(Date.now()<suppressClickUntil.current){event.preventDefault();event.stopPropagation();}}}>
-      <PlayerProgressHalo key={track.id} trackId={track.id} position={p.position} duration={p.duration} playing={p.isPlaying}/>
+      <PlayerProgressHalo key={track.id+":"+(coverFailed?"":(coverUrl??""))} coverUrl={coverFailed?"":coverUrl} trackId={track.id} position={p.position} duration={p.duration} playing={p.isPlaying}/>
       <div className="player-dock-layout">
         <button type="button" className="player-dock-track" data-player-tip="expand" onClick={()=>{window.dispatchEvent(new CustomEvent("public:player-tip-used",{detail:"expand"}));setFullOpen(true);}} aria-label="Open Now Playing" title={[track.title,track.artist||track.uploader_name].filter(Boolean).join(" · ")} aria-description={[track.title,track.artist||track.uploader_name].filter(Boolean).join(" · ")} aria-haspopup="dialog" aria-expanded={fullOpen}>
           <span key={track.id} className="player-dock-art">{coverUrl&&!coverFailed?<img src={coverUrl} alt="" onError={()=>setCoverFailed(true)}/>:<ListMusic size={21}/>}</span>

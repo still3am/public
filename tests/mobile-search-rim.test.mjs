@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const css=readFileSync(new URL("../src/components/navigation-orbit.css",import.meta.url),"utf8");
 const glass=readFileSync(new URL("../src/components/NavigationGlass.jsx",import.meta.url),"utf8");
-const shared=":is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])";
+const shared=":is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])";
 test("round Search and Return use the same original orbit and tail rules as navigation",()=>{
  assert.equal(css.split(shared).length-1,5);
  assert.ok(css.includes(shared+"::before"));
@@ -11,10 +11,10 @@ test("round Search and Return use the same original orbit and tail rules as navi
  assert.ok(css.includes("--pm-silk-lap:mod(var(--pm-lap) - 0.085, 2)"));
 });
 test("same measured radius and activity lifecycle for search and nav",()=>{
- assert.ok(glass.includes('const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]"'));
+ assert.ok(glass.includes('const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]"'));
  assert.ok(glass.includes('sizing?.observe(el,{box:"border-box"});wakeRim(el)'));
  assert.ok(css.includes(shared+"[data-pm-halo-active]::before"));
- assert.ok(css.includes("data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim)::before"));
+ assert.ok(css.includes("data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim)::before"));
 });
 test("round lighting follows its smaller radius instead of overlighting the whole button",()=>{
  assert.ok(css.includes("--halo-axis:circle calc(var(--r-edge) * 1.18)"));
@@ -59,4 +59,12 @@ test("the two main panes wake on every reveal and stop while fully collapsed",()
  assert.equal(visible(make('.mobile-dock-reveal-rim',true,false)),true);
  assert.equal(visible(make('.mobile-dock-reveal-rim',false,false)),false);
  assert.equal(visible(make('.mobile-dock-reveal-rim',true,false,"visible",true)),true);
+});
+
+test("Search page fields participate in the shared halo on focus, typing and reveal",()=>{
+ assert.ok(glass.includes('event.target.closest?.(".mobile-search-field,.desktop-page-search")'));
+ assert.ok(glass.includes('window.addEventListener("input",wakeSearch,{passive:true})'));
+ assert.ok(glass.includes('window.removeEventListener("input",wakeSearch)'));
+ assert.ok(glass.includes('if(newlyVisible)wakeRim(el,false)'));
+ assert.ok(css.includes(shared+"::before"));
 });

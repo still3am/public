@@ -12,15 +12,15 @@
 .player-progress-halo>svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 .player-halo-track{stroke:hsl(var(--foreground)/.14);stroke-width:1.1}
 .player-halo-played{stroke-width:1.65;stroke-linecap:round}
-.player-halo-head{stroke:var(--player-halo-tip);stroke-width:2.35;stroke-linecap:round}
+.player-halo-head{stroke:var(--player-halo-active-tip,var(--player-halo-tip));stroke-width:2.35;stroke-linecap:round}
 /* One filtered group, with a low continuous aura and a tapered optical tail.
    The sharp core is kept above it so the glass remains clear and readable. */
 .player-halo-aura{stroke-width:4.8;stroke-linecap:round;opacity:var(--player-halo-aura-opacity)}
-.player-halo-trail{stroke:var(--player-halo-bloom);stroke-width:6.5;stroke-linecap:round;opacity:.72}
-.player-halo-tip-bloom{stroke:var(--player-halo-tip);stroke-width:7.2;stroke-linecap:round;opacity:.92}
-.player-halo-light{stop-color:var(--player-halo-start)}
-.player-halo-blue{stop-color:var(--player-halo-middle)}
-.player-halo-silver{stop-color:var(--player-halo-end)}
+.player-halo-trail{stroke:var(--player-halo-active-bloom,var(--player-halo-bloom));stroke-width:6.5;stroke-linecap:round;opacity:.72}
+.player-halo-tip-bloom{stroke:var(--player-halo-active-tip,var(--player-halo-tip));stroke-width:7.2;stroke-linecap:round;opacity:.92}
+.player-halo-light{stop-color:var(--player-halo-active-start,var(--player-halo-start))}
+.player-halo-blue{stop-color:var(--player-halo-active-middle,var(--player-halo-middle))}
+.player-halo-silver{stop-color:var(--player-halo-active-end,var(--player-halo-end))}
 html .public-app[data-nav-glass=on] .player-surface.player-dock>.player-progress-halo{
  --player-halo-start:#506b89;--player-halo-middle:#79b7df;--player-halo-end:#8495af;--player-halo-tip:#407eae;--player-halo-bloom:#6cb8ed;--player-halo-aura-opacity:.62;
 }
@@ -177,3 +177,8 @@ html body .public-app[data-nav-glass=on] .player-surface.player-dock[data-pm-ton
   .player-dock-volume input:is(:active,:focus-visible)::-webkit-slider-thumb{transform:scale(1.25)}
   .player-dock-volume input:is(:active,:focus-visible)::-moz-range-thumb{transform:scale(1.25)}
 }
+
+/* Artwork-driven progress, with tone-specific legibility and neutral fallback. */
+.player-progress-halo{--player-halo-active-start:var(--player-halo-art-light-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-light-middle,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-light-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-light-tip,var(--player-halo-tip));--player-halo-active-bloom:var(--player-halo-art-bloom,var(--player-halo-bloom));}
+html.dark .public-app .player-surface.player-dock>.player-progress-halo,html .public-app .player-surface.player-dock[data-pm-tone=dark]>.player-progress-halo{--player-halo-active-start:var(--player-halo-art-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-middle,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-tip,var(--player-halo-tip));}
+html body .public-app .player-surface.player-dock[data-pm-tone=light]>.player-progress-halo{--player-halo-active-start:var(--player-halo-art-light-start,var(--player-halo-start));--player-halo-active-middle:var(--player-halo-art-light-middle,var(--player-halo-middle));--player-halo-active-end:var(--player-halo-art-light-end,var(--player-halo-end));--player-halo-active-tip:var(--player-halo-art-light-tip,var(--player-halo-tip));}

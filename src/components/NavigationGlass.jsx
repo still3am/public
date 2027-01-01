@@ -90,9 +90,9 @@ export function GlassControl({compact=false}){
 // One passive listener set for the dock, search, player and live preview.
 export function useGlassReflections(){
  useEffect(()=>{
-  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
+  const selector=".public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),.glass-sample";
   const reduced=matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-  const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]";
+  const rimSelector=".glass-sample,.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge]";
   const halo=createHaloActivity({allowed:()=>!document.hidden&&!reduced.matches});
   const isGrip=el=>el.matches(".mobile-dock-reveal-rim");
   const gripIsCollapsed=el=>el.closest(".mobile-tab-bar")?.dataset.collapsed==="true";
@@ -101,6 +101,7 @@ export function useGlassReflections(){
     const mobile=el.closest(".mobile-tab-bar");
     if(isGrip(el)&&!gripIsCollapsed(el))return false;
     if(isMobilePane(el)&&gripIsCollapsed(el)&&!mobile?.hasAttribute("data-dock-revealing"))return false;
+    if(el.getClientRects?.().length===0)return false;
     return getComputedStyle(el).visibility!=="hidden";
   };
   const wakeRim=(el,measure=true)=>{
@@ -291,6 +292,7 @@ export function useGlassReflections(){
   }
   // Measure only on resize. Each straight and semicircle gets time proportional to its length.
   const rims=new Set();
+  const rimSizes=new WeakMap();
   let visibleGrip=null;
   let visibleMobilePanes=new Set();
   const wakeRims=()=>{for(const el of rims)wakeRim(el);};
@@ -300,10 +302,12 @@ export function useGlassReflections(){
       const el=entry.target;
       const w=el.offsetWidth,h=el.offsetHeight;
       const radius=Math.min(w,h)/2;
-      if(!radius)continue;
+      if(!radius){rimSizes.set(el,false);continue;}
+      const newlyVisible=!rimSizes.get(el);rimSizes.set(el,true);
       const straight=Math.abs(w-h);
       el.style.setProperty("--pm-edge-radius",radius+"px");
       el.style.setProperty("--pm-edge-share",String(straight/(straight+Math.PI*radius)));
+      if(newlyVisible)wakeRim(el,false);
     }
   });
   function refresh(){
@@ -390,6 +394,8 @@ export function useGlassReflections(){
   window.addEventListener("public:navigation-glass",queueScan);
   const dockSettled=()=>{queueScan();wakeRims();};
   window.addEventListener("public:rail-motion-settled",dockSettled);
+  const wakeSearch=event=>{const field=event.target.closest?.(".mobile-search-field,.desktop-page-search");if(field)wakeRim(field);};
+  window.addEventListener("input",wakeSearch,{passive:true});
   window.addEventListener("focusin",wakeFocused);
   window.addEventListener("scroll",scroll,{capture:true,passive:true});
   const events={pointerdown:point,pointermove:point,pointerup:lift,pointercancel:clear,blur:clear};
@@ -405,6 +411,7 @@ export function useGlassReflections(){
     window.removeEventListener("resize",queueScan);
     window.removeEventListener("public:navigation-glass",queueScan);
     window.removeEventListener("public:rail-motion-settled",dockSettled);
+    window.removeEventListener("input",wakeSearch);
     window.removeEventListener("focusin",wakeFocused);
     contrastMedia.removeEventListener?.("change",queueScan);
     for(const el of activeSurfaces){resetTone(el)}

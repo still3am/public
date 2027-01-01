@@ -13,7 +13,7 @@
  }
  @supports (width:calc(1px * sin(1rad))){
  @media(prefers-reduced-motion:no-preference){
-  .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before,
+  .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before,
   .pm-nav-preview .glass-sample::before{
    --r-edge:var(--pm-edge-radius,30px);
    --s-edge:clamp(.0001,var(--pm-edge-share,.78),.9999);
@@ -54,14 +54,14 @@
  }
  }
  @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-  .pm-nav-preview .glass-sample::before,.public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before{content:none!important;animation:none!important}
+  .pm-nav-preview .glass-sample::before,.public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before{content:none!important;animation:none!important}
  }
 }
 
 /* Follow the actual perimeter through turns, including the loop seam. */
 @supports (width:mod(5px, 2px)){
  @media(prefers-reduced-motion:no-preference){
-  .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before,
+  .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before,
   .pm-nav-preview .glass-sample::before{
    --pm-silk-lap:mod(var(--pm-lap) - 0.085, 2);
    --pm-silk-travel:calc(clamp(0,var(--pm-silk-lap) / var(--s-edge),1) - clamp(0,(var(--pm-silk-lap) - 1) / var(--s-edge),1));
@@ -205,15 +205,15 @@
 }
 
 /* Preserve the current Halo phase while a listener is in another app or tab. */
-html[data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim)::before,
+html[data-public-motion-paused] .public-app[data-nav-glass=on] :is(aside.public-mini-rail[data-edge],.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim)::before,
 html[data-public-motion-paused] .glass-sample::before{animation-play-state:paused !important;}
 
 /* Pause the orbit exactly where it rests, rather than restarting its shape.
    Actual pointer/focus/settled scroll and dock transitions wake a short lap. */
 @media(prefers-reduced-motion:no-preference){
- .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before,
+ .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])::before,
  .pm-nav-preview .glass-sample::before{animation-play-state:paused;}
- .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])[data-pm-halo-active]::before,
+ .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.mobile-dock-reveal-rim,aside.public-mini-rail[data-edge])[data-pm-halo-active]::before,
  .public-app[data-nav-glass=on] aside.public-mini-rail[data-edge][data-dragging=true]::before,
  .pm-nav-preview .glass-sample[data-pm-halo-active]::before{animation-play-state:running;}
 }

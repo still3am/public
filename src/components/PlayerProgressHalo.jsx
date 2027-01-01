@@ -1,9 +1,13 @@
 import {useId,useLayoutEffect,useRef,useState} from "react";
-import {playerHaloPath,playerHaloProgress,playerHaloShouldEase,haloTime,playerHaloTrail} from "@/lib/playerHaloGeometry";
+import {playerHaloPath,playerHaloProgress,playerHaloShouldEase,haloTime,playerHaloTrail,playerHaloCoverStyle} from "@/lib/playerHaloGeometry";
+
+import {useColorPalette} from "@/hooks/useColorPalette";
 
 // One measured rounded outline, driven by the same clock as Now Playing.
 // No requestAnimationFrame ticker, synthetic progress or audio manipulation.
-export default function PlayerProgressHalo({trackId,position,duration,playing}){
+export default function PlayerProgressHalo({trackId,position,duration,playing,coverUrl}){
+ const palette=useColorPalette(coverUrl,true,5);
+ const coverStyle=coverUrl?playerHaloCoverStyle(palette):undefined;
  const ref=useRef(null),previous=useRef(null);
  const [geometry,setGeometry]=useState(null);
  const rawId=useId(),gradientId="public-player-progress-"+rawId.replace(/[^a-zA-Z0-9_-]/g,""),bloomId=gradientId+"-bloom";
@@ -28,7 +32,7 @@ export default function PlayerProgressHalo({trackId,position,duration,playing}){
  const current={trackId,position,duration,playing};
  const ease=playerHaloShouldEase(previous.current,current);
  useLayoutEffect(()=>{previous.current=current},[trackId,position,duration,playing]);
- return <div className="player-dock-mobile-progress player-progress-halo" ref={ref} role="progressbar" aria-label="Song progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.known?Math.floor(progress.percent):undefined} aria-valuetext={progress.known?haloTime(Math.min(duration,position))+" of "+haloTime(duration):"Duration unavailable"} data-smooth={ease?"true":"false"}>
+ return <div className="player-dock-mobile-progress player-progress-halo" ref={ref} style={coverStyle} data-cover-colored={coverStyle?"true":"false"} role="progressbar" aria-label="Song progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.known?Math.floor(progress.percent):undefined} aria-valuetext={progress.known?haloTime(Math.min(duration,position))+" of "+haloTime(duration):"Duration unavailable"} data-smooth={ease?"true":"false"}>
   {geometry?.path&&<svg aria-hidden="true" focusable="false" viewBox={`0 0 ${geometry.width} ${geometry.height}`} preserveAspectRatio="none">
    <defs><linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" className="player-halo-light"/><stop offset="46%" className="player-halo-blue"/><stop offset="100%" className="player-halo-silver"/></linearGradient>
     <filter id={bloomId} filterUnits="userSpaceOnUse" x="-7" y="-7" width={geometry.width+14} height={geometry.height+14} colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="2.1"/></filter>

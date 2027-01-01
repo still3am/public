@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {playerHaloPath,playerHaloProgress,playerHaloShouldEase,haloTime,playerHaloTrail} from "../src/lib/playerHaloGeometry.js";
+import {playerHaloPath,playerHaloProgress,playerHaloShouldEase,haloTime,playerHaloTrail,playerHaloCoverStyle} from "../src/lib/playerHaloGeometry.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("real rounded perimeter starts at top center and closes clockwise",()=>{
  assert.equal(playerHaloPath(320,66,22),"M 160 1.5 H 298 A 20.5 20.5 0 0 1 318.5 22 V 44 A 20.5 20.5 0 0 1 298 64.5 H 22 A 20.5 20.5 0 0 1 1.5 44 V 22 A 20.5 20.5 0 0 1 22 1.5 H 160 Z");
@@ -30,7 +30,7 @@ test("only continuous clock ticks ease; pause, seek and track changes snap",()=>
 });
 test("one real perimeter in mini-player, full desktop seek and song moment controls unchanged",()=>{
  const bar=read("src/components/PlayerBar.jsx"),halo=read("src/components/PlayerProgressHalo.jsx"),css=read("src/components/player-dock.css");
- assert.ok(bar.includes('<PlayerProgressHalo key={track.id} trackId={track.id} position={p.position} duration={p.duration} playing={p.isPlaying}/>'));
+ assert.ok(bar.includes('<PlayerProgressHalo key={track.id+":"+(coverFailed?"":(coverUrl??""))} coverUrl={coverFailed?"":coverUrl} trackId={track.id} position={p.position} duration={p.duration} playing={p.isPlaying}/>'));
  assert.ok(!bar.includes('width:percent+"%"'));
  assert.ok(bar.includes("<PlaybackSeekSlider"));
  assert.equal((bar.match(/<section aria-label="Music player"/g)||[]).length,1);
@@ -63,3 +63,13 @@ test("one real perimeter in mini-player, full desktop seek and song moment contr
  assert.ok(css.includes('--player-halo-bloom:#8fceff'));
  assert.ok(!css.includes('animation:player-halo'));
  });
+
+test("Cover Flow colors are safe, adapt to tone and reset for monochrome art",()=>{
+ assert.equal(playerHaloCoverStyle(["#8b8b8b","#4b4b4b","#e8e8e8"]),undefined);
+ assert.equal(playerHaloCoverStyle(["rgb(300,0,0)","url(evil)"]),undefined);
+ const style=playerHaloCoverStyle(["rgb(205, 65, 40)","#10b5cd"]);
+ assert.ok(style["--player-halo-art-start"].startsWith("rgb("));
+ assert.notEqual(style["--player-halo-art-start"],style["--player-halo-art-light-start"]);
+ assert.notEqual(style["--player-halo-art-start"],style["--player-halo-art-middle"]);
+ assert.ok(read("src/components/PlayerProgressHalo.jsx").includes("useColorPalette(coverUrl,true,5)"));
+});
