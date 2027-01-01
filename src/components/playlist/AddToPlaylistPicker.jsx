@@ -7,6 +7,7 @@ import {readAllPages} from '@/lib/readPages';
 import {addPlaylistTracks} from '@/lib/playlistActions';
 import {getPublishedTracks,peekPublishedTracks,subscribePublishedTracks} from '@/lib/catalogCache';
 import {selectShownSongs,validSelectedSongs} from '@/lib/playlistPickerSelection';
+import {freshPickerPart, schedulePickerRetry} from '@/lib/playlistPickerRecovery';
 import {createPortal} from 'react-dom';
 import {useState,useEffect,useMemo,useCallback,useRef} from 'react';
 import { readTrackMetadata } from '@/api/base44Client';
@@ -38,8 +39,8 @@ function ScopedSongPicker({playlist,onClose,onAdded,uid}){
    ]);
    if(request!==version.current||cleared.current)return;
    if(ownParts.current.uid!==user.id)ownParts.current={uid:user.id,uploads:[],saved:[]};
-   if(uploads.status==='fulfilled')ownParts.current.uploads=uploads.value;
-   if(saved.status==='fulfilled')ownParts.current.saved=saved.value;
+   ownParts.current.uploads=freshPickerPart(ownParts.current.uploads,uploads);
+   ownParts.current.saved=freshPickerPart(ownParts.current.saved,saved);
    const localRows=downloads.status==='fulfilled'?(downloads.value||[]).filter(row=>row._blob?.size).map(({_blob,_coverBlob,...row})=>({...row,_offline:true})):[];
    setOwn([...new Map([...localRows,...ownParts.current.uploads,...ownParts.current.saved].map(track=>[track.id,track])).values()]);
    if(uploads.status==='rejected'||saved.status==='rejected')setFailed(true);
@@ -50,7 +51,7 @@ function ScopedSongPicker({playlist,onClose,onAdded,uid}){
  useEffect(()=>{
   alive.current=true;cleared.current=false;
   const previousFocus=document.activeElement;dialog.current?.focus();
-  const clear=()=>{cleared.current=true;version.current++;setPublished([]);setOwn([]);setSelected(new Set());onClose();};
+  const clear=()=>{cleared.current=true;version.current++;ownParts.current={uid:null,uploads:[],saved:[]};setPublished([]);setOwn([]);setSelected(new Set());onClose();};
   const stop=subscribePublishedTracks(rows=>{if(alive.current&&!cleared.current)setPublished(rows);});
   window.addEventListener('account:cleared',clear);
 
@@ -60,7 +61,7 @@ function ScopedSongPicker({playlist,onClose,onAdded,uid}){
   };
  },[]);
  useEffect(()=>{load();const retry=()=>{if(alive.current&&!cleared.current){autoRetried.current=false;void load();}};window.addEventListener('online',retry);return()=>{version.current++;window.removeEventListener('online',retry);};},[load]);
- useEffect(()=>{if(!failed||saving||autoRetried.current)return;const timer=setTimeout(()=>{if(!document.hidden&&navigator.onLine&&!cleared.current){autoRetried.current=true;void load();}},30000);return()=>clearTimeout(timer);},[failed,saving,load]);
+ useEffect(()=>{if(!failed||saving||autoRetried.current)return;return schedulePickerRetry({canRun:()=>alive.current&&!cleared.current&&!autoRetried.current&&!lock.current&&navigator.onLine!==false,run:()=>{autoRetried.current=true;void load();}});},[failed,saving,load]);
  useEffect(()=>setLimit(60),[query,scope]);
  const existing=useMemo(()=>new Set(playlist?.track_ids||[]),[playlist]);
  const currentOwn=ownParts.current.uid===user?.id?own:[];
