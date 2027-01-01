@@ -70,6 +70,8 @@ const renderShelf=()=>{shelfRefIndex=0;shelfStateIndex=0;return shelf.default({c
 let tree=renderShelf();
 assert.equal(tree.props.children[0].props.hidden,false);assert.equal(tree.props.children[0].props.children[0].props.disabled,true);
 window.matchMedia=()=>({matches:false});tree.props.children[0].props.children[1].props.onClick();assert.deepEqual(moved,{left:340,behavior:"smooth"});
+tree.props.children[0].props.children[1].props.onClick();assert.deepEqual(moved,{left:680,behavior:"smooth"},"rapid wide-shelf clicks advance from the pending offset");
+tree.props.children[0].props.children[1].props.onClick();assert.deepEqual(moved,{left:800,behavior:"smooth"},"rapid repeat clamps to the real end");
 const region=tree.props.children[1],target={};let handled=false;region.props.onKeyDown({key:"End",target,currentTarget:target,preventDefault(){handled=true;}});assert.ok(handled);assert.deepEqual(moved,{left:800,behavior:"smooth"});
 handled=false;region.props.onKeyDown({key:"ArrowRight",target:{},currentTarget:target,preventDefault(){handled=true;}});assert.equal(handled,false,"song button arrow keys are not intercepted");
 globalThis.__shelf.current.scrollLeft=800;scrollListener();tree=renderShelf();assert.equal(tree.props.children[0].props.children[1].props.disabled,true);

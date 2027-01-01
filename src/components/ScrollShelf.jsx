@@ -35,10 +35,11 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
     }
    }
   };
-  const reset=()=>{requested.current=null;};
-  const invalidate=()=>{needsMeasure=true;requested.current=null;schedule();};
+  const reset=()=>{requested.current=null;clearTimeout(settle.current);};
+  const settled=()=>{if(!requested.current||Math.abs(element.scrollLeft-requested.current.left)<=2)reset();};
+  const invalidate=()=>{needsMeasure=true;reset();schedule();};
   element.addEventListener("scroll",schedule,{passive:true});
-  element.addEventListener("scrollend",reset);
+  element.addEventListener("scrollend",settled);
   element.addEventListener("pointerdown",reset,{passive:true});
   element.addEventListener("wheel",reset,{passive:true});
   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(invalidate):null;
@@ -53,25 +54,29 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
   mutations.observe(element,{childList:true,attributes:true,attributeFilter:["class","style"]});
   window.addEventListener("resize",invalidate);
   schedule();
-  return()=>{cancelAnimationFrame(frame);clearTimeout(settle.current);requested.current=null;element.removeEventListener("scroll",schedule);element.removeEventListener("scrollend",reset);element.removeEventListener("pointerdown",reset);element.removeEventListener("wheel",reset);mutations.disconnect();observer?.disconnect();window.removeEventListener("resize",invalidate);};
+  return()=>{cancelAnimationFrame(frame);clearTimeout(settle.current);requested.current=null;element.removeEventListener("scroll",schedule);element.removeEventListener("scrollend",settled);element.removeEventListener("pointerdown",reset);element.removeEventListener("wheel",reset);mutations.disconnect();observer?.disconnect();window.removeEventListener("resize",invalidate);};
  },[paged]);
- const behavior=()=>window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
- const goTo=index=>{
+ const behavior=()=>window.matchMedia?.("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
+ const goToOffset=(left,index=null)=>{
   const element=rail.current;if(!element)return;
-  const target=Math.max(0,Math.min(targets.current.length-1,index));
-  requested.current=target;
-  element.scrollTo({left:targets.current[target]||0,behavior:behavior()});
+  const next=clampShelfOffset(left,element.scrollWidth-element.clientWidth);
+  requested.current={left:next,index};
+  element.scrollTo({left:next,behavior:behavior()});
   clearTimeout(settle.current);settle.current=setTimeout(()=>{requested.current=null;},800);
+ };
+ const goTo=index=>{
+  if(!targets.current.length)return;
+  const target=Math.max(0,Math.min(targets.current.length-1,index));
+  goToOffset(targets.current[target],target);
  };
  const move=direction=>{
   const element=rail.current;if(!element)return;
-  if(paged)goTo((requested.current??state.index)+direction);
+  if(paged)goTo((requested.current?.index??state.index)+direction);
   else {
-   const stops=targets.current;
-   const current=stops[requested.current]??element.scrollLeft;
-   const target=shelfStep(stops,current,element.clientWidth,direction);
-   if(target===-1)element.scrollBy({left:direction*element.clientWidth*.85,behavior:behavior()});
-   else goTo(target);
+   // Start from the pending destination, not the mid-animation position.
+   // This also lets wide nested shelves advance with fast consecutive clicks.
+   const left=requested.current?.left??element.scrollLeft;
+   goToOffset(nextShelfOffset(targets.current,left,element.clientWidth,direction,element.scrollWidth-element.clientWidth));
   }
  };
  const onKeyDown=event=>{
@@ -117,6 +122,12 @@ export default function ScrollShelf({children,className="",label="Music shelf",p
 
 // Keep one familiar edge of the last page in view. Wide single children
 // (a nested grid, for example) still need intermediate scroll positions.
+function clampShelfOffset(value,end){return Math.max(0,Math.min(Math.max(0,end),Number.isFinite(value)?value:0));}
+function nextShelfOffset(stops,current,width,direction,end){
+ const left=clampShelfOffset(current,end);
+ const index=shelfStep(stops,left,width,direction);
+ return clampShelfOffset(index===-1?left+direction*width*.85:stops[index],end);
+}
 function shelfStep(stops,current,width,direction){
  const reach=width*.94;
  let best=-1,distance=0;
