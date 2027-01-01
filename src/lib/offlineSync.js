@@ -44,19 +44,17 @@ async function ready(userId){
 export async function getCloudList(userId){
  if(!userId)return [];
  const current=await owner(userId);
- const library=await readLibraryRows(base44.entities.LibraryItem,{user_id:userId});
- let user=current,legacy=[];
- try{user=await ready(userId);}catch{
-  // A failed migration must not erase existing selections. Do not mark
-  // migration complete or overwrite the array with a non-atomic update.
-  user=await owner(userId);
-  if(user.offline_migrated!==true){
-   try{legacy=await readLegacy(userId);}catch{/* Keep the confirmed User and Library selections. */}
-   user=await owner(userId);
-   if(user.offline_migrated===true)legacy=[]; // Another device completed it while we read.
-  }
- }
- return ids([...(user.offline_track_ids||[]),...legacy,...library.map(row=>row.track_id)]).map(id=>({id}));
+ // Reading the offline library must never attempt a migration or a cloud
+ // mutation. The built-in User bulk endpoint can reject writes with 405,
+ // independently of the read permission. Defer migration to an actual
+ // selection write; retain the legacy rows and LibraryItem read path.
+ const [library,legacy]=await Promise.all([
+  readLibraryRows(base44.entities.LibraryItem,{user_id:userId}),
+  current.offline_migrated===true?Promise.resolve([]):readLegacy(userId).catch(()=>[]),
+ ]);
+ const user=await owner(userId);
+ // A concurrent migration supersedes the old legacy rows and their removals.
+ return ids([...(user.offline_track_ids||[]),...(user.offline_migrated===true?[]:legacy),...library.map(row=>row.track_id)]).map(id=>({id}));
 }
 async function write(userId,operation,selection){
  await ready(userId);

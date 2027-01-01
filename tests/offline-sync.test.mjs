@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {readAllPages} from '../src/lib/readPages.js';
+import {createOfflineArtworkLoader} from '../src/lib/offlineArtwork.js';
 import {offlineOrderRows,sameOfflineOrder,validOfflineReorder} from '../src/lib/offlinePresentation.js';
 const data=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 let libraryRows=[];
@@ -29,9 +30,9 @@ globalThis.__offlineDeps={
 const src=fs.readFileSync('src/lib/offlineSync.js','utf8').replace(/^import[^;]+;/gm,'');
 const sync=await import(data('const {base44,readAllPages,readLibraryRows}=globalThis.__offlineDeps;\n'+src));
 let cloud=await sync.getCloudList('owner');
-assert.deepEqual(cloud.map(t=>t.id).sort(),['existing','legacy']);assert.equal(user.offline_migrated,true);
+assert.deepEqual(cloud.map(t=>t.id).sort(),['existing','legacy']);assert.equal(user.offline_migrated,false);assert.equal(writes,0,'opening the library is read-only');
 await Promise.all([sync.addCloudTrack('owner',{id:'phone'}),sync.addCloudTrack('owner',{id:'laptop'})]);
-assert.deepEqual(user.offline_track_ids.sort(),['existing','laptop','legacy','phone']);
+assert.deepEqual(user.offline_track_ids.sort(),['existing','laptop','legacy','phone']);assert.equal(user.offline_migrated,true);
 console.log('PASS legacy account/device migration and simultaneous device additions preserve every selection');
 libraryRows=[{track_id:'library-song'}];assert.ok((await sync.getCloudList('owner')).some(t=>t.id==='library-song'));assert.ok(!user.offline_track_ids.includes('library-song'),'library selections need no duplicate offline preference write');libraryRows=[];
 
@@ -51,9 +52,11 @@ legacy=[{tracks:JSON.stringify([{id:'legacy'},{id:'invalid id'}])}];
 libraryRows=[{track_id:'library'}];unsupported=true;
 const before405=writes;
 assert.deepEqual((await sync.getCloudList(user.id)).map(t=>t.id).sort(),['confirmed','legacy','library']);
-assert.equal(writes,before405+1);assert.equal(user.offline_migrated,false);
+assert.equal(writes,before405);assert.equal(user.offline_migrated,false);
 await Promise.all([sync.getCloudList(user.id),sync.getCloudList(user.id)]);
-await assert.rejects(sync.addCloudTrack(user.id,{id:'not-saved'}),/temporarily unavailable/);
+assert.equal(writes,before405,'read-only loads never call an unsupported write');
+await assert.rejects(sync.addCloudTrack(user.id,{id:'not-saved'}),/Method not allowed|temporarily unavailable/);
+await assert.rejects(sync.addCloudTrack(user.id,{id:'not-saved-again'}),/temporarily unavailable/);
 assert.equal(writes,before405+1);assert.deepEqual(user.offline_track_ids,['confirmed']);
 migrateWhileReading=true;
 assert.deepEqual((await sync.getCloudList(user.id)).map(t=>t.id).sort(),['latest','library'],'do not resurrect legacy rows after another device migrates');
@@ -95,6 +98,7 @@ const windowTarget=new EventTarget();globalThis.window=windowTarget;globalThis.l
 Object.defineProperty(globalThis,'navigator',{value:{onLine:true},configurable:true});
 globalThis.document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};
 const api={
+ createOfflineArtworkLoader,
  useAuth:()=>({user:{id:uid}}),useCallback:fn=>fn,useState:initial=>{const i=si++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},
  useRef:initial=>refs[ri++]??(refs[ri-1]={current:initial}),useEffect:fn=>effects.push(fn),
  requestPersistentStorage:async()=>true,getOfflineAccount:()=>offlineOwner,
