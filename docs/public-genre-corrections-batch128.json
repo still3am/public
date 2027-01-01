@@ -1,0 +1,560 @@
+{
+  "asOf": "2027-01-01T15:19:59.374Z",
+  "batch": 128,
+  "scope": "Approved public tracks only; metadata-only; 2 corrections, 15 retained, 1 held.",
+  "decisions": [
+    {
+      "id": "6a69e75c00488f76de63b07a",
+      "title": "Up&Up",
+      "artist": "Coldplay",
+      "duration_seconds": 405,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 405,
+      "source": "https://www.qobuz.com/us-en/album/a-head-full-of-dreams-coldplay/0190295998615; https://music.amazon.com/albums/B07VX61S73; Rock/alternative crossover"
+    },
+    {
+      "id": "6a69e75be832ee7b1581c2bb",
+      "title": "Everglow",
+      "artist": "Coldplay",
+      "duration_seconds": 283,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 283,
+      "source": "https://www.qobuz.com/us-en/album/a-head-full-of-dreams-coldplay/0190295998615; https://music.amazon.com/albums/B07VX61S73; Rock/alternative crossover"
+    },
+    {
+      "id": "6a69e72e89bef0c088c433ae",
+      "title": "A Head Full of Dreams",
+      "artist": "Coldplay",
+      "duration_seconds": 224,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 224,
+      "source": "https://www.qobuz.com/us-en/album/a-head-full-of-dreams-coldplay/0190295998615; https://music.amazon.com/albums/B07VX61S73; Rock/alternative crossover"
+    },
+    {
+      "id": "6a69e6df0cf74313a31a60d4",
+      "title": "Birds",
+      "artist": "Coldplay",
+      "duration_seconds": 229,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 229,
+      "source": "https://www.qobuz.com/us-en/album/a-head-full-of-dreams-coldplay/0190295998615; https://music.amazon.com/albums/B07VX61S73; Rock/alternative crossover"
+    },
+    {
+      "id": "6a69e7906b8e938e42a3c42d",
+      "title": "Paradise",
+      "artist": "Coldplay",
+      "duration_seconds": 279,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 279,
+      "source": "https://www.qobuz.com/us-en/album/mylo-xyloto-coldplay/5099955960458; https://music.amazon.com/tracks/B005XOPFWQ"
+    },
+    {
+      "id": "6a69e75be221a7e5581b15ab",
+      "title": "Every Teardrop Is a Waterfall",
+      "artist": "Coldplay",
+      "duration_seconds": 241,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 241,
+      "source": "https://www.qobuz.com/us-en/album/mylo-xyloto-coldplay/5099955960458; https://music.amazon.com/tracks/B005XOPFWQ"
+    },
+    {
+      "id": "6a69e71b99437946c53a9185",
+      "title": "Charlie Brown",
+      "artist": "Coldplay",
+      "duration_seconds": 285,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 285,
+      "source": "https://www.qobuz.com/us-en/album/mylo-xyloto-coldplay/5099955960458; https://music.amazon.com/tracks/B005XOPFWQ"
+    },
+    {
+      "id": "6a69e6d69d349e42453067e9",
+      "title": "Hypnotised - EP Mix",
+      "artist": "Coldplay",
+      "duration_seconds": 391,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 391,
+      "source": "https://www.qobuz.com/gb-en/album/kaleidoscope-ep-coldplay/0190295771454; https://music.amazon.com/albums/B072KP7XBZ; Rock/alternative crossover"
+    },
+    {
+      "id": "6a69e68fe655d38e14770b2d",
+      "title": "All I Can Think About Is You",
+      "artist": "Coldplay",
+      "duration_seconds": 275,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 275,
+      "source": "https://www.qobuz.com/gb-en/album/kaleidoscope-ep-coldplay/0190295771454; https://music.amazon.com/albums/B072KP7XBZ; Rock/alternative crossover"
+    },
+    {
+      "id": "6a69e78599060d1cb0ebbf8a",
+      "title": "Yellow",
+      "artist": "Coldplay",
+      "duration_seconds": 267,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 267,
+      "source": "https://music.apple.com/us/album/parachutes/1122782080; https://music.amazon.com/albums/B00KHIXP8O; alternative rock"
+    },
+    {
+      "id": "6a69e7362b12f1fcfe4b8a9f",
+      "title": "Trouble",
+      "artist": "Coldplay",
+      "duration_seconds": 273,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 273,
+      "source": "https://music.apple.com/us/album/parachutes/1122782080; https://music.amazon.com/albums/B00KHIXP8O; alternative rock"
+    },
+    {
+      "id": "6a69e7317e408d63da4fdf5c",
+      "title": "In My Place",
+      "artist": "Coldplay",
+      "duration_seconds": 227,
+      "genre": "Rock",
+      "target": "Rock",
+      "refSeconds": 227,
+      "source": "https://music.apple.com/us/album/a-rush-of-blood-to-the-head/1122775993; https://music.amazon.com/albums/B00KHEHEGM; alternative rock"
+    },
+    {
+      "id": "6a681aa0846be76908458efc",
+      "title": "Where Are Ü Now (with Justin Bieber)",
+      "artist": "Jack Ü, Skrillex, Diplo, Justin Bieber",
+      "duration_seconds": 250,
+      "genre": "Electronic",
+      "target": "Electronic",
+      "refSeconds": 250,
+      "source": "https://music.apple.com/us/album/skrillex-and-diplo-present-jack-%C3%BC/971262235; https://music.amazon.com/albums/B00U0AHRJW; electronic dance"
+    },
+    {
+      "id": "6a681a380d42e7e804046bea",
+      "title": "Mind (feat. Kai)",
+      "artist": "Jack Ü, Skrillex, Diplo, kai",
+      "duration_seconds": 242,
+      "genre": "Electronic",
+      "target": "Electronic",
+      "refSeconds": 242,
+      "source": "https://music.apple.com/us/album/skrillex-and-diplo-present-jack-%C3%BC/971262235; https://music.amazon.com/albums/B00U0AHRJW; electronic dance"
+    },
+    {
+      "id": "6a6819fc4f5ae07d4e41bf46",
+      "title": "To Ü (feat. AlunaGeorge)",
+      "artist": "Jack Ü, Skrillex, Diplo, Aluna, AlunaGeorge",
+      "duration_seconds": 237,
+      "genre": "Electronic",
+      "target": "Electronic",
+      "refSeconds": 237,
+      "source": "https://music.apple.com/us/album/skrillex-and-diplo-present-jack-%C3%BC/971262235; https://music.amazon.com/albums/B00U0AHRJW; electronic dance"
+    },
+    {
+      "id": "6a66eda39e14b12f47b3d877",
+      "title": "DUET",
+      "artist": "Sango",
+      "duration_seconds": 107,
+      "genre": "Electronic",
+      "target": "Hip-Hop",
+      "refSeconds": 107,
+      "source": "https://music.apple.com/us/album/rhythm-melody/6774830637; https://music.apple.com/us/album/g-o-instrumental/6818246868?i=6818247100; both main and instrumental release list Rap, exact title and duration, recording variant not changed"
+    },
+    {
+      "id": "6a66ed8f49704b853ce92c6f",
+      "title": "SETTLE",
+      "artist": "Sango",
+      "duration_seconds": 278,
+      "genre": "Electronic",
+      "target": "Hip-Hop",
+      "refSeconds": 278,
+      "source": "https://music.apple.com/us/album/rhythm-melody/6774830637; https://music.apple.com/us/album/g-o-instrumental/6818246868?i=6818247100; both main and instrumental release list Rap, exact title and duration, recording variant not changed"
+    }
+  ],
+  "holds": [
+    {
+      "id": "6a66edacd8452168bf50ae64",
+      "title": "BIG LITTLE LIES",
+      "artist": "Sango",
+      "album_name": "",
+      "duration_seconds": 163,
+      "genre": "Electronic",
+      "reason": "Original and instrumental duration 161s vs PUBLIC 163s, hold exact version"
+    }
+  ],
+  "preflight": [
+    {
+      "id": "6a69e7906b8e938e42a3c42d",
+      "title": "Paradise",
+      "artist": "Coldplay",
+      "duration_seconds": 279,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e78599060d1cb0ebbf8a",
+      "title": "Yellow",
+      "artist": "Coldplay",
+      "duration_seconds": 267,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e75c00488f76de63b07a",
+      "title": "Up&Up",
+      "artist": "Coldplay",
+      "duration_seconds": 405,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e75be832ee7b1581c2bb",
+      "title": "Everglow",
+      "artist": "Coldplay",
+      "duration_seconds": 283,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e75be221a7e5581b15ab",
+      "title": "Every Teardrop Is a Waterfall",
+      "artist": "Coldplay",
+      "duration_seconds": 241,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e7362b12f1fcfe4b8a9f",
+      "title": "Trouble",
+      "artist": "Coldplay",
+      "duration_seconds": 273,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e7317e408d63da4fdf5c",
+      "title": "In My Place",
+      "artist": "Coldplay",
+      "duration_seconds": 227,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e72e89bef0c088c433ae",
+      "title": "A Head Full of Dreams",
+      "artist": "Coldplay",
+      "duration_seconds": 224,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e71b99437946c53a9185",
+      "title": "Charlie Brown",
+      "artist": "Coldplay",
+      "duration_seconds": 285,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e6df0cf74313a31a60d4",
+      "title": "Birds",
+      "artist": "Coldplay",
+      "duration_seconds": 229,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e6d69d349e42453067e9",
+      "title": "Hypnotised - EP Mix",
+      "artist": "Coldplay",
+      "duration_seconds": 391,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e68fe655d38e14770b2d",
+      "title": "All I Can Think About Is You",
+      "artist": "Coldplay",
+      "duration_seconds": 275,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681aa0846be76908458efc",
+      "title": "Where Are Ü Now (with Justin Bieber)",
+      "artist": "Jack Ü, Skrillex, Diplo, Justin Bieber",
+      "duration_seconds": 250,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681a380d42e7e804046bea",
+      "title": "Mind (feat. Kai)",
+      "artist": "Jack Ü, Skrillex, Diplo, kai",
+      "duration_seconds": 242,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6819fc4f5ae07d4e41bf46",
+      "title": "To Ü (feat. AlunaGeorge)",
+      "artist": "Jack Ü, Skrillex, Diplo, Aluna, AlunaGeorge",
+      "duration_seconds": 237,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66edacd8452168bf50ae64",
+      "title": "BIG LITTLE LIES",
+      "artist": "Sango",
+      "album_name": "",
+      "duration_seconds": 163,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66eda39e14b12f47b3d877",
+      "title": "DUET",
+      "artist": "Sango",
+      "duration_seconds": 107,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66ed8f49704b853ce92c6f",
+      "title": "SETTLE",
+      "artist": "Sango",
+      "duration_seconds": 278,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "readback": [
+    {
+      "id": "6a69e7906b8e938e42a3c42d",
+      "title": "Paradise",
+      "artist": "Coldplay",
+      "duration_seconds": 279,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e78599060d1cb0ebbf8a",
+      "title": "Yellow",
+      "artist": "Coldplay",
+      "duration_seconds": 267,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e75c00488f76de63b07a",
+      "title": "Up&Up",
+      "artist": "Coldplay",
+      "duration_seconds": 405,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e75be832ee7b1581c2bb",
+      "title": "Everglow",
+      "artist": "Coldplay",
+      "duration_seconds": 283,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e75be221a7e5581b15ab",
+      "title": "Every Teardrop Is a Waterfall",
+      "artist": "Coldplay",
+      "duration_seconds": 241,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e7362b12f1fcfe4b8a9f",
+      "title": "Trouble",
+      "artist": "Coldplay",
+      "duration_seconds": 273,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e7317e408d63da4fdf5c",
+      "title": "In My Place",
+      "artist": "Coldplay",
+      "duration_seconds": 227,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e72e89bef0c088c433ae",
+      "title": "A Head Full of Dreams",
+      "artist": "Coldplay",
+      "duration_seconds": 224,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e71b99437946c53a9185",
+      "title": "Charlie Brown",
+      "artist": "Coldplay",
+      "duration_seconds": 285,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e6df0cf74313a31a60d4",
+      "title": "Birds",
+      "artist": "Coldplay",
+      "duration_seconds": 229,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e6d69d349e42453067e9",
+      "title": "Hypnotised - EP Mix",
+      "artist": "Coldplay",
+      "duration_seconds": 391,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69e68fe655d38e14770b2d",
+      "title": "All I Can Think About Is You",
+      "artist": "Coldplay",
+      "duration_seconds": 275,
+      "genre": "Rock",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681aa0846be76908458efc",
+      "title": "Where Are Ü Now (with Justin Bieber)",
+      "artist": "Jack Ü, Skrillex, Diplo, Justin Bieber",
+      "duration_seconds": 250,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681a380d42e7e804046bea",
+      "title": "Mind (feat. Kai)",
+      "artist": "Jack Ü, Skrillex, Diplo, kai",
+      "duration_seconds": 242,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6819fc4f5ae07d4e41bf46",
+      "title": "To Ü (feat. AlunaGeorge)",
+      "artist": "Jack Ü, Skrillex, Diplo, Aluna, AlunaGeorge",
+      "duration_seconds": 237,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66edacd8452168bf50ae64",
+      "title": "BIG LITTLE LIES",
+      "artist": "Sango",
+      "album_name": "",
+      "duration_seconds": 163,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66eda39e14b12f47b3d877",
+      "title": "DUET",
+      "artist": "Sango",
+      "duration_seconds": 107,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66ed8f49704b853ce92c6f",
+      "title": "SETTLE",
+      "artist": "Sango",
+      "duration_seconds": 278,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 462,
+    "screened_not_confirmed": 1958,
+    "unchanged": 729,
+    "unverified": 5515
+  }
+}
