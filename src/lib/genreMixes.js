@@ -1,6 +1,6 @@
 import {listenerAffinity,variedSongs,recordingKey} from './recommendationTaste.js';
 import {genreTracksFor,isGenrePlayable,newestGenreDate as addedAt,genrePlayCount as plays} from './genreCatalogue.js';
-import {listeningAffinities} from './recommendationSignals.js';
+import {buildPublicDNA} from './publicDNA.js';
 import {appearsInReleaseFeeds} from './releaseFeedVisibility.js';
 const formats = [
   ['essentials', 'Essentials', 'The most played songs in this genre.', ['#db1764', '#711fbd', '#251751']],
@@ -19,14 +19,13 @@ const hash = value => Array.from(value).reduce((total, char) =>
 export function buildGenreMixes(genre, tracks, {uid='',recent:history=[],savedIds=new Set(),favoriteTrackIds=[],favoriteArtists=[],dislikedTrackIds=[],recentSkipIds=[],sessions=[],day=Math.floor(Date.now()/86400000)}={}) {
   const all = genreTracksFor(tracks,genre).filter(isGenrePlayable);
   const excluded=new Set([...dislikedTrackIds,...recentSkipIds]);
-  const excludedRecordings=new Set(all.filter(t=>excluded.has(t.id)).map(recordingKey));
-  const usable=all.filter(t=>!excluded.has(t.id)&&!excludedRecordings.has(recordingKey(t)));
+  const dna=buildPublicDNA(all,{sessions,dislikedTrackIds,recentSkipIds,day});
+  const usable=all.filter(t=>!dna.isExcluded(t));
   const recent = [...usable].sort((a, b) => addedAt(b) - addedAt(a)||String(a.id).localeCompare(String(b.id)));
   const top = [...recent].sort((a, b) => plays(b) - plays(a));
   const rotationDay = day;
   const affinity=listenerAffinity({recent:history.filter(t=>!excluded.has(t.id)),savedIds,favoriteTrackIds,favoriteArtists});
-  const weights=listeningAffinities(sessions,usable,day);
-  const scores=new Map(usable.map(t=>[t.id,affinity(t)+Math.min(6,weights.get(t.id)||0)]));
+  const scores=new Map(usable.map(t=>[t.id,affinity(t)+dna.score(t,{track:.5,artist:.35,genre:.12,mood:.12,era:.08})]));
   const sources = {
     essentials: top,
     fresh: recent.filter(appearsInReleaseFeeds),

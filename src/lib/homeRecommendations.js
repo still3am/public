@@ -1,5 +1,6 @@
 import {similarity} from './similarRanking.js';
 import {recordingKey} from './recommendationTaste.js';
+import {buildPublicDNA} from './publicDNA.js';
 import { appearsInReleaseFeeds } from './releaseFeedVisibility.js';
 
 const normalize = (value) => String(value || '').trim().toLowerCase().replace(/[-‐‑–—]+/g, ' ').replace(/\s+/g, ' ');
@@ -40,10 +41,11 @@ export function buildHomeRecommendations(catalog, {
     if (!byId.has(track.id)) byId.set(track.id, track);
   }
 
+  const dna=buildPublicDNA([...byId.values()],{sessions:uid?sessions:[],dislikedTrackIds:taste?.disliked_track_ids,recentSkipIds:taste?.recent_skip_ids,day});
   const genreWeights = new Map();
   const artistWeights = new Map();
   const addTrackTaste = (track, points) => {
-    if (!track) return;
+    if (!track || dna.isExcluded(track)) return;
     addTaste(genreWeights, normalize(track.genre), points);
     addTaste(artistWeights, normalize(track.artist), points);
   };
@@ -67,7 +69,6 @@ export function buildHomeRecommendations(catalog, {
       lastPlayed.set(track.id,track.played_at||legacyRank);
       addTrackTaste(byId.get(track.id) || continueListening.get(track.id), Math.max(2, 7 - Math.floor(index / 3)));
     });
-    const perTrackSessions = new Map();
     const counted = new Set();
     const orderedSessions = [...sessions].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
     for (const session of orderedSessions) {
@@ -78,22 +79,15 @@ export function buildHomeRecommendations(catalog, {
       const id = session.track_id;
       pushRecent(id);
       lastPlayed.set(id,Math.max(lastPlayed.get(id)||0,Date.parse(session.started_at)||0));
-      const count = perTrackSessions.get(id) || 0;
-      if (count === 4) continue;
-      perTrackSessions.set(id, count + 1);
-      const track=byId.get(id),duration=Number(session.duration_seconds||track?.duration_seconds);
-      const completed=duration>0&&session.listened_seconds>=duration*.8;
-      const age=Number.isFinite(Date.parse(session.started_at))?Math.max(0,day-Date.parse(session.started_at)/86400000):30;
-      const recency=2**(-age/30);
-      addTrackTaste(track,(completed?5:session.listened_seconds>=30?3:1)*recency);
+      // Listening taste is scored once in PUBLIC DNA, independent of history display.
     }
   }
 
   const negative=(catalog||[]).filter(t=>taste?.disliked_track_ids?.includes(t.id));
-  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)&&!taste?.disliked_track_ids?.includes(track.id)&&!taste?.recent_skip_ids?.includes(track.id)).map((track, newestIndex) => {
+  const ranked = [...byId.values()].filter((track) => appearsInReleaseFeeds(track) && !dismissedIds.has(track.id)&&!dna.isExcluded(track)).map((track, newestIndex) => {
     const artist = normalize(track.artist);
     const genre = normalize(track.genre);
-    const score = -Math.min(10,negative.reduce((sum,t)=>sum+similarity(track,t)*.4,0))+(genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5
+    const score = -Math.min(10,negative.reduce((sum,t)=>sum+similarity(track,t)*.4,0))+(genreWeights.get(genre) || 0) + (artistWeights.get(artist) || 0) * 1.5 + dna.score(track,{track:0,artist:1.25,genre:1,mood:.2,era:.15})
       + (followedIds.has(track.uploader_id) ? 11 : 0) + (favoriteIds.has(track.id) ? 16 : 0);
     return { track, artist: artist || track.id, genre, score,
       popularity: Math.max(0, Number(track.play_count) || 0),
@@ -114,7 +108,7 @@ export function buildHomeRecommendations(catalog, {
     genres.get(row.genre).rows.push(row);
   }
   const genreList = [...genres.entries()].sort(([a, first], [b, second]) =>
-    (genreWeights.get(b) || 0) - (genreWeights.get(a) || 0)
+    (genreWeights.get(b) || 0)+dna.genreWeight(b) - (genreWeights.get(a) || 0)-dna.genreWeight(a)
     || relevance(first.rows[0], second.rows[0])
     || first.name.localeCompare(second.name)
   ).slice(0, 8).map(([, value]) => value);

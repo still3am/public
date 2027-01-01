@@ -1,14 +1,16 @@
 import {similarity} from './similarRanking.js';
 import {listenerAffinity,variedSongs} from './recommendationTaste.js';
 import {appearsInReleaseFeeds} from './releaseFeedVisibility.js';
-import {listeningAffinities,mergeListeningSessions} from './recommendationSignals.js';
+import {mergeListeningSessions} from './recommendationSignals.js';
+import {buildPublicDNA} from './publicDNA.js';
 const clean=value=>String(value||'').trim().toLowerCase();
 const hash=value=>{let n=2166136261;for(const c of String(value))n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^(n>>>16),2246822507);return(n^(n>>>13))>>>0;};
 const genreMatch=(track,genres)=>genres.some(genre=>clean(track.genre).includes(genre));
 export function buildPersonalMixes(catalog,{recent=[],sessions=[],savedIds=new Set(),genres=[],favoriteTrackIds=[],favoriteArtists=[],uid='',dislikedTrackIds=[],recentSkipIds=[],day=Math.floor(Date.now()/86400000)}={}){
- const disliked=new Set(dislikedTrackIds),skipped=new Set(recentSkipIds);
- const negatives=(catalog||[]).filter(t=>disliked.has(t.id));
- const seen=new Set(),tracks=(catalog||[]).filter(t=>t?.id&&!disliked.has(t.id)&&!skipped.has(t.id)&&t.is_published===true&&appearsInReleaseFeeds(t)&&(t.audio_url||t._private_audio)&&!seen.has(t.id)&&seen.add(t.id));
+ const disliked=new Set(dislikedTrackIds);
+ const negatives=(catalog||[]).filter(t=>disliked.has(t.id)).map(t=>({artist:t.artist,genre:t.genre,mood:t.mood,bpm:t.bpm,catalog_metadata:t.catalog_metadata||{}}));
+ const dna=buildPublicDNA(catalog,{sessions,dislikedTrackIds,recentSkipIds,day});
+ const seen=new Set(),tracks=(catalog||[]).filter(t=>t?.id&&!dna.isExcluded(t)&&t.is_published===true&&appearsInReleaseFeeds(t)&&(t.audio_url||t._private_audio)&&!seen.has(t.id)&&seen.add(t.id));
  const byId=new Map(tracks.map(t=>[t.id,t]));
  const confirmed=mergeListeningSessions(sessions).filter(row=>row.listened_seconds>=5).map(row=>byId.get(row.track_id)).filter(Boolean);
  const played=[...new Map([...recent.map(t=>byId.get(t.id)).filter(Boolean),...confirmed].map(t=>[t.id,t])).values()],heard=new Set(played.map(t=>t.id));
@@ -17,14 +19,7 @@ export function buildPersonalMixes(catalog,{recent=[],sessions=[],savedIds=new S
  const chosenArtists=favoriteArtists.map(clean);
  const artists=new Set([...seeds,...played,...tracks.filter(t=>savedIds.has(t.id))].map(t=>clean(t.artist)).filter(Boolean));
  const listeningAffinity=listenerAffinity({recent:played,savedIds,favoriteTrackIds,favoriteArtists});
- const scores=listeningAffinities(sessions,tracks,day),artistScores=new Map(),genreScores=new Map();
- for(const [id,score] of scores){
-  const song=byId.get(id);if(!song)continue;
-  const artist=clean(song.artist),genre=clean(song.genre);
-  if(artist)artistScores.set(artist,(artistScores.get(artist)||0)+score);
-  if(genre)genreScores.set(genre,(genreScores.get(genre)||0)+score);
- }
- const learned=t=>Math.min(7,artistScores.get(clean(t.artist))||0)+Math.min(4,genreScores.get(clean(t.genre))||0)+Math.min(6,scores.get(t.id)||0);
+ const learned=t=>dna.score(t,{track:.5,artist:.58,genre:.22,mood:.12,era:.08});
  const affinity=t=>listeningAffinity(t)+learned(t)-Math.min(6,negatives.reduce((n,d)=>n+similarity(t,d)*.3,0))+(genreMatch(t,preferred)?4:0)+(artists.has(clean(t.artist))?3:0)+(chosenArtists.some(name=>clean(t.artist).includes(name))?5:0)+(favoriteIds.has(t.id)?6:0);
  // Score each track once per build, not on every sort comparison. The same
  // track may appear in multiple shelves, so retain its score across those sorts.
