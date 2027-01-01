@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T11:20:33.946Z",
+  "asOf": "2027-01-01T11:50:06.927Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch120 exact readback. 1098 independently verified distinct records (419 corrected, 679 unchanged), 1997 screened/unconfirmed, 5569 without per-ID outcome. Historical 1436 verified corrections distinct from this pass; 615 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch121 exact readback. 1110 independently verified distinct records (427 corrected, 683 unchanged), 1989 screened/unconfirmed, 5565 without per-ID outcome. Historical 1444 verified corrections distinct from this pass; 607 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -337,9 +337,9 @@
       "Hip-Hop",
       2621,
       11,
-      146,
+      150,
       285,
-      2179
+      2175
     ],
     [
       "Holiday",
@@ -504,9 +504,9 @@
     [
       "Other",
       901,
-      286,
+      294,
       0,
-      237,
+      229,
       378
     ],
     [

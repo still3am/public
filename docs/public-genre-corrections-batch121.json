@@ -1,0 +1,330 @@
+{
+  "batch": 121,
+  "asOf": "2027-01-01T11:50:06.927Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6aff82c9ca7648450aeec6d9",
+        "title": "Only When I Walk Away",
+        "artist": "Justin Timberlake",
+        "album_name": "The 20/20 Experience - 2 of 2 (Deluxe)",
+        "duration_seconds": 426,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 425,
+      "source": "https://www.qobuz.com/us-en/album/the-20-20-experience-2-of-2-deluxe-justin-timberlake/0886444128278",
+      "reason": "Original RCA deluxe album Pop"
+    },
+    {
+      "row": {
+        "id": "6aff7d72c6343514d0950c91",
+        "title": "Murder (feat. JAY-Z)",
+        "artist": "Justin Timberlake, JAŸ-Z",
+        "album_name": "The 20/20 Experience - 2 of 2 (Deluxe)",
+        "duration_seconds": 308,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 307,
+      "source": "https://www.qobuz.com/us-en/album/the-20-20-experience-2-of-2-deluxe-justin-timberlake/0886444128278",
+      "reason": "Original RCA deluxe album Pop with Jay-Z"
+    },
+    {
+      "row": {
+        "id": "6aff7e54f089d729f961566e",
+        "title": "NO MORE GHOSTS",
+        "artist": "Yeat, Kid Cudi",
+        "album_name": "ADL",
+        "duration_seconds": 171,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 170,
+      "source": "https://www.qobuz.com/us-en/album/adl-yeat/cl0krkdhdjw4w",
+      "reason": "Original Field Trip/Capitol ADL recording with Kid Cudi, Hip-Hop/Rap"
+    },
+    {
+      "row": {
+        "id": "6aff7deeb5f0d25cc6f1bfc1",
+        "title": "My Time",
+        "artist": "Yeat, Swizz Beatz",
+        "album_name": "ADL",
+        "duration_seconds": 210,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 209,
+      "source": "https://www.qobuz.com/us-en/album/adl-yeat/cl0krkdhdjw4w",
+      "reason": "Original Field Trip/Capitol ADL with Swizz Beatz, Hip-Hop/Rap"
+    },
+    {
+      "row": {
+        "id": "6aff7a3c0f94ef3e41aeda43",
+        "title": "Nobody New",
+        "artist": "The Marías",
+        "album_name": "Back To Me",
+        "duration_seconds": 215,
+        "genre": "Other"
+      },
+      "target": "Pop",
+      "refSeconds": 215,
+      "source": "https://www.qobuz.com/us-en/album/nobody-new-the-marias/qshlty4kqwjja",
+      "reason": "Original Nice Life/Atlantic Pop single"
+    },
+    {
+      "row": {
+        "id": "6aff78ab09ce26d43d8c0078",
+        "title": "No BS (feat. Kevin McCall)",
+        "artist": "Chris Brown, Kevin McCall",
+        "album_name": "F.A.M.E. (Expanded Edition)",
+        "duration_seconds": 248,
+        "genre": "Other"
+      },
+      "target": "R&B",
+      "refSeconds": 247,
+      "source": "https://www.qobuz.com/be-fr/album/fame-expanded-edition-chris-brown/qmbtwdzrp8kka",
+      "reason": "Original Sony F.A.M.E. expanded recording R&B"
+    },
+    {
+      "row": {
+        "id": "6aff796b435e42b6af54bbe1",
+        "title": "No Me Hables de Amor",
+        "artist": "Casper Magico, Anuel AA",
+        "album_name": "No Me Hables de Amor",
+        "duration_seconds": 202,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 201,
+      "source": "https://music.apple.com/us/album/no-me-hables-de-amor-feat-anuel-aa-single/1209208746 ; https://www.qobuz.com/gb-en/album/no-me-hables-de-amor-casper-magico/ey3iwk7qq63sb",
+      "reason": "Original Los Magicos single Apple Urbano Latino"
+    },
+    {
+      "row": {
+        "id": "6aff78f729605ab3613c4b63",
+        "title": "No Entiendo",
+        "artist": "JHAYCO, Eladio Carrion, Omar Courtz",
+        "album_name": "Le Clique: Vida Rockstar (X)",
+        "duration_seconds": 244,
+        "genre": "Other"
+      },
+      "target": "Urbano",
+      "refSeconds": 244,
+      "source": "https://www.qobuz.com/no-en/album/le-clique-vida-rockstar-x-jhayco/rinxfhin5410b ; https://music.apple.com/us/album/le-clique-vida-rockstar-x/1761909009",
+      "reason": "Original UMG Latin album Apple Urbano Latino"
+    },
+    {
+      "row": {
+        "id": "6b1893a639ed533aef1bda6e",
+        "title": "Tobey (feat. Big Sean and BabyTron)",
+        "artist": "Eminem, Big Sean, BabyTron",
+        "album_name": "The Death of Slim Shady (Coup De Grâce)",
+        "duration_seconds": 285,
+        "genre": "Hip-Hop"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 284,
+      "source": "https://www.qobuz.com/us-en/album/tobey-eminem-big-sean-babytron/fdvktvddl96fc ; https://music.apple.com/us/album/tobey-single/1755057560",
+      "reason": "Original Shady/Interscope Hip-Hop/Rap single"
+    },
+    {
+      "row": {
+        "id": "6b1893ab15c8151801534215",
+        "title": "Together Forever (Big Sean & The Alchemist)",
+        "artist": "Big Sean, The Alchemist",
+        "album_name": "Together Forever",
+        "duration_seconds": 182,
+        "genre": "Hip-Hop"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 181,
+      "source": "https://www.qobuz.com/us-en/album/together-forever-the-alchemist-big-sean/esn6muk2ro45b ; https://music.apple.com/us/album/together-forever-single/1762895705",
+      "reason": "Original Def Jam single Hip-Hop/Rap"
+    },
+    {
+      "row": {
+        "id": "6b1893944321b32f798cf803",
+        "title": "Paradise - Extended",
+        "artist": "Big Sean",
+        "album_name": "Dark Sky Paradise",
+        "duration_seconds": 215,
+        "genre": "Hip-Hop"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 215,
+      "source": "https://www.qobuz.com/us-en/album/dark-sky-paradise-big-sean/0060254723791",
+      "reason": "Original Def Jam extended recording"
+    },
+    {
+      "row": {
+        "id": "6b18938156540061409bd45b",
+        "title": "Precision",
+        "artist": "Big Sean",
+        "album_name": "Precision",
+        "duration_seconds": 167,
+        "genre": "Hip-Hop"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 167,
+      "source": "https://www.qobuz.com/us-en/album/precision-big-sean/zjnc4m6ydzkja",
+      "reason": "Original Def Jam single Hip-Hop/Rap"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b1893ab15c8151801534215",
+      "title": "Together Forever (Big Sean & The Alchemist)",
+      "artist": "Big Sean, The Alchemist",
+      "album_name": "Together Forever",
+      "duration_seconds": 182,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1893a639ed533aef1bda6e",
+      "title": "Tobey (feat. Big Sean and BabyTron)",
+      "artist": "Eminem, Big Sean, BabyTron",
+      "album_name": "The Death of Slim Shady (Coup De Grâce)",
+      "duration_seconds": 285,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1893944321b32f798cf803",
+      "title": "Paradise - Extended",
+      "artist": "Big Sean",
+      "album_name": "Dark Sky Paradise",
+      "duration_seconds": 215,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b18938156540061409bd45b",
+      "title": "Precision",
+      "artist": "Big Sean",
+      "album_name": "Precision",
+      "duration_seconds": 167,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff82c9ca7648450aeec6d9",
+      "title": "Only When I Walk Away",
+      "artist": "Justin Timberlake",
+      "album_name": "The 20/20 Experience - 2 of 2 (Deluxe)",
+      "duration_seconds": 426,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7e54f089d729f961566e",
+      "title": "NO MORE GHOSTS",
+      "artist": "Yeat, Kid Cudi",
+      "album_name": "ADL",
+      "duration_seconds": 171,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7deeb5f0d25cc6f1bfc1",
+      "title": "My Time",
+      "artist": "Yeat, Swizz Beatz",
+      "album_name": "ADL",
+      "duration_seconds": 210,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7d72c6343514d0950c91",
+      "title": "Murder (feat. JAY-Z)",
+      "artist": "Justin Timberlake, JAŸ-Z",
+      "album_name": "The 20/20 Experience - 2 of 2 (Deluxe)",
+      "duration_seconds": 308,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff7a3c0f94ef3e41aeda43",
+      "title": "Nobody New",
+      "artist": "The Marías",
+      "album_name": "Back To Me",
+      "duration_seconds": 215,
+      "genre": "Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff796b435e42b6af54bbe1",
+      "title": "No Me Hables de Amor",
+      "artist": "Casper Magico, Anuel AA",
+      "album_name": "No Me Hables de Amor",
+      "duration_seconds": 202,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff78f729605ab3613c4b63",
+      "title": "No Entiendo",
+      "artist": "JHAYCO, Eladio Carrion, Omar Courtz",
+      "album_name": "Le Clique: Vida Rockstar (X)",
+      "duration_seconds": 244,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff78ab09ce26d43d8c0078",
+      "title": "No BS (feat. Kevin McCall)",
+      "artist": "Chris Brown, Kevin McCall",
+      "album_name": "F.A.M.E. (Expanded Edition)",
+      "duration_seconds": 248,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "title": "Not a Bad Thing",
+      "reason": "688 vs 691 seconds original combined album track"
+    },
+    {
+      "title": "My Way",
+      "reason": "Exact recording duration not found"
+    },
+    {
+      "title": "Muñekita",
+      "reason": "Duration matches but specific genre unresolved"
+    },
+    {
+      "title": "No Woman No Cry",
+      "reason": "Duration snippet could relate to another track; exact duration association unconfirmed"
+    }
+  ],
+  "historicalCorrections": 1444,
+  "remainingOther": 607,
+  "independentVerified": 1110
+}
