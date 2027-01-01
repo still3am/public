@@ -137,9 +137,6 @@ export default function PlayerBar(){
   };
   const touchStart=event=>{
     if(exiting || !window.matchMedia(MOBILE_DOCK).matches)return;
-    // A vertical side capsule is a control rail, not a swipe-to-dismiss panel.
-    const mobileEdge=event.currentTarget.closest(".public-app")?.querySelector(".mobile-tab-bar")?.dataset.mobileDocked;
-    if(mobileEdge==="left"||mobileEdge==="right")return;
     if(event.touches.length!==1){cancelGesture();return;}
     suppressClickUntil.current=0;
     const control=event.target.closest?.("button,a,input,[role=slider]");

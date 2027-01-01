@@ -35,7 +35,9 @@ test("both panes rotate, collapse in their edge direction and keep finger-sized 
  assert.ok(css.includes('--pm-edge-x:calc(100% - var(--pm-cross))'));
  assert.ok(hook.includes('nav.style.translate=offset.x'));
  assert.ok(css.includes('width:7px!important;height:39px!important'));
- assert.ok(css.includes('opacity:1!important;visibility:visible!important;transform:none!important'));
+ assert.ok(css.includes('opacity:0!important;visibility:hidden!important;transition:none!important;pointer-events:none!important'));
+ assert.ok(css.includes('opacity:1!important;visibility:visible!important'));
+ assert.ok(hook.includes('keepCollapsedForRelocation(next)'));
 });
 test("top and side nav do not count as bottom content obstruction",()=>{
  assert.ok(clear.includes("element.dataset.mobileDocked==='bottom'"));

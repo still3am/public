@@ -43,19 +43,15 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
    const nextPlayer=app.querySelector(".player-surface.player-dock");
    if(player!==nextPlayer){
     if(player)ro?.unobserve(player);
-    playerObserver?.disconnect();player=nextPlayer;
-    if(player){ro?.observe(player);const controls=player.querySelector(".player-dock-mobile-controls");if(controls)playerObserver?.observe(controls,{childList:true});}
+    player=nextPlayer;if(player)ro?.observe(player);
    }
-   const value=mobileDockPlayerPlan({width,height,safe,keyboard,count,hasPlayer:!!player,connectedTV:!!player?.querySelector(".player-dock-mobile-controls .player-tv-connected")});
-   app.style.setProperty("--mobile-side-player-top",value.sidePlayerTop+"px");
-   app.style.setProperty("--mobile-side-player-height",value.sidePlayerHeight+"px");
+   const value=mobileDockPlayerPlan({width,height,safe,keyboard,count,hasPlayer:!!player});
    setGeometry(previous=>same(previous,value)?previous:value);
    return value;
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure)};
   const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(schedule);
   ro?.observe(document.documentElement);
-  const playerObserver=typeof MutationObserver==="undefined"?null:new MutationObserver(schedule);
   const mo=typeof MutationObserver==="undefined"?null:new MutationObserver(schedule);
   mo?.observe(app,{childList:true}); // Player appearance/disappearance, not every scroll.
   getGeometry.current=measure;
@@ -63,7 +59,7 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
   window.visualViewport?.addEventListener("resize",schedule);
   window.visualViewport?.addEventListener("scroll",schedule);
   measure();
-  return ()=>{getGeometry.current=null;cancelAnimationFrame(frame);ro?.disconnect();mo?.disconnect();playerObserver?.disconnect();app.style.removeProperty("--mobile-side-player-top");app.style.removeProperty("--mobile-side-player-height");probe.remove();window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule)};
+  return ()=>{getGeometry.current=null;cancelAnimationFrame(frame);ro?.disconnect();mo?.disconnect();probe.remove();window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule)};
  },[navRef,count]);
  const edges=geometry?.edges??bottomOnly;
  const edge=effectiveMobileDockEdge(preference,edges,{searchExpanded:expanded});
@@ -84,7 +80,7 @@ export function useMobileDockPosition({userId,navRef,expanded,count}){
 }
 
 // Shared desktop pickup from the clear mobile grip. Fast inward pulls reveal;
-// holding the grip picks up the full dock and its magnetic orientation.
+// holding the grip moves only the clear handle and keeps the dock collapsed.
 export function useMobileDockRelocation({navRef,position,dock,blocked,route}){
  const cleanup=useRef(null),settling=useRef(null),suppress=useRef(false);
  const latest=useRef({position,dock,blocked});latest.current={position,dock,blocked};
@@ -105,7 +101,7 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route}){
   const motionReduced= reduced();
   const bounds=geom.bounds;
   const viewport={left:bounds.left,top:bounds.top,right:bounds.right,bottom:bounds.bottom};
-  const measure=()=>{nav.style.translate="";base=nav.getBoundingClientRect()};
+  const measure=()=>{nav.style.translate="";base=handle.getBoundingClientRect()};
   function render(commit=false){
    frame=0;
    const target=railTarget({x:px,y:py},viewport,geom.edges,next);
@@ -121,11 +117,11 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route}){
   function begin(){
    clearTimeout(timer);
    if(stopped||disqualified||!canRelocate||!nav.isConnected||innerWidth>=768)return;
-   const held=nav.getBoundingClientRect();
+   const held=handle.getBoundingClientRect();
    landing?.cancel();
    nav.dataset.dockDragging="true";
    nav.dataset.dockTarget=original;
-   // Keep the captured grip mounted but reveal the entire bar as it lifts.
+   // The small captured grip moves; do not expose either navigation pane.
    latest.current.dock.gripHandlers.onPointerCancel();
    measure();
    if(!base.width||!base.height){delete nav.dataset.dockDragging;delete nav.dataset.dockTarget;return}
@@ -160,17 +156,17 @@ export function useMobileDockRelocation({navRef,position,dock,blocked,route}){
    }
    const commit=p?.type==="pointerup"&&nav.isConnected&&innerWidth<768;
    if(commit){px=p.clientX;py=p.clientY;render(true)}
-   const rect=nav.getBoundingClientRect();
+   const rect=handle.getBoundingClientRect();
    nav.dataset.mobileEdge=commit?next:original;
    nav.style.translate="";
    if(commit){
     // Commit the account's actual dock position before removing the drag layer.
-    flushSync(()=>{latest.current.position.setPosition(next);latest.current.dock.reveal()});
+    flushSync(()=>{latest.current.dock.keepCollapsedForRelocation(next);latest.current.position.setPosition(next)});
     window.base44NativeBridge?.haptics?.impact("light");
    }
    delete nav.dataset.dockDragging;delete nav.dataset.dockTarget;
    if(!commit)nav.dataset.mobileEdge=original;
-   const end=nav.getBoundingClientRect();
+   const end=handle.getBoundingClientRect();
    if(!motionReduced&&nav.animate&&rect.width&&end.width){
     const m=railLandingMotion(rect,end);
     if(m.distance>.5){

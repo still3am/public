@@ -8,22 +8,32 @@ const clock = () => performance.now();
 
 export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = "bottom" }) {
  const machine = useRef(initialDockCollapse()), [collapsed, setCollapsed] = useState(false);
- const gesture = useRef(null), gripStart = useRef(null), gripSuppress = useRef(false);
+ const gesture = useRef(null), gripStart = useRef(null), gripSuppress = useRef(false), pendingRelocation=useRef(null);
  const clearGripPreview=useCallback(()=>{
   const nav=navRef.current;
   nav?.removeAttribute("data-dock-revealing");
   nav?.style.removeProperty("--public-dock-reveal-progress");
  },[navRef]);
  const reveal = useCallback(() => {
+  pendingRelocation.current=null;
   machine.current = initialDockCollapse();
   gripStart.current=null;
   setCollapsed(false);
  }, []);
+ const keepCollapsedForRelocation=useCallback(nextEdge=>{
+  pendingRelocation.current=nextEdge!==edge?{edge:nextEdge,route}:null;
+  machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);
+ },[edge,route]);
  // Remove transient pointer styling after React has committed the open state.
  useLayoutEffect(()=>{if(!collapsed)clearGripPreview()},[collapsed,clearGripPreview]);
  useEffect(()=>()=>clearGripPreview(),[clearGripPreview]);
  useEffect(() => {
-  clearGripPreview();reveal();
+  clearGripPreview();
+  const pending=pendingRelocation.current;pendingRelocation.current=null;
+  if(enabled&&!blocked&&pending?.edge===edge&&pending.route===route){
+   machine.current={...initialDockCollapse(),collapsed:true};setCollapsed(true);return;
+  }
+  reveal();
  }, [enabled, blocked, route, edge, reveal, clearGripPreview]);
  useEffect(() => {
   if (!enabled || blocked || !window.matchMedia("(max-width: 767px)").matches) return;
@@ -129,5 +139,5 @@ export function useMobileDockCollapse({ enabled, blocked, route, navRef, edge = 
    if(event.detail===0)requestAnimationFrame(()=>navRef.current?.querySelector(".mobile-nav-tab")?.focus({preventScroll:true}));
   }
  };
- return {collapsed:shown,reveal,gripHandlers};
+ return {collapsed:shown,reveal,keepCollapsedForRelocation,gripHandlers};
 }

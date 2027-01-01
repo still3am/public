@@ -2,15 +2,11 @@ import {useEffect} from "react";
 export function contentClearance(viewportHeight,rects){return Math.max(24,...rects.filter(rect=>rect.width>0&&rect.height>0&&rect.top<viewportHeight&&rect.bottom>0).map(rect=>Math.max(0,viewportHeight-rect.top)+24));}
 export function useContentClearance(trackId,path){
  useEffect(()=>{
-  const root=document.documentElement,viewport=window.visualViewport;let frame=0;
+  const root=document.documentElement,viewport=window.visualViewport;let frame=0,settledBottomNavRect=null;
   const surfaces='.public-app .mobile-tab-bar,.public-app .player-surface,.public-app aside.desktop-sidebar';
   const isBottomSurface=element=>{
    if(element.matches('.mobile-tab-bar'))return !element.dataset.mobileDocked||element.dataset.mobileDocked==='bottom';
    if(element.matches('aside.desktop-sidebar'))return element.dataset.docked==='bottom';
-   if(element.matches('.player-surface')&&window.matchMedia("(max-width:767px)").matches){
-    const edge=element.closest('.public-app')?.querySelector('.mobile-tab-bar')?.dataset.mobileDocked;
-    if(edge==='left'||edge==='right')return false;
-   }
    return true;
   };
   const update=()=>{frame=0;
@@ -19,7 +15,17 @@ export function useContentClearance(trackId,path){
    const keyboard=small&&typing&&viewport&&window.innerHeight-viewport.height-viewport.offsetTop>100;
    root.toggleAttribute("data-public-editing-keyboard",!!keyboard);
    const elements=[...document.querySelectorAll(surfaces)].filter(isBottomSurface);
-   const rects=elements.filter(element=>getComputedStyle(element).display!=="none"&&getComputedStyle(element).visibility!=="hidden").map(element=>element.getBoundingClientRect());
+   const rects=elements.filter(element=>getComputedStyle(element).display!=="none"&&getComputedStyle(element).visibility!=="hidden").map(element=>{
+    // During a grip drag, measure the committed bottom reserve, not the
+    // travelling invisible full navigation box.
+    const rect=element.getBoundingClientRect();
+    if(element.matches('.mobile-tab-bar')&&element.dataset.mobileDocked==="bottom"){
+     if(element.dataset.dockDragging==="true"&&settledBottomNavRect)return settledBottomNavRect;
+     if(element.dataset.dockDragging!=="true")settledBottomNavRect=rect;
+    }
+    if(element.matches('.player-surface')&&small){const bottom=parseFloat(getComputedStyle(element).bottom);if(Number.isFinite(bottom))return {width:rect.width,height:rect.height,top:window.innerHeight-bottom-rect.height,bottom:window.innerHeight-bottom}}
+    return rect;
+   });
    root.style.setProperty("--public-measured-clearance",contentClearance(window.innerHeight,rects)+"px");
    if(keyboard&&focused&&!focused.closest('.mobile-tab-bar, .melody-command')){
     const rect=focused.getBoundingClientRect(),bottom=viewport.height+viewport.offsetTop;

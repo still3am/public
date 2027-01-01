@@ -98,9 +98,9 @@ export function useGlassReflections(){
   const gripIsCollapsed=el=>el.closest(".mobile-tab-bar")?.dataset.collapsed==="true";
   const isMobilePane=el=>el.matches(".mobile-nav-pill,.mobile-nav-search");
   const rimIsVisible=el=>{
-    const mobile=el.closest(".mobile-tab-bar"),dragging=mobile?.dataset.dockDragging==="true";
-    if(isGrip(el)&&(!gripIsCollapsed(el)||dragging))return false;
-    if(isMobilePane(el)&&gripIsCollapsed(el)&&!mobile?.hasAttribute("data-dock-revealing")&&!dragging)return false;
+    const mobile=el.closest(".mobile-tab-bar");
+    if(isGrip(el)&&!gripIsCollapsed(el))return false;
+    if(isMobilePane(el)&&gripIsCollapsed(el)&&!mobile?.hasAttribute("data-dock-revealing"))return false;
     return getComputedStyle(el).visibility!=="hidden";
   };
   const wakeRim=(el,measure=true)=>{

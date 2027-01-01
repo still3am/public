@@ -35,7 +35,7 @@ test("collapsed grip shares bounded rim orbit and scaled lighting",()=>{
 test("grip animates immediately on each collapse, runs two quick laps, and pauses when hidden",()=>{
  assert.ok(glass.includes('if(visibleGrip!==el)wakeRim(el)'));
  assert.ok(glass.includes('halo.pulse(el,isGrip(el)?4800:undefined)'));
- assert.ok(glass.includes('if(isGrip(el)&&(!gripIsCollapsed(el)||dragging))return false;'));
+ assert.ok(glass.includes('if(isGrip(el)&&!gripIsCollapsed(el))return false;'));
  assert.ok(css.includes('animation-duration:2.4s'));
  assert.ok(css.includes('animation:pm-grip-halo-sweep 2.4s linear infinite'));
 });
@@ -53,10 +53,10 @@ test("the two main panes wake on every reveal and stop while fully collapsed",()
   assert.equal(visible(make(pane,false,false)),true);
   assert.equal(visible(make(pane,true,false)),false);
   assert.equal(visible(make(pane,true,true)),true);
-  assert.equal(visible(make(pane,true,false,"visible",true)),true);
+  assert.equal(visible(make(pane,true,false,"visible",true)),false);
   assert.equal(visible(make(pane,false,false,'hidden')),false);
  }
  assert.equal(visible(make('.mobile-dock-reveal-rim',true,false)),true);
  assert.equal(visible(make('.mobile-dock-reveal-rim',false,false)),false);
- assert.equal(visible(make('.mobile-dock-reveal-rim',true,false,"visible",true)),false);
+ assert.equal(visible(make('.mobile-dock-reveal-rim',true,false,"visible",true)),true);
 });

@@ -73,14 +73,14 @@ export function mobileDockRailSize(count){
  return {width:60,height:48*n+10+8+60};
 }
 
-// Plan both capsules as one vertical stack. Reserve a fixed player footprint
-// instead of sampling its current top (which would chase itself during reflow).
-export function mobileDockPlayerPlan({width,height,safe={},keyboard=false,count=5,hasPlayer=false,connectedTV=false}={}){
- const gap=8,vertical=mobileDockRailSize(count);
- const sidePlayerHeight=hasPlayer?(connectedTV?204:156):0;
- const bounds=mobileDockBounds({width,height,safe,keyboard,margin:12,playerHeight:sidePlayerHeight?sidePlayerHeight+gap:0});
+// Keep the existing horizontal mini-player at the safe bottom edge. A side
+// rail only needs to reserve its fixed horizontal footprint, not its old top.
+export function mobileDockPlayerPlan({width,height,safe={},keyboard=false,count=5,hasPlayer=false}={}){
+ const vertical=mobileDockRailSize(count);
+ const bottomPlayerReserve=hasPlayer?84:0;
+ const bounds=mobileDockBounds({width,height,safe,keyboard,margin:12,playerHeight:bottomPlayerReserve});
  const horizontal={width:Math.min(520,bounds.width),height:64};
  const edges=mobileDockEligibleEdges(bounds,horizontal,vertical);
  const sideTop=mobileDockLanding("left",bounds,vertical).top;
- return {bounds,edges,vertical,sideTop,sidePlayerTop:sideTop+vertical.height+gap,sidePlayerHeight};
+ return {bounds,edges,vertical,sideTop,bottomPlayerReserve};
 }
