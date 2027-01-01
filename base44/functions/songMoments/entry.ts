@@ -14,4 +14,4 @@ export default async function handleRequest(req){
 }
 if(typeof Deno!=='undefined')Deno.serve(handleRequest);
 
-// Revision: pre-reviewed, fixed quick comments only; arbitrary comments remain moderated.
+// Revision: private-profile self-only Song Moments; fixed quick comments remain, arbitrary comments moderated.
