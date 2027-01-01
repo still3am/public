@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {initialDockCollapse,mobileDockCollapseStep as step,isInwardDockSwipe} from "../src/lib/mobileDockCollapse.js";
+import {initialDockCollapse,mobileDockCollapseStep as step,isInwardDockSwipe,resetDockCollapseTravel,dockRevealProgress} from "../src/lib/mobileDockCollapse.js";
 const advance=(state,delta,extra={})=>step(state,{delta,scrollTop:200,...extra});
 test("forward scroll hides after deliberate distance, reverse restores faster",()=>{
  let s=initialDockCollapse();
@@ -49,4 +49,33 @@ test("existing search, profile and menu holds remain independent; per-account pr
  assert.ok(settings.includes('aria-label="Auto-hide navigation"'));
  assert.ok(hook.includes('window.removeEventListener("touchmove",touchMove,true)'));
  assert.ok(hook.includes('Math.abs(dx)>Math.abs(dy)*1.3'));
+});
+
+test("gesture reset never accumulates separate small swipes into a surprise collapse",()=>{
+ let s=advance(initialDockCollapse(),30);
+ s=resetDockCollapseTravel(s);
+ s=advance(s,30);
+ assert.equal(s.collapsed,false);
+ s=advance(s,30);assert.equal(s.collapsed,true);
+ assert.equal(resetDockCollapseTravel(s).collapsed,true);
+});
+test("drag reveal tracks inward progress, reverses and clamps across every edge",()=>{
+ assert.equal(dockRevealProgress("bottom",0,-6),0);
+ assert.equal(dockRevealProgress("bottom",0,-27),.5);
+ assert.equal(dockRevealProgress("bottom",0,-48),1);
+ assert.equal(dockRevealProgress("bottom",0,-80),1);
+ assert.equal(dockRevealProgress("bottom",0,20),0);
+ assert.equal(dockRevealProgress("top",0,27),.5);
+ assert.equal(dockRevealProgress("left",27,0),.5);
+ assert.equal(dockRevealProgress("right",-27,0),.5);
+ assert.equal(dockRevealProgress("bottom",30,-30),0);
+ assert.equal(dockRevealProgress("invalid",0,-50),0);
+});
+test("preview is inert and cancellable, and pointer motion is disabled for reduced motion",()=>{
+ assert.ok(hook.includes('window.matchMedia("(prefers-reduced-motion: reduce)").matches'));
+ assert.ok(hook.includes('gripSuppress.current=g.moved||Math.hypot(dx,dy)>=8'));
+ assert.ok(hook.includes('onLostPointerCapture(){if(gripStart.current)'));
+ assert.ok(hook.includes('useLayoutEffect(()=>{if(!collapsed)clearGripPreview()}'));
+ assert.ok(css.includes('[data-collapsed=true][data-dock-revealing] > :is(.mobile-nav-pill,.mobile-nav-search)'));
+ assert.ok(css.includes('visibility:visible;transition:none!important;pointer-events:none!important'));
 });

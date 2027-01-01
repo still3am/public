@@ -14,3 +14,16 @@ export function isInwardDockSwipe(edge, dx, dy, threshold = 24) {
  if (edge === "left" || edge === "right") return Math.abs(dx) >= Math.abs(dy) * 1.3 && (edge === "left" ? dx : -dx) >= threshold;
  return false;
 }
+
+// Each new gesture starts fresh; keep the actual collapsed state intact.
+export const resetDockCollapseTravel = state => ({ ...state, direction: 0, travel: 0 });
+// Direct finger-driven reveal, measured along the inward dock normal.
+export function dockRevealProgress(edge, dx, dy, travel = 48) {
+ if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(travel) || travel <= 6) return 0;
+ const vertical = edge === "top" || edge === "bottom";
+ if (!vertical && edge !== "left" && edge !== "right") return 0;
+ const inward = edge === "top" ? dy : edge === "bottom" ? -dy : edge === "left" ? dx : -dx;
+ const cross = Math.abs(vertical ? dx : dy);
+ if (inward <= 6 || inward < cross * 1.3) return 0;
+ return Math.max(0, Math.min(1, (inward - 6) / (travel - 6)));
+}
