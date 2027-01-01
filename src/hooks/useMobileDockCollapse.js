@@ -6,7 +6,7 @@ const scrollOwner = target => target === document || target === document.documen
 const excluded = target => target?.closest?.(".mobile-tab-bar, .player-surface, [role=dialog], [role=menu], input, textarea, select, [contenteditable], [role=slider]");
 const clock = () => performance.now();
 
-export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route, navRef, edge = "bottom", scopeRef=null, scrollSelector=".app-content,.desktop-workspace", paneSelector=".mobile-nav-pill,.mobile-nav-search", focusSelector=".mobile-nav-tab", mediaQuery="(max-width: 767px)", extraExcluded="" }) {
+export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route, navRef, edge = "bottom", scopeRef=null, scrollSelector=".app-content,.desktop-workspace", paneSelector=".mobile-nav-pill,.mobile-nav-search", focusSelector=".mobile-nav-tab", mediaQuery="(max-width: 767px)", extraExcluded="", hideSwipeThreshold=32 }) {
  const machine = useRef(initialDockCollapse()), [collapsed, setCollapsed] = useState(false);
  const gesture = useRef(null), gripStart = useRef(null), gripSuppress = useRef(false), suppressRevealUntil=useRef(0);
  const hideStart=useRef(null),hideSuppressUntil=useRef(0),previousEnabled=useRef(enabled);
@@ -152,12 +152,12 @@ export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route
    hideStart.current=null;
    const dx=e.clientX-g.x,dy=e.clientY-g.y;
    if(g.moved||Math.hypot(dx,dy)>=9)hideSuppressUntil.current=clock()+400;
-   if(isOutwardDockSwipe(g.edge,dx,dy)){if(e.cancelable)e.preventDefault();hide();}
+   if(isOutwardDockSwipe(g.edge,dx,dy,hideSwipeThreshold)){if(e.cancelable)e.preventDefault();hide();}
    else clearHidePreview();
   };
   window.addEventListener("pointermove",move,{capture:true,passive:false});window.addEventListener("pointerup",end,true);window.addEventListener("pointercancel",cancel,true);window.addEventListener("blur",cancel);window.addEventListener("resize",cancel);
   return ()=>{cancel();window.removeEventListener("pointermove",move,true);window.removeEventListener("pointerup",end,true);window.removeEventListener("pointercancel",cancel,true);window.removeEventListener("blur",cancel);window.removeEventListener("resize",cancel)};
- },[edge,blocked,forceOpen,route,hide,navRef,clearHidePreview]);
+ },[edge,blocked,forceOpen,route,hide,navRef,clearHidePreview,hideSwipeThreshold]);
  const navHandlers={
   onPointerDownCapture(e){
    if(!e.isPrimary||e.button!==0||shown||blocked||forceOpen||!e.target.closest?.(paneSelector)||!!document.querySelector('[role="dialog"][data-state="open"]'))return;

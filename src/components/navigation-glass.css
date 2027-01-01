@@ -7,13 +7,13 @@
 .glass-limited{display:none}
 .dark{--pm-neutral:22 22 25}
 html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
-html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],aside.public-mini-rail[data-edge]),.glass-sample{
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action],aside.public-mini-rail[data-edge]),.glass-sample{
  background:hsl(var(--card))!important;
  color:hsl(var(--foreground));
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
-html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],aside.public-mini-rail[data-edge]),.glass-sample{
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action],aside.public-mini-rail[data-edge]),.glass-sample{
    /* The same transparent pane is used by the dock, transport, and preview. */
    --pm-density:var(--pm-glass-alpha,.46);
    --pm-clear:calc(var(--pm-density) * var(--pm-density) * var(--pm-density) * var(--pm-density));
@@ -36,7 +36,7 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
  html body .public-app[data-nav-glass=on] :is(.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs]){position:relative}
  /* Feather the curved rim in several stops; no stark outline or overlay on content. */
  @supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
-  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{
+  html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action],aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{
    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1.25px;
    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
    -webkit-mask-composite:xor;
@@ -56,9 +56,9 @@ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .glass-limited{display:block}
- html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{content:none}
+ html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action],aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom)::before{content:none}
  html body .public-app[data-nav-glass=on] section.player-surface.player-dock.player-bar-mobile-bottom,
-html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],aside.public-mini-rail[data-edge]),.glass-sample{
+html body .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action],aside.public-mini-rail[data-edge]),.glass-sample{
   background:hsl(var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
  }
 }
@@ -295,7 +295,7 @@ html body .pm-nav-editor button[data-glass-toggle][role=switch]:focus-visible [d
 
 /* Follow the applied palette (including a temporarily viewed profile).
    Restrict the pigment to the curved edges so the center stays clear. */
-html[data-public-palette] .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),
+html[data-public-palette] .public-app[data-nav-glass=on] :is(.mobile-nav-pill,.mobile-nav-search,.mobile-search-home,.mobile-search-field,.desktop-page-search,.reels-tabs[data-public-moments-tabs],[data-public-moments-action],aside.public-mini-rail[data-edge],section.player-surface.player-dock.player-bar-mobile-bottom),
 html[data-public-palette] .glass-sample{
  --pm-hue:var(--palette-hue,0);
  --pm-sat:var(--palette-saturation,0%);

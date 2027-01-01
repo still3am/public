@@ -76,3 +76,53 @@ html body .public-app .public-reels .public-moments-grip>span{
  html body .public-app .public-reels .public-moments-grip>span{background:currentColor;box-shadow:none}
  html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]{background:#151515!important;color:#fff!important}
 }
+
+/* The three header surfaces share a single hide/reveal gesture. */
+html body .public-app .moments-route [data-public-moments-action],
+html body .public-app.moments-route [data-public-moments-action]{
+ border-radius:50%;color:#fff;
+}
+html body .public-app:not([data-nav-glass=on]) [data-public-moments-action]{
+ background:#10101038!important;box-shadow:inset 0 0 0 .5px #ffffff22;
+}
+html body .public-app[data-nav-glass=on].moments-route [data-public-moments-action],
+html body .public-app[data-nav-glass=on] .moments-route [data-public-moments-action]{
+ background-color:hsl(var(--background)/var(--pm-clear,.045))!important;
+ border-color:transparent!important;color:var(--pm-ink,#fff)!important;
+}
+html body .public-app [data-public-moments-action][data-moments-action-collapsed=true]{
+ opacity:0!important;visibility:hidden!important;transform:translateY(-70%) scale(.92);pointer-events:none!important;
+}
+html body .public-app [data-public-moments-action]:not([data-moments-action-collapsed=true]){
+ opacity:1!important;visibility:visible!important;
+}
+html body .public-app .public-reels .public-moments-grip{height:52px;min-height:52px}
+@supports selector(:has(*)){
+ html body .public-app .reels-tabs[data-public-moments-tabs]{
+  --moment-scope-index:0;isolation:isolate;
+ }
+ html body .public-app .reels-tabs[data-public-moments-tabs]:has([data-public-moment-icon=following][aria-pressed=true]){--moment-scope-index:1}
+ html body .public-app .reels-tabs[data-public-moments-tabs]:has([data-public-moment-icon=mine][aria-pressed=true]){--moment-scope-index:2}
+ html body .public-app .reels-tabs[data-public-moments-tabs]:has([data-public-moment-icon][aria-pressed=true])::after{
+  content:"";position:absolute;pointer-events:none;z-index:0;top:3px;left:3px;width:44px;height:44px;
+  border-radius:50%;background:rgb(255 255 255/.19);background:color-mix(in srgb,currentColor 17%,transparent);
+  box-shadow:inset 0 0 0 .5px #ffffff2b;transform:translateX(calc(var(--moment-scope-index) * 46px));
+ }
+ html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]>[data-public-moment-icon]{
+  position:relative;z-index:1;
+ }
+ html body .public-app .public-reels .reels-tabs[data-public-moments-tabs]>[data-public-moment-icon][aria-pressed=true]{background:transparent;box-shadow:none}
+ @media(prefers-reduced-motion:no-preference){
+  html body .public-app .reels-tabs[data-public-moments-tabs]::after{transition:transform 380ms cubic-bezier(.2,.86,.28,1.1)}
+ }
+ @media(prefers-contrast:more),(forced-colors:active){html body .public-app .reels-tabs[data-public-moments-tabs]::after{outline:1px solid currentColor}}
+}
+@media(prefers-reduced-motion:no-preference){
+ html body .public-app [data-public-moments-action]{transition:opacity 210ms cubic-bezier(.2,.7,.25,1),transform 330ms cubic-bezier(.16,1,.28,1),visibility 0s}
+ html body .public-app [data-public-moments-action][data-moments-action-collapsed=true]{transition:opacity 190ms cubic-bezier(.35,0,.6,1),transform 250ms cubic-bezier(.3,0,.6,1),visibility 0s 250ms}
+ html body .public-app .moments-route:has([data-public-moments-nav][data-dock-revealing]) [data-public-moments-action][data-moments-action-collapsed=true],
+ html body .public-app.moments-route:has([data-public-moments-nav][data-dock-revealing]) [data-public-moments-action][data-moments-action-collapsed=true]{
+  /* The center pill scrubs with the finger; side actions stay inert until release. */
+  visibility:hidden!important;
+ }
+}

@@ -43,4 +43,4 @@ export function dockScrollDirection(dx,dy){
 
 // A swipe on the expanded dock is deliberately the mirror of a grip pull.
 export const dockHideProgress=(edge,dx,dy)=>dockRevealProgress(edge,-dx,-dy);
-export const isOutwardDockSwipe=(edge,dx,dy)=>isInwardDockSwipe(edge,-dx,-dy,32);
+export const isOutwardDockSwipe=(edge,dx,dy,threshold=32)=>isInwardDockSwipe(edge,-dx,-dy,threshold);

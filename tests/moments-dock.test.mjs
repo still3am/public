@@ -37,16 +37,30 @@ test("snap feed owns its scroll intent, and controls and horizontal discover ges
  assert.ok(hook.includes('Math.abs(dx)>Math.abs(dy)*1.3'));
  assert.ok(hook.includes('if(scopeRef&&gesture.current?.vertical)'));
  assert.ok(hook.includes('window.removeEventListener("touchend",touchEnd,true)'));
- assert.ok(layer.includes('header.removeEventListener("pointerdown",onPointerDownCapture,true)'));
+ assert.ok(layer.includes('target.removeEventListener("pointerdown",onPointerDownCapture,true)'));
  assert.ok(layer.includes('observer.disconnect()'));
 });
 test("Moments tab and clear grip use the original neutral Halo; no artwork colors or independent timers",()=>{
  const layer=read("src/components/moments/MomentsDock.jsx"),css=read("src/components/moments/moments-dock.css"),orbit=read("src/components/navigation-orbit.css"),glass=read("src/components/NavigationGlass.jsx");
  assert.ok(layer.includes('className="mobile-dock-reveal-rim"'));
- assert.ok(orbit.includes('.reels-tabs[data-public-moments-tabs],.mobile-dock-reveal-rim'));
+ assert.ok(orbit.includes('.reels-tabs[data-public-moments-tabs],[data-public-moments-action],.mobile-dock-reveal-rim'));
  assert.ok(glass.includes('el.closest(".mobile-tab-bar,.reels-header[data-public-moments-nav]")'));
  assert.ok(glass.includes('halo.pulse(el,isGrip(el)?4800:undefined)'));
  assert.ok(css.includes("background:var(--pm-orbit,transparent)"));
  assert.ok(css.includes("prefers-reduced-motion:no-preference"));
  assert.ok(!layer.includes("useColorPalette")&&!layer.includes("setInterval"));
+});
+
+test("Back and create share the same motion and material without changing actions",()=>{
+ const layer=read("src/components/moments/MomentsDock.jsx"),css=read("src/components/moments/moments-dock.css"),glass=read("src/components/NavigationGlass.jsx"),orbit=read("src/components/navigation-orbit.css");
+ assert.ok(layer.includes('header.querySelector(".moment-primary")'));
+ assert.ok(layer.includes('reels.querySelector(".reels-back")'));
+ assert.ok(layer.includes('action.toggleAttribute("inert",dock.collapsed)'));
+ assert.ok(css.includes('[data-moments-action-collapsed=true]'));
+ assert.ok(css.includes('--moment-scope-index:2'));
+ assert.ok(css.includes('translateX(calc(var(--moment-scope-index) * 46px))'));
+ assert.ok(orbit.includes('[data-public-moments-action])::before'));
+ assert.ok(glass.includes('data-moments-action-collapsed'));
+ assert.equal(isOutwardDockSwipe("top",0,-26,24),true);
+ assert.equal(isOutwardDockSwipe("bottom",0,26),false);
 });

@@ -131,7 +131,7 @@ test("grip crossfades into the navigation with a gentle spring and remains untab
  test("manual hide uses the expanded dock only, keeps pointer clicks safe, and scrubs to grip",()=>{
  assert.ok(bar.includes('{...dock.navHandlers}'));
  assert.ok(hook.includes('shown||blocked||forceOpen||!e.target.closest'));
- assert.ok(hook.includes('isOutwardDockSwipe(g.edge,dx,dy)'));
+ assert.ok(hook.includes('isOutwardDockSwipe(g.edge,dx,dy,hideSwipeThreshold)'));
  assert.ok(hook.includes('clock()<hideSuppressUntil.current'));
  assert.ok(css.includes('data-collapsed=false][data-dock-hiding]'));
  assert.ok(css.includes('opacity:var(--public-dock-hide-progress,0)'));
