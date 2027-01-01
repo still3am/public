@@ -1,0 +1,203 @@
+{
+  "batch": 119,
+  "asOf": "2027-01-01T10:52:11.683Z",
+  "scope": "Exact approved, published, rights-confirmed recordings; genre-only updates.",
+  "decisions": [
+    {
+      "row": {
+        "id": "6aff71e38e7ef791f43112e1",
+        "title": "Made It On Our Own",
+        "artist": "Yeat, EsDeeKid",
+        "album_name": "Made It On Our Own",
+        "duration_seconds": 169,
+        "genre": "Other"
+      },
+      "target": "Hip-Hop",
+      "refSeconds": 169,
+      "source": "https://www.qobuz.com/gb-en/album/made-it-on-our-own-yeat-esdeekid/bep52bmmcc23g",
+      "reason": "Original Capitol single Hip-Hop/Rap"
+    },
+    {
+      "row": {
+        "id": "6aff72113aec461ea94671da",
+        "title": "Magic In The Air",
+        "artist": "Francis Mercier, Magic System, Chawki",
+        "album_name": "Magic In The Air",
+        "duration_seconds": 168,
+        "genre": "Other"
+      },
+      "target": "Dance",
+      "refSeconds": 167,
+      "source": "https://www.qobuz.com/ca-en/album/magic-in-the-air-francis-mercier-magic-system-chawki/b383ytyoyxz8a",
+      "reason": "Original Adore Music single Dance"
+    },
+    {
+      "row": {
+        "id": "6afcf84ba541170d04a343bb",
+        "title": "LINEAS PARALELAS",
+        "artist": "FABIAN, ROBI",
+        "album_name": "LINEAS PARALELAS",
+        "duration_seconds": 183,
+        "genre": "Other"
+      },
+      "target": "Latin Pop",
+      "refSeconds": 182,
+      "source": "https://www.qobuz.com/us-en/album/lineas-paralelas-fabian-robi/jfpjewm50cj0z ; https://music.apple.com/us/album/lineas-paralelas-single/6778903180",
+      "reason": "Original UMG single Apple Pop Latino; Qobuz exact duration"
+    },
+    {
+      "row": {
+        "id": "6a65c753c3be6fefc3059796",
+        "title": "Japanese Denim",
+        "artist": "Daniel Caesar",
+        "duration_seconds": 271,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 270,
+      "source": "https://www.qobuz.com/us-en/album/get-you-single-daniel-caesar/fe27926yo6nva ; https://music.apple.com/us/album/get-you-single/1799080474",
+      "reason": "Original HV single Apple R&B/Soul; preserve valid crossover"
+    },
+    {
+      "row": {
+        "id": "6a65c7f6bb2e2a9237a9d7d1",
+        "title": "Thinkin Bout You",
+        "artist": "Frank Ocean",
+        "album_name": "",
+        "duration_seconds": 201,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 200,
+      "source": "https://music.apple.com/us/playlist/frank-ocean-sing/pl.1ea14dd05ec6412f800e79e9ced6f5b7 ; https://www.qobuz.com/us-en/album/thinkin-bout-you-frank-ocean/0060253701974",
+      "reason": "Apple R&B editorial 3:20 Channel Orange; Qobuz Soul"
+    },
+    {
+      "row": {
+        "id": "6a65c8cde9d7fcceb433d8f6",
+        "title": "Good Days",
+        "artist": "SZA",
+        "duration_seconds": 279,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 278,
+      "source": "https://www.qobuz.com/us-en/album/sos-sza/twhlc9hrprngb",
+      "reason": "Original SOS album TDE/RCA R&B"
+    },
+    {
+      "row": {
+        "id": "6a65c8d19854a0a6eb33e3e0",
+        "title": "Snooze",
+        "artist": "SZA",
+        "duration_seconds": 202,
+        "genre": "R&B"
+      },
+      "target": "R&B",
+      "refSeconds": 201,
+      "source": "https://www.qobuz.com/us-en/album/snooze-sza/hlqndqzg34ola",
+      "reason": "Original RCA recording R&B (not sped up)"
+    }
+  ],
+  "readback": [
+    {
+      "id": "6aff72113aec461ea94671da",
+      "title": "Magic In The Air",
+      "artist": "Francis Mercier, Magic System, Chawki",
+      "album_name": "Magic In The Air",
+      "duration_seconds": 168,
+      "genre": "Dance",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff71e38e7ef791f43112e1",
+      "title": "Made It On Our Own",
+      "artist": "Yeat, EsDeeKid",
+      "album_name": "Made It On Our Own",
+      "duration_seconds": 169,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afcf84ba541170d04a343bb",
+      "title": "LINEAS PARALELAS",
+      "artist": "FABIAN, ROBI",
+      "album_name": "LINEAS PARALELAS",
+      "duration_seconds": 183,
+      "genre": "Latin Pop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c8d19854a0a6eb33e3e0",
+      "title": "Snooze",
+      "artist": "SZA",
+      "duration_seconds": 202,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c8cde9d7fcceb433d8f6",
+      "title": "Good Days",
+      "artist": "SZA",
+      "duration_seconds": 279,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c7f6bb2e2a9237a9d7d1",
+      "title": "Thinkin Bout You",
+      "artist": "Frank Ocean",
+      "album_name": "",
+      "duration_seconds": 201,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a65c753c3be6fefc3059796",
+      "title": "Japanese Denim",
+      "artist": "Daniel Caesar",
+      "duration_seconds": 271,
+      "genre": "R&B",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "held": [
+    {
+      "title": "Land",
+      "reason": "264s vs album 205s"
+    },
+    {
+      "title": "Supernova",
+      "reason": "190s video vs original audio 171s"
+    },
+    {
+      "title": "K&A",
+      "reason": "179s vs 304s original"
+    },
+    {
+      "title": "Loners Blvd",
+      "reason": "324s vs 418s album recording"
+    },
+    {
+      "title": "Maliante Hp",
+      "reason": "254s vs 371s multi-artist version"
+    }
+  ],
+  "historicalCorrections": 1431,
+  "remainingOther": 620,
+  "independentVerified": 1092
+}
