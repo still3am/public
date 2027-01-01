@@ -24,19 +24,22 @@ export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,m
   setState(old=>old.key===job.key?{...old,error:'',loading:true}:{...empty,key:job.key,loading:true});
   try{
    let page=position,result,rows=[];
+   // Keep scan progress local until the entire page load succeeds. A failed
+   // later scan must not poison a retry with IDs from an uncommitted page.
+   const seen=new Set(job.fetched);
    // A page can contain tracks excluded by field permissions or the current
    // listener's preferences. Scan a small bounded window before showing empty.
    for(let scan=0;scan<4;scan++){
     result=await withReadTimeout(loadPickerPage(readTrackMetadata,job.plan,page),12000,'Music took too long to load.');
     if(!current(job.key,job.version))return;
-    const seen=job.fetched;let added=0;
+    let added=0;
     for(const row of result.rows)if(row?.id&&!seen.has(row.id)){seen.add(row.id);added++;}
     if((append||scan>0)&&result.next&&!added&&result.next.batch===page.batch)throw Error('Music pagination did not advance.');
     rows=pickableTracks(result.rows,{...filterRef.current,libraryIds:job.saved});
     if(rows.length||!result.next)break;
     page=result.next;
    }
-   job.next=result.next;job.failed=null;
+   job.fetched=seen;job.next=result.next;job.failed=null;
    setState(old=>({key:job.key,rows:append?[...new Map([...old.rows,...rows].map(row=>[row.id,row])).values()]:rows,loading:false,error:'',next:result.next}));
   }catch(error){if(current(job.key,job.version)){job.failed={position,append};const message=Number(error?.response?.status??error?.status)===429?'Music is catching up.':'Music could not finish loading.';setState(old=>({...old,key:job.key,loading:false,error:message}));}}
   finally{job.busy=false;}
