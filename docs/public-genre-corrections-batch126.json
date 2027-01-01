@@ -1,0 +1,649 @@
+{
+  "asOf": "2027-01-01T14:21:24.830Z",
+  "batch": 126,
+  "scope": "Approved public tracks only; metadata-only; 6 corrections, 5 retained, 9 held.",
+  "decisions": [
+    {
+      "id": "6b1881937e9159c4edcdfedc",
+      "title": "Something Out Of Nothing",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 225,
+      "genre": "Other",
+      "target": "Hip-Hop",
+      "refSeconds": 225,
+      "source": "https://music.apple.com/us/album/one-way/1575308884; https://music.amazon.com/albums/B098PXKC46"
+    },
+    {
+      "id": "6b1881a7f87e2c3f2e2b2ee5",
+      "title": "Underrated",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 234,
+      "genre": "Other",
+      "target": "Hip-Hop",
+      "refSeconds": 234,
+      "source": "https://music.apple.com/us/album/kiss-3/1575429473; https://music.amazon.com/albums/B098RCW23N"
+    },
+    {
+      "id": "6b1881b2c678b7789ad81717",
+      "title": "Situation (feat.Tink)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 234,
+      "genre": "Other",
+      "target": "Hip-Hop",
+      "refSeconds": 234,
+      "source": "https://music.apple.com/us/album/kiss-3/1575429473; https://music.amazon.com/albums/B098RCW23N"
+    },
+    {
+      "id": "6b1885c20c8c9c0547682af6",
+      "title": "Stephanie",
+      "artist": "Nafeesisboujee",
+      "album_name": "Stephanie",
+      "duration_seconds": 127,
+      "genre": "Other",
+      "target": "Alternative",
+      "refSeconds": 127,
+      "source": "https://music.apple.com/us/album/stephanie-single/1785446119; https://music.amazon.com/albums/B0DQJ1MY57"
+    },
+    {
+      "id": "6b188df116096f84a50ba682",
+      "title": "Palomo",
+      "artist": "Little Loove",
+      "album_name": "Unknown Album",
+      "duration_seconds": 142,
+      "genre": "Other",
+      "target": "Latin",
+      "refSeconds": 142,
+      "source": "https://music.apple.com/us/album/palomo-single/1887572008; https://music.amazon.com/tracks/B0GTRCQP8X"
+    },
+    {
+      "id": "6b188dfd8b66562cd52fbc4f",
+      "title": "WoW",
+      "artist": "Yk It’s Junaa",
+      "album_name": "Huracan",
+      "duration_seconds": 159,
+      "genre": "Other",
+      "target": "Urbano",
+      "refSeconds": 159,
+      "source": "https://music.apple.com/us/album/hurac%C3%A1n/6781814946; https://music.amazon.com/tracks/B0H5Y8B89P"
+    },
+    {
+      "id": "6aff722fad7ee5e11c94bf97",
+      "title": "Makin' Me A Liar",
+      "artist": "Kameron Marlowe",
+      "album_name": "Makin' Me A Liar",
+      "duration_seconds": 183,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 183,
+      "source": "https://www.qobuz.com/us-en/album/makin-me-a-liar-kameron-marlowe/qovu1z7yvibsw"
+    },
+    {
+      "id": "6afceff229e8ec4f2a4169c5",
+      "title": "Tell By Now",
+      "artist": "Kameron Marlowe",
+      "album_name": "Unknown Album",
+      "duration_seconds": 227,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 226,
+      "source": "https://www.qobuz.com/ie-en/album/kameron-marlowe-kameron-marlowe/wh8gzlfvjdvnd"
+    },
+    {
+      "id": "6af78a0c281a941ac8b57ad6",
+      "title": "YOU STILL FEEL LIKE MINE",
+      "artist": "Adrien Nunez",
+      "album_name": "Unknown Album",
+      "duration_seconds": 206,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 206,
+      "source": "https://www.qobuz.com/us-en/album/wish-you-were-here-adrien-nunez/q4l6306ej5u29"
+    },
+    {
+      "id": "6a6ae118008ec1b72bc914cf",
+      "title": "Wind Up Missin’ You",
+      "artist": "Tucker Wetmore",
+      "duration_seconds": 165,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 166,
+      "source": "https://www.qobuz.com/us-en/album/wind-up-missin-you-tucker-wetmore/rwj0wtt8ytoxb"
+    },
+    {
+      "id": "6a6ae10a03afc3093fa1ea5c",
+      "title": "Weren't for the Wind",
+      "artist": "Ella Langley",
+      "duration_seconds": 194,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 193,
+      "source": "https://www.qobuz.com/us-en/album/werent-for-the-wind-ella-langley/fz4d1oh03ouia"
+    }
+  ],
+  "holds": [
+    {
+      "id": "6b1881951db5f822a27865fd",
+      "title": "Shout Out My Bitches",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 200,
+      "genre": "Other",
+      "reason": "One Way versions 178 or 207 vs 200; uncertain"
+    },
+    {
+      "id": "6b1881a53c7eaa775079394b",
+      "title": "Stack of Ones",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 205,
+      "genre": "Other",
+      "reason": "One Way 243 vs 205"
+    },
+    {
+      "id": "6b188f6f3821c34311974e49",
+      "title": "Something",
+      "artist": "G Herbo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 193,
+      "genre": "Other",
+      "reason": "Strictly 4 My Fans 182 vs 193"
+    },
+    {
+      "id": "6b188e0bcffe3cc7aed7d1be",
+      "title": "Sin Sentimiento",
+      "artist": "El código tr, Yk It’s Junaa",
+      "album_name": "Failure Of Love",
+      "duration_seconds": 186,
+      "genre": "Other",
+      "reason": "Exact duration reported but release genre unconfirmed"
+    },
+    {
+      "id": "6b188e1c365fc9a8dd7209c5",
+      "title": "SORRY",
+      "artist": "Chocoleyrol",
+      "album_name": "SORRY",
+      "duration_seconds": 172,
+      "genre": "Other",
+      "reason": "Latin rap release genre, exact duration only secondary source; hold"
+    },
+    {
+      "id": "6b188f037d1f05f778699acb",
+      "title": "Ricch Nigga (feat. P1)",
+      "artist": "Roddy Ricch",
+      "album_name": "Unknown Album",
+      "duration_seconds": 230,
+      "genre": "Other",
+      "reason": "No authoritative exact release and duration"
+    },
+    {
+      "id": "6b189b3a48f45f6be5c931aa",
+      "title": "Buddy",
+      "artist": "Clayton Mullen",
+      "album_name": "Unknown Album",
+      "duration_seconds": 185,
+      "genre": "Country",
+      "reason": "Official 187 vs 185"
+    },
+    {
+      "id": "6a6ae119c1ddb881d8fff191",
+      "title": "When It Rains It Pours",
+      "artist": "Luke Combs",
+      "duration_seconds": 241,
+      "genre": "Country",
+      "reason": "Original 243 vs 241"
+    },
+    {
+      "id": "6a6ae1202c779f5256f15dab",
+      "title": "Wondering Why",
+      "artist": "The Red Clay Strays",
+      "duration_seconds": 233,
+      "genre": "Country",
+      "reason": "Live edition 233 but unspecified version"
+    }
+  ],
+  "preflight": [
+    {
+      "id": "6b189b3a48f45f6be5c931aa",
+      "title": "Buddy",
+      "artist": "Clayton Mullen",
+      "album_name": "Unknown Album",
+      "duration_seconds": 185,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188f6f3821c34311974e49",
+      "title": "Something",
+      "artist": "G Herbo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 193,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188f037d1f05f778699acb",
+      "title": "Ricch Nigga (feat. P1)",
+      "artist": "Roddy Ricch",
+      "album_name": "Unknown Album",
+      "duration_seconds": 230,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e1c365fc9a8dd7209c5",
+      "title": "SORRY",
+      "artist": "Chocoleyrol",
+      "album_name": "SORRY",
+      "duration_seconds": 172,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e0bcffe3cc7aed7d1be",
+      "title": "Sin Sentimiento",
+      "artist": "El código tr, Yk It’s Junaa",
+      "album_name": "Failure Of Love",
+      "duration_seconds": 186,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188dfd8b66562cd52fbc4f",
+      "title": "WoW",
+      "artist": "Yk It’s Junaa",
+      "album_name": "Huracan",
+      "duration_seconds": 159,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188df116096f84a50ba682",
+      "title": "Palomo",
+      "artist": "Little Loove",
+      "album_name": "Unknown Album",
+      "duration_seconds": 142,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1885c20c8c9c0547682af6",
+      "title": "Stephanie",
+      "artist": "Nafeesisboujee",
+      "album_name": "Stephanie",
+      "duration_seconds": 127,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881b2c678b7789ad81717",
+      "title": "Situation (feat.Tink)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 234,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881a7f87e2c3f2e2b2ee5",
+      "title": "Underrated",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 234,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881a53c7eaa775079394b",
+      "title": "Stack of Ones",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 205,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881951db5f822a27865fd",
+      "title": "Shout Out My Bitches",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 200,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881937e9159c4edcdfedc",
+      "title": "Something Out Of Nothing",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 225,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff722fad7ee5e11c94bf97",
+      "title": "Makin' Me A Liar",
+      "artist": "Kameron Marlowe",
+      "album_name": "Makin' Me A Liar",
+      "duration_seconds": 183,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afceff229e8ec4f2a4169c5",
+      "title": "Tell By Now",
+      "artist": "Kameron Marlowe",
+      "album_name": "Unknown Album",
+      "duration_seconds": 227,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78a0c281a941ac8b57ad6",
+      "title": "YOU STILL FEEL LIKE MINE",
+      "artist": "Adrien Nunez",
+      "album_name": "Unknown Album",
+      "duration_seconds": 206,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae1202c779f5256f15dab",
+      "title": "Wondering Why",
+      "artist": "The Red Clay Strays",
+      "duration_seconds": 233,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae119c1ddb881d8fff191",
+      "title": "When It Rains It Pours",
+      "artist": "Luke Combs",
+      "duration_seconds": 241,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae118008ec1b72bc914cf",
+      "title": "Wind Up Missin’ You",
+      "artist": "Tucker Wetmore",
+      "duration_seconds": 165,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae10a03afc3093fa1ea5c",
+      "title": "Weren't for the Wind",
+      "artist": "Ella Langley",
+      "duration_seconds": 194,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "readback": [
+    {
+      "id": "6b189b3a48f45f6be5c931aa",
+      "title": "Buddy",
+      "artist": "Clayton Mullen",
+      "album_name": "Unknown Album",
+      "duration_seconds": 185,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188f6f3821c34311974e49",
+      "title": "Something",
+      "artist": "G Herbo",
+      "album_name": "Unknown Album",
+      "duration_seconds": 193,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188f037d1f05f778699acb",
+      "title": "Ricch Nigga (feat. P1)",
+      "artist": "Roddy Ricch",
+      "album_name": "Unknown Album",
+      "duration_seconds": 230,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e1c365fc9a8dd7209c5",
+      "title": "SORRY",
+      "artist": "Chocoleyrol",
+      "album_name": "SORRY",
+      "duration_seconds": 172,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188e0bcffe3cc7aed7d1be",
+      "title": "Sin Sentimiento",
+      "artist": "El código tr, Yk It’s Junaa",
+      "album_name": "Failure Of Love",
+      "duration_seconds": 186,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188dfd8b66562cd52fbc4f",
+      "title": "WoW",
+      "artist": "Yk It’s Junaa",
+      "album_name": "Huracan",
+      "duration_seconds": 159,
+      "genre": "Urbano",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b188df116096f84a50ba682",
+      "title": "Palomo",
+      "artist": "Little Loove",
+      "album_name": "Unknown Album",
+      "duration_seconds": 142,
+      "genre": "Latin",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1885c20c8c9c0547682af6",
+      "title": "Stephanie",
+      "artist": "Nafeesisboujee",
+      "album_name": "Stephanie",
+      "duration_seconds": 127,
+      "genre": "Alternative",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881b2c678b7789ad81717",
+      "title": "Situation (feat.Tink)",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 234,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881a7f87e2c3f2e2b2ee5",
+      "title": "Underrated",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 234,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881a53c7eaa775079394b",
+      "title": "Stack of Ones",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 205,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881951db5f822a27865fd",
+      "title": "Shout Out My Bitches",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 200,
+      "genre": "Other",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6b1881937e9159c4edcdfedc",
+      "title": "Something Out Of Nothing",
+      "artist": "K CAMP",
+      "album_name": "Unknown Album",
+      "duration_seconds": 225,
+      "genre": "Hip-Hop",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6aff722fad7ee5e11c94bf97",
+      "title": "Makin' Me A Liar",
+      "artist": "Kameron Marlowe",
+      "album_name": "Makin' Me A Liar",
+      "duration_seconds": 183,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6afceff229e8ec4f2a4169c5",
+      "title": "Tell By Now",
+      "artist": "Kameron Marlowe",
+      "album_name": "Unknown Album",
+      "duration_seconds": 227,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6af78a0c281a941ac8b57ad6",
+      "title": "YOU STILL FEEL LIKE MINE",
+      "artist": "Adrien Nunez",
+      "album_name": "Unknown Album",
+      "duration_seconds": 206,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae1202c779f5256f15dab",
+      "title": "Wondering Why",
+      "artist": "The Red Clay Strays",
+      "duration_seconds": 233,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae119c1ddb881d8fff191",
+      "title": "When It Rains It Pours",
+      "artist": "Luke Combs",
+      "duration_seconds": 241,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae118008ec1b72bc914cf",
+      "title": "Wind Up Missin’ You",
+      "artist": "Tucker Wetmore",
+      "duration_seconds": 165,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae10a03afc3093fa1ea5c",
+      "title": "Weren't for the Wind",
+      "artist": "Ella Langley",
+      "duration_seconds": 194,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 457,
+    "screened_not_confirmed": 1975,
+    "unchanged": 708,
+    "unverified": 5524
+  }
+}

@@ -1,10 +1,10 @@
 {
-  "asOf": "2027-01-01T13:50:43.936Z",
+  "asOf": "2027-01-01T14:21:24.830Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1468,
-  "remainingOther": 583,
+  "historicalCorrections": 1474,
+  "remainingOther": 577,
   "columns": [
     "genre",
     "inventory before batch056",
@@ -14,7 +14,7 @@
     "inventory after batches056–125",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–125 exact readback. 1154 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–126 exact readback. 1165 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -66,8 +66,8 @@
       180,
       19,
       0,
-      19,
-      199,
+      20,
+      200,
       161
     ],
     [
@@ -244,11 +244,11 @@
     [
       "Country",
       94,
-      18,
+      23,
       3,
       4,
       95,
-      73
+      68
     ],
     [
       "Cumbia",
@@ -417,8 +417,8 @@
       2621,
       150,
       11,
-      89,
-      2699,
+      92,
+      2702,
       2460
     ],
     [
@@ -516,8 +516,8 @@
       649,
       34,
       42,
-      18,
-      625,
+      19,
+      626,
       573
     ],
     [
@@ -614,10 +614,10 @@
       "Other",
       901,
       0,
-      318,
+      324,
       0,
-      583,
-      583
+      577,
+      577
     ],
     [
       "Phonk",
@@ -858,8 +858,8 @@
       103,
       0,
       9,
-      25,
-      119,
+      26,
+      120,
       94
     ],
     [
