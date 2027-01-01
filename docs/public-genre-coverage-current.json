@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-01T15:49:15.396Z",
+  "asOf": "2027-01-01T16:19:34.949Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
-  "historicalCorrections": 1492,
+  "historicalCorrections": 1493,
   "remainingOther": 574,
   "columns": [
     "genre",
@@ -14,7 +14,7 @@
     "inventory after batches056–125",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–130 exact readback. 1221 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–131 exact readback. 1238 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -244,11 +244,11 @@
     [
       "Country",
       94,
-      23,
+      35,
       3,
       4,
       95,
-      68
+      56
     ],
     [
       "Cumbia",
@@ -343,11 +343,11 @@
     [
       "Electronic",
       139,
-      18,
-      6,
+      20,
+      7,
       3,
-      136,
-      115
+      135,
+      112
     ],
     [
       "Emo Rap",
@@ -433,11 +433,11 @@
     [
       "House",
       31,
-      3,
+      5,
       1,
-      1,
-      31,
-      27
+      2,
+      32,
+      25
     ],
     [
       "Hyperpop",

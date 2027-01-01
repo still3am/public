@@ -1,0 +1,375 @@
+{
+  "asOf": "2027-01-01T16:19:34.949Z",
+  "batch": 131,
+  "scope": "Approved published rights-confirmed public tracks only; one genre refinement based on track-specific evidence and sixteen confirmed retained; legitimate crossovers not arbitrarily reassigned.",
+  "decisions": [
+    {
+      "id": "6a681a161b6b4a0d57417e54",
+      "title": "High Rise (feat. Amtrac & Leon Bridges)",
+      "artist": "Diplo, Amtrac, Leon Bridges",
+      "duration_seconds": 210,
+      "genre": "Electronic",
+      "target": "House",
+      "refSeconds": 210,
+      "source": "https://music.apple.com/us/album/diplo/1607400716",
+      "reason": "Track-specific editorial explicitly describes South African house, exact credited 3:30."
+    },
+    {
+      "id": "6a681a5121824f9ac07a47f8",
+      "title": "Looking For Me",
+      "artist": "Paul Woolford, Diplo, Kareen Lomax",
+      "duration_seconds": 212,
+      "genre": "House",
+      "target": "House",
+      "refSeconds": 211,
+      "source": "https://music.apple.com/us/album/diplo/1607400716",
+      "reason": "Track-specific editorial identifies piano house; 3:31 release."
+    },
+    {
+      "id": "6a66507e7d4e5f8a2a7696ed",
+      "title": "Una Noche Más",
+      "artist": "Cobuz & Bustta, Beéle",
+      "album_name": "",
+      "duration_seconds": 162,
+      "genre": "House",
+      "target": "House",
+      "refSeconds": 161,
+      "source": "https://music.apple.com/us/album/una-noche-m%C3%A1s-single/1786623563; https://www.qobuz.com/nz-en/album/una-noche-mas-cobuz-bustta-beele/jygs3ma6tx2ra",
+      "reason": "House single, duration confirmed by Qobuz."
+    },
+    {
+      "id": "6a681a08bf00fd8ccf31f29b",
+      "title": "BRAIN (feat. Artemas)",
+      "artist": "Diplo, Artemas, d00mscrvll",
+      "duration_seconds": 160,
+      "genre": "Electronic",
+      "target": "Electronic",
+      "refSeconds": 159,
+      "source": "https://music.apple.com/us/album/d00mscrvll/1862604507",
+      "reason": "Exact album track with credited performers."
+    },
+    {
+      "id": "6a6ae119c1ddb881d8fff191",
+      "title": "When It Rains It Pours",
+      "artist": "Luke Combs",
+      "duration_seconds": 241,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 241,
+      "source": "https://music.apple.com/us/album/this-ones-for-you/1228887671; https://lc.lnk.to/growinup/pandora",
+      "reason": "Country album and label-curated track duration."
+    },
+    {
+      "id": "6a6ae1051c31eb3ff2eb4aa4",
+      "title": "This Is Us",
+      "artist": "Jimmie Allen, Noah Cyrus",
+      "duration_seconds": 206,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 205,
+      "source": "https://music.apple.com/us/album/bettie-james-ep/1693339208",
+      "reason": "Exact duo original."
+    },
+    {
+      "id": "6a6ae0f4e22f81d8f8c65cc5",
+      "title": "Tennessee Orange",
+      "artist": "Megan Moroney",
+      "duration_seconds": 223,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 223,
+      "source": "https://music.apple.com/us/album/lucky/1675580052",
+      "reason": "Exact original 3:43 album track."
+    },
+    {
+      "id": "6a6ae0e2cbcbb6cbf11a4027",
+      "title": "Springsteen",
+      "artist": "Eric Church",
+      "duration_seconds": 263,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 263,
+      "source": "https://music.apple.com/us/album/chief-caught-in-the-act-carolina-sinners-like-me/1453153195",
+      "reason": "Chief studio track on disc one; not live version."
+    },
+    {
+      "id": "6a6ae08bf80227c0d6202cef",
+      "title": "I Know I Know",
+      "artist": "STELLA LEFTY",
+      "duration_seconds": 159,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 159,
+      "source": "https://music.apple.com/us/album/long-way-home/6796823160",
+      "reason": "Exact country album track."
+    },
+    {
+      "id": "6a6ae05975365d474ed13c27",
+      "title": "Fast Car",
+      "artist": "Luke Combs",
+      "duration_seconds": 266,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 265,
+      "source": "https://music.apple.com/us/album/gettin-old/1666738524; https://music.apple.com/us/playlist/luke-combs-chill/pl.f8ab84a3ee73410a97c638aac55352f0",
+      "reason": "Album and original duration."
+    },
+    {
+      "id": "6a6ae05d2278a16197d2e777",
+      "title": "Feathered Indians",
+      "artist": "Tyler Childers",
+      "duration_seconds": 225,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 224,
+      "source": "https://music.apple.com/us/album/purgatory/1241483617",
+      "reason": "Exact original recording."
+    },
+    {
+      "id": "6a6ae03dec1c8906434a3dc7",
+      "title": "Chicken Fried",
+      "artist": "Zac Brown Band",
+      "duration_seconds": 238,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 238,
+      "source": "https://music.apple.com/us/album/the-foundation/1585172564",
+      "reason": "Exact original recording."
+    },
+    {
+      "id": "6a6ae032c91a1125a9b781c0",
+      "title": "Broken Window Serenade",
+      "artist": "Whiskey Myers",
+      "duration_seconds": 346,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 346,
+      "source": "https://music.apple.com/us/album/broken-window-serenade/1813021356?i=1813021660",
+      "reason": "Country album, southern rock/folk crossover valid."
+    },
+    {
+      "id": "6a6ae0b78641ab2b48e54551",
+      "title": "Mr. Percocet",
+      "artist": "Noah Cyrus",
+      "duration_seconds": 193,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 193,
+      "source": "https://music.apple.com/us/album/the-hardest-part-deluxe/1655192660; https://www.qobuz.com/us-en/album/the-hardest-part-noah-cyrus/gfatrx3egw3jb",
+      "reason": "Artist-described country-pop and exact duration; valid existing genre."
+    },
+    {
+      "id": "6a6ae0700f099937a7a9a10e",
+      "title": "I Burned LA Down",
+      "artist": "Noah Cyrus",
+      "duration_seconds": 195,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 195,
+      "source": "https://music.apple.com/us/album/the-hardest-part-deluxe/1655192660; https://www.qobuz.com/us-en/album/the-hardest-part-noah-cyrus/gfatrx3egw3jb",
+      "reason": "Country-pop original, exact duration."
+    },
+    {
+      "id": "6a6ae0548a75cdbf12527db1",
+      "title": "Every Beginning Ends",
+      "artist": "Noah Cyrus, Benjamin Gibbard",
+      "duration_seconds": 151,
+      "genre": "Country",
+      "target": "Country",
+      "refSeconds": 150,
+      "source": "https://music.apple.com/us/album/the-hardest-part-deluxe/1655192660; https://www.qobuz.com/us-en/album/the-hardest-part-noah-cyrus/gfatrx3egw3jb",
+      "reason": "Country-pop credited duo, exact album track."
+    },
+    {
+      "id": "6a69d555c3a0c5669d32561f",
+      "title": "Dance Wiv Me - Radio Edit",
+      "artist": "Dizzee Rascal, Calvin Harris, Chrom3",
+      "duration_seconds": 204,
+      "genre": "Electronic",
+      "target": "Electronic",
+      "refSeconds": 203,
+      "source": "https://www.qobuz.com/us-en/album/dance-wiv-me-chrome-calvin-harris-dizzee-rascal/f2cy9qiabayna; https://music.apple.com/us/album/tongue-n-cheek-dirtee-deluxe-edition/1440791647",
+      "reason": "Exact radio edit labeled Dance; electronic/hip-hop crossover legitimate."
+    }
+  ],
+  "holds": [],
+  "readback": [
+    {
+      "id": "6a6ae119c1ddb881d8fff191",
+      "title": "When It Rains It Pours",
+      "artist": "Luke Combs",
+      "duration_seconds": 241,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae1051c31eb3ff2eb4aa4",
+      "title": "This Is Us",
+      "artist": "Jimmie Allen, Noah Cyrus",
+      "duration_seconds": 206,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0f4e22f81d8f8c65cc5",
+      "title": "Tennessee Orange",
+      "artist": "Megan Moroney",
+      "duration_seconds": 223,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0e2cbcbb6cbf11a4027",
+      "title": "Springsteen",
+      "artist": "Eric Church",
+      "duration_seconds": 263,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0b78641ab2b48e54551",
+      "title": "Mr. Percocet",
+      "artist": "Noah Cyrus",
+      "duration_seconds": 193,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae08bf80227c0d6202cef",
+      "title": "I Know I Know",
+      "artist": "STELLA LEFTY",
+      "duration_seconds": 159,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0700f099937a7a9a10e",
+      "title": "I Burned LA Down",
+      "artist": "Noah Cyrus",
+      "duration_seconds": 195,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae05d2278a16197d2e777",
+      "title": "Feathered Indians",
+      "artist": "Tyler Childers",
+      "duration_seconds": 225,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae05975365d474ed13c27",
+      "title": "Fast Car",
+      "artist": "Luke Combs",
+      "duration_seconds": 266,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae0548a75cdbf12527db1",
+      "title": "Every Beginning Ends",
+      "artist": "Noah Cyrus, Benjamin Gibbard",
+      "duration_seconds": 151,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae03dec1c8906434a3dc7",
+      "title": "Chicken Fried",
+      "artist": "Zac Brown Band",
+      "duration_seconds": 238,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a6ae032c91a1125a9b781c0",
+      "title": "Broken Window Serenade",
+      "artist": "Whiskey Myers",
+      "duration_seconds": 346,
+      "genre": "Country",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a69d555c3a0c5669d32561f",
+      "title": "Dance Wiv Me - Radio Edit",
+      "artist": "Dizzee Rascal, Calvin Harris, Chrom3",
+      "duration_seconds": 204,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681a5121824f9ac07a47f8",
+      "title": "Looking For Me",
+      "artist": "Paul Woolford, Diplo, Kareen Lomax",
+      "duration_seconds": 212,
+      "genre": "House",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681a161b6b4a0d57417e54",
+      "title": "High Rise (feat. Amtrac & Leon Bridges)",
+      "artist": "Diplo, Amtrac, Leon Bridges",
+      "duration_seconds": 210,
+      "genre": "House",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a681a08bf00fd8ccf31f29b",
+      "title": "BRAIN (feat. Artemas)",
+      "artist": "Diplo, Artemas, d00mscrvll",
+      "duration_seconds": 160,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "id": "6a66507e7d4e5f8a2a7696ed",
+      "title": "Una Noche Más",
+      "artist": "Cobuz & Bustta, Beéle",
+      "album_name": "",
+      "duration_seconds": 162,
+      "genre": "House",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "counts": {
+    "corrected": 476,
+    "screened_not_confirmed": 1911,
+    "unchanged": 762,
+    "unverified": 5515
+  }
+}
