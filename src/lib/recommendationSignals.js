@@ -75,3 +75,15 @@ export function listeningAffinities(sessions,tracks,day=Math.floor(Date.now()/86
  }
  return weights;
 }
+
+/** Bounded taste summary for Smart Queue. A brief audition is not a positive
+ * signal; repeats and completed plays count, with the existing recency decay.
+ * No timestamps, private media URLs, or other account's sessions are exposed. */
+export function queueListeningAffinities(sessions,day=Math.floor(Date.now()/86400000)){
+ const qualified=mergeListeningSessions(sessions).filter(row=>{
+  const duration=Number(row.duration_seconds);
+  return row.listened_seconds>=30||duration>0&&row.listened_seconds>=5&&row.listened_seconds>=duration*.8;
+ });
+ const tracks=qualified.map(row=>({id:row.track_id,duration_seconds:row.duration_seconds}));
+ return [...listeningAffinities(qualified,tracks,day)].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,60).map(([id,weight])=>[id,Math.round(weight*100)/100]);
+}

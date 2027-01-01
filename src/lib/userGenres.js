@@ -1,5 +1,5 @@
 import {serializePreferenceWrite} from "./preferenceFeedback.js";
-import {createLikeSignalCache} from "./recommendationSignals.js";
+import {createLikeSignalCache,peekRecommendationSessions,queueListeningAffinities} from "./recommendationSignals.js";
 import {withReadTimeout} from "@/lib/readTimeout";
 import {base44} from "@/api/base44Client";
 import {GENRES} from "@/lib/audio-utils";
@@ -45,7 +45,7 @@ export function rememberSkip(uid,id){if(!uid||!id)return Promise.resolve();retur
 
 window.addEventListener('recommendation:changed',event=>{clearUserGenresCache();window.dispatchEvent(new CustomEvent('preferences:changed',{detail:event.detail}));});
 
-export async function getRecommendationTaste(uid){
+export async function getRecommendationTaste(uid,{includeListening=false}={}){
  const user=await base44.auth.me().catch(error=>{if((error?.status??error?.response?.status)===401)return null;throw error;});
  if(uid&&user?.id!==uid)throw Error('Account changed. Try again.');
  const preferences=await getUserMusicPreferences(user?.id);
@@ -54,5 +54,5 @@ export async function getRecommendationTaste(uid){
  try{likes=await likeSignals.read(user.id,async()=>rows(await withReadTimeout(base44.entities.Like.filter({user_id:user.id},{limit:200,sort:'-created_date'}),8000)).map(row=>row.track_id));}
  catch{/* Keep explicit account taste usable when the optional Like read fails. */}
  if((await base44.auth.me())?.id!==user.id)throw Error('Account changed. Try again.');
- return {...preferences,liked_track_ids:likes,favorite_track_ids:[...new Set([...preferences.favorite_track_ids,...likes])]};
+ return {...preferences,liked_track_ids:likes,favorite_track_ids:[...new Set([...preferences.favorite_track_ids,...likes])],...(includeListening?{smart_queue_affinities:queueListeningAffinities(peekRecommendationSessions(user.id))}:{})};
 }
