@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { genreInventory } from "../src/lib/genreCatalogue.js";
+const row=(id,genre,cover,extra={})=>({id,genre,cover_art_url:cover,is_published:true,approval_status:"approved",...extra});
+const data=[row("1","Hip-Hop","cover-a"),row("2","Hip-Hop","cover-a"),row("3","Hip-Hop","cover-b"),row("4","Other","cover-a"),row("5","Other","cover-c"),row("6","Dance","cover-a"),row("7","Electronic",""),row("8","Other","private-cover",{is_published:false}),row("9","Pop","unapproved",{approval_status:"pending"}),row("5","Other","duplicate-ignored")];
+const inventory=genreInventory(data);
+assert.deepEqual(inventory,[{genre:"Hip-Hop",count:3,cover:"cover-a"},{genre:"Other",count:2,cover:"cover-c"},{genre:"Dance",count:1,cover:""},{genre:"Electronic",count:1,cover:""}]);
+assert.equal(new Set(inventory.map(x=>x.cover).filter(Boolean)).size,2);
+assert.deepEqual(genreInventory(data),inventory);
+assert.deepEqual(genreInventory([]),[]);
+assert.deepEqual(genreInventory([row("1","R&B"," cover-a "),row("2","r&b","cover-b")]),[{genre:"R&B",count:2,cover:"cover-a"}]);
+assert.deepEqual(genreInventory([row("1","One","cover-a"),row("2","Two","cover-a"),row("3","Two","cover-b")]),[{genre:"Two",count:2,cover:"cover-a"},{genre:"One",count:1,cover:""}]);
+console.log("Genre browse artwork assertions passed");

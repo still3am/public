@@ -30,7 +30,20 @@ export function genreInventory(tracks){
   if(!group){group={genre:name,tracks:new Map()};groups.set(key,group);}
   if(!group.tracks.has(track.id))group.tracks.set(track.id,track);
  }
- return [...groups.values()].map(g=>({genre:g.genre,count:g.tracks.size,cover:[...g.tracks.values()].find(t=>clean(t.cover_art_url))?.cover_art_url||""})).sort((a,b)=>b.count-a.count||a.genre.localeCompare(b.genre));
+ // Allocate distinct cover artwork in visible genre order. Keep the existing
+ // artwork preference unless an earlier genre already uses that album cover.
+ // A genre with no unused art keeps its own text fallback; never borrow artwork
+ // from a different genre or request anything beyond the authorized catalogue.
+ const ordered=[...groups.values()].sort((a,b)=>b.tracks.size-a.tracks.size||a.genre.localeCompare(b.genre));
+ const used=new Set();
+ return ordered.map(g=>{
+  let cover="";
+  for(const track of g.tracks.values()){
+   const candidate=clean(track.cover_art_url);
+   if(candidate&&!used.has(candidate)){cover=candidate;used.add(candidate);break;}
+  }
+  return {genre:g.genre,count:g.tracks.size,cover};
+ });
 }
 export function summarizeGenre(tracks){
  const rows=genreRanking(tracks);const artists=new Set(rows.map(t=>clean(t.artist).toLocaleLowerCase("en")).filter(Boolean));
