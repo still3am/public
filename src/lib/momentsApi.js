@@ -1,5 +1,6 @@
 import {nativeNoteKey,requestNativeNoteSocial} from './nativeNoteSocial.js';
 import {withMomentClock} from './momentStories';
+import {visiblePublicMomentDates} from './homeUpdateShelf.js';
 import {base44,playlistDatabase} from '@/api/base44Client';
 const statusOf = (error) => Number(error?.response?.status ?? error?.status);
 const rows = (result) => Array.isArray(result) ? result : result?.items || [];
@@ -164,6 +165,24 @@ async function readMomentsDirectly(action, data) {
  return { items, next_offset: offset + Math.min(12, page.length), has_more: page.length > 12 };
 }
 
+
+// Bounded native read of public permanent Moments only. No last-login field,
+// expired Notes or private listening history enters the response.
+export async function readHomePublicMomentDates(viewerId,requestedIds){
+ const epoch=generation;
+ const {viewer,blocked,follows}=await viewerContext();
+ if(!viewer||viewer.id!==viewerId||epoch!==generation)return {};
+ const ids=[...new Set(requestedIds)].filter(id=>typeof id==="string"&&follows.has(id)&&!blocked.has(id)&&id!==viewerId).slice(0,100);
+ if(!ids.length)return {};
+ const {Moment,PublicProfile}=base44.entities;
+ const profiles=await readAll(PublicProfile,{user_id:{$in:ids},visible:true});
+ const allowed=profiles.filter(profile=>profile.visible===true&&ids.includes(profile.user_id)).map(profile=>profile.user_id);
+ if(!allowed.length||epoch!==generation)return {};
+ const page=rows(await Moment.filter({status:"published",lifetime:"keep",user_id:{$in:allowed}},{sort:"-created_date",limit:300}));
+ if(epoch!==generation||(await base44.auth.me())?.id!==viewerId)return {};
+ return visiblePublicMomentDates(page,allowed);
+}
+
 async function readBubblesDirectly() {
  const { viewer, blocked, follows } = await viewerContext();
  const { Moment, PublicProfile, MomentView } = base44.entities;
@@ -182,7 +201,7 @@ async function readBubblesDirectly() {
   groups.get(post.user_id).posts.push({ id: post.id, created_date: post.created_date, lifetime: post.lifetime || 'keep', expires_at: post.expires_at || '', seen: viewed.has(post.id) });
  }
  const items = [...groups.values()].sort((a, b) => Number(b.user_id === viewer?.id) - Number(a.user_id === viewer?.id) || Number(b.is_following) - Number(a.is_following) || Date.parse(b.posts[0].created_date) - Date.parse(a.posts[0].created_date)).slice(0, 40);
- return { items, server_time: new Date().toISOString() };
+ return { items, server_time: new Date().toISOString(), nativePartial:true };
 }
 
 async function readDirect(action, data) {

@@ -39,3 +39,10 @@
 /* The border denotes update state, not an inner avatar margin. Keep badges outside the photo. */
 .home-updates .moment-bubble-ring > :is(.public-badged-avatar,.moment-author-avatar){width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center}
 .home-updates .moment-bubble-ring > :is(img,.public-profile-media,.pfp-boy,.public-badged-avatar,.moment-author-avatar) > :is(img,.public-profile-media,.pfp-boy):not(.moment-compact-badge){width:100%;height:100%;object-fit:cover}
+
+/* An age indicator refers only to a still-visible permanent public Moment.
+   The person's name and verification badge stay sharp and the profile stays clickable. */
+.home-updates .moment-bubble-ring .home-update-dormant-photo{filter:blur(2px) saturate(.76);opacity:.83}
+.home-updates .home-update-age{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;display:grid;place-items:center;
+ min-width:32px;min-height:26px;padding:4px 7px;border-radius:999px;background:#151515b8;color:#fff;font-size:12px;font-weight:700;line-height:1;box-shadow:0 2px 6px #0003;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(prefers-contrast:more),(forced-colors:active){.home-updates .moment-bubble-ring .home-update-dormant-photo{filter:none;opacity:1}.home-updates .home-update-age{background:CanvasText;color:Canvas;box-shadow:none}}
