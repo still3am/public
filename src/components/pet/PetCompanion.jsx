@@ -174,7 +174,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
  // One cancellable timer; resting has no interval, polling or network I/O.
  const dockReady=!!runway;
  useEffect(()=>{
-  if(!show||!dockReady||runway?.motion==="fly"||listening||play||gesture!=="idle"||resting||!pet)return;
+  if(!show||!dockReady||(runway?.motion==="fly"||runway?.motion==="balloon")||listening||play||gesture!=="idle"||resting||!pet)return;
   const id=setTimeout(()=>setResting(true),petRestDelay(pet.seed));
   return()=>clearTimeout(id);
  },[show,dockReady,runway?.motion,listening,play,gesture,resting,pet?.seed]);

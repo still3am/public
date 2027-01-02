@@ -28,7 +28,7 @@ export function petDockPlacement(dock,edge,viewport,obstacles=[],kind){
  if(canFly(kind)||edge==="top"){
   const motion=canFly(kind)?"fly":"balloon",balloon=motion==="balloon",area=petFlightArea(viewport,[dock,...obstacles],balloon);
   if(!area)return null;
-  const inset=balloon?BALLOON_INSET:0,travelX=Math.max(0,width(area)-PET_SIZE),travelY=Math.max(0,Math.min(balloon?height(area):420,height(area)-PET_SIZE-inset));
+  const inset=balloon?BALLOON_INSET:0,travelX=Math.max(0,width(area)-PET_SIZE),travelY=Math.max(0,height(area)-PET_SIZE-inset);
   return {x:area.left,y:area.top+inset,travel:travelX,travelX,travelY,vertical:false,angle:0,dockEdge:edge,motion};
  }
  // Vertical navigation: feet on its top rim, not its side, and always upright.
@@ -41,7 +41,7 @@ export function petDockPlacement(dock,edge,viewport,obstacles=[],kind){
 }
 // Exact normalized corners of the CSS flight cycle. Drag projects onto the
 // same closed path, so release resumes without teleporting.
-export const FLIGHT_ROUTE=Object.freeze([[0,.08,.48],[.18,.27,.12],[.36,.67,.02],[.5,.92,.28],[.68,.82,.76],[.84,.34,.9],[1,.08,.48]]);
+export const FLIGHT_ROUTE=Object.freeze([[0,0.08,0.48],[0.041667,0.09431,0.36871],[0.083333,0.13627,0.265],[0.125,0.20302,0.17594],[0.166667,0.29,0.10761],[0.208333,0.3913,0.06465],[0.25,0.5,0.05],[0.291667,0.6087,0.06465],[0.333333,0.71,0.10761],[0.375,0.79698,0.17594],[0.416667,0.86373,0.265],[0.458333,0.90569,0.36871],[0.5,0.92,0.48],[0.541667,0.90569,0.59129],[0.583333,0.86373,0.695],[0.625,0.79698,0.78406],[0.666667,0.71,0.85239],[0.708333,0.6087,0.89535],[0.75,0.5,0.91],[0.791667,0.3913,0.89535],[0.833333,0.29,0.85239],[0.875,0.20302,0.78406],[0.916667,0.13627,0.695],[0.958333,0.09431,0.59129],[1,0.08,0.48]]);
 export function petFlightProject(x,y,travelX,travelY,seconds){
  const X=Math.max(0,travelX||0),Y=Math.max(0,travelY||0);x=clamp(Number.isFinite(x)?x:0,0,X);y=clamp(Number.isFinite(y)?y:0,0,Y);
  let best=null;

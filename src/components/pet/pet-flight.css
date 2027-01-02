@@ -5,14 +5,33 @@
 .public-pet-runway:is([data-motion=fly],[data-motion=balloon]) .public-pet-traveler{animation-name:public-pet-flight-path;animation-timing-function:linear}
 .public-pet-runway:is([data-motion=fly],[data-motion=balloon]) .public-pet-art{animation-name:public-pet-flight-turn}
 @keyframes public-pet-flight-path{
- 0%,100%{transform:translate(calc(var(--pet-travel-x)*.08),calc(var(--pet-travel-y)*.48))}
- 18%{transform:translate(calc(var(--pet-travel-x)*.27),calc(var(--pet-travel-y)*.12))}
- 36%{transform:translate(calc(var(--pet-travel-x)*.67),calc(var(--pet-travel-y)*.02))}
- 50%{transform:translate(calc(var(--pet-travel-x)*.92),calc(var(--pet-travel-y)*.28))}
- 68%{transform:translate(calc(var(--pet-travel-x)*.82),calc(var(--pet-travel-y)*.76))}
- 84%{transform:translate(calc(var(--pet-travel-x)*.34),calc(var(--pet-travel-y)*.9))}
+ 0%{transform:translate(calc(var(--pet-travel-x)*0.08),calc(var(--pet-travel-y)*0.48))}
+ 4.1667%{transform:translate(calc(var(--pet-travel-x)*0.09431),calc(var(--pet-travel-y)*0.36871))}
+ 8.3333%{transform:translate(calc(var(--pet-travel-x)*0.13627),calc(var(--pet-travel-y)*0.265))}
+ 12.5%{transform:translate(calc(var(--pet-travel-x)*0.20302),calc(var(--pet-travel-y)*0.17594))}
+ 16.6667%{transform:translate(calc(var(--pet-travel-x)*0.29),calc(var(--pet-travel-y)*0.10761))}
+ 20.8333%{transform:translate(calc(var(--pet-travel-x)*0.3913),calc(var(--pet-travel-y)*0.06465))}
+ 25%{transform:translate(calc(var(--pet-travel-x)*0.5),calc(var(--pet-travel-y)*0.05))}
+ 29.1667%{transform:translate(calc(var(--pet-travel-x)*0.6087),calc(var(--pet-travel-y)*0.06465))}
+ 33.3333%{transform:translate(calc(var(--pet-travel-x)*0.71),calc(var(--pet-travel-y)*0.10761))}
+ 37.5%{transform:translate(calc(var(--pet-travel-x)*0.79698),calc(var(--pet-travel-y)*0.17594))}
+ 41.6667%{transform:translate(calc(var(--pet-travel-x)*0.86373),calc(var(--pet-travel-y)*0.265))}
+ 45.8333%{transform:translate(calc(var(--pet-travel-x)*0.90569),calc(var(--pet-travel-y)*0.36871))}
+ 50%{transform:translate(calc(var(--pet-travel-x)*0.92),calc(var(--pet-travel-y)*0.48))}
+ 54.1667%{transform:translate(calc(var(--pet-travel-x)*0.90569),calc(var(--pet-travel-y)*0.59129))}
+ 58.3333%{transform:translate(calc(var(--pet-travel-x)*0.86373),calc(var(--pet-travel-y)*0.695))}
+ 62.5%{transform:translate(calc(var(--pet-travel-x)*0.79698),calc(var(--pet-travel-y)*0.78406))}
+ 66.6667%{transform:translate(calc(var(--pet-travel-x)*0.71),calc(var(--pet-travel-y)*0.85239))}
+ 70.8333%{transform:translate(calc(var(--pet-travel-x)*0.6087),calc(var(--pet-travel-y)*0.89535))}
+ 75%{transform:translate(calc(var(--pet-travel-x)*0.5),calc(var(--pet-travel-y)*0.91))}
+ 79.1667%{transform:translate(calc(var(--pet-travel-x)*0.3913),calc(var(--pet-travel-y)*0.89535))}
+ 83.3333%{transform:translate(calc(var(--pet-travel-x)*0.29),calc(var(--pet-travel-y)*0.85239))}
+ 87.5%{transform:translate(calc(var(--pet-travel-x)*0.20302),calc(var(--pet-travel-y)*0.78406))}
+ 91.6667%{transform:translate(calc(var(--pet-travel-x)*0.13627),calc(var(--pet-travel-y)*0.695))}
+ 95.8333%{transform:translate(calc(var(--pet-travel-x)*0.09431),calc(var(--pet-travel-y)*0.59129))}
+ 100%{transform:translate(calc(var(--pet-travel-x)*0.08),calc(var(--pet-travel-y)*0.48))}
 }
-@keyframes public-pet-flight-turn{0%,49%{transform:scaleX(1)}51%,99%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+@keyframes public-pet-flight-turn{0%,46%{transform:scaleX(1)}48%{transform:scaleX(.65)}50%{transform:scaleX(.08)}52%{transform:scaleX(-.65)}54%,96%{transform:scaleX(-1)}98%{transform:scaleX(-.45)}100%{transform:scaleX(1)}}
 .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-idle{animation:public-pet-flight-fold .64s step-end infinite!important}
 .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-walk{animation:public-pet-flight-open .64s step-end infinite!important}
 .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-sleep{animation:none!important;visibility:hidden}
@@ -22,7 +41,7 @@
 .public-pet-runway[data-motion=fly][data-species=butterfly] .public-digital-pose{animation-duration:.36s!important}
 @keyframes public-pet-flight-fold{0%,100%{visibility:visible}50%{visibility:hidden}}
 @keyframes public-pet-flight-open{0%,100%{visibility:hidden}50%{visibility:visible}}
-@keyframes public-pet-air-bob{0%,100%{transform:translateY(0) rotate(-2deg)}48%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes public-pet-air-bob{0%,100%{transform:translateY(0) rotate(-2deg)}25%{transform:translateY(-2px) rotate(.5deg)}50%{transform:translateY(-4px) rotate(2deg)}75%{transform:translateY(-2px) rotate(.5deg)}}
 .public-pet-balloon{position:absolute;z-index:0;left:-5px;top:-43px;width:54px;height:76px;pointer-events:none;filter:drop-shadow(0 2px 2px #0003)}
 .public-pet-balloon-basket{position:absolute;bottom:2px;left:10px;width:24px;height:10px;background:repeating-linear-gradient(0deg,#a97746 0 2px,#dfb473 2px 4px);border:2px solid #6e4b33;border-radius:0 0 4px 4px;clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);pointer-events:none;z-index:3}
 .public-pet-runway[data-motion=balloon] .public-pet-art{width:33px;height:33px;left:5px;bottom:6px;filter:none}

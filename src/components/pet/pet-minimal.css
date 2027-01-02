@@ -29,3 +29,13 @@
 .public-pet-minimal :is(.public-pet-mini-controls button,.public-pet-mini-sync):focus-visible{outline:2px solid hsl(var(--foreground));outline-offset:2px;border-radius:20px}
 @media(max-height:580px){.public-pet-minimal>.public-pet-header{padding-top:0}.public-pet-minimal .public-pet-header h2{font-size:31px}.public-pet-minimal.public-pet-v2 .public-pet-stage-play{width:170px;height:170px}.public-pet-mini-controls button{min-height:66px}.public-pet-mini-icon{width:45px;height:45px}.public-pet-minimal .public-pet-world-controls{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){.public-pet-mini-controls button .public-pet-mini-icon{transition:none}}
+
+/* Contain SVG atlas painting even when WebKit composites a filtered sprite.
+   The stage can still animate its single pet, but cannot paint over controls. */
+.public-pet-minimal.public-pet-v2 .public-pet-stage{overflow:hidden;contain:paint;min-height:clamp(160px,36dvh,390px)}
+.public-pet-minimal.public-pet-v2 .public-pet-stage-ring{display:none}
+.public-pet-minimal.public-pet-v2 .public-pet-stage-play{width:clamp(148px,min(61vw,39dvh),340px);height:clamp(148px,min(61vw,39dvh),340px)}
+.public-pet-stage-play .public-pet-art.public-pixel-pet{overflow:hidden;clip-path:inset(0);contain:paint}
+.public-pet-minimal .public-pet-world-controls{position:relative;z-index:2}
+body:has(.public-pet-world[data-state=open]) .public-pet-runway{display:none!important;pointer-events:none!important}
+@media(max-height:580px){.public-pet-minimal.public-pet-v2 .public-pet-stage-play{width:148px;height:148px}}

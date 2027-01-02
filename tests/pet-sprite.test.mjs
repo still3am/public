@@ -15,3 +15,5 @@ test('all original pixel assets come from public CDN and retain interaction stat
  const code=fs.readFileSync('src/components/pet/PetSprite.jsx','utf8'),source=fs.readFileSync('src/lib/petSprite.js','utf8'),css=fs.readFileSync('src/components/pet/pet.css','utf8');
  assert.match(source,/https:\/\/media.base44.com\/images\/public\//);assert.match(code,/public-pixel-pet/);assert.match(css,/public-digital-sleep/);assert.match(css,/data-snow-play=true/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
+
+test('every filtered atlas pose is clipped to its own viewport and the dialog cannot paint it onto controls',()=>{const jsx=fs.readFileSync('src/components/pet/PetSprite.jsx','utf8'),css=fs.readFileSync('src/components/pet/pet-minimal.css','utf8');assert.match(jsx,/<svg x=\{pose.x\} y=\{pose.y\} width=\{pose.width\} height=\{pose.height\}/);assert.match(jsx,/overflow="hidden" style=\{\{overflow:"hidden",clipPath:"inset\(0\)"\}\}/);assert.match(css,/public-pet-stage\{overflow:hidden;contain:paint/);assert.match(css,/body:has\(\.public-pet-world\[data-state=open\]\) \.public-pet-runway\{display:none!important/);});
