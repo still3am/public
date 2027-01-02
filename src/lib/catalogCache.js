@@ -10,12 +10,14 @@ import { readAllPages } from "@/lib/readPages";
 import recovered from "@/data/recoveredAlbumIndex.json";
 import {withRecoveredAlbumMetadata} from "@/lib/recoveredAlbums";
 const published={is_published:true,approval_status:"approved"};
+const failureStatus=error=>Number(error?.response?.status??error?.status??error?.statusCode);
+const permissionDenied=error=>[401,403].includes(failureStatus(error));
 export async function audience(){
  const user=await base44.auth.me().catch(error=>{
   if((error.status??error.response?.status)===401)return null;
   throw error;
  });
- if(user?.disabled||user?.is_blocked)throw Error("Account unavailable");
+ if(user?.disabled||user?.is_blocked)throw Object.assign(Error("Account unavailable"),{status:403});
  if(!user?.id)return [];
  const blocks=await readAllPages(opts=>base44.entities.Block.filter({$or:[{user_id:user.id},{blocked_user_id:user.id}]},opts));
  return [...new Set(blocks.map(b=>b.user_id===user.id?b.blocked_user_id:b.user_id).filter(Boolean))];
@@ -58,7 +60,9 @@ function makeCache(fetcher, ttl = TTL) {
     }).catch(error=>{
       if(requestVersion!==version)return read();
       retryAt=Date.now()+RETRY_AFTER_ERROR;expiresAt=retryAt;
-      lastFailure=Object.assign(new Error("The music catalog is temporarily unavailable."),{status:error?.response?.status??error?.status});
+      const denied=permissionDenied(error);
+      if(denied){hasValue=false;value=null;}
+      lastFailure=Object.assign(new Error(denied?"The music catalog is unavailable for this account.":"The music catalog is temporarily unavailable."),{status:error?.response?.status??error?.status??error?.statusCode});
       if(hasValue)return value;
       throw lastFailure;
     }).finally(()=>{if(inflight===request)inflight=null;});
@@ -80,13 +84,24 @@ export const getPublishedTracks=makeCache(async()=>{
  const partial=[],startedGeneration=catalogGeneration;
  try{
  const denied=await audience();
- const all=await readAllPages(opts=>publishedPage({is_published:true},{sort:"-created_date",...opts},denied).then(page=>{
+ const all=await readAllPages(opts=>{
+  // Do not continue paging with an audience captured before an account or
+  // catalog invalidation. The cache generation handles starting a new read.
+  if(startedGeneration!==catalogGeneration)throw Error("Catalog changed");
+  return publishedPage({is_published:true},{sort:"-created_date",...opts},denied).then(page=>{
   partial.push(...(Array.isArray(page)?page:page?.items||[]));
   if(startedGeneration===catalogGeneration)publishSnapshot([...new Map(partial.map(t=>[t.id,t])).values()]);
   return page;
- }));
+  });
+ });
  if(startedGeneration===catalogGeneration){completePublished=all;publishSnapshot(all);}return all;
- }catch(error){if(startedGeneration===catalogGeneration)publishSnapshot(partial.length?[...new Map(partial.map(t=>[t.id,t])).values()]:completePublished);throw error;}
+ }catch(error){
+  if(startedGeneration===catalogGeneration){
+   if(permissionDenied(error)){completePublished=[];publishSnapshot([]);}
+   else publishSnapshot(completePublished.length?completePublished:partial.length?[...new Map(partial.map(t=>[t.id,t])).values()]:[]);
+  }
+  throw error;
+ }
 });
 
 // Merge authoritative song-count changes into the already-loaded browse
