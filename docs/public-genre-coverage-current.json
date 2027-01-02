@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T03:20:09.914Z",
+  "asOf": "2027-01-02T03:50:43.437Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–149",
-    "corrected from in batches056–149",
-    "corrected to in batches056–149",
-    "inventory after batches056–149",
+    "unchanged verified in batches056–150",
+    "corrected from in batches056–150",
+    "corrected to in batches056–150",
+    "inventory after batches056–150",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–149 exact recording metadata verification. 1406 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–150 exact recording metadata verification. 1409 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -64,11 +64,11 @@
     [
       "Alternative",
       180,
-      33,
+      35,
       0,
       42,
       222,
-      147
+      145
     ],
     [
       "Alternative Hip-Hop",
@@ -712,11 +712,11 @@
     [
       "Rock",
       143,
-      39,
+      40,
       15,
       6,
       134,
-      89
+      88
     ],
     [
       "Salsa",

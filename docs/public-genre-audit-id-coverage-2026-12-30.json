@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-02T03:20:09.914Z",
+  "asOf": "2027-01-02T03:50:43.437Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch149 six verified Country recordings. 1406 independently verified distinct records (522 corrected, 884 unchanged), 1828 screened/unconfirmed, 5430 without per-ID outcome. Historical 1539 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch150 three verified Alternative and Rock recordings. 1409 independently verified distinct records (522 corrected, 887 unchanged), 1825 screened/unconfirmed, 5430 without per-ID outcome. Historical 1539 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -41,8 +41,8 @@
       "Alternative",
       180,
       0,
-      33,
-      15,
+      35,
+      13,
       132
     ],
     [
@@ -593,8 +593,8 @@
       "Rock",
       143,
       15,
-      39,
-      10,
+      40,
+      9,
       79
     ],
     [

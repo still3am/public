@@ -1,0 +1,51 @@
+{
+  "asOf": "2027-01-02T03:50:43.437Z",
+  "batch": 150,
+  "scope": "Three exact Alternative/Rock recordings confirmed; no Track mutation. Held ambiguous remasters, original/live version differences and duration mismatch for O & The Mo; evidence incomplete for kmoe and others.",
+  "decisions": [
+    {
+      "id": "6afcfe771de392c12714a9ad",
+      "title": "Love How It Feels",
+      "artist": "Elias Rønnenfelt",
+      "genre": "Alternative",
+      "duration_seconds": 185,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Alternative",
+      "referenceSeconds": 184,
+      "source": "https://music.apple.com/us/album/speak-daggers/1836377277",
+      "reason": "Escho Alternative original album, exact artist/title; 3:04 on https://music.apple.com/us/playlist/factory-inverno-025/pl.41857d12bf1a4357a7149c166d62b459 and artist release."
+    },
+    {
+      "id": "6afcf2949624ec6785c9938b",
+      "title": "l-o-v-e",
+      "artist": "Rocco",
+      "genre": "Alternative",
+      "duration_seconds": 214,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Alternative",
+      "referenceSeconds": 214,
+      "source": "https://music.apple.com/us/album/l-o-v-e-single/1660631516",
+      "reason": "Original BMG-licensed Alternative single; precise 3:34 on https://music.apple.com/us/playlist/roccos-the-smoking-gun-tour-set-list/pl.a7ed1db180eb4659ba72cc5b31703d6d."
+    },
+    {
+      "id": "6a667ba8a623eae68f921720",
+      "title": "Wonderwall - Remastered",
+      "artist": "Oasis",
+      "genre": "Rock",
+      "duration_seconds": 259,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Rock",
+      "referenceSeconds": 258,
+      "source": "https://music.apple.com/us/album/whats-the-story-morning-glory-deluxe-remastered-edition/1525933483",
+      "reason": "Oasis remastered original album track 4:18, Indie Rock is compatible with Rock parent."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
