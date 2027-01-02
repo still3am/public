@@ -1,0 +1,93 @@
+{
+  "asOf": "2027-01-02T09:20:46.990Z",
+  "batch": 158,
+  "scope": "Six Pop exact recording confirmations; held uncertain title/versions or crossovers where exact evidence is insufficient. No Track mutations.",
+  "decisions": [
+    {
+      "id": "6a6c49cf7944ee25020f3848",
+      "title": "G.U.Y.",
+      "artist": "Lady Gaga",
+      "genre": "Pop",
+      "duration_seconds": 233,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 232,
+      "source": "https://music.apple.com/us/playlist/lady-gaga-deep-cuts/pl.58cf96851195467e86deb22956b2b678",
+      "reason": "Apple Pop original ARTPOP 3:52"
+    },
+    {
+      "id": "6a6c49d360620a8965aa8ecb",
+      "title": "Garden of Eden",
+      "artist": "Lady Gaga",
+      "genre": "Pop",
+      "duration_seconds": 240,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 239,
+      "source": "https://music.apple.com/us/playlist/pop-hits-2025/pl.d249d80b72bd41a581023d57e94073b6",
+      "reason": "Apple Pop original MAYHEM; Qobuz 3:59 https://www.qobuz.com/us-en/album/mayhem-lady-gaga/ltvua5xka0moa"
+    },
+    {
+      "id": "6a69e63e25b216b4b66f2415",
+      "title": "Galway Girl",
+      "artist": "Ed Sheeran",
+      "genre": "Pop",
+      "duration_seconds": 171,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 170,
+      "source": "https://www.qobuz.com/us-en/album/ed-sheeran/0190295851330",
+      "reason": "2017 Warner original 2:50; Apple Pop official tour list https://music.apple.com/es/playlist/ed-sheerans-loop-tour-set-list/pl.433880c240c74b3fb23bf7bd0c971f19?l=en-GB"
+    },
+    {
+      "id": "6a6c49ecfe87189a2618254c",
+      "title": "Government Hooker",
+      "artist": "Lady Gaga",
+      "genre": "Pop",
+      "duration_seconds": 254,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 253,
+      "source": "https://www.qobuz.com/us-en/album/born-this-way-lady-gaga/br6kd9a4htkpc",
+      "reason": "Original Born This Way 4:13, Apple Pop https://music.apple.com/us/album/born-this-way/1440824019"
+    },
+    {
+      "id": "6b0ed451797b5ab879a5111d",
+      "title": "Hate Me",
+      "artist": "Ellie Goulding, Juice WRLD",
+      "genre": "Pop",
+      "duration_seconds": 186,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 185,
+      "source": "https://www.qobuz.com/us-en/album/hate-me-ellie-goulding-juice-wrld/xrblngtdvinwa",
+      "reason": "Original Ellie/Juice single 3:05; UMG uDiscover Pop Hits https://music.apple.com/es/playlist/pop-hits-2019/pl.355bba18421e4faabc398649ee7182a1"
+    },
+    {
+      "id": "6a6ae69f60ea803866f6d441",
+      "title": "Havana (feat. Young Thug)",
+      "artist": "Camila Cabello, Young Thug",
+      "genre": "Pop",
+      "duration_seconds": 217,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Pop",
+      "referenceSeconds": 217,
+      "source": "https://music.apple.com/ai/playlist/camila-cabello-essentials/pl.e19ebe7afe1d487ca7b649e2fedf11d2",
+      "reason": "Apple Pop original Camila/Young Thug 3:37, not remix"
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
