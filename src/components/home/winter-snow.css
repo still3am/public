@@ -38,10 +38,10 @@
 .public-nav-snowcap {display:none;position:absolute;pointer-events:none;}
 .public-app:has(.public-winter-snow) :is(.mobile-nav-pill,.mobile-nav-search,aside.public-mini-rail) > .public-nav-snowcap {
   display:block;
-  top:-12px;
+  top:-9px;
   left:2%;
   right:2%;
-  height:25px;
+  height:19px;
   z-index:3;
   background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22snow%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.09%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fcfdff%22%2F%3E%3Cstop%20offset%3D%22.46%22%20stop-color%3D%22%23f1f6fc%22%2F%3E%3Cstop%20offset%3D%22.77%22%20stop-color%3D%22%23e1edf8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23becfe2%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22light%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.72%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3CclipPath%20id%3D%22clip%22%3E%3Cpath%20d%3D%22M1%2028C4%2016%2013%2010%2026%209C43%208%2053%203%2072%204C89%204%20102%208%20119%207C137%206%20148%202%20164%203C186%203%20197%209%20215%207C235%205%20241%202%20257%204C279%207%20291%209%20302%2014C314%2018%20319%2025%20319%2030C312%2031%20305%2027%20296%2027C281%2025%20265%2026%20251%2026C223%2027%20215%2023%20194%2025C173%2027%20156%2026%20141%2026C121%2024%20103%2026%2083%2025C61%2024%2045%2025%2030%2026C16%2027%2011%2031%201%2030Z%22%2F%3E%3C%2FclipPath%3E%3Cfilter%20id%3D%22powder%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.82%22%20numOctaves%3D%222%22%20seed%3D%228%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.32%200%200%200%200%20.45%200%200%200%200%20.59%20.20%200%200%200%20-.02%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url(%23snow)%22%20d%3D%22M1%2028C4%2016%2013%2010%2026%209C43%208%2053%203%2072%204C89%204%20102%208%20119%207C137%206%20148%202%20164%203C186%203%20197%209%20215%207C235%205%20241%202%20257%204C279%207%20291%209%20302%2014C314%2018%20319%2025%20319%2030C312%2031%20305%2027%20296%2027C281%2025%20265%2026%20251%2026C223%2027%20215%2023%20194%2025C173%2027%20156%2026%20141%2026C121%2024%20103%2026%2083%2025C61%2024%2045%2025%2030%2026C16%2027%2011%2031%201%2030Z%22%2F%3E%3Cg%20clip-path%3D%22url(%23clip)%22%3E%3Cpath%20fill%3D%22url(%23light)%22%20d%3D%22M0%2024C20%208%2031%2010%2049%208C69%202%2090%208%20119%207C145%205%20155%201%20164%203C185%203%20199%209%20215%207C239%204%20254%201%20275%208Q305%2013%20320%2025L320%2034H0Z%22%2F%3E%3Crect%20width%3D%22320%22%20height%3D%2234%22%20filter%3D%22url(%23powder)%22%20opacity%3D%22.58%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   background-repeat:no-repeat;
@@ -52,16 +52,16 @@
 html .public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowcap,
 .public-app:has(.public-winter-snow) .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]) .mobile-nav-pill > .public-nav-snowcap,
 .public-app:has(.public-winter-snow) aside.public-mini-rail:is([data-edge=left],[data-edge=right]) > .public-nav-snowcap {
-  top:-8px;
+  top:-6px;
   left:7%;
   right:7%;
-  height:19px;
+  height:15px;
   background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2072%2029%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22snow%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.09%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fcfdff%22%2F%3E%3Cstop%20offset%3D%22.46%22%20stop-color%3D%22%23f1f6fc%22%2F%3E%3Cstop%20offset%3D%22.77%22%20stop-color%3D%22%23e1edf8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23becfe2%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22light%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.72%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3CclipPath%20id%3D%22clip%22%3E%3Cpath%20d%3D%22M2%2025C4%2016%2010%2012%2019%209C24%206%2028%203%2036%203C46%203%2049%207%2055%209C65%2012%2069%2018%2070%2025C67%2028%2061%2024%2055%2023C46%2022%2043%2024%2036%2024C28%2024%2024%2022%2016%2023C10%2024%206%2027%202%2025Z%22%2F%3E%3C%2FclipPath%3E%3Cfilter%20id%3D%22powder%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.82%22%20numOctaves%3D%222%22%20seed%3D%228%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.32%200%200%200%200%20.45%200%200%200%200%20.59%20.20%200%200%200%20-.02%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url(%23snow)%22%20d%3D%22M2%2025C4%2016%2010%2012%2019%209C24%206%2028%203%2036%203C46%203%2049%207%2055%209C65%2012%2069%2018%2070%2025C67%2028%2061%2024%2055%2023C46%2022%2043%2024%2036%2024C28%2024%2024%2022%2016%2023C10%2024%206%2027%202%2025Z%22%2F%3E%3Cg%20clip-path%3D%22url(%23clip)%22%3E%3Cpath%20fill%3D%22url(%23light)%22%20d%3D%22M0%2024C9%2014%2015%207%2026%206Q35%201%2043%205C57%207%2066%2017%2072%2025V29H0Z%22%2F%3E%3Crect%20width%3D%2272%22%20height%3D%2229%22%20filter%3D%22url(%23powder)%22%20opacity%3D%22.58%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 }
 html .public-app:has(.public-winter-snow) aside.public-mini-rail > .public-nav-snowcap,
 html .public-app:has(.public-winter-snow) aside.public-mini-rail:is([data-edge=left],[data-edge=right]) > .public-nav-snowcap {
   top:0;
-  height:17px;
+  height:13px;
 }
 .public-app:has(.public-winter-snow) .mobile-tab-bar[data-mobile-edge=top] :is(.mobile-nav-pill,.mobile-nav-search) > .public-nav-snowcap {top:-4px;}
 .public-app:has(.public-winter-snow) .mobile-tab-bar:is([data-collapsed=true],[data-dock-dragging=true]) .public-nav-snowcap,

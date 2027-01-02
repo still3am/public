@@ -118,17 +118,17 @@ export function addPowderTrail(grains,x0,y0,x1,y1,pressed=true,random=Math.rando
   const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
   const angle=len>.5?Math.atan2(dy,dx):random()*Math.PI*2;
   const ux=Math.cos(angle),uy=Math.sin(angle);
-  const count=len<1?(pressed?8:0):Math.max(2,Math.min(14,Math.ceil(len/(pressed?4:9))));
+  const count=len<1?(pressed?5:0):Math.max(1,Math.min(9,Math.ceil(len/(pressed?7:13))));
   for(let i=0;i<count;i++){
-    const t=(i+.5)/count,side=random()<.5?-1:1,spread=6+random()*19;
-    const velocity=30+random()*55,forward=16+Math.min(85,len*2);
+    const t=(i+.5)/count,side=random()<.5?-1:1,spread=5+random()*13;
+    const velocity=22+random()*39,forward=12+Math.min(64,len*1.6);
     grains.push({
       x:x0+dx*t-uy*side*spread,y:y0+dy*t+ux*side*spread,
       vx:ux*forward-uy*side*velocity,vy:uy*forward+ux*side*velocity-10,
-      size:.9+random()*1.8,opacity:.55+random()*.35,age:0,life:1.0+random()*.65
+      size:.65+random()*1.25,opacity:.34+random()*.34,age:0,life:.85+random()*.58
     });
   }
-  if(grains.length>96)grains.splice(0,grains.length-96);
+  if(grains.length>64)grains.splice(0,grains.length-64);
   return count;
 }
 export function advancePowder(grain,seconds){
@@ -144,11 +144,26 @@ export function advancePowder(grain,seconds){
 export function createSnowBank(width,height){
   const count=Math.max(9,Math.min(100,Math.ceil(width/4)));
   const base=Array.from({length:count},(_,i)=>{
-    const t=i/(count-1),edge=Math.min(1,Math.sqrt(Math.min(t,1-t)*10));
-    const wave=.72+.055*Math.sin(t*19)+.035*Math.sin(t*37+1);
+    const t=i/(count-1),u=Math.min(1,Math.min(t,1-t)*8),edge=u*u*(3-2*u);
+    const wave=.70+.040*Math.sin(t*12.6)+.025*Math.sin(t*23+1);
     return Math.max(0,height*wave*edge);
   });
   return {width,height,base,heights:base.slice(),renderHeights:base.slice(),touched:-Infinity,riseStart:null};
+}
+// Diffuse displacement rather than the base shape: snow has a soft angle
+// of repose instead of hard peaks at individual simulation cells.
+function smoothBank(bank,amount=.38,passes=2){
+  const h=bank.heights,base=bank.base,n=h.length;
+  for(let pass=0;pass<passes;pass++){
+    const d=h.map((v,i)=>v-base[i]);
+    for(let i=0;i<n;i++){
+      const adjacent=((d[Math.max(0,i-1)]+d[Math.min(n-1,i+1)])*.5);
+      const next=d[i]+(adjacent-d[i])*amount;
+      h[i]=Math.max(0,Math.min(bank.height*.87,base[i]+next));
+    }
+  }
+  // A taper on the physical ends is maintained at any dock width.
+  h[0]=h[n-1]=0;
 }
 export function pushSnowBank(bank,from,to,now){
   if(!bank||![from,to,now].every(Number.isFinite))return 0;
@@ -156,25 +171,27 @@ export function pushSnowBank(bank,from,to,now){
   const {width,height,heights}=bank,n=heights.length,step=width/(n-1);
   const delta=to-from,dir=delta>=0?1:-1;
   const a=Math.max(0,Math.min(width,Math.min(from,to))),b=Math.max(0,Math.min(width,Math.max(from,to)));
-  const radius=Math.min(23,width*.23);
+  const radius=Math.min(30,width*.28);
   let displaced=0;
-  for(let i=0;i<n;i++){
+  for(let i=1;i<n-1;i++){
     const x=i*step,dist=x<a?a-x:x>b?x-b:0;
     if(dist>=radius)continue;
-    const weight=(1-dist/radius)**1.5;
-    const amount=Math.min(heights[i],height*.44*weight);
+    const t=1-dist/radius,weight=t*t*(3-2*t);
+    // Leave just a thin dusting; never carve isolated zero-height squares.
+    const residual=bank.base[i]*.13;
+    const amount=Math.max(0,Math.min(heights[i]-residual,height*.31*weight));
     heights[i]-=amount;displaced+=amount;
   }
-  // Deposit the swept snow at the leading edge. Excess becomes loose powder.
-  const destination=(dir>0?b:a)+dir*radius*.75;
-  const order=heights.map((_,i)=>i).sort((i,j)=>Math.abs(i*step-destination)-Math.abs(j*step-destination));
-  let left=displaced*.83;
-  for(const i of order){
-    if(Math.abs(i*step-destination)>radius*1.6)break;
-    const room=Math.max(0,height*.95-heights[i]),amount=Math.min(room,left);
-    heights[i]+=amount;left-=amount;
-    if(left<.01)break;
+  // A broad Gaussian deposit piles up ahead, never in a greedy tall column.
+  const destination=Math.max(0,Math.min(width,(dir>0?b:a)+dir*radius*.68));
+  const sigma=Math.max(7,radius*.82);
+  const weights=heights.map((_,i)=>i===0||i===n-1?0:Math.exp(-.5*((i*step-destination)/sigma)**2));
+  const sum=weights.reduce((a,b)=>a+b,0)||1;
+  for(let i=1;i<n-1;i++){
+    const maxHeight=Math.min(height*.87,bank.base[i]+height*.19);
+    heights[i]=Math.min(maxHeight,heights[i]+displaced*.78*weights[i]/sum);
   }
+  smoothBank(bank,.48,3);
   bank.touched=now;
   return displaced;
 }
@@ -195,6 +212,7 @@ export function settleSnowBank(bank,seconds,now){
     bank.riseStart=null;
   }
   const recover=now-bank.touched>550;
+  if(now-bank.touched<3000&&dt>0)smoothBank(bank,Math.min(.45,dt*6),1);
   const blend=recover?1-Math.exp(-dt*1.65):0,follow=1-Math.exp(-dt*22);
   let moving=false;
   for(let i=0;i<bank.heights.length;i++){
@@ -224,14 +242,14 @@ export function drawSnowBank(ctx,bank){
   ctx.quadraticCurveTo(w*.08,h*.95,0,bottom);
   ctx.closePath();
   const fill=ctx.createLinearGradient(0,0,0,h);
-  fill.addColorStop(0,"#fff");fill.addColorStop(.48,"#f2f7fb");fill.addColorStop(.88,"#d5e4f2");fill.addColorStop(1,"#bfd0e1");
-  ctx.fillStyle=fill;ctx.fill();ctx.clip();
+  fill.addColorStop(0,"#eef6fd");fill.addColorStop(.48,"#dce9f5");fill.addColorStop(.88,"#bed4e9");fill.addColorStop(1,"#a8c3da");
+  ctx.globalAlpha=.94;ctx.fillStyle=fill;ctx.fill();ctx.clip();
   // Deterministic static grains avoid flicker or extra randomness each frame.
-  const count=Math.min(190,Math.round(w*h/35));
+  const count=Math.min(280,Math.round(w*h/23));
   for(let i=0;i<count;i++){
     const x=((i*83.17)%w),yy=((i*41.31)%h);
-    ctx.globalAlpha=i%3===0?.14:.20;ctx.fillStyle=i%3===0?"#7198bb":"#fff";
-    ctx.beginPath();ctx.arc(x,yy,.35+(i%3)*.17,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=i%3===0?.12:.23;ctx.fillStyle=i%3===0?"#6686a5":"#fff";
+    ctx.beginPath();ctx.arc(x,yy,.22+(i%3)*.12,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;
 }

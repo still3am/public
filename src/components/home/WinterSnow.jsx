@@ -82,7 +82,7 @@ function SnowCanvas({riseOnMount=false}){
             if(moved>0){state.dirty=true;el.setAttribute("data-snow-plowed","");}
           }
           liftSnow(flakes,{x:Math.max(box.x,x-18),y:box.y,width:Math.min(36,box.width)},7);
-          addPowderTrail(powder,x-8,y,x+8,y-11,true);
+          addPowderTrail(powder,x-5,y,x+5,y-8,true);
         }
       }
     }

@@ -77,9 +77,9 @@ test("a swipe pushes snow along the whole path, even between widely spaced touch
 });
 test("powder trail is directional, short-lived and bounded even with rapid flicks",()=>{
  const grains=[];assert.ok(addPowderTrail(grains,10,50,100,50,true,()=>.5)>5);
- assert.ok(grains.every(g=>g.vx>0&&g.life>0&&g.opacity>.5));
+ assert.ok(grains.every(g=>g.vx>0&&g.life>0&&g.opacity>.3));
  for(let i=0;i<200;i++)addPowderTrail(grains,0,0,100,100,true,()=>.5);
- assert.equal(grains.length,96);
+ assert.equal(grains.length,64);
  const g=grains[0];let active=true;for(let i=0;i<20;i++)active=advancePowder(g,.1);
  assert.equal(active,false);
 });
@@ -97,7 +97,7 @@ test("snow mesh sweeps actual height to a leading pile and gradually rebuilds",(
  const difference=bank.heights.reduce((sum,h,i)=>sum+Math.abs(h-base[i]),0);
  for(let i=0;i<45;i++)settleSnowBank(bank,.1,700+i*100);
  assert.ok(bank.heights.reduce((sum,h,i)=>sum+Math.abs(h-base[i]),0)<difference/20);
- assert.ok(bank.heights.every(h=>h>=0&&h<=25*.95));
+ assert.ok(bank.heights.every(h=>h>=0&&h<=25*.87));
 });
 
 test("snow grows into individual small drifts over 2.4 seconds, not a stretched strip",()=>{
@@ -112,4 +112,13 @@ test("snow grows into individual small drifts over 2.4 seconds, not a stretched 
 test("existing powder is pushed again when a second swipe crosses it",()=>{
  const grains=[{x:25,y:20,vx:0,vy:0},{x:300,y:300,vx:0,vy:0}];
  assert.equal(sweepPowder(grains,0,20,100,20),1);assert.ok(grains[0].vx>0);assert.equal(grains[1].vx,0);
+});
+
+test("rapid alternating sweeps produce soft slopes without isolated ice spikes",()=>{
+ const bank=createSnowBank(280,19);
+ for(let i=0;i<12;i++)pushSnowBank(bank,i%2?185:45,i%2?45:185,100+i*55);
+ const maxSlope=Math.max(...bank.heights.slice(1).map((h,i)=>Math.abs(h-bank.heights[i])));
+ assert.ok(maxSlope<bank.height*.28,"neighboring grains must not form sharp cliffs");
+ assert.ok(bank.heights.every((h,i)=>h<=Math.min(bank.height*.87,bank.base[i]+bank.height*.20)+.01));
+ assert.ok(bank.heights.some((h,i)=>h<bank.base[i]-.5));
 });
