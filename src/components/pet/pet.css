@@ -122,16 +122,48 @@
 .public-pet-love{position:absolute;right:0;top:0;font:900 12px/1 system-ui;color:#f09abc;z-index:4;pointer-events:none;animation:public-pet-love .85s ease-in-out infinite}
 @keyframes public-pet-purr{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(3deg) translateY(-2px)}}
 @keyframes public-pet-love{0%{opacity:0;transform:translateY(0) scale(.65)}35%{opacity:1;transform:translateY(-7px) scale(1)}100%{opacity:0;transform:translateY(-17px) scale(.85)}}
-.public-pet-runway[data-reacting=true][data-species=frog] .pet-cat{animation:public-pet-frog .95s ease both}
-.public-pet-runway[data-reacting=true][data-species=rabbit] .pet-cat{animation:public-pet-rabbit 1.1s ease both}
-.public-pet-runway[data-reacting=true][data-species=penguin] .pet-cat{animation:public-pet-waddle .95s ease both}
-.public-pet-runway[data-reacting=true][data-species=turtle] .pet-cat{animation:public-pet-turtle 1.1s ease both}
-.public-pet-runway[data-reacting=true][data-species=turtle] .public-digital-pose-walk{visibility:hidden}
-.public-pet-runway[data-reacting=true][data-species=turtle] .public-digital-pose-sleep{visibility:visible}
-.public-pet-runway[data-reacting=true][data-species=otter] .pet-cat{animation:public-pet-otter 1.05s ease both}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=frog] .pet-cat{animation:public-pet-frog .95s ease both}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=rabbit] .pet-cat{animation:public-pet-rabbit 1.1s ease both}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=penguin] .pet-cat{animation:public-pet-waddle .95s ease both}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=turtle] .pet-cat{animation:public-pet-turtle 1.1s ease both}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=turtle] .public-digital-pose-walk{visibility:hidden}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=turtle] .public-digital-pose-sleep{visibility:visible}
+.public-pet-runway[data-reacting=true][data-reaction=play][data-species=otter] .pet-cat{animation:public-pet-otter 1.05s ease both}
 @keyframes public-pet-frog{0%,100%{transform:translateY(0)}15%{transform:scale(1.12,.78)}45%{transform:translateY(-18px) scale(.92,1.07)}77%{transform:scale(1.12,.83)}}
 @keyframes public-pet-rabbit{0%,100%{transform:translateY(0)}22%{transform:translateY(-11px)}43%{transform:translateY(0) scale(1.08,.9)}70%{transform:translateY(-9px)}}
 @keyframes public-pet-waddle{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-12deg) translateY(-2px)}50%{transform:rotate(11deg) translateY(-2px)}}
 @keyframes public-pet-turtle{0%,100%{transform:scale(1)}35%,60%{transform:scale(.87,.88) translateY(2px)}}
 @keyframes public-pet-otter{0%,100%{transform:rotate(0)}35%{transform:rotate(-15deg) translateY(-6px)}65%{transform:rotate(12deg) translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:rotate(var(--pet-angle));transition:none}.public-pet-love{animation:none!important;opacity:1}}
+
+/* Quiet, responsive character play; no extra dock controls or sound. */
+.public-pet-stage-play{position:relative;display:grid;place-items:center;width:184px;height:184px;background:none;border:0;box-shadow:none;cursor:pointer;border-radius:22px;touch-action:manipulation}
+.public-pet-stage-play>.public-pet-art{width:174px;height:174px;filter:drop-shadow(0 4px 6px #0002)}
+.public-pet-stage-play:focus-visible{outline:2px solid hsl(var(--foreground));outline-offset:2px}
+.public-pet-stage[data-hatching=true] .public-pet-stage-play{animation:public-pet-hatch 1.08s cubic-bezier(.2,.78,.24,1.15) both;pointer-events:none}
+.public-pet-stage-play .pet-cat{transform-box:fill-box;transform-origin:center bottom}
+.public-pet-burst{position:absolute;z-index:4;left:50%;top:12%;width:0;height:0;pointer-events:none}
+.public-pet-burst>span{position:absolute;display:block;font:800 12px/1 system-ui;color:#f49abb;text-shadow:0 1px 2px #0003;animation:public-pet-burst 1.12s cubic-bezier(.2,.7,.3,1) both;animation-delay:var(--pet-particle-delay)}
+.public-pet-stage-play .public-pet-burst>span{font-size:21px}
+:is([data-reaction=dance],[data-reaction=curious],[data-reaction=wiggle]) .public-pet-burst>span{color:#a9dafe}
+[data-reaction=land] .public-pet-burst{top:88%}
+[data-reaction=land] .public-pet-burst>span{color:#b9d8ef;font-size:18px}
+@keyframes public-pet-burst{0%{opacity:0;transform:translate(-50%,4px) scale(.4)}24%{opacity:1;transform:translate(calc(-50% + var(--pet-particle-x)*.65),-8px) scale(1.12) rotate(var(--pet-particle-tilt))}62%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--pet-particle-x)),-25px) scale(.8) rotate(calc(-1*var(--pet-particle-tilt)))}}
+.public-pet-stage-play[data-reaction=play] .pet-cat{animation:public-pet-hop 1.1s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=curious] .pet-cat{animation:public-pet-curious .9s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=wiggle] .pet-cat{animation:public-pet-wiggle .9s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=celebrate] .pet-cat{animation:public-pet-celebrate 1.25s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=dance] .pet-cat{animation:public-pet-dance 1.18s ease both}
+.public-pet-runway[data-reaction=land] .pet-cat{animation:public-pet-land .62s ease both}
+.public-pet-runway[data-reaction=love] .pet-cat{animation:public-pet-love-body 1.15s ease both}
+:is(.public-pet-runway,.public-pet-stage-play):is([data-reaction=curious],[data-reaction=love]) .public-digital-pose-idle{visibility:visible}
+:is(.public-pet-runway,.public-pet-stage-play):is([data-reaction=curious],[data-reaction=love]) .public-digital-pose-walk{visibility:hidden}
+.public-pet-stage-play:is([data-reaction=play],[data-reaction=dance],[data-reaction=celebrate],[data-reaction=wiggle]) .public-digital-pose-idle{visibility:hidden}
+.public-pet-stage-play:is([data-reaction=play],[data-reaction=dance],[data-reaction=celebrate],[data-reaction=wiggle]) .public-digital-pose-walk{visibility:visible}
+@keyframes public-pet-curious{0%,100%{transform:rotate(0)}28%,62%{transform:rotate(10deg) scale(1.02)}45%{transform:rotate(-6deg)}}
+@keyframes public-pet-wiggle{0%,100%{transform:rotate(0)}24%,72%{transform:rotate(-9deg)}48%{transform:rotate(9deg)}}
+@keyframes public-pet-celebrate{0%,100%{transform:translateY(0)}18%{transform:translateY(-9px) rotate(-8deg)}34%{transform:translateY(0) scale(1.08,.87)}58%{transform:translateY(-16px) rotate(7deg)}79%{transform:translateY(0) scale(1.07,.91)}}
+@keyframes public-pet-dance{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-7deg) translateY(-4px)}40%,80%{transform:rotate(7deg) translateY(-4px)}}
+@keyframes public-pet-land{0%{transform:translateY(-5px)}32%{transform:scale(1.13,.84)}66%{transform:translateY(-2px) scale(.98,1.03)}100%{transform:scale(1)}}
+@keyframes public-pet-love-body{0%,100%{transform:scale(1)}25%,70%{transform:scale(1.04,.92) rotate(-4deg)}45%{transform:rotate(4deg) scale(1.02,.94)}}
+@media(prefers-reduced-motion:reduce){.public-pet-stage-play *, .public-pet-runway .public-pet-burst>span{animation:none!important}.public-pet-burst>span{opacity:1;transform:translateX(var(--pet-particle-x))}.public-pet-stage-play .public-digital-pose-idle{visibility:visible!important}.public-pet-stage-play .public-digital-pose-walk{visibility:hidden!important}}

@@ -97,3 +97,18 @@ export function petPatrolDelay(position,travel,direction=1){
  const fraction=direction<0 ? .58+.32*(1-progress):.08+.32*progress;
  return -27*fraction;
 }
+
+// Reactions are deliberately local, deterministic and bounded. Each companion
+// has its own order of playful gestures; no microphone or audio analysis.
+export function petReaction(seed,count=0,intent="tap",listening=false){
+ if(intent==="hold")return "love";
+ if(intent==="drag")return "land";
+ if(intent==="music")return "dance";
+ if(intent==="double")return "celebrate";
+ const n=Number.isFinite(count)?Math.max(0,Math.floor(count)):0;
+ const offset=parseInt((validSeed(seed)?seed:legacyPetSeed("local")).slice(16,18),16)%3;
+ return (listening?["dance","curious","play"]:["play","curious","wiggle"])[(n+offset)%3];
+}
+export function petTapIntent(previous,now){
+ return Number.isFinite(previous)&&previous>0&&Number.isFinite(now)&&now>=previous&&now-previous<=350?"double":"tap";
+}
