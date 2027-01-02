@@ -1,0 +1,117 @@
+{
+  "batch": 163,
+  "asOf": "2027-01-02T11:52:41.986Z",
+  "scope": "Approved public tracks only: positive duration S–Z Pop range",
+  "verified": [
+    {
+      "id": "6a69e594aa8943c860b6742c",
+      "title": "Sapphire (feat. Arijit Singh) - Remix",
+      "artist": "Ed Sheeran, Arijit Singh",
+      "genre": "Pop",
+      "duration_seconds": 181,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 180,
+      "source": "https://www.qobuz.com/us-en/album/play-ed-sheeran/beutgnddjtvhb",
+      "evidence": "Deluxe release lists the exact featured remix, 3:00; original standard version is distinct. Label-authorized Pop album corroborated by Apple Play editorial.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69e595bb55ef77d5a7ce3e",
+      "title": "Satellite",
+      "artist": "Ed Sheeran",
+      "genre": "Pop",
+      "duration_seconds": 159,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 159,
+      "source": "https://www.qobuz.com/us-en/album/play-ed-sheeran/beutgnddjtvhb",
+      "evidence": "Deluxe release exact track 2:39; Apple label release classified Pop.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6c4acd201abaf399fb786a",
+      "title": "Save Your Tears (Remix)",
+      "artist": "The Weeknd, Ariana Grande",
+      "genre": "Pop",
+      "duration_seconds": 191,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 191,
+      "source": "https://www.qobuz.com/us-en/album/after-hours-the-weeknd/ghsn05bq7upab",
+      "evidence": "Exact Ariana Grande duet remix 3:11, not OPN remix; Pop editorial Qobuz Summer Pop and Apple Music Pop.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69d9786c29176e5b9d74ec",
+      "title": "Send My Love (To Your New Lover)",
+      "artist": "Adele",
+      "genre": "Pop",
+      "duration_seconds": 223,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 223,
+      "source": "https://www.qobuz.com/us-en/album/send-my-love-to-your-new-lover-adele/zafg5kg9jfcib",
+      "evidence": "Exact XL single by Adele, 3:43, Pop.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69e64b95191622e0de0c2c",
+      "title": "Shivers",
+      "artist": "Ed Sheeran",
+      "genre": "Pop",
+      "duration_seconds": 208,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 207,
+      "source": "https://www.qobuz.com/us-en/album/shivers-ed-sheeran/t5rxzdzh1kdza",
+      "evidence": "Original solo single 3:27, Pop; not acoustic or other remix.",
+      "target": "Pop",
+      "decision": "unchanged"
+    }
+  ],
+  "held": [
+    "Sapphire original 183 seconds vs standard 179; version uncertain.",
+    "Shadow of a Man exact duration insufficient from accessible release data."
+  ],
+  "historicalCorrections": 1541,
+  "remainingOther": 574,
+  "coverage": {
+    "corrected": 524,
+    "screened_not_confirmed": 1816,
+    "unchanged": 969,
+    "unverified": 5355
+  },
+  "trackMutations": 0,
+  "exactReadback": [
+    {
+      "id": "6a69e594aa8943c860b6742c",
+      "ok": true
+    },
+    {
+      "id": "6a69e595bb55ef77d5a7ce3e",
+      "ok": true
+    },
+    {
+      "id": "6a6c4acd201abaf399fb786a",
+      "ok": true
+    },
+    {
+      "id": "6a69d9786c29176e5b9d74ec",
+      "ok": true
+    },
+    {
+      "id": "6a69e64b95191622e0de0c2c",
+      "ok": true
+    }
+  ]
+}
