@@ -42,3 +42,10 @@ body:has(.public-pet-world[data-state=open]) .public-pet-runway{display:none!imp
 
 /* Only after reveal. A quiet species-colored collectible marker. */
 .public-pet-rarity{font-weight:760;letter-spacing:.07em;text-shadow:0 1px 2px hsl(var(--background)/.65)}
+
+/* Three independent raster frames have the same bounded viewport. They are
+ * layered, not stacked; existing visibility keyframes switch the pose. */
+.public-raster-pet{display:block;position:relative;overflow:hidden;aspect-ratio:1;contain:paint}
+.public-raster-pet>.pet-cat{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden}
+.public-raster-pet>.pet-cat>canvas.public-digital-pose{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;image-rendering:pixelated;pointer-events:none}
+.public-pet-runway .public-raster-pet{position:absolute}

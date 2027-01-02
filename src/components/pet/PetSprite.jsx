@@ -1,25 +1,51 @@
-import React,{useId} from "react";
-import {PET_ATLAS_WIDTH,PET_ATLAS_HEIGHT,PET_CELL,spritePose,spriteColorDesign,ledMatrix} from "@/lib/petSprite";
-const rows=["idle","walk","sleep"];
+import React,{useEffect,useRef} from "react";
+import {PET_CELL,spritePose,spriteColorDesign,spriteFrameGeometry,colorizeSpriteFrame} from "@/lib/petSprite";
+const rows=["idle","walk","sleep"],atlases=new Map(),frames=new Map();
+const memo=(map,key,limit,make)=>{
+ if(map.has(key)){const value=map.get(key);map.delete(key);map.set(key,value);return value;}
+ const value=make();map.set(key,value);while(map.size>limit)map.delete(map.keys().next().value);
+ value.catch(()=>{if(map.get(key)===value)map.delete(key);});return value;
+};
+function decode(url,anonymous){
+ return new Promise((resolve,reject)=>{
+  const image=new Image();if(anonymous)image.crossOrigin="anonymous";
+  image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("Pet art could not load"));image.src=url;
+ });
+}
+const loadAtlas=url=>memo(atlases,url,3,()=>decode(url,true).catch(()=>decode(url,false)));
+function prepareFrames(kind,seed){
+ return memo(frames,kind+":"+seed,6,async()=>{
+  const poses=rows.map((_,i)=>spritePose(kind,i)),design=spriteColorDesign(kind,seed);
+  const image=await loadAtlas(poses[0].url);
+  return poses.map(pose=>{
+   const frame=document.createElement("canvas");frame.width=frame.height=PET_CELL;
+   const ctx=frame.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Pet canvas unavailable");
+   const g=spriteFrameGeometry(pose);ctx.imageSmoothingEnabled=false;
+   // Nine-argument drawImage puts ONLY the selected crop into a bounded bitmap.
+   ctx.drawImage(image,g.sx,g.sy,g.sw,g.sh,g.dx,g.dy,g.dw,g.dh);
+   try{const pixels=ctx.getImageData(0,0,PET_CELL,PET_CELL);colorizeSpriteFrame(pixels.data,pose,design);ctx.putImageData(pixels,0,0);}catch(error){
+    // A public CDN without CORS still permits displaying its cropped bitmap.
+    // Keep original artwork in that case; never attempt to read blocked pixels.
+    if(error?.name!=="SecurityError")throw error;
+   }
+   return frame;
+  });
+ });
+}
 export default function DigitalPetSprite({kind,seed,className="",onError}){
- const id=useId(),design=spriteColorDesign(kind,seed),url=(value)=>`url(#${id}-${value})`;
- const poses=rows.map((name,row)=>({name,...spritePose(kind,row)}));
- return <svg className={"public-pet-art public-digital-pet public-pixel-pet "+className} viewBox={`0 0 ${PET_CELL} ${PET_CELL}`} aria-hidden="true" overflow="hidden" style={{overflow:"hidden",clipPath:"inset(0)"}} shapeRendering="crispEdges">
-  <defs>
-   {poses.map((pose,i)=><clipPath key={i} id={id+"-cell"+i} clipPathUnits="userSpaceOnUse"><rect x={pose.x} y={pose.y} width={pose.width} height={pose.height}/></clipPath>)}
-   <filter id={id+"-coat"} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={design.matrix}/></filter>
-   <filter id={id+"-eye0"} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={ledMatrix(design.eye)}/></filter>
-   <filter id={id+"-eye1"} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={ledMatrix(design.otherEye)}/></filter>
-   {poses.flatMap((pose,i)=>pose.rects.map((r,j)=><clipPath key={i+":"+j} id={id+"-led"+i+"-"+j}>{pose.sheet>=2?<ellipse cx={r.x+r.width/2} cy={r.y+r.height/2} rx={r.width*.44} ry={r.height*.45}/>:<rect {...r}/>}</clipPath>))}
-  </defs>
-  <g className="pet-cat">
-   {poses.map((pose,i)=><g key={pose.name} className={"public-digital-pose public-digital-pose-"+pose.name} transform={`translate(${pose.offsetX} ${pose.offsetY})`}>
-    <svg x={pose.x} y={pose.y} width={pose.width} height={pose.height} viewBox={`${pose.x} ${pose.y} ${pose.width} ${pose.height}`} overflow="hidden" style={{overflow:"hidden"}}><g clipPath={url("cell"+i)}>
-     <image href={pose.url} x={0} y={0} width={PET_ATLAS_WIDTH} height={PET_ATLAS_HEIGHT} filter={url("coat")} onError={onError} preserveAspectRatio="none"/>
-     {pose.rects.map((r,j)=><g key={j} clipPath={url("led"+i+"-"+j)}><image href={pose.url} width={PET_ATLAS_WIDTH} height={PET_ATLAS_HEIGHT} filter={url("eye"+j)} preserveAspectRatio="none"/></g>)}
-     <g opacity=".24" transform={`translate(${pose.marks.x} ${pose.marks.y})`}>{design.marks.map(m=><rect key={m.x+":"+m.y} x={m.x*3.6} y={m.y*3.6} width={m.bright ? 2.85 : 1.6} height={m.bright ? 2.85 : 1.6} fill={m.bright?design.eye:design.otherEye} opacity={m.bright ? .9 : .42}/>)}</g>
-    </g></svg>
-   </g>)}
-  </g>
- </svg>;
+ const canvases=useRef([]),callback=useRef(onError);callback.current=onError;
+ useEffect(()=>{
+  let active=true;
+  for(const canvas of canvases.current){const ctx=canvas?.getContext("2d");ctx?.clearRect(0,0,PET_CELL,PET_CELL);}
+  prepareFrames(kind,seed).then(bitmaps=>{
+   if(!active)return;
+   bitmaps.forEach((bitmap,i)=>{const canvas=canvases.current[i],ctx=canvas?.getContext("2d");if(!ctx)return;ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,PET_CELL,PET_CELL);ctx.drawImage(bitmap,0,0);});
+  }).catch(()=>{if(active)callback.current?.();});
+  return()=>{active=false;};
+ },[kind,seed]);
+ return <span className={"public-pet-art public-digital-pet public-pixel-pet public-raster-pet "+className} aria-hidden="true">
+  <span className="pet-cat">
+   {rows.map((name,i)=><canvas key={name} ref={el=>{canvases.current[i]=el;}} width={PET_CELL} height={PET_CELL} className={"public-digital-pose public-digital-pose-"+name}/>)}
+  </span>
+ </span>;
 }

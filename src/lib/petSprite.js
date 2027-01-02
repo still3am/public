@@ -30,3 +30,38 @@ export function ledMatrix(hex){
  // Recolor just the highlighted iris pixels, preserving dark outlines.
  return `0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 1.2 1.2 1.2 0 -.8`;
 }
+
+/* The rendered texture is a single native 362×362 raster, never an SVG
+ * containing the complete atlas. Crop before coloring, so WebKit cannot
+ * composite an offscreen pose into the pet dialog. */
+export function spriteFrameGeometry(pose){
+ if(!pose||!Number.isFinite(pose.x)||!Number.isFinite(pose.y))return null;
+ return {sx:pose.x,sy:pose.y,sw:pose.width,sh:pose.height,dx:pose.x+pose.offsetX,dy:pose.y+pose.offsetY,dw:pose.width,dh:pose.height};
+}
+const byteClamp=n=>Math.min(255,Math.max(0,n));
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+export function colorizeSpriteFrame(data,pose,design,size=PET_CELL){
+ if(!(data instanceof Uint8ClampedArray)||data.length!==size*size*4||!pose||!design)return data;
+ const matrix=design.matrix.split(" ").map(Number);
+ const eyeRects=pose.rects.map((r,i)=>({...r,x:r.x+pose.offsetX,y:r.y+pose.offsetY,tone:hexRgb(i?design.otherEye:design.eye)}));
+ for(let p=0;p<data.length;p+=4){
+  const alpha=data[p+3];if(alpha===0)continue;
+  const r=data[p],g=data[p+1],b=data[p+2],x=(p/4)%size,y=Math.floor(p/4/size);
+  let R=byteClamp(matrix[0]*r+matrix[1]*g+matrix[2]*b),G=byteClamp(matrix[5]*r+matrix[6]*g+matrix[7]*b),B=byteClamp(matrix[10]*r+matrix[11]*g+matrix[12]*b);
+  for(const eye of eyeRects){
+   if(x<eye.x||x>=eye.x+eye.width||y<eye.y||y>=eye.y+eye.height)continue;
+   const ex=(x-eye.x-eye.width/2)/(eye.width*.44),ey=(y-eye.y-eye.height/2)/(eye.height*.45);
+   if(pose.sheet>=2&&ex*ex+ey*ey>1)continue;
+   // Preserve the original white catchlights and dark pupil, tint the iris.
+   const a=Math.max(0,Math.min(1,1.2*(r+g+b)/255-.8))*(Math.min(r,g,b)>225?.12:.92);
+   R=R*(1-a)+eye.tone[0]*a;G=G*(1-a)+eye.tone[1]*a;B=B*(1-a)+eye.tone[2]*a;
+  }
+  data[p]=R;data[p+1]=G;data[p+2]=B;
+ }
+ // Mark coloration can never paint outside an existing opaque sprite pixel.
+ for(const mark of design.marks){
+  const x0=Math.round(pose.marks.x+pose.offsetX+mark.x*3.6),y0=Math.round(pose.marks.y+pose.offsetY+mark.y*3.6),n=mark.bright?3:2,tone=hexRgb(mark.bright?design.eye:design.otherEye),a=mark.bright?.20:.10;
+  for(let y=y0;y<y0+n;y++)for(let x=x0;x<x0+n;x++){if(x<0||y<0||x>=size||y>=size)continue;const p=(y*size+x)*4;if(data[p+3]<128)continue;for(let c=0;c<3;c++)data[p+c]=data[p+c]*(1-a)+tone[c]*a;}
+ }
+ return data;
+}
