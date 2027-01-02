@@ -1,0 +1,31 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {atPullTop,pullTouch,pullDistance,completedPull} from '../src/lib/pullRefreshGesture.js';
+const body={},win={scrollY:0,document:{body,scrollingElement:{scrollTop:0}},getComputedStyle:el=>({overflowY:el.overflowY})};
+const scroll=(scrollTop,overflowY='auto')=>({scrollTop,scrollHeight:700,clientHeight:300,overflowY,parentElement:body});
+const start={id:4,x:100,y:10};const t=(identifier=4,clientX=100,clientY=160)=>({identifier,clientX,clientY});
+test('actual nested scroll position blocks pulling',()=>{assert.equal(atPullTop({parentElement:scroll(25)},win),false);assert.equal(atPullTop({parentElement:scroll(0)},win),true);assert.equal(atPullTop({parentElement:scroll(25,'hidden')},win),true);});
+test('document and window scroll position both block',()=>{assert.equal(atPullTop(body,{...win,scrollY:4}),false);assert.equal(atPullTop(body,{...win,document:{...win.document,scrollingElement:{scrollTop:4}}}),false);});
+test('single tracked finger only, never second finger',()=>{assert.equal(pullTouch([t(),t(5)],4),null);assert.equal(pullTouch([t(5)],4),null);assert.equal(pullTouch([t()],4).identifier,4);});
+test('horizontal and upward gestures cancel',()=>{assert.equal(pullDistance(start,t(4,175,50)).cancel,true);assert.equal(pullDistance(start,t(4,100,0)).cancel,true);});
+test('downward pull resists and clamps',()=>{assert.equal(pullDistance(start,t()).pull,75);assert.equal(pullDistance(start,t(4,100,999)).pull,105);});
+test('returning finger below threshold clears accumulated pull',()=>assert.equal(pullDistance(start,t(4,100,11)).pull,0));
+test('only tracked finger ending with no other touches may refresh',()=>{assert.equal(completedPull(start,{touches:[],changedTouches:[t()]},75),true);assert.equal(completedPull(start,{touches:[t(5)],changedTouches:[t()]},75),false);assert.equal(completedPull(start,{touches:[],changedTouches:[t(5)]},75),false);assert.equal(completedPull(start,{touches:[],changedTouches:[t()]},69),false);});
+
+import {readFileSync} from 'node:fs';
+test('actual component listeners cancel multi-touch, hide and resize; only valid pull commits',async()=>{
+ const component=readFileSync(new URL('../src/components/PullToRefresh.jsx',import.meta.url),'utf8');
+ const prefix='  useEffect(()=>{\n    if(disabled)';const begin=component.indexOf(prefix),end=component.indexOf('  },[disabled]);',begin);assert.ok(begin>=0&&end>begin);
+ const effect=component.slice(begin+'  useEffect(()=>{'.length,end);
+ const target={parentElement:body,closest:()=>null};const root={offsetParent:{},contains:x=>x===target};
+ const listeners=new Map(),docListeners=new Map();const add=(m)=>(name,fn)=>m.set(name,fn),remove=m=>name=>m.delete(name);
+ const document={...win.document,hidden:false,addEventListener:add(docListeners),removeEventListener:remove(docListeners)};
+ const window={...win,document,addEventListener:add(listeners),removeEventListener:remove(listeners)};
+ const gesture={current:null},pullRef={current:0},refreshingRef={current:false},mounted={current:true},rootRef={current:root};let calls=0,visual=0;
+ const cleanup=new Function('disabled','gesture','pullRef','refreshingRef','mounted','rootRef','onRefreshRef','setPull','setRefreshing','isVisible','window','document','Element','atPullTop','pullTouch','pullDistance','completedPull','THRESHOLD',effect)(false,gesture,pullRef,refreshingRef,mounted,rootRef,{current:async()=>{calls++}},n=>{visual=n},()=>{},()=>!document.hidden,window,document,Object,x=>atPullTop(x,window),pullTouch,pullDistance,completedPull,70);
+ const event=(touches,changedTouches=[])=>({target,touches,changedTouches,cancelable:true,preventDefault(){}});
+ const startPull=()=>{listeners.get('touchstart')(event([t(4,100,10)]));listeners.get('touchmove')(event([t(4,100,160)]));assert.equal(visual,75);};
+ startPull();listeners.get('touchstart')(event([t(),t(5)]));await listeners.get('touchend')(event([], [t()]));assert.equal(calls,0);assert.equal(visual,0);
+ startPull();document.hidden=true;docListeners.get('visibilitychange')();document.hidden=false;await listeners.get('touchend')(event([], [t()]));assert.equal(calls,0);
+ startPull();listeners.get('resize')();await listeners.get('touchend')(event([], [t()]));assert.equal(calls,0);
+ startPull();await listeners.get('touchend')(event([], [t()]));assert.equal(calls,1);assert.equal(visual,0);
+ cleanup();assert.equal(listeners.size,0);assert.equal(docListeners.size,0);
+});
