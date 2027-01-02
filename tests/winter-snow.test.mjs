@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,snowbankCut,snowbankFill} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -83,12 +83,19 @@ test("powder trail is directional, short-lived and bounded even with rapid flick
  const g=grains[0];let active=true;for(let i=0;i<20;i++)active=advancePowder(g,.1);
  assert.equal(active,false);
 });
-test("a continuous brush extends a real cleared patch of dock snow then recovers it",()=>{
- const first=snowbankCut(null,30,280,100),next=snowbankCut(first,90,280,170);
- assert.ok(next.left===first.left&&next.right>first.right);
- assert.ok(snowbankFill(0)<.12);assert.ok(snowbankFill(1100)>.4&&snowbankFill(1100)<.8);assert.equal(snowbankFill(2500),1);
+test("the dock mesh is the actual snow layer, not a detached wipe mask",()=>{
  const css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
  const source=readFileSync(new URL("../src/components/home/WinterSnow.jsx",import.meta.url),"utf8");
- assert.match(css,/\.public-nav-snowcap\[data-snow-plowed\]/);assert.match(css,/mask-image:var\(--snow-cut-mask\)/);
- assert.match(source,/for\(const el of plowed.keys\(\)\)clearPlow\(el\)/);
+ assert.match(css,/\.public-nav-snowcap\[data-snow-mesh-ready\]/);assert.match(source,/pushSnowBank\(state.bank/);assert.doesNotMatch(css,/--snow-cut-mask/);
+});
+
+test("snow mesh sweeps actual height to a leading pile and gradually rebuilds",()=>{
+ const bank=createSnowBank(280,25),base=bank.base.slice();
+ assert.ok(pushSnowBank(bank,50,130,100)>0);
+ assert.ok(bank.heights.some((h,i)=>h<base[i]-.5));
+ assert.ok(bank.heights.some((h,i)=>h>base[i]+.5));
+ const difference=bank.heights.reduce((sum,h,i)=>sum+Math.abs(h-base[i]),0);
+ for(let i=0;i<35;i++)settleSnowBank(bank,.1,700+i*100);
+ assert.ok(bank.heights.reduce((sum,h,i)=>sum+Math.abs(h-base[i]),0)<difference/20);
+ assert.ok(bank.heights.every(h=>h>=0&&h<=25*.95));
 });

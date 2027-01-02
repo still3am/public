@@ -87,16 +87,7 @@ html .public-app:has(.public-winter-snow) aside.public-mini-rail:is([data-edge=l
   }
 }
 
-/* A brush genuinely moves the settled snow out of its path. Only the
-   decorative bank is masked, never the glass, Halo, or its controls. */
-.public-nav-snowcap[data-snow-plowed] {
-  --snow-cut-mask:linear-gradient(90deg,
-    #000 0,
-    #000 max(0px,calc(var(--snow-cut-left) - 7px)),
-    rgb(0 0 0 / var(--snow-cut-fill)) var(--snow-cut-left),
-    rgb(0 0 0 / var(--snow-cut-fill)) var(--snow-cut-right),
-    #000 min(100%,calc(var(--snow-cut-right) + 7px)),
-    #000 100%);
-  mask-image:var(--snow-cut-mask);
-  -webkit-mask-image:var(--snow-cut-mask);
-}
+
+.public-nav-snowmesh {display:none;width:100%;height:100%;pointer-events:none;}
+.public-nav-snowcap[data-snow-mesh-ready] {background-image:none!important;}
+.public-nav-snowcap[data-snow-mesh-ready]>.public-nav-snowmesh {display:block;}

@@ -131,15 +131,82 @@ export function advancePowder(grain,seconds){
   const drag=Math.exp(-3.1*dt);grain.vx*=drag;grain.vy=grain.vy*drag+32*dt;
   return grain.age<grain.life;
 }
-/** A visible cleared section of settled snow heals smoothly after a brush. */
-export function snowbankCut(previous,x,width,now){
-  if(![x,width,now].every(Number.isFinite)||width<=0)return null;
-  const mid=Math.max(0,Math.min(width,x)),half=Math.min(22,width*.23);
-  let left=Math.max(0,mid-half),right=Math.min(width,mid+half);
-  if(previous&&now-previous.touched<250){left=Math.min(left,previous.left);right=Math.max(right,previous.right);}
-  return {left,right,touched:now};
+
+// Small heightfield for the actual snow resting on the glass.
+// Heights are independent of navigation geometry or pointer hit targets.
+export function createSnowBank(width,height){
+  const count=Math.max(9,Math.min(100,Math.ceil(width/4)));
+  const base=Array.from({length:count},(_,i)=>{
+    const t=i/(count-1),edge=Math.min(1,Math.sqrt(Math.min(t,1-t)*10));
+    const wave=.72+.055*Math.sin(t*19)+.035*Math.sin(t*37+1);
+    return Math.max(0,height*wave*edge);
+  });
+  return {width,height,base,heights:base.slice(),touched:-Infinity};
 }
-export function snowbankFill(elapsed){
-  const t=Math.max(0,Math.min(1,(elapsed-350)/1700));
-  return .09+.91*(t*t*(3-2*t));
+export function pushSnowBank(bank,from,to,now){
+  if(!bank||![from,to,now].every(Number.isFinite))return 0;
+  const {width,height,heights}=bank,n=heights.length,step=width/(n-1);
+  const delta=to-from,dir=delta>=0?1:-1;
+  const a=Math.max(0,Math.min(width,Math.min(from,to))),b=Math.max(0,Math.min(width,Math.max(from,to)));
+  const radius=Math.min(23,width*.23);
+  let displaced=0;
+  for(let i=0;i<n;i++){
+    const x=i*step,dist=x<a?a-x:x>b?x-b:0;
+    if(dist>=radius)continue;
+    const weight=(1-dist/radius)**1.5;
+    const amount=Math.min(heights[i],height*.44*weight);
+    heights[i]-=amount;displaced+=amount;
+  }
+  // Deposit the swept snow at the leading edge. Excess becomes loose powder.
+  const destination=(dir>0?b:a)+dir*radius*.75;
+  const order=heights.map((_,i)=>i).sort((i,j)=>Math.abs(i*step-destination)-Math.abs(j*step-destination));
+  let left=displaced*.83;
+  for(const i of order){
+    if(Math.abs(i*step-destination)>radius*1.6)break;
+    const room=Math.max(0,height*.95-heights[i]),amount=Math.min(room,left);
+    heights[i]+=amount;left-=amount;
+    if(left<.01)break;
+  }
+  bank.touched=now;
+  return displaced;
+}
+export function settleSnowBank(bank,seconds,now){
+  const dt=Math.max(0,Math.min(.1,seconds||0));
+  const recover=now-bank.touched>550;
+  const blend=recover?1-Math.exp(-dt*2):0;
+  let moving=false;
+  for(let i=0;i<bank.heights.length;i++){
+    const difference=bank.base[i]-bank.heights[i];
+    if(Math.abs(difference)>.035){
+      bank.heights[i]+=difference*blend;moving=true;
+    }else bank.heights[i]=bank.base[i];
+  }
+  return moving;
+}
+export function drawSnowBank(ctx,bank){
+  const {width:w,height:h,heights}=bank,step=w/(heights.length-1),bottom=h*.90;
+  ctx.clearRect(0,0,w,h);
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(0,bottom);
+  const y=i=>Math.max(0,bottom-heights[i]);
+  for(let i=0;i<heights.length-1;i++){
+    const nx=(i+1)*step;
+    ctx.quadraticCurveTo(i*step,y(i),(i*step+nx)/2,(y(i)+y(i+1))/2);
+  }
+  ctx.quadraticCurveTo(w,y(heights.length-1),w,bottom);
+  ctx.quadraticCurveTo(w*.9,h*.95,w*.82,bottom);
+  ctx.quadraticCurveTo(w*.5,h*.94,w*.22,bottom);
+  ctx.quadraticCurveTo(w*.08,h*.95,0,bottom);
+  ctx.closePath();
+  const fill=ctx.createLinearGradient(0,0,0,h);
+  fill.addColorStop(0,"#fff");fill.addColorStop(.48,"#f2f7fb");fill.addColorStop(.88,"#d5e4f2");fill.addColorStop(1,"#bfd0e1");
+  ctx.fillStyle=fill;ctx.fill();ctx.clip();
+  // Deterministic static grains avoid flicker or extra randomness each frame.
+  const count=Math.min(190,Math.round(w*h/35));
+  for(let i=0;i<count;i++){
+    const x=((i*83.17)%w),yy=((i*41.31)%h);
+    ctx.globalAlpha=i%3===0?.14:.20;ctx.fillStyle=i%3===0?"#7198bb":"#fff";
+    ctx.beginPath();ctx.arc(x,yy,.35+(i%3)*.17,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();ctx.globalAlpha=1;
 }

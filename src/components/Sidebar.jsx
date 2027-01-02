@@ -205,7 +205,7 @@ function AccountDock({user}){
     return ()=>desktop.removeEventListener("change",close);
   },[]);
   return <><aside {...dock} {...hint.events} data-collapsed="true" className="desktop-sidebar public-mini-rail hidden md:flex flex-col isolate overflow-hidden sidebar-surface">
-   <span className="public-nav-snowcap" aria-hidden="true"/>
+   <span className="public-nav-snowcap" aria-hidden="true"><canvas className="public-nav-snowmesh"/></span>
    <button type="button" data-player-tip="relocate" className="desktop-sidebar-brand" aria-label="Show navigation labels" aria-pressed={hint.expanded} data-dock-label="Tap for labels · Hold to move" onClick={hint.toggleLegend}><Logo compact width={22} label=""/></button>
    <nav className="mini-rail-links" aria-label="Main navigation">
     {primary.map(path=>{
