@@ -7,6 +7,7 @@ import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petDragPosition,petPatro
 import {petAccountStore,retainPetAccount} from "@/lib/petAccountClient";
 import "./pet.css";
 import "./pet-panel.css";
+import "./pet-world.css";
 import "./pet-motion.css";
 import "./pet-flight.css";
 import {petDockPlacement,petFlightProject} from "@/lib/petPlacement";
@@ -38,7 +39,7 @@ export function PetEggButton({uid}){
  const rename=async()=>{if(pet&&canEdit&&await save({...pet,name})){setMessage("Name saved across devices.");}else setMessage("Your name couldn’t be synced. Please retry.");};
  return <Dialog open={open} onOpenChange={changeOpen}>
   <DialogTrigger asChild><button type="button" className="public-pet-egg-button" aria-label={pet?"Manage your PUBLIC pet":"Hatch a PUBLIC pet"} title={pet?"Your companion":"Hatch a companion"}><EggArt/></button></DialogTrigger>
-  <DialogContent className="public-pet-dialog public-pet-v2" aria-label="Your companion">
+  <DialogContent className="public-pet-dialog public-pet-v2 public-pet-world" aria-label="Your companion" style={{"--pet-accent":pet&&!hatching?petTraits(pet.kind,pet.seed).eye:"#b5d7ec"}}>
    <header className="public-pet-header">
     <span className="public-pet-eyebrow">PUBLIC. <span>PETS</span></span>
     <DialogTitle>{hatching?"It’s hatching…":pet?pet.name:"A mystery egg."}</DialogTitle>
@@ -56,6 +57,7 @@ export function PetEggButton({uid}){
     </div>}
     <span className="public-pet-stage-caption" aria-hidden="true">{hatching?"Waking up…":pet?"Tap to play":"A surprise, just for you"}</span>
    </div>
+   <div className="public-pet-world-controls">
    {hatching?<div className="public-pet-hatching-label" role="status"><span/>Hatching</div>:!pet?<button type="button" className="public-pet-primary" disabled={!canEdit} onClick={hatch}>{busy?"Syncing…":"Hatch egg"} <span aria-hidden="true">✦</span></button>:<>
     <form className="public-pet-name public-pet-name-row" onSubmit={event=>{event.preventDefault();if(name.trim()!==pet.name&&name.trim())rename();}}>
      <label htmlFor="public-pet-name">Name</label>
@@ -71,8 +73,9 @@ export function PetEggButton({uid}){
    </>}
    {pet&&!hatching&&confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on all your devices.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" disabled={!canEdit} onClick={async()=>{if(await returnToEgg()){setConfirmReset(false);setName(PET_DEFAULT);setStageReaction(null);clearTimeout(stageTimer.current);}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:null}
    <footer className="public-pet-footer"><p className="public-pet-hint public-pet-local">{phase==="synced"?"Private • account synced":phase==="saving"?"Saving companion…":phase==="checking"?"Checking account…":"Not synced • local pet kept"}</p>{pet&&!hatching&&!confirmReset&&<button type="button" className="public-pet-reset-link" disabled={!canEdit} onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}</footer>
-   {(phase==="offline"||phase==="unavailable")&&<button type="button" className="public-pet-secondary" onClick={refresh}>Retry account sync</button>}
+   {(phase==="offline"||phase==="unavailable")&&<button type="button" className="public-pet-world-sync" onClick={refresh}>Sync when connected <span aria-hidden="true">↻</span></button>}
    {message&&<p role="status" className="public-pet-hint">{message}</p>}
+   </div>
   </DialogContent>
  </Dialog>;
 }
