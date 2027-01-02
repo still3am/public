@@ -79,7 +79,7 @@ export function PetEggButton({uid}){
 }
 const DOCK=".public-app .mobile-tab-bar,.public-app aside.public-mini-rail[data-edge]";
 const BLOCKERS=".public-app .player-surface, .public-app .mobile-nav-search";
-const MODAL='[role="dialog"][aria-modal="true"],[role="menu"]';
+const MODAL='[role="dialog"][aria-modal="true"],[role="dialog"][data-state="open"],[role="menu"]';
 function visible(el){
  if(!el||!el.getClientRects().length)return false;
  const style=getComputedStyle(el);return style.display!=="none"&&style.visibility!=="hidden"&&Number(style.opacity)>0;
@@ -129,7 +129,7 @@ function useRunway(enabled,route){
   const root=document.querySelector(".public-app");
   const related=el=>el instanceof Element&&(el.matches(DOCK+","+BLOCKERS+","+MODAL)||!!el.closest(DOCK+","+BLOCKERS+","+MODAL)||!!el.querySelector(DOCK+","+BLOCKERS+","+MODAL));
   const mutation=new MutationObserver(records=>{if(records.some(r=>r.type==="attributes"?related(r.target)||r.target===document.documentElement:[...r.addedNodes,...r.removedNodes].some(related)))animate();});
-  if(root)mutation.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:["data-edge","data-mobile-edge","data-collapsed","data-dock-dragging","class","style","aria-hidden","aria-modal"]});
+  if(root)mutation.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:["data-edge","data-mobile-edge","data-collapsed","data-dock-dragging","data-state","class","style","aria-hidden","aria-modal"]});
   mutation.observe(document.body,{childList:true});mutation.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
   window.addEventListener("resize",animate);window.addEventListener("public:rail-motion-settled",animate);
   document.addEventListener("visibilitychange",schedule);document.addEventListener("transitionrun",moved,true);document.addEventListener("pointermove",moved,{passive:true,capture:true});
