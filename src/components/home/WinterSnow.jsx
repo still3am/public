@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference} from "@/lib/winterSnow";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -39,10 +39,7 @@ function SnowCanvas(){
         ctx.clearRect(0,0,width,height);
         for(const f of flakes){
           advanceSnowflake(f,elapsed,width,height);
-          // Fine ice-blue snow reads on both light and dark backgrounds.
-          ctx.globalAlpha=f.opacity;
-          ctx.fillStyle="#8fb9df";
-          ctx.beginPath();ctx.ellipse(f.x,f.y,f.size,f.size*1.28,f.phase,0,Math.PI*2);ctx.fill();
+          paintSnowflake(ctx,f);
         }
         ctx.globalAlpha=1;
       }

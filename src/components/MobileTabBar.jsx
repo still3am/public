@@ -3,6 +3,7 @@ import {useMyPlaylists} from "@/hooks/useMyPlaylists";
 import MenuDots from "./MenuDots";
 import {validPins,useMenuHold,NavigationSettings} from "@/components/NavigationSettings";
 import "./music-surface.css";
+import "./home/winter-snow.css";
 import "./mobile-dock-collapse.css";
 import {useMobileDockCollapse} from "@/hooks/useMobileDockCollapse";
 import {useMobileDockPosition,useMobileDockRelocation} from "@/hooks/useMobileDockPosition";
@@ -211,6 +212,7 @@ function PhoneBar({user}) {
         </form>
       </> : <>
         <div ref={pill} aria-hidden={dock.collapsed||undefined} className="mobile-nav-pill pm-moving-tabs" style={{gridTemplateColumns:`repeat(${tabs.length+1},minmax(0,1fr))`}}>
+          <span className="public-nav-snowcap" aria-hidden="true"/>
           {tabs.map(({ to, label, Icon, end }) => {
             const canSwitchAccounts = to === "/profile" && !!user;
             return (
@@ -243,7 +245,7 @@ function PhoneBar({user}) {
             <MenuDots size={23} unread={moreUnread} busy={moreOpen || editing || expanded}/>
           </button>
         </div>
-        <NavLink to="/search" tabIndex={dock.collapsed?-1:undefined} aria-hidden={dock.collapsed||undefined} onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /></NavLink>
+        <NavLink to="/search" tabIndex={dock.collapsed?-1:undefined} aria-hidden={dock.collapsed||undefined} onClick={openSearch} className="mobile-nav-search" aria-label="Search music and people"><Search size={26} strokeWidth={2} aria-hidden="true" /><span className="public-nav-snowcap" aria-hidden="true"/></NavLink>
       </>}
       <button type="button" aria-label="Show navigation and search" aria-hidden={!dock.collapsed||undefined} tabIndex={dock.collapsed?0:-1} data-mobile-dock-reveal className="mobile-dock-reveal" title="Tap or pull inward to reveal. Hold and drag to move." aria-description="Hold and drag to move navigation to another edge." {...relocation.gripHandlers}><span aria-hidden="true" className="mobile-dock-reveal-rim"/></button>
     </nav>
