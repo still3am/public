@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
 import {createPortal} from "react-dom";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry} from "@/lib/winterSnow";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry,winterDockKind} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -41,7 +41,9 @@ function SnowCanvas({riseOnMount=false}){
       const shown=!rail.matches("[data-dragging=true],[aria-hidden=true]")&&s.display!=="none"&&s.visibility!=="hidden"&&Number(s.opacity)>0;
       const geometry=shown?desktopSnowGeometry(r,rail.dataset.edge,window.innerWidth,window.innerHeight):null;
       if(!geometry){if(el.hasAttribute("data-snow-layer-visible"))el.removeAttribute("data-snow-layer-visible");desktopLayout="";return;}
-      const key=[geometry.left,geometry.top,geometry.width,geometry.height].join(":");
+      const kind=winterDockKind(rail.dataset.edge);
+      if(el.dataset.snowKind!==kind)el.dataset.snowKind=kind;
+      const key=[geometry.left,geometry.top,geometry.width,geometry.height,kind].join(":");
       if(key!==desktopLayout){
         desktopLayout=key;
         for(const name of ["left","top","width","height"])el.style.setProperty(name,geometry[name]+"px");
@@ -61,14 +63,17 @@ function SnowCanvas({riseOnMount=false}){
       const mesh=el.querySelector(".public-nav-snowmesh");
       const w=el.clientWidth,h=el.clientHeight;
       if(!mesh||w<=0||h<=0)return null;
+      const kind=el===desktopRef.current?(el.dataset.snowKind||"snow"):winterDockKind(el.closest(".mobile-tab-bar")?.dataset.mobileEdge);
+      if(el.dataset.snowKind!==kind)el.dataset.snowKind=kind;
       let state=banks.get(el);
-      if(state&&state.bank.width===w&&state.bank.height===h)return state;
+      const kindChanged=!!state&&state.bank.kind!==kind;
+      if(state&&state.bank.width===w&&state.bank.height===h&&state.bank.kind===kind)return state;
       const context=mesh.getContext("2d",{alpha:true});if(!context)return null;
       const scale=Math.min(2,window.devicePixelRatio||1);
       mesh.width=Math.round(w*scale);mesh.height=Math.round(h*scale);
       context.setTransform(scale,0,0,scale,0,0);
-      state={bank:createSnowBank(w,h),context,dirty:false};
-      if(canvas.hasAttribute("data-snow-rising")){beginSnowBankRise(state.bank,performance.now());state.dirty=true;}
+      state={bank:createSnowBank(w,h,kind),context,dirty:false};
+      if(kindChanged||canvas.hasAttribute("data-snow-rising")){beginSnowBankRise(state.bank,performance.now());state.dirty=true;}
       banks.set(el,state);drawSnowBank(context,state.bank);
       el.setAttribute("data-snow-mesh-ready","");
       return state;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry,winterDockKind,icicleShapes} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -149,7 +149,21 @@ test("top and side dock snow accepts falling grains only at its actual top conto
 
 test("desktop snow anchors outside the rail without being clipped or leaving the viewport",()=>{
  assert.deepEqual(desktopSnowGeometry({left:350,top:725,width:400,height:64},"bottom",1100,800),{left:362,top:715,width:376,height:22});
- assert.deepEqual(desktopSnowGeometry({left:350,top:4,width:400,height:64},"top",1100,800),{left:374,top:0,width:352,height:17});
+ assert.deepEqual(desktopSnowGeometry({left:350,top:4,width:400,height:64},"top",1100,800),{left:374,top:65,width:352,height:31});
  assert.deepEqual(desktopSnowGeometry({left:1030,top:200,width:62,height:300},"right",1100,800),{left:1039,top:195,width:45,height:15});
  assert.equal(desktopSnowGeometry({left:0,top:0,width:0,height:0},"bottom",1000,700),null);
+});
+test("top-docked glass grows transparent, uneven icicles hanging from its underside",()=>{
+ assert.equal(winterDockKind("top"),"icicles");for(const edge of ["left","right","bottom"])assert.equal(winterDockKind(edge),"snow");
+ const narrow=icicleShapes(45,21),wide=icicleShapes(373,31);
+ assert.ok(narrow.length>=3&&wide.length>narrow.length&&wide.length<=33);
+ assert.ok(new Set(wide.map(i=>i.length.toFixed(1))).size>6);
+ assert.ok(wide.every(i=>i.x>=0&&i.x<373&&i.length<31&&i.root>0));
+ const bank=createSnowBank(280,28,"icicles"),before=bank.heights.slice();
+ assert.ok(pushSnowBank(bank,40,115,100)>0);
+ assert.ok(bank.heights.some((h,i)=>h<before[i]-.05));
+ assert.ok(bank.heights.every((h,i)=>h<=before[i]));
+ assert.equal(snowBankLanding({x:80,y:20,note:false},0,bank,{x:0,y:0,width:280,height:28}),-1);
+ const css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
+ assert.match(css,/data-mobile-edge=top.*bottom:-23px;height:28px/);
 });

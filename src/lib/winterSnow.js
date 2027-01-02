@@ -141,7 +141,7 @@ export function advancePowder(grain,seconds){
 
 // Small heightfield for the actual snow resting on the glass.
 // Heights are independent of navigation geometry or pointer hit targets.
-export function createSnowBank(width,height){
+export function createSnowBank(width,height,kind="snow"){
   const count=Math.max(9,Math.min(100,Math.ceil(width/4)));
   const base=Array.from({length:count},(_,i)=>{
     const t=i/(count-1),x=t*width,shoulder=Math.min(21,width*.24),u=Math.min(1,Math.min(x,width-x)/shoulder),edge=u*u*(3-2*u);
@@ -149,7 +149,7 @@ export function createSnowBank(width,height){
     const wave=compact ? .61+.12*Math.sin(Math.PI*t)+.025*Math.sin(2*Math.PI*t+.7) : .68+.062*Math.sin(t*15.1+.6)+.026*Math.sin(t*26.4+1);
     return Math.max(0,height*wave*edge);
   });
-  return {width,height,base,heights:base.slice(),renderHeights:base.slice(),touched:-Infinity,riseStart:null};
+  return {width,height,kind,base,heights:base.slice(),renderHeights:base.slice(),touched:-Infinity,riseStart:null};
 }
 // Diffuse displacement rather than the base shape: snow has a soft angle
 // of repose instead of hard peaks at individual simulation cells.
@@ -169,6 +169,7 @@ function smoothBank(bank,amount=.38,passes=2){
 export function pushSnowBank(bank,from,to,now){
   if(!bank||![from,to,now].every(Number.isFinite))return 0;
   bank.riseStart=null;
+  if(bank.kind==="icicles")return breakIcicles(bank,from,to,now);
   const {width,height,heights}=bank,n=heights.length,step=width/(n-1);
   const delta=to-from,dir=delta>=0?1:-1;
   const a=Math.max(0,Math.min(width,Math.min(from,to))),b=Math.max(0,Math.min(width,Math.max(from,to)));
@@ -227,6 +228,7 @@ export function settleSnowBank(bank,seconds,now){
   return moving;
 }
 export function drawSnowBank(ctx,bank){
+  if(bank.kind==="icicles"){drawIcicles(ctx,bank);return;}
   const {width:w,height:h}=bank,heights=bank.renderHeights,step=w/(heights.length-1),bottom=h*.90;
   ctx.clearRect(0,0,w,h);
   if(!heights.some(h=>h>.04))return;
@@ -329,7 +331,7 @@ export function releaseSnowGather(hand,powder,now,random=Math.random){
 /** Falling snow intersects a visible bank using its real local contour.
  * Let physical grains refill the area a finger has cleared. */
 export function snowBankLanding(flake,oldY,bank,box){
-  if(!bank||bank.riseStart!==null||flake.note||!box||![oldY,flake.x,flake.y,box.x,box.y,box.width,box.height].every(Number.isFinite)||box.width<=0||box.height<=0||flake.y<=oldY)return -1;
+  if(!bank||bank.kind==="icicles"||bank.riseStart!==null||flake.note||!box||![oldY,flake.x,flake.y,box.x,box.y,box.width,box.height].every(Number.isFinite)||box.width<=0||box.height<=0||flake.y<=oldY)return -1;
   const u=(flake.x-box.x)/box.width;
   if(u<.025||u>.975)return -1;
   const i=Math.max(0,Math.min(bank.heights.length-1,Math.round(u*(bank.heights.length-1))));
@@ -355,7 +357,68 @@ export function desktopSnowGeometry(rect,edge,viewportWidth,viewportHeight){
   if(!rect||![rect.left,rect.top,rect.width,rect.height,viewportWidth,viewportHeight].every(Number.isFinite)||rect.width<=0||rect.height<=0||rect.top>=viewportHeight||rect.top+rect.height<=0||rect.left>=viewportWidth||rect.left+rect.width<=0)return null;
   const vertical=edge==="left"||edge==="right";
   const width=Math.round(rect.width*(vertical ? .72 : edge==="top" ? .88 : .94));
-  const height=vertical?15:edge==="top"?17:22;
-  const overlap=vertical?5:edge==="top"?4:10;
-  return {left:Math.max(0,Math.min(viewportWidth-width,Math.round(rect.left+(rect.width-width)/2))),top:Math.max(0,Math.round(rect.top-overlap)),width,height};
+  const height=vertical?15:edge==="top"?31:22;
+  const y=edge==="top"?rect.top+rect.height-3:rect.top-(vertical?5:10);
+  return {left:Math.max(0,Math.min(viewportWidth-width,Math.round(rect.left+(rect.width-width)/2))),top:Math.max(0,Math.round(y)),width,height};
+}
+
+// Ice belongs to the *underside* of a top-docked control. Stable procedural
+// shapes avoid a repeating row of triangular spikes or a blue opaque bar.
+export function winterDockKind(edge){return edge==="top"?"icicles":"snow";}
+export function icicleShapes(width,height){
+  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return [];
+  const count=Math.max(3,Math.min(33,Math.round(width/15)));
+  const random=i=>{let n=Math.imul(i+119,0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
+  const spacing=width/count;
+  return Array.from({length:count},(_,i)=>{
+    const x=spacing*(i+.5)+(random(i*5)-.5)*spacing*.47;
+    const narrow=width<85;
+    return {x,root:Math.min(spacing*.42,(narrow?2.6:3.5)+random(i*5+1)*3.1),
+      length:height*(.27+Math.pow(random(i*5+2),.8)*.66),bend:(random(i*5+3)-.5)*3.0,glint:random(i*5+4)};
+  });
+}
+export function breakIcicles(bank,from,to,now){
+  const a=Math.min(from,to),b=Math.max(from,to),n=bank.heights.length,step=bank.width/(n-1);
+  let released=0;
+  for(let i=1;i<n-1;i++){
+    const x=i*step,d=x<a?a-x:x>b?x-b:0,r=Math.min(18,bank.width*.28);
+    if(d>=r)continue;
+    const t=1-d/r,amount=bank.heights[i]*.64*t*t;
+    bank.heights[i]-=amount;released+=amount;
+  }
+  bank.touched=now;return released;
+}
+export function drawIcicles(ctx,bank){
+  const w=bank.width,h=bank.height,n=bank.heights.length;
+  ctx.clearRect(0,0,w,h);
+  const ice=icicleShapes(w,h);
+  for(const tooth of ice){
+    const i=Math.max(1,Math.min(n-2,Math.round(tooth.x/w*(n-1))));
+    const amount=Math.max(0,Math.min(1.05,bank.renderHeights[i]/Math.max(.1,bank.base[i])));
+    if(amount<.035)continue;
+    const x=tooth.x,root=tooth.root*Math.min(1,.55+amount*.45),tip=tooth.length*amount,bend=tooth.bend*amount;
+    if(tip<1.5)continue;
+    // Scalloped translucent roots, irregular tapered sides and a fine specular glint.
+    const glass=ctx.createLinearGradient(x-root,0,x+root,0);
+    glass.addColorStop(0,"rgba(161,198,229,.34)");
+    glass.addColorStop(.22,"rgba(200,226,245,.68)");
+    glass.addColorStop(.41,"rgba(240,249,255,.91)");
+    glass.addColorStop(.56,"rgba(186,220,243,.67)");
+    glass.addColorStop(.8,"rgba(125,177,218,.53)");
+    glass.addColorStop(1,"rgba(217,240,255,.38)");
+    ctx.fillStyle=glass;
+    ctx.beginPath();ctx.moveTo(x-root,1.4);
+    ctx.quadraticCurveTo(x-root*.55,0,x+root*.20,.6);
+    ctx.quadraticCurveTo(x+root*.65,.7,x+root,1.6);
+    ctx.bezierCurveTo(x+root*.72,tip*.26,x+bend+root*.25,tip*.64,x+bend+.23,tip);
+    ctx.quadraticCurveTo(x+bend,tip+.65,x+bend-.32,tip-.1);
+    ctx.bezierCurveTo(x+bend-root*.23,tip*.73,x-root*.66,tip*.35,x-root,1.4);
+    ctx.closePath();ctx.fill();
+    if(tip>6){
+      ctx.beginPath();ctx.moveTo(x-root*.33,2);
+      ctx.quadraticCurveTo(x-root*.15,tip*.49,x+bend-.25,tip*.83);
+      ctx.lineWidth=.55;ctx.strokeStyle="rgba(242,251,255,.66)";ctx.lineCap="round";ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
 }
