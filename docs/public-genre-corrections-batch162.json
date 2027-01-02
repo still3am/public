@@ -1,0 +1,93 @@
+{
+  "asOf": "2027-01-02T11:22:34.680Z",
+  "batch": 162,
+  "scope": "Six exact recording confirmations, one corrected (Morfina Latin Pop to Bachata), guarded write and readback; uncertain recordings held.",
+  "decisions": [
+    {
+      "id": "6a6ae0b9ff8e597b2ae77062",
+      "title": "Mexico Honey",
+      "artist": "Kacey Musgraves",
+      "genre": "Country",
+      "duration_seconds": 223,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 223,
+      "source": "https://music.apple.com/mx/playlist/kacey-musgraves-essentials/pl.7a98495d0bcf45efa49982fa6b8b5fcc?l=en-GB; https://www.qobuz.com/us-en/album/middle-of-nowhere-kacey-musgraves/teuyuyp49ko0n",
+      "reason": "Apple Music Country official essentials 3:43, exact Middle of Nowhere release"
+    },
+    {
+      "id": "6a6ae0b2bde8424f8ed15347",
+      "title": "Missed Call",
+      "artist": "Treaty Oak Revival",
+      "genre": "Country",
+      "duration_seconds": 255,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 255,
+      "source": "https://music.apple.com/us/playlist/treaty-oak-revival-essentials/pl.c127c969c8b6404aaae75ff6f9090fd6",
+      "reason": "Apple Music Country official essentials original No Vacancy 4:15 (not live)"
+    },
+    {
+      "id": "6af78c2db329867c6d84f211",
+      "title": "Roadkill",
+      "artist": "Avery Anna",
+      "genre": "Country",
+      "duration_seconds": 190,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 190,
+      "source": "https://music.apple.com/us/playlist/country-risers/pl.ab60bd10c3e249849f79386b0cd39b10",
+      "reason": "Apple Music Country Risers exact single 3:10"
+    },
+    {
+      "id": "6a6ae0ca3c66ded03d298399",
+      "title": "On Our Way Along",
+      "artist": "Billy Ray Cyrus, Noah Cyrus",
+      "genre": "Country",
+      "duration_seconds": 261,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 261,
+      "source": "https://music.apple.com/us/playlist/billy-ray-cyrus-essentials/pl.b93bf38eb8b04a76a771d66ef412a9c8; https://music.apple.com/lb/room/6761953242",
+      "reason": "Official country artist essentials, original duo 4:21 not acoustic"
+    },
+    {
+      "id": "6a69c66006af11c9394fa2d7",
+      "title": "Rein Me In (with Olivia Dean)",
+      "artist": "Sam Fender, Olivia Dean",
+      "genre": "Indie",
+      "duration_seconds": 340,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Indie",
+      "referenceSeconds": 339,
+      "source": "https://music.apple.com/us/playlist/sam-fender-essentials/pl.6dd5937b694446978a0123b9a6ef0ebe; https://music.apple.com/id/playlist/antidote-best-of-2026/pl.7b246da3f3f246fca73cbc9c1e4f4142",
+      "reason": "Exact studio duet 5:39, official alternative/indie editorial"
+    },
+    {
+      "id": "6a67ca4fbded550ae1233849",
+      "title": "Morfina (feat. Paloma Mami)",
+      "artist": "Prince Royce, Paloma Mami",
+      "genre": "Latin Pop",
+      "duration_seconds": 229,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Bachata",
+      "referenceSeconds": 229,
+      "source": "https://music.apple.com/us/playlist/bachata-2026-las-mejores-bachatas-rom%C3%A1nticas/pl.13be97a2697d4bd28c9d9483f5c6a81f; https://music.apple.com/gb/playlist/prince-royce-essentials/pl.f527369866b64479ab44bb862cda6b84",
+      "reason": "Sony Filtr curated Bachata exact duet 3:49; more precise than Latin Pop"
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1541
+}

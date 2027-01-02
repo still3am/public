@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-02T10:52:17.018Z",
+  "asOf": "2027-01-02T11:22:34.680Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch161 seven exact Pop/Holiday recordings verified, one corrected. 1482 independently verified distinct records (523 corrected, 959 unchanged), 1825 screened/unconfirmed, 5357 without per-ID outcome. Historical 1540 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch162 six exact Country/Indie/Latin Pop/Bachata recordings verified, one corrected. 1488 independently verified distinct records (524 corrected, 964 unchanged), 1819 screened/unconfirmed, 5357 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -193,8 +193,8 @@
       "Country",
       94,
       3,
-      41,
-      32,
+      45,
+      28,
       18
     ],
     [
@@ -369,8 +369,8 @@
       "Indie",
       122,
       5,
-      23,
-      45,
+      24,
+      44,
       49
     ],
     [
@@ -424,9 +424,9 @@
     [
       "Latin Pop",
       88,
-      0,
+      1,
       6,
-      53,
+      52,
       29
     ],
     [
