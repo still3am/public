@@ -237,7 +237,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
  const interact=(intent="tap")=>{
   if(!pet)return;
   const autonomous=intent==="attention";let next;
-  if(autonomous){attentionCount.current++;const decision=choosePetMind(pet.kind,pet.seed,{surface:"dock",listening,snow:host.current?.dataset.snowPlay==="true"});next=decision.reaction;const now=performance.now(),wantsRoost=runway?.roost&&now-lastRoost.current>43000&&(decision.action==="settle"||attentionCount.current%3===0||(pet.kind==="bat"&&runway.roost.pose==="hang"&&attentionCount.current%2===1));if(wantsRoost&&comeToRoost())return;if(!next){setMindBeat(n=>n+1);return;}}
+  if(autonomous){attentionCount.current++;const decision=choosePetMind(pet.kind,pet.seed,{surface:"dock",listening,snow:host.current?.dataset.snowPlay==="true"});next=decision.reaction;const now=performance.now(),wantsRoost=runway?.roost&&now-lastRoost.current>43000&&(lastRoost.current===-Infinity||decision.action==="settle"||attentionCount.current%3===0||(pet.kind==="bat"&&runway.roost.pose==="hang"&&attentionCount.current%2===1));if(wantsRoost&&comeToRoost())return;if(!next){setMindBeat(n=>n+1);return;}}
   else{reactPetMind(pet.kind,pet.seed,intent);next=petReaction(pet.seed,++reactionCount.current,intent,listening);lastEngagement.current=performance.now();}
   clearTimeout(timer.current);setResting(false);setAttention(autonomous);setReaction(next);setPlay(true);setPlayTick(n=>n+1);
   timer.current=setTimeout(()=>{setPlay(false);setAttention(false);setReaction("none");},1320);
@@ -264,7 +264,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
    const now=performance.now(),quiet=now-Math.max(lastEngagement.current,lastNap.current);
    if(!listening&&runway?.motion==="perch"&&quiet>=petRestDelay(pet.seed)){lastNap.current=now;setResting(true);}
    else interact("attention");
-  },resting?PET_BRIEF_NAP_MS:petMindDelay(getPetMind(pet.kind,pet.seed),{surface:"dock",listening}));
+  },resting?PET_BRIEF_NAP_MS:runway?.roost&&lastRoost.current===-Infinity&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?(pet.kind==="bat"&&!listening?4500:7500):petMindDelay(getPetMind(pet.kind,pet.seed),{surface:"dock",listening}));
   return()=>clearTimeout(id);
  },[show,dockReady,runway?.motion,listening,play,gesture,resting,pet?.seed,mindBeat]);
  if(!show||!runway)return null;
