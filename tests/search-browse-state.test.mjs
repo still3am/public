@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {browseSnapshot,browseFailure} from '../src/lib/searchBrowseState.js';
+const old=[{id:'old-A'},{id:'old-B'}],partial=[{id:'new-A'}];
+test('complete browse preserves smaller intermediate page',()=>assert.equal(browseSnapshot(old,partial,true),old));
+test('partial browse accepts fresh authorized rows',()=>assert.equal(browseSnapshot(old,partial,false),partial));
+test('permission reset always removes the completed snapshot',()=>assert.deepEqual(browseSnapshot(old,[],true),[]));
+test('malformed snapshot does not clear valid data',()=>assert.equal(browseSnapshot(old,null,true),old));
+test('permissions never retain stale rows or automatically retry',()=>{for(const e of [{status:401},{response:{status:403}},{statusCode:403}]){const x=browseFailure(e);assert.equal(x.clear,true);assert.equal(x.retry,false);}});
+test('quota failure retains authorized snapshot but does not repeatedly retry',()=>{const x=browseFailure({status:402});assert.equal(x.clear,false);assert.equal(x.retry,false);});
+test('transient failures preserve valid data and allow bounded recovery',()=>{for(const e of [Error('offline'),{status:503},{status:429}]){const x=browseFailure(e);assert.equal(x.clear,false);assert.equal(x.retry,true);}});

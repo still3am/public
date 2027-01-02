@@ -17,6 +17,7 @@ import { useSearchParams, useLocation,useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { getPublishedTracks, peekPublishedTracks, subscribePublishedTracks } from "@/lib/catalogCache";
 import { genreInventory, genreTracksFor } from "@/lib/genreCatalogue";
+import { browseSnapshot, browseFailure } from "@/lib/searchBrowseState";
 import { useSafety } from "@/context/SafetyContext";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
@@ -97,7 +98,7 @@ export default function Search() {
     const opening=!!next&&!genre;
     setSearchParams(params,{replace:!opening,state:opening?{genreBrowseEntry:true}:null});window.scrollTo(0,0);
   };
-  const [browseError, setBrowseError] = useState("");
+  const [browseError, setBrowseError] = useState(null);
   const [allTracks, setAllTracks] = useState(peekPublishedTracks);
   const [loadingAll, setLoadingAll] = useState(true);
 
@@ -132,11 +133,17 @@ export default function Search() {
   const completeCatalogue = useRef(false);
   async function loadCatalogue(fresh = false) {
     const request = ++catalogueRequest.current;
-    setLoadingAll(true);setBrowseError("");
+    setLoadingAll(true);setBrowseError(null);
     try {
       const tracks = await getPublishedTracks(fresh);
       if (request === catalogueRequest.current) {completeCatalogue.current=true;setAllTracks(Array.isArray(tracks) ? tracks : []);}
-    } catch {if (request === catalogueRequest.current) setBrowseError("The catalog will refresh when the connection returns.");} finally {
+    } catch(error) {
+      if (request === catalogueRequest.current) {
+        const failure=browseFailure(error);
+        if(failure.clear){completeCatalogue.current=false;setAllTracks([]);}
+        setBrowseError(failure);
+      }
+    } finally {
       if (request === catalogueRequest.current) setLoadingAll(false);
     }
   }
@@ -150,7 +157,7 @@ export default function Search() {
       catalogueLoaded.current = false;
       completeCatalogue.current = false;
       setAllTracks([]);
-      setBrowseError("");
+      setBrowseError(null);
       setLoadingAll(true);
       setCatalogueRevision((revision) => revision + 1);
     };
@@ -158,8 +165,12 @@ export default function Search() {
     // Paint the first available page while the complete read continues. Never
     // replace a complete view with a smaller intermediate refresh snapshot.
     const unsubscribe=subscribePublishedTracks(rows=>{
-      if(!Array.isArray(rows)||!rows.length)return;
-      setAllTracks(previous=>completeCatalogue.current&&rows.length<previous.length?previous:rows);
+      if(!Array.isArray(rows))return;
+      // The shared cache explicitly publishes an empty snapshot on audience
+      // revocation. Unlike smaller partial pages it must never be ignored.
+      if(rows.length===0)completeCatalogue.current=false;
+      const complete=completeCatalogue.current;
+      setAllTracks(previous=>browseSnapshot(previous,rows,complete));
     });
     window.addEventListener("catalog:invalidate", invalidate);
     window.addEventListener("account:cleared", invalidate);
@@ -193,6 +204,7 @@ export default function Search() {
   const genreList=useMemo(()=>genreInventory(visibleTracks),[visibleTracks]);
   const genreTracks=useMemo(()=>genreTracksFor(visibleTracks,genre),[visibleTracks,genre]);
   const partial=!completeCatalogue.current&&(loadingAll||Boolean(browseError));
+  const retryBrowse=active&&!hasQuery&&browseError?.retry?()=>loadCatalogue(true):undefined;
   // Do not expose transient playlist IDs or order while the first catalog scan
   // is incomplete. Genre browsing can paint immediately from authorized pages.
   const genreTaste=useGenreTaste(user?.id,active&&!!genre&&!hasQuery);
@@ -302,7 +314,7 @@ export default function Search() {
 
         genre && mixId && !genreMix ?
         loadingAll || genreTaste.loading ? loader :
-        browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
+        browseError ? <LoadError message={browseError.message} onRetry={retryBrowse} /> :
         <div className="space-y-4">
           <EmptyState title="This playlist is unavailable" description={genreTaste.failed?"Your listening preferences couldn’t load. Browse the genre while the connection recovers.":"Browse the other playlists in this genre."} />
           <Button variant="outline" onClick={() => chooseGenre(genre)}>Back to genre</Button>
@@ -313,14 +325,14 @@ export default function Search() {
         genre ?
         <section aria-label={genre} className="min-w-0">
           <GenreHeader genre={genre} tracks={genreTracks} partial={partial} incompleteError={!!browseError} onBack={() => chooseGenre(genreSongs?genre:null)} backLabel={genreSongs?"Back to genre":"Back to all genres"} />
-          {genreTracks.length ? <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}{genreSongs?<GenreAllSongs key={genre} genre={genre} tracks={genreTracks} partial={partial}/>:<GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} partial={partial}/>}</> :
-            browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> :
+          {genreTracks.length ? <>{browseError&&<LoadError message={browseError.message} onRetry={retryBrowse}/>}{genreSongs?<GenreAllSongs key={genre} genre={genre} tracks={genreTracks} partial={partial}/>:<GenreBrowse key={genre} genre={genre} tracks={genreTracks} mixes={genreMixes} partial={partial}/>}</> :
+            browseError ? <LoadError message={browseError.message} onRetry={retryBrowse} /> :
             loadingAll ? loader :
             <EmptyState title="Nothing here yet" description="No published tracks in this genre." />}
         </section> :
         genreList.length ?
-        <>{browseError&&<LoadError message={browseError} onRetry={()=>loadCatalogue(true)}/>}<VinylCrate genres={genreList} onPick={chooseGenre} partial={partial} incompleteError={!!browseError}/></> :
-        browseError ? <LoadError message={browseError} onRetry={() => loadCatalogue(true)} /> : loadingAll ? loader :
+        <>{browseError&&<LoadError message={browseError.message} onRetry={retryBrowse}/>}<VinylCrate genres={genreList} onPick={chooseGenre} partial={partial} incompleteError={!!browseError}/></> :
+        browseError ? <LoadError message={browseError.message} onRetry={retryBrowse} /> : loadingAll ? loader :
 
         <EmptyState
           title="Nothing published yet"
