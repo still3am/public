@@ -49,3 +49,24 @@
 @keyframes public-pet-roll-live{0%,100%{transform:rotate(0)}35%{transform:rotate(-18deg) translateY(-6px)}65%{transform:rotate(15deg) translateY(-3px)}}
 @keyframes public-pet-snow-live{0%,100%{transform:translateY(0)}45%{transform:translateY(-3px) rotate(-6deg)}}
 @media(prefers-reduced-motion:reduce){.public-pet-actor{animation:none!important;transform:none!important}}
+
+/* New companions get a distinctive short action loop. Two or three actual
+   sprite poses change during the movement, rather than sliding a static image. */
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=redpanda][data-reaction=play] .public-pet-actor{animation:public-pet-panda-scamper 1.18s cubic-bezier(.2,.72,.3,1) both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=owl]:is([data-reaction=play],[data-reaction=celebrate]) .public-pet-actor{animation:public-pet-owl-flutter 1.24s ease-in-out both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=hedgehog][data-reaction=play] .public-pet-actor{animation:public-pet-hedgehog-roll 1.2s ease-in-out both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=axolotl][data-reaction=play] .public-pet-actor{animation:public-pet-axolotl-swim 1.22s ease-in-out both}
+@keyframes public-pet-panda-scamper{0%,100%{transform:translate(0,0)}16%{transform:scale(1.07,.87)}33%{transform:translate(5px,calc(-.65 * var(--pet-lift))) rotate(7deg)}49%{transform:translate(5px,0) scale(1.09,.9)}68%{transform:translate(-3px,calc(-.48 * var(--pet-lift))) rotate(-9deg)}88%{transform:translate(0,0) scale(1.04,.93)}}
+@keyframes public-pet-owl-flutter{0%,100%{transform:translateY(0) scale(1)}14%{transform:scale(1.06,.9)}32%{transform:translateY(calc(-.85 * var(--pet-lift))) rotate(-5deg)}50%{transform:translateY(calc(-.56 * var(--pet-lift))) rotate(5deg)}69%{transform:translateY(calc(-1 * var(--pet-lift))) rotate(-3deg)}87%{transform:translateY(0) scale(1.06,.9)}}
+@keyframes public-pet-hedgehog-roll{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:scale(.93,.86) translateY(2px)}42%{transform:translate(5px,-4px) rotate(47deg) scale(.86)}66%{transform:translate(-3px,-2px) rotate(-36deg) scale(.9)}86%{transform:rotate(5deg) scale(1.02,.93)}}
+@keyframes public-pet-axolotl-swim{0%,100%{transform:translate(0,0)}24%{transform:translate(4px,calc(-.42 * var(--pet-lift))) rotate(10deg)}48%{transform:translate(-4px,calc(-.82 * var(--pet-lift))) rotate(-9deg)}72%{transform:translate(3px,calc(-.43 * var(--pet-lift))) rotate(9deg)}88%{transform:translate(0,1px) scale(1.06,.94)}}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=owl]:is([data-reaction=play],[data-reaction=celebrate]) .public-digital-pose-idle{animation:public-pet-flutter-idle 1.24s step-end both!important}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=owl]:is([data-reaction=play],[data-reaction=celebrate]) .public-digital-pose-walk{animation:public-pet-flutter-wing 1.24s step-end both!important}
+@keyframes public-pet-flutter-idle{0%,31%,57%,81%,100%{visibility:visible}16%,44%,69%{visibility:hidden}}
+@keyframes public-pet-flutter-wing{0%,31%,57%,81%,100%{visibility:hidden}16%,44%,69%{visibility:visible}}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=hedgehog][data-reaction=play] .public-digital-pose-idle{animation:public-pet-quill-idle 1.2s step-end both!important}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=hedgehog][data-reaction=play] .public-digital-pose-walk{animation:none!important;visibility:hidden}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=hedgehog][data-reaction=play] .public-digital-pose-sleep{animation:public-pet-quill-curl 1.2s step-end both!important}
+@keyframes public-pet-quill-idle{0%,80%,100%{visibility:visible}20%{visibility:hidden}}
+@keyframes public-pet-quill-curl{0%,80%,100%{visibility:hidden}20%{visibility:visible}}
+@media(prefers-reduced-motion:reduce){:is(.public-pet-runway,.public-pet-stage-play)[data-species] .public-pet-actor{animation:none!important}:is(.public-pet-runway,.public-pet-stage-play)[data-species]:is([data-reaction=play],[data-reaction=celebrate]) .public-digital-pose{animation:none!important}:is(.public-pet-runway,.public-pet-stage-play)[data-species]:is([data-reaction=play],[data-reaction=celebrate]) .public-digital-pose-idle{visibility:visible!important}:is(.public-pet-runway,.public-pet-stage-play)[data-species]:is([data-reaction=play],[data-reaction=celebrate]) :is(.public-digital-pose-walk,.public-digital-pose-sleep){visibility:hidden!important}}

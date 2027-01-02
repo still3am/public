@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {PET_KINDS,hatchPet,normalizePet,petPatrolSeconds,hatchMysteryPet} from '../src/lib/publicPet.js';
+import {spritePose} from '../src/lib/petSprite.js';
+const newKinds=['redpanda','owl','hedgehog','axolotl'];const sample='0123456789abcdef0123456789abcdef';
+test('four new mystery animals retain their DNA, name and each pose',()=>{for(const kind of newKinds){const pet=hatchPet(undefined,kind,sample);assert.equal(pet.name,PET_KINDS[kind].name);assert.deepEqual(normalizePet(pet),pet);for(let i=0;i<3;i++)assert.equal(spritePose(kind,i).sheet,2);assert.ok(petPatrolSeconds(kind,sample)>18);}const old=hatchPet('Midnight','cat',sample);assert.deepEqual(normalizePet(JSON.stringify(old)),old);});
+test('all four new species can hatch using deterministic chosen seeds',()=>{for(let i=0;i<4;i++){const seed=(i+8).toString(16).padStart(4,'0')+'0123456789abcdef0123456789ab';assert.equal(hatchMysteryPet(seed).kind,newKinds[i]);}});
+test('new species have distinct action movement and owl/hedgehog animate actual poses',()=>{const css=fs.readFileSync('src/components/pet/pet-motion.css','utf8');for(const action of ['panda-scamper','owl-flutter','hedgehog-roll','axolotl-swim','flutter-idle','flutter-wing','quill-idle','quill-curl'])assert.match(css,new RegExp('@keyframes public-pet-'+action));assert.match(css,/prefers-reduced-motion:reduce/);});
