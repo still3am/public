@@ -15,6 +15,7 @@ import MomentsChrome from "@/components/moments/MomentsChrome";
 import FriendsFamilyProfileBadge from "@/components/profile/FriendsFamilyProfileBadge";
 
 import Sidebar from "@/components/Sidebar";
+import PetCompanion from "@/components/pet/PetCompanion";
 import MobileTabBar from "@/components/MobileTabBar";
 import ScrollingBanner from "@/components/ScrollingBanner";
 import PlayerBar from "@/components/PlayerBar";
@@ -168,6 +169,7 @@ export default function Layout() {
       <ResumePlaybackBanner />
       <PlayerBar />
       {!momentsRoute && <MobileTabBar />}
+      {user?.id&&!user.disabled&&!user.is_blocked&&<PetCompanion key={user.id} uid={user.id} route={location.pathname} hidden={momentsRoute} listening={isPlaying}/>}
       <NewMemberOnboarding/>
     </div>
     </MelodyPanelProvider>

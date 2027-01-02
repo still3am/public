@@ -10,6 +10,7 @@ import {createPortal} from "react-dom";
 import {useEffect,useRef,useState} from "react";
 import {Camera,Loader2} from "lucide-react";
 import Avatar from "@/components/Avatar";
+import {PetEggButton} from "@/components/pet/PetCompanion";
 
 /** One frame for both uploaded images and initials, with an accessible upload control. */
 export default function ProfileAvatar({user,editing=false,busy=false,onUpload,onMotionUpload,onSelect,onSelectBanner,active=true,onView,gallery,setGallery}){
@@ -34,6 +35,7 @@ export default function ProfileAvatar({user,editing=false,busy=false,onUpload,on
   <Avatar user={user} showBadge={false} size={96} className="profile-desktop-avatar" motion active={active}/>
   {!editing && active && owner && viewer?.id && bubble && createPortal(<NoteStickers key={viewer.id+":"+owner} owner={owner} viewer={viewer.id}/>,bubble)}
   {!editing && onView && <button type="button" className="profile-avatar-view-trigger" aria-label={"View " + (user?.display_name || user?.full_name || "user") + " profile media"} onClick={onView} />}
+  {!editing&&active&&owner===viewer?.id&&<PetEggButton key={owner} uid={owner}/>}
   {editing&&<>
    <button type="button" aria-label={busy?"Uploading profile image":"Choose profile image"} disabled={busy} onClick={()=>setGallery("avatars")} className="profile-edit-circle profile-avatar-upload absolute bottom-1 right-1 w-10 h-10 rounded-full bg-foreground text-background grid place-items-center border-2 border-card shadow-sm disabled:opacity-60" title="Change profile image">
     {busy?<Loader2 size={16} className="animate-spin"/>:<Camera size={17}/>}

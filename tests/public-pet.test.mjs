@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
+const r=(left,top,right,bottom)=>({left,top,right,bottom});
+const viewport={width:390,height:844};
+test('pets are opt-in, validated, scoped per account',()=>{
+ assert.equal(normalizePet(null),null);assert.equal(normalizePet('malformed'),null);
+ assert.equal(normalizePet({kind:'dragon',hatched:true}),null);
+ assert.notEqual(petKey('ownerA'),petKey('ownerB'));assert.equal(petKey(''),null);assert.equal(petKey('owner/other'),null);
+ assert.deepEqual(hatchPet('  Moon  '),{kind:'cat',hatched:true,name:'Moon',visible:true});
+ assert.equal(normalizePet({...hatchPet(),visible:false}).visible,false);
+ assert.equal(hatchPet('x'.repeat(100)).name.length,24);
+});
+test('bottom dock runway sits outside controls',()=>{
+ const path=petRunway(r(14,770,310,826),'bottom',viewport);
+ assert.equal(path.y,726);assert.equal(path.angle,0);assert.equal(path.travel,296-PET_SIZE);
+});
+test('top, left and right edge positions face their rim',()=>{
+ const top=petRunway(r(14,24,310,80),'top',viewport);
+ assert.equal(top.y,80);assert.equal(top.angle,180);
+ const left=petRunway(r(12,160,62,530),'left',viewport);
+ assert.equal(left.x,62);assert.equal(left.angle,90);assert.equal(left.vertical,true);
+ const right=petRunway(r(328,160,378,530),'right',viewport);
+ assert.equal(right.x,284);assert.equal(right.angle,-90);
+});
+test('avoids obstacles and chooses largest safe runway',()=>{
+ const path=petRunway(r(14,770,310,826),'bottom',viewport,[r(90,726,160,770)]);
+ assert.equal(path.x,162);assert.equal(path.travel,310-162-PET_SIZE);
+ assert.equal(petRunway(r(14,770,310,826),'bottom',viewport,[r(0,700,390,770)]),null);
+});
+test('cannot overlap controls or escape the viewport when tightly docked',()=>{
+ assert.equal(petRunway(r(0,20,100,60),'bottom',viewport),null);
+ assert.equal(petRunway(r(300,120,390,340),'left',viewport),null);
+ assert.equal(petRunway(r(10,770,40,820),'bottom',viewport),null);
+ assert.equal(petRunway(null,'left',viewport),null);assert.equal(petRunway(r(10,200,120,250),'unknown',viewport),null);
+});
+test('profile button is owner only and global companion excludes modal moments',()=>{
+ const profile=fs.readFileSync('src/components/profile/ProfileAvatar.jsx','utf8');
+ const layout=fs.readFileSync('src/components/Layout.jsx','utf8');
+ const pet=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');
+ const css=fs.readFileSync('src/components/pet/pet.css','utf8');
+ assert.match(profile,/!editing&&active&&owner===viewer\?\.id&&<PetEggButton/);
+ assert.match(layout,/PetCompanion key=\{user.id\} uid=\{user.id\} route=\{location.pathname\} hidden=\{momentsRoute\}/);
+ assert.match(pet,/dataset.collapsed==="true"/);assert.match(pet,/document.hidden/);assert.match(pet,/resize\?\.disconnect\(\)/);
+ assert.match(pet,/createPortal\(/);assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(pet,/base44|fetch\(/);
+});
