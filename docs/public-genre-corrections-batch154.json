@@ -1,0 +1,125 @@
+{
+  "asOf": "2027-01-02T07:19:29.561Z",
+  "batch": 154,
+  "scope": "Five R&B recordings exact metadata confirmed; four screened and held; no Track mutation.",
+  "decisions": [
+    {
+      "id": "6a6c49c700001164de71e986",
+      "title": "FRONTAL LOBE MUZIK",
+      "artist": "Daniel Caesar, Pharrell Williams",
+      "genre": "R&B",
+      "duration_seconds": 229,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 229,
+      "source": "https://music.apple.com/us/album/case-study-01/1799080239",
+      "reason": "Official R&B/Soul album and Qobuz exact duet 3:49 https://www.qobuz.com/us-en/album/case-study-01-daniel-caesar/obneb2gl7qu2b"
+    },
+    {
+      "id": "6b0ed3e39ffbcfff125d0862",
+      "title": "Finally Over It",
+      "artist": "Summer Walker",
+      "genre": "R&B",
+      "duration_seconds": 144,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 143,
+      "source": "https://www.beatport.com/track/finally-over-it/22671507",
+      "reason": "LVRN/Interscope exact title track R&B 2:23"
+    },
+    {
+      "id": "6b1891a14510e1bcd11d4292",
+      "title": "YES IT IS",
+      "artist": "Leon Thomas",
+      "genre": "R&B",
+      "duration_seconds": 228,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 228,
+      "source": "https://music.apple.com/us/album/mutt/1765021558",
+      "reason": "EZMNY/Motown original 3:48 R&B/Soul"
+    },
+    {
+      "id": "6af78c8a9396bb8fd1e563d7",
+      "title": "Trophy",
+      "artist": "Leon Thomas",
+      "genre": "R&B",
+      "duration_seconds": 246,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 245,
+      "source": "https://music.apple.com/us/playlist/r-b-hits-2026/pl.e66e08d5be984c7482cec90816d40dee",
+      "reason": "Apple R&B editorial, exact Leon Thomas Trophy single 4:05"
+    },
+    {
+      "id": "6b1885f9515065fb52765c7c",
+      "title": "We Can Work It Out",
+      "artist": "Stevie Wonder",
+      "genre": "R&B",
+      "duration_seconds": 196,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 195,
+      "source": "https://music.apple.com/us/album/at-the-close-of-a-century/1745597958",
+      "reason": "Motown compilation R&B/Soul 3:15 exact version; original album version 3:19 not used"
+    }
+  ],
+  "holds": [
+    {
+      "title": "(When You Gonna) Give It Up to Me - Slowed Down",
+      "reason": "Exact slowed recording 271s vs272, VP Pop listing but dancehall/R&B crossover; no definitive genre assignment.",
+      "id": "6b0ed397a0e87fe0f038980c",
+      "artist": "Sean Paul, Keyshia Cole",
+      "genre": "R&B",
+      "duration_seconds": 272,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "title": "Chicago",
+      "reason": "XSCAPE 245s vs246, Apple Pop album, contemporized R&B/funk crossover; hold classification.",
+      "id": "6a6c49894e6569d3f16432c9",
+      "artist": "Michael Jackson",
+      "genre": "R&B",
+      "duration_seconds": 246,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "title": "Frontin' (feat. JAY-Z)",
+      "reason": "Qobuz radio/club mix both 236s vs237, title version unspecified and Hip-Hop/R&B crossover; hold.",
+      "id": "6a6c49c93b081bbdd76dcf2c",
+      "artist": "Pharrell Williams, JAŸ-Z",
+      "genre": "R&B",
+      "duration_seconds": 237,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    },
+    {
+      "title": "Woman To Woman",
+      "reason": "Official duet has Ashanti credit and 236s versus 241, uncertain version.",
+      "id": "6b0ed7d630e1add722468ad3",
+      "artist": "Keyshia Cole",
+      "genre": "R&B",
+      "duration_seconds": 241,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
