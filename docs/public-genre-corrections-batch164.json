@@ -1,0 +1,173 @@
+{
+  "batch": 164,
+  "asOf": "2027-01-02T12:22:57.933Z",
+  "scope": "Approved public tracks only: positive duration S–Z R&B range",
+  "verified": [
+    {
+      "id": "6a69d966ba163ca38edc2628",
+      "title": "Save Room",
+      "artist": "John Legend",
+      "genre": "R&B",
+      "duration_seconds": 236,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 235,
+      "source": "https://www.qobuz.com/us-en/album/once-again-john-legend/0886444248969",
+      "evidence": "Original Columbia album 3:55; Sony Soul Love compilation exact same recording; retain R&B parent.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69e853f915e966c0806357",
+      "title": "Show Me Love (feat. Miguel)",
+      "artist": "Alicia Keys, Miguel",
+      "genre": "R&B",
+      "duration_seconds": 189,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 188,
+      "source": "https://www.qobuz.com/us-en/album/alicia-alicia-keys/ho8ass78vtudb",
+      "evidence": "RCA album track 3:08, Miguel credited; R&B.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69e809f3112470b16c90d1",
+      "title": "So Done (feat. Khalid)",
+      "artist": "Alicia Keys, Khalid",
+      "genre": "R&B",
+      "duration_seconds": 235,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 234,
+      "source": "https://www.qobuz.com/us-en/album/alicia-alicia-keys/ho8ass78vtudb",
+      "evidence": "RCA album track 3:54, Khalid featured; R&B.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69c69eb0744e3199d74b04",
+      "title": "Skate",
+      "artist": "Bruno Mars, Anderson .Paak, Silk Sonic",
+      "genre": "R&B",
+      "duration_seconds": 203,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 203,
+      "source": "https://music.apple.com/us/album/an-evening-with-silk-sonic/1611637679",
+      "evidence": "Exact 3:23 studio trio recording; also Apple R&B producer editorial and label Some R&B compilation.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69d6bed204482547c21632",
+      "title": "Sierra Leone",
+      "artist": "Frank Ocean",
+      "genre": "R&B",
+      "duration_seconds": 149,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 148,
+      "source": "https://music.apple.com/us/album/channel-orange/1440765580",
+      "evidence": "Original Def Jam recording 2:28; Apple R&B Next Steps exact.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69d6d90f568099ec7b317c",
+      "title": "Sweet Life",
+      "artist": "Frank Ocean",
+      "genre": "R&B",
+      "duration_seconds": 263,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 262,
+      "source": "https://music.apple.com/us/album/channel-orange/1440765580",
+      "evidence": "Original Def Jam 4:22; contemporary R&B album, retain parent.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69d6e9f2ab869ea6a55b09",
+      "title": "Super Rich Kids",
+      "artist": "Frank Ocean, Earl Sweatshirt",
+      "genre": "R&B",
+      "duration_seconds": 305,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 304,
+      "source": "https://music.apple.com/us/album/channel-orange/1440765580",
+      "evidence": "Original 5:04 Earl Sweatshirt featured; cross-genre track retained R&B, Apple R&B Sing editorial exact.",
+      "target": "R&B",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a67f4c569b7c7ba323d94fc",
+      "title": "Stand Still",
+      "artist": "Sabrina Claudio",
+      "genre": "R&B",
+      "duration_seconds": 282,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 283,
+      "source": "https://music.apple.com/us/album/about-time/1291440782",
+      "evidence": "Original 4:43 SC Entertainment studio track, R&B/Soul; not live variant.",
+      "target": "R&B",
+      "decision": "unchanged"
+    }
+  ],
+  "held": [
+    "Stand Still live not established by studio metadata; no change."
+  ],
+  "historicalCorrections": 1541,
+  "remainingOther": 574,
+  "coverage": {
+    "corrected": 524,
+    "screened_not_confirmed": 1808,
+    "unchanged": 977,
+    "unverified": 5355
+  },
+  "trackMutations": 0,
+  "exactReadback": [
+    {
+      "id": "6a69d966ba163ca38edc2628",
+      "ok": true
+    },
+    {
+      "id": "6a69e853f915e966c0806357",
+      "ok": true
+    },
+    {
+      "id": "6a69e809f3112470b16c90d1",
+      "ok": true
+    },
+    {
+      "id": "6a69c69eb0744e3199d74b04",
+      "ok": true
+    },
+    {
+      "id": "6a69d6bed204482547c21632",
+      "ok": true
+    },
+    {
+      "id": "6a69d6d90f568099ec7b317c",
+      "ok": true
+    },
+    {
+      "id": "6a69d6e9f2ab869ea6a55b09",
+      "ok": true
+    },
+    {
+      "id": "6a67f4c569b7c7ba323d94fc",
+      "ok": true
+    }
+  ]
+}

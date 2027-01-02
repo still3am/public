@@ -3,7 +3,8 @@ import {base44,readTrackMetadata} from '@/api/base44Client';
 import {readLibraryRows} from '@/lib/libraryRows';
 import {withReadTimeout} from '@/lib/readTimeout';
 import {loadPickerPage,pickerPlan,pickableTracks} from '@/lib/pagedTrackPicker';
-const empty={key:'',rows:[],loading:false,error:'',next:null};
+import {pickerFailureState} from '@/lib/pickerRecovery';
+const empty={key:'',rows:[],loading:false,error:'',next:null,denied:false,retryable:false};
 export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,momentMode,hideExplicit}){
  const ownKey=tracks.map(row=>row.id).filter(Boolean).sort().join(','),savedKey=[...libraryIds].sort().join(',');
  const hiddenKey=[...blocked].sort().join(',');
@@ -21,7 +22,7 @@ export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,m
  async function readPage(job,position,append){
   if(job.busy||!current(job.key,job.version))return;
   job.busy=true;
-  setState(old=>old.key===job.key?{...old,error:'',loading:true}:{...empty,key:job.key,loading:true});
+  setState(old=>old.key===job.key?{...old,error:'',loading:true,retryable:false}:{...empty,key:job.key,loading:true});
   try{
    let page=position,result,rows=[];
    // Keep scan progress local until the entire page load succeeds. A failed
@@ -40,13 +41,13 @@ export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,m
     page=result.next;
    }
    job.fetched=seen;job.next=result.next;job.failed=null;
-   setState(old=>({key:job.key,rows:append?[...new Map([...old.rows,...rows].map(row=>[row.id,row])).values()]:rows,loading:false,error:'',next:result.next}));
-  }catch(error){if(current(job.key,job.version)){job.failed={position,append};const message=Number(error?.response?.status??error?.status)===429?'Music is catching up.':'Music could not finish loading.';setState(old=>({...old,key:job.key,loading:false,error:message}));}}
+   setState(old=>({key:job.key,rows:append?[...new Map([...old.rows,...rows].map(row=>[row.id,row])).values()]:rows,loading:false,error:'',next:result.next,denied:false,retryable:false}));
+  }catch(error){if(current(job.key,job.version)){job.failed={position,append};setState(old=>pickerFailureState(old,job.key,error));}}
   finally{job.busy=false;}
  }
  useEffect(()=>{
   const key=identity,version=++epoch.current;session.current=null;
-  setState(old=>old.key===key?{...old,loading:true,error:''}:{...empty,key,loading:true});
+  setState(old=>old.key===key?{...old,loading:true,error:'',retryable:false}:{...empty,key,loading:true});
   const timer=setTimeout(async()=>{
    if(!current(key,version))return;
    const f=filterRef.current;
@@ -60,14 +61,15 @@ export function usePagedTrackPicker({uid,scope,query,tracks,libraryIds,blocked,m
     const job={key,version,saved,plan:pickerPlan({scope,uid,query,savedIds:saved,ownIds:f.ownIds,momentMode:f.momentMode,hideExplicit:f.hideExplicit}),next:null,failed:null,busy:false,fetched:new Set()};
     session.current=job;
     await readPage(job,{batch:0,cursor:null,legacy:0},false);
-   }catch{if(current(key,version))setState(old=>({...old,key,loading:false,error:'Your saved music could not load.'}));}
+   }catch(error){if(current(key,version))setState(old=>pickerFailureState(old,key,error,'Your saved music could not load.'));}
   },query.trim()?220:0);
   return()=>{clearTimeout(timer);epoch.current++;};
  },[identity,revision]);
  const stateCurrent=state.key===identity;
  const local=useMemo(()=>pickableTracks(tracks,{uid,scope,query,libraryIds:[...libraryIds],ownIds:ownKey.split(',').filter(Boolean),hidden:[...blocked],momentMode,hideExplicit}),[tracks,identity]);
- const rows=useMemo(()=>pickableTracks([...(stateCurrent?state.rows:[]),...local],{...filterRef.current,libraryIds:session.current?.key===identity?session.current.saved:[...libraryIds]}),[stateCurrent,state.rows,local,identity]);
- const loadMore=()=>{const job=session.current;if(job?.key===identity&&job.next&&!job.failed)void readPage(job,job.next,true);};
- const reload=()=>{const job=session.current;if(job?.key===identity&&job.failed)void readPage(job,job.failed.position,job.failed.append);else setRevision(n=>n+1);};
- return {rows,loading:!stateCurrent||state.loading,error:stateCurrent?state.error:'',hasMore:stateCurrent&&!!state.next,loadMore,reload};
+ const denied=stateCurrent&&state.denied;
+ const rows=useMemo(()=>denied?[]:pickableTracks([...(stateCurrent?state.rows:[]),...local],{...filterRef.current,libraryIds:session.current?.key===identity?session.current.saved:[...libraryIds]}),[stateCurrent,state.rows,local,identity,denied]);
+ const loadMore=()=>{const job=session.current;if(!denied&&job?.key===identity&&job.next&&!job.failed)return readPage(job,job.next,true);};
+ const reload=()=>{const job=session.current;if(job?.key===identity&&job.failed)return readPage(job,job.failed.position,job.failed.append);else setRevision(n=>n+1);};
+ return {rows,loading:!stateCurrent||state.loading,error:stateCurrent?state.error:'',hasMore:stateCurrent&&!denied&&!!state.next,denied,retryable:stateCurrent&&state.retryable,loadMore,reload};
 }

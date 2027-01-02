@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {pickerReadFailure,pickerFailureState,auditionAllowed} from '../src/lib/pickerRecovery.js';
+const initial={key:'one',rows:[{id:'approved'}],next:{batch:0},loading:true};
+test('denied read clears cached rows and stops pagination',()=>{for(const status of [401,403]){const s=pickerFailureState(initial,'one',{response:{status}});assert.equal(s.denied,true);assert.deepEqual(s.rows,[]);assert.equal(s.next,null);assert.equal(s.retryable,false);}});
+test('quota and rate limit keep approved cached rows without polling',()=>{for(const status of [402,429,422]){const s=pickerFailureState(initial,'one',{status});assert.equal(s.denied,false);assert.equal(s.retryable,false);assert.deepEqual(s.rows,initial.rows);}});
+test('transient network errors remain recoverable',()=>{for(const e of [{status:408},{status:503},new TypeError('Failed to fetch')]){const s=pickerFailureState(initial,'one',e);assert.equal(s.retryable,true);assert.deepEqual(s.rows,initial.rows);}});
+test('denial remains until successful authorized response or new identity',()=>{const denied=pickerFailureState(initial,'one',{status:403});const transient=pickerFailureState(denied,'one',{status:503});assert.equal(transient.denied,true);assert.equal(transient.retryable,false);assert.equal(pickerFailureState(denied,'two',{status:503}).denied,false);assert.deepEqual(pickerFailureState(initial,'two',{status:503}).rows,[]);});
+test('audition only allows approved released and visible song',()=>{const t={id:'a',uploader_id:'author',is_published:true,approval_status:'approved'};assert.equal(auditionAllowed(t,new Set(),false),true);assert.equal(auditionAllowed(t,new Set(['author']),false),false);assert.equal(auditionAllowed({...t,explicit:true},new Set(),true),false);assert.equal(auditionAllowed({...t,is_published:false},new Set(),false),false);assert.equal(auditionAllowed({...t,approval_status:'pending'},new Set(),false),false);});
+const hook=readFileSync(new URL('../src/hooks/usePagedTrackPicker.js',import.meta.url),'utf8');
+const sheet=readFileSync(new URL('../src/components/profile/TrackPickerSheet.jsx',import.meta.url),'utf8');
+test('actual picker read catch invokes scoped failure reducer and no stale pagination',async()=>{let state=initial;const source=hook.slice(hook.indexOf(' async function readPage('),hook.indexOf('\n useEffect(()=>{\n  const key=identity'));
+ const read=new Function('current','setState','withReadTimeout','loadPickerPage','readTrackMetadata','pickableTracks','filterRef','pickerFailureState',source+'\nreturn readPage;')(()=>true,fn=>{state=fn(state);},p=>p,async()=>{throw {status:403};},()=>{},rows=>rows,{current:{}},pickerFailureState);
+ const job={key:'one',version:1,plan:{},fetched:new Set(),busy:false};
+ await read(job,{batch:0},true);
+ assert.equal(state.denied,true);assert.deepEqual(state.rows,[]);assert.equal(state.next,null);assert.equal(job.busy,false);
+ assert.match(hook,/const rows=useMemo\(\(\)=>denied\?\[\]:/);assert.match(hook,/hasMore:stateCurrent&&!denied/);
+});
+test('UI does not retry permanent failures or display errors from superseded auditions',()=>{
+ assert.match(sheet,/disabled=\{loading\|\|!picker.retryable\}/);
+ assert.match(sheet,/auditionRequest.current===request/);
+ assert.match(sheet,/momentMode&&audition&&!picker.denied&&auditionAllowed/);
+ assert.match(sheet,/window.addEventListener\("catalog:invalidate",clear\)/);
+});
