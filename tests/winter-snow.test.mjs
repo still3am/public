@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,snowbankCut,snowbankFill} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -67,4 +67,28 @@ test("interaction listeners are passive, clean up, and the intentional toggle tr
  assert.match(source,/removeEventListener\("touchmove",onTouch,options\)/);assert.doesNotMatch(source,/preventDefault|setPointerCapture/);
  assert.match(source,/clearTimeout\(riseTimer\)/);assert.match(source,/setRiseOnMount\(next\)/);
  assert.match(css,/data-snow-rising/);assert.match(css,/public-snow-rise 2400ms/);assert.match(css,/transform-origin:50% 100%/);
+});
+test("a swipe pushes snow along the whole path, even between widely spaced touch events",()=>{
+ const flakes=[{...makeSnowflake(390,600,()=>.5),x:60,y:52},{...makeSnowflake(390,600,()=>.5),x:150,y:48},{...makeSnowflake(390,600,()=>.5),x:160,y:300}];
+ const oldY=flakes[0].y;
+ assert.equal(sweepSnow(flakes,0,50,200,50,65),2);
+ assert.ok(flakes[0].vx>0&&flakes[0].y>oldY);assert.ok(flakes[1].vx>0&&flakes[1].y<48);
+ assert.equal(flakes[2].vx,0);
+});
+test("powder trail is directional, short-lived and bounded even with rapid flicks",()=>{
+ const grains=[];assert.ok(addPowderTrail(grains,10,50,100,50,true,()=>.5)>5);
+ assert.ok(grains.every(g=>g.vx>0&&g.life>0&&g.opacity>.5));
+ for(let i=0;i<200;i++)addPowderTrail(grains,0,0,100,100,true,()=>.5);
+ assert.equal(grains.length,96);
+ const g=grains[0];let active=true;for(let i=0;i<20;i++)active=advancePowder(g,.1);
+ assert.equal(active,false);
+});
+test("a continuous brush extends a real cleared patch of dock snow then recovers it",()=>{
+ const first=snowbankCut(null,30,280,100),next=snowbankCut(first,90,280,170);
+ assert.ok(next.left===first.left&&next.right>first.right);
+ assert.ok(snowbankFill(0)<.12);assert.ok(snowbankFill(1100)>.4&&snowbankFill(1100)<.8);assert.equal(snowbankFill(2500),1);
+ const css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
+ const source=readFileSync(new URL("../src/components/home/WinterSnow.jsx",import.meta.url),"utf8");
+ assert.match(css,/\.public-nav-snowcap\[data-snow-plowed\]/);assert.match(css,/mask-image:var\(--snow-cut-mask\)/);
+ assert.match(source,/for\(const el of plowed.keys\(\)\)clearPlow\(el\)/);
 });

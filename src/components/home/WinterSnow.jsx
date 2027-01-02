@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow} from "@/lib/winterSnow";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,snowbankCut,snowbankFill} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -17,6 +17,7 @@ function SnowCanvas({riseOnMount=false}){
     if(!canvas||!ctx)return;
     let width=0,height=0,flakes=[],raf=0,last=0,previous=0,stopped=false;
     let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0;
+    const powder=[],plowed=new Map();
     function resize(){
       const rect=canvas.getBoundingClientRect();
       const w=Math.round(rect.width),h=Math.round(rect.height);
@@ -44,11 +45,27 @@ function SnowCanvas({riseOnMount=false}){
     function disturb(clientX,clientY,prior,mouse=false){
       if(document.hidden||stopped||!width)return;
       const rect=canvas.getBoundingClientRect(),x=clientX-rect.left,y=clientY-rect.top;
-      const dx=prior?clientX-prior.x:0,dy=prior?clientY-prior.y:0;
-      stirSnow(flakes,x,y,dx,dy,mouse?48:70);
-      if(!mouse&&performance.now()-lastBrush>120){
-        const cap=visibleCaps().map(localBox).find(b=>x>=b.x-6&&x<=b.x+b.width+6&&y>=b.y-7&&y<=b.y+b.height+5);
-        if(cap){lastBrush=performance.now();liftSnow(flakes,{x:Math.max(cap.x,x-13),y:cap.y,width:Math.min(28,cap.width)},5);}
+      const startX=prior?prior.x-rect.left:x,startY=prior?prior.y-rect.top:y;
+      const distance=Math.hypot(x-startX,y-startY);
+      if(distance>.5)sweepSnow(flakes,startX,startY,x,y,mouse?56:82);
+      else stirSnow(flakes,x,y,0,0,mouse?48:70);
+      if(!mouse||distance>3)addPowderTrail(powder,startX,startY,x,y,!mouse);
+      const now=performance.now();
+      if(!mouse&&now-lastBrush>55){
+        const hit=visibleCaps().map(el=>({el,box:localBox(el)})).find(({box:b})=>x>=b.x-7&&x<=b.x+b.width+7&&y>=b.y-9&&y<=b.y+b.height+7);
+        if(hit){
+          lastBrush=now;
+          const {el,box}=hit,cut=snowbankCut(plowed.get(el),x-box.x,box.width,now);
+          if(cut){
+            plowed.set(el,cut);
+            el.setAttribute("data-snow-plowed","");
+            el.style.setProperty("--snow-cut-left",cut.left+"px");
+            el.style.setProperty("--snow-cut-right",cut.right+"px");
+            el.style.setProperty("--snow-cut-fill",".09");
+          }
+          liftSnow(flakes,{x:Math.max(box.x,x-18),y:box.y,width:Math.min(36,box.width)},7);
+          addPowderTrail(powder,x-8,y,x+8,y-11,true);
+        }
       }
     }
     const onPointer=event=>{
@@ -65,6 +82,11 @@ function SnowCanvas({riseOnMount=false}){
       lastTouch={x:touch.clientX,y:touch.clientY};
     };
     const resetTouch=()=>{lastTouch=null;};
+    function clearPlow(el){
+      el.removeAttribute("data-snow-plowed");
+      el.style.removeProperty("--snow-cut-left");el.style.removeProperty("--snow-cut-right");el.style.removeProperty("--snow-cut-fill");
+      plowed.delete(el);
+    }
     function frame(now){
       raf=0;
       if(stopped||document.hidden)return;
@@ -76,11 +98,23 @@ function SnowCanvas({riseOnMount=false}){
           advanceSnowflake(f,elapsed,width,height);
           paintSnowflake(ctx,f);
         }
+        for(let i=powder.length-1;i>=0;i--){
+          const grain=powder[i];
+          if(!advancePowder(grain,elapsed)){powder.splice(i,1);continue;}
+          ctx.globalAlpha=grain.opacity*Math.pow(1-grain.age/grain.life,.75);
+          ctx.fillStyle=i%4===0?"#e9f4ff":"#91bee6";
+          ctx.beginPath();ctx.ellipse(grain.x,grain.y,grain.size,grain.size*.85,0,0,Math.PI*2);ctx.fill();
+        }
+        for(const [el,cut] of plowed){
+          const fill=snowbankFill(now-cut.touched);
+          if(fill>=1||!el.isConnected)clearPlow(el);
+          else el.style.setProperty("--snow-cut-fill",String(fill));
+        }
         ctx.globalAlpha=1;
       }
       raf=requestAnimationFrame(frame);
     }
-    const resume=()=>{resetPointer();resetTouch();if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
+    const resume=()=>{resetPointer();resetTouch();powder.length=0;for(const el of plowed.keys())clearPlow(el);if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
     const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
     observer?.observe(canvas);
     window.addEventListener("resize",resize,{passive:true});
@@ -103,7 +137,7 @@ function SnowCanvas({riseOnMount=false}){
     }
     return()=>{
       stopped=true;if(raf)cancelAnimationFrame(raf);clearTimeout(riseTimer);observer?.disconnect();
-      canvas.removeAttribute("data-snow-rising");
+      canvas.removeAttribute("data-snow-rising");powder.length=0;for(const el of plowed.keys())clearPlow(el);
       window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",resume);
       window.removeEventListener("pointermove",onPointer,options);window.removeEventListener("pointerdown",onPointer,options);
       window.removeEventListener("pointercancel",resetPointer,options);window.removeEventListener("blur",resetPointer);
