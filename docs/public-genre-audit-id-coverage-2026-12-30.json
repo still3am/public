@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-02T15:21:37.826Z",
+  "asOf": "2027-01-02T15:48:52.307Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch170 five Pop recordings independently confirmed. 1540 distinct tracks verified (524 corrected, 1016 unchanged), 1787 screened/unconfirmed, 5337 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch171 seven R&B recordings independently confirmed. 1547 distinct tracks verified (524 corrected, 1023 unchanged), 1780 screened/unconfirmed, 5337 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -545,8 +545,8 @@
       "R&B",
       1071,
       9,
-      167,
-      211,
+      174,
+      204,
       684
     ],
     [
