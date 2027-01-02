@@ -36,11 +36,11 @@ test('cannot overlap controls or escape the viewport when tightly docked',()=>{
  assert.equal(petRunway(null,'left',viewport),null);assert.equal(petRunway(r(10,200,120,250),'unknown',viewport),null);
 });
 test('profile button is owner only and global companion excludes modal moments',()=>{
- const profile=fs.readFileSync('src/components/profile/ProfileAvatar.jsx','utf8');
+ const profile=fs.readFileSync('src/pages/Profile.jsx','utf8');const avatar=fs.readFileSync('src/components/profile/ProfileAvatar.jsx','utf8');
  const layout=fs.readFileSync('src/components/Layout.jsx','utf8');
  const pet=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');
  const css=fs.readFileSync('src/components/pet/pet.css','utf8');
- assert.match(profile,/!editing&&active&&owner===viewer\?\.id&&<PetEggButton/);
+ assert.match(profile,/aria-label="Settings"[\s\S]{0,1800}isOwn\s*&&\s*!editMode\s*&&\s*isCurrentPage\s*&&\s*!showMedia\s*&&\s*me\?\.id\s*&&\s*<PetEggButton/);assert.doesNotMatch(avatar,/<PetEggButton/);
  assert.match(layout,/PetCompanion key=\{user.id\} uid=\{user.id\} route=\{location.pathname\} hidden=\{momentsRoute\}/);
  assert.match(pet,/dataset.collapsed==="true"/);assert.match(pet,/document.hidden/);assert.match(pet,/resize\?\.disconnect\(\)/);
  assert.match(pet,/createPortal\(/);assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
