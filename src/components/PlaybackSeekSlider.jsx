@@ -18,24 +18,37 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
   const gesture = useRef(null);
   const suppressChangeUntil=useRef(0);
   const holdCallback=useRef(onHold);holdCallback.current=onHold;
+  const durationRef=useRef(limit);durationRef.current=limit;
+  const holdEnabled=typeof onHold==="function";
   const haptic = useRef({ touch: false, at: 0, step: 0 });
   // A canceled gesture must never seek on pointer release or leave a floating preview.
   const clearGesture = () => {
+    if(gesture.current)suppressChangeUntil.current=Math.max(suppressChangeUntil.current,Date.now()+350);
     clearTimeout(gesture.current?.holdTimer);
     gesture.current = null;
     haptic.current.touch = false;
     setPreview(null);
   };
-  const enabled = limit > 0;
+  // Duration corrections, permission changes and app switching must invalidate
+  // an unfinished pointer transaction, even when the track ID is unchanged.
   useEffect(() => {
-    if (!enabled) {
+    const active=gesture.current;
+    if(active&&(active.limit!==limit||active.holdEnabled!==holdEnabled))clearGesture();
+  }, [limit,holdEnabled]);
+  useEffect(()=>{
+    if(typeof window==="undefined"||typeof document==="undefined")return ()=>clearTimeout(gesture.current?.holdTimer);
+    const abort=()=>{if(gesture.current)clearGesture();};
+    const visibility=()=>{if(document.hidden)abort();};
+    window.addEventListener("blur",abort);window.addEventListener("resize",abort);
+    window.visualViewport?.addEventListener("resize",abort);
+    document.addEventListener("visibilitychange",visibility);
+    return()=>{
       clearTimeout(gesture.current?.holdTimer);
-      gesture.current = null;
-      haptic.current.touch = false;
-      setPreview(null);
-    }
-  }, [enabled]);
-  useEffect(()=>()=>clearTimeout(gesture.current?.holdTimer),[]);
+      window.removeEventListener("blur",abort);window.removeEventListener("resize",abort);
+      window.visualViewport?.removeEventListener("resize",abort);
+      document.removeEventListener("visibilitychange",visibility);
+    };
+  },[]);
   const tick = next => {
     if (!haptic.current.touch || !limit || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -51,9 +64,9 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
     event.stopPropagation();
     const active = gesture.current;
     if (!active || active.id !== event.pointerId) return;
-    const next = clamp(active.pending),held=active.held;
+    const next = clamp(active.pending),held=active.held,valid=active.limit===limit&&active.limit===durationRef.current&&active.holdEnabled===holdEnabled;
     clearGesture();
-    if (limit&&!held) onSeek(next);
+    if (limit&&!held&&valid) onSeek(next);
   };
   const cancel = event => {
     if (!gesture.current || (event.pointerId != null && event.pointerId !== gesture.current.id)) return;
@@ -71,11 +84,11 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
     const startX=event.clientX,startY=event.clientY;
     const ratio=rect?(startX-rect.left-12)/Math.max(1,rect.width-24):0;
     const exact=rect?clamp(ratio*limit):value;
-    const active={id:event.pointerId,pending:typeof onHold==='function'?exact:value,captured:false,startX,startY,held:false,holdTimer:null};
+    const active={id:event.pointerId,pending:typeof onHold==='function'?exact:value,captured:false,startX,startY,held:false,holdTimer:null,limit,holdEnabled};
     gesture.current=active;
     if(typeof onHold==='function'){
       active.holdTimer=setTimeout(()=>{
-        if(gesture.current!==active||!holdCallback.current)return;
+        if(gesture.current!==active||!holdCallback.current||active.limit!==durationRef.current||(typeof document!=="undefined"&&document.hidden))return;
         active.held=true;suppressChangeUntil.current=Date.now()+1000;
         setPreview(null);
         holdCallback.current(exact,{x:Math.max(rect.left+12,Math.min(rect.right-12,startX)),y:rect.top+rect.height/2});
@@ -99,7 +112,7 @@ export default function PlaybackSeekSlider({ position, duration, onSeek, showTim
     } else onSeek(next);
   };
   const key = event => {
-    if (gesture.current || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (!limit || gesture.current || event.altKey || event.metaKey || event.ctrlKey) return;
     if(typeof onHold==='function'&&((event.shiftKey&&event.key==='Enter')||event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){event.preventDefault();event.stopPropagation();const rect=event.currentTarget.getBoundingClientRect();onHold(value,{x:rect.left+12+(rect.width-24)*value/limit,y:rect.top+rect.height/2});return;}
     suppressChangeUntil.current=0;
     const next = seekKeyValue(event.key, value, limit, event.shiftKey);

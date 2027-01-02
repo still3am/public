@@ -5,12 +5,12 @@ const source = fs.readFileSync('src/components/PlaybackSeekSlider.jsx', 'utf8');
 const body = source.slice(source.indexOf('export function seekKeyValue'), source.indexOf('  return <div className="public-playback-seek"'))
   .replace('export function seekKeyValue', 'function seekKeyValue').replace('export default function PlaybackSeekSlider', 'function PlaybackSeekSlider')
   + '  return { begin, move, change, finish, cancel, key, value, gesture };\n}';
-function harness() {
+function harness(browser={}) {
   let refs = [], state = [], idx = 0, sid = 0, actions = [];
   const useRef = value => refs[idx++] ?? (refs[idx - 1] = { current: value });
   const useState = value => { const i=sid++; if (!(i in state)) state[i]=value; return [state[i], next=>{state[i]=next;}]; };
   const useEffect = fn => fn();
-  const { PlaybackSeekSlider, seekKeyValue } = new Function('useRef','useState','useEffect',body+'\nreturn { PlaybackSeekSlider, seekKeyValue };')(useRef,useState,useEffect);
+  const { PlaybackSeekSlider, seekKeyValue } = new Function('useRef','useState','useEffect','window','document',body+'\nreturn { PlaybackSeekSlider, seekKeyValue };')(useRef,useState,useEffect,browser.window,browser.document);
   const render = (duration=120,position=30,onSeek=v=>actions.push(v),onHold) => { idx=0;sid=0;return PlaybackSeekSlider({duration,position,onSeek,onHold}); };
   return { render, actions, state, seekKeyValue };
 }
@@ -67,4 +67,25 @@ test('cancelled long hold does not open or seek',async()=>{
 });
 test('keyboard Shift+Enter opens at current time, does not seek',()=>{
  const h=harness(),holds=[],s=h.render(120,45,undefined,at=>holds.push(at));s.key(ev({key:'Enter',shiftKey:true}));assert.deepEqual(holds,[45]);assert.deepEqual(h.actions,[]);s.key(ev({key:'ArrowRight'}));assert.deepEqual(h.actions,[50]);
+});
+
+test('late native range changes after a completed or canceled pointer do not double-seek',()=>{
+ const h=harness(),s=h.render();s.begin(ev());s.change({target:{value:50}});s.finish(ev());s.change({target:{value:51}});assert.deepEqual(h.actions,[50]);
+ s.begin(ev());s.change({target:{value:90}});s.cancel(ev());s.change({target:{value:91}});assert.deepEqual(h.actions,[50]);s.key(ev({key:'Home'}));assert.deepEqual(h.actions,[50,0]);
+});
+test('positive duration correction invalidates an unfinished drag',()=>{
+ const h=harness(),s=h.render();s.begin(ev());s.change({target:{value:80}});const latest=h.render(110);latest.finish(ev());latest.change({target:{value:90}});assert.deepEqual(h.actions,[]);assert.equal(h.render(110).value,30);
+});
+test('revocation of long-press availability cancels pending hold and seek',async()=>{
+ const h=harness(),holds=[],s=h.render(120,30,undefined,at=>holds.push(at));s.begin(ev());const latest=h.render();await delay(470);latest.finish(ev());assert.deepEqual(holds,[]);assert.deepEqual(h.actions,[]);
+});
+test('disabled slider never opens keyboard reaction picker',()=>{
+ const h=harness(),holds=[],s=h.render(0,30,undefined,at=>holds.push(at));s.key(ev({key:'Enter',shiftKey:true}));assert.deepEqual(holds,[]);assert.deepEqual(h.actions,[]);
+});
+
+test('actual visibility and viewport listeners cancel the pointer transaction',()=>{
+ const events=new Map(),docEvents=new Map(),viewportEvents=new Map();const bind=m=>({addEventListener:(name,fn)=>m.set(name,fn),removeEventListener:name=>m.delete(name)});
+ const document={hidden:false,...bind(docEvents)},window={...bind(events),visualViewport:bind(viewportEvents)};
+ const h=harness({window,document}),s=h.render();s.begin(ev());s.change({target:{value:76}});document.hidden=true;docEvents.get('visibilitychange')();document.hidden=false;s.finish(ev());s.change({target:{value:77}});assert.deepEqual(h.actions,[]);assert.equal(h.render().value,30);
+ s.begin(ev());s.change({target:{value:88}});viewportEvents.get('resize')();s.finish(ev());assert.deepEqual(h.actions,[]);assert.equal(h.render().value,30);
 });
