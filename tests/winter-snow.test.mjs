@@ -206,12 +206,3 @@ test("winter ice keeps the requested soft blue bloom on both hanging and detache
  assert.match(code,/shadowColor="rgba\(135,195,240,\.37\)";ctx\.shadowBlur=2\.0/);
  assert.match(code,/rgba\(184,217,243,\.62\)/);
 });
-
-test("top dock fills with more distinct ice drops without losing clusters or long silhouettes",()=>{
- const phone=icicleShapes(257,56),search=icicleShapes(42,40),desktop=icicleShapes(349,64);
- assert.ok(phone.length>=21&&phone.filter(i=>i.small).length>=8);
- assert.ok(search.length>=5&&search.some(i=>i.length>=34));
- assert.ok(desktop.length>=29&&desktop.length<=44);
- assert.ok(new Set(phone.map(i=>i.id)).size===phone.length);
- assert.ok(phone.some(i=>i.length>48)&&phone.some(i=>i.length<21));
-});

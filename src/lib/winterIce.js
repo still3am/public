@@ -3,7 +3,7 @@
 export function winterDockKind(edge){return edge==="top"?"icicles":"snow";}
 export function icicleShapes(width,height){
   if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return [];
-  const count=Math.max(4,Math.min(24,Math.round(width/19)));
+  const count=Math.max(3,Math.min(18,Math.round(width/31)));
   const random=i=>{let n=Math.imul(i+119,0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
   const spacing=width/count,ice=[];
   for(let i=0;i<count;i++){
@@ -12,12 +12,12 @@ export function icicleShapes(width,height){
     // Deliberately mixed generations: a few long hanging drops beside short new ice.
     const lengthRatio=i%4===1 ? .88+roll*.07 : i%4===0 ? .32+roll*.17 : .52+Math.pow(roll,.8)*.36;
     const mainLength=height*lengthRatio;
-    const root=Math.min(spacing*.44,(narrow?2.0:2.7)+Math.pow(random(i*7+1),1.5)*5.2);
+    const root=Math.min(spacing*.36,(narrow?2.2:3.9)+Math.pow(random(i*7+1),1.5)*6.2);
     ice.push({id:i*2,x,root,length:mainLength,bend:(random(i*7+3)-.5)*5.0,glint:random(i*7+4),shoulder:.16+random(i*7+5)*.32,small:false});
-    // Denser clusters of small new ice fill the gaps without making a solid strip.
-    if((!narrow&&random(i*7+5)>.17)||(narrow&&i%3===1)){
+    // Occasional little secondary icicle shares the larger root, like a frozen drip.
+    if(!narrow&&random(i*7+5)>.38){
       const side=random(i*7+6)>.5?1:-1;
-      ice.push({id:i*2+1,x:Math.max(2,Math.min(width-2,x+side*root*.80)),root:root*.45,length:mainLength*(.25+random(i*7+6)*.42),bend:side*1.8,glint:random(i*7+1),shoulder:.22+random(i*7+4)*.23,small:true});
+      ice.push({id:i*2+1,x:Math.max(2,Math.min(width-2,x+side*root*.80)),root:root*.48,length:mainLength*(.32+random(i*7+6)*.33),bend:side*1.8,glint:random(i*7+1),shoulder:.22+random(i*7+4)*.23,small:true});
     }
   }
   return ice.sort((a,b)=>a.small===b.small?0:a.small?-1:1);
