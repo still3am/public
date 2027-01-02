@@ -12,3 +12,40 @@
 .public-pet-runway[data-reacting=true] .public-pixel-pet{animation-play-state:paused}
 .public-pet-runway[data-gesture=petting] .public-pixel-pet .pet-cat{animation:public-pet-love-body .75s ease infinite alternate}
 @media(prefers-reduced-motion:reduce){.public-pet-runway .public-pixel-pet .public-digital-pose{animation:none!important}}
+
+/* Each animal's natural gait is a different speed. All parts share its
+   exact phase so a change of art pose cannot lag behind the dock position. */
+.public-pet-runway :is(.public-pet-traveler,.public-pet-art,.public-digital-pose,.public-pet-nap,.pet-eyes){animation-duration:var(--pet-cycle,27s);animation-delay:var(--pet-phase-delay,0s)}
+.public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-art{transform:scaleX(calc(var(--pet-forward)*var(--pet-grab-direction,1)))}
+.public-pet-actor{position:relative;display:grid;place-items:center;width:100%;height:100%;transform-origin:50% 88%;pointer-events:none}
+.public-pet-orient>.public-pet-actor{position:absolute;inset:0}
+.public-pet-stage-play>.public-pet-actor{width:100%;height:100%;--pet-lift:19px}
+.public-pet-runway{--pet-lift:12px}
+/* Transform the whole CSS-sized sprite, not its large internal SVG coordinate
+   space. This makes hops clearly visible on a tiny 44px dock pet. */
+.public-pet-runway[data-reacting=true] .pet-cat,.public-pet-stage-play[data-reaction]:not([data-reaction=none]) .pet-cat{animation:none!important}
+.public-pet-runway[data-gesture=petting] .pet-cat{animation:none!important}
+.public-pet-runway[data-gesture=petting] .public-pet-actor{animation:public-pet-affection-live .72s ease-in-out infinite alternate}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=play] .public-pet-actor{animation:public-pet-bounce-live 1.05s cubic-bezier(.2,.72,.32,1) both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=curious] .public-pet-actor{animation:public-pet-curious-live .95s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=wiggle] .public-pet-actor{animation:public-pet-wiggle-live .92s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=celebrate] .public-pet-actor{animation:public-pet-celebrate-live 1.25s cubic-bezier(.18,.76,.35,1) both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=dance] .public-pet-actor{animation:public-pet-dance-live 1.15s ease both}
+.public-pet-runway[data-reaction=land] .public-pet-actor{animation:public-pet-land-live .65s ease both}
+.public-pet-runway[data-reaction=love] .public-pet-actor{animation:public-pet-affection-live 1.15s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=play]:is([data-species=rabbit],[data-species=frog]) .public-pet-actor{animation:public-pet-celebrate-live 1.25s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=play][data-species=penguin] .public-pet-actor{animation:public-pet-dance-live 1.15s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=play][data-species=turtle] .public-pet-actor{animation:public-pet-tuck-live 1.2s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-reaction=play][data-species=otter] .public-pet-actor{animation:public-pet-roll-live 1.12s ease both}
+.public-pet-runway[data-snow-play=true]:not([data-reacting=true]) .public-pet-actor{animation:public-pet-snow-live .45s ease both}
+@keyframes public-pet-bounce-live{0%,100%{transform:translateY(0) scale(1)}13%{transform:translateY(1px) scale(1.12,.82)}36%{transform:translateY(calc(-1 * var(--pet-lift))) scale(.94,1.07)}57%{transform:translateY(calc(-.45 * var(--pet-lift))) scale(1)}77%{transform:translateY(0) scale(1.10,.86)}90%{transform:translateY(-2px) scale(1)}}
+@keyframes public-pet-celebrate-live{0%,100%{transform:translateY(0) scale(1)}14%{transform:scale(1.09,.84)}29%{transform:translateY(calc(-.64 * var(--pet-lift))) rotate(-6deg)}43%{transform:translateY(0) scale(1.1,.86)}65%{transform:translateY(calc(-1 * var(--pet-lift))) rotate(7deg)}83%{transform:translateY(0) scale(1.09,.88)}}
+@keyframes public-pet-curious-live{0%,100%{transform:rotate(0)}30%,63%{transform:rotate(11deg) translateY(-2px)}46%{transform:rotate(-6deg)}}
+@keyframes public-pet-wiggle-live{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes public-pet-dance-live{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-8deg) translateY(calc(-.36 * var(--pet-lift)))}40%,80%{transform:rotate(8deg) translateY(calc(-.36 * var(--pet-lift)))}}
+@keyframes public-pet-land-live{0%{transform:translateY(-5px)}31%{transform:scale(1.13,.83)}68%{transform:translateY(-2px) scale(.98,1.03)}100%{transform:scale(1)}}
+@keyframes public-pet-affection-live{0%,100%{transform:scale(1)}24%,75%{transform:rotate(-5deg) scale(1.06,.92)}50%{transform:rotate(5deg) scale(1.03,.95)}}
+@keyframes public-pet-tuck-live{0%,100%{transform:scale(1)}35%,62%{transform:scale(.86,.84) translateY(2px)}}
+@keyframes public-pet-roll-live{0%,100%{transform:rotate(0)}35%{transform:rotate(-18deg) translateY(-6px)}65%{transform:rotate(15deg) translateY(-3px)}}
+@keyframes public-pet-snow-live{0%,100%{transform:translateY(0)}45%{transform:translateY(-3px) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.public-pet-actor{animation:none!important;transform:none!important}}

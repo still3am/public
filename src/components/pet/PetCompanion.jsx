@@ -3,7 +3,7 @@ import {createPortal} from "react-dom";
 import {useAuth} from "@/lib/AuthContext";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {PetArt,EggArt} from "./PetArt";
-import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged} from "@/lib/publicPet";
+import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds} from "@/lib/publicPet";
 import "./pet.css";
 import "./pet-panel.css";
 import "./pet-motion.css";
@@ -70,7 +70,7 @@ export function PetEggButton({uid}){
     <span className="public-pet-stage-ring" aria-hidden="true"/><span className="public-pet-stage-sparkle" aria-hidden="true">✦</span><span className="public-pet-stage-sparkle second" aria-hidden="true">✧</span>
     <div className="public-pet-stage-top" aria-hidden="true"><span className="public-pet-stage-tag"><i/>{pet&&!hatching?PET_KINDS[pet.kind].label:"Mystery egg"}</span><span className="public-pet-stage-mark">P.</span></div>
     {pet?<button type="button" className="public-pet-stage-play" aria-label={"Play with "+pet.name} disabled={hatching} onClick={playOnStage} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
-      <PetArt key={stageReaction?.tick||0} kind={pet.kind} seed={pet.seed}/>{stageReaction&&<PetReactionBurst key={stageReaction.tick} reaction={stageReaction.kind}/>}
+      <span className="public-pet-actor" key={stageReaction?.tick||0}><PetArt kind={pet.kind} seed={pet.seed}/></span>{stageReaction&&<PetReactionBurst key={stageReaction.tick} reaction={stageReaction.kind}/>}
     </button>:<EggArt className="public-pet-large-egg"/>}
     {hatching&&<div className="public-pet-hatch-shell" aria-hidden="true">
      <span className="public-pet-hatch-half first"><EggArt/></span><span className="public-pet-hatch-half second"><EggArt/></span>
@@ -193,6 +193,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   return()=>clearTimeout(id);
  },[show,dockReady,listening,play,gesture,resting,pet?.seed]);
  if(!show||!runway)return null;
+ const cycle=petPatrolSeconds(pet.kind,pet.seed);
  const place=(position,vertical)=>{
   host.current?.style.setProperty("--pet-grab-x",(vertical?0:position)+"px");
   host.current?.style.setProperty("--pet-grab-y",(vertical?position:0)+"px");
@@ -203,7 +204,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   const position=petDragPosition(runway.vertical?b.top-r.top:b.left-r.left,0,runway.travel);
   grab.current={id:event.pointerId,x:event.clientX,y:event.clientY,origin:position,position,travel:runway.travel,vertical:runway.vertical,moved:false,dir:1,started:performance.now()};
   try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
-  clearTimeout(timer.current);setPlay(false);setReaction("none");setResting(false);place(position,runway.vertical);setGesture("holding");
+  clearTimeout(timer.current);setPlay(false);setReaction("none");host.current.style.setProperty("--pet-grab-direction","1");setResting(false);place(position,runway.vertical);setGesture("holding");
   clearTimeout(holdTimer.current);holdTimer.current=setTimeout(()=>{if(grab.current&&!grab.current.moved)setGesture("petting");},330);
  }
  function move(event){
@@ -212,7 +213,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   if(!g.moved&&Math.hypot(dx,dy)<6)return;
   if(!g.moved){g.moved=true;clearTimeout(holdTimer.current);setGesture("dragging");}
   const next=petDragPosition(g.origin,g.vertical?dy:dx,g.travel);
-  if(Math.abs(next-g.position)>.25)g.dir=Math.sign(next-g.position);
+  if(Math.abs(next-g.position)>.25){g.dir=Math.sign(next-g.position);host.current?.style.setProperty("--pet-grab-direction",String(g.dir));}
   g.position=next;place(next,g.vertical);
   if(event.cancelable)event.preventDefault();
  }
@@ -220,12 +221,12 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   const g=grab.current;if(!g||g.id!==event.pointerId)return;
   grab.current=null;clearTimeout(holdTimer.current);
   try{if(event.currentTarget.hasPointerCapture?.(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}catch{}
-  setPhase(petPatrolDelay(g.position,runway.travel,g.dir));setGesture("idle");
+  setPhase(petPatrolDelay(g.position,runway.travel,g.dir,cycle));setGesture("idle");
   if(!cancel){const now=performance.now(),intent=g.moved?"drag":now-g.started>=330?"hold":petTapIntent(lastTap.current,now);lastTap.current=intent==="tap"?now:0;interact(intent);}
  }
  const click=event=>{if(event.detail===0){const now=performance.now(),intent=petTapIntent(lastTap.current,now);lastTap.current=intent==="tap"?now:0;interact(intent);}};
- return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge={runway.angle===180?"top":runway.angle===90?"left":runway.angle===-90?"right":"bottom"} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-reaction={reaction} data-resting={resting?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-angle":runway.angle+"deg","--pet-forward":runway.angle===180||runway.angle===-90?-1:1,"--pet-phase-delay":phase+"s"}}>
+ return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge={runway.angle===180?"top":runway.angle===90?"left":runway.angle===-90?"right":"bottom"} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-reaction={reaction} data-resting={resting?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-angle":runway.angle+"deg","--pet-forward":runway.angle===180||runway.angle===-90?-1:1,"--pet-phase-delay":phase+"s","--pet-cycle":cycle+"s"}}>
   <div className="public-pet-traveler"><button type="button" className="public-pet-button" aria-label={"Play with "+pet.name} aria-description="Tap to wake or play, double tap for a surprise, hold to pet, or drag along the navigation bar." title={pet.name} onClick={click} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={event=>end(event,true)} onLostPointerCapture={event=>end(event,true)}>
-   <span className="public-pet-orient"><PetArt key={playTick} kind={pet.kind} seed={pet.seed}/><span className="public-pet-nap" aria-hidden="true">zZ</span>{play&&<PetReactionBurst key={playTick} reaction={reaction}/>}{gesture==="petting"&&<span className="public-pet-love" aria-hidden="true">♥</span>}{listening&&!play&&gesture==="idle"&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span>
+   <span className="public-pet-orient"><span className="public-pet-actor" key={playTick}><PetArt kind={pet.kind} seed={pet.seed}/></span><span className="public-pet-nap" aria-hidden="true">zZ</span>{play&&<PetReactionBurst key={playTick} reaction={reaction}/>}{gesture==="petting"&&<span className="public-pet-love" aria-hidden="true">♥</span>}{listening&&!play&&gesture==="idle"&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span>
   </button></div></div>,document.body);
 }

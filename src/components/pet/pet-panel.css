@@ -14,7 +14,7 @@
 .public-pet-stage-mark{font-weight:950;letter-spacing:-.12em;font-size:18px;color:hsl(var(--foreground)/.55);padding-right:3px}
 .public-pet-stage-caption{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:10px;font-weight:650;letter-spacing:.025em;color:hsl(var(--muted-foreground));pointer-events:none}
 .public-pet-v2 .public-pet-stage-play{width:clamp(140px,29dvh,180px);height:clamp(140px,29dvh,180px);align-self:center;transform:translateY(-1px)}
-.public-pet-v2 .public-pet-stage-play>.public-pet-art{width:100%;height:100%}
+.public-pet-v2 .public-pet-stage-play .public-pet-art{width:100%;height:100%}
 .public-pet-v2 .public-pet-large-egg,.public-pet-v2 .public-pet-shell{width:98px;height:116px}
 .public-pet-v2 .public-pet-primary{display:flex;justify-content:center;align-items:center;gap:10px;min-height:48px}
 .public-pet-name-row{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:0 1px;gap:12px}

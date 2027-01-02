@@ -91,11 +91,11 @@ export function petDragPosition(origin,delta,travel){
  if(![origin,delta,travel].every(Number.isFinite))return 0;
  return Math.max(0,Math.min(Math.max(0,travel),origin+delta));
 }
-export function petPatrolDelay(position,travel,direction=1){
+export function petPatrolDelay(position,travel,direction=1,seconds=27){
  if(!Number.isFinite(travel)||travel<=0)return 0;
  const progress=petDragPosition(position,0,travel)/travel;
  const fraction=direction<0 ? .58+.32*(1-progress):.08+.32*progress;
- return -27*fraction;
+ return -(Number.isFinite(seconds)&&seconds>=18&&seconds<=55?seconds:27)*fraction;
 }
 
 // Reactions are deliberately local, deterministic and bounded. Each companion
@@ -122,4 +122,12 @@ export function petRestDelay(seed){
 export function petPlaybackChanged(before,after){
  if(!after?.listening||!after.trackId)return false;
  return !before?.listening||before.trackId!==after.trackId;
+}
+
+// Individual locomotion: even members of the same species have slightly
+// different pacing, while the measured trail and drag release stay aligned.
+export function petPatrolSeconds(kind,seed){
+ const base=({cat:29,rabbit:22,fox:24,dog:25,penguin:34,frog:23,turtle:43,otter:28,orbit:32})[kind]||29;
+ const dna=parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(22,24),16);
+ return Math.round((base+(dna/255-.5)*4)*10)/10;
 }
