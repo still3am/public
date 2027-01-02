@@ -17,7 +17,8 @@ const core=`
 const React=globalThis.pageUxReact;
 const useState=init=>{const item=globalThis.pageUxState.shift();return [item?.value??(typeof init==='function'?init():init),()=>{}]};
 const useRef=value=>({current:value}),useEffect=()=>{},useMemo=fn=>fn(),useCallback=fn=>fn;
-const useAuth=()=>({user:{id:'member',role:'user'}}),useUnpublishedSync=()=>{},useSafety=()=>({blocked:new Set()});
+const useAuth=()=>({user:{id:'member',role:'user'},authChecked:true}),useUnpublishedSync=()=>{},useSafety=()=>({blocked:new Set()});
+const usePublicCollection=scope=>{const positions=JSON.parse(scope).length===5?globalThis.pageUxState.shift()?.value:[];return {positions:positions||[],tracks:globalThis.pageUxState.shift()?.value||[],error:globalThis.pageUxState.shift()?.value??false,loading:globalThis.pageUxState.shift()?.value??true,reload:()=>{}}};
 const PullToRefresh=({children})=>React.createElement('div',null,children),DiscoveryReturn=()=>null;
 const CollectionSpotlight=({title})=>React.createElement('h1',null,title);
 const ContentRows=({label})=>React.createElement('p',{role:'status'},label),ContentCards=ContentRows;

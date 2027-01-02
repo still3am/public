@@ -1,13 +1,13 @@
 import DiscoveryReturn from "@/components/DiscoveryReturn";
 import LoadError from '@/components/LoadError';
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useState, useCallback, useMemo } from "react";
+import {usePublicCollection} from "@/hooks/usePublicCollection";
 import { getTopTracks } from "@/lib/catalogCache";
 import { getPeriodChart } from "@/lib/periodCharts";
 import { useAuth } from '@/lib/AuthContext';
 import TrackRow from "@/components/TrackRow";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import IncrementalList from "@/components/IncrementalList";
-import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import {ContentRows} from "@/components/ContentSkeleton";
 import PullToRefresh from "@/components/PullToRefresh";
 
@@ -15,43 +15,21 @@ import PullToRefresh from "@/components/PullToRefresh";
 const TOP_LIMIT = 100;
 
 export default function TopCharts() {
-  const { user } = useAuth();
-  const [period, setPeriod] = useState("all"),[rising, setRising] = useState(false),[positions, setPositions] = useState([]);
-  const [tracks, setTracks] = useState([]);
-  const [loadError, setLoadError] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const query = "", genre = "";
-  const loadVersion = useRef(0);
-  const visible = useMemo(() => tracks.filter((track) => (!genre || track.genre === genre) && (!query.trim() || [track.title, track.artist, track.uploader_name].some((value) => (value || "").toLowerCase().includes(query.trim().toLowerCase())))), [tracks, genre, query]);
-
-  const onUnpublished = useCallback((id) => {
-    setTracks((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-  useUnpublishedSync(onUnpublished);
-
-  async function load(fresh = false) {
-    const request = ++loadVersion.current;setLoading(true);setLoadError(false);
-    try {
-      const rows = await getTopTracks(fresh === true);
-      let chart = [];
-      if (period !== "all") chart = await getPeriodChart(period, { canCompute: user?.role === "admin", viewerId: user?.id, fresh: fresh === true });
-      if (request === loadVersion.current) {
-        const map = new Map(rows.map((track) => [track.id, track]));
-        const top = chart.filter(row => map.has(row.track_id)).slice(0, TOP_LIMIT);
-        setTracks(period === "all" ? rows.slice(0, TOP_LIMIT) : top.map((row) => map.get(row.track_id)).filter(Boolean));setPositions(top);
-      }
-    } catch {
-      if (request === loadVersion.current) setLoadError(true);
-    } finally {
-      if (request === loadVersion.current) setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const refresh=()=>{setTracks([]);setPositions([]);load();};
-    load();window.addEventListener('catalog:invalidate',refresh);
-    return () => {loadVersion.current++;window.removeEventListener('catalog:invalidate',refresh);};
-  }, [period, user?.role, user?.id]);
+  const {user,authChecked}=useAuth();
+  const [period,setPeriod]=useState("all"),[rising,setRising]=useState(false);
+  const scope=JSON.stringify([user?.id||"guest",user?.role,user?.show_explicit,user?.adult_confirmed,period]);
+  const fetchRows=useCallback(async (fresh,active)=>{
+    const rows=await getTopTracks(fresh);
+    if(!active())throw Error('Chart scope changed');
+    if(period==="all")return {tracks:rows.slice(0,TOP_LIMIT),positions:[]};
+    const chart=await getPeriodChart(period,{canCompute:user?.role==="admin",viewerId:user?.id,fresh});
+    const map=new Map(rows.map(track=>[track.id,track]));
+    const positions=chart.filter(row=>map.has(row.track_id)).slice(0,TOP_LIMIT);
+    return {tracks:positions.map(row=>map.get(row.track_id)).filter(Boolean),positions};
+  },[period,user?.role,user?.id]);
+  const {tracks,positions,error:loadError,loading,reload:load}=usePublicCollection(scope,authChecked,fetchRows);
+  const query="",genre="";
+  const visible=useMemo(()=>tracks.filter(track=>(!genre||track.genre===genre)&&(!query.trim()||[track.title,track.artist,track.uploader_name].some(value=>(value||"").toLowerCase().includes(query.trim().toLowerCase())))),[tracks,genre,query]);
 
   const initialLoading = loading && !tracks.length;
 
@@ -68,7 +46,7 @@ export default function TopCharts() {
     <PullToRefresh onRefresh={() => load(true)}>
       <div className="collection-page collection-refined charts-refined">
         <DiscoveryReturn/>
-        <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;loadVersion.current++;setLoading(true);setTracks([]);setPositions([]);setPeriod(id);setRising(false);}}>{label}</button>)}</div>
+        <div className="view-switch mb-5" aria-label="Chart period" role="group">{[["all", "All time"], ["week", "Last 7 days"], ["month", "Last 30 days"]].map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => {if (period === id) return;setPeriod(id);setRising(false);}}>{label}</button>)}</div>
 
         <CollectionSpotlight title="Top Charts" description={period === "all" ? "The 100 songs the PUBLIC community keeps coming back to." : "The 100 songs PUBLIC played most in the last " + (period === "week" ? "7" : "30") + " days."} tracks={shown} />
 

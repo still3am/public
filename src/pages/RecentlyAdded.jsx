@@ -1,12 +1,13 @@
 import DiscoveryReturn from "@/components/DiscoveryReturn";
 import CollectionSpotlight from "@/components/CollectionSpotlight";
 import LoadError from '@/components/LoadError';
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
+import {useAuth} from "@/lib/AuthContext";
+import {usePublicCollection} from "@/hooks/usePublicCollection";
 import { getPublishedTracks } from "@/lib/catalogCache";
 import { appearsInReleaseFeeds } from "@/lib/releaseFeedVisibility";
 import TrackCard from "@/components/TrackCard";
 import IncrementalList from "@/components/IncrementalList";
-import { useUnpublishedSync } from "@/hooks/useUnpublishedSync";
 import EmptyState from "@/components/EmptyState";
 import { Music } from "lucide-react";
 import {ContentCards} from "@/components/ContentSkeleton";
@@ -16,34 +17,12 @@ import PullToRefresh from "@/components/PullToRefresh";
 const RECENT_LIMIT = 100;
 
 export default function RecentlyAdded() {
-  const [tracks, setTracks] = useState([]);
-  const [loadError, setLoadError] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const query = "", genre = "";
-  const loadVersion = useRef(0);
-  const visible = useMemo(() => tracks.filter((track) => (!genre || track.genre === genre) && (!query.trim() || [track.title, track.artist, track.uploader_name].some((value) => (value || "").toLowerCase().includes(query.trim().toLowerCase())))), [tracks, genre, query]);
-
-  const onUnpublished = useCallback((id) => {
-    setTracks((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-  useUnpublishedSync(onUnpublished);
-
-  async function load(fresh = false) {
-    const request = ++loadVersion.current;setLoading(true);setLoadError(false);
-    try {
-      const rows = await getPublishedTracks(fresh === true);if (request === loadVersion.current) setTracks(rows.filter(appearsInReleaseFeeds).slice(0, RECENT_LIMIT));
-    } catch {
-      if (request === loadVersion.current) setLoadError(true);
-    } finally {
-      if (request === loadVersion.current) setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const refresh=()=>{setTracks([]);load();};
-    load();window.addEventListener('catalog:invalidate',refresh);
-    return () => {loadVersion.current++;window.removeEventListener('catalog:invalidate',refresh);};
-  }, []);
+  const {user,authChecked}=useAuth();
+  const scope=JSON.stringify([user?.id||"guest",user?.show_explicit,user?.adult_confirmed]);
+  const fetchRows=useCallback(async fresh=>({tracks:(await getPublishedTracks(fresh)).filter(appearsInReleaseFeeds).slice(0,RECENT_LIMIT),positions:[]}),[]);
+  const {tracks,error:loadError,loading,reload:load}=usePublicCollection(scope,authChecked,fetchRows);
+  const query="",genre="";
+  const visible=useMemo(()=>tracks.filter(track=>(!genre||track.genre===genre)&&(!query.trim()||[track.title,track.artist,track.uploader_name].some(value=>(value||"").toLowerCase().includes(query.trim().toLowerCase())))),[tracks,genre,query]);
 
   const initialLoading=loading&&!tracks.length;
 
