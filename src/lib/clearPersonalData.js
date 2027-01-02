@@ -17,7 +17,7 @@ export async function clearPersonalData({deleteOffline=false,userId=getOfflineAc
    if(!key.startsWith('public:')||key==='public:device_id'||key===ACCOUNT_SESSIONS_KEY)continue;
    if(key.startsWith('public:service-cooldown:'))continue;
    // Keep legacy account pets until they can migrate; never display another account’s cache.
-   if(key.startsWith('public:pet:v1:')||key.startsWith('public:pet:legacy:')||key.startsWith('public:pet:egg:')){if(deleteOffline&&userId&&(key==='public:pet:v1:'+userId||key==='public:pet:legacy:'+userId||key==='public:pet:egg:'+userId))localStorage.removeItem(key);continue;}
+   if(key.startsWith('public:pet:v1:')||key.startsWith('public:pet:legacy:')||key.startsWith('public:pet:egg:')||key.startsWith('public:pet:pending:')){if(deleteOffline&&userId&&(key==='public:pet:v1:'+userId||key==='public:pet:legacy:'+userId||key==='public:pet:egg:'+userId||key==='public:pet:pending:'+userId))localStorage.removeItem(key);continue;}
    if(key.startsWith('public:music-request-draft:')){if(deleteOffline&&key==='public:music-request-draft:'+userId)localStorage.removeItem(key);continue;}
    if(key.startsWith('public:pending-plays:')){if(deleteOffline&&key==='public:pending-plays:'+encodeURIComponent(userId))localStorage.removeItem(key);continue;}
    if(key.startsWith('public:listening:')){if(deleteOffline&&key==='public:listening:'+userId)localStorage.removeItem(key);continue;}

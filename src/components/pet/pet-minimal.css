@@ -62,3 +62,11 @@ body:has(.public-pet-world[data-state=open]) .public-pet-runway{display:none!imp
 @keyframes public-pet-egg-anticipate{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
 .public-pet-stage-play[data-reaction=love] .public-pet-actor{animation:public-pet-affection-live 1.15s ease both}
 @media(prefers-reduced-motion:reduce){.public-pet-reveal-burst{display:none!important}.public-pet-stage[data-hatching=true]>.public-pet-large-egg,.public-pet-stage-play[data-reaction=love] .public-pet-actor{animation:none!important}}
+
+/* Pick up the companion inside its own habitat, without moving the layout.
+ * The actor springs on contact, stays briefly, then glides home. */
+.public-pet-minimal.public-pet-v2 .public-pet-stage-play{transform:translate3d(var(--habitat-x,0px),calc(var(--habitat-y,0px) - 5px),0);transition:transform .52s cubic-bezier(.21,.8,.38,1);touch-action:none;cursor:grab}
+.public-pet-minimal.public-pet-v2 .public-pet-stage-play[data-habitat-dragging=true]{transition:none;cursor:grabbing}
+.public-pet-stage-play[data-habitat-dragging=true] .public-pet-actor{transform:translateY(-5px) scale(1.035);transition:transform .12s ease-out}
+.public-pet-stage-play[data-reaction=land] .public-pet-actor{animation:public-pet-land-live .65s ease both}
+@media(prefers-reduced-motion:reduce){.public-pet-minimal.public-pet-v2 .public-pet-stage-play{transition:none!important}.public-pet-stage-play[data-habitat-dragging=true] .public-pet-actor{transform:none;transition:none}.public-pet-stage-play[data-reaction=land] .public-pet-actor{animation:none!important}}

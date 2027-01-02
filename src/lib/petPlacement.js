@@ -79,3 +79,19 @@ export function petFlightReleasePlan(x,y,travelX,travelY,seconds,{motion="fly",m
  return {release,landing,route,landingMs:landing?Math.round(clamp(190+(landing.y-release.y)*3.8,190,360)):0,
   glideMs:reduced||distance<=2?0:Math.round(clamp(220+distance*2.2,240,800))};
 }
+
+/** Bounded pet habitat motion: offsets are relative to its centered button.
+ * Measure the actual stage and pet geometry, independent of screen dimensions. */
+export function petHabitatBounds(stage,pet,origin={x:0,y:0},margin=8){
+ if(!rect(stage)||!rect(pet)||![origin.x,origin.y].every(Number.isFinite))return {minX:0,maxX:0,minY:0,maxY:0};
+ const axis=(start,end,childStart,childEnd,offset)=>{
+  const low=start+margin-childStart+offset,high=end-margin-childEnd+offset;
+  return low<=high?[Math.round(low),Math.round(high)]:[0,0];
+ };
+ const [minX,maxX]=axis(stage.left,stage.right,pet.left,pet.right,origin.x),[minY,maxY]=axis(stage.top,stage.bottom,pet.top,pet.bottom,origin.y);
+ return {minX,maxX,minY,maxY};
+}
+export function petHabitatOffset(origin,dx,dy,bounds){
+ if(!bounds||![origin?.x,origin?.y,dx,dy,bounds.minX,bounds.maxX,bounds.minY,bounds.maxY].every(Number.isFinite))return {x:0,y:0};
+ return {x:clamp(origin.x+dx,bounds.minX,bounds.maxX),y:clamp(origin.y+dy,bounds.minY,bounds.maxY)};
+}

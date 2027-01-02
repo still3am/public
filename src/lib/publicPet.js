@@ -125,7 +125,7 @@ export function petTapIntent(previous,now){
 // current location when the music is off and no one is playing with it.
 export function petRestDelay(seed){
  const offset=parseInt((validSeed(seed)?seed:legacyPetSeed("local")).slice(20,22),16);
- return 40000+Math.round(offset/255*20000);
+ return 240000+Math.round(offset/255*120000);
 }
 export function petPlaybackChanged(before,after){
  if(!after?.listening||!after.trackId)return false;
@@ -145,3 +145,18 @@ export function petRevealPattern(kind){
  const t=petRarity(kind),count=revealCounts[t.id]||4;
  return {id:t.id,color:t.color,count,duration:count>8?1320:1050};
 }
+
+const attentionProfiles={
+ cat:["curious","love","wiggle","play"],dog:["love","play","celebrate","curious"],rabbit:["play","curious","love","wiggle"],fox:["curious","play","wiggle","celebrate"],penguin:["wiggle","love","play","curious"],frog:["play","celebrate","curious","wiggle"],turtle:["curious","love","play","wiggle"],otter:["play","love","wiggle","celebrate"],
+ redpanda:["play","curious","celebrate","love"],owl:["curious","play","wiggle","love"],hedgehog:["curious","play","love","wiggle"],axolotl:["wiggle","love","curious","play"],dragon:["celebrate","play","curious","wiggle"],songbird:["play","curious","celebrate","love"],bat:["curious","wiggle","play","celebrate"],butterfly:["wiggle","play","love","celebrate"],phoenix:["celebrate","play","love","curious"],griffin:["play","curious","celebrate","wiggle"],unicorn:["love","play","celebrate","wiggle"],triceratops:["play","wiggle","curious","love"],
+ wolf:["play","curious","wiggle","celebrate"],raccoon:["curious","play","wiggle","love"],capybara:["love","curious","wiggle","play"],koala:["love","curious","play","celebrate"],seal:["play","love","celebrate","wiggle"],octopus:["wiggle","curious","play","love"],dolphin:["celebrate","play","love","curious"],seahorse:["wiggle","love","curious","play"],kitsune:["curious","celebrate","wiggle","play"],pegasus:["play","celebrate","love","curious"],spiritdeer:["curious","love","play","wiggle"],celestialserpent:["wiggle","celebrate","curious","play"]};
+export function petAttentionDelay(seed,count=0,listening=false){
+ const bytes=validSeed(seed)?seed:legacyPetSeed("local"),n=Math.max(0,Number.isFinite(count)?Math.floor(count):0),offset=parseInt(bytes.slice((n%16)*2,(n%16)*2+2),16)/255;
+ return listening?46000+Math.round(offset*18000):16000+Math.round(offset*14000);
+}
+export function petAttentionReaction(kind,seed,count=0,listening=false){
+ const pool=listening?["dance","love","curious","play"]:attentionProfiles[kind]||["curious","love","play","wiggle"];
+ const offset=parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(12,14),16);
+ return pool[(offset+Math.max(0,Number.isFinite(count)?Math.floor(count):0))%pool.length];
+}
+export const PET_BRIEF_NAP_MS=5500;

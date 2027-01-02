@@ -65,3 +65,11 @@
 :is(.public-pet-runway,.public-pet-stage-play)[data-species=celestialserpent][data-reaction=play] .public-pet-actor{animation:public-pet-celestialserpent-wave-signature 1.22s cubic-bezier(.25,.65,.3,1) both}
 @keyframes public-pet-celestialserpent-wave-signature{0%,100%{transform:translate(0,0) rotate(0) scale(1)}15%{transform:translate(-6px,-10px) rotate(-12deg) scaleX(1.09)}38%{transform:translate(8px,-24px) rotate(15deg) scaleY(.9)}60%{transform:translate(-5px,-17px) rotate(-9deg)}80%{transform:translate(3px,-5px) rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){:is(.public-pet-runway,.public-pet-stage-play)[data-species][data-reaction=play] .public-pet-actor{animation:none!important}}
+
+/* The pet asks for attention through one small, non-blocking expression. */
+.public-pet-attention-bubble{position:absolute;z-index:4;left:64%;top:-12%;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:hsl(var(--card)/.89);color:#9fd2fb;font:800 12px/1 system-ui;box-shadow:0 2px 7px #0003;pointer-events:none;animation:public-pet-attention-call 1.32s cubic-bezier(.19,.76,.34,1) both;}
+.public-pet-attention-bubble[data-mood=love]{color:#fa93bd}
+.public-pet-attention-bubble[data-mood=celebrate]{color:#f5d78b}
+.public-pet-stage-play .public-pet-attention-bubble{width:34px;height:34px;font-size:20px;left:66%;top:6%}
+@keyframes public-pet-attention-call{0%{opacity:0;transform:translateY(5px) scale(.48) rotate(-10deg)}22%{opacity:1;transform:translateY(-3px) scale(1.12) rotate(8deg)}58%{opacity:1;transform:translateY(-8px) rotate(-3deg)}100%{opacity:0;transform:translateY(-18px) scale(.82) rotate(-9deg)}}
+@media(prefers-reduced-motion:reduce){.public-pet-attention-bubble{animation:none!important;opacity:.9}}
