@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -121,4 +121,15 @@ test("rapid alternating sweeps produce soft slopes without isolated ice spikes",
  assert.ok(maxSlope<bank.height*.28,"neighboring grains must not form sharp cliffs");
  assert.ok(bank.heights.every((h,i)=>h<=Math.min(bank.height*.87,bank.base[i]+bank.height*.20)+.01));
  assert.ok(bank.heights.some((h,i)=>h<bank.base[i]-.5));
+});
+test("a deliberate hold gathers draggable snow; normal scrolling does not start it",()=>{
+ const hand=startSnowGather(100,100,0);
+ updateSnowGather(hand,.016,100,()=>.5);assert.equal(hand.mode,"waiting");
+ updateSnowGather(hand,.016,300,()=>.5);assert.equal(hand.mode,"gather");assert.equal(hand.grains.length,18);
+ moveSnowGather(hand,160,100,320);
+ for(let i=0;i<15;i++)updateSnowGather(hand,.016,321+i*16,()=>.5);
+ assert.ok(hand.grains.every(g=>g.x>100&&Number.isFinite(g.vx)));
+ const loose=[];assert.equal(releaseSnowGather(hand,loose,550,()=>.5),18);assert.equal(loose.length,18);
+ const swipe=startSnowGather(100,100,0);moveSnowGather(swipe,100,150,80);
+ updateSnowGather(swipe,.016,350,()=>.5);assert.equal(swipe.mode,"swiping");assert.equal(swipe.grains.length,0);
 });

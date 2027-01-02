@@ -271,3 +271,51 @@ export function sweepPowder(grains,x0,y0,x1,y1){
   }
   return affected;
 }
+
+/** A stationary press in open space gathers powder; a drag carries it and
+ * a release flicks the individual grains. It is independent of UI gestures. */
+export function startSnowGather(x,y,now){
+  if(![x,y,now].every(Number.isFinite))return null;
+  return {x,y,startX:x,startY:y,started:now,updated:now,vx:0,vy:0,mode:"waiting",grains:[]};
+}
+export function moveSnowGather(hand,x,y,now){
+  if(!hand||![x,y,now].every(Number.isFinite))return;
+  const dt=Math.max(12,now-hand.updated)/1000;
+  hand.vx=bounded((x-hand.x)/dt,150)*.65+hand.vx*.35;
+  hand.vy=bounded((y-hand.y)/dt,150)*.65+hand.vy*.35;
+  hand.x=x;hand.y=y;hand.updated=now;
+  // Normal scrolling and swiping do not accidentally enter gather mode.
+  if(hand.mode==="waiting"&&Math.hypot(x-hand.startX,y-hand.startY)>14)hand.mode="swiping";
+}
+export function updateSnowGather(hand,seconds,now,random=Math.random){
+  if(!hand||hand.mode==="swiping")return;
+  if(hand.mode==="waiting"){
+    if(now-hand.started<280)return;
+    hand.mode="gather";
+    for(let i=0;i<18;i++){
+      const angle=random()*Math.PI*2,rad=13+random()*33;
+      hand.grains.push({x:hand.x+Math.cos(angle)*rad,y:hand.y+Math.sin(angle)*rad,
+        ox:Math.cos(angle)*(4+random()*10),oy:Math.sin(angle)*(4+random()*9),
+        vx:0,vy:0,size:.9+random()*1.5,opacity:.55+random()*.27,phase:angle});
+    }
+  }
+  const dt=Math.max(0,Math.min(.1,seconds)),drag=Math.exp(-dt*11);
+  for(const g of hand.grains){
+    g.phase+=dt*.85;
+    const tx=hand.x+g.ox+Math.sin(g.phase)*1.8,ty=hand.y+g.oy+Math.cos(g.phase)*1.6;
+    g.vx=(g.vx+(tx-g.x)*dt*94)*drag;g.vy=(g.vy+(ty-g.y)*dt*94)*drag;
+    g.x+=g.vx*dt;g.y+=g.vy*dt;
+  }
+}
+export function releaseSnowGather(hand,powder,now,random=Math.random){
+  if(!hand||hand.mode!=="gather")return 0;
+  const speedDecay=Math.exp(-Math.max(0,now-hand.updated)/130);
+  for(const g of hand.grains){
+    const angle=random()*Math.PI*2,spread=17+random()*35;
+    powder.push({x:g.x,y:g.y,vx:bounded(hand.vx*speedDecay+g.vx+Math.cos(angle)*spread,175),
+      vy:bounded(hand.vy*speedDecay+g.vy+Math.sin(angle)*spread,175),size:g.size,
+      opacity:g.opacity,age:0,life:.95+random()*.7});
+  }
+  if(powder.length>64)powder.splice(0,powder.length-64);
+  return hand.grains.length;
+}

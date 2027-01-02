@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder} from "@/lib/winterSnow";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -16,7 +16,7 @@ function SnowCanvas({riseOnMount=false}){
     const ctx=canvas?.getContext("2d",{alpha:true});
     if(!canvas||!ctx)return;
     let width=0,height=0,flakes=[],raf=0,last=0,previous=0,stopped=false;
-    let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0,lastMotion=0;
+    let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0,lastMotion=0,hand=null;
     const powder=[],banks=new Map();
     function resize(){
       const rect=canvas.getBoundingClientRect();
@@ -86,24 +86,44 @@ function SnowCanvas({riseOnMount=false}){
         }
       }
     }
+    function canGather(target){
+      return !!target?.closest?.(".home-page")&&!target.closest("button,a,input,textarea,select,[role=button],[contenteditable=true],.home-card-shelf,.home-genre-links,.public-nav-snowcap,.mobile-tab-bar");
+    }
+    function beginGather(x,y,target){
+      if(!canGather(target))return;
+      const rect=canvas.getBoundingClientRect();
+      hand=startSnowGather(x-rect.left,y-rect.top,performance.now());
+    }
+    function moveGather(x,y){
+      if(!hand)return;
+      const rect=canvas.getBoundingClientRect();
+      moveSnowGather(hand,x-rect.left,y-rect.top,performance.now());
+    }
+    function endGather(){
+      if(hand){releaseSnowGather(hand,powder,performance.now());hand=null;}canvas.removeAttribute("data-snow-gathering");
+    }
     const onPointer=event=>{
       if(event.pointerType==="touch"||event.isPrimary===false)return;
-      const prior=event.type==="pointerdown"?null:lastPointer;
+      const starts=event.type==="pointerdown",prior=starts?null:lastPointer;
+      if(starts&&event.button===0)beginGather(event.clientX,event.clientY,event.target);
+      else if(event.buttons>0)moveGather(event.clientX,event.clientY);
       disturb(event.clientX,event.clientY,prior,event.pointerType==="mouse"&&event.buttons===0);
       lastPointer={x:event.clientX,y:event.clientY};
     };
-    const resetPointer=()=>{lastPointer=null;};
+    const resetPointer=()=>{lastPointer=null;endGather();};
+    const endPointer=event=>{if(event.pointerType!=="touch")resetPointer();};
     const onTouch=event=>{
-      if(event.touches.length!==1){lastTouch=null;return;}
-      const touch=event.touches[0],prior=event.type==="touchstart"?null:lastTouch;
+      if(event.touches.length!==1){lastTouch=null;endGather();return;}
+      const touch=event.touches[0],starts=event.type==="touchstart",prior=starts?null:lastTouch;
+      if(starts)beginGather(touch.clientX,touch.clientY,event.target);else moveGather(touch.clientX,touch.clientY);
       disturb(touch.clientX,touch.clientY,prior);
       lastTouch={x:touch.clientX,y:touch.clientY};
     };
-    const resetTouch=()=>{lastTouch=null;};
+    const resetTouch=()=>{lastTouch=null;endGather();};
     function frame(now){
       raf=0;
       if(stopped||document.hidden)return;
-      const interactive=now-lastMotion<450||powder.length>0||Array.from(banks.values()).some(s=>s.bank.riseStart!==null||s.dirty);
+      const interactive=!!hand||now-lastMotion<450||powder.length>0||Array.from(banks.values()).some(s=>s.bank.riseStart!==null||s.dirty);
       if(!last||now-last>=(interactive?15:32)){
         const elapsed=previous?(now-previous)/1000:0;
         last=previous=now;
@@ -118,6 +138,13 @@ function SnowCanvas({riseOnMount=false}){
           ctx.globalAlpha=grain.opacity*Math.pow(1-grain.age/grain.life,.75);
           ctx.fillStyle=i%4===0?"#e9f4ff":"#91bee6";
           ctx.beginPath();ctx.ellipse(grain.x,grain.y,grain.size,grain.size*.85,0,0,Math.PI*2);ctx.fill();
+        }
+        if(hand){
+          updateSnowGather(hand,elapsed,now);
+          if(hand.mode==="gather"){if(!canvas.hasAttribute("data-snow-gathering"))canvas.setAttribute("data-snow-gathering","");for(const grain of hand.grains){
+            ctx.globalAlpha=grain.opacity;ctx.fillStyle="#a9cde9";
+            ctx.beginPath();ctx.ellipse(grain.x,grain.y,grain.size,grain.size*.86,0,0,Math.PI*2);ctx.fill();
+          }}
         }
         for(const [el,state] of banks){
           if(!el.isConnected){banks.delete(el);continue;}
@@ -138,7 +165,8 @@ function SnowCanvas({riseOnMount=false}){
     const options={passive:true,capture:true};
     window.addEventListener("pointermove",onPointer,options);
     window.addEventListener("pointerdown",onPointer,options);
-    window.addEventListener("pointercancel",resetPointer,options);
+    window.addEventListener("pointerup",endPointer,options);
+    window.addEventListener("pointercancel",endPointer,options);
     window.addEventListener("blur",resetPointer);
     window.addEventListener("touchstart",onTouch,options);
     window.addEventListener("touchmove",onTouch,options);
@@ -153,10 +181,10 @@ function SnowCanvas({riseOnMount=false}){
     }
     return()=>{
       stopped=true;if(raf)cancelAnimationFrame(raf);clearTimeout(riseTimer);observer?.disconnect();
-      canvas.removeAttribute("data-snow-rising");powder.length=0;for(const el of banks.keys()){el.removeAttribute("data-snow-plowed");el.removeAttribute("data-snow-mesh-ready");}
+      canvas.removeAttribute("data-snow-rising");canvas.removeAttribute("data-snow-gathering");hand=null;powder.length=0;for(const el of banks.keys()){el.removeAttribute("data-snow-plowed");el.removeAttribute("data-snow-mesh-ready");}
       window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",resume);
       window.removeEventListener("pointermove",onPointer,options);window.removeEventListener("pointerdown",onPointer,options);
-      window.removeEventListener("pointercancel",resetPointer,options);window.removeEventListener("blur",resetPointer);
+      window.removeEventListener("pointerup",endPointer,options);window.removeEventListener("pointercancel",endPointer,options);window.removeEventListener("blur",resetPointer);
       window.removeEventListener("touchstart",onTouch,options);window.removeEventListener("touchmove",onTouch,options);
       window.removeEventListener("touchend",resetTouch,options);window.removeEventListener("touchcancel",resetTouch,options);
     };
@@ -183,5 +211,5 @@ export default function WinterSnow(){
     const next=!enabled;setRiseOnMount(next);setEnabled(next);
     try{window.localStorage.setItem(KEY,next?"on":"off");}catch{}
   }
-  return <><button type="button" className="public-winter-toggle" aria-label="Snow animation" aria-pressed={enabled&&!reduced} disabled={reduced} title={reduced?"Snow is paused by Reduce Motion":enabled?"Turn off snow":"Turn on snow"} onClick={toggle}><Snowflake size={20} strokeWidth={1.8} aria-hidden="true"/></button>{enabled&&!reduced&&<SnowCanvas riseOnMount={riseOnMount}/>}</>;
+  return <><button type="button" className="public-winter-toggle" aria-label="Snow animation" aria-description="Swipe through snow to push it, or hold an open area to gather snow and drag it." aria-pressed={enabled&&!reduced} disabled={reduced} title={reduced?"Snow is paused by Reduce Motion":enabled?"Turn off snow":"Turn on snow"} onClick={toggle}><Snowflake size={20} strokeWidth={1.8} aria-hidden="true"/></button>{enabled&&!reduced&&<SnowCanvas riseOnMount={riseOnMount}/>}</>;
 }
