@@ -169,7 +169,7 @@ export default function Layout() {
       <ResumePlaybackBanner />
       <PlayerBar />
       {!momentsRoute && <MobileTabBar />}
-      {user?.id&&!user.disabled&&!user.is_blocked&&<PetCompanion key={user.id} uid={user.id} route={location.pathname} hidden={momentsRoute} listening={isPlaying}/>}
+      {user?.id&&!user.disabled&&!user.is_blocked&&<PetCompanion key={user.id} uid={user.id} route={location.pathname} hidden={momentsRoute} listening={isPlaying} trackId={currentTrack?.id}/>}
       <NewMemberOnboarding/>
     </div>
     </MelodyPanelProvider>

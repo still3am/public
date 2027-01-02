@@ -167,3 +167,11 @@
 @keyframes public-pet-land{0%{transform:translateY(-5px)}32%{transform:scale(1.13,.84)}66%{transform:translateY(-2px) scale(.98,1.03)}100%{transform:scale(1)}}
 @keyframes public-pet-love-body{0%,100%{transform:scale(1)}25%,70%{transform:scale(1.04,.92) rotate(-4deg)}45%{transform:rotate(4deg) scale(1.02,.94)}}
 @media(prefers-reduced-motion:reduce){.public-pet-stage-play *, .public-pet-runway .public-pet-burst>span{animation:none!important}.public-pet-burst>span{opacity:1;transform:translateX(var(--pet-particle-x))}.public-pet-stage-play .public-digital-pose-idle{visibility:visible!important}.public-pet-stage-play .public-digital-pose-walk{visibility:hidden!important}}
+
+/* The companion rests where it is, rather than teleporting to the start.
+   Wake immediately on an intentional gesture or a new listening session. */
+.public-pet-runway[data-resting=true] :is(.public-pet-traveler,.public-pet-art,.pet-cat,.pet-tail,.pet-paw,.pet-eyes){animation-play-state:paused}
+.public-pet-runway[data-resting=true] .public-digital-pose{animation:none!important;visibility:hidden}
+.public-pet-runway[data-resting=true] .public-digital-pose-sleep{visibility:visible}
+.public-pet-runway[data-resting=true] .public-pet-nap{animation:none;opacity:.8;transform:translateY(-3px)}
+@media(prefers-reduced-motion:reduce){.public-pet-runway[data-resting=true] .public-digital-pose-sleep{visibility:visible!important}.public-pet-runway[data-resting=true] .public-digital-pose-idle{visibility:hidden!important}}

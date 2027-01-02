@@ -112,3 +112,14 @@ export function petReaction(seed,count=0,intent="tap",listening=false){
 export function petTapIntent(previous,now){
  return Number.isFinite(previous)&&previous>0&&Number.isFinite(now)&&now>=previous&&now-previous<=350?"double":"tap";
 }
+
+// Quiet-time varies by pet, not by any user tracking. Pause at the
+// current location when the music is off and no one is playing with it.
+export function petRestDelay(seed){
+ const offset=parseInt((validSeed(seed)?seed:legacyPetSeed("local")).slice(20,22),16);
+ return 40000+Math.round(offset/255*20000);
+}
+export function petPlaybackChanged(before,after){
+ if(!after?.listening||!after.trackId)return false;
+ return !before?.listening||before.trackId!==after.trackId;
+}
