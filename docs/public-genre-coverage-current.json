@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T14:52:48.907Z",
+  "asOf": "2027-01-02T15:21:37.826Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–169",
-    "corrected from in batches056–169",
-    "corrected to in batches056–169",
-    "inventory after batches056–169",
+    "unchanged verified in batches056–170",
+    "corrected from in batches056–170",
+    "corrected to in batches056–170",
+    "inventory after batches056–170",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–169 exact recording metadata verification. 1535 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–170 exact recording metadata verification. 1540 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -631,11 +631,11 @@
     [
       "Pop",
       1196,
-      213,
+      218,
       34,
       51,
       1213,
-      949
+      944
     ],
     [
       "Pop Punk",

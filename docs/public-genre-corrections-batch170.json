@@ -1,0 +1,95 @@
+{
+  "batch": 170,
+  "asOf": "2027-01-02T15:21:37.826Z",
+  "scope": "Approved public positive-duration Pop T recordings, previously unverified",
+  "verified": [
+    {
+      "id": "6a69e65353f6e58bfdba29fa",
+      "title": "The A Team",
+      "artist": "Ed Sheeran",
+      "genre": "Pop",
+      "duration_seconds": 258,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 258,
+      "source": "https://music.apple.com/us/album/tour-collection-live/1784250923",
+      "evidence": "Official Pop collection, studio disc 2 original (not the live version), 4:18.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69e65fec8e076b70fee775",
+      "title": "Thinking out Loud",
+      "artist": "Ed Sheeran",
+      "genre": "Pop",
+      "duration_seconds": 282,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 281,
+      "source": "https://music.apple.com/us/album/tour-collection-live/1784250923",
+      "evidence": "Official Pop collection, studio disc 2 original (not live), 4:41.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6c4b0e8a3e5b15ccccdf4d",
+      "title": "The Cure",
+      "artist": "Lady Gaga",
+      "genre": "Pop",
+      "duration_seconds": 211,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 211,
+      "source": "https://music.apple.com/mw/album/the-cure-single/1445051390",
+      "evidence": "Original Interscope Pop single, 3:31.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6c4b086914fbbb74c6cc1a",
+      "title": "Tattooed Heart",
+      "artist": "Ariana Grande",
+      "genre": "Pop",
+      "duration_seconds": 195,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 194,
+      "source": "https://music.apple.com/us/album/yours-truly-tenth-anniversary-bonus-videos-edition/1726075089",
+      "evidence": "Official Pop album studio original 3:14, doo-wop/R&B crossover; supported by Apple Music songwriter playlist exact track.",
+      "target": "Pop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6c4b16a565be6c868e8629",
+      "title": "The Time (Dirty Bit)",
+      "artist": "Black Eyed Peas",
+      "genre": "Pop",
+      "duration_seconds": 308,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 307,
+      "source": "https://music.apple.com/is/playlist/black-eyed-peas-essentials/pl.1f5dd2d06a8945eeb40b4ca685c1e97a",
+      "evidence": "Official Pop editorial playlist, The Beginning deluxe 5:07; electro-pop/dance crossover.",
+      "target": "Pop",
+      "decision": "unchanged"
+    }
+  ],
+  "held": [
+    "Ari Abdul THE VOID duration mismatch 170 versus 168; other T tracks without exact release and duration evidence held."
+  ],
+  "historicalCorrections": 1541,
+  "remainingOther": 574,
+  "coverage": {
+    "corrected": 524,
+    "screened_not_confirmed": 1787,
+    "unchanged": 1016,
+    "unverified": 5337
+  },
+  "trackMutations": 0,
+  "exactReadback": true
+}
