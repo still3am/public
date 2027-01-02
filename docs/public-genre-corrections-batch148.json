@@ -1,0 +1,79 @@
+{
+  "asOf": "2027-01-02T01:50:55.985Z",
+  "batch": 148,
+  "scope": "Five R&B recordings verified using exact artist and recording identities and matching durations within one second. No Track mutation. Other Masego versions held due to duration discrepancies.",
+  "decisions": [
+    {
+      "id": "6b1891f31aee3e5316f7f2d5",
+      "title": "Two Sides (I’m So Gemini) - Single Version",
+      "artist": "Masego",
+      "genre": "R&B",
+      "duration_seconds": 127,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 126,
+      "source": "https://www.qobuz.com/us-en/album/two-sides-im-so-gemini-masego/ixtysaxc1w5oc",
+      "reason": "EQT/Capitol single 2:06 vs stored 2:07; Apple R&B/Soul single."
+    },
+    {
+      "id": "6b18924067e9160dd2f09a6f",
+      "title": "You Never Visit Me - Single Version",
+      "artist": "Masego",
+      "genre": "R&B",
+      "duration_seconds": 231,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 230,
+      "source": "https://www.qobuz.com/gb-en/album/you-never-visit-me-masego/ogvrjbyww206a",
+      "reason": "EQT/Capitol original R&B single, 3:50 vs 3:51."
+    },
+    {
+      "id": "6b1891e74e0af90a724607d0",
+      "title": "You Never Visit Me (feat. Wale & Enny)",
+      "artist": "Masego, ENNY, Wale",
+      "genre": "R&B",
+      "duration_seconds": 264,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 264,
+      "source": "https://music.apple.com/us/album/you-never-visit-me-remix-single/1711311632",
+      "reason": "EQT/Capitol R&B/Soul remix with Wale and ENNY, 4:24 exact."
+    },
+    {
+      "id": "6b188dbfc2db39e239d570d1",
+      "title": "Used To",
+      "artist": "Sabrina Claudio",
+      "genre": "R&B",
+      "duration_seconds": 187,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 187,
+      "source": "https://www.qobuz.com/us-en/album/about-time-sabrina-claudio/0075679885241",
+      "reason": "SC Entertainment original About Time R&B album, track 10 3:07."
+    },
+    {
+      "id": "6b188db62237a7fe414af8f3",
+      "title": "Wait",
+      "artist": "Sabrina Claudio",
+      "genre": "R&B",
+      "duration_seconds": 183,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "R&B",
+      "referenceSeconds": 182,
+      "source": "https://www.qobuz.com/us-en/album/about-time-sabrina-claudio/0075679885241",
+      "reason": "SC Entertainment original About Time R&B album, track 11 3:02 vs 3:03."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
