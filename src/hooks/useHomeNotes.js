@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {base44,publicNoteDatabase} from '@/api/base44Client';
 import {requestPublicNote} from '@/lib/publicNoteActions';
 import {withReadTimeout} from '@/lib/readTimeout';
+import {noteReadRetryDelay} from '@/lib/noteReadRetry';
 
 let homeSnapshot=null;
 const pendingNotes=new Map();
@@ -36,26 +37,29 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
  useEffect(()=>{
   if(!userId||!enabled)return;
   const epoch=session;
-  let active=true,version=0;
+  let active=true,version=0,retryTimer=null;
+  const cancelRetry=()=>{if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null;}};
   const reset=()=>{
    active=false;
+   cancelRetry();
    version++;
    setItems({identity:null,rows:[]});
    setLoadedFor(null);
    setFailedFor(null);setLimitedFor(null);
   };
   const update=next=>setItems({identity,rows:next});
-  const refresh=async(force=false)=>{
+  const refresh=async(force=false,attempt=0)=>{
+   cancelRetry();
    if(!active||epoch!==session)return;
    const warm=!force&&warmRows();
    if(warm){version++;update(warm);setNow(Date.now());setFailedFor(null);setLimitedFor(null);setLoadedFor(identity);return;}
    const current=++version;
-   setFailedFor(null);
    try{
     const options={includeInactive:!discover,...(author?{onlyAuthor:author}:{}),...(sharedNote?{sharedNote}:{})};
     const rows=await readNotesOnce(identity,action,options,force);
     if(!Array.isArray(rows))throw Error('Notes returned an incomplete response.');
     if(active&&current===version&&Array.isArray(rows)){
+     setFailedFor(null);
      setLimitedFor(rows.nativePartial?identity:null);
      const valid=rows.filter(row=>row?.user_id&&row.author);
      if(!rows.nativePartial&&!author&&!discover&&!sharedNote)homeSnapshot={viewer:userId,rows:valid,at:Date.now()};
@@ -67,8 +71,17 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
      const status=error?.response?.status??error?.status;
      if([401,403].includes(Number(status))){
       if(homeSnapshot?.viewer===userId)homeSnapshot=null;
-      setLimitedFor(null);update([]);
-     }else setFailedFor(identity);
+      setFailedFor(null);setLimitedFor(null);update([]);
+     }else {
+      // Preserve existing rows and show the real degraded state while an
+      // automatic recovery is scheduled. Never present a failed read as empty.
+      const delay=noteReadRetryDelay(error,attempt,{visible:!document.hidden,online:navigator.onLine!==false});
+      setFailedFor(identity);
+      if(delay!==null)retryTimer=setTimeout(()=>{
+       retryTimer=null;
+       if(active&&epoch===session&&current===version&&!document.hidden&&navigator.onLine!==false)void refresh(true,attempt+1);
+      },delay);
+     }
     }
    }finally{
     if(active&&current===version)setLoadedFor(identity);
@@ -98,7 +111,7 @@ export function useHomeNotes(userId,{author='',active:enabled=true,sharedNote=''
   window.addEventListener('online',visible);
   document.addEventListener('visibilitychange',visible);
   return()=>{
-   active=false;retry.current=null;clearInterval(interval);
+   active=false;cancelRetry();retry.current=null;clearInterval(interval);
    window.removeEventListener('account:cleared',reset);
    window.removeEventListener('follows:changed',follow);
    window.removeEventListener('public-notes:changed',edited);
