@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T03:50:43.437Z",
+  "asOf": "2027-01-02T04:18:42.347Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–150",
-    "corrected from in batches056–150",
-    "corrected to in batches056–150",
-    "inventory after batches056–150",
+    "unchanged verified in batches056–151",
+    "corrected from in batches056–151",
+    "corrected to in batches056–151",
+    "inventory after batches056–151",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–150 exact recording metadata verification. 1409 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–151 exact recording metadata verification. 1413 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -460,11 +460,11 @@
     [
       "Indie Pop",
       9,
-      1,
+      4,
       0,
       5,
       14,
-      8
+      5
     ],
     [
       "Indie Rock",
@@ -487,11 +487,11 @@
     [
       "Jazz",
       14,
-      4,
+      5,
       1,
       2,
       15,
-      9
+      8
     ],
     [
       "Jersey Club",

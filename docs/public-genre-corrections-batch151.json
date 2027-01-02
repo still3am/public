@@ -1,0 +1,65 @@
+{
+  "asOf": "2027-01-02T04:18:42.347Z",
+  "batch": 151,
+  "scope": "Four exact Indie Pop/Jazz recordings confirmed; no Track mutation. Held ambiguous artist credits, crossovers, mislabeled Metal candidate without exact label genre and length discrepancies.",
+  "decisions": [
+    {
+      "id": "6aff83a45587e8a12b17b00e",
+      "title": "ONE TRACK MIND",
+      "artist": "Naïka",
+      "genre": "Indie Pop",
+      "duration_seconds": 201,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Indie Pop",
+      "referenceSeconds": 200,
+      "source": "https://music.apple.com/us/album/eclesia/1852358411",
+      "reason": "Exact original Naïka AWAL album Indie Pop, 3:20 on https://music.apple.com/us/playlist/eclesia-tour-c%E1%BB%A7a-na%C3%AFka-danh-s%C3%A1ch-ca-kh%C3%BAc-trong-bu%E1%BB%95i-h%C3%B2a-nh%E1%BA%A1c/pl.796bccedd2934575876472b5eb9b2a17?l=vi."
+    },
+    {
+      "id": "6afcf1c2ca7e00d0f74a915b",
+      "title": "Killshot - Slowed + Reverb",
+      "artist": "Magdalena Bay",
+      "genre": "Indie Pop",
+      "duration_seconds": 278,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Indie Pop",
+      "referenceSeconds": 278,
+      "source": "https://music.apple.com/us/album/killshot-slowed-reverb-single/1551256673",
+      "reason": "Luminelle Indie Pop single; precise slowed/reverb 4:38 on https://music.apple.com/us/playlist/magdalena-bay-essentials/pl.0e37082772a44eebb6c491f22d725226."
+    },
+    {
+      "id": "6a69d6fd58703458c9e312b0",
+      "title": "Suspicions",
+      "artist": "Larry Lovestein & The Velvet Revival",
+      "genre": "Jazz",
+      "duration_seconds": 221,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Jazz",
+      "referenceSeconds": 220,
+      "source": "https://music.apple.com/us/album/you-ep/1849225440",
+      "reason": "Larry Lovestein & The Velvet Revival artist label Jazz EP; exact 3:40 on https://music.apple.com/br/playlist/chims-picks/pl.4a99ee327dc445659b1e1d83ecade4a1?l=en-GB."
+    },
+    {
+      "id": "6b1887aff3bceb6dd156627f",
+      "title": "Put Your Records On",
+      "artist": "Ritt Momney",
+      "genre": "Indie Pop",
+      "duration_seconds": 210,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Indie Pop",
+      "referenceSeconds": 210,
+      "source": "https://www.qobuz.com/us-en/album/put-your-records-on-ritt-momney/kfv6dpt719zna",
+      "reason": "Columbia original Ritt Momney cover 3:30; Pop parent and independently identified indie-pop remix in artist interview https://www.deseret.com/entertainment/2021/6/22/22538828/does-mitt-romney-know-about-ritt-momney-singer-put-your-records-on-cover-tiktok-columbia-records/. Preserve valid Indie Pop subgenre."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
