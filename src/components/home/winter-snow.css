@@ -48,7 +48,7 @@
   opacity:.87;
 }
 .public-app:has(.public-winter-snow) .mobile-nav-search {position:relative;}
-.public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowcap,
+html .public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowcap,
 .public-app:has(.public-winter-snow) .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]) .mobile-nav-pill > .public-nav-snowcap,
 .public-app:has(.public-winter-snow) aside.public-mini-rail:is([data-edge=left],[data-edge=right]) > .public-nav-snowcap {
   top:-5px;
