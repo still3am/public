@@ -31,17 +31,22 @@ function usePet(uid){
   try{localStorage.setItem(key,value);volatile.delete(key);}catch{volatile.set(key,value);}
   window.dispatchEvent(new Event(PET_EVENT));return true;
  }
- return {pet,save,temporary:volatile.has(petKey(uid))};
+ function returnToEgg(){
+  const key=petKey(uid);if(!key||!canRead(uid))return false;
+  try{localStorage.removeItem(key);volatile.delete(key);}catch{volatile.set(key,null);}
+  window.dispatchEvent(new Event(PET_EVENT));return true;
+ }
+ return {pet,save,returnToEgg,temporary:volatile.has(petKey(uid))};
 }
 export function PetEggButton({uid}){
  const {user}=useAuth(),account=user?.id===uid&&!user?.disabled&&!user?.is_blocked?uid:null;
- const {pet,save,temporary}=usePet(account);
- const [open,setOpen]=useState(false),[name,setName]=useState(PET_DEFAULT),[kind,setKind]=useState("cat"),[seeds,setSeeds]=useState(()=>Object.fromEntries(selectablePetKinds.map(k=>[k,newPetSeed()]))),[hatching,setHatching]=useState(false),[message,setMessage]=useState("");
+ const {pet,save,returnToEgg,temporary}=usePet(account);
+ const [open,setOpen]=useState(false),[name,setName]=useState(PET_DEFAULT),[kind,setKind]=useState("cat"),[seeds,setSeeds]=useState(()=>Object.fromEntries(selectablePetKinds.map(k=>[k,newPetSeed()]))),[hatching,setHatching]=useState(false),[message,setMessage]=useState(""),[confirmReset,setConfirmReset]=useState(false);
  const timer=useRef(null);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
  useEffect(()=>{setOpen(false);setHatching(false);clearTimeout(timer.current);},[account]);
  if(!account)return null;
- const changeOpen=value=>{setOpen(value);setMessage("");if(value){setKind(pet?.kind||"cat");setName(pet?.name||PET_DEFAULT);if(!pet)setSeeds(Object.fromEntries(selectablePetKinds.map(k=>[k,newPetSeed()])));}else{clearTimeout(timer.current);setHatching(false);}};
+ const changeOpen=value=>{setOpen(value);setMessage("");setConfirmReset(false);if(value){setKind(pet?.kind||"cat");setName(pet?.name||PET_DEFAULT);if(!pet)setSeeds(Object.fromEntries(selectablePetKinds.map(k=>[k,newPetSeed()])));}else{clearTimeout(timer.current);setHatching(false);}};
  const hatch=()=>{
   if(pet||hatching)return;
   if(!save(hatchPet(name,kind,seeds[kind]))){setMessage("Your companion couldn't hatch. Reopen your profile after signing in.");return;}
@@ -65,6 +70,7 @@ export function PetEggButton({uid}){
     {name.trim()!==pet.name&&<button type="button" className="public-pet-secondary" onClick={rename}>Save name</button>}
     <button type="button" className="public-pet-primary" onClick={()=>save({...pet,visible:!pet.visible})}>{pet.visible?"Let them rest":"Bring to navigation"}</button>
     <p className="public-pet-hint">Tap {pet.name} on the dock to play.</p>
+    {confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on this device.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" onClick={()=>{if(returnToEgg()){setConfirmReset(false);setKind("cat");setName(PET_DEFAULT);setSeeds(Object.fromEntries(selectablePetKinds.map(k=>[k,newPetSeed()])));}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:<button type="button" className="public-pet-reset-link" onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}
    </>}
    <p className="public-pet-hint public-pet-local">{temporary?"Device storage unavailable • session only":"Private • on this device"}</p>
    {message&&<p role="status" className="public-pet-hint">{message}</p>}
