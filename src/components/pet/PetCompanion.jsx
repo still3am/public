@@ -5,6 +5,7 @@ import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "
 import {PetArt,EggArt} from "./PetArt";
 import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged} from "@/lib/publicPet";
 import "./pet.css";
+import "./pet-panel.css";
 
 const empty=()=>null;
 const volatile=new Map();
@@ -58,25 +59,36 @@ export function PetEggButton({uid}){
  const rename=()=>{if(pet&&save({...pet,name})){setMessage("Name saved.");}else setMessage("Your name couldn't be saved.");};
  return <Dialog open={open} onOpenChange={changeOpen}>
   <DialogTrigger asChild><button type="button" className="public-pet-egg-button" aria-label={pet?"Manage your PUBLIC pet":"Hatch a PUBLIC pet"} title={pet?"Your companion":"Hatch a companion"}><EggArt/></button></DialogTrigger>
-  <DialogContent className="public-pet-dialog" aria-label="Your companion">
-   <span className="public-pet-eyebrow">PUBLIC. <span>PETS</span></span>
-   <DialogTitle>{hatching?"It’s hatching…":pet?pet.name:"A mystery egg."}</DialogTitle>
-   <DialogDescription>{hatching?"Something little is waking up.":pet?"Your little listening buddy.":"A one-of-a-kind creature is waiting inside."}</DialogDescription>
-   <div className="public-pet-stage" data-hatching={hatching?"true":"false"} style={{"--pet-accent":pet&&!hatching?petTraits(pet.kind,pet.seed).eye:"#b5d7ec"}}>
+  <DialogContent className="public-pet-dialog public-pet-v2" aria-label="Your companion">
+   <header className="public-pet-header">
+    <span className="public-pet-eyebrow">PUBLIC. <span>PETS</span></span>
+    <DialogTitle>{hatching?"It’s hatching…":pet?pet.name:"A mystery egg."}</DialogTitle>
+    <DialogDescription>{hatching?"A little friend is waking up.":pet?"Your listening companion.":"Who’s waiting inside?"}</DialogDescription>
+   </header>
+   <div className="public-pet-stage" data-hatching={hatching?"true":"false"} data-hatched={!!pet&&!hatching} style={{"--pet-accent":pet&&!hatching?petTraits(pet.kind,pet.seed).eye:"#b5d7ec"}}>
     <span className="public-pet-stage-ring" aria-hidden="true"/><span className="public-pet-stage-sparkle" aria-hidden="true">✦</span><span className="public-pet-stage-sparkle second" aria-hidden="true">✧</span>
+    <div className="public-pet-stage-top" aria-hidden="true"><span className="public-pet-stage-tag"><i/>{pet&&!hatching?PET_KINDS[pet.kind].label:"Mystery egg"}</span><span className="public-pet-stage-mark">P.</span></div>
     {pet?<button type="button" className="public-pet-stage-play" aria-label={"Play with "+pet.name} disabled={hatching} onClick={playOnStage} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
       <PetArt key={stageReaction?.tick||0} kind={pet.kind} seed={pet.seed}/>{stageReaction&&<PetReactionBurst key={stageReaction.tick} reaction={stageReaction.kind}/>}
     </button>:<EggArt className="public-pet-large-egg"/>}
     {hatching&&<EggArt className="public-pet-shell"/>}
+    <span className="public-pet-stage-caption" aria-hidden="true">{hatching?"Waking up…":pet?"Tap to play":"A surprise, just for you"}</span>
    </div>
-   {hatching?<div className="public-pet-hatching-label" role="status"><span/>Hatching</div>:!pet?<button type="button" className="public-pet-primary" onClick={hatch}>Hatch egg</button>:<>
-    <div className="public-pet-name"><label htmlFor="public-pet-name">Name</label><input id="public-pet-name" maxLength={24} value={name} onChange={e=>{setName(e.target.value);setMessage("");}} placeholder={PET_KINDS[pet.kind].name}/></div>
-    {name.trim()!==pet.name&&<button type="button" className="public-pet-secondary" onClick={rename}>Save name</button>}
-    <button type="button" className="public-pet-primary" onClick={()=>save({...pet,visible:!pet.visible})}>{pet.visible?"Let them rest":"Bring to navigation"}</button>
-    <p className="public-pet-hint">Tap, double tap, hold or drag {pet.name} on the dock.</p>
-    {confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on this device.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" onClick={()=>{if(returnToEgg()){setConfirmReset(false);setName(PET_DEFAULT);}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:<button type="button" className="public-pet-reset-link" onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}
+   {hatching?<div className="public-pet-hatching-label" role="status"><span/>Hatching</div>:!pet?<button type="button" className="public-pet-primary" onClick={hatch}>Hatch egg <span aria-hidden="true">✦</span></button>:<>
+    <form className="public-pet-name public-pet-name-row" onSubmit={event=>{event.preventDefault();if(name.trim()!==pet.name&&name.trim())rename();}}>
+     <label htmlFor="public-pet-name">Name</label>
+     <div className="public-pet-name-field"><input id="public-pet-name" maxLength={24} value={name} onChange={e=>{setName(e.target.value);setMessage("");}} placeholder={PET_KINDS[pet.kind].name}/>
+      {name.trim()!==pet.name&&<button type="submit" aria-label="Save name" className="public-pet-name-save" disabled={!name.trim()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>}
+     </div>
+    </form>
+    <button type="button" className="public-pet-dock-toggle" aria-pressed={pet.visible} onClick={()=>{if(!save({...pet,visible:!pet.visible}))setMessage("Couldn’t update your companion.");}}>
+     <span className="public-pet-dock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3" y="13" width="18" height="6" rx="3"/><path d="M7 16h1m3 0h2m3 0h1M9 9l3-3 3 3"/></svg></span>
+     <span className="public-pet-dock-label"><strong>Navigation companion</strong><small>{pet.visible?"On the dock":"Resting off the dock"}</small></span><span className="public-pet-switch" aria-hidden="true"><i/></span>
+    </button>
+    <p className="public-pet-hint public-pet-gesture-hint">Tap, double tap, hold or drag on the dock.</p>
    </>}
-   <p className="public-pet-hint public-pet-local">{temporary?"Device storage unavailable • session only":"Private • on this device"}</p>
+   {pet&&!hatching&&confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on this device.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" onClick={()=>{if(returnToEgg()){setConfirmReset(false);setName(PET_DEFAULT);setStageReaction(null);clearTimeout(stageTimer.current);}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:null}
+   <footer className="public-pet-footer"><p className="public-pet-hint public-pet-local">{temporary?"Session only":"Private • on this device"}</p>{pet&&!hatching&&!confirmReset&&<button type="button" className="public-pet-reset-link" onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}</footer>
    {message&&<p role="status" className="public-pet-hint">{message}</p>}
   </DialogContent>
  </Dialog>;
