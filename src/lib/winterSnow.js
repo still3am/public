@@ -343,3 +343,14 @@ export function depositSnowGrain(bank,index,size){
   }
   return bank.heights[index]>before;
 }
+
+// Desktop glass rails deliberately clip their internal contents. Place the
+// decorative snow just outside that surface rather than change rail overflow.
+export function desktopSnowGeometry(rect,edge,viewportWidth,viewportHeight){
+  if(!rect||![rect.left,rect.top,rect.width,rect.height,viewportWidth,viewportHeight].every(Number.isFinite)||rect.width<=0||rect.height<=0||rect.top>=viewportHeight||rect.top+rect.height<=0||rect.left>=viewportWidth||rect.left+rect.width<=0)return null;
+  const vertical=edge==="left"||edge==="right";
+  const width=Math.round(rect.width*(vertical ? .72 : edge==="top" ? .88 : .94));
+  const height=vertical?15:edge==="top"?17:22;
+  const overlap=vertical?5:edge==="top"?4:10;
+  return {left:Math.max(0,Math.min(viewportWidth-width,Math.round(rect.left+(rect.width-width)/2))),top:Math.max(0,Math.round(rect.top-overlap)),width,height};
+}

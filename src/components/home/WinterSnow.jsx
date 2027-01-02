@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain} from "@/lib/winterSnow";
+import {createPortal} from "react-dom";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -10,14 +11,15 @@ function reducedMotion(){return typeof window!=="undefined"&&window.matchMedia?.
 
 /** A single capped canvas; no per-particle React renders or integration requests. */
 function SnowCanvas({riseOnMount=false}){
-  const ref=useRef(null);
+  const ref=useRef(null),desktopRef=useRef(null);
   useLayoutEffect(()=>{
     const canvas=ref.current;
     const ctx=canvas?.getContext("2d",{alpha:true});
     if(!canvas||!ctx)return;
     let width=0,height=0,flakes=[],raf=0,last=0,previous=0,stopped=false;
     let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0,lastMotion=0,hand=null;
-    const powder=[],banks=new Map();let collisionCaps=[],lastGeometry=0;
+    const powder=[],banks=new Map();let collisionCaps=[],lastGeometry=0,desktopLayout="";
+    const rail=document.querySelector(".public-app aside.public-mini-rail[data-edge]");
     function resize(){
       const rect=canvas.getBoundingClientRect();
       const w=Math.round(rect.width),h=Math.round(rect.height);
@@ -32,8 +34,25 @@ function SnowCanvas({riseOnMount=false}){
       flakes=flakes.slice(0,count);
       while(flakes.length<count)flakes.push(makeSnowflake(w,h));
     }
+    function syncDesktopLayer(){
+      const el=desktopRef.current;
+      if(!el||!rail)return;
+      const r=rail.getBoundingClientRect(),s=getComputedStyle(rail);
+      const shown=!rail.matches("[data-dragging=true],[aria-hidden=true]")&&s.display!=="none"&&s.visibility!=="hidden"&&Number(s.opacity)>0;
+      const geometry=shown?desktopSnowGeometry(r,rail.dataset.edge,window.innerWidth,window.innerHeight):null;
+      if(!geometry){if(el.hasAttribute("data-snow-layer-visible"))el.removeAttribute("data-snow-layer-visible");desktopLayout="";return;}
+      const key=[geometry.left,geometry.top,geometry.width,geometry.height].join(":");
+      if(key!==desktopLayout){
+        desktopLayout=key;
+        for(const name of ["left","top","width","height"])el.style.setProperty(name,geometry[name]+"px");
+      }
+      if(!el.hasAttribute("data-snow-layer-visible"))el.setAttribute("data-snow-layer-visible","");
+    }
     function visibleCaps(){
-      return Array.from(document.querySelectorAll(".public-app .public-nav-snowcap")).filter(el=>{
+      syncDesktopLayer();
+      const nodes=Array.from(document.querySelectorAll(".public-app .mobile-tab-bar .public-nav-snowcap"));
+      if(desktopRef.current?.hasAttribute("data-snow-layer-visible"))nodes.push(desktopRef.current);
+      return nodes.filter(el=>{
         const r=el.getBoundingClientRect(),s=getComputedStyle(el);
         return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden"&&el.parentElement?.closest("[aria-hidden=true]")==null;
       });
@@ -172,7 +191,10 @@ function SnowCanvas({riseOnMount=false}){
     const resume=()=>{resetPointer();resetTouch();powder.length=0;collisionCaps=[];lastGeometry=0;if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
     const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();syncBanks();}):null;
     observer?.observe(canvas);
-    for(const el of document.querySelectorAll(".public-app .public-nav-snowcap"))observer?.observe(el);
+    for(const el of document.querySelectorAll(".public-app .mobile-tab-bar .public-nav-snowcap"))observer?.observe(el);
+    if(rail)observer?.observe(rail);
+    const railObserver=rail&&typeof MutationObserver!=="undefined"?new MutationObserver(syncBanks):null;
+    if(rail)railObserver?.observe(rail,{attributes:true,attributeFilter:["data-edge","data-dragging","data-docked","aria-hidden","class"]});
     window.addEventListener("resize",resize,{passive:true});
     document.addEventListener("visibilitychange",resume);
     const options={passive:true,capture:true};
@@ -193,7 +215,7 @@ function SnowCanvas({riseOnMount=false}){
       riseTimer=window.setTimeout(()=>canvas.removeAttribute("data-snow-rising"),2600);
     }
     return()=>{
-      stopped=true;if(raf)cancelAnimationFrame(raf);clearTimeout(riseTimer);observer?.disconnect();
+      stopped=true;if(raf)cancelAnimationFrame(raf);clearTimeout(riseTimer);observer?.disconnect();railObserver?.disconnect();
       canvas.removeAttribute("data-snow-rising");canvas.removeAttribute("data-snow-gathering");hand=null;powder.length=0;for(const el of banks.keys()){el.removeAttribute("data-snow-plowed");el.removeAttribute("data-snow-mesh-ready");}
       window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",resume);
       window.removeEventListener("pointermove",onPointer,options);window.removeEventListener("pointerdown",onPointer,options);
@@ -202,7 +224,7 @@ function SnowCanvas({riseOnMount=false}){
       window.removeEventListener("touchend",resetTouch,options);window.removeEventListener("touchcancel",resetTouch,options);
     };
   },[riseOnMount]);
-  return <canvas className="public-winter-snow" ref={ref} aria-hidden="true"/>;
+  return <><canvas className="public-winter-snow" ref={ref} aria-hidden="true"/>{typeof document!=="undefined"&&createPortal(<span className="public-nav-snowcap public-desktop-snowcap" ref={desktopRef} aria-hidden="true"><canvas className="public-nav-snowmesh"/></span>,document.body)}</>;
 }
 
 /** Device-local effect; deliberately never changes profile palettes or playback. */

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -36,10 +36,11 @@ test("snowcap is decorative, follows the existing nav surfaces and respects coll
  const css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
  const mobile=readFileSync(new URL("../src/components/MobileTabBar.jsx",import.meta.url),"utf8"),desktop=readFileSync(new URL("../src/components/Sidebar.jsx",import.meta.url),"utf8");
  assert.equal(mobile.match(/className="public-nav-snowcap" aria-hidden="true"/g)?.length,2);
- assert.equal(desktop.match(/className="public-nav-snowcap" aria-hidden="true"/g)?.length,1);
+ assert.equal(desktop.match(/className="public-nav-snowcap" aria-hidden="true"/g)?.length||0,0);
+ const snow=readFileSync(new URL("../src/components/home/WinterSnow.jsx",import.meta.url),"utf8");assert.match(snow,/createPortal\(<span className="public-nav-snowcap public-desktop-snowcap"/);
  assert.match(css,/\.public-nav-snowcap \{display:none;position:absolute;pointer-events:none;\}/);
  assert.match(css,/\.public-app:has\(\.public-winter-snow\)/);
- assert.match(css,/data-collapsed=true/);assert.match(css,/data-dock-dragging=true/);
+ assert.match(css,/data-collapsed=true/);assert.match(css,/data-dock-dragging=true/);assert.match(css,/public-desktop-snowcap \{display:none;position:fixed/);
  assert.match(css,/prefers-reduced-motion: reduce/);
  assert.doesNotMatch(css,/\.mobile-nav-pill::before|\.mobile-nav-pill::after/);
 });
@@ -144,4 +145,11 @@ test("top and side dock snow accepts falling grains only at its actual top conto
  assert.equal(snowBankLanding({...flake,note:true},surface-1,bank,box),-1);
  assert.equal(snowBankLanding(flake,surface+2,bank,box),-1);
  const before=bank.heights[idx];assert.equal(depositSnowGrain(bank,idx,2.2),true);assert.ok(bank.heights[idx]>before);
+});
+
+test("desktop snow anchors outside the rail without being clipped or leaving the viewport",()=>{
+ assert.deepEqual(desktopSnowGeometry({left:350,top:725,width:400,height:64},"bottom",1100,800),{left:362,top:715,width:376,height:22});
+ assert.deepEqual(desktopSnowGeometry({left:350,top:4,width:400,height:64},"top",1100,800),{left:374,top:0,width:352,height:17});
+ assert.deepEqual(desktopSnowGeometry({left:1030,top:200,width:62,height:300},"right",1100,800),{left:1039,top:195,width:45,height:15});
+ assert.equal(desktopSnowGeometry({left:0,top:0,width:0,height:0},"bottom",1000,700),null);
 });
