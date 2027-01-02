@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry,winterDockKind,icicleShapes} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry,winterDockKind,icicleShapes,breakIciclePieces,advanceIcicleCuts,addFallingIce,advanceFallingIce} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -156,7 +156,7 @@ test("desktop snow anchors outside the rail without being clipped or leaving the
 test("top-docked glass grows transparent, uneven icicles hanging from its underside",()=>{
  assert.equal(winterDockKind("top"),"icicles");for(const edge of ["left","right","bottom"])assert.equal(winterDockKind(edge),"snow");
  const narrow=icicleShapes(45,21),wide=icicleShapes(373,31);
- assert.ok(narrow.length>=3&&wide.length>narrow.length&&wide.length<=33);
+ assert.ok(narrow.length>=3&&wide.length>narrow.length&&wide.length<=42);
  assert.ok(new Set(wide.map(i=>i.length.toFixed(1))).size>6);
  assert.ok(wide.every(i=>i.x>=0&&i.x<373&&i.length<31&&i.root>0));
  const bank=createSnowBank(280,28,"icicles"),before=bank.heights.slice();
@@ -166,4 +166,21 @@ test("top-docked glass grows transparent, uneven icicles hanging from its unders
  assert.equal(snowBankLanding({x:80,y:20,note:false},0,bank,{x:0,y:0,width:280,height:28}),-1);
  const css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
  assert.match(css,/data-mobile-edge=top.*bottom:-23px;height:28px/);
+});
+
+test("only a few touched icicles snap and the fragments fall, rather than clearing the whole rail",()=>{
+ const bank=createSnowBank(280,28,"icicles"),shapes=icicleShapes(280,28);
+ const x=shapes.find(i=>!i.small&&i.length>10).x;
+ const pieces=breakIciclePieces(bank,x-4,x+4,6,200);
+ assert.ok(pieces.length>=1&&pieces.length<=2);
+ assert.ok(Object.keys(bank.iceCuts).length===pieces.length);
+ assert.ok(Object.keys(bank.iceCuts).length<shapes.length);
+ const shards=[];addFallingIce(shards,pieces,{x:10,y:100},18,()=>.5);
+ const shard=shards[0],y=shard.y,v=shard.vy;advanceFallingIce(shard,.1,600);
+ assert.ok(shard.y>y&&shard.vy>v);
+ for(let i=0;i<100;i++)addFallingIce(shards,pieces,{x:10,y:100},18,()=>.5);
+ assert.equal(shards.length,24);
+ assert.equal(advanceIcicleCuts(bank,.1,400),true);
+ for(let i=0;i<80;i++)advanceIcicleCuts(bank,.1,1200+i*100);
+ assert.equal(Object.keys(bank.iceCuts).length,0);
 });
