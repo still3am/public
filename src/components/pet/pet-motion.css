@@ -70,3 +70,14 @@
 @keyframes public-pet-quill-idle{0%,80%,100%{visibility:visible}20%{visibility:hidden}}
 @keyframes public-pet-quill-curl{0%,80%,100%{visibility:hidden}20%{visibility:visible}}
 @media(prefers-reduced-motion:reduce){:is(.public-pet-runway,.public-pet-stage-play)[data-species] .public-pet-actor{animation:none!important}:is(.public-pet-runway,.public-pet-stage-play)[data-species]:is([data-reaction=play],[data-reaction=celebrate]) .public-digital-pose{animation:none!important}:is(.public-pet-runway,.public-pet-stage-play)[data-species]:is([data-reaction=play],[data-reaction=celebrate]) .public-digital-pose-idle{visibility:visible!important}:is(.public-pet-runway,.public-pet-stage-play)[data-species]:is([data-reaction=play],[data-reaction=celebrate]) :is(.public-digital-pose-walk,.public-digital-pose-sleep){visibility:hidden!important}}
+
+/* Mythic companions: airy winged hops, playful prancing and a weighty stomp. */
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=unicorn][data-reaction=play] .public-pet-actor{animation:public-pet-unicorn-prance 1.2s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=triceratops][data-reaction=play] .public-pet-actor{animation:public-pet-dino-stomp 1.2s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=phoenix][data-reaction=play] .public-pet-actor{animation:public-pet-phoenix-rise 1.2s ease both}
+:is(.public-pet-runway,.public-pet-stage-play)[data-species=griffin][data-reaction=play] .public-pet-actor{animation:public-pet-griffin-leap 1.22s ease both}
+@keyframes public-pet-unicorn-prance{0%,100%{transform:translate(0,0)}20%{transform:translate(5px,calc(-.65 * var(--pet-lift))) rotate(-8deg)}40%{transform:translate(4px,0) scale(1.06,.84)}66%{transform:translate(-3px,calc(-1 * var(--pet-lift))) rotate(7deg)}85%{transform:scale(1.07,.9)}}
+@keyframes public-pet-dino-stomp{0%,100%{transform:scale(1)}18%{transform:translateY(-5px) rotate(-7deg)}35%{transform:translateY(2px) scale(1.16,.82)}58%{transform:translateY(-7px) rotate(6deg)}75%{transform:translateY(2px) scale(1.15,.85)}90%{transform:scale(1.04,.96)}}
+@keyframes public-pet-phoenix-rise{0%,100%{transform:translateY(0)}22%{transform:translateY(calc(-.35 * var(--pet-lift))) rotate(-9deg)}52%{transform:translateY(calc(-1.15 * var(--pet-lift))) rotate(6deg)}75%{transform:translateY(calc(-.4 * var(--pet-lift))) rotate(-3deg)}}
+@keyframes public-pet-griffin-leap{0%,100%{transform:translate(0,0)}18%{transform:scale(1.1,.89)}44%{transform:translate(5px,calc(-1.05 * var(--pet-lift))) rotate(-4deg)}68%{transform:translate(-2px,calc(-.42 * var(--pet-lift))) rotate(5deg)}84%{transform:translateY(0) scale(1.08,.88)}}
+@media(prefers-reduced-motion:reduce){.public-pet-actor{animation:none!important}}

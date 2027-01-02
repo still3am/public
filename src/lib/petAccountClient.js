@@ -10,6 +10,8 @@ const active=uid=>{if(!petKey(uid))return false;try{return localStorage.getItem(
 const store=createPetAccountStore({
  isActive:active,isOnline:()=>typeof window!=="undefined"&&!document.hidden&&navigator.onLine!==false,
  readLocal:uid=>localStorage.getItem(petKey(uid)),
+ readLocalEgg:uid=>localStorage.getItem("public:pet:egg:"+uid)==="1",
+ writeLocalEgg:(uid,value)=>{if(!active(uid))throw Error("Account changed");if(value)localStorage.setItem("public:pet:egg:"+uid,"1");else localStorage.removeItem("public:pet:egg:"+uid);},
  writeLocal:(uid,pet)=>{if(!active(uid))return;if(pet)localStorage.setItem(petKey(uid),JSON.stringify(pet));else localStorage.removeItem(petKey(uid));},
  backupLocal:(uid,pet)=>{if(active(uid))localStorage.setItem("public:pet:legacy:"+uid,JSON.stringify(pet));},
  readCloud:async uid=>{if(!active(uid))throw Error("Account unavailable");const me=await client.auth.me();assertPetOwner(me,uid);if(!active(uid))throw Error("Account changed");return readPetValue(me[PET_FIELD]);},
@@ -24,7 +26,7 @@ function retain(uid){
  let released=false;return()=>{if(released)return;released=true;const next=(mounts.get(uid)||1)-1;if(next<=0)mounts.delete(uid);else mounts.set(uid,next);if(!mounts.size&&timer){clearInterval(timer);timer=null;}};
 }
 if(typeof window!=="undefined"){
- window.addEventListener("online",refresh);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
+ window.addEventListener("online",refresh);window.addEventListener("offline",()=>{for(const uid of mounts.keys())if(active(uid))void store.refresh(uid);});window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
  window.addEventListener("account:cleared",()=>{mounts.clear();clearInterval(timer);timer=null;store.clear();});
  window.addEventListener("storage",event=>{if(event.key==="public:active-account"){store.clear();refresh();}else if(event.key?.startsWith("public:pet:v1:"))refresh();});
 }

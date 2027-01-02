@@ -27,15 +27,15 @@ export async function writeAccountPet(client,uid,expected,value,isActive=()=>tru
  return after;
 }
 const retryAt=(error,now)=>now()+([401,402,403,429].includes(Number(error?.status??error?.response?.status))?300000:30000);
-const blank=Object.freeze({pet:null,phase:"checking",ready:false,busy:false,remote:null});
-export function createPetAccountStore({readCloud,writeCloud,readLocal,writeLocal,backupLocal=()=>{},isActive,isOnline=()=>true,now=Date.now}){
+const blank=Object.freeze({pet:null,phase:"checking",ready:false,busy:false,remote:null,localEgg:false});
+export function createPetAccountStore({readCloud,writeCloud,readLocal,writeLocal,readLocalEgg=()=>false,writeLocalEgg=()=>{},backupLocal=()=>{},isActive,isOnline=()=>true,now=Date.now}){
  const states=new Map(),jobs=new Map(),listeners=new Set();let epoch=0;
  const notify=()=>listeners.forEach(fn=>fn());
- function snapshot(uid){if(!petKey(uid)||!isActive(uid))return blank;if(!states.has(uid)){let local=null;try{local=normalizePet(readLocal(uid),legacyPetSeed(uid));}catch{}states.set(uid,{...blank,pet:local});}return states.get(uid);}
+ function snapshot(uid){if(!petKey(uid)||!isActive(uid))return blank;if(!states.has(uid)){let local=null;try{local=normalizePet(readLocal(uid),legacyPetSeed(uid));}catch{}let localEgg=false;try{localEgg=!local&&readLocalEgg(uid)===true;}catch{}states.set(uid,{...blank,pet:local,localEgg});}return states.get(uid);}
  function publish(uid,next,version){if(version!==epoch||!isActive(uid))return false;states.set(uid,next);notify();return true;}
  function apply(uid,remote,version){if(version!==epoch||!isActive(uid))return false;
-  const prior=snapshot(uid).pet;if(prior&&remote.pet&&prior.seed!==remote.pet.seed){try{backupLocal(uid,prior);}catch{}}
-  try{writeLocal(uid,remote.pet);}catch{}return publish(uid,{pet:remote.pet,phase:"synced",ready:true,busy:false,remote:remote.raw,checkedAt:now()},version);
+  const prior=snapshot(uid).pet;if(prior&&remote.pet&&(prior.seed!==remote.pet.seed||(snapshot(uid).localDirty&&(prior.name!==remote.pet.name||prior.visible!==remote.pet.visible)))){try{backupLocal(uid,prior);}catch{}}
+  try{writeLocal(uid,remote.pet);writeLocalEgg(uid,false);}catch{}return publish(uid,{pet:remote.pet,phase:"synced",ready:true,busy:false,remote:remote.raw,localEgg:false,checkedAt:now()},version);
  }
  function refresh(uid,{force=false}={}){
   if(!petKey(uid)||!isActive(uid))return Promise.resolve(false);
@@ -66,5 +66,9 @@ export function createPetAccountStore({readCloud,writeCloud,readLocal,writeLocal
    }finally{if(jobs.get(uid)===task)jobs.delete(uid);}});
   jobs.set(uid,task);return task;
  }
- return {snapshot,refresh,save,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},clear(){epoch++;jobs.clear();states.clear();notify();}};
+ function localOnly(prior,uid){return isActive(uid)&&!prior.busy&&["offline","unavailable"].includes(prior.phase)&&(prior.remote===null||prior.remote==="");}
+ function resetLocal(uid){const prior=snapshot(uid);if(!localOnly(prior,uid)||!prior.pet)return false;try{backupLocal(uid,prior.pet);writeLocalEgg(uid,true);writeLocal(uid,null);}catch{return false;}return publish(uid,{...prior,pet:null,localEgg:true,localDirty:true},epoch);}
+ function hatchLocal(uid,pet){const prior=snapshot(uid);if(!localOnly(prior,uid)||prior.pet||!prior.localEgg)return false;const next=normalizePet(pet);if(!next||!validSeed(pet?.seed))return false;try{writeLocal(uid,next);writeLocalEgg(uid,false);}catch{return false;}return publish(uid,{...prior,pet:next,localEgg:false,localDirty:true},epoch);}
+ function saveLocal(uid,pet){const prior=snapshot(uid);if(!isActive(uid)||prior.busy||!prior.pet||!["offline","unavailable"].includes(prior.phase)||(prior.remote!==null&&prior.remote!==""))return false;const next=normalizePet(pet);if(!next||next.kind!==prior.pet.kind||next.seed!==prior.pet.seed)return false;try{writeLocal(uid,next);}catch{return false;}return publish(uid,{...prior,pet:next,localDirty:true},epoch);}
+ return {snapshot,refresh,save,saveLocal,resetLocal,hatchLocal,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},clear(){epoch++;jobs.clear();states.clear();notify();}};
 }

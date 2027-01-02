@@ -1,5 +1,5 @@
 import {PET_SIZE,petRunway} from "./publicPet.js";
-export const FLYING_PETS=Object.freeze(["owl","dragon","songbird","bat","butterfly"]);
+export const FLYING_PETS=Object.freeze(["owl","dragon","songbird","bat","butterfly","phoenix","griffin"]);
 export const canFly=kind=>FLYING_PETS.includes(kind);
 export const BALLOON_INSET=72;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

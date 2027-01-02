@@ -43,7 +43,7 @@ test('lost response confirms existing exact value; ignored writes are not succes
 });
 test('account storage is field-private; only this setting is written',()=>{
  const schema=JSON.parse(fs.readFileSync('base44/entities/User.jsonc','utf8')).properties[PET_FIELD];assert.deepEqual(schema.rls.read,{'data.id':'{{user.id}}'});assert.deepEqual(schema.rls.write.$and[0],{'data.id':'{{user.id}}'});assert.equal(schema.maxLength,512);
- const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');assert.match(ui,/Private • account synced/);assert.match(ui,/disabled=\{!canEdit\}/);assert.match(ui,/all your devices/);
+ const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');assert.match(ui,/Private • account synced/);assert.match(ui,/disabled=\{!canHatch\}/);assert.match(ui,/disabled=\{!canTune\}/);assert.match(ui,/all your devices/);
  const source=fs.readFileSync('src/lib/petAccountClient.js','utf8');assert.match(source,/public:active-account/);assert.doesNotMatch(source,/asServiceRole|functions\.invoke|entities\.User/);
 });
 test('side and top dock never rotate pet body; drag shifts away from the bar',()=>{

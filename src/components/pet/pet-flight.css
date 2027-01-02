@@ -53,3 +53,6 @@
 @media(prefers-reduced-motion:reduce){.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=gliding] .public-pet-traveler{transition:none!important}}
 
 .public-pet-runway[data-motion=balloon] .public-pet-balloon-basket img{position:absolute;left:0;bottom:0;width:76px;height:101.33px;max-width:none;image-rendering:pixelated;pointer-events:none;user-select:none}
+
+.public-pet-runway[data-motion=fly][data-species=phoenix] .public-digital-pose{animation-duration:.42s!important}
+.public-pet-runway[data-motion=fly][data-species=griffin] .public-digital-pose{animation-duration:.56s!important}
