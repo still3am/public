@@ -1,0 +1,93 @@
+{
+  "asOf": "2027-01-02T03:20:09.914Z",
+  "batch": 149,
+  "scope": "Six Country recordings verified using exact title, artist and release duration; crossover classifications retained. No Track mutation. Zach John King and Midland examples held due to duration mismatches; Red Clay Strays live-version ambiguity held.",
+  "decisions": [
+    {
+      "id": "6a6ae0c8b7723069efa4edc7",
+      "title": "My Fault (feat. Noah Cyrus)",
+      "artist": "Shaboozey, Noah Cyrus",
+      "genre": "Country",
+      "duration_seconds": 236,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 236,
+      "source": "https://www.qobuz.com/us-en/album/where-ive-been-isnt-where-im-going-the-complete-edition-shaboozey/zmhr59oxydk4b",
+      "reason": "Exact Shaboozey/Noah Cyrus 3:56 recording; American Dogwood/EMPIRE original Country album on https://music.apple.com/us/album/where-ive-been-isnt-where-im-going/1737085577."
+    },
+    {
+      "id": "6a6ae07412393f306ecbcbdb",
+      "title": "I Had Some Help",
+      "artist": "Post Malone, Morgan Wallen",
+      "genre": "Country",
+      "duration_seconds": 178,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 178,
+      "source": "https://www.qobuz.com/us-en/album/i-had-some-help-morgan-wallen-post-malone/vzoypbcvrz0oa",
+      "reason": "Mercury/Republic single Country exact collaboration and 2:58."
+    },
+    {
+      "id": "6a6ae03a62585fcf4fb3b101",
+      "title": "Choosin' Texas",
+      "artist": "Ella Langley",
+      "genre": "Country",
+      "duration_seconds": 232,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 232,
+      "source": "https://www.qobuz.com/us-en/album/choosin-texas-ella-langley/eh0y47n0tnrzb",
+      "reason": "Ella Langley single 3:52 exact; SAWGOD/Columbia Country on https://music.apple.com/us/album/choosin-texas-single/1844932149."
+    },
+    {
+      "id": "6a6adfeda56660b2f6dfb1ee",
+      "title": "4x4xU",
+      "artist": "Lainey Wilson",
+      "genre": "Country",
+      "duration_seconds": 239,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 239,
+      "source": "https://www.qobuz.com/us-en/album/whirlwind-lainey-wilson/mkp51yinw9166",
+      "reason": "Broken Bow album track 3:59; Country original Whirlwind on https://music.apple.com/us/album/whirlwind/1744255381."
+    },
+    {
+      "id": "6a6adfa983110bed8d8b10f8",
+      "title": "'Til You Can't",
+      "artist": "Cody Johnson",
+      "genre": "Country",
+      "duration_seconds": 224,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 224,
+      "source": "https://www.qobuz.com/us-en/album/til-you-cant-longer-than-she-did-cody-johnson/mglnh2rxq6e8a",
+      "reason": "Exact 3:44 CoJo Music/Warner Nashville country release."
+    },
+    {
+      "id": "6a66bc7944315602084d8596",
+      "title": "A Bar Song (Tipsy)",
+      "artist": "Shaboozey",
+      "genre": "Country",
+      "duration_seconds": 171,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Country",
+      "referenceSeconds": 171,
+      "source": "https://www.qobuz.com/us-en/album/a-bar-song-tipsy-shaboozey/d6tc6u4tshf5a",
+      "reason": "American Dogwood/EMPIRE original Country crossover single 2:51. Both clean and explicit share Country."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
