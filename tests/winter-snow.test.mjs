@@ -199,3 +199,10 @@ test("long top ice includes prominent long drops and much shorter neighboring ic
  const gaps=teeth.slice(1).map((i,j)=>i.x-teeth[j].x);
  assert.ok(Math.max(...gaps)-Math.min(...gaps)>6);
  });
+
+test("winter ice keeps the requested soft blue bloom on both hanging and detached pieces",()=>{
+ const code=readFileSync(new URL("../src/lib/winterIce.js",import.meta.url),"utf8");
+ assert.match(code,/shadowColor="rgba\(135,195,240,\.37\)";ctx\.shadowBlur=2\.3/);
+ assert.match(code,/shadowColor="rgba\(135,195,240,\.37\)";ctx\.shadowBlur=2\.0/);
+ assert.match(code,/rgba\(184,217,243,\.62\)/);
+});
