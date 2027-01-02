@@ -3,7 +3,7 @@ import { initialDockCollapse, mobileDockCollapseStep, isInwardDockSwipe, resetDo
 
 const scrollOwner = target => target === document || target === document.documentElement || target === document.body
   ? document.scrollingElement : target?.matches?.(".app-content, .desktop-workspace") ? target : null;
-const excluded = target => target?.closest?.(".mobile-tab-bar, .player-surface, [role=dialog], [role=menu], input, textarea, select, [contenteditable], [role=slider]");
+const excluded = target => target?.closest?.(".mobile-tab-bar, .player-surface, .public-pet-runway, [role=dialog], [role=menu], input, textarea, select, [contenteditable], [role=slider]");
 const clock = () => performance.now();
 
 export function useMobileDockCollapse({ enabled, blocked, forceOpen=false, route, navRef, edge = "bottom", scopeRef=null, scrollSelector=".app-content,.desktop-workspace", paneSelector=".mobile-nav-pill,.mobile-nav-search", focusSelector=".mobile-nav-tab", mediaQuery="(max-width: 767px)", extraExcluded="", hideSwipeThreshold=32 }) {

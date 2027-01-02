@@ -84,3 +84,16 @@ export function petRunway(dock,edge,viewport,obstacles=[]){
  const [a,z]=best;
  return {x:vertical?cross:a,y:vertical?a:cross,travel:Math.max(0,z-a-S),vertical,angle:edge==="top"?180:edge==="left"?90:edge==="right"?-90:0};
 }
+
+// Grab/drag never leaves the measured runway or covers navigation. On release,
+// restart the existing patrol at the matching phase rather than jumping back.
+export function petDragPosition(origin,delta,travel){
+ if(![origin,delta,travel].every(Number.isFinite))return 0;
+ return Math.max(0,Math.min(Math.max(0,travel),origin+delta));
+}
+export function petPatrolDelay(position,travel,direction=1){
+ if(!Number.isFinite(travel)||travel<=0)return 0;
+ const progress=petDragPosition(position,0,travel)/travel;
+ const fraction=direction<0 ? .58+.32*(1-progress):.08+.32*progress;
+ return -27*fraction;
+}

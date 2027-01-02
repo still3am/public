@@ -107,3 +107,31 @@
 .public-pet-stage>.public-pixel-pet{width:174px;height:174px;filter:drop-shadow(0 4px 6px #0002)}
 .public-pixel-pet image{image-rendering:pixelated}
 .public-pet-runway .public-pixel-pet{width:44px;height:44px;filter:drop-shadow(0 1px 1px #0002)}
+
+/* A companion can be picked up without dragging or collapsing the nav. */
+.public-pet-traveler,.public-pet-runway .public-pet-art,.public-pet-runway .public-digital-pose{animation-delay:var(--pet-phase-delay,0s)}
+.public-pet-button{touch-action:none;cursor:grab;-webkit-user-drag:none}
+.public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-traveler{animation:none;transform:translate(var(--pet-grab-x,0px),var(--pet-grab-y,0px))}
+.public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-art{animation:none;transform:scaleX(var(--pet-forward))}
+.public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-button{cursor:grabbing}
+.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:rotate(var(--pet-angle)) translateY(-6px);transition:transform .12s ease}
+.public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-digital-pose{animation:none!important;visibility:hidden}
+.public-pet-runway:is([data-gesture=holding],[data-gesture=petting]) .public-digital-pose-idle,.public-pet-runway[data-gesture=dragging] .public-digital-pose-walk{visibility:visible}
+.public-pet-runway[data-gesture]:not([data-gesture=idle]) :is(.public-pet-nap,.public-pet-music){display:none}
+.public-pet-runway[data-gesture=petting] .pet-cat{animation:public-pet-purr .43s ease-in-out infinite alternate}
+.public-pet-love{position:absolute;right:0;top:0;font:900 12px/1 system-ui;color:#f09abc;z-index:4;pointer-events:none;animation:public-pet-love .85s ease-in-out infinite}
+@keyframes public-pet-purr{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(3deg) translateY(-2px)}}
+@keyframes public-pet-love{0%{opacity:0;transform:translateY(0) scale(.65)}35%{opacity:1;transform:translateY(-7px) scale(1)}100%{opacity:0;transform:translateY(-17px) scale(.85)}}
+.public-pet-runway[data-reacting=true][data-species=frog] .pet-cat{animation:public-pet-frog .95s ease both}
+.public-pet-runway[data-reacting=true][data-species=rabbit] .pet-cat{animation:public-pet-rabbit 1.1s ease both}
+.public-pet-runway[data-reacting=true][data-species=penguin] .pet-cat{animation:public-pet-waddle .95s ease both}
+.public-pet-runway[data-reacting=true][data-species=turtle] .pet-cat{animation:public-pet-turtle 1.1s ease both}
+.public-pet-runway[data-reacting=true][data-species=turtle] .public-digital-pose-walk{visibility:hidden}
+.public-pet-runway[data-reacting=true][data-species=turtle] .public-digital-pose-sleep{visibility:visible}
+.public-pet-runway[data-reacting=true][data-species=otter] .pet-cat{animation:public-pet-otter 1.05s ease both}
+@keyframes public-pet-frog{0%,100%{transform:translateY(0)}15%{transform:scale(1.12,.78)}45%{transform:translateY(-18px) scale(.92,1.07)}77%{transform:scale(1.12,.83)}}
+@keyframes public-pet-rabbit{0%,100%{transform:translateY(0)}22%{transform:translateY(-11px)}43%{transform:translateY(0) scale(1.08,.9)}70%{transform:translateY(-9px)}}
+@keyframes public-pet-waddle{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-12deg) translateY(-2px)}50%{transform:rotate(11deg) translateY(-2px)}}
+@keyframes public-pet-turtle{0%,100%{transform:scale(1)}35%,60%{transform:scale(.87,.88) translateY(2px)}}
+@keyframes public-pet-otter{0%,100%{transform:rotate(0)}35%{transform:rotate(-15deg) translateY(-6px)}65%{transform:rotate(12deg) translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:rotate(var(--pet-angle));transition:none}.public-pet-love{animation:none!important;opacity:1}}

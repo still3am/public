@@ -3,7 +3,7 @@ import {createPortal} from "react-dom";
 import {useAuth} from "@/lib/AuthContext";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {PetArt,EggArt} from "./PetArt";
-import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway} from "@/lib/publicPet";
+import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay} from "@/lib/publicPet";
 import "./pet.css";
 
 const empty=()=>null;
@@ -69,7 +69,7 @@ export function PetEggButton({uid}){
     <div className="public-pet-name"><label htmlFor="public-pet-name">Name</label><input id="public-pet-name" maxLength={24} value={name} onChange={e=>{setName(e.target.value);setMessage("");}} placeholder={PET_KINDS[pet.kind].name}/></div>
     {name.trim()!==pet.name&&<button type="button" className="public-pet-secondary" onClick={rename}>Save name</button>}
     <button type="button" className="public-pet-primary" onClick={()=>save({...pet,visible:!pet.visible})}>{pet.visible?"Let them rest":"Bring to navigation"}</button>
-    <p className="public-pet-hint">Tap {pet.name} on the dock to play.</p>
+    <p className="public-pet-hint">Tap, hold or drag {pet.name} on the dock.</p>
     {confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on this device.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" onClick={()=>{if(returnToEgg()){setConfirmReset(false);setName(PET_DEFAULT);}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:<button type="button" className="public-pet-reset-link" onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}
    </>}
    <p className="public-pet-hint public-pet-local">{temporary?"Device storage unavailable • session only":"Private • on this device"}</p>
@@ -140,10 +140,47 @@ function useRunway(enabled,route){
 }
 export default function PetCompanion({uid,route,hidden=false,listening=false}){
  const {pet}=usePet(uid),show=!!(uid&&pet?.visible&&!hidden);
- const runway=useRunway(show,route),[play,setPlay]=useState(false),[playTick,setPlayTick]=useState(0),timer=useRef(null);
- useEffect(()=>()=>clearTimeout(timer.current),[]);
- useEffect(()=>{if(!show||!runway){clearTimeout(timer.current);setPlay(false);}},[show,!!runway]);
+ const runway=useRunway(show,route);
+ const [play,setPlay]=useState(false),[playTick,setPlayTick]=useState(0),[gesture,setGesture]=useState("idle"),[phase,setPhase]=useState(0);
+ const host=useRef(null),grab=useRef(null),timer=useRef(null),holdTimer=useRef(null);
+ const reset=()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);grab.current=null;setGesture("idle");setPlay(false);};
+ useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);},[]);
+ useEffect(()=>{reset();},[show,route,runway?.angle]);
  if(!show||!runway)return null;
  const interact=()=>{clearTimeout(timer.current);setPlay(true);setPlayTick(n=>n+1);timer.current=setTimeout(()=>setPlay(false),1150);};
- return createPortal(<div className="public-pet-runway" data-pet-edge={runway.angle===180?"top":runway.angle===90?"left":runway.angle===-90?"right":"bottom"} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-listening={listening?"true":"false"} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-angle":runway.angle+"deg","--pet-forward":runway.angle===180||runway.angle===-90?-1:1}}><div className="public-pet-traveler"><button type="button" className="public-pet-button" aria-label={"Play with "+pet.name} title={pet.name} onClick={interact}><span className="public-pet-orient"><PetArt key={playTick} kind={pet.kind} seed={pet.seed}/><span className="public-pet-nap" aria-hidden="true">zZ</span>{play&&<span key={playTick} className="public-pet-heart" aria-hidden="true">♥</span>}{listening&&!play&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span></button></div></div>,document.body);
+ const place=(position,vertical)=>{
+  host.current?.style.setProperty("--pet-grab-x",(vertical?0:position)+"px");
+  host.current?.style.setProperty("--pet-grab-y",(vertical?position:0)+"px");
+ };
+ function begin(event){
+  if(event.isPrimary===false||event.button!==0||grab.current||!host.current)return;
+  const b=event.currentTarget.getBoundingClientRect(),r=host.current.getBoundingClientRect();
+  const position=petDragPosition(runway.vertical?b.top-r.top:b.left-r.left,0,runway.travel);
+  grab.current={id:event.pointerId,x:event.clientX,y:event.clientY,origin:position,position,travel:runway.travel,vertical:runway.vertical,moved:false,dir:1};
+  try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
+  clearTimeout(timer.current);setPlay(false);place(position,runway.vertical);setGesture("holding");
+  clearTimeout(holdTimer.current);holdTimer.current=setTimeout(()=>{if(grab.current&&!grab.current.moved)setGesture("petting");},330);
+ }
+ function move(event){
+  const g=grab.current;if(!g||g.id!==event.pointerId)return;
+  const dx=event.clientX-g.x,dy=event.clientY-g.y;
+  if(!g.moved&&Math.hypot(dx,dy)<6)return;
+  if(!g.moved){g.moved=true;clearTimeout(holdTimer.current);setGesture("dragging");}
+  const next=petDragPosition(g.origin,g.vertical?dy:dx,g.travel);
+  if(Math.abs(next-g.position)>.25)g.dir=Math.sign(next-g.position);
+  g.position=next;place(next,g.vertical);
+  if(event.cancelable)event.preventDefault();
+ }
+ function end(event,cancel=false){
+  const g=grab.current;if(!g||g.id!==event.pointerId)return;
+  grab.current=null;clearTimeout(holdTimer.current);
+  try{if(event.currentTarget.hasPointerCapture?.(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}catch{}
+  setPhase(petPatrolDelay(g.position,g.travel,g.dir));setGesture("idle");
+  if(!cancel)interact();
+ }
+ const click=event=>{if(event.detail===0)interact();};
+ return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge={runway.angle===180?"top":runway.angle===90?"left":runway.angle===-90?"right":"bottom"} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-angle":runway.angle+"deg","--pet-forward":runway.angle===180||runway.angle===-90?-1:1,"--pet-phase-delay":phase+"s"}}>
+  <div className="public-pet-traveler"><button type="button" className="public-pet-button" aria-label={"Play with "+pet.name} aria-description="Tap to play, hold to pet, or drag along the navigation bar." title={pet.name} onClick={click} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={event=>end(event,true)} onLostPointerCapture={event=>end(event,true)}>
+   <span className="public-pet-orient"><PetArt key={playTick} kind={pet.kind} seed={pet.seed}/><span className="public-pet-nap" aria-hidden="true">zZ</span>{play&&<span key={playTick} className="public-pet-heart" aria-hidden="true">♥</span>}{gesture==="petting"&&<span className="public-pet-love" aria-hidden="true">♥</span>}{listening&&!play&&gesture==="idle"&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span>
+  </button></div></div>,document.body);
 }
