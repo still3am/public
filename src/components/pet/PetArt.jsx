@@ -1,7 +1,7 @@
-import React from "react";
+import React, {useId} from "react";
 // Original PUBLIC mascot: a tiny charcoal cat with chartreuse-gold eyes.
 // SVG parts are separated so paws, ears, tail and face can animate independently.
-export function PetArt({className=""}){
+function CatArt({className=""}){
  return <svg className={"public-pet-art "+className} viewBox="0 0 56 48" aria-hidden="true" fill="none">
   <ellipse className="pet-shadow" cx="28" cy="44" rx="17" ry="2.6" fill="#080a10" opacity=".23"/>
   <g className="pet-cat">
@@ -18,4 +18,52 @@ export function PetArt({className=""}){
   </g>
  </svg>;
 }
-export function EggArt({className=""}){return <svg className={className} viewBox="0 0 52 60" aria-hidden="true" fill="none"><path d="M26 4C14 4 5 24 5 38a21 21 0 1 0 42 0C47 24 38 4 26 4Z" fill="currentColor" fillOpacity=".1" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="m8 30 11-3 6 7 7-9 12 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 19c1-4 4-7 6-8" stroke="currentColor" opacity=".58" strokeWidth="2.8" strokeLinecap="round"/><path d="m35 43-3 4 3 1-1 5 5-7-4-1Z" fill="#bccd76"/></svg>}
+function RabbitArt({className=""}){
+ const id=useId();
+ return <svg className={"public-pet-art "+className} viewBox="0 0 56 48" aria-hidden="true">
+  <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fff5e7"/><stop offset="1" stopColor="#dcd1d2"/></linearGradient></defs>
+  <ellipse cx="28" cy="45" rx="18" ry="2.5" fill="#080a10" opacity=".18"/>
+  <g className="pet-cat">
+   <circle className="pet-tail" cx="11" cy="34" r="6" fill="#f8e9dd" stroke="#baa9ab" strokeWidth=".85"/>
+   <ellipse cx="28" cy="35" rx="16" ry="10" fill="#e3d5d4" stroke="#bfaeae" strokeWidth="1"/>
+   <g className="pet-paw pet-paw-back"><ellipse cx="20" cy="42" rx="5" ry="2.8" fill="#cbbabd"/></g><g className="pet-paw pet-paw-front"><ellipse cx="38" cy="42" rx="5" ry="2.8" fill="#cbbabd"/></g>
+   <path d="M22 20C15 15 14 3 20 1c6-1 8 10 8 18M35 19c0-10 3-19 9-18 6 2 3 15-4 20" fill="#f9e8de" stroke="#c2b0b1" strokeWidth="1.1"/>
+   <path d="M21 5q-3 6 4 13m18-13q3 6-4 13" stroke="#e7afb9" strokeWidth="3" strokeLinecap="round"/>
+   <ellipse cx="32" cy="28" rx="19" ry="15" fill={"url(#"+id+")"} stroke="#bca8a9" strokeWidth="1.2"/>
+   <g className="pet-eyes"><ellipse cx="25" cy="27" rx="3.6" ry="4.3" fill="#4a3740"/><ellipse cx="40" cy="27" rx="3.6" ry="4.3" fill="#4a3740"/><circle cx="24" cy="25.5" r="1.1" fill="#fff"/><circle cx="39" cy="25.5" r="1.1" fill="#fff"/></g>
+   <ellipse cx="20" cy="33" rx="3.4" ry="1.8" fill="#efb6bc" opacity=".8"/><ellipse cx="45" cy="33" rx="3.4" ry="1.8" fill="#efb6bc" opacity=".8"/>
+   <path d="m30 32 5 .1-2.5 2.5Z" fill="#bd7b8b"/><path d="M32.5 34.5q-2 3-5 .8m5-.8q2 3 5 .8" fill="none" stroke="#8b6870" strokeWidth=".8" strokeLinecap="round"/>
+  </g>
+ </svg>;
+}
+function OrbitArt({className=""}){
+ const id=useId();
+ return <svg className={"public-pet-art "+className} viewBox="0 0 56 48" aria-hidden="true"><defs><radialGradient id={id} cx=".25" cy=".18" r=".9"><stop stopColor="#eef8ff"/><stop offset=".58" stopColor="#a6d7ff"/><stop offset="1" stopColor="#6f95d9"/></radialGradient></defs>
+  <ellipse cx="28" cy="44" rx="15" ry="2" opacity=".2" fill="#0c1328"/>
+  <g className="pet-cat">
+   <path className="pet-tail" d="M12 29C-1 12 37-1 49 15" fill="none" stroke="#b9d9ff" strokeWidth="1.6" opacity=".75" strokeLinecap="round"/>
+   <path d="M28 4c11 0 20 11 20 23S39 43 28 43 8 39 8 27 17 4 28 4Z" fill={"url(#"+id+")"} stroke="#6b90cf" strokeWidth="1.1"/>
+   <path d="M15 20c.8-6 7-11 13-12" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="2" strokeLinecap="round"/>
+   <path className="pet-paw pet-paw-back" d="M17 41q-4 4-6 0" fill="none" stroke="#8caee8" strokeWidth="4" strokeLinecap="round"/><path className="pet-paw pet-paw-front" d="M38 41q4 4 7 0" fill="none" stroke="#8caee8" strokeWidth="4" strokeLinecap="round"/>
+   <g className="pet-eyes"><ellipse cx="22" cy="26" rx="4.6" ry="5.2" fill="#25365f"/><ellipse cx="36" cy="26" rx="4.6" ry="5.2" fill="#25365f"/><circle cx="20.5" cy="24" r="1.4" fill="#fff"/><circle cx="34.5" cy="24" r="1.4" fill="#fff"/></g>
+   <path d="M26 33q3 3 6 0" fill="none" stroke="#3e5684" strokeWidth="1.6" strokeLinecap="round"/>
+   <path d="m43 7 1.8 3.8 4.2 1-4.2 1.3L43 17l-1.8-3.9-4.2-1.3 4.2-1Z" fill="#fff4c6"/>
+  </g>
+ </svg>;
+}
+export function PetArt({kind="cat",className=""}){
+ return kind==="rabbit"?<RabbitArt className={className}/>:kind==="orbit"?<OrbitArt className={className}/>:<CatArt className={className}/>;
+}
+export function EggArt({kind="cat",className=""}){
+ const id=useId(),colors=kind==="rabbit"?["#fff4ef","#d3a3b5"]:kind==="orbit"?["#e6f8ff","#82b1ef"]:["#d9e9e3","#61717c"];
+ return <svg className={className} viewBox="0 0 64 76" aria-hidden="true" fill="none">
+ <defs><radialGradient id={id} cx=".28" cy=".18" r=".95"><stop stopColor={colors[0]}/><stop offset=".57" stopColor={colors[1]}/><stop offset="1" stopColor="#29333e"/></radialGradient></defs>
+ <ellipse cx="31.5" cy="69" rx="22" ry="4" fill="#070b15" opacity=".21"/>
+ <path d="M32 4C19 4 7 27 7 43c0 15 11 25 25 25s25-10 25-25C57 27 45 4 32 4Z" fill={"url(#"+id+")"} stroke="#ffffff" strokeOpacity=".7" strokeWidth="1.2"/>
+ <path d="M13 36 24 31l7 9 7-10 15 5" stroke="#31434e" strokeOpacity=".85" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round"/>
+ <path d="M13 35 24 30l7 9 7-10 15 5" stroke="#fff" strokeOpacity=".6" strokeWidth=".7" strokeLinejoin="round"/>
+ <path d="M17 26c1-7 5-12 8-15" stroke="#fff" opacity=".65" strokeWidth="3.3" strokeLinecap="round"/>
+ <path d="m43 46 1.5 5.5 5.7 1.7-5.7 1.5-1.5 5.8-1.8-5.8-5.4-1.5 5.4-1.7Z" fill="#eff8d7" opacity=".9"/>
+ <path d="M14 48c3 13 15 18 27 15" stroke="#fff" strokeOpacity=".28" strokeWidth="1.3" strokeLinecap="round"/>
+ </svg>;
+}

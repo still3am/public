@@ -1,15 +1,16 @@
 // A lightweight, account-specific companion. No integration or media calls.
 export const PET_EVENT="public:pet:change";
 export const PET_DEFAULT="Midnight";
+export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
 export const petKey=uid=>typeof uid==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(uid)?"public:pet:v1:"+uid:null;
 export function normalizePet(raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
-  if(!data||data.kind!=="cat"||data.hatched!==true)return null;
-  return {kind:"cat",hatched:true,name:(typeof data.name==="string"?data.name.trim().slice(0,24):"")||PET_DEFAULT,visible:data.visible!==false};
+  if(!data||!Object.hasOwn(PET_KINDS,data.kind)||data.hatched!==true)return null;
+  return {kind:data.kind,hatched:true,name:(typeof data.name==="string"?data.name.trim().slice(0,24):"")||PET_KINDS[data.kind].name,visible:data.visible!==false};
  }catch{return null;}
 }
-export function hatchPet(name=PET_DEFAULT){return normalizePet({kind:"cat",hatched:true,name,visible:true});}
+export function hatchPet(name,kind="cat"){return normalizePet({kind,hatched:true,name,visible:true});}
 export const PET_SIZE=44;
 const validRect=r=>r&&[r.left,r.right,r.top,r.bottom].every(Number.isFinite)&&r.right>r.left&&r.bottom>r.top;
 const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;

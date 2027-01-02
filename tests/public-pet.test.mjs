@@ -6,7 +6,7 @@ const r=(left,top,right,bottom)=>({left,top,right,bottom});
 const viewport={width:390,height:844};
 test('pets are opt-in, validated, scoped per account',()=>{
  assert.equal(normalizePet(null),null);assert.equal(normalizePet('malformed'),null);
- assert.equal(normalizePet({kind:'dragon',hatched:true}),null);
+ assert.equal(normalizePet({kind:'dragon',hatched:true}),null);assert.equal(hatchPet(undefined,'rabbit').name,'Mochi');assert.equal(hatchPet(undefined,'orbit').name,'Orbit');assert.equal(hatchPet('Star','orbit').kind,'orbit');assert.equal(hatchPet('bad','dragon'),null);
  assert.notEqual(petKey('ownerA'),petKey('ownerB'));assert.equal(petKey(''),null);assert.equal(petKey('owner/other'),null);
  assert.deepEqual(hatchPet('  Moon  '),{kind:'cat',hatched:true,name:'Moon',visible:true});
  assert.equal(normalizePet({...hatchPet(),visible:false}).visible,false);
