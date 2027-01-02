@@ -31,17 +31,15 @@
  95.8333%{transform:translate(calc(var(--pet-travel-x)*0.09431),calc(var(--pet-travel-y)*0.59129))}
  100%{transform:translate(calc(var(--pet-travel-x)*0.08),calc(var(--pet-travel-y)*0.48))}
 }
-@keyframes public-pet-flight-turn{0%,46%{transform:scaleX(1)}48%{transform:scaleX(.65)}50%{transform:scaleX(.08)}52%{transform:scaleX(-.65)}54%,96%{transform:scaleX(-1)}98%{transform:scaleX(-.45)}100%{transform:scaleX(1)}}
-.public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-idle{animation:public-pet-flight-fold .64s step-end infinite!important}
-.public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-walk{animation:public-pet-flight-open .64s step-end infinite!important}
+@keyframes public-pet-flight-turn{0%,49.8%{transform:scaleX(1)}50%,99.8%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-idle{animation:public-pet-flight-fold var(--pet-wing-cycle,.64s) step-end infinite!important}
+.public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-walk{animation:public-pet-flight-open var(--pet-wing-cycle,.64s) step-end infinite!important}
 .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-sleep{animation:none!important;visibility:hidden}
-.public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-pet-actor{animation:public-pet-air-bob 1.28s ease-in-out infinite}
-.public-pet-runway[data-motion=fly][data-species=songbird] .public-digital-pose{animation-duration:.44s!important}
-.public-pet-runway[data-motion=fly][data-species=bat] .public-digital-pose{animation-duration:.52s!important}
-.public-pet-runway[data-motion=fly][data-species=butterfly] .public-digital-pose{animation-duration:.36s!important}
+.public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-pet-actor{animation:public-pet-air-bob var(--pet-bob-cycle,1.28s) ease-in-out infinite}
+
 @keyframes public-pet-flight-fold{0%,100%{visibility:visible}50%{visibility:hidden}}
 @keyframes public-pet-flight-open{0%,100%{visibility:hidden}50%{visibility:visible}}
-@keyframes public-pet-air-bob{0%,100%{transform:translateY(0) rotate(-2deg)}25%{transform:translateY(-2px) rotate(.5deg)}50%{transform:translateY(-4px) rotate(2deg)}75%{transform:translateY(-2px) rotate(.5deg)}}
+@keyframes public-pet-air-bob{0%,100%{transform:translateY(0) rotate(calc(-1 * var(--pet-air-bank,2deg)))}25%{transform:translateY(calc(-.5 * var(--pet-air-lift,4px))) rotate(.5deg)}50%{transform:translateY(calc(-1 * var(--pet-air-lift,4px))) rotate(var(--pet-air-bank,2deg))}75%{transform:translateY(calc(-.5 * var(--pet-air-lift,4px))) rotate(.5deg)}}
 .public-pet-balloon{position:absolute;z-index:0;left:-5px;top:-43px;width:54px;height:76px;pointer-events:none;filter:drop-shadow(0 2px 2px #0003)}
 .public-pet-balloon-basket{position:absolute;bottom:2px;left:10px;width:24px;height:10px;background:repeating-linear-gradient(0deg,#a97746 0 2px,#dfb473 2px 4px);border:2px solid #6e4b33;border-radius:0 0 4px 4px;clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);pointer-events:none;z-index:3}
 .public-pet-runway[data-motion=balloon] .public-pet-art{width:33px;height:33px;left:5px;bottom:6px;filter:none}
@@ -52,7 +50,7 @@
 @keyframes public-pet-balloon-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 .public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture]:not([data-gesture=idle]) .public-pet-traveler{animation:none;transform:translate(var(--pet-grab-x,0px),var(--pet-grab-y,0px))}
 @media(prefers-reduced-motion:reduce){
- .public-pet-runway:is([data-motion=fly],[data-motion=balloon]) .public-pet-traveler{animation:none!important;transform:translate(calc(var(--pet-travel-x)*.08),calc(var(--pet-travel-y)*.48))}
+ .public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=idle] .public-pet-traveler{animation:none!important;transform:translate(clamp(0px,var(--pet-reduced-x,calc(var(--pet-travel-x)*.08)),var(--pet-travel-x)),clamp(0px,var(--pet-reduced-y,calc(var(--pet-travel-y)*.48)),var(--pet-travel-y)))}
  .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose{animation:none!important}
  .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) .public-digital-pose-idle{visibility:visible!important}
  .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) :is(.public-digital-pose-walk,.public-digital-pose-sleep){visibility:hidden!important}
@@ -67,11 +65,50 @@
 .public-pet-runway[data-motion=balloon] .public-pet-art{width:40px;height:40px;left:2px;bottom:7px;filter:drop-shadow(0 1px 1px #0004)}
 .public-pet-runway[data-motion=balloon] .public-pet-balloon{left:-16px;top:-72px;width:76px;height:108px;image-rendering:pixelated}
 .public-pet-runway[data-motion=balloon] .public-pet-balloon-basket{left:-16px;width:76px;height:22px;bottom:0;overflow:hidden;background:none;border:0;border-radius:0;clip-path:none}
-.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=gliding] .public-pet-traveler{animation:none;transform:translate(var(--pet-return-x,0px),var(--pet-return-y,0px));transition:transform .5s cubic-bezier(.22,.75,.32,1)}
+.public-pet-runway:is([data-motion=fly],[data-motion=balloon]):is([data-gesture=gliding],[data-gesture=landing]) .public-pet-traveler{animation:none;transform:translate(var(--pet-return-x,0px),var(--pet-return-y,0px));transition:transform var(--pet-transition,.5s) cubic-bezier(.22,.75,.32,1)}
 .public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=dragging] .public-pet-traveler{transition:none}
 @media(prefers-reduced-motion:reduce){.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=gliding] .public-pet-traveler{transition:none!important}}
 
 .public-pet-runway[data-motion=balloon] .public-pet-balloon-basket img{position:absolute;left:0;bottom:0;width:76px;height:101.33px;max-width:none;image-rendering:pixelated;pointer-events:none;user-select:none}
 
-.public-pet-runway[data-motion=fly][data-species=phoenix] .public-digital-pose{animation-duration:.42s!important}
-.public-pet-runway[data-motion=fly][data-species=griffin] .public-digital-pose{animation-duration:.56s!important}
+/* Natural wingbeats and body banking use a separate clock per species. */
+.public-pet-runway[data-motion=fly][data-species=owl]{--pet-wing-cycle:.86s;--pet-bob-cycle:2.4s;--pet-air-lift:3px;--pet-air-bank:2deg}
+.public-pet-runway[data-motion=fly][data-species=dragon]{--pet-wing-cycle:.7s;--pet-bob-cycle:1.7s;--pet-air-lift:6px;--pet-air-bank:4deg}
+.public-pet-runway[data-motion=fly][data-species=songbird]{--pet-wing-cycle:.44s;--pet-bob-cycle:.88s;--pet-air-lift:3px;--pet-air-bank:4deg}
+.public-pet-runway[data-motion=fly][data-species=bat]{--pet-wing-cycle:.52s;--pet-bob-cycle:1.04s;--pet-air-lift:5px;--pet-air-bank:5deg}
+.public-pet-runway[data-motion=fly][data-species=butterfly]{--pet-wing-cycle:.36s;--pet-bob-cycle:1.5s;--pet-air-lift:7px;--pet-air-bank:6deg}
+.public-pet-runway[data-motion=fly][data-species=phoenix]{--pet-wing-cycle:.42s;--pet-bob-cycle:1.6s;--pet-air-lift:6px;--pet-air-bank:3deg}
+.public-pet-runway[data-motion=fly][data-species=griffin]{--pet-wing-cycle:.56s;--pet-bob-cycle:1.8s;--pet-air-lift:4px;--pet-air-bank:4deg}
+.public-pet-runway[data-motion=fly][data-species=pegasus]{--pet-wing-cycle:.78s;--pet-bob-cycle:1.56s;--pet-air-lift:4px;--pet-air-bank:2deg}
+.public-pet-runway[data-motion=fly][data-species=celestialserpent]{--pet-wing-cycle:1.14s;--pet-bob-cycle:2.6s;--pet-air-lift:5px;--pet-air-bank:6deg}
+/* A pointer release must not leave the traveler frozen under the finger or
+   retain a stale hover state on touch. Keyboard focus remains stationary. */
+.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=idle][data-reacting=false]:not(:has(.public-pet-button:focus-visible)) :is(.public-pet-traveler,.public-pet-art){animation-play-state:running}
+.public-pet-runway[data-motion=fly] :is(.public-pet-traveler,.public-pet-art){--pet-flight-easing:linear}
+.public-pet-runway[data-motion=fly] .public-pet-art{animation-timing-function:step-end}
+.public-pet-runway[data-motion=fly][data-gesture=gliding] .public-pet-actor{animation:public-pet-air-bob var(--pet-bob-cycle,1.28s) ease-in-out infinite}
+.public-pet-runway[data-motion=fly][data-gesture=gliding] .public-digital-pose-idle{animation:public-pet-flight-fold var(--pet-wing-cycle,.64s) step-end infinite!important}
+.public-pet-runway[data-motion=fly][data-gesture=gliding] .public-digital-pose-walk{animation:public-pet-flight-open var(--pet-wing-cycle,.64s) step-end infinite!important}
+.public-pet-runway[data-motion=fly][data-gesture=landing] .public-digital-pose-idle,
+.public-pet-runway[data-motion=fly][data-gesture=landed] .public-digital-pose-idle,
+.public-pet-runway[data-motion=balloon][data-gesture=gliding] .public-digital-pose-idle{visibility:visible}
+.public-pet-runway[data-motion=fly]:is([data-gesture=landing],[data-gesture=landed]) :is(.public-digital-pose-walk,.public-digital-pose-sleep),
+.public-pet-runway[data-motion=balloon][data-gesture=gliding] :is(.public-digital-pose-walk,.public-digital-pose-sleep){visibility:hidden}
+.public-pet-runway[data-motion=fly][data-gesture=landing] .public-pet-actor{transform:scale(.94,1.03);transition:transform var(--pet-transition,.3s) ease-out}
+.public-pet-runway[data-motion=fly][data-gesture=landed] .public-pet-actor{animation:public-pet-touchdown .65s cubic-bezier(.18,.85,.28,1) both!important}
+.public-pet-touchdown{position:absolute;bottom:2px;left:8px;width:28px;height:8px;z-index:0;border-radius:50%;background:radial-gradient(ellipse,#7892b54d,transparent 72%);transform-origin:center;animation:public-pet-touchdown-shadow .85s ease-out both;pointer-events:none}
+@keyframes public-pet-touchdown{0%{transform:translateY(-4px) scale(.92,1.08)}24%{transform:translateY(1px) scale(1.1,.86)}48%{transform:translateY(-3px) scale(.98,1.02)}100%{transform:translateY(0) scale(1)}}
+@keyframes public-pet-touchdown-shadow{0%{opacity:0;transform:scale(.45)}32%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+.public-pet-runway[data-motion=balloon] .public-pet-art{animation-name:none;animation-play-state:paused;transform:none}
+@media(prefers-reduced-motion:reduce){
+ .public-pet-runway[data-motion=fly][data-gesture] .public-pet-actor{animation:none!important;transition:none}
+ .public-pet-runway[data-motion=fly][data-gesture] .public-digital-pose-idle{visibility:visible!important;animation:none!important}
+ .public-pet-runway[data-motion=fly][data-gesture] :is(.public-digital-pose-walk,.public-digital-pose-sleep){visibility:hidden!important;animation:none!important}
+ .public-pet-touchdown{display:none}
+}
+
+/* Ground companions settle with a spring and a tiny contact shadow at the
+   exact drop position instead of teleporting to a new patrol phase. */
+.public-pet-runway[data-motion=perch][data-reaction=land] .public-pet-actor{animation:public-pet-ground-settle .74s cubic-bezier(.18,.85,.3,1) both}
+@keyframes public-pet-ground-settle{0%{transform:translateY(-6px) scale(.94,1.06)}25%{transform:translateY(0) scale(1.11,.84)}48%{transform:translateY(-3px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.public-pet-runway[data-motion=perch][data-reaction=land] .public-pet-actor{animation:none!important}}
