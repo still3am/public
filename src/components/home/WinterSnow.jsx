@@ -1,7 +1,8 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
-import {Snowflake} from "lucide-react";
+import {Snowflake, Smartphone} from "lucide-react";
 import {createPortal} from "react-dom";
 import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain,desktopSnowGeometry,winterDockKind,breakIciclePieces,addFallingIce,advanceFallingIce,paintFallingIce} from "@/lib/winterSnow";
+import {neutralSnowTilt,snowTiltVector,smoothSnowTilt,snowOrientationPermission,requestSnowOrientation,snowScreenAngle} from "@/lib/winterTilt";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -10,7 +11,7 @@ const readPreference=()=>{try{return snowPreference(window.localStorage.getItem(
 function reducedMotion(){return typeof window!=="undefined"&&window.matchMedia?.(QUERY)?.matches===true;}
 
 /** A single capped canvas; no per-particle React renders or integration requests. */
-function SnowCanvas({riseOnMount=false}){
+function SnowCanvas({riseOnMount=false,onMotionAvailable}){
   const ref=useRef(null),desktopRef=useRef(null);
   useLayoutEffect(()=>{
     const canvas=ref.current;
@@ -19,6 +20,22 @@ function SnowCanvas({riseOnMount=false}){
     let width=0,height=0,flakes=[],raf=0,last=0,previous=0,stopped=false;
     let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0,lastMotion=0,hand=null;
     const powder=[],shards=[],banks=new Map();let collisionCaps=[],lastGeometry=0,desktopLayout="";
+    let tiltTarget=neutralSnowTilt(),tilt=neutralSnowTilt(),tiltSample=null,motionListening=false,motionSeen=false;
+    const orient=event=>{
+      if(stopped||document.hidden)return;
+      const next=snowTiltVector(event.beta,event.gamma,snowScreenAngle(window));
+      if(!next)return;
+      tiltSample={beta:event.beta,gamma:event.gamma};tiltTarget=next;
+      if(!motionSeen){motionSeen=true;onMotionAvailable?.("granted");}
+    };
+    const rotateTilt=()=>{
+      if(tiltSample)tiltTarget=snowTiltVector(tiltSample.beta,tiltSample.gamma,snowScreenAngle(window))||neutralSnowTilt();
+    };
+    function syncMotion(){
+      const wanted=!stopped&&!document.hidden&&snowOrientationPermission(window)!=="unsupported";
+      if(wanted&&!motionListening){window.addEventListener("deviceorientation",orient,{passive:true});window.addEventListener("orientationchange",rotateTilt,{passive:true});window.screen?.orientation?.addEventListener?.("change",rotateTilt);motionListening=true;}
+      else if(!wanted&&motionListening){window.removeEventListener("deviceorientation",orient);window.removeEventListener("orientationchange",rotateTilt);window.screen?.orientation?.removeEventListener?.("change",rotateTilt);motionListening=false;tiltSample=null;tiltTarget=neutralSnowTilt();tilt=neutralSnowTilt();}
+    }
     const rail=document.querySelector(".public-app aside.public-mini-rail[data-edge]");
     function resize(){
       const rect=canvas.getBoundingClientRect();
@@ -156,6 +173,7 @@ function SnowCanvas({riseOnMount=false}){
       if(!last||now-last>=(interactive?15:32)){
         const elapsed=previous?(now-previous)/1000:0;
         last=previous=now;
+        smoothSnowTilt(tilt,tiltTarget,elapsed);
         ctx.clearRect(0,0,width,height);
         if(now-lastGeometry>200||!lastGeometry){
           lastGeometry=now;
@@ -163,7 +181,7 @@ function SnowCanvas({riseOnMount=false}){
         }
         for(const f of flakes){
           const oldY=f.y;
-          advanceSnowflake(f,elapsed,width,height);
+          advanceSnowflake(f,elapsed,width,height,tilt);
           for(const {state,box} of collisionCaps){
             const index=snowBankLanding(f,oldY,state.bank,box);
             if(index>=0&&depositSnowGrain(state.bank,index,f.size)){
@@ -176,7 +194,7 @@ function SnowCanvas({riseOnMount=false}){
         }
         for(let i=powder.length-1;i>=0;i--){
           const grain=powder[i];
-          if(!advancePowder(grain,elapsed)){powder.splice(i,1);continue;}
+          if(!advancePowder(grain,elapsed,tilt)){powder.splice(i,1);continue;}
           ctx.globalAlpha=grain.opacity*Math.pow(1-grain.age/grain.life,.75);
           ctx.fillStyle=i%4===0?"#e9f4ff":"#91bee6";
           ctx.beginPath();ctx.ellipse(grain.x,grain.y,grain.size,grain.size*.85,0,0,Math.PI*2);ctx.fill();
@@ -199,7 +217,7 @@ function SnowCanvas({riseOnMount=false}){
       }
       raf=requestAnimationFrame(frame);
     }
-    const resume=()=>{resetPointer();resetTouch();powder.length=0;shards.length=0;collisionCaps=[];lastGeometry=0;if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
+    const resume=()=>{syncMotion();resetPointer();resetTouch();powder.length=0;shards.length=0;collisionCaps=[];lastGeometry=0;if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
     const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();syncBanks();}):null;
     observer?.observe(canvas);
     for(const el of document.querySelectorAll(".public-app .mobile-tab-bar .public-nav-snowcap"))observer?.observe(el);
@@ -226,7 +244,7 @@ function SnowCanvas({riseOnMount=false}){
       riseTimer=window.setTimeout(()=>canvas.removeAttribute("data-snow-rising"),2600);
     }
     return()=>{
-      stopped=true;if(raf)cancelAnimationFrame(raf);clearTimeout(riseTimer);observer?.disconnect();railObserver?.disconnect();
+      stopped=true;syncMotion();if(raf)cancelAnimationFrame(raf);clearTimeout(riseTimer);observer?.disconnect();railObserver?.disconnect();
       canvas.removeAttribute("data-snow-rising");canvas.removeAttribute("data-snow-gathering");hand=null;powder.length=0;shards.length=0;for(const el of banks.keys()){el.removeAttribute("data-snow-plowed");el.removeAttribute("data-snow-mesh-ready");}
       window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",resume);
       window.removeEventListener("pointermove",onPointer,options);window.removeEventListener("pointerdown",onPointer,options);
@@ -234,7 +252,7 @@ function SnowCanvas({riseOnMount=false}){
       window.removeEventListener("touchstart",onTouch,options);window.removeEventListener("touchmove",onTouch,options);
       window.removeEventListener("touchend",resetTouch,options);window.removeEventListener("touchcancel",resetTouch,options);
     };
-  },[riseOnMount]);
+  },[riseOnMount,onMotionAvailable]);
   return <><canvas className="public-winter-snow" ref={ref} aria-hidden="true"/>{typeof document!=="undefined"&&createPortal(<span className="public-nav-snowcap public-desktop-snowcap" ref={desktopRef} aria-hidden="true"><canvas className="public-nav-snowmesh"/></span>,document.body)}</>;
 }
 
@@ -243,6 +261,14 @@ export default function WinterSnow(){
   const [enabled,setEnabled]=useState(readPreference);
   const [reduced,setReduced]=useState(reducedMotion);
   const [riseOnMount,setRiseOnMount]=useState(false);
+  const [motionPermission,setMotionPermission]=useState(()=>typeof window!=="undefined"?snowOrientationPermission(window):"unsupported");
+  const [motionBusy,setMotionBusy]=useState(false);
+  async function enableTilt(){
+    if(reduced||motionBusy||motionPermission!=="prompt")return;
+    setMotionBusy(true);
+    const result=await requestSnowOrientation(window);
+    setMotionPermission(result);setMotionBusy(false);
+  }
   useEffect(()=>{
     const media=window.matchMedia?.(QUERY);
     if(!media)return;
@@ -257,5 +283,5 @@ export default function WinterSnow(){
     const next=!enabled;setRiseOnMount(next);setEnabled(next);
     try{window.localStorage.setItem(KEY,next?"on":"off");}catch{}
   }
-  return <><button type="button" className="public-winter-toggle" aria-label="Snow animation" aria-description="Swipe through snow to push it, or hold an open area to gather snow and drag it." aria-pressed={enabled&&!reduced} disabled={reduced} title={reduced?"Snow is paused by Reduce Motion":enabled?"Turn off snow":"Turn on snow"} onClick={toggle}><Snowflake size={20} strokeWidth={1.8} aria-hidden="true"/></button>{enabled&&!reduced&&<SnowCanvas riseOnMount={riseOnMount}/>}</>;
+  return <><button type="button" className="public-winter-toggle" aria-label="Snow animation" aria-description="Tilt your device to drift snow, swipe to push it, or hold an open area to gather snow." aria-pressed={enabled&&!reduced} disabled={reduced} title={reduced?"Snow is paused by Reduce Motion":enabled?"Turn off snow":"Turn on snow"} onClick={toggle}><Snowflake size={20} strokeWidth={1.8} aria-hidden="true"/></button>{enabled&&!reduced&&motionPermission==="prompt"&&<button type="button" className="public-winter-toggle public-winter-tilt" aria-label="Enable snow tilt" title="Enable device movement for snow" disabled={motionBusy} onClick={enableTilt}><Smartphone size={18} strokeWidth={1.8} aria-hidden="true"/></button>}{enabled&&!reduced&&<SnowCanvas riseOnMount={riseOnMount} onMotionAvailable={setMotionPermission}/>}</>;
 }

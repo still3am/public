@@ -93,3 +93,7 @@ html .public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowc
 .public-desktop-snowcap {display:none;position:fixed;z-index:41;pointer-events:none;filter:drop-shadow(0 1.5px 1.5px rgb(35 55 85 / .17));}
 .public-desktop-snowcap[data-snow-layer-visible] {display:block;}
 @media(max-width:767px),(prefers-reduced-motion:reduce){.public-desktop-snowcap{display:none!important;}}
+
+/* Only shown when the browser requires an explicit sensor permission gesture. */
+.public-winter-tilt {color:#689dc8;}
+.public-winter-tilt svg {transform:rotate(-20deg);}
