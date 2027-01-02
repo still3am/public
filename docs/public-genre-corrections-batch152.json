@@ -1,0 +1,93 @@
+{
+  "asOf": "2027-01-02T06:21:20.673Z",
+  "batch": 152,
+  "scope": "Approved published Hip-Hop recordings with positive duration. Six exact track/release metadata confirmations; no Track mutations. Broad Hip-Hop parent appropriate for Rap and Hip-Hop/Rap releases; no speculative subgenre changes.",
+  "decisions": [
+    {
+      "id": "6a6d1062fd0e775d576db680",
+      "title": "1 Chance",
+      "artist": "G Herbo",
+      "genre": "Hip-Hop",
+      "duration_seconds": 214,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 213,
+      "source": "https://music.apple.com/us/album/lil-herb/1844002075",
+      "reason": "Exact Lil Herb album Hip-Hop/Rap, label Machine/Uptown/Republic, 3:33."
+    },
+    {
+      "id": "6a69d70cda4a986edbab881a",
+      "title": "16",
+      "artist": "Baby Keem",
+      "genre": "Hip-Hop",
+      "duration_seconds": 156,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 156,
+      "source": "https://music.apple.com/us/album/the-melodic-blue/1586854099",
+      "reason": "Exact original Melodic Blue Columbia/pgLang track, 2:36, Apple album Hip-Hop/Rap."
+    },
+    {
+      "id": "6a6da4ffddd9417f5ca4e0ef",
+      "title": "2 Mazza",
+      "artist": "Smiley, Drake",
+      "genre": "Hip-Hop",
+      "duration_seconds": 192,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 191,
+      "source": "https://music.apple.com/us/album/dont-box-me-in/1819735382",
+      "reason": "OVO Don't Box Me In Hip-Hop/Rap, exact Smiley and Drake, 3:11 https://music.apple.com/us/playlist/drake-all-songs-complete-collection/pl.2c4188d9b6924ab5ab7e932c4cb2d506."
+    },
+    {
+      "id": "6a68259ad70a87e3b857f5a3",
+      "title": "2018",
+      "artist": "Rod Wave, Sadie Jean",
+      "genre": "Hip-Hop",
+      "duration_seconds": 194,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 194,
+      "source": "https://music.apple.com/us/album/nostalgia/1705141548",
+      "reason": "Alamo Nostalgia track 18 exact duet and 3:14; album Rap, broad Hip-Hop appropriate."
+    },
+    {
+      "id": "6a68259e15b6d74ca54294f1",
+      "title": "2019",
+      "artist": "Rod Wave",
+      "genre": "Hip-Hop",
+      "duration_seconds": 206,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 205,
+      "source": "https://music.apple.com/us/album/soulfly-deluxe-version/1581531934",
+      "reason": "Alamo SoulFly Deluxe opening track 3:25, Hip-Hop/Rap."
+    },
+    {
+      "id": "6a68258d1d9f3bdc89ec3b97",
+      "title": "25",
+      "artist": "Rod Wave",
+      "genre": "Hip-Hop",
+      "duration_seconds": 180,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 180,
+      "source": "https://music.apple.com/us/album/last-lap/1772368554",
+      "reason": "Alamo Last Lap Rap, 3:00 in Apple Hip-Hop Rewind https://music.apple.com/us/playlist/hip-hop-rewind/pl.1e67b19d500d424396f5b9015e8fbc88."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
