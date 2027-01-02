@@ -14,6 +14,7 @@ import QueueLibraryPicker from "@/components/QueueLibraryPicker";
 import TrackOptionsMenu from "@/components/track/TrackOptionsMenu";
 import { useTransitions } from "@/hooks/useTransitions";
 import { TRANSITION_MODES } from "@/lib/transitions";
+import {queueTransportAvailable,runQueueControl} from "@/lib/queueTransport";
 
 function QueueCover({ url }) {
   const cover = useCoverUrl(url);
@@ -55,8 +56,10 @@ function ReorderList({rows,onDragEnd,children,remote=false,connected=true}) {
   useEffect(()=>{
     const cancel=()=>finish(true);
     window.addEventListener('blur',cancel);
+    window.addEventListener('resize',cancel);
+    window.visualViewport?.addEventListener('resize',cancel);
     document.addEventListener('visibilitychange',cancel);
-    return ()=>{finish(true,true);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',cancel);};
+    return ()=>{finish(true,true);window.removeEventListener('blur',cancel);window.removeEventListener('resize',cancel);window.visualViewport?.removeEventListener('resize',cancel);document.removeEventListener('visibilitychange',cancel);};
   },[]);
   useEffect(()=>{
     if(active.current&&(!connected||!sameQueueSnapshot(active.current.rows,rows,remote))){finish(true);announce('Queue changed. Your previous order is preserved.');}
@@ -139,7 +142,9 @@ function ReorderList({rows,onDragEnd,children,remote=false,connected=true}) {
 export default function QueuePanel({ open, onClose, onNavigate, embedded = false }) {
   const p = usePlayer();
   const latestPlayer=useRef(p);latestPlayer.current=p;
-  const currentRow=(row)=>{const current=latestPlayer.current;return current.device?.connected!==false&&current.queue[row.i]?.id===row.trk.id&&(current.device?.kind==='tv'||current.queue[row.i]===row.trk);};
+  const connected=queueTransportAvailable(p);
+  const guarded=action=>runQueueControl(()=>latestPlayer.current,action);
+  const currentRow=(row)=>{const current=latestPlayer.current;return queueTransportAvailable(current)&&current.queue[row.i]?.id===row.trk.id&&(current.device?.kind==='tv'||current.queue[row.i]===row.trk);};
   const playRow=(row)=>{if(currentRow(row))latestPlayer.current.playQueueItem(row.i);};
   const removeUpcoming=(row)=>{if(currentRow(row)&&row.i>latestPlayer.current.currentIndex)latestPlayer.current.removeFromQueue(row.i);};
   const t = useTransitions();
@@ -190,12 +195,13 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
       )}
 
       <div className="queue-playback-modes" role="group" aria-label="Playback modes">
-        <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} onClick={() => p.setShuffle(!p.shuffle)}><Shuffle size={18} /></button>
-        <button type="button" aria-label={p.repeat === "off" ? "Turn repeat on" : p.repeat === "all" ? "Repeat one song" : "Turn repeat off"} title={p.repeat === "off" ? "Repeat off" : p.repeat === "all" ? "Repeat all" : "Repeat one"} aria-pressed={p.repeat !== "off"} onClick={() => p.setRepeat(p.repeat === "off" ? "all" : p.repeat === "all" ? "one" : "off")}>{p.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
-        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => Promise.resolve(p.setAutoPlayNext(!p.autoPlayNext)).catch(()=>{})}><InfinityIcon size={22} strokeWidth={2}/></button>
-        <button type="button" onClick={similar.start} aria-label="Mix" title="Mix: build a listening mix after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}><Blend size={20}/></button>
+        <button type="button" aria-label={p.shuffle ? "Turn shuffle off" : "Turn shuffle on"} title="Shuffle" aria-pressed={p.shuffle} disabled={!connected} onClick={() => guarded(current=>current.setShuffle(!current.shuffle))}><Shuffle size={18} /></button>
+        <button type="button" aria-label={p.repeat === "off" ? "Turn repeat on" : p.repeat === "all" ? "Repeat one song" : "Turn repeat off"} title={p.repeat === "off" ? "Repeat off" : p.repeat === "all" ? "Repeat all" : "Repeat one"} aria-pressed={p.repeat !== "off"} disabled={!connected} onClick={() => guarded(current=>current.setRepeat(current.repeat === "off" ? "all" : current.repeat === "all" ? "one" : "off"))}>{p.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
+        <button type="button" aria-label={p.autoPlayNext ? "Autoplay on. Turn off similar music after your queue ends" : "Autoplay off. Play similar music after your queue ends"} title="Autoplay similar music after your queue ends" aria-busy={p.autoplayLoading} disabled={!connected||p.autoplayLoading} aria-pressed={p.autoPlayNext} onClick={() => guarded(current=>Promise.resolve(current.setAutoPlayNext(!current.autoPlayNext)).catch(()=>{}))}><InfinityIcon size={22} strokeWidth={2}/></button>
+        <button type="button" onClick={()=>guarded(()=>similar.start())} aria-label="Mix" title="Mix: build a listening mix after your queue" disabled={!p.currentTrack||similar.loading||p.device?.connected===false} aria-busy={similar.loading}><Blend size={20}/></button>
       </div>
-      {similar.message&&<p className={similar.loading||(similar.added>0&&!similar.partial)?"sr-only":"queue-discovery-status"} role="status">{similar.message}</p>}
+      {!connected&&<p className="queue-discovery-status" role="status">Reconnecting to PUBLIC TV. Queue controls will resume when connected.</p>}
+      {connected&&similar.message&&<p className={similar.loading||(similar.added>0&&!similar.partial)?"sr-only":"queue-discovery-status"} role="status">{similar.message}</p>}
       <div className="queue-body flex-1 min-h-0 overflow-y-auto">
         {!embedded && p.currentTrack && <section className="queue-current-section">
           <div className="queue-section-heading"><span>Now playing</span><span className="queue-live-dot" aria-hidden="true" /></div>
@@ -213,7 +219,7 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
                 <div className="queue-current-times"><span>{formatTime(p.position)}</span><span>-{formatTime(Math.max(0, (p.duration || 0) - (p.position || 0)))}</span></div>
               </>}
             </div>
-            {!embedded && <button type="button" onClick={p.togglePlay} className="queue-current-play" aria-label={p.isPlaying ? "Pause" : "Play"}>
+            {!embedded && <button type="button" onClick={()=>guarded(current=>current.togglePlay())} disabled={!connected} className="queue-current-play" aria-label={p.isPlaying ? "Pause" : "Play"}>
               {p.isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
             </button>}
           </div>
@@ -229,14 +235,14 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
         
 
           {upcoming.length > 0 && <div className="pm-queue-tools"><h3 className="pm-queue-summary">Up next · {upcoming.length} {upcoming.length === 1 ? "song" : "songs"}</h3>
-            <button type="button" className="pm-queue-add" data-halo="off" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true"/>Add music</button>
+            <button type="button" className="pm-queue-add" data-halo="off" disabled={!connected} onClick={() => guarded(()=>setShowPicker(true))}><Plus size={16} aria-hidden="true"/>Add music</button>
           </div>}
           {!upcoming.length ? <div className="queue-empty">
             
             <strong>Nothing up next</strong>
             <p>Add songs from your library or use a song’s menu to play it next.</p>
-            <button type="button" className="pm-queue-add" data-halo="off" onClick={() => setShowPicker(true)}><Plus size={16} aria-hidden="true" />Add music</button>
-          </div> : <ReorderList rows={upcoming} remote={p.device?.kind==='tv'} connected={p.device?.connected!==false} onDragEnd={res=>{
+            <button type="button" className="pm-queue-add" data-halo="off" disabled={!connected} onClick={() => guarded(()=>setShowPicker(true))}><Plus size={16} aria-hidden="true" />Add music</button>
+          </div> : <ReorderList rows={upcoming} remote={p.device?.kind==='tv'} connected={connected} onDragEnd={res=>{
             const rows=res.rows||upcoming;
             if(!res.destination||!sameQueueSnapshot(rows,upcoming,p.device?.kind==='tv'))return false;
             const source=rows[res.source.index],target=rows[res.destination.index];
@@ -252,8 +258,8 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
             {({trk:tt,i},pos,displayUpcoming,grip,moveTo)=>(
                 <QueueMenuRow key={tt.id+'-'+i}>{lp=><>
                     <button type="button" {...grip} className="queue-drag-handle" aria-label={"Reorder " + tt.title} aria-keyshortcuts="ArrowUp ArrowDown Home End" disabled={displayUpcoming.length<2||p.device?.connected===false} title="Drag or use arrow keys to reorder"><GripVertical size={19} /></button>
-                    <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => playRow({trk:tt,i})} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
-                    <button type="button" onClick={() => playRow({trk:tt,i})} className="queue-track-copy">
+                    <div className="queue-track-art"><QueueCover url={tt.cover_art_url} /><button type="button" onClick={() => playRow({trk:tt,i})} disabled={!connected} aria-label={"Play " + (tt.title || "song")}><Play size={14} fill="white" /></button></div>
+                    <button type="button" onClick={() => playRow({trk:tt,i})} disabled={!connected} className="queue-track-copy">
                       <strong>{tt.title}</strong>{(tt._publicSimilar||tt._publicAutoplay)&&<small className="queue-recommendation-label">{tt._publicSimilar?"Mix":"Autoplay"}</small>}<span>{tt.artist || tt.uploader_name || "Unknown"}</span>
                     </button>
                     <span className="queue-track-duration">{Number.isFinite(tt.duration_seconds) && tt.duration_seconds > 0 ? formatTime(tt.duration_seconds) : "—"}</span>
@@ -262,7 +268,7 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
                     items={[
                       ...(pos>0&&p.device?.connected!==false?[{icon:ArrowUp,label:"Move up",onClick:()=>moveTo(pos-1)}]:[]),
                       ...(pos<displayUpcoming.length-1&&p.device?.connected!==false?[{icon:ArrowDown,label:"Move down",onClick:()=>moveTo(pos+1)}]:[]),
-                      { icon: Trash2, label: "Remove from queue", danger: true, onClick: () => removeUpcoming({trk:tt,i}) }]} />
+                      { icon: Trash2, label: "Remove from queue", danger: true, disabled: !connected, onClick: () => removeUpcoming({trk:tt,i}) }]} />
                   </>}</QueueMenuRow>
             )}
           </ReorderList>}
@@ -270,7 +276,7 @@ export default function QueuePanel({ open, onClose, onNavigate, embedded = false
 
         {history.length > 0 && <details className="queue-history">
           <summary>Previously played <span>{history.length}</span></summary>
-          <div>{history.map(({ trk: tt, i }) => <button type="button" key={tt.id + "-" + i} onClick={() => playRow({trk:tt,i})} className="queue-history-row">
+          <div>{history.map(({ trk: tt, i }) => <button type="button" key={tt.id + "-" + i} onClick={() => playRow({trk:tt,i})} disabled={!connected} className="queue-history-row">
             <div className="queue-history-art"><QueueCover url={tt.cover_art_url} /></div><span><strong>{tt.title}</strong><small>{tt.artist || tt.uploader_name || "Unknown"}</small></span><Play size={14} />
           </button>)}</div>
         </details>}
