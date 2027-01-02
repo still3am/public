@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../src/components/ScrollShelf.jsx',import.meta.url),'utf8');
-const helpers=source.slice(source.indexOf('function clampShelfOffset('));
-const next=new Function(helpers+'\nreturn nextShelfOffset;')();
+import {nextShelfOffset as next} from '../src/lib/shelfMotion.js';
 test('rapid wide-shelf movement advances from each pending destination',()=>{
  let pos=0;const stops=[0,800];
  for(const expected of [340,680,800,800]){pos=next(stops,pos,400,1,800);assert.equal(pos,expected);}
@@ -24,6 +23,6 @@ test('user scrolling and resize reset the pending intent; outdated scrollend doe
  assert.match(source,/addEventListener\("scrollend",settled\)/);
  assert.match(source,/addEventListener\("wheel",reset/);
  assert.match(source,/addEventListener\("pointerdown",reset/);
- assert.match(source,/needsMeasure=true;reset\(\);schedule\(\)/);
+ assert.match(source,/needsMeasure=true;reset\(\);cancelDrag\(\);schedule\(\)/);
  assert.match(source,/prefers-reduced-motion:reduce/);
 });
