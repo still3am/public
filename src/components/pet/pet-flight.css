@@ -39,3 +39,17 @@
  .public-pet-runway[data-motion=fly][data-gesture=idle][data-reacting=false]:not([data-snow-play=true]) :is(.public-digital-pose-walk,.public-digital-pose-sleep){visibility:hidden!important}
  .public-pet-runway[data-motion=balloon] .public-pet-orient{animation:none!important;transform:none}
 }
+
+/* Canopy and basket are both a single generous touch target. Finger
+   coordinates track the traveler, not the larger balloon hit area. */
+.public-pet-runway[data-motion=balloon] .public-pet-button{inset:-72px auto auto -16px;width:76px;height:116px;min-width:76px;min-height:116px}
+.public-pet-runway[data-motion=balloon] .public-pet-orient{position:absolute;bottom:0;left:16px;width:44px;height:44px;transform-origin:50% -26px}
+.public-pet-runway[data-motion=balloon] .public-pet-actor{z-index:2}
+.public-pet-runway[data-motion=balloon] .public-pet-art{width:40px;height:40px;left:2px;bottom:7px;filter:drop-shadow(0 1px 1px #0004)}
+.public-pet-runway[data-motion=balloon] .public-pet-balloon{left:-16px;top:-72px;width:76px;height:108px;image-rendering:pixelated}
+.public-pet-runway[data-motion=balloon] .public-pet-balloon-basket{left:-16px;width:76px;height:22px;bottom:0;overflow:hidden;background:none;border:0;border-radius:0;clip-path:none}
+.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=gliding] .public-pet-traveler{animation:none;transform:translate(var(--pet-return-x,0px),var(--pet-return-y,0px));transition:transform .5s cubic-bezier(.22,.75,.32,1)}
+.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=dragging] .public-pet-traveler{transition:none}
+@media(prefers-reduced-motion:reduce){.public-pet-runway:is([data-motion=fly],[data-motion=balloon])[data-gesture=gliding] .public-pet-traveler{transition:none!important}}
+
+.public-pet-runway[data-motion=balloon] .public-pet-balloon-basket img{position:absolute;left:0;bottom:0;width:76px;height:101.33px;max-width:none;image-rendering:pixelated;pointer-events:none;user-select:none}

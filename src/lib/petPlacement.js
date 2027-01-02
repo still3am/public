@@ -1,6 +1,7 @@
 import {PET_SIZE,petRunway} from "./publicPet.js";
 export const FLYING_PETS=Object.freeze(["owl","dragon","songbird","bat","butterfly"]);
 export const canFly=kind=>FLYING_PETS.includes(kind);
+export const BALLOON_INSET=72;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rect=r=>r&&[r.left,r.top,r.right,r.bottom].every(Number.isFinite)&&r.right>r.left&&r.bottom>r.top;
 const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -9,11 +10,11 @@ const width=r=>r.right-r.left,height=r=>r.bottom-r.top;
 // the dock, Search and mini-player. Never fly across the actual controls.
 export function petFlightArea(viewport,obstacles=[],balloon=false){
  if(!viewport||![viewport.width,viewport.height].every(Number.isFinite))return null;
- const minHeight=balloon?98:PET_SIZE,initial={left:10,top:52,right:viewport.width-10,bottom:viewport.height-16};
+ const minHeight=balloon?BALLOON_INSET+PET_SIZE:PET_SIZE,initial={left:balloon?18:10,top:52,right:viewport.width-(balloon?18:10),bottom:viewport.height-16};
  if(width(initial)<PET_SIZE||height(initial)<minHeight)return null;
  let zones=[initial];
  for(const o of obstacles.filter(rect)){
-  const b={left:o.left-7,top:o.top-7,right:o.right+7,bottom:o.bottom+7};
+  const pad=balloon?18:7,b={left:o.left-pad,top:o.top-pad,right:o.right+pad,bottom:o.bottom+pad};
   zones=zones.flatMap(z=>!overlap(z,b)?[z]:[
    {...z,right:Math.min(z.right,b.left)},{...z,left:Math.max(z.left,b.right)},
    {...z,bottom:Math.min(z.bottom,b.top)},{...z,top:Math.max(z.top,b.bottom)}
@@ -27,7 +28,7 @@ export function petDockPlacement(dock,edge,viewport,obstacles=[],kind){
  if(canFly(kind)||edge==="top"){
   const motion=canFly(kind)?"fly":"balloon",balloon=motion==="balloon",area=petFlightArea(viewport,[dock,...obstacles],balloon);
   if(!area)return null;
-  const inset=balloon?43:0,travelX=Math.max(0,width(area)-PET_SIZE),travelY=Math.max(0,Math.min(balloon?70:340,height(area)-PET_SIZE-inset));
+  const inset=balloon?BALLOON_INSET:0,travelX=Math.max(0,width(area)-PET_SIZE),travelY=Math.max(0,Math.min(balloon?height(area):420,height(area)-PET_SIZE-inset));
   return {x:area.left,y:area.top+inset,travel:travelX,travelX,travelY,vertical:false,angle:0,dockEdge:edge,motion};
  }
  // Vertical navigation: feet on its top rim, not its side, and always upright.
@@ -51,3 +52,7 @@ export function petFlightProject(x,y,travelX,travelY,seconds){
  }
  return best;
 }
+
+// Direct finger tracking throughout the measured clear rectangle. The path
+// projection is only used to determine a smooth departure after dropping.
+export function petFlightFreePosition(x,y,travelX,travelY){return {x:clamp(Number.isFinite(x)?x:0,0,Math.max(0,travelX||0)),y:clamp(Number.isFinite(y)?y:0,0,Math.max(0,travelY||0))};}

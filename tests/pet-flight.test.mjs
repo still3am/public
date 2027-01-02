@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {petDockPlacement,petFlightArea,petFlightProject,FLIGHT_ROUTE,canFly} from '../src/lib/petPlacement.js';
+import {petDockPlacement,petFlightArea,petFlightProject,petFlightFreePosition,FLIGHT_ROUTE,canFly,BALLOON_INSET} from '../src/lib/petPlacement.js';
 import {hatchMysteryPet,hatchPet,normalizePet} from '../src/lib/publicPet.js';
 import {spritePose} from '../src/lib/petSprite.js';
 const vw={width:390,height:844};
@@ -14,7 +14,7 @@ test('ground pets perch on the TOP of both side rails, never on their sideways f
 });
 test('top-docked ground pets use a balloon with sufficient clearance; ordinary flying species use a flight path',()=>{
  const dock=r(35,25,280,83),search=r(290,25,348,83),player=r(10,748,380,800);
- for(const kind of ['cat','rabbit','penguin']){const p=petDockPlacement(dock,'top',vw,[player,search],kind);assert.equal(p.motion,'balloon');const envelope=r(p.x-5,p.y-43,p.x+p.travelX+49,p.y+p.travelY+44);assert.ok(!overlaps(envelope,dock)&&!overlaps(envelope,search)&&!overlaps(envelope,player));}
+ for(const kind of ['cat','rabbit','penguin']){const p=petDockPlacement(dock,'top',vw,[player,search],kind);assert.equal(p.motion,'balloon');const envelope=r(p.x-16,p.y-BALLOON_INSET,p.x+p.travelX+60,p.y+p.travelY+44);assert.ok(!overlaps(envelope,dock)&&!overlaps(envelope,search)&&!overlaps(envelope,player));}
  for(const kind of ['owl','dragon','songbird','bat','butterfly']){assert.ok(canFly(kind));const p=petDockPlacement(r(320,240,376,610),'right',vw,[player],kind);assert.equal(p.motion,'fly');const envelope=r(p.x,p.y,p.x+p.travelX+44,p.y+p.travelY+44);assert.ok(!overlaps(envelope,r(320,240,376,610))&&!overlaps(envelope,player));}
  assert.equal(canFly('penguin'),false);
 });
@@ -28,5 +28,15 @@ test('four new flying animals hatch with stable identity and separate wing frame
 });
 test('path and wing animations run on independent CSS clocks, with reduced motion and measured placement',()=>{
  const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8'),css=fs.readFileSync('src/components/pet/pet-flight.css','utf8');
- assert.match(ui,/petDockPlacement\(dockBox,current.edge,view/);assert.match(ui,/petFlightProject\(g.flightX,g.flightY/);assert.match(ui,/PixelBalloon accent=/);assert.match(css,/public-pet-flight-path/);assert.match(css,/public-pet-flight-open/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/public-pet-balloon-basket/);
+ assert.match(ui,/petDockPlacement\(dockBox,current.edge,view/);assert.match(ui,/petFlightProject\(g.flightX,g.flightY/);assert.match(ui,/PixelBalloon\/>/);assert.match(css,/public-pet-flight-path/);assert.match(css,/public-pet-flight-open/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/public-pet-balloon-basket/);
+});
+
+test('balloon uses the entire clear page height and free finger tracking, then glides back from exact release point',()=>{
+ const dock=r(30,20,330,74),p=petDockPlacement(dock,'top',vw,[],'cat');
+ assert.ok(p.travelY>400,'balloon must range far beyond the top row');
+ assert.deepEqual(petFlightFreePosition(99,123,p.travelX,p.travelY),{x:99,y:123});
+ assert.deepEqual(petFlightFreePosition(-7,99999,p.travelX,p.travelY),{x:0,y:p.travelY});
+ const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8'),css=fs.readFileSync('src/components/pet/pet-flight.css','utf8');
+ assert.match(ui,/petFlightFreePosition\(g.originX\+dx,g.originY\+dy/);assert.match(ui,/setGesture\("gliding"\)/);assert.match(ui,/clearTimeout\(glideTimer.current\)/);
+ assert.match(ui,/public-pixel-balloon-v2.png/);assert.match(css,/width:76px;height:116px/);assert.match(css,/transition:transform .5s/);
 });

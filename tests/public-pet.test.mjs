@@ -44,7 +44,7 @@ test('profile button is owner only and global companion excludes modal moments',
  assert.match(layout,/PetCompanion key=\{user.id\} uid=\{user.id\} route=\{location.pathname\} hidden=\{momentsRoute\}/);
  assert.match(pet,/dataset.collapsed==="true"/);assert.match(pet,/document.hidden/);assert.match(pet,/resize\?\.disconnect\(\)/);
  assert.match(pet,/createPortal\(/);assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
- assert.doesNotMatch(pet,/base44|fetch\(/);
+ assert.doesNotMatch(pet,/\bbase44\.(?:auth|entities|functions)|fetch\(/);
 });
 test('digital DNA is stable, varied and survives renames/hiding',()=>{
  const seed=newPetSeed(),pet=hatchPet('Moon','fox',seed);
