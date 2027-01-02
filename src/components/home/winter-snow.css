@@ -95,5 +95,3 @@ html .public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowc
 @media(max-width:767px),(prefers-reduced-motion:reduce){.public-desktop-snowcap{display:none!important;}}
 
 /* Only shown when the browser requires an explicit sensor permission gesture. */
-.public-winter-tilt {color:#689dc8;}
-.public-winter-tilt svg {transform:rotate(-20deg);}

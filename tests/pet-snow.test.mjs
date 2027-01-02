@@ -35,5 +35,5 @@ test('pet paws deform only nearby snow, never initial rise or icicles',()=>{
 test('snow simulation samples the real dock pet and clears it when hidden or unmounted',()=>{
  const ui=fs.readFileSync('src/components/home/WinterSnow.jsx','utf8');
  const pet=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');
- assert.match(ui,/playWithPet\(now\)/);assert.match(ui,/lastPetCheck<120/);assert.match(ui,/sweepSnow\(flakes,point.x-dx/);assert.match(ui,/pawSnowBank\(/);assert.match(ui,/stopped=true;syncMotion\(\);clearPetSnow/);assert.match(pet,/data-pet-edge=/);
+ assert.match(ui,/playWithPet\(now\)/);assert.match(ui,/lastPetCheck<120/);assert.match(ui,/sweepSnow\(flakes,point.x-dx/);assert.match(ui,/pawSnowBank\(/);assert.match(ui,/stopped=true;clearPetSnow/);assert.match(pet,/data-pet-edge=/);
 });

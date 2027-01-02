@@ -1,51 +1,12 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {makeSnowflake,advanceSnowflake,advancePowder} from "../src/lib/winterSnow.js";
-import {neutralSnowTilt,snowTiltVector,smoothSnowTilt,snowOrientationPermission,requestSnowOrientation,snowScreenAngle} from "../src/lib/winterTilt.js";
-const near=(a,b)=>assert.ok(Math.abs(a-b)<.00001, `${a} != ${b}`);
-test("portrait gravity follows right and left device roll and compensates both landscape orientations",()=>{
- const right=snowTiltVector(0,45,0),left=snowTiltVector(0,-45,0);
- assert.ok(right.x>.7&&left.x<-.7);assert.ok(right.lean<0&&left.lean>0);
- near(snowTiltVector(90,0,0).x,0);near(snowTiltVector(90,0,0).y,1);
- near(snowTiltVector(0,90,270).x,0);near(snowTiltVector(0,90,270).y,1);
- near(snowTiltVector(0,-90,90).x,0);near(snowTiltVector(0,-90,90).y,1);
- assert.ok(snowTiltVector(0,45,90).y<1);
- assert.equal(snowTiltVector(null,0),null);assert.equal(snowTiltVector(0,NaN),null);
- assert.equal(snowScreenAngle({screen:{orientation:{angle:270}},orientation:90}),270);
- assert.equal(snowScreenAngle({orientation:-90}),-90);
+import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";
+import {makeSnowflake,advanceSnowflake,advancePowder,stirSnow} from "../src/lib/winterSnow.js";
+test("snow never uses device orientation or requests motion permission",()=>{
+ const s=readFileSync(new URL("../src/components/home/WinterSnow.jsx",import.meta.url),"utf8");
+ assert.doesNotMatch(s,/DeviceOrientation|deviceorientation|orientationchange|winterTilt|requestSnowOrientation|Enable snow tilt|onMotionAvailable|motionPermission/);
+ assert.match(s,/aria-label="Snow animation"/);assert.match(s,/Sw(i|I)pe to push snow/);assert.match(s,/pointermove/);assert.match(s,/touchmove/);
 });
-test("gravity follows device movement smoothly and snow returns to neutral without jumps",()=>{
- const tilt=neutralSnowTilt(),target=snowTiltVector(0,60,0);
- smoothSnowTilt(tilt,target,.016);assert.ok(tilt.x>0&&tilt.x<.2);
- for(let i=0;i<45;i++)smoothSnowTilt(tilt,target,.032);
- assert.ok(Math.abs(tilt.x-target.x)<.001);
- const right=makeSnowflake(390,844,()=>.5),left={...right};const start=right.x;
- advanceSnowflake(right,.1,390,844,{x:1,y:1,lean:-.5});
- advanceSnowflake(left,.1,390,844,{x:-1,y:1,lean:.5});
- assert.ok(right.x>start+3&&left.x<start-3);assert.equal(right.tilt,-.5);assert.equal(left.tilt,.5);
- for(let i=0;i<45;i++)smoothSnowTilt(tilt,neutralSnowTilt(),.032);
- assert.ok(Math.abs(tilt.x)<.001);
- const grain={x:10,y:10,age:0,life:1,vx:0,vy:0};
- assert.equal(advancePowder(grain,.1,{x:1}),true);assert.ok(grain.vx>0);
+test("legacy tilt arguments no longer affect flakes or powder",()=>{
+ const a=makeSnowflake(390,844,()=>.5),b={...a};advanceSnowflake(a,.1,390,844,{x:1,y:.7,lean:1});advanceSnowflake(b,.1,390,844,{x:-1,y:1.15,lean:-1});assert.deepEqual(a,b);
+ const x={x:0,y:0,vx:1,vy:2,age:0,life:1},y={...x};advancePowder(x,.1,{x:1});advancePowder(y,.1,{x:-1});assert.deepEqual(x,y);
 });
-test("permission is explicit, denied or unavailable falls back, no automatic call",async()=>{
- let attempts=0;
- const permissionAPI={isSecureContext:true,DeviceOrientationEvent:{requestPermission:async()=>{attempts++;return "granted"}}};
- assert.equal(snowOrientationPermission(permissionAPI),"prompt");assert.equal(attempts,0);
- assert.equal(await requestSnowOrientation(permissionAPI),"granted");assert.equal(attempts,1);
- assert.equal(await requestSnowOrientation({isSecureContext:true,DeviceOrientationEvent:{requestPermission:async()=>{throw Error("denied")}}}),"denied");
- assert.equal(await requestSnowOrientation({isSecureContext:true,DeviceOrientationEvent:{}}),"available");
- assert.equal(await requestSnowOrientation({isSecureContext:false,DeviceOrientationEvent:{}}),"unsupported");
-});
-test("winter orientation remains foreground-only, cleans up, and requests permission from the button",()=>{
- const src=readFileSync(new URL("../src/components/home/WinterSnow.jsx",import.meta.url),"utf8");
- assert.match(src,/wanted=!stopped&&!document.hidden/);
- assert.match(src,/addEventListener\("deviceorientation",orient,\{passive:true\}\)/);
- assert.match(src,/removeEventListener\("deviceorientation",orient\)/);
- assert.match(src,/stopped=true;syncMotion\(\)/);
- assert.match(src,/aria-label="Enable snow tilt"[^>]+onClick=\{enableTilt\}/);
- assert.match(src,/await requestSnowOrientation\(window\)/);
- assert.match(src,/advanceSnowflake\(f,elapsed,width,height,tilt\)/);
- assert.doesNotMatch(src,/fetch\(|base44/);
-});
+test("snow still responds to touch and pointer motion",()=>{const f=makeSnowflake(390,844,()=>.5);const a={...f};assert.equal(stirSnow([f],f.x,f.y,20,0),1);advanceSnowflake(f,.1,390,844);advanceSnowflake(a,.1,390,844);assert.ok(f.x>a.x);});

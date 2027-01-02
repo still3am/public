@@ -16,14 +16,11 @@ export function makeSnowflake(width, height, random = Math.random) {
     speed: 15 + random() * 27, sway: 3 + random() * 12, phase: random() * Math.PI * 2,
     opacity: .28 + random() * .43, note: random() < .14, crystal:random()<.14, vx:0, vy:0, reveal:1 };
 }
-export function advanceSnowflake(flake, seconds, width, height, tilt) {
+export function advanceSnowflake(flake, seconds, width, height) {
   const dt = Math.min(.1, Math.max(0, Number.isFinite(seconds) ? seconds : 0));
   flake.phase += dt * .85;
-  const drift=Number.isFinite(tilt?.x)?Math.max(-1,Math.min(1,tilt.x)):0;
-  const down=Number.isFinite(tilt?.y)?Math.max(.7,Math.min(1.15,tilt.y)):1;
-  flake.x += (Math.sin(flake.phase) * flake.sway + (flake.vx || 0) + drift*(42+flake.speed*.65)) * dt;
-  flake.y += (flake.speed*down + (flake.vy || 0)) * dt;
-  flake.tilt=Number.isFinite(tilt?.lean)?tilt.lean:0;
+  flake.x += (Math.sin(flake.phase) * flake.sway + (flake.vx || 0)) * dt;
+  flake.y += (flake.speed + (flake.vy || 0)) * dt;
   const damping=Math.exp(-2.1*dt);
   flake.vx=(flake.vx||0)*damping;flake.vy=(flake.vy||0)*damping;
   flake.reveal=Math.min(1,(flake.reveal??1)+dt*2.2);
@@ -41,18 +38,18 @@ export function paintSnowflake(ctx, flake) {
   ctx.fillStyle="#9bc5eb";
   if(!flake.note){
     if(flake.crystal&&flake.size>1.35){
-      ctx.save();ctx.translate(flake.x,flake.y);ctx.rotate(flake.phase*.6+(flake.tilt||0));
+      ctx.save();ctx.translate(flake.x,flake.y);ctx.rotate(flake.phase*.6);
       ctx.strokeStyle="#b8d8ef";ctx.lineWidth=.75;ctx.lineCap="round";
       const r=flake.size*1.65;
       ctx.beginPath();
       for(let i=0;i<3;i++){const a=i*Math.PI/3,x=Math.cos(a)*r,y=Math.sin(a)*r;ctx.moveTo(-x,-y);ctx.lineTo(x,y);}
       ctx.stroke();ctx.restore();
-    }else{ctx.beginPath();ctx.ellipse(flake.x,flake.y,flake.size,flake.size*1.28,flake.phase+(flake.tilt||0),0,Math.PI*2);ctx.fill();}
+    }else{ctx.beginPath();ctx.ellipse(flake.x,flake.y,flake.size,flake.size*1.28,flake.phase,0,Math.PI*2);ctx.fill();}
     return;
   }
   ctx.save();
   ctx.translate(flake.x,flake.y);
-  ctx.rotate(Math.sin(flake.phase)*.28+(flake.tilt||0));
+  ctx.rotate(Math.sin(flake.phase)*.28);
   const scale=.70+flake.size*.25;
   ctx.scale(scale,scale);
   ctx.globalAlpha=Math.min(.86,flake.opacity+.12)*(flake.reveal??1);
@@ -136,12 +133,12 @@ export function addPowderTrail(grains,x0,y0,x1,y1,pressed=true,random=Math.rando
   if(grains.length>64)grains.splice(0,grains.length-64);
   return count;
 }
-export function advancePowder(grain,seconds,tilt){
+export function advancePowder(grain,seconds){
   const dt=Math.min(.1,Math.max(0,Number.isFinite(seconds)?seconds:0));
   grain.age+=dt;
   grain.x+=grain.vx*dt;grain.y+=grain.vy*dt;
-  const drag=Math.exp(-3.1*dt);const lateral=Number.isFinite(tilt?.x)?Math.max(-1,Math.min(1,tilt.x)):0;
-  grain.vx=grain.vx*drag+lateral*60*dt;grain.vy=grain.vy*drag+32*dt;
+  const drag=Math.exp(-3.1*dt);
+  grain.vx=grain.vx*drag;grain.vy=grain.vy*drag+32*dt;
   return grain.age<grain.life;
 }
 
