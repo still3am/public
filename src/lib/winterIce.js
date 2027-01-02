@@ -3,21 +3,21 @@
 export function winterDockKind(edge){return edge==="top"?"icicles":"snow";}
 export function icicleShapes(width,height){
   if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return [];
-  const count=Math.max(3,Math.min(18,Math.round(width/29)));
+  const count=Math.max(3,Math.min(18,Math.round(width/31)));
   const random=i=>{let n=Math.imul(i+119,0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
   const spacing=width/count,ice=[];
   for(let i=0;i<count;i++){
-    const x=spacing*(i+.5)+(random(i*7)-.5)*spacing*.36;
+    const x=spacing*(i+.5)+(random(i*7)-.5)*spacing*.66;
     const narrow=width<85,roll=random(i*7+2);
     // Deliberately mixed generations: a few long hanging drops beside short new ice.
     const lengthRatio=i%4===1 ? .88+roll*.07 : i%4===0 ? .32+roll*.17 : .52+Math.pow(roll,.8)*.36;
     const mainLength=height*lengthRatio;
-    const root=Math.min(spacing*.39,(narrow?3.0:5.4)+random(i*7+1)*4.2);
-    ice.push({id:i*2,x,root,length:mainLength,bend:(random(i*7+3)-.5)*6.0,glint:random(i*7+4),small:false});
+    const root=Math.min(spacing*.36,(narrow?2.2:3.9)+Math.pow(random(i*7+1),1.5)*6.2);
+    ice.push({id:i*2,x,root,length:mainLength,bend:(random(i*7+3)-.5)*5.0,glint:random(i*7+4),shoulder:.16+random(i*7+5)*.32,small:false});
     // Occasional little secondary icicle shares the larger root, like a frozen drip.
     if(!narrow&&random(i*7+5)>.38){
       const side=random(i*7+6)>.5?1:-1;
-      ice.push({id:i*2+1,x:Math.max(2,Math.min(width-2,x+side*root*.80)),root:root*.48,length:mainLength*(.32+random(i*7+6)*.33),bend:side*1.8,glint:random(i*7+1),small:true});
+      ice.push({id:i*2+1,x:Math.max(2,Math.min(width-2,x+side*root*.80)),root:root*.48,length:mainLength*(.32+random(i*7+6)*.33),bend:side*1.8,glint:random(i*7+1),shoulder:.22+random(i*7+4)*.23,small:true});
     }
   }
   return ice.sort((a,b)=>a.small===b.small?0:a.small?-1:1);
@@ -50,12 +50,14 @@ export function drawIcicles(ctx,bank){
     // A thin frozen root ties each group into the glass edge. Its clear body
     // carries irregular facets and a milky root with a transparent end.
     const glass=ctx.createLinearGradient(x-root,0,x+root,0);
-    glass.addColorStop(0,"rgba(124,171,211,.50)");
-    glass.addColorStop(.19,"rgba(205,230,250,.76)");
-    glass.addColorStop(.37,"rgba(245,252,255,.96)");
-    glass.addColorStop(.55,"rgba(184,217,243,.62)");
-    glass.addColorStop(.78,"rgba(92,151,199,.52)");
-    glass.addColorStop(1,"rgba(225,245,255,.62)");
+    glass.addColorStop(0,"rgba(105,144,174,.52)");
+    glass.addColorStop(.09,"rgba(236,248,255,.90)");
+    glass.addColorStop(.19,"rgba(177,212,234,.34)");
+    glass.addColorStop(.37,"rgba(244,253,255,.30)");
+    glass.addColorStop(.57,"rgba(220,241,254,.15)");
+    glass.addColorStop(.77,"rgba(113,163,195,.43)");
+    glass.addColorStop(.90,"rgba(242,251,255,.88)");
+    glass.addColorStop(1,"rgba(119,157,182,.50)");
     if(!tooth.small){
       const rim=ctx.createLinearGradient(0,0,0,Math.min(8,tip*.25+3));
       rim.addColorStop(0,"rgba(224,245,255,.76)");rim.addColorStop(1,"rgba(146,195,232,.04)");
@@ -65,24 +67,25 @@ export function drawIcicles(ctx,bank){
     ctx.beginPath();ctx.moveTo(x-root,2.4);
     ctx.quadraticCurveTo(x-root*.76,.2,x+root*.03,.8);
     ctx.quadraticCurveTo(x+root*.77,.3,x+root,2.1);
-    ctx.bezierCurveTo(x+root*.88,tip*.19,x+root*.36,tip*.35,x+bend+root*.30,tip*.55);
+    ctx.bezierCurveTo(x+root*.93,tip*tooth.shoulder,x+root*.34,tip*.44,x+bend+root*.29,tip*.63);
     if(cut<.79){
       ctx.quadraticCurveTo(x+bend+root*.20,tip*.83,x+bend+root*.25,tip-.9);
       ctx.lineTo(x+bend-.3,tip);ctx.lineTo(x+bend-root*.22,tip-1.1);
     }else{
-      ctx.bezierCurveTo(x+bend+root*.25,tip*.72,x+bend+.37,tip*.90,x+bend+.18,tip);
+      ctx.bezierCurveTo(x+bend+root*.21,tip*.79,x+bend+.50,tip*.95,x+bend+.18,tip);
       ctx.quadraticCurveTo(x+bend,tip+.5,x+bend-.25,tip-.1);
     }
-    ctx.bezierCurveTo(x+bend-root*.22,tip*.74,x-root*.55,tip*.52,x-root*.68,tip*.29);
+    ctx.bezierCurveTo(x+bend-root*.20,tip*.77,x-root*.45,tip*.56,x-root*.70,tip*tooth.shoulder);
     ctx.quadraticCurveTo(x-root*.86,tip*.13,x-root,2.4);
     ctx.closePath();ctx.fill();
     const frost=ctx.createLinearGradient(0,0,0,Math.max(2,tip));
-    frost.addColorStop(0,"rgba(245,252,255,.69)");frost.addColorStop(.24,"rgba(230,244,253,.22)");frost.addColorStop(1,"rgba(172,211,239,0)");
+    frost.addColorStop(0,"rgba(246,252,255,.63)");frost.addColorStop(.16,"rgba(230,244,253,.16)");frost.addColorStop(.46,"rgba(172,211,239,0)");frost.addColorStop(1,"rgba(172,211,239,0)");
     ctx.fillStyle=frost;ctx.fill();
+    ctx.lineWidth=.42;ctx.strokeStyle="rgba(106,147,175,.46)";ctx.lineJoin="round";ctx.stroke();
     if(tip>6){
       ctx.beginPath();ctx.moveTo(x-root*.36,2.4);
       ctx.quadraticCurveTo(x-root*.16,tip*.42,x+bend-.27,tip*.78);
-      ctx.lineWidth=tooth.small ? .42 : .72;ctx.strokeStyle="rgba(244,253,255,.78)";ctx.lineCap="round";ctx.stroke();
+      ctx.lineWidth=tooth.small ? .42 : .64;ctx.strokeStyle="rgba(250,254,255,.92)";ctx.lineCap="round";ctx.stroke();
       if(tooth.glint>.30&&!tooth.small){
         ctx.beginPath();ctx.moveTo(x+root*.40,3);ctx.quadraticCurveTo(x+root*.16,tip*.45,x+bend+.32,tip*.73);
         ctx.lineWidth=.46;ctx.strokeStyle="rgba(94,150,199,.53)";ctx.stroke();
@@ -146,9 +149,9 @@ export function paintFallingIce(ctx,shard){
   ctx.globalAlpha=Math.min(1,(shard.life-shard.age)*1.9);
   const w=shard.width,len=shard.length;
   const glass=ctx.createLinearGradient(-w,0,w,0);
-  glass.addColorStop(0,"rgba(137,180,216,.55)");glass.addColorStop(.42,"rgba(241,251,255,.93)");glass.addColorStop(.72,"rgba(176,215,240,.66)");glass.addColorStop(1,"rgba(111,161,207,.40)");
+  glass.addColorStop(0,"rgba(114,153,181,.58)");glass.addColorStop(.12,"rgba(241,251,255,.93)");glass.addColorStop(.50,"rgba(225,242,253,.25)");glass.addColorStop(.86,"rgba(238,251,255,.87)");glass.addColorStop(1,"rgba(111,155,188,.46)");
   ctx.fillStyle=glass;ctx.beginPath();ctx.moveTo(-w*.53,0);ctx.lineTo(-w*.14,1.5);ctx.lineTo(w*.13,.3);ctx.lineTo(w*.54,1.2);
   ctx.quadraticCurveTo(w*.32,len*.45,.3,len);ctx.quadraticCurveTo(-.2,len+.4,-.38,len-.2);
-  ctx.quadraticCurveTo(-w*.36,len*.5,-w*.53,0);ctx.closePath();ctx.fill();
+  ctx.quadraticCurveTo(-w*.36,len*.5,-w*.53,0);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(109,153,184,.55)";ctx.lineWidth=.42;ctx.stroke();
   ctx.restore();
 }

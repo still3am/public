@@ -191,3 +191,11 @@ test("long top ice includes prominent long drops and much shorter neighboring ic
  assert.ok(desktop.some(i=>i.length>=55));assert.ok(desktop.some(i=>i.length<32));
  assert.ok(mobile.every(i=>i.length<56));assert.ok(desktop.every(i=>i.length<64));
 });
+
+ test("ice shape clusters vary in gap, thickness and taper instead of a repeated comb",()=>{
+ const teeth=icicleShapes(257,56).filter(i=>!i.small).sort((a,b)=>a.x-b.x);
+ assert.ok(new Set(teeth.map(i=>i.shoulder.toFixed(2))).size>=5);
+ assert.ok(Math.max(...teeth.map(i=>i.root))/Math.min(...teeth.map(i=>i.root))>1.5);
+ const gaps=teeth.slice(1).map((i,j)=>i.x-teeth[j].x);
+ assert.ok(Math.max(...gaps)-Math.min(...gaps)>6);
+ });
