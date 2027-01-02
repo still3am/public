@@ -144,9 +144,9 @@ export function advancePowder(grain,seconds){
 export function createSnowBank(width,height){
   const count=Math.max(9,Math.min(100,Math.ceil(width/4)));
   const base=Array.from({length:count},(_,i)=>{
-    const t=i/(count-1),u=Math.min(1,Math.min(t,1-t)*8),edge=u*u*(3-2*u);
+    const t=i/(count-1),x=t*width,shoulder=Math.min(21,width*.24),u=Math.min(1,Math.min(x,width-x)/shoulder),edge=u*u*(3-2*u);
     const compact=width<=90;
-    const wave=compact ? .60+.12*Math.sin(Math.PI*t)+.018*Math.sin(2*Math.PI*t+.7) : .70+.040*Math.sin(t*12.6)+.025*Math.sin(t*23+1);
+    const wave=compact ? .61+.12*Math.sin(Math.PI*t)+.025*Math.sin(2*Math.PI*t+.7) : .68+.062*Math.sin(t*15.1+.6)+.026*Math.sin(t*26.4+1);
     return Math.max(0,height*wave*edge);
   });
   return {width,height,base,heights:base.slice(),renderHeights:base.slice(),touched:-Infinity,riseStart:null};
@@ -238,19 +238,24 @@ export function drawSnowBank(ctx,bank){
     ctx.quadraticCurveTo(i*step,y(i),(i*step+nx)/2,(y(i)+y(i+1))/2);
   }
   ctx.quadraticCurveTo(w,y(heights.length-1),w,bottom);
-  ctx.quadraticCurveTo(w*.9,h*.95,w*.82,bottom);
-  ctx.quadraticCurveTo(w*.5,h*.94,w*.22,bottom);
-  ctx.quadraticCurveTo(w*.08,h*.95,0,bottom);
+  const lower=i=>bottom+Math.sin(i/(heights.length-1)*Math.PI)*h*(.025+.03*Math.sin(i*.36));
+  for(let i=heights.length-1;i>0;i--){
+    const x=i*step,nx=(i-1)*step;
+    ctx.quadraticCurveTo(x,lower(i),(x+nx)/2,(lower(i)+lower(i-1))/2);
+  }
+  ctx.quadraticCurveTo(0,bottom,0,bottom);
   ctx.closePath();
   const fill=ctx.createLinearGradient(0,0,0,h);
   fill.addColorStop(0,"#eef6fd");fill.addColorStop(.48,"#dce9f5");fill.addColorStop(.88,"#bed4e9");fill.addColorStop(1,"#a8c3da");
   ctx.globalAlpha=.94;ctx.fillStyle=fill;ctx.fill();ctx.clip();
   // Deterministic static grains avoid flicker or extra randomness each frame.
-  const count=Math.min(280,Math.round(w*h/23));
+  const count=Math.min(430,Math.round(w*h/17));
+  // Hash the cell index for a powdery irregular surface, no flickering or fixed rows.
+  const hash=n=>{n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
   for(let i=0;i<count;i++){
-    const x=((i*83.17)%w),yy=((i*41.31)%h);
-    ctx.globalAlpha=i%3===0?.12:.23;ctx.fillStyle=i%3===0?"#6686a5":"#fff";
-    ctx.beginPath();ctx.arc(x,yy,.22+(i%3)*.12,0,Math.PI*2);ctx.fill();
+    const x=hash(i*2+37)*w,yy=hash(i*2+38)*h;
+    ctx.globalAlpha=i%3===0?.13:.27;ctx.fillStyle=i%3===0?"#6686a5":"#fff";
+    ctx.beginPath();ctx.arc(x,yy,.22+hash(i+311)*.26,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;
 }
