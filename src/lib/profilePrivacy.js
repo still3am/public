@@ -19,7 +19,7 @@ export async function readProfilePrivacy(client,uid,current=()=>true){
  const page=await withReadTimeout(client.entities.PublicProfile.filter({user_id:uid,visible:true},'-updated_date',100),12000);
  checkCurrent(uid,current);
  const rows=Array.isArray(page)?page:page?.items;
- if(!Array.isArray(rows)||!rows.length||rows.length>=100||page?.has_more||page?.hasMore||rows.some(row=>!row.id||row.user_id!==uid))throw Error('Profile unavailable');
+ if(!Array.isArray(rows)||!rows.length||rows.length>=100||page?.has_more||page?.hasMore||rows.some(row=>!row.id||row.user_id!==uid))throw Object.assign(Error('Profile unavailable'),{code:'PROFILE_UNAVAILABLE'});
  return {rows,state:profilePrivacyState(rows)};
 }
 export async function saveProfilePrivacy(client,uid,enabled,current=()=>true){
@@ -47,4 +47,14 @@ export async function saveProfilePrivacy(client,uid,enabled,current=()=>true){
   if(saved.rows.some(row=>row.profile_private!==enabled))throw Error('Privacy change could not be confirmed.');
   return saved.state;
  }finally{pending.delete(uid);}
+}
+
+export function profilePrivacyReadFailure(error){
+ const raw=error?.response?.status??error?.status??error?.statusCode;
+ const status=raw==null?null:Number(raw);
+ if(error?.code==='PROFILE_UNAVAILABLE'||status===404)return {retryable:false,message:"Your profile is unavailable."};
+ if(status===401||status===403)return {retryable:false,message:"Sign in again to check privacy."};
+ if(status===402||error?.code==='CREDITS_EXHAUSTED')return {retryable:false,message:"Privacy settings are temporarily unavailable. Your saved setting has not been confirmed."};
+ if(status!==null&&Number.isFinite(status)&&status>=400&&status<500&&![408,429].includes(status))return {retryable:false,message:"Your profile visibility could not be checked."};
+ return {retryable:true,message:status===408?"The privacy check timed out. Checking automatically…":"Privacy is temporarily unavailable. Checking automatically…"};
 }

@@ -2,7 +2,7 @@ import PaletteStudio from "./PaletteStudio";
 import {GlassControl} from "@/components/NavigationGlass";
 import AutoRecover from "@/components/AutoRecover";
 import "./settings-panel.css";
-import {readProfilePrivacy,saveProfilePrivacy} from "@/lib/profilePrivacy";
+import {readProfilePrivacy,saveProfilePrivacy,profilePrivacyReadFailure} from "@/lib/profilePrivacy";
 
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 import {BrandMark} from '@/components/Logo';
@@ -71,11 +71,11 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
   const lock=useRef(false),logoutLock=useRef(false),blockedLock=useRef(false);
   const [privacy,setPrivacy]=useState(null);
   const privateProfile=privacy?.owner===user?.id ? privacy?.value??null : null;
-  const privacyVersion=useRef(0);
+  const privacyVersion=useRef(0),privacyOwner=useRef(user?.id);privacyOwner.current=user?.id;
   const [privacyBusy,setPrivacyBusy]=useState(false),[privacyError,setPrivacyError]=useState(""),[privacyRetryable,setPrivacyRetryable]=useState(false);
   async function savePrivacy(enabled){
     if(lock.current||logoutLock.current||privateProfile===null||!user?.id)return;
-    const request=++privacyVersion.current,uid=user.id,current=()=>request===privacyVersion.current;
+    const request=++privacyVersion.current,uid=user.id,current=()=>sheetAlive.current&&privacyOwner.current===uid&&request===privacyVersion.current;
     lock.current=true;setPrivacyBusy(true);setPrivacyError("");setPrivacyRetryable(false);
     try{
       const value=await saveProfilePrivacy(base44,uid,enabled,current);
@@ -84,7 +84,8 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
       window.dispatchEvent(new Event("profiles:changed"));
     }catch{
       if(current()){
-        setPrivacy(null);setPrivacyError("Couldn’t confirm your change. Checking your profile…");setPrivacyRetryable(true);
+        setPrivacy(null);setPrivacyError("Couldn’t confirm your change. Checking your profile…");setPrivacyRetryable(false);
+        retryPrivacy(n=>n+1);
         window.dispatchEvent(new Event("profiles:changed"));
       }
     }finally{lock.current=false;if(current())setPrivacyBusy(false);}
@@ -93,13 +94,14 @@ export default function SettingsSheet({ onClose, onDeleteAccount }) {
     let active=true;
     setPrivacy(null);setPrivacyError("");setPrivacyRetryable(false);setPrivacyBusy(false);
     if(!user?.id)return;
-    readProfilePrivacy(base44,user.id,()=>active).then(({state})=>{
-      if(active)setPrivacy({owner:user.id,value:state});
+    const uid=user.id,current=()=>active&&sheetAlive.current&&privacyOwner.current===uid;
+    readProfilePrivacy(base44,uid,current).then(({state})=>{
+      if(current())setPrivacy({owner:uid,value:state});
     }).catch(error=>{
-      if(!active)return;
-      const status=error?.response?.status??error?.status;
-      setPrivacyRetryable(![401,403,404].includes(status));
-      setPrivacyError(status===404?"Your profile is unavailable.":status===401||status===403?"Sign in again to check privacy.":status===408?"The privacy check timed out. Checking automatically…":"Privacy is temporarily unavailable. Checking automatically…");
+      if(!current())return;
+      const failure=profilePrivacyReadFailure(error);
+      setPrivacyRetryable(failure.retryable);
+      setPrivacyError(failure.message);
     });
     return()=>{active=false;privacyVersion.current++;};
   },[user?.id,privacyAttempt]);
