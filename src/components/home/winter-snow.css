@@ -32,28 +32,34 @@
   .public-winter-toggle {transition: none;}
 }
 
-/* The snow settles on the top of the dock without covering the moving Halo.
-   Separate decorative span leaves both existing pseudo-elements untouched. */
+/* Settled snow is a soft bank perched above the glass, not a second rim.
+   It stays separate from the Halo and never intercepts navigation. */
 .public-nav-snowcap {display:none;position:absolute;pointer-events:none;}
 .public-app:has(.public-winter-snow) :is(.mobile-nav-pill,.mobile-nav-search,aside.public-mini-rail) > .public-nav-snowcap {
   display:block;
-  top:0;
-  left:9%;
-  right:9%;
-  height:9px;
+  top:-8px;
+  left:6%;
+  right:6%;
+  height:18px;
   z-index:3;
-  border-radius:40% 50% 30% 35% / 80% 80% 50% 40%;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 18' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='.16' y2='1'%3E%3Cstop stop-color='%23ffffff' stop-opacity='.93'/%3E%3Cstop offset='1' stop-color='%23b4d5f3' stop-opacity='.83'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0 11 Q4 2 15 2 T35 2 Q46 0 57 3 T79 2 Q92 0 106 3 T132 2 Q151 0 160 10 L160 13 Q152 17 140 13 T117 14 Q105 18 92 14 T68 13 Q54 17 43 13 T20 14 Q9 16 0 13Z'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20250%2022%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22snow%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23dbeafa%22%2F%3E%3Cstop%20offset%3D%22.58%22%20stop-color%3D%22%23c4ddf5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23acc9e5%22%2F%3E%3C%2FlinearGradient%3E%3Cpattern%20id%3D%22grain%22%20width%3D%229%22%20height%3D%227%22%20patternUnits%3D%22userSpaceOnUse%22%3E%3Ccircle%20cx%3D%221.3%22%20cy%3D%222%22%20r%3D%22.6%22%20fill%3D%22%23fff%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%226%22%20cy%3D%224.9%22%20r%3D%22.42%22%20fill%3D%22%239ab9d5%22%20opacity%3D%22.19%22%2F%3E%3C%2Fpattern%3E%3Cpath%20id%3D%22pile%22%20d%3D%22M0%2016C1%208%208%205%2021%205C35%205%2038%201%2054%202C69%203%2073%205%2087%204C102%203%20111%200%20126%202C140%203%20147%206%20158%204C173%201%20187%203%20198%204C210%205%20218%201%20230%204C241%206%20247%209%20250%2016Q247%2019%20239%2018C227%2015%20222%2021%20209%2018C193%2015%20190%2020%20177%2018C159%2016%20154%2019%20141%2018C124%2016%20119%2020%20106%2018C88%2015%2079%2020%2065%2018C47%2016%2043%2020%2029%2018C15%2016%207%2020%200%2016Z%22%2F%3E%3C%2Fdefs%3E%3Cuse%20href%3D%22%23pile%22%20fill%3D%22url(%23snow)%22%2F%3E%3Cuse%20href%3D%22%23pile%22%20fill%3D%22url(%23grain)%22%2F%3E%3C%2Fsvg%3E");
   background-repeat:no-repeat;
   background-size:100% 100%;
-  opacity:.90;
+  opacity:.87;
 }
-.public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowcap {
-  left:20%;right:20%;height:7px;
-}
+.public-app:has(.public-winter-snow) .mobile-nav-search {position:relative;}
+.public-app:has(.public-winter-snow) .mobile-nav-search > .public-nav-snowcap,
 .public-app:has(.public-winter-snow) .mobile-tab-bar:is([data-mobile-edge=left],[data-mobile-edge=right]) .mobile-nav-pill > .public-nav-snowcap,
 .public-app:has(.public-winter-snow) aside.public-mini-rail:is([data-edge=left],[data-edge=right]) > .public-nav-snowcap {
-  left:17%;right:17%;height:7px;
+  top:-5px;
+  left:13%;
+  right:13%;
+  height:14px;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2021%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22snow%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23dbeafa%22%2F%3E%3Cstop%20offset%3D%22.7%22%20stop-color%3D%22%23c4ddf5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23acc9e5%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22url(%23snow)%22%20d%3D%22M0%2016C1%2010%208%207%2015%206C20%205%2024%201%2032%202C41%202%2045%205%2050%206C57%207%2062%2010%2064%2016Q60%2019%2054%2018Q47%2016%2042%2018Q35%2020%2029%2018Q22%2016%2016%2018Q7%2020%200%2016Z%22%2F%3E%3C%2Fsvg%3E");
+}
+.public-app:has(.public-winter-snow) aside.public-mini-rail > .public-nav-snowcap {
+  top:0;
+  height:14px;
 }
 .public-app:has(.public-winter-snow) .mobile-tab-bar:is([data-collapsed=true],[data-dock-dragging=true]) .public-nav-snowcap,
 .public-app:has(.public-winter-snow) aside.public-mini-rail[data-dragging=true] > .public-nav-snowcap {
