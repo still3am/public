@@ -57,7 +57,7 @@ test('digital DNA is stable, varied and survives renames/hiding',()=>{
 });
 test('mystery egg has no pre-hatch selection and draws each animal from its saved seed',()=>{
  const seen=new Set();for(let i=0;i<300;i++)seen.add(hatchMysteryPet().kind);
- assert.deepEqual([...seen].sort(),['cat','fox','rabbit']);
+ assert.deepEqual([...seen].sort(),['cat','dog','fox','frog','otter','penguin','rabbit','turtle']);
  const seed='1234567890abcdef1234567890abcdef';assert.deepEqual(hatchMysteryPet(seed),hatchMysteryPet(seed));
  const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');assert.doesNotMatch(ui,/Choose a pet|Shuffle your egg|Hatch \{PET_KINDS/);assert.match(ui,/hatchMysteryPet\(\)/);
 });

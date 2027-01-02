@@ -1,42 +1,32 @@
-// Original, generated PUBLIC digital companion atlas (three species,
-// three poses). All variant colors derive from the existing private pet DNA.
+// Original pixel-art PUBLIC companion sheets: eight species, three poses.
+// No per-pet generation or runtime integration requests. DNA remains the same.
 import {petTraits} from "./publicPet.js";
-export const PET_ATLAS_URL="https://media.base44.com/images/public/6a5676aa61ea8a51237aa4ee/364f7c26725a7daee0366db104c03f57_public-digital-pet-sprite-atlas-v1.png";
-export const PET_ATLAS_SIZE=1254;
-export const PET_CELL=418;
-const cols={cat:0,rabbit:1,fox:2};
-// Bounds are measured in the delivered atlas. Alignment keeps all paws on
-// the glass at the same baseline, including curled sleeping poses.
-const bounds=[
- [[55,79,380,414],[86,28,340,413],[23,40,377,414]],
- [[38,78,392,408],[62,26,355,405],[2,41,391,409]],
- [[21,101,385,347],[30,103,366,337],[5,64,394,366]]
-];
-const eyes=[
- [[[312,181,327,215],[364,177,374,210]],[[693,200,709,234],[744,198,753,229]],[[1147,180,1162,210],[1197,178,1205,208]]],
- [[[322,597,339,631],[375,586,386,618]],[[704,610,722,642],[755,603,767,633]],[[1163,598,1179,628],[1211,590,1220,617]]],
- [[[282,1095,318,1111],[351,1092,370,1108]],[[705,1109,737,1119],[766,1094,781,1109]],[[1152,1094,1183,1105],[1214,1083,1226,1098]]]
-];
-export const supportedSprite=kind=>Object.hasOwn(cols,kind);
+export const PET_ATLAS_URLS=["https://media.base44.com/images/public/6a5676aa61ea8a51237aa4ee/df55fd12d345037f24e360f0438bd2f0_public-pixel-pets-land-v1.png","https://media.base44.com/images/public/6a5676aa61ea8a51237aa4ee/de191459509b3b5e74739fd6f4855fd2_public-pixel-pets-water-v1.png"];
+export const PET_ATLAS_WIDTH=1448,PET_ATLAS_HEIGHT=1086,PET_CELL=362;
+const species={cat:[0,0],rabbit:[0,1],fox:[0,2],dog:[0,3],penguin:[1,0],frog:[1,1],turtle:[1,2],otter:[1,3]};
+// Exact alpha-component bounds, measured from the delivered source atlas.
+// Crop each individual creature (not a guessed uniform grid) so no adjacent
+// animal fragments can appear even where the artist crossed a cell boundary.
+const bounds=[[[[42,82,353,350],[419,55,666,350],[721,70,1043,350],[1103,80,1407,349]],[[30,66,354,334],[406,46,673,333],[708,54,1054,333],[1096,71,1424,334]],[[39,86,353,281],[388,67,681,265],[723,58,1054,275],[1094,93,1422,272]]],[[[74,66,319,351],[402,137,664,347],[729,151,1032,346],[1053,91,1432,347]],[[47,60,313,340],[375,115,662,340],[725,133,1028,340],[1055,82,1432,340]],[[44,119,306,308],[378,145,664,312],[724,125,1022,309],[1073,126,1412,307]]]];
+const eyes=[[[[[249,163,272,198],[303,161,321,193]],[[579,181,603,214],[633,181,650,209]],[[960,169,985,199],[1014,165,1029,194]],[[1305,138,1330,171],[1357,130,1377,161]]],[[[251,529,273,562],[306,523,324,555]],[[584,518,609,550],[641,517,656,546]],[[973,516,997,545],[1023,511,1037,539]],[[1307,490,1334,522],[1361,480,1379,508]]]],[[[[217,141,241,179],[279,131,294,162]],[[538,155,580,206],[625,147,660,187]],[[959,187,984,219],[1011,180,1028,205]],[[1317,140,1344,174],[1383,127,1396,159]]],[[[217,496,241,530],[276,480,294,513]],[[538,497,579,543],[624,490,657,525]],[[954,533,979,566],[1009,521,1028,548]],[[1317,488,1342,521],[1383,476,1397,509]]]]];
+export const supportedSprite=kind=>Object.hasOwn(species,kind);
 export function spritePose(kind,row){
- const col=cols[kind];
- if(!Number.isInteger(col)||!Number.isInteger(row)||row<0||row>2)return null;
- const x=col*PET_CELL,y=row*PET_CELL,b=bounds[row][col];
- const rects=eyes[row][col].map(([l,t,r,bm])=>({x:l-x-3,y:t-y-3,width:r-l+6,height:bm-t+6}));
- const marks=row===2?{x:110,y:230}:row===1?{x:158,y:267}:{x:162,y:270};
- return {x,y,offsetX:Math.round(PET_CELL/2-(b[0]+b[2])/2),offsetY:415-b[3],rects,marks};
+ const pair=species[kind];if(!pair||!Number.isInteger(row)||row<0||row>2)return null;
+ const [sheet,col]=pair,[l,t,r,b]=bounds[sheet][row][col],top=t+row*PET_CELL,bottom=b+row*PET_CELL;
+ const x=Math.max(0,l-4),y=Math.max(0,top-4),right=Math.min(PET_ATLAS_WIDTH,r+4),lower=Math.min(PET_ATLAS_HEIGHT,bottom+4);
+ const rects=row===2?[]:eyes[sheet][row][col].map(([a,c,d,e])=>({x:a,y:c,width:d-a,height:e-c}));
+ return {sheet,url:PET_ATLAS_URLS[sheet],x,y,width:right-x,height:lower-y,offsetX:Math.round(PET_CELL/2-(l+r)/2),offsetY:358-bottom,rects,marks:{x:Math.round(l+(r-l)*.35),y:Math.round(top+(bottom-top)*.70)}};
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 export function spriteColorDesign(kind,seed){
- const t=petTraits(kind,seed),factor=rgb(t.fur).map(v=>(.30+1.15*v).toFixed(3));
- return {
-  // RGB multiply keeps the metallic highlights, shading and black visor.
-  matrix:`${factor[0]} 0 0 0 0 0 ${factor[1]} 0 0 0 0 0 ${factor[2]} 0 0 0 0 0 1 0`,
-  eye:t.eye,otherEye:t.otherEye,marks:t.marks,signature:t.signature
- };
+ const t=petTraits(kind,seed),target=rgb(t.fur);
+ // Mix original color with luminance-tinted DNA so individual colors change
+ // while highlights, pixel outlines, creature identity and dark pupils stay.
+ const luma=[.2126,.7152,.0722],rows=target.map((v,i)=>[...luma.map((l,j)=>(l*(.28+v*.68)+(j===i ? .57 : 0)).toFixed(3)),0,0].join(" "));
+ return {matrix:rows.join(" ")+" 0 0 0 1 0",eye:t.eye,otherEye:t.otherEye,marks:t.marks,signature:t.signature};
 }
 export function ledMatrix(hex){
  const [r,g,b]=rgb(hex).map(v=>v.toFixed(3));
- // Only the bright original LED is tinted, not the neighboring black visor.
- return `0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 1.8 1.8 1.8 0 -4.2`;
+ // Recolor just the highlighted iris pixels, preserving dark outlines.
+ return `0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 1.2 1.2 1.2 0 -.8`;
 }

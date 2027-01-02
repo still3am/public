@@ -1,9 +1,9 @@
 // A lightweight, account-specific companion. No integration or media calls.
 export const PET_EVENT="public:pet:change";
 export const PET_DEFAULT="Midnight";
-export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
+export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},dog:{name:"Biscuit",label:"Dog",accent:"#e5c599"},penguin:{name:"Pebble",label:"Penguin",accent:"#b6d6ee"},frog:{name:"Sprout",label:"Frog",accent:"#a6dfa0"},turtle:{name:"Shelly",label:"Turtle",accent:"#c0d090"},otter:{name:"River",label:"Otter",accent:"#b7a8e8"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
 export const petKey=uid=>typeof uid==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(uid)?"public:pet:v1:"+uid:null;
-export const selectablePetKinds=["cat","rabbit","fox"];
+export const selectablePetKinds=["cat","rabbit","fox","dog","penguin","frog","turtle","otter"];
 const validSeed=value=>typeof value==="string"&&/^[a-f0-9]{32}$/.test(value);
 export function newPetSeed(){
  const bytes=new Uint8Array(16);
@@ -51,7 +51,7 @@ const coats=[
 const eyes=["#bcf47a","#ffd77d","#84eff9","#e6a2ff","#ff9ba9","#91b8ff","#f2f4e9","#71ebbd"];
 export function petTraits(kind,seed){
  const bytes=Array.from({length:16},(_,i)=>parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(i*2,i*2+2),16));
- const offset=kind==="fox"?7:kind==="rabbit"?3:kind==="orbit"?6:0;
+ const offset=({cat:0,rabbit:3,fox:7,dog:9,penguin:1,frog:4,turtle:11,otter:2,orbit:6})[kind]??0;
  const [fur,light,shade,cream]=coats[(bytes[0]+offset)%coats.length];
  const signature=bytes.slice(6).map(b=>b.toString(16).padStart(2,"0")).join("");
  const marks=[];for(let i=0;i<64;i++)if(bytes[6+(i>>3)]&(1<<(i&7)))marks.push({x:i%8,y:i>>3,bright:((bytes[14]>>(i%8))&1)===1});

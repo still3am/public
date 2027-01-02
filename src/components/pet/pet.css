@@ -101,3 +101,9 @@
 .public-pet-runway[data-listening=true]:not([data-reacting=true]):not([data-snow-play=true]) .public-digital-pose-idle{animation-name:public-digital-listening}
 @keyframes public-digital-listening{0%,10%,14%,18%,22%,26%,30%,34%,38%,40%,43%,56%,62%,66%,70%,74%,78%,82%,86%,90%,100%{visibility:visible}8%,12%,16%,20%,24%,28%,32%,36%,60%,64%,68%,72%,76%,80%,84%,88%{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.public-pet-runway .public-digital-pose-idle{visibility:visible!important}.public-pet-runway .public-digital-pose-walk,.public-pet-runway .public-digital-pose-sleep{visibility:hidden!important}}
+
+/* Retro sprite art: keep the original crisp pixel geometry instead of
+   smoothing it into miniature vector shapes. */
+.public-pet-stage>.public-pixel-pet{width:174px;height:174px;filter:drop-shadow(0 4px 6px #0002)}
+.public-pixel-pet image{image-rendering:pixelated}
+.public-pet-runway .public-pixel-pet{width:44px;height:44px;filter:drop-shadow(0 1px 1px #0002)}
