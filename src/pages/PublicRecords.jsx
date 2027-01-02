@@ -14,7 +14,9 @@ import "./release-polish.css";
 import ArtistReleaseFollow from "@/components/ArtistReleaseFollow";
 import ScrollShelf from "@/components/ScrollShelf";
 import LoadError from '@/components/LoadError';
-import { useRef } from 'react';
+import { useRef, useCallback } from 'react';
+import {createArtistPageSession} from "@/lib/artistPageSession";
+import {useUnpublishedSync} from "@/hooks/useUnpublishedSync";
 import { useEffect, useState, useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -130,17 +132,20 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   const { toast } = useToast();
   const p = usePlayer();
   const {user}=useAuth(),{blocked}=useSafety();
-  const scope=JSON.stringify([id??null,fallbackArtist?.name??null,user?.id??null,user?.show_explicit??null,user?.adult_confirmed??null,[...blocked].sort()]);
+  const scope=JSON.stringify([id??null,fallbackArtist?.name??null,user?.id??null,user?.show_explicit??null,user?.adult_confirmed??null,!!user?.disabled,!!user?.is_blocked,[...blocked].sort()]);
+  const scopeRef=useRef(scope);scopeRef.current=scope;
+  const pageSession=useRef(null),similarEpoch=useRef(0);
   const [loadedScope,setLoadedScope]=useState(null);
   const [artist, setArtist] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [similarArtists, setSimilarArtists] = useState([]);
   useEffect(() => {
     let active = true;
+    const epoch=similarEpoch.current;
     setSimilarArtists([]);
     if(loadedScope!==scope||!artist?.name||!tracks.length)return;
     withReadTimeout(Promise.all([getArtists(),getPublishedTracks()]),30000).then(([artists,catalog])=>{
-      if(active)setSimilarArtists(rankSimilarArtists({target:artist.name,tracks,artists,catalog,blocked}));
+      if(active&&scopeRef.current===scope&&similarEpoch.current===epoch)setSimilarArtists(rankSimilarArtists({target:artist.name,tracks,artists,catalog,blocked}));
     }).catch(() => {});
     return () => {active = false;};
   }, [scope,loadedScope,artist?.name,tracks,blocked]);
@@ -165,34 +170,32 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
   const playbackBusy=busyScope===scope;
   function lockPlayback(){if(playbackLock.current?.scope===scope)return null;const token={scope};playbackLock.current=token;setBusyScope(scope);return token;}
   function unlockPlayback(token){if(playbackLock.current===token){playbackLock.current=null;setBusyScope(null);}}
-  const loadVersion = useRef(0);
-  const [loadError, setLoadError] = useState(false);
-  async function load() {
-    const request = ++loadVersion.current;request === loadVersion.current && setLoadError(false);
-    request === loadVersion.current && setLoading(true);
-    try {
-      const a=fallbackArtist||(await withReadTimeout(base44.entities.Artist.get(id)));
-      if(request!==loadVersion.current)return;
-      setArtist(a);setLoadedScope(scope);
-      const list=a?.name?await withReadTimeout(fetchArtistTracks(a.name),20000):[];
-      if(request===loadVersion.current)setTracks(list.filter(track=>!blocked.has(track.uploader_id)));
-    }catch{if(request===loadVersion.current){setLoadError(true);setLoadedScope(scope);}}
-    finally{if(request===loadVersion.current)setLoading(false);}
-
-  }
-
-  useEffect(() => {
-    setLoadedScope(null);setArtist(null);setTracks([]);setSongsExpanded(false);load();
-    return () => {loadVersion.current++;};
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope,blocked]);
-
-  useEffect(() => {
-    const refreshCatalog = () => load();
-    window.addEventListener("catalog:invalidate", refreshCatalog);
-    return () => window.removeEventListener("catalog:invalidate", refreshCatalog);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope,blocked]);
+  const [loadError,setLoadError]=useState(false),[tracksReady,setTracksReady]=useState(false);
+  const load=useCallback(()=>pageSession.current?.load(true)??Promise.resolve(false),[]);
+  const patchArtist=useCallback(update=>pageSession.current?.patchArtist(update),[]);
+  useUnpublishedSync(useCallback(trackId=>{
+    similarEpoch.current++;setSimilarArtists([]);
+    pageSession.current?.remove(trackId);
+  },[]));
+  useEffect(()=>{
+    setLoadedScope(null);setArtist(null);setTracks([]);setSongsExpanded(false);setSimilarArtists([]);
+    const current=()=>scopeRef.current===scope;
+    const session=createArtistPageSession({
+      isCurrent:current,isAvailable:()=>!document.hidden&&navigator.onLine!==false,
+      fetchArtist:()=>fallbackArtist||withReadTimeout(base44.entities.Artist.get(id)),
+      fetchTracks:async(name,active)=>(await withReadTimeout(fetchArtistTracks(name,active),20000)).filter(track=>!blocked.has(track.uploader_id)),
+      notify:next=>{setArtist(next.artist);setTracks(next.tracks);setLoading(next.loading);setLoadError(next.error);setTracksReady(next.tracksReady);setLoadedScope(scope);}
+    });
+    pageSession.current=session;void session.load();
+    const invalidate=()=>{similarEpoch.current++;setSimilarArtists([]);void session.invalidate();};
+    const clear=()=>{similarEpoch.current++;setSimilarArtists([]);session.clear();};
+    const recover=()=>{void session.reconnect();};
+    window.addEventListener("catalog:invalidate",invalidate);window.addEventListener("account:cleared",clear);
+    window.addEventListener("online",recover);document.addEventListener("visibilitychange",recover);
+    return()=>{session.dispose();if(pageSession.current===session)pageSession.current=null;
+      window.removeEventListener("catalog:invalidate",invalidate);window.removeEventListener("account:cleared",clear);
+      window.removeEventListener("online",recover);document.removeEventListener("visibilitychange",recover);};
+  },[scope,blocked]);
 
   if(loadedScope!==scope)return <ReleaseLoading label="Loading artist…" backTo="/records" backLabel="Public Records" portrait/>;
   if (loadError && !artist) return <LoadError onRetry={load} />;
@@ -269,8 +272,8 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           </div>
           <div className="artist-hero-bottom">
             <div className="artist-hero-name min-w-0">
-              <ArtistNameEditor artist={artist} canEdit={!!user && !!id} onSaved={(name) => setArtist((prev) => prev ? { ...prev, name } : prev)} />
-              <p className="artist-track-count">{loading&&!tracks.length?"Loading music…":mainTracks.length+" "+(mainTracks.length===1?"song":"songs")+(appearanceTracks.length?" · "+appearanceTracks.length+" appearances":"")}</p>
+              <ArtistNameEditor artist={artist} canEdit={!!user && !!id} onSaved={(name) => patchArtist((prev) => ({ ...prev, name }))} />
+              <p className="artist-track-count">{!tracksReady?(loading?"Loading music…":"Music unavailable"):mainTracks.length+" "+(mainTracks.length===1?"song":"songs")+(appearanceTracks.length?" · "+appearanceTracks.length+" appearances":"")}</p>
             </div>
             {artistQueue.length>0&&<div className="artist-playback-actions">
               <button type="button" onClick={playAll} disabled={playbackBusy} aria-busy={playbackBusy} className="artist-play" aria-label={(artistPlaying ? "Pause " : "Play ") + artist.name}>{artistPlaying ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}<span>{artistPlaying ? "Pause" : "Play"}</span></button>
@@ -299,19 +302,19 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
         </section>}
 
         </div>
-        <section className="artist-albums" aria-label="Artist albums"><ArtistAlbums tracks={mainTracks} artistName={artist.name}/></section>
+        {tracksReady&&<section className="artist-albums" aria-label="Artist albums"><ArtistAlbums tracks={mainTracks} artistName={artist.name}/></section>}
         <ArtistMusicVideos key={scope} tracks={tracks}/>
         {/* Discography */}
         <section id="artist-discography" className="artist-discography mb-8">
           <SectionTitle icon={Disc3} right={
           <span className="artist-section-count">
-              {loading&&!tracks.length?"":mainTracks.length+" "+(mainTracks.length===1?"song":"songs")}
+              {!tracksReady?"":mainTracks.length+" "+(mainTracks.length===1?"song":"songs")}
             </span>
           }>
             Songs
           </SectionTitle>
           
-          {loading&&!tracks.length?<p role="status" className="text-sm text-muted-foreground py-8">Loading songs…</p>:mainTracks.length === 0 ?
+          {!tracksReady?<p role="status" className="text-sm text-muted-foreground py-8">{loading?"Loading songs…":"Songs couldn’t refresh. Try again when connected."}</p>:mainTracks.length === 0 ?
           <div className="rounded-2xl border border-dashed border-border py-10 text-center px-6">
               <Music size={22} className="text-foreground/35 mx-auto mb-2" />
               <p className="text-sm text-foreground/50">No lead-artist songs are listed yet. Featured songs are shown in Appears On.</p>
@@ -344,7 +347,7 @@ export default function PublicRecords({ id: propId, fallbackArtist = null }) {
           <div className="artist-about-layout" data-portrait={!!(artist.avatar_url || artist.cover_art_url)}>
           {(artist.avatar_url || artist.cover_art_url) && <div className="artist-about-portrait"><ArtistArtwork source={artist.avatar_url || artist.cover_art_url} className="artist-about-image" /></div>}
           <div className="artist-about-content">
-          <ArtistAliases artist={artist} onSaved={(aliases) => setArtist((previous) => ({ ...previous, aliases }))} />
+          <ArtistAliases artist={artist} onSaved={(aliases) => patchArtist((previous) => ({ ...previous, aliases }))} />
           <ArtistCatalogInfo key={artist.id || artist.name} artist={{...artist,catalogGenres:[...new Set(tracks.map(t=>t.genre).filter(g=>g&&g!=="Other"))].slice(0,4).join(" · ")}}/>
           {socials.length > 0 && <div className="artist-about-links flex flex-wrap gap-2 mt-4">{socials.map((s, i) => <SocialChip key={i} href={s.href} icon={s.icon} label={s.label} />)}</div>}
           </div>

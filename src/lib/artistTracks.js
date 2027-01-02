@@ -20,7 +20,7 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * whole catalog and filtering it — means an artist's discography is complete no
  * matter how large the catalog grows.
  */
-export async function fetchArtistTracks(artistName) {
+export async function fetchArtistTracks(artistName, isCurrent=()=>true) {
   const names = splitArtistNames(artistName);
   if (!names.length) return [];
 
@@ -32,9 +32,10 @@ export async function fetchArtistTracks(artistName) {
     })),
   };
 
-  const list = await readAllPages((opts) =>
-    readTrackMetadata(query, { sort: "-created_date", ...opts })
-  );
+  const list = await readAllPages((opts) => {
+    if(!isCurrent())throw Error("Artist page changed");
+    return readTrackMetadata(query, { sort: "-created_date", ...opts });
+  });
   return list.filter(track => {
     const credit = String(track.artist || "");
     const credits = splitArtistNames(credit.replace(/\s+[\[(]?(?:feat(?:uring)?\.?|ft\.?)\s+/gi,", ")).map(name => /\b(?:feat(?:uring)?\.?|ft\.?)\s+/i.test(credit) ? name.replace(/[)\]]\s*$/,"").trim() : name);
