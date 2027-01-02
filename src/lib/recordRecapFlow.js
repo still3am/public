@@ -19,6 +19,10 @@ export async function recordRecapFlow(overlay, colors, signal) {
   const renderer = createFlowRenderer(background);
   let stream;
   let frame;
+  let deadline;
+  let detach = () => {};
+  let recorder;
+
 
   function draw(millis) {
     renderer.draw(4.6 + millis / 1000, palette.length, channels);
@@ -28,28 +32,52 @@ export async function recordRecapFlow(overlay, colors, signal) {
 
   try {
     signal?.throwIfAborted();
+    if (document.hidden) throw Error('Keep PUBLIC open while creating your Recap.');
     draw(0);
     stream = canvas.captureStream(30);
     const mimeType = types.find(type => MediaRecorder.isTypeSupported(type));
-    const recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond:5_000_000});
+    recorder = new MediaRecorder(stream, { ...(mimeType ? {mimeType} : {}), videoBitsPerSecond:5_000_000 });
 
     return await new Promise((resolve, reject) => {
       const chunks = [];
-      const onAbort = () => {
-        if (recorder.state !== 'inactive') recorder.stop();
-        reject(signal.reason);
+      let settled = false;
+      const stop = () => {
+        if (recorder.state !== 'inactive') {
+          try { recorder.stop(); } catch { /* A device may already have stopped. */ }
+        }
       };
-      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-      recorder.onerror = () => reject(Error('Could not record the FLOW animation.'));
+      const fail = error => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+        stop();
+      };
+      const onAbort = () => fail(signal.reason || new DOMException('Export cancelled', 'AbortError'));
+      const onVisibility = () => {
+        if (document.hidden) fail(Error('Keep PUBLIC open while creating your Recap.'));
+      };
+      recorder.ondataavailable = event => { if (!settled && event.data.size) chunks.push(event.data); };
+      recorder.onerror = () => fail(Error('Could not record the FLOW animation.'));
       recorder.onstop = () => {
+        if (settled) return;
+        settled = true;
         const video = new Blob(chunks, {type:recorder.mimeType || chunks[0]?.type || mimeType});
         if (video.size) resolve(video);
         else reject(Error('The animated Recap was empty. Try again.'));
       };
 
-      recorder.start();
       signal?.addEventListener('abort', onAbort, {once:true});
-      recorder.addEventListener('stop', () => signal?.removeEventListener('abort', onAbort), {once:true});
+      document.addEventListener('visibilitychange', onVisibility);
+      detach = () => {
+        signal?.removeEventListener('abort', onAbort);
+        document.removeEventListener('visibilitychange', onVisibility);
+      };
+      if (signal?.aborted) { onAbort(); return; }
+      if (document.hidden) { onVisibility(); return; }
+      recorder.start();
+      // Animation frames can be suspended by mobile browsers. Never keep a
+      // recorder, capture stream or GPU surface alive indefinitely.
+      deadline = setTimeout(() => fail(Error('Recap creation took too long.')), 12000);
 
       const start = performance.now();
       const animate = now => {
@@ -58,17 +86,21 @@ export async function recordRecapFlow(overlay, colors, signal) {
         try {
           draw(elapsed);
         } catch (error) {
-          recorder.stop();
-          reject(error);
+          fail(error);
           return;
         }
         if (elapsed < 5000) frame = requestAnimationFrame(animate);
-        else recorder.stop();
+        else stop();
       };
       frame = requestAnimationFrame(animate);
     });
   } finally {
+    detach();
+    clearTimeout(deadline);
     cancelAnimationFrame(frame);
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch { /* Already stopped. */ }
+    }
     stream?.getTracks().forEach(track => track.stop());
     renderer.dispose();
   }

@@ -19,6 +19,7 @@ export async function renderRecapCard(mix){
 }
 
 export async function renderAnnualRecapCard(palette, story, signal) {
+  signal?.throwIfAborted();
   const slide = story.getSlide();
   if (!slide) throw Error('Let the slide finish opening, then try sharing again.');
 
@@ -38,6 +39,7 @@ export async function renderAnnualRecapCard(palette, story, signal) {
     const ink = wordmark.getContext('2d');
     try {
       await logo.decode();
+      signal?.throwIfAborted();
       ink.drawImage(logo, 0, 0, wordmark.width, wordmark.height);
       ink.globalCompositeOperation = 'source-in';
       ink.fillStyle = '#fff';
@@ -53,6 +55,7 @@ export async function renderAnnualRecapCard(palette, story, signal) {
   edition.textContent = 'Recap ' + story.year;
   header.append(edition);
 
+  signal?.throwIfAborted();
   const copy = slide.cloneNode(true);
   copy.removeAttribute('style');
   for (const element of copy.querySelectorAll('[data-recap-action]')) element.remove();
@@ -65,6 +68,7 @@ export async function renderAnnualRecapCard(palette, story, signal) {
   document.body.append(poster);
   try {
     const { default: capture } = await import('html2canvas');
+    signal?.throwIfAborted();
     const canvas = await capture(poster, {
       width: 540, height: 960, windowWidth: 540, windowHeight: 960,
       scale: 2, useCORS: true, backgroundColor: null, logging: false,
