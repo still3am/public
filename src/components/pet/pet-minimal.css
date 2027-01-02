@@ -39,3 +39,6 @@
 .public-pet-minimal .public-pet-world-controls{position:relative;z-index:2}
 body:has(.public-pet-world[data-state=open]) .public-pet-runway{display:none!important;pointer-events:none!important}
 @media(max-height:580px){.public-pet-minimal.public-pet-v2 .public-pet-stage-play{width:148px;height:148px}}
+
+/* Only after reveal. A quiet species-colored collectible marker. */
+.public-pet-rarity{font-weight:760;letter-spacing:.07em;text-shadow:0 1px 2px hsl(var(--background)/.65)}

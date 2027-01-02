@@ -1,9 +1,14 @@
 // A lightweight, account-specific companion. No integration or media calls.
 export const PET_EVENT="public:pet:change";
 export const PET_DEFAULT="Midnight";
-export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},dog:{name:"Biscuit",label:"Dog",accent:"#e5c599"},penguin:{name:"Pebble",label:"Penguin",accent:"#b6d6ee"},frog:{name:"Sprout",label:"Frog",accent:"#a6dfa0"},turtle:{name:"Shelly",label:"Turtle",accent:"#c0d090"},otter:{name:"River",label:"Otter",accent:"#b7a8e8"},redpanda:{name:"Maple",label:"Red panda",accent:"#e3a177"},owl:{name:"Luna",label:"Owl",accent:"#c5c9ed"},hedgehog:{name:"Hazel",label:"Hedgehog",accent:"#d5ae89"},axolotl:{name:"Bubble",label:"Axolotl",accent:"#f0a7c9"},dragon:{name:"Emberwing",label:"Dragon",accent:"#a0df94"},songbird:{name:"Echo",label:"Songbird",accent:"#91b8ea"},bat:{name:"Nyx",label:"Bat",accent:"#b7a3de"},butterfly:{name:"Bloom",label:"Butterfly",accent:"#edb14f"},phoenix:{name:"Sol",label:"Phoenix",accent:"#ffbb6a"},griffin:{name:"Gryff",label:"Griffin",accent:"#e8cc9a"},unicorn:{name:"Stardust",label:"Unicorn",accent:"#d3b4fc"},triceratops:{name:"Taro",label:"Triceratops",accent:"#97d4cb"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
+export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},dog:{name:"Biscuit",label:"Dog",accent:"#e5c599"},penguin:{name:"Pebble",label:"Penguin",accent:"#b6d6ee"},frog:{name:"Sprout",label:"Frog",accent:"#a6dfa0"},turtle:{name:"Shelly",label:"Turtle",accent:"#c0d090"},otter:{name:"River",label:"Otter",accent:"#b7a8e8"},redpanda:{name:"Maple",label:"Red panda",accent:"#e3a177"},owl:{name:"Luna",label:"Owl",accent:"#c5c9ed"},hedgehog:{name:"Hazel",label:"Hedgehog",accent:"#d5ae89"},axolotl:{name:"Bubble",label:"Axolotl",accent:"#f0a7c9"},dragon:{name:"Emberwing",label:"Dragon",accent:"#a0df94"},songbird:{name:"Echo",label:"Songbird",accent:"#91b8ea"},bat:{name:"Nyx",label:"Bat",accent:"#b7a3de"},butterfly:{name:"Bloom",label:"Butterfly",accent:"#edb14f"},phoenix:{name:"Sol",label:"Phoenix",accent:"#ffbb6a"},griffin:{name:"Gryff",label:"Griffin",accent:"#e8cc9a"},unicorn:{name:"Stardust",label:"Unicorn",accent:"#d3b4fc"},triceratops:{name:"Taro",label:"Triceratops",accent:"#97d4cb"},wolf:{"name":"Ash","label":"Wolf","accent":"#a8b8ce"},raccoon:{"name":"Bandit","label":"Raccoon","accent":"#adbed1"},capybara:{"name":"Coco","label":"Capybara","accent":"#d5aa83"},koala:{"name":"Gumdrop","label":"Koala","accent":"#9ebbc5"},seal:{"name":"Pearl","label":"Seal","accent":"#b2dbe5"},octopus:{"name":"Inky","label":"Octopus","accent":"#ee99b3"},dolphin:{"name":"Splash","label":"Dolphin","accent":"#93c7e9"},seahorse:{"name":"Coral","label":"Seahorse","accent":"#eac082"},kitsune:{"name":"Yuki","label":"Kitsune","accent":"#e7a9bf"},pegasus:{"name":"Nimbus","label":"Pegasus","accent":"#b3d7f5"},spiritdeer:{"name":"Willow","label":"Spirit deer","accent":"#a9e8ba"},celestialserpent:{"name":"Cosmo","label":"Celestial serpent","accent":"#b7b3ff"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
 export const petKey=uid=>typeof uid==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(uid)?"public:pet:v1:"+uid:null;
-export const selectablePetKinds=["cat","rabbit","fox","dog","penguin","frog","turtle","otter","redpanda","owl","hedgehog","axolotl","dragon","songbird","bat","butterfly","phoenix","griffin","unicorn","triceratops"];
+export const selectablePetKinds=Object.freeze(["cat","rabbit","fox","dog","penguin","frog","turtle","otter","redpanda","owl","hedgehog","axolotl","dragon","songbird","bat","butterfly","phoenix","griffin","unicorn","triceratops","wolf","raccoon","capybara","koala","seal","octopus","dolphin","seahorse","kitsune","pegasus","spiritdeer","celestialserpent"]);
+// Rarity is derived from the hatched species, never an extra mutable account field.
+// No purchasable rolls, no preview before hatching. Every egg is the same.
+export const PET_RARITY_TIERS=Object.freeze([{"id":"basic","label":"Basic","color":"#a4adb9","weight":45,"kinds":["cat","rabbit","dog","frog","turtle","penguin","capybara","seal"]},{"id":"uncommon","label":"Uncommon","color":"#7cc897","weight":28,"kinds":["fox","otter","raccoon","koala","hedgehog","songbird","octopus","seahorse"]},{"id":"rare","label":"Rare","color":"#7eb6ff","weight":17,"kinds":["redpanda","owl","axolotl","bat","butterfly","wolf","dolphin"]},{"id":"epic","label":"Epic","color":"#c6a0fb","weight":8,"kinds":["griffin","unicorn","triceratops","pegasus","spiritdeer"]},{"id":"legendary","label":"Legendary","color":"#f6c86b","weight":2,"kinds":["dragon","phoenix","kitsune","celestialserpent"]}].map(t=>Object.freeze({...t,kinds:Object.freeze(t.kinds)})));
+const tierByKind=Object.freeze(Object.fromEntries(PET_RARITY_TIERS.flatMap(t=>t.kinds.map(k=>[k,t]))));
+export const petRarity=kind=>tierByKind[kind]||Object.freeze({id:"legacy",label:"Legacy",color:"#9fcdfc",weight:0,kinds:[]});
 const validSeed=value=>typeof value==="string"&&/^[a-f0-9]{32}$/.test(value);
 export function newPetSeed(){
  const bytes=new Uint8Array(16);
@@ -31,7 +36,10 @@ export function hatchPet(name,kind="cat",seed=newPetSeed()){return normalizePet(
 // All eggs look identical. Species, color and traits are chosen only at hatch.
 export function hatchMysteryPet(seed=newPetSeed()){
  const safe=validSeed(seed)?seed:newPetSeed();
- const kind=selectablePetKinds[parseInt(safe.slice(0,4),16)%selectablePetKinds.length];
+ const roll=parseInt(safe.slice(0,8),16)/0x100000000*100;
+ const choice=parseInt(safe.slice(8,16),16)/0x100000000;
+ let threshold=0;const tier=PET_RARITY_TIERS.find(t=>roll<(threshold+=t.weight))||PET_RARITY_TIERS.at(-1);
+ const kind=tier.kinds[Math.floor(choice*tier.kinds.length)];
  return hatchPet(undefined,kind,safe);
 }
 const coats=[
@@ -51,7 +59,7 @@ const coats=[
 const eyes=["#bcf47a","#ffd77d","#84eff9","#e6a2ff","#ff9ba9","#91b8ff","#f2f4e9","#71ebbd"];
 export function petTraits(kind,seed){
  const bytes=Array.from({length:16},(_,i)=>parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(i*2,i*2+2),16));
- const offset=({cat:0,rabbit:3,fox:7,dog:9,penguin:1,frog:4,turtle:11,otter:2,redpanda:8,owl:1,hedgehog:9,axolotl:7,dragon:4,songbird:6,bat:3,butterfly:8,phoenix:8,griffin:2,unicorn:3,triceratops:4,orbit:6})[kind]??0;
+ const offset=({cat:0,rabbit:3,fox:7,dog:9,penguin:1,frog:4,turtle:11,otter:2,redpanda:8,owl:1,hedgehog:9,axolotl:7,dragon:4,songbird:6,bat:3,butterfly:8,phoenix:8,griffin:2,unicorn:3,triceratops:4,wolf:1,raccoon:10,capybara:2,koala:5,seal:1,octopus:7,dolphin:6,seahorse:8,kitsune:5,pegasus:6,spiritdeer:4,celestialserpent:3,orbit:6})[kind]??0;
  const [fur,light,shade,cream]=coats[(bytes[0]+offset)%coats.length];
  const signature=bytes.slice(6).map(b=>b.toString(16).padStart(2,"0")).join("");
  const marks=[];for(let i=0;i<64;i++)if(bytes[6+(i>>3)]&(1<<(i&7)))marks.push({x:i%8,y:i>>3,bright:((bytes[14]>>(i%8))&1)===1});
@@ -127,7 +135,7 @@ export function petPlaybackChanged(before,after){
 // Individual locomotion: even members of the same species have slightly
 // different pacing, while the measured trail and drag release stay aligned.
 export function petPatrolSeconds(kind,seed){
- const base=({cat:29,rabbit:22,fox:24,dog:25,penguin:34,frog:23,turtle:43,otter:28,redpanda:26,owl:33,hedgehog:35,axolotl:31,dragon:27,songbird:23,bat:24,butterfly:30,phoenix:24,griffin:28,unicorn:22,triceratops:37,orbit:32})[kind]||29;
+ const base=({cat:29,rabbit:22,fox:24,dog:25,penguin:34,frog:23,turtle:43,otter:28,redpanda:26,owl:33,hedgehog:35,axolotl:31,dragon:27,songbird:23,bat:24,butterfly:30,phoenix:24,griffin:28,unicorn:22,triceratops:37,wolf:23,raccoon:26,capybara:45,koala:47,seal:35,octopus:36,dolphin:26,seahorse:40,kitsune:24,pegasus:22,spiritdeer:31,celestialserpent:32,orbit:32})[kind]||29;
  const dna=parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(22,24),16);
  return Math.round((base+(dna/255-.5)*4)*10)/10;
 }

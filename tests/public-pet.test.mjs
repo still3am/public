@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE,newPetSeed,legacyPetSeed,petTraits,hatchMysteryPet}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
+const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE,newPetSeed,legacyPetSeed,petTraits,hatchMysteryPet,PET_RARITY_TIERS,selectablePetKinds,petRarity}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
 const r=(left,top,right,bottom)=>({left,top,right,bottom});
 const viewport={width:390,height:844};
 test('pets are opt-in, validated, scoped per account',()=>{
@@ -56,8 +56,8 @@ test('digital DNA is stable, varied and survives renames/hiding',()=>{
  assert.equal(signatures.size,1000);
 });
 test('mystery egg has no pre-hatch selection and draws each animal from its saved seed',()=>{
- const seen=new Set();for(let i=0;i<300;i++)seen.add(hatchMysteryPet().kind);
- assert.deepEqual([...seen].sort(),['axolotl','bat','butterfly','cat','dog','dragon','fox','frog','griffin','hedgehog','otter','owl','penguin','phoenix','rabbit','redpanda','songbird','triceratops','turtle','unicorn']);
+ const seedForKind=kind=>{const tier=PET_RARITY_TIERS.find(t=>t.kinds.includes(kind));const lower=PET_RARITY_TIERS.slice(0,PET_RARITY_TIERS.indexOf(tier)).reduce((sum,t)=>sum+t.weight,0);const roll=(lower+tier.weight/2)/100;const pick=(tier.kinds.indexOf(kind)+.5)/tier.kinds.length;return Math.floor(roll*0x100000000).toString(16).padStart(8,'0')+Math.floor(pick*0x100000000).toString(16).padStart(8,'0')+'1234567890abcdef'};
+ const seen=new Set(selectablePetKinds.map(k=>hatchMysteryPet(seedForKind(k)).kind));assert.equal(seen.size,32);assert.deepEqual([...seen].sort(),[...selectablePetKinds].sort());
  const seed='1234567890abcdef1234567890abcdef';assert.deepEqual(hatchMysteryPet(seed),hatchMysteryPet(seed));
  const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');assert.doesNotMatch(ui,/Choose a pet|Shuffle your egg|Hatch \{PET_KINDS/);assert.match(ui,/hatchMysteryPet\(\)/);
 });
