@@ -10,7 +10,7 @@ export default function DigitalPetSprite({kind,seed,className="",onError}){
    <filter id={id+"-coat"} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={design.matrix}/></filter>
    <filter id={id+"-eye0"} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={ledMatrix(design.eye)}/></filter>
    <filter id={id+"-eye1"} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={ledMatrix(design.otherEye)}/></filter>
-   {poses.flatMap((pose,i)=>pose.rects.map((r,j)=><clipPath key={i+":"+j} id={id+"-led"+i+"-"+j}>{pose.sheet===2?<ellipse cx={r.x+r.width/2} cy={r.y+r.height/2} rx={r.width*.44} ry={r.height*.45}/>:<rect {...r}/>}</clipPath>))}
+   {poses.flatMap((pose,i)=>pose.rects.map((r,j)=><clipPath key={i+":"+j} id={id+"-led"+i+"-"+j}>{pose.sheet>=2?<ellipse cx={r.x+r.width/2} cy={r.y+r.height/2} rx={r.width*.44} ry={r.height*.45}/>:<rect {...r}/>}</clipPath>))}
   </defs>
   <g className="pet-cat">
    {poses.map((pose,i)=><g key={pose.name} className={"public-digital-pose public-digital-pose-"+pose.name} transform={`translate(${pose.offsetX} ${pose.offsetY})`}>

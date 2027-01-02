@@ -6,7 +6,7 @@ const r=(left,top,right,bottom)=>({left,top,right,bottom});
 const viewport={width:390,height:844};
 test('pets are opt-in, validated, scoped per account',()=>{
  assert.equal(normalizePet(null),null);assert.equal(normalizePet('malformed'),null);
- assert.equal(normalizePet({kind:'dragon',hatched:true}),null);assert.equal(hatchPet(undefined,'rabbit').name,'Mochi');assert.equal(hatchPet(undefined,'orbit').name,'Orbit');assert.equal(hatchPet('Star','orbit').kind,'orbit');assert.equal(hatchPet('bad','dragon'),null);
+ assert.equal(normalizePet({kind:'invalid-beast',hatched:true}),null);assert.equal(hatchPet(undefined,'rabbit').name,'Mochi');assert.equal(hatchPet(undefined,'orbit').name,'Orbit');assert.equal(hatchPet('Star','orbit').kind,'orbit');assert.equal(hatchPet('bad','invalid-beast'),null);
  assert.notEqual(petKey('ownerA'),petKey('ownerB'));assert.equal(petKey(''),null);assert.equal(petKey('owner/other'),null);
  const seed='1234567890abcdef1234567890abcdef';assert.deepEqual(hatchPet('  Moon  ','cat',seed),{kind:'cat',hatched:true,seed,name:'Moon',visible:true});
  assert.equal(normalizePet({...hatchPet(),visible:false}).visible,false);
@@ -57,7 +57,7 @@ test('digital DNA is stable, varied and survives renames/hiding',()=>{
 });
 test('mystery egg has no pre-hatch selection and draws each animal from its saved seed',()=>{
  const seen=new Set();for(let i=0;i<300;i++)seen.add(hatchMysteryPet().kind);
- assert.deepEqual([...seen].sort(),['axolotl','cat','dog','fox','frog','hedgehog','otter','owl','penguin','rabbit','redpanda','turtle']);
+ assert.deepEqual([...seen].sort(),['axolotl','bat','butterfly','cat','dog','dragon','fox','frog','hedgehog','otter','owl','penguin','rabbit','redpanda','songbird','turtle']);
  const seed='1234567890abcdef1234567890abcdef';assert.deepEqual(hatchMysteryPet(seed),hatchMysteryPet(seed));
  const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');assert.doesNotMatch(ui,/Choose a pet|Shuffle your egg|Hatch \{PET_KINDS/);assert.match(ui,/hatchMysteryPet\(\)/);
 });

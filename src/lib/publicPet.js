@@ -1,9 +1,9 @@
 // A lightweight, account-specific companion. No integration or media calls.
 export const PET_EVENT="public:pet:change";
 export const PET_DEFAULT="Midnight";
-export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},dog:{name:"Biscuit",label:"Dog",accent:"#e5c599"},penguin:{name:"Pebble",label:"Penguin",accent:"#b6d6ee"},frog:{name:"Sprout",label:"Frog",accent:"#a6dfa0"},turtle:{name:"Shelly",label:"Turtle",accent:"#c0d090"},otter:{name:"River",label:"Otter",accent:"#b7a8e8"},redpanda:{name:"Maple",label:"Red panda",accent:"#e3a177"},owl:{name:"Luna",label:"Owl",accent:"#c5c9ed"},hedgehog:{name:"Hazel",label:"Hedgehog",accent:"#d5ae89"},axolotl:{name:"Bubble",label:"Axolotl",accent:"#f0a7c9"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
+export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},dog:{name:"Biscuit",label:"Dog",accent:"#e5c599"},penguin:{name:"Pebble",label:"Penguin",accent:"#b6d6ee"},frog:{name:"Sprout",label:"Frog",accent:"#a6dfa0"},turtle:{name:"Shelly",label:"Turtle",accent:"#c0d090"},otter:{name:"River",label:"Otter",accent:"#b7a8e8"},redpanda:{name:"Maple",label:"Red panda",accent:"#e3a177"},owl:{name:"Luna",label:"Owl",accent:"#c5c9ed"},hedgehog:{name:"Hazel",label:"Hedgehog",accent:"#d5ae89"},axolotl:{name:"Bubble",label:"Axolotl",accent:"#f0a7c9"},dragon:{name:"Emberwing",label:"Dragon",accent:"#a0df94"},songbird:{name:"Echo",label:"Songbird",accent:"#91b8ea"},bat:{name:"Nyx",label:"Bat",accent:"#b7a3de"},butterfly:{name:"Bloom",label:"Butterfly",accent:"#edb14f"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
 export const petKey=uid=>typeof uid==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(uid)?"public:pet:v1:"+uid:null;
-export const selectablePetKinds=["cat","rabbit","fox","dog","penguin","frog","turtle","otter","redpanda","owl","hedgehog","axolotl"];
+export const selectablePetKinds=["cat","rabbit","fox","dog","penguin","frog","turtle","otter","redpanda","owl","hedgehog","axolotl","dragon","songbird","bat","butterfly"];
 const validSeed=value=>typeof value==="string"&&/^[a-f0-9]{32}$/.test(value);
 export function newPetSeed(){
  const bytes=new Uint8Array(16);
@@ -51,7 +51,7 @@ const coats=[
 const eyes=["#bcf47a","#ffd77d","#84eff9","#e6a2ff","#ff9ba9","#91b8ff","#f2f4e9","#71ebbd"];
 export function petTraits(kind,seed){
  const bytes=Array.from({length:16},(_,i)=>parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(i*2,i*2+2),16));
- const offset=({cat:0,rabbit:3,fox:7,dog:9,penguin:1,frog:4,turtle:11,otter:2,redpanda:8,owl:1,hedgehog:9,axolotl:7,orbit:6})[kind]??0;
+ const offset=({cat:0,rabbit:3,fox:7,dog:9,penguin:1,frog:4,turtle:11,otter:2,redpanda:8,owl:1,hedgehog:9,axolotl:7,dragon:4,songbird:6,bat:3,butterfly:8,orbit:6})[kind]??0;
  const [fur,light,shade,cream]=coats[(bytes[0]+offset)%coats.length];
  const signature=bytes.slice(6).map(b=>b.toString(16).padStart(2,"0")).join("");
  const marks=[];for(let i=0;i<64;i++)if(bytes[6+(i>>3)]&(1<<(i&7)))marks.push({x:i%8,y:i>>3,bright:((bytes[14]>>(i%8))&1)===1});
@@ -127,7 +127,7 @@ export function petPlaybackChanged(before,after){
 // Individual locomotion: even members of the same species have slightly
 // different pacing, while the measured trail and drag release stay aligned.
 export function petPatrolSeconds(kind,seed){
- const base=({cat:29,rabbit:22,fox:24,dog:25,penguin:34,frog:23,turtle:43,otter:28,redpanda:26,owl:33,hedgehog:35,axolotl:31,orbit:32})[kind]||29;
+ const base=({cat:29,rabbit:22,fox:24,dog:25,penguin:34,frog:23,turtle:43,otter:28,redpanda:26,owl:33,hedgehog:35,axolotl:31,dragon:27,songbird:23,bat:24,butterfly:30,orbit:32})[kind]||29;
  const dna=parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(22,24),16);
  return Math.round((base+(dna/255-.5)*4)*10)/10;
 }
