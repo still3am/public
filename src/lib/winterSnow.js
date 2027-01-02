@@ -359,7 +359,7 @@ export function desktopSnowGeometry(rect,edge,viewportWidth,viewportHeight){
   if(!rect||![rect.left,rect.top,rect.width,rect.height,viewportWidth,viewportHeight].every(Number.isFinite)||rect.width<=0||rect.height<=0||rect.top>=viewportHeight||rect.top+rect.height<=0||rect.left>=viewportWidth||rect.left+rect.width<=0)return null;
   const vertical=edge==="left"||edge==="right";
   const width=Math.round(rect.width*(vertical ? .72 : edge==="top" ? .88 : .94));
-  const height=vertical?15:edge==="top"?31:22;
+  const height=vertical?15:edge==="top"?64:22;
   const y=edge==="top"?rect.top+rect.height-3:rect.top-(vertical?5:10);
   return {left:Math.max(0,Math.min(viewportWidth-width,Math.round(rect.left+(rect.width-width)/2))),top:Math.max(0,Math.round(y)),width,height};
 }

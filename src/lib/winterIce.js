@@ -3,18 +3,21 @@
 export function winterDockKind(edge){return edge==="top"?"icicles":"snow";}
 export function icicleShapes(width,height){
   if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return [];
-  const count=Math.max(3,Math.min(21,Math.round(width/24)));
+  const count=Math.max(3,Math.min(18,Math.round(width/29)));
   const random=i=>{let n=Math.imul(i+119,0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
   const spacing=width/count,ice=[];
   for(let i=0;i<count;i++){
     const x=spacing*(i+.5)+(random(i*7)-.5)*spacing*.36;
-    const narrow=width<85,mainLength=height*(.30+Math.pow(random(i*7+2),1.15)*.59);
-    const root=Math.min(spacing*.37,(narrow?2.8:4.5)+random(i*7+1)*3.5);
-    ice.push({id:i*2,x,root,length:mainLength,bend:(random(i*7+3)-.5)*4.2,glint:random(i*7+4),small:false});
+    const narrow=width<85,roll=random(i*7+2);
+    // Deliberately mixed generations: a few long hanging drops beside short new ice.
+    const lengthRatio=i%4===1 ? .88+roll*.07 : i%4===0 ? .32+roll*.17 : .52+Math.pow(roll,.8)*.36;
+    const mainLength=height*lengthRatio;
+    const root=Math.min(spacing*.39,(narrow?3.0:5.4)+random(i*7+1)*4.2);
+    ice.push({id:i*2,x,root,length:mainLength,bend:(random(i*7+3)-.5)*6.0,glint:random(i*7+4),small:false});
     // Occasional little secondary icicle shares the larger root, like a frozen drip.
-    if(!narrow&&random(i*7+5)>.48){
+    if(!narrow&&random(i*7+5)>.38){
       const side=random(i*7+6)>.5?1:-1;
-      ice.push({id:i*2+1,x:Math.max(2,Math.min(width-2,x+side*root*.80)),root:root*.43,length:mainLength*(.34+random(i*7+6)*.27),bend:side*1.8,glint:random(i*7+1),small:true});
+      ice.push({id:i*2+1,x:Math.max(2,Math.min(width-2,x+side*root*.80)),root:root*.48,length:mainLength*(.32+random(i*7+6)*.33),bend:side*1.8,glint:random(i*7+1),small:true});
     }
   }
   return ice.sort((a,b)=>a.small===b.small?0:a.small?-1:1);
@@ -47,12 +50,17 @@ export function drawIcicles(ctx,bank){
     // A thin frozen root ties each group into the glass edge. Its clear body
     // carries irregular facets and a milky root with a transparent end.
     const glass=ctx.createLinearGradient(x-root,0,x+root,0);
-    glass.addColorStop(0,"rgba(139,183,221,.44)");
+    glass.addColorStop(0,"rgba(124,171,211,.50)");
     glass.addColorStop(.19,"rgba(205,230,250,.76)");
-    glass.addColorStop(.37,"rgba(244,252,255,.96)");
+    glass.addColorStop(.37,"rgba(245,252,255,.96)");
     glass.addColorStop(.55,"rgba(184,217,243,.62)");
-    glass.addColorStop(.78,"rgba(109,165,210,.44)");
+    glass.addColorStop(.78,"rgba(92,151,199,.52)");
     glass.addColorStop(1,"rgba(225,245,255,.62)");
+    if(!tooth.small){
+      const rim=ctx.createLinearGradient(0,0,0,Math.min(8,tip*.25+3));
+      rim.addColorStop(0,"rgba(224,245,255,.76)");rim.addColorStop(1,"rgba(146,195,232,.04)");
+      ctx.fillStyle=rim;ctx.beginPath();ctx.ellipse(x,2.1,root*1.22,Math.min(3.2,tip*.16),0,0,Math.PI*2);ctx.fill();
+    }
     ctx.fillStyle=glass;
     ctx.beginPath();ctx.moveTo(x-root,2.4);
     ctx.quadraticCurveTo(x-root*.76,.2,x+root*.03,.8);
@@ -75,9 +83,15 @@ export function drawIcicles(ctx,bank){
       ctx.beginPath();ctx.moveTo(x-root*.36,2.4);
       ctx.quadraticCurveTo(x-root*.16,tip*.42,x+bend-.27,tip*.78);
       ctx.lineWidth=tooth.small ? .42 : .72;ctx.strokeStyle="rgba(244,253,255,.78)";ctx.lineCap="round";ctx.stroke();
-      if(tooth.glint>.55&&!tooth.small){
+      if(tooth.glint>.30&&!tooth.small){
         ctx.beginPath();ctx.moveTo(x+root*.40,3);ctx.quadraticCurveTo(x+root*.16,tip*.45,x+bend+.32,tip*.73);
-        ctx.lineWidth=.46;ctx.strokeStyle="rgba(95,153,198,.48)";ctx.stroke();
+        ctx.lineWidth=.46;ctx.strokeStyle="rgba(94,150,199,.53)";ctx.stroke();
+      }
+      // Sparse narrow internal facets catch light without turning the ice opaque.
+      if(!tooth.small&&tip>24){
+        ctx.beginPath();ctx.moveTo(x-root*.05,4);
+        ctx.bezierCurveTo(x-root*.07,tip*.21,x+bend-root*.10,tip*.52,x+bend-.10,tip*.67);
+        ctx.lineWidth=.32;ctx.strokeStyle="rgba(232,249,255,.8)";ctx.stroke();
       }
     }
   }

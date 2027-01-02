@@ -149,7 +149,7 @@ test("top and side dock snow accepts falling grains only at its actual top conto
 
 test("desktop snow anchors outside the rail without being clipped or leaving the viewport",()=>{
  assert.deepEqual(desktopSnowGeometry({left:350,top:725,width:400,height:64},"bottom",1100,800),{left:362,top:715,width:376,height:22});
- assert.deepEqual(desktopSnowGeometry({left:350,top:4,width:400,height:64},"top",1100,800),{left:374,top:65,width:352,height:31});
+ assert.deepEqual(desktopSnowGeometry({left:350,top:4,width:400,height:64},"top",1100,800),{left:374,top:65,width:352,height:64});
  assert.deepEqual(desktopSnowGeometry({left:1030,top:200,width:62,height:300},"right",1100,800),{left:1039,top:195,width:45,height:15});
  assert.equal(desktopSnowGeometry({left:0,top:0,width:0,height:0},"bottom",1000,700),null);
 });
@@ -165,7 +165,7 @@ test("top-docked glass grows transparent, uneven icicles hanging from its unders
  assert.ok(bank.heights.every((h,i)=>h<=before[i]));
  assert.equal(snowBankLanding({x:80,y:20,note:false},0,bank,{x:0,y:0,width:280,height:28}),-1);
  const css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
- assert.match(css,/data-mobile-edge=top.*bottom:-23px;height:28px/);
+ assert.match(css,/data-mobile-edge=top.*bottom:-51px;height:56px/);
 });
 
 test("only a few touched icicles snap and the fragments fall, rather than clearing the whole rail",()=>{
@@ -183,4 +183,11 @@ test("only a few touched icicles snap and the fragments fall, rather than cleari
  assert.equal(advanceIcicleCuts(bank,.1,400),true);
  for(let i=0;i<80;i++)advanceIcicleCuts(bank,.1,1200+i*100);
  assert.equal(Object.keys(bank.iceCuts).length,0);
+});
+
+test("long top ice includes prominent long drops and much shorter neighboring icicles",()=>{
+ const mobile=icicleShapes(257,56).filter(i=>!i.small),desktop=icicleShapes(373,64).filter(i=>!i.small);
+ assert.ok(mobile.some(i=>i.length>=48));assert.ok(mobile.some(i=>i.length<28));
+ assert.ok(desktop.some(i=>i.length>=55));assert.ok(desktop.some(i=>i.length<32));
+ assert.ok(mobile.every(i=>i.length<56));assert.ok(desktop.every(i=>i.length<64));
 });
