@@ -2,7 +2,9 @@
 .overflow-text-track{display:inline-flex;align-items:baseline;width:max-content;max-width:none;gap:28px}
 .overflow-text-copy{display:inline-block;flex:none;white-space:nowrap}
 .overflow-text.has-overflow>.overflow-text-track{animation:public-text-scroll var(--text-duration,12s) linear 1.2s infinite;animation-play-state:var(--text-play,paused)}
-.overflow-text:focus-within>.overflow-text-track{animation-play-state:paused}
+.overflow-text.has-overflow:focus-within{overflow-x:auto;scrollbar-width:none}
+.overflow-text:focus-within>.overflow-text-track{animation:none;transform:none}
+.overflow-text:focus-within .overflow-text-duplicate{display:none}
 @media(hover:hover) and (pointer:fine){.overflow-text:hover>.overflow-text-track{animation-play-state:paused}}
 .overflow-text.artist-credits .overflow-text-copy>a{display:inline}
 .overflow-text.artist-credits .overflow-text-copy>a:focus-visible{outline:1px solid currentColor;outline-offset:-1px}

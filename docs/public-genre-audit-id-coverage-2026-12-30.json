@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-02T12:51:28.033Z",
+  "asOf": "2027-01-02T13:20:07.498Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch165 nine Hip-Hop recordings independently confirmed. 1510 distinct tracks verified (524 corrected, 986 unchanged), 1804 screened/unconfirmed, 5350 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch166 four Alternative/Country recordings independently confirmed. 1514 distinct tracks verified (524 corrected, 990 unchanged), 1800 screened/unconfirmed, 5350 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -41,8 +41,8 @@
       "Alternative",
       180,
       0,
-      35,
-      13,
+      36,
+      12,
       132
     ],
     [
@@ -193,8 +193,8 @@
       "Country",
       94,
       3,
-      45,
-      28,
+      48,
+      25,
       18
     ],
     [

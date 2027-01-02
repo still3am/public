@@ -1,0 +1,81 @@
+{
+  "batch": 166,
+  "asOf": "2027-01-02T13:20:07.498Z",
+  "scope": "Approved public positive-duration Alternative/Country S–Z screened recordings",
+  "verified": [
+    {
+      "id": "6af78c96b70ee37eae1936bf",
+      "title": "Torn (feat. Dolly Parton)",
+      "artist": "U2",
+      "genre": "Alternative",
+      "duration_seconds": 270,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 270,
+      "source": "https://music.apple.com/us/album/carnaval-de-luz-deluxe-edition/6833589758",
+      "evidence": "Alternative album track 4:30 and Apple Breaking Alternative editor; single also Country, valid crossover.",
+      "target": "Alternative",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6819d653d5af815e35eb0a",
+      "title": "Wasted (feat. Kodak Black & Koe Wetzel)",
+      "artist": "Diplo",
+      "genre": "Country",
+      "duration_seconds": 155,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 155,
+      "source": "https://music.apple.com/us/album/wasted-feat-kodak-black-koe-wetzel-single/1660312971",
+      "evidence": "Exact Country single 2:35.",
+      "target": "Country",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6ae1202c779f5256f15dab",
+      "title": "Wondering Why",
+      "artist": "The Red Clay Strays",
+      "genre": "Country",
+      "duration_seconds": 233,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 232,
+      "source": "https://music.apple.com/us/playlist/the-red-clay-strays-essentials/pl.b824d33bf11d465995738b5fa40919bd?l=es-MX",
+      "evidence": "Exact Moment of Truth studio recording 3:52 in Apple Music Country editorial; also Rock crossover.",
+      "target": "Country",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a681a0384272e7d1f9dab29",
+      "title": "Saving This Bottle (feat. Wyatt Flores)",
+      "artist": "Diplo",
+      "genre": "Country",
+      "duration_seconds": 185,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 185,
+      "source": "https://music.apple.com/us/room/6772038351",
+      "evidence": "Exact lead/featured artist and same 3:05 on Whitcomb vs. Flores single; Country editorial exact feature notation https://music.apple.com/td/playlist/little-bit-country/pl.eb88af9a17e6401da701a7e768e2d53c .",
+      "target": "Country",
+      "decision": "unchanged"
+    }
+  ],
+  "held": [
+    "Ethel Cain Wynter Waxeth (from Werwulf): source co-credits Robin Carolan, local artist differs; no forced change on ambiguous attribution or crossover.",
+    "swell foop Your Love: no positive exact metadata."
+  ],
+  "historicalCorrections": 1541,
+  "remainingOther": 574,
+  "coverage": {
+    "corrected": 524,
+    "screened_not_confirmed": 1800,
+    "unchanged": 990,
+    "unverified": 5350
+  },
+  "trackMutations": 0,
+  "exactReadback": true
+}

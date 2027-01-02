@@ -3,6 +3,8 @@ import "./overflow-text.css";
 // Every mounted list shares the same two observers. Only visible text is measured.
 const labels=new WeakMap();
 let viewport, sizes;
+const observedLabels=new Set();
+function syncVisibility(){for(const label of observedLabels)label.sync();}
 function observeLabel(root, line, measure, setVisible) {
   if(typeof ResizeObserver!=="undefined"){
     sizes??=new ResizeObserver(entries=>{
@@ -10,13 +12,25 @@ function observeLabel(root, line, measure, setVisible) {
       for(const label of pending)if(label?.active)label.measure();
     });
   }
-  const label={measure,active:false,show(active){
+  const label={measure,active:false,inViewport:false,show(inViewport){
+    label.inViewport=inViewport;
+    label.sync();
+  },sync(){
+    const active=label.inViewport&&!document.hidden;
     if(active===label.active)return;
     label.active=active;
-    if(active){sizes?.observe(root);sizes?.observe(line);measure();}
-    else {sizes?.unobserve(root);sizes?.unobserve(line);}
+    if(active){
+      sizes?.observe(root);sizes?.observe(line);
+      if(!sizes)window.addEventListener("resize",measure);
+      measure();
+    }else{
+      sizes?.unobserve(root);sizes?.unobserve(line);
+      if(!sizes)window.removeEventListener("resize",measure);
+    }
     setVisible(active);
   }};
+  if(!observedLabels.size)document.addEventListener("visibilitychange",syncVisibility);
+  observedLabels.add(label);
   labels.set(root,label);labels.set(line,label);
   if(typeof IntersectionObserver!=="undefined"){
     viewport??=new IntersectionObserver(entries=>{
@@ -24,8 +38,10 @@ function observeLabel(root, line, measure, setVisible) {
     },{rootMargin:"60px 0px"});
     viewport.observe(root);
   }else label.show(true);
-  if(!sizes)window.addEventListener("resize",measure);
   return ()=>{
+    label.active=false;
+    observedLabels.delete(label);
+    if(!observedLabels.size)document.removeEventListener("visibilitychange",syncVisibility);
     labels.delete(root);labels.delete(line);
     viewport?.unobserve(root);sizes?.unobserve(root);sizes?.unobserve(line);
     if(!sizes)window.removeEventListener("resize",measure);
@@ -42,5 +58,7 @@ export default function OverflowText({text="",children=null,className=""}){
   };
   return observeLabel(element,line,measure,setVisible);
  },[text]);
- return <span ref={root} title={text} className={"overflow-text "+(distance?"has-overflow ":"")+className} style={{"--text-travel":distance+"px","--text-duration":distance/22+"s","--text-play":visible?"running":"paused"}}><span key={text} className="overflow-text-track"><span ref={content} className="overflow-text-copy">{children||text}</span>{visible&&distance>0&&<span className="overflow-text-copy overflow-text-duplicate" aria-hidden="true">{text}</span>}</span></span>;
+ return <span ref={root} title={text} onBlur={event=>{
+   if(!event.currentTarget.contains(event.relatedTarget)&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)event.currentTarget.scrollLeft=0;
+ }}  className={"overflow-text "+(distance?"has-overflow ":"")+className} style={{"--text-travel":distance+"px","--text-duration":distance/22+"s","--text-play":visible?"running":"paused"}}><span key={text} className="overflow-text-track"><span ref={content} className="overflow-text-copy">{children||text}</span>{visible&&distance>0&&<span className="overflow-text-copy overflow-text-duplicate" aria-hidden="true">{text}</span>}</span></span>;
 }

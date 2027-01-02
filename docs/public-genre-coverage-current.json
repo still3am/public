@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T12:51:28.033Z",
+  "asOf": "2027-01-02T13:20:07.498Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–165",
-    "corrected from in batches056–165",
-    "corrected to in batches056–165",
-    "inventory after batches056–165",
+    "unchanged verified in batches056–166",
+    "corrected from in batches056–166",
+    "corrected to in batches056–166",
+    "inventory after batches056–166",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–165 exact recording metadata verification. 1510 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–166 exact recording metadata verification. 1514 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -64,11 +64,11 @@
     [
       "Alternative",
       180,
-      35,
+      36,
       0,
       42,
       222,
-      145
+      144
     ],
     [
       "Alternative Hip-Hop",
@@ -244,11 +244,11 @@
     [
       "Country",
       94,
-      45,
+      48,
       3,
       5,
       96,
-      46
+      43
     ],
     [
       "Cumbia",
