@@ -32,6 +32,7 @@ function prepareFrames(kind,seed){
   });
  });
 }
+export const preloadDigitalPet=(kind,seed)=>prepareFrames(kind,seed).then(()=>undefined);
 export default function DigitalPetSprite({kind,seed,className="",onError}){
  const canvases=useRef([]),callback=useRef(onError);callback.current=onError;
  useEffect(()=>{

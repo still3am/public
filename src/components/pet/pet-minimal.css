@@ -49,3 +49,16 @@ body:has(.public-pet-world[data-state=open]) .public-pet-runway{display:none!imp
 .public-raster-pet>.pet-cat{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden}
 .public-raster-pet>.pet-cat>canvas.public-digital-pose{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;image-rendering:pixelated;pointer-events:none}
 .public-pet-runway .public-raster-pet{position:absolute}
+
+/* One restrained reveal per completed hatch, not on reopen. No tier preview
+ * while the egg is unhatched; the shell animation finishes before this burst. */
+.public-pet-rarity{color:var(--pet-rarity-color);color:color-mix(in srgb,var(--pet-rarity-color) 58%,hsl(var(--foreground)));text-shadow:none}
+.public-pet-reveal-burst{position:absolute;inset:0;pointer-events:none;z-index:3;--reveal-radius:clamp(64px,24vw,150px)}
+.public-pet-reveal-aura{position:absolute;left:50%;top:50%;width:clamp(150px,55vw,320px);aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--reveal-tone) 24%,transparent),transparent 68%);transform:translate(-50%,-50%) scale(.7);animation:public-pet-reveal-aura var(--reveal-duration) cubic-bezier(.19,.7,.34,1) both;}
+.public-pet-reveal-burst>i{position:absolute;left:50%;top:50%;font:800 var(--reveal-size)/1 system-ui;color:var(--reveal-tone);text-shadow:0 0 8px var(--reveal-tone);animation:public-pet-reveal-spark var(--reveal-duration) cubic-bezier(.15,.65,.33,1) both;animation-delay:var(--reveal-delay);}
+@keyframes public-pet-reveal-aura{0%{opacity:0;transform:translate(-50%,-50%) scale(.68)}24%{opacity:.8;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}}
+@keyframes public-pet-reveal-spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1;transform:translate(calc(-50% + var(--reveal-x)*var(--reveal-radius)*.62),calc(-50% + var(--reveal-y)*var(--reveal-radius)*.62)) scale(1.15)}100%{opacity:0;transform:translate(calc(-50% + var(--reveal-x)*var(--reveal-radius)*1.3),calc(-50% + var(--reveal-y)*var(--reveal-radius)*1.3)) scale(.6)}}
+.public-pet-stage[data-hatching=true][data-hatched=false]>.public-pet-large-egg{animation:public-pet-egg-anticipate .65s ease-in-out infinite alternate}
+@keyframes public-pet-egg-anticipate{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
+.public-pet-stage-play[data-reaction=love] .public-pet-actor{animation:public-pet-affection-live 1.15s ease both}
+@media(prefers-reduced-motion:reduce){.public-pet-reveal-burst{display:none!important}.public-pet-stage[data-hatching=true]>.public-pet-large-egg,.public-pet-stage-play[data-reaction=love] .public-pet-actor{animation:none!important}}

@@ -139,3 +139,9 @@ export function petPatrolSeconds(kind,seed){
  const dna=parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(22,24),16);
  return Math.round((base+(dna/255-.5)*4)*10)/10;
 }
+
+const revealCounts=Object.freeze({basic:4,uncommon:6,rare:8,epic:10,legendary:14,legacy:4});
+export function petRevealPattern(kind){
+ const t=petRarity(kind),count=revealCounts[t.id]||4;
+ return {id:t.id,color:t.color,count,duration:count>8?1320:1050};
+}

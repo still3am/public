@@ -3,7 +3,8 @@ import {createPortal} from "react-dom";
 import {useAuth} from "@/lib/AuthContext";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {PetArt,EggArt} from "./PetArt";
-import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds,petRarity} from "@/lib/publicPet";
+import {preloadDigitalPet} from "./PetSprite";
+import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds,petRarity,petRevealPattern} from "@/lib/publicPet";
 import {petAccountStore,retainPetAccount} from "@/lib/petAccountClient";
 import "./pet.css";
 import "./pet-panel.css";
@@ -24,20 +25,37 @@ export function PetEggButton({uid}){
  const {pet,save,saveLocal,returnToEgg,resetLocal,hatchLocal,phase,ready,busy,remote,localEgg,refresh}=usePet(account);
  const canEdit=ready&&!busy&&phase==="synced",localOnly=!busy&&(phase==="offline"||phase==="unavailable")&&(remote===null||remote===""),canTune=canEdit||!!pet&&localOnly,canHatch=canEdit||localOnly&&localEgg;
  const [open,setOpen]=useState(false),[name,setName]=useState(PET_DEFAULT),[hatching,setHatching]=useState(false),[message,setMessage]=useState(""),[confirmReset,setConfirmReset]=useState(false),[editName,setEditName]=useState(false);
- const timer=useRef(null),stageTimer=useRef(null),stageTaps=useRef(0),stageLast=useRef(0);
- const [stageReaction,setStageReaction]=useState(null);
- useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(stageTimer.current);},[]);
- useEffect(()=>{setOpen(false);setHatching(false);setEditName(false);setStageReaction(null);clearTimeout(timer.current);clearTimeout(stageTimer.current);stageLast.current=0;stageTaps.current=0;},[account]);
+ const timer=useRef(null),stageTimer=useRef(null),stageTaps=useRef(0),stageLast=useRef(0),hatchLock=useRef(false),hatchEpoch=useRef(0),openRef=useRef(false),revealTimer=useRef(null),holdTimer=useRef(null),stagePointer=useRef(null),suppressClick=useRef(false);
+ const [stageReaction,setStageReaction]=useState(null),[reveal,setReveal]=useState(null);
+ useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);hatchEpoch.current++;openRef.current=false;},[]);
+ useEffect(()=>{setOpen(false);setHatching(false);setEditName(false);setStageReaction(null);setReveal(null);clearTimeout(timer.current);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=false;hatchEpoch.current++;hatchLock.current=false;openRef.current=false;stageLast.current=0;stageTaps.current=0;},[account]);
  useEffect(()=>{if(pet)setName(pet.name);},[pet?.seed,pet?.name]);
  if(!account)return null;
- const changeOpen=value=>{setOpen(value);setMessage("");setConfirmReset(false);setEditName(false);clearTimeout(stageTimer.current);setStageReaction(null);stageLast.current=0;if(value){setName(pet?.name||PET_DEFAULT);}else{clearTimeout(timer.current);setHatching(false);}};
+ const changeOpen=value=>{openRef.current=value;setOpen(value);setMessage("");setConfirmReset(false);setEditName(false);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=false;setStageReaction(null);setReveal(null);stageLast.current=0;if(value){setName(pet?.name||PET_DEFAULT);}else{hatchEpoch.current++;hatchLock.current=false;clearTimeout(timer.current);setHatching(false);}};
  const hatch=async()=>{
-  if(pet||hatching||!canHatch)return;
-  const next=hatchMysteryPet();
-  if(!(canEdit?await save(next):hatchLocal(next))){setMessage("Could not hatch your companion.");return;}
-  setName(next.name);const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;setHatching(!reduced);clearTimeout(timer.current);if(!reduced)timer.current=setTimeout(()=>setHatching(false),1520);
+  if(pet||hatching||!canHatch||hatchLock.current)return;
+  hatchLock.current=true;const epoch=++hatchEpoch.current,next=hatchMysteryPet();
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  setHatching(true);setMessage("");setReveal(null);clearTimeout(timer.current);clearTimeout(revealTimer.current);void preloadDigitalPet(next.kind,next.seed).catch(()=>{});
+  const stillOpen=()=>epoch===hatchEpoch.current&&openRef.current;
+  try{
+   const ok=canEdit?await save(next):hatchLocal(next);
+   if(!stillOpen())return;
+   if(!ok){setHatching(false);setMessage("Could not hatch your companion.");return;}
+   setName(next.name);
+   if(reduced){setHatching(false);return;}
+   timer.current=setTimeout(()=>{
+    if(!stillOpen())return;
+    setHatching(false);const pattern=petRevealPattern(next.kind);setReveal(pattern);
+    revealTimer.current=setTimeout(()=>{if(stillOpen())setReveal(null);},pattern.duration);
+   },1520);
+  }catch{if(stillOpen()){setHatching(false);setMessage("Could not hatch your companion.");}}
+  finally{if(epoch===hatchEpoch.current)hatchLock.current=false;}
  };
- const playOnStage=(event,forced)=>{if(!pet||hatching)return;const now=performance.now(),intent=forced==="double"||event?.detail===2?"double":petTapIntent(stageLast.current,now);stageLast.current=intent==="tap"?now:0;const tick=++stageTaps.current;clearTimeout(stageTimer.current);setStageReaction({kind:petReaction(pet.seed,tick,intent),tick});stageTimer.current=setTimeout(()=>setStageReaction(null),1320);};
+ const playOnStage=(event,forced)=>{if(!pet||hatching)return;if(!forced&&suppressClick.current){suppressClick.current=false;return;}const now=performance.now(),intent=forced==="hold"?"hold":forced==="double"||event?.detail===2?"double":petTapIntent(stageLast.current,now);stageLast.current=intent==="tap"?now:0;const tick=++stageTaps.current;clearTimeout(stageTimer.current);setStageReaction({kind:petReaction(pet.seed,tick,intent),tick});stageTimer.current=setTimeout(()=>setStageReaction(null),1320);};
+ const stageBegin=event=>{if(event.button!==0||event.isPrimary===false||hatching)return;clearTimeout(holdTimer.current);suppressClick.current=false;stagePointer.current={id:event.pointerId,x:event.clientX,y:event.clientY};holdTimer.current=setTimeout(()=>{if(stagePointer.current?.id!==event.pointerId)return;suppressClick.current=true;playOnStage(null,"hold");},360);};
+ const stageMove=event=>{const p=stagePointer.current;if(!p||p.id!==event.pointerId)return;if(Math.hypot(event.clientX-p.x,event.clientY-p.y)>9){clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=true;}};
+ const stageEnd=event=>{if(stagePointer.current?.id!==event.pointerId)return;clearTimeout(holdTimer.current);stagePointer.current=null;};
  const tune=async(next)=>{if(canEdit)return await save(next);if(canTune)return saveLocal(next);return false;};
  const rename=async()=>{if(pet&&await tune({...pet,name})){setEditName(false);setMessage(canEdit?"Name saved.":"Saved on this device.");}else setMessage("Could not save the name.");};
  return <Dialog open={open} onOpenChange={changeOpen}>
@@ -46,15 +64,16 @@ export function PetEggButton({uid}){
    <header className="public-pet-header">
     <span className="public-pet-eyebrow">PUBLIC. <span>PETS</span></span>
     <DialogTitle>{hatching?"It’s hatching…":pet?pet.name:"A mystery egg."}</DialogTitle>
-    <DialogDescription>{hatching?"Waking up":pet?<>{PET_KINDS[pet.kind].label} · <span className="public-pet-rarity" style={{color:petRarity(pet.kind).color}}>{petRarity(pet.kind).label}</span></>:"A surprise awaits."}</DialogDescription>
+    <DialogDescription>{hatching?"Waking up":pet?<>{PET_KINDS[pet.kind].label} · <span className="public-pet-rarity" style={{"--pet-rarity-color":petRarity(pet.kind).color}}>{petRarity(pet.kind).label}</span></>:"A surprise awaits."}</DialogDescription>
    </header>
-   <div className="public-pet-stage" data-hatching={hatching?"true":"false"} data-hatched={!!pet&&!hatching} style={{"--pet-accent":pet&&!hatching?petTraits(pet.kind,pet.seed).eye:"#b5d7ec"}}>
+   <div className="public-pet-stage" data-hatching={hatching?"true":"false"} data-hatched={!!pet&&!hatching} data-revealing={reveal?.id||"none"} style={{"--pet-accent":pet&&!hatching?petTraits(pet.kind,pet.seed).eye:"#b5d7ec"}}>
     <span className="public-pet-stage-ring" aria-hidden="true"/><span className="public-pet-stage-sparkle" aria-hidden="true">✦</span><span className="public-pet-stage-sparkle second" aria-hidden="true">✧</span>
     <div className="public-pet-stage-top" aria-hidden="true" hidden><span className="public-pet-stage-tag"><i/>{pet&&!hatching?PET_KINDS[pet.kind].label:"Mystery egg"}</span><span className="public-pet-stage-mark">P.</span></div>
-    {pet?<button type="button" className="public-pet-stage-play" aria-label={"Play with "+pet.name} disabled={hatching} onClick={playOnStage} onDoubleClick={()=>playOnStage(null,"double")} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
+    {pet?<button type="button" className="public-pet-stage-play" aria-label={"Play with "+pet.name} disabled={hatching} onClick={playOnStage} onDoubleClick={()=>playOnStage(null,"double")} onPointerDown={stageBegin} onPointerMove={stageMove} onPointerUp={stageEnd} onPointerCancel={stageEnd} onPointerLeave={stageEnd} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
       <span className="public-pet-actor" key={stageReaction?.tick||0}><PetArt kind={pet.kind} seed={pet.seed}/></span>{stageReaction&&<PetReactionBurst key={stageReaction.tick} reaction={stageReaction.kind}/>}
     </button>:<EggArt className="public-pet-large-egg"/>}
-    {hatching&&<div className="public-pet-hatch-shell" aria-hidden="true">
+    {reveal&&<PetRevealBurst pattern={reveal}/>}
+    {hatching&&pet&&<div className="public-pet-hatch-shell" aria-hidden="true">
      <span className="public-pet-hatch-half first"><EggArt/></span><span className="public-pet-hatch-half second"><EggArt/></span>
      <span className="public-pet-hatch-glint"/><span className="public-pet-hatch-dust">{["✦","·","✧","·","✦","·"].map((symbol,i)=><i key={i} style={{"--hatch-x":([0,-40,35,-60,58,15][i])+"px","--hatch-y":([-43,-31,-32,8,8,-56][i])+"px","--hatch-spin":(i%2?24:-24)+"deg","--hatch-wait":(i*34)+"ms"}}>{symbol}</i>)}</span>
     </div>}
@@ -80,6 +99,12 @@ export function PetEggButton({uid}){
    </div>
   </DialogContent>
  </Dialog>;
+}
+function PetRevealBurst({pattern}){
+ return <span className="public-pet-reveal-burst" aria-hidden="true" style={{"--reveal-tone":pattern.color,"--reveal-duration":pattern.duration+"ms"}}>
+  <span className="public-pet-reveal-aura"/>
+  {Array.from({length:pattern.count},(_,i)=>{const a=(i/pattern.count)*Math.PI*2;return <i key={i} style={{"--reveal-x":Math.cos(a).toFixed(3),"--reveal-y":Math.sin(a).toFixed(3),"--reveal-delay":(i%4)*32+"ms","--reveal-size":(i%3===0?15:9)+"px"}}>{i%3===0?"✦":"·"}</i>;})}
+ </span>;
 }
 function PetReactionBurst({reaction}){
  const icons=reaction==="celebrate"?["✦","♥","✧"]:reaction==="dance"?["♪","♫"]:reaction==="curious"?["?"]:reaction==="land"?["·","·"]:reaction==="wiggle"?["✧"]:["♥"];
