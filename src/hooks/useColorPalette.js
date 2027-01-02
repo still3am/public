@@ -14,15 +14,16 @@ function boost([r, g, b]) {
 
 // Samples an image and returns three colors by default
 // for gradient use. Falls back to neutral greys on CORS taint or failure.
-export function useColorPalette(url, vivid = false, maxColors = 3) {
-  const [palette, setPalette] = useState(FALLBACK);
+export function useColorPalette(url, vivid = false, maxColors = 3, enabled = true) {
+  // Key displayed colors to the exact input, not to the previous artwork.
+  // The neutral fallback is immediate while a different image is loading.
+  const key = enabled && url ? JSON.stringify([url, vivid, maxColors]) : "";
+  const [sample, setSample] = useState({ key: "", palette: FALLBACK });
 
   useEffect(() => {
     let cancelled = false;
-    if (!url) {
-      setPalette(FALLBACK);
-      return;
-    }
+    if (!key) return;
+    const setPalette = palette => { if (!cancelled) setSample({ key, palette }); };
     const img = new Image();
     img.crossOrigin = "anonymous";
 
@@ -39,6 +40,7 @@ export function useColorPalette(url, vivid = false, maxColors = 3) {
         // bucket pixels by hue-ish key, keep the most saturated buckets
         const buckets = new Map();
         for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 32) continue;
           const R = data[i], G = data[i + 1], B = data[i + 2];
           const max = Math.max(R, G, B), min = Math.min(R, G, B);
           if (max < 24 || (max > 240 && min > 230)) continue;
@@ -61,7 +63,7 @@ export function useColorPalette(url, vivid = false, maxColors = 3) {
         const distinct=[];
         for(const candidate of ranked){
           if(distinct.every(previous=>Math.hypot(...previous.map((value,index)=>value-candidate.rgb[index]))>70))distinct.push(candidate.rgb);
-          if(distinct.length===maxColors)break;
+          if(distinct.length>=Math.max(1,Math.min(8,Number(maxColors)||3)))break;
         }
         // Distinct artwork colors make the flowing bands visible instead of picking almost identical buckets.
         const sampled=distinct.map(color=>boost(color));
@@ -77,8 +79,10 @@ export function useColorPalette(url, vivid = false, maxColors = 3) {
 
     return () => {
       cancelled = true;
+      img.onload = null;
+      img.onerror = null;
     };
-  }, [url, vivid, maxColors]);
+  }, [key]);
 
-  return palette;
+  return key && sample.key === key ? sample.palette : FALLBACK;
 }

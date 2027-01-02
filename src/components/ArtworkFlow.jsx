@@ -4,12 +4,14 @@ import {useColorPalette} from '@/hooks/useColorPalette';
 import usePlaybackAppearance from '@/hooks/usePlaybackAppearance';
 
 function PlaybackFlow({url,active}){
- const cover=useCoverUrl(url),colors=useColorPalette(cover,true,5),appearance=usePlaybackAppearance();
+ const appearance=usePlaybackAppearance(),enabled=appearance.enabled&&active!==false;
+ const cover=useCoverUrl(enabled?url:""),colors=useColorPalette(cover,true,5,enabled);
  return appearance.enabled?<MotionGradient colors={colors} speed={.65} active={active} className="sleeve-flow"/>:null;
 }
 
 function ReelFlow({url,active}){
- const cover=useCoverUrl(url),colors=useColorPalette(cover,true,5);
+ const enabled=active!==false;
+ const cover=useCoverUrl(enabled?url:""),colors=useColorPalette(cover,true,5,enabled);
  return <MotionGradient colors={colors} speed={1.1} active={active} pauseWhenCovered className="reel-art-flow"/>;
 }
 

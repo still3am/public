@@ -1,0 +1,192 @@
+{
+  "batch": 165,
+  "asOf": "2027-01-02T12:51:28.033Z",
+  "scope": "Approved public tracks only: positive duration S–Z Hip-Hop range",
+  "verified": [
+    {
+      "id": "6a66e8ba5dbdbf325c57c4b3",
+      "title": "SAG HARBOR",
+      "artist": "Tyler, The Creator",
+      "genre": "Hip-Hop",
+      "duration_seconds": 221,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 220,
+      "source": "https://music.apple.com/us/playlist/tyler-the-creators-camp-flog-gnaw-2026-set-list/pl.e206a024d6914fd1bb66f7989915132d",
+      "evidence": "Original single, Apple Hip-Hop official set playlist exact 3:40.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a66be04a5bce3793b23854c",
+      "title": "SICKO MODE",
+      "artist": "Travis Scott",
+      "genre": "Hip-Hop",
+      "duration_seconds": 313,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 312,
+      "source": "https://music.apple.com/us/playlist/travis-scott-essentials/pl.5d6c20e77be541439bc4beb5435f1015",
+      "evidence": "ASTROWORLD studio recording 5:12, Apple Hip-Hop editorial.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a68180c5b266ca968746a96",
+      "title": "SRT (feat. BIG30 & Pooh Shiesty)",
+      "artist": "Moneybagg Yo, BIG30, Pooh Shiesty",
+      "genre": "Hip-Hop",
+      "duration_seconds": 158,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 157,
+      "source": "https://music.apple.com/ml/playlist/moneybagg-yo-essentials/pl.a2cd9e0b3ed9478aacfebce05b468153",
+      "evidence": "Code Red exact features and 2:37, Apple Hip-Hop/Rap.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a68280a20a7c4c7f89c4a5f",
+      "title": "SRT MUZIK",
+      "artist": "Key Glock",
+      "genre": "Hip-Hop",
+      "duration_seconds": 146,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 145,
+      "source": "https://music.apple.com/us/album/project-x/6778790393",
+      "evidence": "Paper Route Empire original album 2:25, Hip-Hop/Rap.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a68181b79c231761049ff15",
+      "title": "Scorpio",
+      "artist": "Moneybagg Yo",
+      "genre": "Hip-Hop",
+      "duration_seconds": 166,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 165,
+      "source": "https://music.apple.com/us/album/a-gangstas-pain-reloaded/1591543719",
+      "evidence": "CMG/Interscope original 2:45, Apple Hip-Hop Essentials corroborated.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a69d6da1d7981894f337a08",
+      "title": "She",
+      "artist": "Tyler, The Creator, Frank Ocean",
+      "genre": "Hip-Hop",
+      "duration_seconds": 253,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 253,
+      "source": "https://music.apple.com/us/album/goblin/431231125",
+      "evidence": "XL Goblin exact featured Frank Ocean, 4:13, Hip-Hop/Rap.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6b188b35cc6fbfabd9211104",
+      "title": "Shimmy",
+      "artist": "Aminé",
+      "genre": "Hip-Hop",
+      "duration_seconds": 134,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 133,
+      "source": "https://music.apple.com/us/playlist/amin%C3%A9-essentials/pl.7f0460560cb94897b303c982cda252af",
+      "evidence": "Original single 2:13, Apple Hip-Hop.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a66cd0272c6140839dbc96b",
+      "title": "Shoota (feat. Lil Uzi Vert)",
+      "artist": "Playboi Carti, Lil Uzi Vert",
+      "genre": "Hip-Hop",
+      "duration_seconds": 154,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 153,
+      "source": "https://music.apple.com/us/album/die-lit/1381553184",
+      "evidence": "Die Lit album exact feature 2:33, Hip-Hop/Rap.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a67f647428f39915c92c5ea",
+      "title": "Show Me (feat. Chris Brown)",
+      "artist": "Kid Ink, Chris Brown",
+      "genre": "Hip-Hop",
+      "duration_seconds": 218,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 217,
+      "source": "https://music.apple.com/us/playlist/kid-ink-essentials/pl.8bad003cd18943c5ae4179576662db9c",
+      "evidence": "My Own Lane original 3:37, Apple Hip-Hop and Sony Filtr exact.",
+      "target": "Hip-Hop",
+      "decision": "unchanged"
+    }
+  ],
+  "held": [
+    "Stay Here 4 Life exact duration not established; no change."
+  ],
+  "historicalCorrections": 1541,
+  "remainingOther": 574,
+  "coverage": {
+    "corrected": 524,
+    "screened_not_confirmed": 1804,
+    "unchanged": 986,
+    "unverified": 5350
+  },
+  "trackMutations": 0,
+  "exactReadback": [
+    {
+      "id": "6a66e8ba5dbdbf325c57c4b3",
+      "ok": true
+    },
+    {
+      "id": "6a66be04a5bce3793b23854c",
+      "ok": true
+    },
+    {
+      "id": "6a68180c5b266ca968746a96",
+      "ok": true
+    },
+    {
+      "id": "6a68280a20a7c4c7f89c4a5f",
+      "ok": true
+    },
+    {
+      "id": "6a68181b79c231761049ff15",
+      "ok": true
+    },
+    {
+      "id": "6a69d6da1d7981894f337a08",
+      "ok": true
+    },
+    {
+      "id": "6b188b35cc6fbfabd9211104",
+      "ok": true
+    },
+    {
+      "id": "6a66cd0272c6140839dbc96b",
+      "ok": true
+    },
+    {
+      "id": "6a67f647428f39915c92c5ea",
+      "ok": true
+    }
+  ]
+}
