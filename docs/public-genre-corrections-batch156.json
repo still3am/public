@@ -1,0 +1,79 @@
+{
+  "asOf": "2027-01-02T08:22:01.403Z",
+  "batch": 156,
+  "scope": "Five Hip-Hop exact recording confirmations. Positive-duration pages for Latin, Bachata, Christian & Gospel and Soundtrack had no fresh unverified rows in returned pages; not a full category conclusion. No Track mutations. Other uncertain recordings held.",
+  "decisions": [
+    {
+      "id": "6a6819a4e36fe95e761868d9",
+      "title": "GOD DID (feat. Rick Ross, Lil Wayne, JAY-Z, John Legend & Fridayy)",
+      "artist": "DJ Khaled, Rick Ross, Lil Wayne, JAŸ-Z, John Legend, Fridayy",
+      "genre": "Hip-Hop",
+      "duration_seconds": 502,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 501,
+      "source": "https://www.qobuz.com/us-en/album/god-did-dj-khaled/g0t9c1xr6ti8b",
+      "reason": "Epic original featured lineup, 8:21; Apple Hip-Hop release"
+    },
+    {
+      "id": "6a6826bcf9fb9bb0ab524e2b",
+      "title": "GYSM",
+      "artist": "Skilla Baby",
+      "genre": "Hip-Hop",
+      "duration_seconds": 159,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 159,
+      "source": "https://www.qobuz.com/us-en/album/gysm-skilla-baby/l56sfu00fh001",
+      "reason": "Geffen single 2:39, Apple Hip-Hop/Rap https://music.apple.com/us/album/gysm-single/6765755309"
+    },
+    {
+      "id": "6a68269593a7c9a771cf4c9a",
+      "title": "Game Six",
+      "artist": "BabyChiefDoit",
+      "genre": "Hip-Hop",
+      "duration_seconds": 174,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 173,
+      "source": "https://www.qobuz.com/se-en/album/game-six-babychiefdoit/xk0pifqq6hv52",
+      "reason": "Original single Hip-Hop/Rap 2:53"
+    },
+    {
+      "id": "6a6a57701bcd5d6763c5c8d9",
+      "title": "Get Loud",
+      "artist": "Coi Leray",
+      "genre": "Hip-Hop",
+      "duration_seconds": 111,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 110,
+      "source": "https://www.qobuz.com/us-en/album/coi-coi-leray/a3h77h6d252gc",
+      "reason": "Uptown/Republic COI Hip-Hop/Rap 1:50"
+    },
+    {
+      "id": "6a6826a275f56db4612d4230",
+      "title": "Girl Of My Dreams",
+      "artist": "Rod Wave",
+      "genre": "Hip-Hop",
+      "duration_seconds": 160,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Hip-Hop",
+      "referenceSeconds": 159,
+      "source": "https://www.qobuz.com/us-en/album/pray-4-love-rod-wave/eiq1pm1i9118b",
+      "reason": "Alamo original Pray 4 Love Hip-Hop/Rap 2:39"
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}

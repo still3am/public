@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T07:51:21.500Z",
+  "asOf": "2027-01-02T08:22:01.403Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–155",
-    "corrected from in batches056–155",
-    "corrected to in batches056–155",
-    "inventory after batches056–155",
+    "unchanged verified in batches056–156",
+    "corrected from in batches056–156",
+    "corrected to in batches056–156",
+    "inventory after batches056–156",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–155 exact recording metadata verification. 1440 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–156 exact recording metadata verification. 1445 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -415,11 +415,11 @@
     [
       "Hip-Hop",
       2621,
-      177,
+      182,
       11,
       96,
       2706,
-      2433
+      2428
     ],
     [
       "Holiday",
