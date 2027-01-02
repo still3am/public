@@ -17,11 +17,11 @@ export function useArtistReleases(){
  const refresh=useCallback(()=>{readVersion.current++;cache.delete(user?.id);setVersion(n=>n+1);},[user?.id]);
  useEffect(()=>{
   setError(false);if(!user?.id)return;let alive=true;
-  const read=()=>{if(document.visibilityState==="hidden")return;const request=++readVersion.current;load(user.id).then(result=>{if(alive&&request===readVersion.current&&account.current===user.id){setState({uid:user.id,...result});setError(false);}}).catch(()=>{if(alive&&request===readVersion.current)setError(true);});};
+  const read=()=>{if(document.visibilityState==="hidden"||navigator.onLine===false)return;const request=++readVersion.current;load(user.id).then(result=>{if(alive&&request===readVersion.current&&account.current===user.id){setState({uid:user.id,...result});setError(false);}}).catch(()=>{if(alive&&request===readVersion.current&&account.current===user.id)setError(true);});};
   read();const timer=setInterval(read,60000);
   for(const event of ["artist-follows:changed","notifications:changed","catalog:invalidate"])window.addEventListener(event,refresh);
-  window.addEventListener("focus",read);
-  return()=>{alive=false;readVersion.current++;clearInterval(timer);for(const event of ["artist-follows:changed","notifications:changed","catalog:invalidate"])window.removeEventListener(event,refresh);window.removeEventListener("focus",read);};
+  window.addEventListener("focus",read);window.addEventListener("online",read);document.addEventListener("visibilitychange",read);
+  return()=>{alive=false;readVersion.current++;clearInterval(timer);for(const event of ["artist-follows:changed","notifications:changed","catalog:invalidate"])window.removeEventListener(event,refresh);window.removeEventListener("focus",read);window.removeEventListener("online",read);document.removeEventListener("visibilitychange",read);};
  },[user?.id,version,refresh]);
  const items=state.uid===user?.id?state.items:[];
  async function markRead(id){
