@@ -36,7 +36,7 @@
 .public-pet-runway[data-vertical=true]{width:44px;height:calc(44px + var(--pet-travel));--pet-end-x:0px;--pet-end-y:var(--pet-travel)}
 .public-pet-traveler{position:absolute;inset:0 auto auto 0;width:44px;height:44px;animation:public-pet-patrol 27s linear infinite;will-change:transform}
 .public-pet-button{position:absolute;inset:0;width:44px;height:44px;min-height:44px;min-width:44px;display:grid;place-items:center;border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;pointer-events:auto;touch-action:manipulation;cursor:pointer;border-radius:50%}
-.public-pet-orient{position:relative;display:grid;place-items:center;width:44px;height:44px;transform:rotate(var(--pet-angle));}
+.public-pet-orient{position:relative;display:grid;place-items:center;width:44px;height:44px;transform:none;}
 .public-pet-runway .public-pet-art{position:absolute;bottom:0;left:0;width:44px;height:34px;filter:drop-shadow(0 1px 1px #fff3);transform-origin:50% 85%;animation:public-pet-turn 27s linear infinite}
 .public-pet-runway .pet-cat{transform-box:fill-box;transform-origin:center bottom;animation:public-pet-body 2.2s ease-in-out infinite}
 .public-pet-runway .pet-tail{transform-box:fill-box;transform-origin:right bottom;animation:public-pet-tail 1.8s ease-in-out infinite}
@@ -114,7 +114,10 @@
 .public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-traveler{animation:none;transform:translate(var(--pet-grab-x,0px),var(--pet-grab-y,0px))}
 .public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-art{animation:none;transform:scaleX(var(--pet-forward))}
 .public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-pet-button{cursor:grabbing}
-.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:rotate(var(--pet-angle)) translateY(-6px);transition:transform .12s ease}
+.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:translateY(-6px);transition:transform .12s ease}
+.public-pet-runway[data-pet-edge=top][data-gesture=dragging] .public-pet-orient{transform:translateY(6px)}
+.public-pet-runway[data-pet-edge=left][data-gesture=dragging] .public-pet-orient{transform:translateX(6px)}
+.public-pet-runway[data-pet-edge=right][data-gesture=dragging] .public-pet-orient{transform:translateX(-6px)}
 .public-pet-runway[data-gesture]:not([data-gesture=idle]) .public-digital-pose{animation:none!important;visibility:hidden}
 .public-pet-runway:is([data-gesture=holding],[data-gesture=petting]) .public-digital-pose-idle,.public-pet-runway[data-gesture=dragging] .public-digital-pose-walk{visibility:visible}
 .public-pet-runway[data-gesture]:not([data-gesture=idle]) :is(.public-pet-nap,.public-pet-music){display:none}
@@ -134,7 +137,7 @@
 @keyframes public-pet-waddle{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-12deg) translateY(-2px)}50%{transform:rotate(11deg) translateY(-2px)}}
 @keyframes public-pet-turtle{0%,100%{transform:scale(1)}35%,60%{transform:scale(.87,.88) translateY(2px)}}
 @keyframes public-pet-otter{0%,100%{transform:rotate(0)}35%{transform:rotate(-15deg) translateY(-6px)}65%{transform:rotate(12deg) translateY(-3px)}}
-@media(prefers-reduced-motion:reduce){.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:rotate(var(--pet-angle));transition:none}.public-pet-love{animation:none!important;opacity:1}}
+@media(prefers-reduced-motion:reduce){.public-pet-runway[data-gesture=dragging] .public-pet-orient{transform:none;transition:none}.public-pet-love{animation:none!important;opacity:1}}
 
 /* Quiet, responsive character play; no extra dock controls or sound. */
 .public-pet-stage-play{position:relative;display:grid;place-items:center;width:184px;height:184px;background:none;border:0;box-shadow:none;cursor:pointer;border-radius:22px;touch-action:manipulation}

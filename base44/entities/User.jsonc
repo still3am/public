@@ -617,6 +617,38 @@
           }
         }
       }
+    },
+    "public_pet_state": {
+      "type": "string",
+      "default": "",
+      "maxLength": 512,
+      "description": "Private PUBLIC companion state; blank is unmigrated, none is a deliberate reset.",
+      "rls": {
+        "read": {
+          "data.id": "{{user.id}}"
+        },
+        "write": {
+          "$and": [
+            {
+              "data.id": "{{user.id}}"
+            },
+            {
+              "$nor": [
+                {
+                  "user_condition": {
+                    "is_blocked": true
+                  }
+                },
+                {
+                  "user_condition": {
+                    "disabled": true
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   },
   "required": []

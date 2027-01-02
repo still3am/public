@@ -3,61 +3,37 @@ import {createPortal} from "react-dom";
 import {useAuth} from "@/lib/AuthContext";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {PetArt,EggArt} from "./PetArt";
-import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds} from "@/lib/publicPet";
+import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds} from "@/lib/publicPet";
+import {petAccountStore,retainPetAccount} from "@/lib/petAccountClient";
 import "./pet.css";
 import "./pet-panel.css";
 import "./pet-motion.css";
 
-const empty=()=>null;
-const volatile=new Map();
-function subscribe(fn){
- window.addEventListener(PET_EVENT,fn);window.addEventListener("storage",fn);window.addEventListener("account:cleared",fn);
- return ()=>{window.removeEventListener(PET_EVENT,fn);window.removeEventListener("storage",fn);window.removeEventListener("account:cleared",fn);};
-}
-if(typeof window!=="undefined")window.addEventListener("account:cleared",()=>volatile.clear());
-function canRead(uid){
- if(!petKey(uid))return false;
- try{const active=localStorage.getItem("public:active-account");return active===uid;}catch{return true;}
-}
-function read(uid){
- const key=petKey(uid);if(!key||!canRead(uid))return null;
- if(volatile.has(key))return volatile.get(key);
- try{return localStorage.getItem(key);}catch{return null;}
-}
 function usePet(uid){
- const raw=useSyncExternalStore(subscribe,()=>read(uid),empty),pet=normalizePet(raw,legacyPetSeed(uid));
- function save(next){
-  const key=petKey(uid),safe=normalizePet(next,legacyPetSeed(uid));
-  if(!key||!safe||!canRead(uid))return false;
-  const value=JSON.stringify(safe);
-  try{localStorage.setItem(key,value);volatile.delete(key);}catch{volatile.set(key,value);}
-  window.dispatchEvent(new Event(PET_EVENT));return true;
- }
- function returnToEgg(){
-  const key=petKey(uid);if(!key||!canRead(uid))return false;
-  try{localStorage.removeItem(key);volatile.delete(key);}catch{volatile.set(key,null);}
-  window.dispatchEvent(new Event(PET_EVENT));return true;
- }
- return {pet,save,returnToEgg,temporary:volatile.has(petKey(uid))};
+ const state=useSyncExternalStore(petAccountStore.subscribe,()=>petAccountStore.snapshot(uid),()=>petAccountStore.snapshot(null));
+ useEffect(()=>retainPetAccount(uid),[uid]);
+ return {...state,save:next=>petAccountStore.save(uid,next),returnToEgg:()=>petAccountStore.save(uid,null),refresh:()=>petAccountStore.refresh(uid,{force:true})};
 }
 export function PetEggButton({uid}){
  const {user}=useAuth(),account=user?.id===uid&&!user?.disabled&&!user?.is_blocked?uid:null;
- const {pet,save,returnToEgg,temporary}=usePet(account);
+ const {pet,save,returnToEgg,phase,ready,busy,refresh}=usePet(account);
+ const canEdit=ready&&!busy&&phase==="synced";
  const [open,setOpen]=useState(false),[name,setName]=useState(PET_DEFAULT),[hatching,setHatching]=useState(false),[message,setMessage]=useState(""),[confirmReset,setConfirmReset]=useState(false);
  const timer=useRef(null),stageTimer=useRef(null),stageTaps=useRef(0),stageLast=useRef(0);
  const [stageReaction,setStageReaction]=useState(null);
  useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(stageTimer.current);},[]);
  useEffect(()=>{setOpen(false);setHatching(false);setStageReaction(null);clearTimeout(timer.current);clearTimeout(stageTimer.current);stageLast.current=0;stageTaps.current=0;},[account]);
+ useEffect(()=>{if(pet)setName(pet.name);},[pet?.seed,pet?.name]);
  if(!account)return null;
  const changeOpen=value=>{setOpen(value);setMessage("");setConfirmReset(false);clearTimeout(stageTimer.current);setStageReaction(null);stageLast.current=0;if(value){setName(pet?.name||PET_DEFAULT);}else{clearTimeout(timer.current);setHatching(false);}};
- const hatch=()=>{
-  if(pet||hatching)return;
+ const hatch=async()=>{
+  if(pet||hatching||!canEdit)return;
   const next=hatchMysteryPet();
-  if(!save(next)){setMessage("Your companion couldn't hatch. Reopen your profile after signing in.");return;}
+  if(!await save(next)){setMessage("Your companion couldn’t sync. Please retry.");return;}
   setName(next.name);const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;setHatching(!reduced);clearTimeout(timer.current);if(!reduced)timer.current=setTimeout(()=>setHatching(false),1520);
  };
  const playOnStage=(event,forced)=>{if(!pet||hatching)return;const now=performance.now(),intent=forced==="double"||event?.detail===2?"double":petTapIntent(stageLast.current,now);stageLast.current=intent==="tap"?now:0;const tick=++stageTaps.current;clearTimeout(stageTimer.current);setStageReaction({kind:petReaction(pet.seed,tick,intent),tick});stageTimer.current=setTimeout(()=>setStageReaction(null),1320);};
- const rename=()=>{if(pet&&save({...pet,name})){setMessage("Name saved.");}else setMessage("Your name couldn't be saved.");};
+ const rename=async()=>{if(pet&&canEdit&&await save({...pet,name})){setMessage("Name saved across devices.");}else setMessage("Your name couldn’t be synced. Please retry.");};
  return <Dialog open={open} onOpenChange={changeOpen}>
   <DialogTrigger asChild><button type="button" className="public-pet-egg-button" aria-label={pet?"Manage your PUBLIC pet":"Hatch a PUBLIC pet"} title={pet?"Your companion":"Hatch a companion"}><EggArt/></button></DialogTrigger>
   <DialogContent className="public-pet-dialog public-pet-v2" aria-label="Your companion">
@@ -78,21 +54,22 @@ export function PetEggButton({uid}){
     </div>}
     <span className="public-pet-stage-caption" aria-hidden="true">{hatching?"Waking up…":pet?"Tap to play":"A surprise, just for you"}</span>
    </div>
-   {hatching?<div className="public-pet-hatching-label" role="status"><span/>Hatching</div>:!pet?<button type="button" className="public-pet-primary" onClick={hatch}>Hatch egg <span aria-hidden="true">✦</span></button>:<>
+   {hatching?<div className="public-pet-hatching-label" role="status"><span/>Hatching</div>:!pet?<button type="button" className="public-pet-primary" disabled={!canEdit} onClick={hatch}>{busy?"Syncing…":"Hatch egg"} <span aria-hidden="true">✦</span></button>:<>
     <form className="public-pet-name public-pet-name-row" onSubmit={event=>{event.preventDefault();if(name.trim()!==pet.name&&name.trim())rename();}}>
      <label htmlFor="public-pet-name">Name</label>
      <div className="public-pet-name-field"><input id="public-pet-name" maxLength={24} value={name} onChange={e=>{setName(e.target.value);setMessage("");}} placeholder={PET_KINDS[pet.kind].name}/>
-      {name.trim()!==pet.name&&<button type="submit" aria-label="Save name" className="public-pet-name-save" disabled={!name.trim()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>}
+      {name.trim()!==pet.name&&<button type="submit" aria-label="Save name" className="public-pet-name-save" disabled={!name.trim()||!canEdit}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>}
      </div>
     </form>
-    <button type="button" className="public-pet-dock-toggle" aria-pressed={pet.visible} onClick={()=>{if(!save({...pet,visible:!pet.visible}))setMessage("Couldn’t update your companion.");}}>
+    <button type="button" className="public-pet-dock-toggle" aria-pressed={pet.visible} disabled={!canEdit} onClick={async()=>{if(!await save({...pet,visible:!pet.visible}))setMessage("Couldn’t sync your companion. Please retry.");}}>
      <span className="public-pet-dock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3" y="13" width="18" height="6" rx="3"/><path d="M7 16h1m3 0h2m3 0h1M9 9l3-3 3 3"/></svg></span>
      <span className="public-pet-dock-label"><strong>Navigation companion</strong><small>{pet.visible?"On the dock":"Resting off the dock"}</small></span><span className="public-pet-switch" aria-hidden="true"><i/></span>
     </button>
     <p className="public-pet-hint public-pet-gesture-hint">Tap, double tap, hold or drag on the dock.</p>
    </>}
-   {pet&&!hatching&&confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on this device.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" onClick={()=>{if(returnToEgg()){setConfirmReset(false);setName(PET_DEFAULT);setStageReaction(null);clearTimeout(stageTimer.current);}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:null}
-   <footer className="public-pet-footer"><p className="public-pet-hint public-pet-local">{temporary?"Session only":"Private • on this device"}</p>{pet&&!hatching&&!confirmReset&&<button type="button" className="public-pet-reset-link" onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}</footer>
+   {pet&&!hatching&&confirmReset?<div className="public-pet-reset"><p>Return to an egg? This replaces your companion on all your devices.</p><div><button type="button" onClick={()=>setConfirmReset(false)}>Keep pet</button><button type="button" disabled={!canEdit} onClick={async()=>{if(await returnToEgg()){setConfirmReset(false);setName(PET_DEFAULT);setStageReaction(null);clearTimeout(stageTimer.current);}else setMessage("Couldn’t reset your pet.");}}>Return to egg</button></div></div>:null}
+   <footer className="public-pet-footer"><p className="public-pet-hint public-pet-local">{phase==="synced"?"Private • account synced":phase==="saving"?"Saving companion…":phase==="checking"?"Checking account…":"Not synced • local pet kept"}</p>{pet&&!hatching&&!confirmReset&&<button type="button" className="public-pet-reset-link" disabled={!canEdit} onClick={()=>setConfirmReset(true)}>Choose a new egg</button>}</footer>
+   {(phase==="offline"||phase==="unavailable")&&<button type="button" className="public-pet-secondary" onClick={refresh}>Retry account sync</button>}
    {message&&<p role="status" className="public-pet-hint">{message}</p>}
   </DialogContent>
  </Dialog>;
@@ -225,7 +202,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   if(!cancel){const now=performance.now(),intent=g.moved?"drag":now-g.started>=330?"hold":petTapIntent(lastTap.current,now);lastTap.current=intent==="tap"?now:0;interact(intent);}
  }
  const click=event=>{if(event.detail===0){const now=performance.now(),intent=petTapIntent(lastTap.current,now);lastTap.current=intent==="tap"?now:0;interact(intent);}};
- return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge={runway.angle===180?"top":runway.angle===90?"left":runway.angle===-90?"right":"bottom"} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-reaction={reaction} data-resting={resting?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-angle":runway.angle+"deg","--pet-forward":runway.angle===180||runway.angle===-90?-1:1,"--pet-phase-delay":phase+"s","--pet-cycle":cycle+"s"}}>
+ return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge={runway.angle===180?"top":runway.angle===90?"left":runway.angle===-90?"right":"bottom"} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-reaction={reaction} data-resting={resting?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-angle":runway.angle+"deg","--pet-forward":runway.angle===90?-1:1,"--pet-phase-delay":phase+"s","--pet-cycle":cycle+"s"}}>
   <div className="public-pet-traveler"><button type="button" className="public-pet-button" aria-label={"Play with "+pet.name} aria-description="Tap to wake or play, double tap for a surprise, hold to pet, or drag along the navigation bar." title={pet.name} onClick={click} onDoubleClick={()=>{lastTap.current=0;interact("double");}} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={event=>end(event,true)} onLostPointerCapture={event=>end(event,true)}>
    <span className="public-pet-orient"><span className="public-pet-actor" key={playTick}><PetArt kind={pet.kind} seed={pet.seed}/></span><span className="public-pet-nap" aria-hidden="true">zZ</span>{play&&<PetReactionBurst key={playTick} reaction={reaction}/>}{gesture==="petting"&&<span className="public-pet-love" aria-hidden="true">♥</span>}{listening&&!play&&gesture==="idle"&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span>
   </button></div></div>,document.body);
