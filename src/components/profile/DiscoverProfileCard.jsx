@@ -9,6 +9,7 @@ import { useCoverPalette } from "@/hooks/useCoverPalette";
 import { readTrackMetadata } from "@/api/base44Client";
 import { useSafety } from '@/context/SafetyContext';
 import { withReadTimeout } from '@/lib/readTimeout';
+import { noteReadRetryDelay } from "@/lib/noteReadRetry";
 import { visibleDiscoverSongs } from '@/lib/discoverPeople';
 import { useAuth } from "@/lib/AuthContext";
 import { useNotePreview } from "@/hooks/useNotePreview";
@@ -27,28 +28,30 @@ export default function DiscoverProfileCard({ person, active, direction, childre
   const { user } = useAuth();
   const {blocked}=useSafety();
   const preview = useNotePreview({ active, accountId: user?.id, scope: person.id, resumeOnEnd: true });
-  const [songRows, setSongs] = useState([]),[loading, setLoading] = useState(true),[failed, setFailed] = useState(false),[retry, setRetry] = useState(0);
+  const [songSnapshot, setSongs] = useState({identity:null,rows:[]}),[loading, setLoading] = useState(true),[failed, setFailed] = useState(false),[retryable,setRetryable] = useState(false),[retry, setRetry] = useState(0);
   const [showMusic, setShowMusic] = useState(false);
   useEffect(()=>{setShowMusic(false);},[person.id]);
   const name = person.display_name || person.full_name || person.username || "PUBLIC listener";
   const ids = [...new Set([person.featured_track_id, ...(Array.isArray(person.top_track_ids) ? person.top_track_ids : [])].filter(Boolean))].slice(0, 3);
   const songKey = ids.join("|");
+  const identity=JSON.stringify([user?.id||"",person.id,songKey]);
+  const songRows=songSnapshot.identity===identity?songSnapshot.rows:[];
   useEffect(() => {
     if (!active) return;
-    let cancelled = false;setLoading(true);setFailed(false);setSongs([]);
+    let cancelled = false;setLoading(true);setFailed(false);setRetryable(false);setSongs({identity,rows:[]});
     if (!ids.length) {setLoading(false);return;}
     (async () => {
       try {
         const page = await withReadTimeout(readTrackMetadata({ id: { $in: ids },is_published:true,approval_status:'approved' }, { limit: 3 }));
         const rows = Array.isArray(page) ? page : page?.items;if (!Array.isArray(rows)) throw Error("Invalid tracks");
-        if (!cancelled) setSongs(rows);
-      } catch {if (!cancelled) setFailed(true);} finally
+        if (!cancelled) setSongs({identity,rows});
+      } catch (error) {if (!cancelled){setFailed(true);setRetryable(noteReadRetryDelay(error,0)!==null);}} finally
       {if (!cancelled) setLoading(false);}
     })();
     return () => {cancelled = true;};
     // songKey is the stable signature of the selected public songs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [songKey, active, retry,user?.id]);
+  }, [identity, active, retry]);
   const songs=visibleDiscoverSongs(ids,songRows,blocked);
   const visibleSongKey=songs.map(song=>song.id).join("|");
   useEffect(()=>{if(preview.trackId&&!songs.some(song=>song.id===preview.trackId))preview.stop();},[visibleSongKey,preview.trackId]);
@@ -79,7 +82,7 @@ export default function DiscoverProfileCard({ person, active, direction, childre
    {children}
    <div className={"discover-mini-music " + (showMusic ? "is-music-expanded" : "")}>
     <h4>{person.top_tracks_label || "Their soundtrack"}</h4>
-    {loading ? <p className="discover-music-status" role="status">Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope="DiscoverProfileCard.jsx6193" run={() => setRetry((n) => n + 1)}/></p> : songs.length ? (showMusic?songs:songs.slice(0,1)).map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
+    {loading ? <p className="discover-music-status" role="status">Loading music…</p> : failed ? <p className="discover-music-status">Couldn’t load music. <AutoRecover scope={"discover-card:"+identity} run={() => setRetry((n) => n + 1)} disabled={!active||loading||!retryable}/></p> : songs.length ? (showMusic?songs:songs.slice(0,1)).map((track) => <Song key={track.id} track={track} preview={preview} onPlay={play} />) : <p className="discover-music-status"><Music size={15} /> Still finding their soundtrack.</p>}
     {songs.length > 1 && <button type="button" className="discover-more-music" aria-expanded={showMusic} onClick={() => setShowMusic((value) => !value)}>{showMusic ? "Show less music" : "Explore " + (songs.length - 1) + " more " + (songs.length === 2 ? "song" : "songs")}</button>}
     {preview.trackId && <button type="button" className="discover-end-preview" onClick={preview.stop}>End preview · Return to your music</button>}
     {preview.error && <p className="profile-discover-error" role="alert">{preview.error}</p>}
