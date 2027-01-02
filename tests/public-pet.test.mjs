@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
+const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE,newPetSeed,legacyPetSeed,petTraits}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
 const r=(left,top,right,bottom)=>({left,top,right,bottom});
 const viewport={width:390,height:844};
 test('pets are opt-in, validated, scoped per account',()=>{
  assert.equal(normalizePet(null),null);assert.equal(normalizePet('malformed'),null);
  assert.equal(normalizePet({kind:'dragon',hatched:true}),null);assert.equal(hatchPet(undefined,'rabbit').name,'Mochi');assert.equal(hatchPet(undefined,'orbit').name,'Orbit');assert.equal(hatchPet('Star','orbit').kind,'orbit');assert.equal(hatchPet('bad','dragon'),null);
  assert.notEqual(petKey('ownerA'),petKey('ownerB'));assert.equal(petKey(''),null);assert.equal(petKey('owner/other'),null);
- assert.deepEqual(hatchPet('  Moon  '),{kind:'cat',hatched:true,name:'Moon',visible:true});
+ const seed='1234567890abcdef1234567890abcdef';assert.deepEqual(hatchPet('  Moon  ','cat',seed),{kind:'cat',hatched:true,seed,name:'Moon',visible:true});
  assert.equal(normalizePet({...hatchPet(),visible:false}).visible,false);
  assert.equal(hatchPet('x'.repeat(100)).name.length,24);
 });
@@ -45,4 +45,13 @@ test('profile button is owner only and global companion excludes modal moments',
  assert.match(pet,/dataset.collapsed==="true"/);assert.match(pet,/document.hidden/);assert.match(pet,/resize\?\.disconnect\(\)/);
  assert.match(pet,/createPortal\(/);assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(pet,/base44|fetch\(/);
+});
+test('digital DNA is stable, varied and survives renames/hiding',()=>{
+ const seed=newPetSeed(),pet=hatchPet('Moon','fox',seed);
+ assert.match(seed,/^[a-f0-9]{32}$/);assert.notEqual(seed,newPetSeed());
+ assert.deepEqual(petTraits(pet.kind,pet.seed),petTraits(pet.kind,normalizePet({...pet,name:'Star',visible:false}).seed));
+ assert.equal(normalizePet({kind:'cat',hatched:true,name:'Old'},legacyPetSeed('ownerA')).seed,legacyPetSeed('ownerA'));
+ assert.notEqual(legacyPetSeed('ownerA'),legacyPetSeed('ownerB'));
+ const signatures=new Set();for(let i=0;i<1000;i++){const p=hatchPet('Test','rabbit');const dna=petTraits(p.kind,p.seed);assert.ok(dna.marks.length>0);signatures.add(dna.signature);}
+ assert.equal(signatures.size,1000);
 });

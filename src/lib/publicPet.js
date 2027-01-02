@@ -1,16 +1,56 @@
 // A lightweight, account-specific companion. No integration or media calls.
 export const PET_EVENT="public:pet:change";
 export const PET_DEFAULT="Midnight";
-export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
+export const PET_KINDS=Object.freeze({cat:{name:"Midnight",label:"Cat",accent:"#bfdc91"},rabbit:{name:"Mochi",label:"Rabbit",accent:"#eab4ba"},fox:{name:"Ember",label:"Fox",accent:"#e8a77d"},orbit:{name:"Orbit",label:"Spirit",accent:"#9fcdfc"}});
 export const petKey=uid=>typeof uid==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(uid)?"public:pet:v1:"+uid:null;
-export function normalizePet(raw){
+export const selectablePetKinds=["cat","rabbit","fox"];
+const validSeed=value=>typeof value==="string"&&/^[a-f0-9]{32}$/.test(value);
+export function newPetSeed(){
+ const bytes=new Uint8Array(16);
+ if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(bytes);
+ else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+ return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+}
+// Old pre-DNA pets retain their species/name and receive a stable local
+// appearance. The account ID is never printed, transmitted or stored here.
+export function legacyPetSeed(uid){
+ const s=String(uid||"local");return [0,1,2,3].map(salt=>{
+  let x=(2166136261^(salt*0x9e3779b9))>>>0;
+  for(let i=0;i<s.length;i++){x=Math.imul(x^s.charCodeAt(i),16777619)>>>0;x=(x^(x>>>13))>>>0;}
+  return x.toString(16).padStart(8,"0");
+ }).join("");
+}
+export function normalizePet(raw,fallbackSeed=legacyPetSeed("local")){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   if(!data||!Object.hasOwn(PET_KINDS,data.kind)||data.hatched!==true)return null;
-  return {kind:data.kind,hatched:true,name:(typeof data.name==="string"?data.name.trim().slice(0,24):"")||PET_KINDS[data.kind].name,visible:data.visible!==false};
+  return {kind:data.kind,hatched:true,seed:validSeed(data.seed)?data.seed:fallbackSeed,name:(typeof data.name==="string"?data.name.trim().slice(0,24):"")||PET_KINDS[data.kind].name,visible:data.visible!==false};
  }catch{return null;}
 }
-export function hatchPet(name,kind="cat"){return normalizePet({kind,hatched:true,name,visible:true});}
+export function hatchPet(name,kind="cat",seed=newPetSeed()){return normalizePet({kind,hatched:true,name,seed,visible:true});}
+const coats=[
+ ["#252a39","#404b62","#151b2a","#68768c"],
+ ["#74889b","#aabcc9","#445668","#d7e5ea"],
+ ["#b28162","#dba985","#75513d","#f3d6b7"],
+ ["#826f9c","#b6a6d2","#4b4269","#dfd2f0"],
+ ["#6b9b90","#9bd1b9","#375b5b","#def0d8"],
+ ["#d2c5b1","#f8e6d1","#827e8a","#fff3e3"],
+ ["#3e5893","#6e92cb","#283663","#c2def2"],
+ ["#aa526e","#db92ad","#69394f","#f5cad8"],
+ ["#b56a36","#e8a25d","#78462d","#ffddad"],
+ ["#715e59","#ad9385","#3b3034","#e7cbb4"],
+ ["#65748d","#9aa8d6","#374460","#dce7f8"],
+ ["#7b8251","#b2bd76","#4b5531","#e4ebaf"]
+];
+const eyes=["#bcf47a","#ffd77d","#84eff9","#e6a2ff","#ff9ba9","#91b8ff","#f2f4e9","#71ebbd"];
+export function petTraits(kind,seed){
+ const bytes=Array.from({length:16},(_,i)=>parseInt((validSeed(seed)?seed:legacyPetSeed(kind)).slice(i*2,i*2+2),16));
+ const offset=kind==="fox"?7:kind==="rabbit"?3:kind==="orbit"?6:0;
+ const [fur,light,shade,cream]=coats[(bytes[0]+offset)%coats.length];
+ const signature=bytes.slice(6).map(b=>b.toString(16).padStart(2,"0")).join("");
+ const marks=[];for(let i=0;i<64;i++)if(bytes[6+(i>>3)]&(1<<(i&7)))marks.push({x:i%8,y:i>>3,bright:((bytes[14]>>(i%8))&1)===1});
+ return {fur,light,shade,cream,eye:eyes[bytes[1]%eyes.length],otherEye:eyes[(bytes[1]+(bytes[2]%4===0?bytes[3]%7+1:0))%eyes.length],ear:bytes[2]%3,face:bytes[3]%4,accessory:bytes[4]%5,tail:bytes[5]%3,signature,marks};
+}
 export const PET_SIZE=44;
 const validRect=r=>r&&[r.left,r.right,r.top,r.bottom].every(Number.isFinite)&&r.right>r.left&&r.bottom>r.top;
 const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;

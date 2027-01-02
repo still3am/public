@@ -65,3 +65,8 @@
 @keyframes public-pet-egg-sway{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-7deg)}90%{transform:rotate(7deg)}}
 .public-pet-runway:is(:hover,:focus-within)[data-reacting=false] .public-pet-art{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.public-pet-runway *,.public-pet-stage *{animation:none!important;transition:none!important}.public-pet-traveler{transform:translate(calc(var(--pet-end-x)*.5),calc(var(--pet-end-y)*.5))}.public-pet-heart,.public-pet-music,.public-pet-nap{display:none}}
+
+.public-pet-shuffle{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:hsl(var(--card)/.74);border:1px solid hsl(var(--border)/.6);color:hsl(var(--foreground));backdrop-filter:blur(12px);transition:transform .18s}
+.public-pet-shuffle:active{transform:scale(.9)}
+.public-pet-stage>.public-pet-art{width:144px;height:123px;image-rendering:pixelated;filter:drop-shadow(0 6px 9px #0002)}
+.public-pet-choice .public-pet-art,.public-pet-runway .public-pet-art{image-rendering:pixelated}
