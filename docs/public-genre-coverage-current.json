@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T23:50:05.637Z",
+  "asOf": "2027-01-02T00:21:45.595Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -14,7 +14,7 @@
     "inventory after batches056–144",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–145 exact readback. 1385 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–146 exact readback. 1390 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -631,11 +631,11 @@
     [
       "Pop",
       1196,
-      175,
+      180,
       33,
       51,
       1214,
-      988
+      983
     ],
     [
       "Pop Punk",
