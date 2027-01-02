@@ -28,6 +28,12 @@ export function normalizePet(raw,fallbackSeed=legacyPetSeed("local")){
  }catch{return null;}
 }
 export function hatchPet(name,kind="cat",seed=newPetSeed()){return normalizePet({kind,hatched:true,name,seed,visible:true});}
+// All eggs look identical. Species, color and traits are chosen only at hatch.
+export function hatchMysteryPet(seed=newPetSeed()){
+ const safe=validSeed(seed)?seed:newPetSeed();
+ const kind=selectablePetKinds[parseInt(safe.slice(0,4),16)%selectablePetKinds.length];
+ return hatchPet(undefined,kind,safe);
+}
 const coats=[
  ["#252a39","#404b62","#151b2a","#68768c"],
  ["#74889b","#aabcc9","#445668","#d7e5ea"],

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE,newPetSeed,legacyPetSeed,petTraits}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
+const {petKey,normalizePet,hatchPet,petRunway,PET_SIZE,newPetSeed,legacyPetSeed,petTraits,hatchMysteryPet}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync('src/lib/publicPet.js','utf8')).toString('base64'));
 const r=(left,top,right,bottom)=>({left,top,right,bottom});
 const viewport={width:390,height:844};
 test('pets are opt-in, validated, scoped per account',()=>{
@@ -54,4 +54,10 @@ test('digital DNA is stable, varied and survives renames/hiding',()=>{
  assert.notEqual(legacyPetSeed('ownerA'),legacyPetSeed('ownerB'));
  const signatures=new Set();for(let i=0;i<1000;i++){const p=hatchPet('Test','rabbit');const dna=petTraits(p.kind,p.seed);assert.ok(dna.marks.length>0);signatures.add(dna.signature);}
  assert.equal(signatures.size,1000);
+});
+test('mystery egg has no pre-hatch selection and draws each animal from its saved seed',()=>{
+ const seen=new Set();for(let i=0;i<300;i++)seen.add(hatchMysteryPet().kind);
+ assert.deepEqual([...seen].sort(),['cat','fox','rabbit']);
+ const seed='1234567890abcdef1234567890abcdef';assert.deepEqual(hatchMysteryPet(seed),hatchMysteryPet(seed));
+ const ui=fs.readFileSync('src/components/pet/PetCompanion.jsx','utf8');assert.doesNotMatch(ui,/Choose a pet|Shuffle your egg|Hatch \{PET_KINDS/);assert.match(ui,/hatchMysteryPet\(\)/);
 });

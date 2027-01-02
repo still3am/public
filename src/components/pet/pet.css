@@ -17,15 +17,15 @@
 .public-pet-local{text-align:center;font-size:10px!important;letter-spacing:.02em;opacity:.85}
 .public-pet-dialog [role=group] button:focus-visible{outline:2px solid hsl(var(--foreground));outline-offset:2px}
 .public-pet-dialog>h2{font-size:24px;font-weight:850;letter-spacing:-.055em;line-height:1.1;margin-top:3px}
-.public-pet-stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:166px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--pet-accent) 24%,transparent),transparent 67%);border-radius:26px;color:hsl(var(--foreground));margin:1px 0 3px}
+.public-pet-stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:200px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--pet-accent) 24%,transparent),transparent 67%);border-radius:26px;color:hsl(var(--foreground));margin:1px 0 3px}
 .public-pet-stage-ring{position:absolute;z-index:-1;left:50%;top:50%;width:140px;height:140px;transform:translate(-50%,-50%);border:1px solid color-mix(in srgb,var(--pet-accent) 38%,transparent);border-radius:50%;box-shadow:0 0 28px color-mix(in srgb,var(--pet-accent) 16%,transparent),inset 0 0 20px color-mix(in srgb,var(--pet-accent) 9%,transparent)}
 .public-pet-stage-sparkle{position:absolute;color:var(--pet-accent);font-size:16px;left:24%;top:28%;animation:public-pet-sparkle 2.4s ease-in-out infinite alternate;pointer-events:none}
 .public-pet-stage-sparkle.second{left:auto;right:23%;top:65%;font-size:13px;animation-delay:-.9s}
 @keyframes public-pet-sparkle{0%{opacity:.2;transform:scale(.65) rotate(-12deg)}100%{opacity:.9;transform:scale(1) rotate(12deg)}}
 .public-pet-stage>.public-pet-art{width:126px;height:108px;filter:drop-shadow(0 5px 7px #0002)}
-.public-pet-large-egg{width:93px;height:111px;filter:drop-shadow(0 10px 12px #0003);animation:public-pet-egg-sway 3.8s ease-in-out infinite}
-.public-pet-shell{position:absolute;width:93px;height:111px;opacity:0;animation:public-pet-shell .76s ease both}
-.public-pet-stage[data-hatching=true]>.public-pet-art{animation:public-pet-hatch .76s cubic-bezier(.2,.78,.24,1.15) both}
+.public-pet-large-egg{width:108px;height:130px;filter:drop-shadow(0 10px 12px #0003);animation:public-pet-egg-sway 3.8s ease-in-out infinite}
+.public-pet-shell{position:absolute;width:108px;height:130px;opacity:0;animation:public-pet-shell 1.08s ease both}
+.public-pet-stage[data-hatching=true]>.public-pet-art{animation:public-pet-hatch 1.08s cubic-bezier(.2,.78,.24,1.15) both}
 .public-pet-name{display:grid;gap:5px;font-size:13px;font-weight:650}
 .public-pet-name input{min-height:46px;padding:0 13px;border-radius:14px;background:hsl(var(--muted));border:1px solid hsl(var(--border));font-size:16px;color:hsl(var(--foreground));outline-offset:2px}
 .public-pet-primary,.public-pet-secondary{min-height:46px;border-radius:999px;font-weight:740;font-size:14px;padding:10px 16px}
@@ -75,3 +75,10 @@
 .public-pet-reset{padding:9px 11px;border-radius:15px;background:hsl(var(--muted));font-size:12px}
 .public-pet-reset>div{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
 .public-pet-reset button{min-height:44px;border-radius:12px;font-weight:650;background:hsl(var(--card));color:hsl(var(--foreground))}
+
+.public-pet-hatching-label{min-height:49px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;color:hsl(var(--muted-foreground));font-size:13px;font-weight:700;background:hsl(var(--muted))}
+.public-pet-hatching-label>span{width:8px;height:8px;background:#9ac9f1;border-radius:50%;animation:public-pet-sparkle .6s infinite alternate}
+.public-pet-runway[data-snow-play=true]:not([data-reacting=true]) .pet-paw-front{animation:public-pet-snow-paw .42s ease-in-out both}
+.public-pet-runway[data-snow-play=true]:not([data-reacting=true]) .pet-cat{animation:public-pet-snow-peek .42s ease-in-out both}
+@keyframes public-pet-snow-paw{0%,100%{transform:rotate(0)}45%{transform:rotate(-34deg) translateY(-3px)}}
+@keyframes public-pet-snow-peek{0%,100%{transform:translateY(0)}45%{transform:translateY(-2px) rotate(-3deg)}}
