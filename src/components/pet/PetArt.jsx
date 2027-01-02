@@ -1,4 +1,6 @@
-import React,{useId} from "react";
+import React,{useId,useState} from "react";
+import DigitalPetSprite from "./PetSprite";
+import {supportedSprite} from "@/lib/petSprite";
 import {petTraits,legacyPetSeed} from "@/lib/publicPet";
 
 // Sculpted digital companions. Color, eye shape, coat and markings are
@@ -12,7 +14,7 @@ function Eye({x,y,tone,wide=false,id}){
   <circle r=".6" cx="1.7" cy="2.1" fill="#fff" opacity=".62"/>
  </g>;
 }
-export function PetArt({kind="cat",seed=legacyPetSeed(kind),className=""}){
+function VectorPetArt({kind="cat",seed=legacyPetSeed(kind),className=""}){
  const id=useId(),t=petTraits(kind,seed),rabbit=kind==="rabbit",fox=kind==="fox",orbit=kind==="orbit";
  const url=name=>`url(#${id}-${name})`;
  const body=rabbit?"M24 44C24 32 35 25 48 29c12 3 18 10 18 19 0 9-8 12-21 12-14 0-21-5-21-16Z":fox?"M20 42C22 30 34 24 50 29c12 4 18 12 16 21-2 8-14 10-28 9-13-1-20-6-18-17Z":"M22 43C24 31 37 25 50 30c11 3 17 11 16 20-1 8-12 10-26 10-13 0-20-6-18-17Z";
@@ -51,6 +53,11 @@ export function PetArt({kind="cat",seed=legacyPetSeed(kind),className=""}){
    {t.accessory===0&&!orbit?<><path d="M54 51q7 3 13 1" stroke={t.eye} strokeWidth="1.8" strokeLinecap="round"/><circle cx="62" cy="54" r="1.9" fill={t.otherEye}/></>:t.accessory===1?<circle cx={orbit?57:84} cy={orbit?14:18} r="1.65" fill={t.eye}/>:null}
   </g>
  </svg>;
+}
+export function PetArt({kind="cat",seed=legacyPetSeed(kind),className=""}){
+ const [failed,setFailed]=useState(false);
+ if(failed||!supportedSprite(kind))return <VectorPetArt kind={kind} seed={seed} className={className}/>;
+ return <DigitalPetSprite kind={kind} seed={seed} className={className} onError={()=>setFailed(true)}/>;
 }
 export function EggArt({kind="cat",className=""}){
  const id=useId(),colors=kind==="rabbit"?["#fff4ef","#d3a3b5"]:kind==="fox"?["#ffead5","#d88961"]:kind==="orbit"?["#e6f8ff","#82b1ef"]:["#d9e9e3","#61717c"];

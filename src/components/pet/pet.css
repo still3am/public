@@ -82,3 +82,22 @@
 .public-pet-runway[data-snow-play=true]:not([data-reacting=true]) .pet-cat{animation:public-pet-snow-peek .42s ease-in-out both}
 @keyframes public-pet-snow-paw{0%,100%{transform:rotate(0)}45%{transform:rotate(-34deg) translateY(-3px)}}
 @keyframes public-pet-snow-peek{0%,100%{transform:translateY(0)}45%{transform:translateY(-2px) rotate(-3deg)}}
+
+/* Frame-accurate 3D rendered digital companions. The original sprite sheet
+   is decoded once; CSS switches the three pre-rendered poses on the dock. */
+.public-pet-stage>.public-digital-pet{width:178px;height:178px;filter:drop-shadow(0 6px 10px #0003)}
+.public-pet-runway .public-digital-pet{width:44px;height:44px;left:0;bottom:0;overflow:visible;filter:drop-shadow(0 1px 1px #0002)}
+.public-digital-pose-walk,.public-digital-pose-sleep{visibility:hidden}
+.public-pet-runway .public-digital-pose-idle{animation:public-digital-idle 27s step-end infinite}
+.public-pet-runway .public-digital-pose-walk{animation:public-digital-walk 27s step-end infinite}
+.public-pet-runway .public-digital-pose-sleep{animation:public-digital-sleep 27s step-end infinite}
+@keyframes public-digital-idle{0%,10%,14%,18%,22%,26%,30%,34%,38%,40%,56%,62%,66%,70%,74%,78%,82%,86%,90%,100%{visibility:visible}8%,12%,16%,20%,24%,28%,32%,36%,43%,60%,64%,68%,72%,76%,80%,84%,88%{visibility:hidden}}
+@keyframes public-digital-walk{0%,10%,14%,18%,22%,26%,30%,34%,38%,40%,56%,62%,66%,70%,74%,78%,82%,86%,90%,100%{visibility:hidden}8%,12%,16%,20%,24%,28%,32%,36%,60%,64%,68%,72%,76%,80%,84%,88%{visibility:visible}43%{visibility:hidden}}
+@keyframes public-digital-sleep{0%,56%,100%{visibility:hidden}43%{visibility:visible}}
+.public-pet-runway:is(:hover,:focus-within) .public-digital-pose{animation-play-state:paused}
+.public-pet-runway[data-reacting=true] .public-digital-pose,.public-pet-runway[data-snow-play=true] .public-digital-pose{animation:none!important;visibility:hidden}
+.public-pet-runway[data-reacting=true] .public-digital-pose-walk,.public-pet-runway[data-snow-play=true] .public-digital-pose-walk{visibility:visible}
+.public-pet-runway[data-listening=true]:not([data-reacting=true]):not([data-snow-play=true]) .public-digital-pose-sleep{animation:none;visibility:hidden}
+.public-pet-runway[data-listening=true]:not([data-reacting=true]):not([data-snow-play=true]) .public-digital-pose-idle{animation-name:public-digital-listening}
+@keyframes public-digital-listening{0%,10%,14%,18%,22%,26%,30%,34%,38%,40%,43%,56%,62%,66%,70%,74%,78%,82%,86%,90%,100%{visibility:visible}8%,12%,16%,20%,24%,28%,32%,36%,60%,64%,68%,72%,76%,80%,84%,88%{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.public-pet-runway .public-digital-pose-idle{visibility:visible!important}.public-pet-runway .public-digital-pose-walk,.public-pet-runway .public-digital-pose-sleep{visibility:hidden!important}}
