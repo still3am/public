@@ -40,6 +40,7 @@ import { forgetAccounts } from '@/lib/accountSessions';
 import EmptyState from "@/components/EmptyState";
 import TrackCard from "@/components/TrackCard";
 import ProfileAvatar from "@/components/profile/ProfileAvatar";
+import {PetEggButton} from "@/components/pet/PetCompanion";
 import ProfileMediaViewer from "@/components/profile/ProfileMediaViewer";
 import PullToRefresh from "@/components/PullToRefresh";
 import ProfileQRModal from "@/components/ProfileQRModal";
@@ -718,6 +719,7 @@ function ProfilePage({ id, me, checkUserAuth, isOwn, targetId }) {
                     <Settings size={16} />
                   </button>
                     }
+                  {isOwn && !editMode && isCurrentPage && !showMedia && me?.id && <PetEggButton key={me.id} uid={me.id}/>}
                   {isOwn && !editMode && <button onClick={() => setShowColors(true)} aria-label="Customize profile colors" title="Profile colors" className="w-10 h-10 rounded-full border border-border grid place-items-center"><Palette size={16} /></button>}
                   {isOwn && !editMode && profile.is_artist &&
                     <Link

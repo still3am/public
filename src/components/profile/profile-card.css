@@ -139,3 +139,6 @@ html.dark .public-app .profile-redesigned :is(.profile-conversation,.profile-is-
  .public-app .profile-redesigned .profile-stats .font-bold{font-size:21px}
  .public-app .profile-redesigned .profile-actions{padding-top:16px}
 }
+
+/* Pets belongs with the profile actions, not on top of the avatar. */
+.public-app .profile-redesigned .profile-actions>button.public-pet-egg-button{position:relative;inset:auto;z-index:auto;flex-shrink:0;padding:0;}
