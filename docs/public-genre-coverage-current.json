@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T13:53:19.066Z",
+  "asOf": "2027-01-02T14:22:45.484Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–167",
-    "corrected from in batches056–167",
-    "corrected to in batches056–167",
-    "inventory after batches056–167",
+    "unchanged verified in batches056–168",
+    "corrected from in batches056–168",
+    "corrected to in batches056–168",
+    "inventory after batches056–168",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–167 exact recording metadata verification. 1521 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–168 exact recording metadata verification. 1527 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -127,11 +127,11 @@
     [
       "Bachata",
       127,
-      17,
+      19,
       1,
       4,
       130,
-      109
+      107
     ],
     [
       "Bedroom Pop",
@@ -694,11 +694,11 @@
     [
       "Reggaeton",
       127,
-      5,
+      9,
       3,
       43,
       167,
-      119
+      115
     ],
     [
       "Regional Mexican",

@@ -1,0 +1,110 @@
+{
+  "batch": 168,
+  "asOf": "2027-01-02T14:22:45.484Z",
+  "scope": "Approved public positive-duration Reggaeton/Bachata S–Z recordings",
+  "verified": [
+    {
+      "id": "6a6827e35e7ee846aaf49a56",
+      "title": "S91",
+      "artist": "KAROL G",
+      "genre": "Reggaeton",
+      "duration_seconds": 173,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 173,
+      "source": "https://music.apple.com/np/playlist/ovy-on-the-drums-the-producers/pl.23e7b07d99e7448b9e71798750dcbe3c",
+      "evidence": "Apple urbano editor exact single 2:53, reggaeton producer playlist; UMG reggaeton/dance selection confirms crossover.",
+      "target": "Reggaeton",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6c4ac402ca54f1d26a6783",
+      "title": "Safari",
+      "artist": "J Balvin, Pharrell Williams, BIA, Sky Rompiendo",
+      "genre": "Reggaeton",
+      "duration_seconds": 206,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 205,
+      "source": "https://music.apple.com/us/album/d%C3%ADa-mundial-del-reggaet%C3%B3n/1701164525",
+      "evidence": "UMG Reggaeton compilation 3:25; original credited full Pharrell, BIA and Sky Rompiendo on https://music.apple.com/us/album/latinos-on-the-desert/1683434859.",
+      "target": "Reggaeton",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a6827e81a2753164660949b",
+      "title": "Secreto",
+      "artist": "Anuel AA, KAROL G",
+      "genre": "Reggaeton",
+      "duration_seconds": 259,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 258,
+      "source": "https://music.apple.com/us/album/tonos-reggaeton-vol-1/1683014777",
+      "evidence": "UMG Tonos Reggaeton 4:18, exact Anuel AA/KAROL G single; album version 4:19.",
+      "target": "Reggaeton",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6b188aba7ed773b3808238aa",
+      "title": "Sensual Bebé",
+      "artist": "JHAYCO",
+      "genre": "Reggaeton",
+      "duration_seconds": 209,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 208,
+      "source": "https://music.apple.com/es/playlist/rgtn-fire/pl.84c6259af39545a1bbe8a57f169925c9",
+      "evidence": "Apple RGTN Fire official playlist exact single 3:28.",
+      "target": "Reggaeton",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a67ca4803431d19d7ede666",
+      "title": "SIRI",
+      "artist": "Romeo Santos, Chris Lebron",
+      "genre": "Bachata",
+      "duration_seconds": 164,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 164,
+      "source": "https://music.apple.com/us/playlist/nueva-bachata-2026/pl.811591ffcae145128d66a9608b4f9ad1",
+      "evidence": "Sony Filtr Bachata editorial exact Romeo Santos/Chris Lebron single 2:44.",
+      "target": "Bachata",
+      "decision": "unchanged"
+    },
+    {
+      "id": "6a67ca8a5b07e275772ac111",
+      "title": "Te Invito",
+      "artist": "Aventura",
+      "genre": "Bachata",
+      "duration_seconds": 213,
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "source_duration": 213,
+      "source": "https://music.apple.com/us/playlist/setlist-cerrando-ciclos-tour-aventura/pl.0e5f59f4057e422487aca8550380110b?l=pt-BR",
+      "evidence": "Apple tropical editor exact studio recording 3:33 and bachata context.",
+      "target": "Bachata",
+      "decision": "unchanged"
+    }
+  ],
+  "held": [
+    "Te Felicito funk/pop/reggaeton crossover, SEJODIOTO generic Urbano label without precise genre evidence, Sci-Fi and other Bachata titles without precise genre/recording evidence remain held."
+  ],
+  "historicalCorrections": 1541,
+  "remainingOther": 574,
+  "coverage": {
+    "corrected": 524,
+    "screened_not_confirmed": 1787,
+    "unchanged": 1003,
+    "unverified": 5350
+  },
+  "trackMutations": 0,
+  "exactReadback": true
+}

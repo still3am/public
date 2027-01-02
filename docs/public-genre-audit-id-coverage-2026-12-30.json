@@ -1,9 +1,9 @@
 {
-  "asOf": "2027-01-02T13:53:19.066Z",
+  "asOf": "2027-01-02T14:22:45.484Z",
   "approvedPublicTracks": 8664,
   "currentLabels": 96,
   "originalLabels": 90,
-  "scope": "Complete frozen 18-page stable ID inventory; batch167 seven Dance recordings independently confirmed. 1521 distinct tracks verified (524 corrected, 997 unchanged), 1793 screened/unconfirmed, 5350 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
+  "scope": "Complete frozen 18-page stable ID inventory; batch168 six Reggaeton/Bachata recordings independently confirmed. 1527 distinct tracks verified (524 corrected, 1003 unchanged), 1787 screened/unconfirmed, 5350 without per-ID outcome. Historical 1541 verified corrections distinct from this pass; 574 Other. 4243/8664 lack duration at baseline. Hold unless recording confirmed.",
   "columns": [
     "originalGenre",
     "baselineTrackCount",
@@ -97,8 +97,8 @@
       "Bachata",
       127,
       1,
-      17,
-      23,
+      19,
+      21,
       86
     ],
     [
@@ -577,8 +577,8 @@
       "Reggaeton",
       127,
       3,
-      5,
-      71,
+      9,
+      67,
       48
     ],
     [
