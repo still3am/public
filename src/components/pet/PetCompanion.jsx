@@ -4,7 +4,8 @@ import {useAuth} from "@/lib/AuthContext";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {PetArt,EggArt} from "./PetArt";
 import {preloadDigitalPet} from "./PetSprite";
-import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds,petRarity,petRevealPattern,petAttentionDelay,petAttentionReaction,PET_BRIEF_NAP_MS} from "@/lib/publicPet";
+import {getPetMind,reactPetMind,choosePetMind,petMindDelay} from "@/lib/petBrain";
+import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds,petRarity,petRevealPattern,PET_BRIEF_NAP_MS} from "@/lib/publicPet";
 import {petAccountStore,retainPetAccount} from "@/lib/petAccountClient";
 import "./pet.css";
 import "./pet-panel.css";
@@ -25,16 +26,37 @@ export function PetEggButton({uid}){
  const {pet,save,saveLocal,returnToEgg,resetLocal,hatchLocal,phase,ready,busy,remote,localEgg,pending,refresh}=usePet(account);
  const canEdit=ready&&!busy&&phase==="synced",localOnly=!busy&&(phase==="offline"||phase==="unavailable")&&(remote===null||remote===""),canTune=canEdit||!!pet&&!busy&&(phase==="offline"||phase==="unavailable")&&(remote!=="none"),canReset=canEdit||!!pet&&localOnly,canHatch=canEdit||localOnly&&localEgg;
  const [open,setOpen]=useState(false),[name,setName]=useState(PET_DEFAULT),[hatching,setHatching]=useState(false),[message,setMessage]=useState(""),[confirmReset,setConfirmReset]=useState(false),[editName,setEditName]=useState(false);
- const timer=useRef(null),stageTimer=useRef(null),stageTaps=useRef(0),stageLast=useRef(0),hatchLock=useRef(false),hatchEpoch=useRef(0),openRef=useRef(false),revealTimer=useRef(null),holdTimer=useRef(null),stagePointer=useRef(null),suppressClick=useRef(false),stageButton=useRef(null),stageOffset=useRef({x:0,y:0}),stageHomeTimer=useRef(null);
- const [stageReaction,setStageReaction]=useState(null),[reveal,setReveal]=useState(null),[stageDragging,setStageDragging]=useState(false);const stageAttentionCount=useRef(0);
- useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);clearTimeout(stageHomeTimer.current);hatchEpoch.current++;openRef.current=false;},[]);
- useEffect(()=>{setOpen(false);setHatching(false);setEditName(false);setStageReaction(null);setReveal(null);clearTimeout(timer.current);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=false;clearTimeout(stageHomeTimer.current);stageOffset.current={x:0,y:0};setStageDragging(false);hatchEpoch.current++;hatchLock.current=false;openRef.current=false;stageLast.current=0;stageTaps.current=0;},[account]);
+ const timer=useRef(null),stageTimer=useRef(null),stageTaps=useRef(0),stageLast=useRef(0),hatchLock=useRef(false),hatchEpoch=useRef(0),openRef=useRef(false),revealTimer=useRef(null),holdTimer=useRef(null),stagePointer=useRef(null),suppressClick=useRef(false),stageButton=useRef(null),stageOffset=useRef({x:0,y:0}),stageHomeTimer=useRef(null),stageRoamTimer=useRef(null);
+ const [stageReaction,setStageReaction]=useState(null),[reveal,setReveal]=useState(null),[stageDragging,setStageDragging]=useState(false),[stageRoaming,setStageRoaming]=useState(false);
+ useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);hatchEpoch.current++;openRef.current=false;},[]);
+ useEffect(()=>{setOpen(false);setHatching(false);setEditName(false);setStageReaction(null);setReveal(null);clearTimeout(timer.current);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=false;clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);stageOffset.current={x:0,y:0};setStageDragging(false);setStageRoaming(false);hatchEpoch.current++;hatchLock.current=false;openRef.current=false;stageLast.current=0;stageTaps.current=0;},[account]);
  useEffect(()=>{if(pet)setName(pet.name);},[pet?.seed,pet?.name]);
- useEffect(()=>{if(!open||!pet||hatching||editName||confirmReset||stageDragging||stageReaction||reveal)return;let id;const arm=()=>{clearTimeout(id);if(document.hidden)return;id=setTimeout(()=>{if(document.hidden||stagePointer.current||!openRef.current)return;const kind=petAttentionReaction(pet.kind,pet.seed,stageAttentionCount.current++);setStageReaction({kind,tick:++stageTaps.current,attention:true});clearTimeout(stageTimer.current);stageTimer.current=setTimeout(()=>setStageReaction(null),1320);},petAttentionDelay(pet.seed,stageAttentionCount.current));};arm();document.addEventListener("visibilitychange",arm);return()=>{clearTimeout(id);document.removeEventListener("visibilitychange",arm);};},[open,pet?.seed,hatching,editName,confirmReset,stageDragging,stageReaction,reveal]);
- useEffect(()=>{stageOffset.current={x:0,y:0};clearTimeout(stageHomeTimer.current);setStageDragging(false);stagePointer.current=null;},[pet?.seed]);
- useEffect(()=>{const node=stageButton.current,stage=node?.closest(".public-pet-stage");if(!open||!stage||typeof ResizeObserver!=="function")return;let w=stage.clientWidth,h=stage.clientHeight;const observer=new ResizeObserver(()=>{if(stage.clientWidth===w&&stage.clientHeight===h)return;w=stage.clientWidth;h=stage.clientHeight;clearTimeout(stageHomeTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;stageOffset.current={x:0,y:0};node.style.removeProperty("transition");node.style.setProperty("--habitat-x","0px");node.style.setProperty("--habitat-y","0px");setStageDragging(false);});observer.observe(stage);return()=>observer.disconnect();},[open,pet?.seed]);
+ useEffect(()=>{
+  if(!open||!pet||hatching||editName||confirmReset||stageDragging||stageRoaming||stageReaction||reveal)return;
+  let id;
+  const arm=()=>{clearTimeout(id);if(document.hidden)return;id=setTimeout(()=>{
+   if(!openRef.current)return;if(document.hidden||stagePointer.current){arm();return;}
+   const decision=choosePetMind(pet.kind,pet.seed,{surface:"habitat"});
+   if(decision.action==="explore"||decision.action==="settle"){
+    const node=stageButton.current,stage=node?.closest(".public-pet-stage");
+    if(node&&stage){
+     const now=stageOffset.current,limits=petHabitatBounds(stage.getBoundingClientRect(),node.getBoundingClientRect(),now);
+     const dest=decision.action==="settle"?{x:0,y:0}:{x:limits.minX+(limits.maxX-limits.minX)*decision.target.u,y:limits.minY+(limits.maxY-limits.minY)*decision.target.v};
+     if(Math.hypot(dest.x-now.x,dest.y-now.y)>14){
+      clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);node.style.setProperty("--habitat-transition","1.2s cubic-bezier(.24,.68,.32,1)");setStageRoaming(true);stagePlace(dest);
+      stageRoamTimer.current=setTimeout(()=>{node.style.removeProperty("--habitat-transition");setStageRoaming(false);},1250);return;
+     }
+    }
+    if(!decision.reaction){arm();return;}
+   }
+   if(decision.reaction){setStageReaction({kind:decision.reaction,tick:++stageTaps.current,attention:true});clearTimeout(stageTimer.current);stageTimer.current=setTimeout(()=>setStageReaction(null),1320);}else arm();
+  },petMindDelay(getPetMind(pet.kind,pet.seed),{surface:"habitat"}));};
+  arm();document.addEventListener("visibilitychange",arm);return()=>{clearTimeout(id);document.removeEventListener("visibilitychange",arm);};
+ },[open,pet?.seed,hatching,editName,confirmReset,stageDragging,stageRoaming,stageReaction,reveal]);
+ useEffect(()=>{stageOffset.current={x:0,y:0};clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);setStageDragging(false);setStageRoaming(false);stagePointer.current=null;},[pet?.seed]);
+ useEffect(()=>{const node=stageButton.current,stage=node?.closest(".public-pet-stage");if(!open||!stage||typeof ResizeObserver!=="function")return;let w=stage.clientWidth,h=stage.clientHeight;const observer=new ResizeObserver(()=>{if(stage.clientWidth===w&&stage.clientHeight===h)return;w=stage.clientWidth;h=stage.clientHeight;clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;stageOffset.current={x:0,y:0};node.style.removeProperty("transition");node.style.removeProperty("--habitat-transition");node.style.setProperty("--habitat-x","0px");node.style.setProperty("--habitat-y","0px");setStageDragging(false);setStageRoaming(false);});observer.observe(stage);return()=>observer.disconnect();},[open,pet?.seed]);
  if(!account)return null;
- const changeOpen=value=>{openRef.current=value;setOpen(value);setMessage("");setConfirmReset(false);setEditName(false);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=false;clearTimeout(stageHomeTimer.current);stageOffset.current={x:0,y:0};setStageDragging(false);setStageReaction(null);setReveal(null);stageLast.current=0;if(value){setName(pet?.name||PET_DEFAULT);}else{hatchEpoch.current++;hatchLock.current=false;clearTimeout(timer.current);setHatching(false);}};
+ const changeOpen=value=>{openRef.current=value;setOpen(value);setMessage("");setConfirmReset(false);setEditName(false);clearTimeout(stageTimer.current);clearTimeout(revealTimer.current);clearTimeout(holdTimer.current);stagePointer.current=null;suppressClick.current=false;clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);stageOffset.current={x:0,y:0};setStageDragging(false);setStageRoaming(false);setStageReaction(null);setReveal(null);stageLast.current=0;if(value){setName(pet?.name||PET_DEFAULT);}else{hatchEpoch.current++;hatchLock.current=false;clearTimeout(timer.current);setHatching(false);}};
  const hatch=async()=>{
   if(pet||hatching||!canHatch||hatchLock.current)return;
   hatchLock.current=true;const epoch=++hatchEpoch.current,next=hatchMysteryPet();
@@ -55,15 +77,15 @@ export function PetEggButton({uid}){
   }catch{if(stillOpen()){setHatching(false);setMessage("Could not hatch your companion.");}}
   finally{if(epoch===hatchEpoch.current)hatchLock.current=false;}
  };
- const playOnStage=(event,forced)=>{if(!pet||hatching)return;if(!forced&&suppressClick.current){suppressClick.current=false;return;}const now=performance.now(),intent=forced==="drag"?"drag":forced==="hold"?"hold":forced==="double"||event?.detail===2?"double":petTapIntent(stageLast.current,now);stageLast.current=intent==="tap"?now:0;const tick=++stageTaps.current;clearTimeout(stageTimer.current);setStageReaction({kind:petReaction(pet.seed,tick,intent),tick});stageTimer.current=setTimeout(()=>setStageReaction(null),1320);};
+ const playOnStage=(event,forced)=>{if(!pet||hatching)return;if(!forced&&suppressClick.current){suppressClick.current=false;return;}const now=performance.now(),intent=forced==="drag"?"drag":forced==="hold"?"hold":forced==="double"||event?.detail===2?"double":petTapIntent(stageLast.current,now);stageLast.current=intent==="tap"?now:0;reactPetMind(pet.kind,pet.seed,intent);const tick=++stageTaps.current;clearTimeout(stageTimer.current);setStageReaction({kind:petReaction(pet.seed,tick,intent),tick});stageTimer.current=setTimeout(()=>setStageReaction(null),1320);};
  const stagePlace=point=>{stageOffset.current=point;const node=stageButton.current;node?.style.setProperty("--habitat-x",point.x+"px");node?.style.setProperty("--habitat-y",point.y+"px");};
- const homeSoon=()=>{clearTimeout(stageHomeTimer.current);stageHomeTimer.current=setTimeout(()=>{if(openRef.current&&!stagePointer.current)stagePlace({x:0,y:0});},1450);};
+ const homeSoon=()=>{clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);stageHomeTimer.current=setTimeout(()=>{if(openRef.current&&!stagePointer.current)stagePlace({x:0,y:0});},1450);};
  const stageBegin=event=>{
   if(event.button!==0||event.isPrimary===false||hatching||stagePointer.current)return;
-  clearTimeout(holdTimer.current);clearTimeout(stageHomeTimer.current);suppressClick.current=false;
+  clearTimeout(holdTimer.current);clearTimeout(stageHomeTimer.current);clearTimeout(stageRoamTimer.current);suppressClick.current=false;
   const node=event.currentTarget,stage=node.closest(".public-pet-stage");
   if(!stage)return;
-  const sb=stage.getBoundingClientRect(),pb=node.getBoundingClientRect();
+  const sb=stage.getBoundingClientRect(),pb=node.getBoundingClientRect();setStageRoaming(false);node.style.removeProperty("--habitat-transition");
   // Re-grabbing a pet during its return uses its current visual coordinates.
   const origin={x:(pb.left+pb.right-sb.left-sb.right)/2,y:(pb.top+pb.bottom-sb.top-sb.bottom)/2+5};
   node.style.transition="none";stagePlace(origin);
@@ -82,7 +104,7 @@ export function PetEggButton({uid}){
   const p=stagePointer.current;if(!p||p.id!==event.pointerId)return;
   clearTimeout(holdTimer.current);stagePointer.current=null;event.currentTarget.style.removeProperty("transition");
   try{if(event.currentTarget.hasPointerCapture?.(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}catch{}
-  if(p.dragging){setStageDragging(false);if(cancel)stagePlace(p.origin);else playOnStage(null,"drag");}
+  if(p.dragging){setStageDragging(false);setStageRoaming(false);if(cancel)stagePlace(p.origin);else playOnStage(null,"drag");}
   if(stageOffset.current.x||stageOffset.current.y)homeSoon();
  };
  const tune=async(next)=>{if(canEdit){if(await save(next))return true;const current=petAccountStore.snapshot(account);if(current.pet?.seed===next.seed&&current.pet?.kind===next.kind&&["offline","unavailable"].includes(current.phase))return saveLocal(next);return false;}if(canTune)return saveLocal(next);return false;};
@@ -98,7 +120,7 @@ export function PetEggButton({uid}){
    <div className="public-pet-stage" data-hatching={hatching?"true":"false"} data-hatched={!!pet&&!hatching} data-revealing={reveal?.id||"none"} style={{"--pet-accent":pet&&!hatching?petTraits(pet.kind,pet.seed).eye:"#b5d7ec"}}>
     <span className="public-pet-stage-ring" aria-hidden="true"/><span className="public-pet-stage-sparkle" aria-hidden="true">✦</span><span className="public-pet-stage-sparkle second" aria-hidden="true">✧</span>
     <div className="public-pet-stage-top" aria-hidden="true" hidden><span className="public-pet-stage-tag"><i/>{pet&&!hatching?PET_KINDS[pet.kind].label:"Mystery egg"}</span><span className="public-pet-stage-mark">P.</span></div>
-    {pet?<button type="button" ref={stageButton} className="public-pet-stage-play" data-habitat-dragging={stageDragging} aria-label={"Play with "+pet.name} aria-description="Tap to play, hold to pet, or drag within the habitat" disabled={hatching} onClick={playOnStage} onDoubleClick={()=>playOnStage(null,"double")} onPointerDown={stageBegin} onPointerMove={stageMove} onPointerUp={stageEnd} onPointerCancel={event=>stageEnd(event,true)} onLostPointerCapture={event=>stageEnd(event,true)} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
+    {pet?<button type="button" ref={stageButton} className="public-pet-stage-play" data-habitat-dragging={stageDragging} data-habitat-roaming={stageRoaming} aria-label={"Play with "+pet.name} aria-description="Tap to play, hold to pet, or drag within the habitat" disabled={hatching} onClick={playOnStage} onDoubleClick={()=>playOnStage(null,"double")} onPointerDown={stageBegin} onPointerMove={stageMove} onPointerUp={stageEnd} onPointerCancel={event=>stageEnd(event,true)} onLostPointerCapture={event=>stageEnd(event,true)} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
       <span className="public-pet-actor" key={stageReaction?.tick||0}><PetArt kind={pet.kind} seed={pet.seed}/></span>{stageReaction&&(stageReaction.attention?<PetAttentionBubble key={stageReaction.tick} reaction={stageReaction.kind}/>:<PetReactionBurst key={stageReaction.tick} reaction={stageReaction.kind}/>)}
     </button>:<EggArt className="public-pet-large-egg"/>}
     {reveal&&<PetRevealBurst pattern={reveal}/>}
@@ -207,15 +229,16 @@ function useRunway(enabled,route,kind){
 export default function PetCompanion({uid,route,hidden=false,listening=false,trackId=null}){
  const {pet}=usePet(uid),show=!!(uid&&pet?.visible&&!hidden);
  const runway=useRunway(show,route,pet?.kind);
- const [play,setPlay]=useState(false),[playTick,setPlayTick]=useState(0),[reaction,setReaction]=useState("none"),[gesture,setGesture]=useState("idle"),[phase,setPhase]=useState(0),[resting,setResting]=useState(false),[attention,setAttention]=useState(false);
- const host=useRef(null),grab=useRef(null),timer=useRef(null),holdTimer=useRef(null),glideTimer=useRef(null),lastTap=useRef(0),reactionCount=useRef(0),previousPlayback=useRef({listening,trackId}),lastDance=useRef(-Infinity),lastEngagement=useRef(performance.now()),lastNap=useRef(-Infinity),attentionCount=useRef(0);
+ const [play,setPlay]=useState(false),[playTick,setPlayTick]=useState(0),[reaction,setReaction]=useState("none"),[gesture,setGesture]=useState("idle"),[phase,setPhase]=useState(0),[resting,setResting]=useState(false),[attention,setAttention]=useState(false),[mindBeat,setMindBeat]=useState(0);
+ const host=useRef(null),grab=useRef(null),timer=useRef(null),holdTimer=useRef(null),glideTimer=useRef(null),lastTap=useRef(0),reactionCount=useRef(0),previousPlayback=useRef({listening,trackId}),lastDance=useRef(-Infinity),lastEngagement=useRef(performance.now()),lastNap=useRef(-Infinity),attentionCount=useRef(0),lastSnowMood=useRef(-Infinity);
  const reset=()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);clearTimeout(glideTimer.current);grab.current=null;lastTap.current=0;setGesture("idle");setPlay(false);setReaction("none");setResting(false);setAttention(false);lastEngagement.current=performance.now();lastNap.current=-Infinity;attentionCount.current=0;setPhase(0);};
  useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);clearTimeout(glideTimer.current);},[]);
  useEffect(()=>{reset();},[show,route,runway?.dockEdge,runway?.motion,runway?.travelX,runway?.travelY,!!runway,uid,pet?.seed]);
  const interact=(intent="tap")=>{
   if(!pet)return;
-  const autonomous=intent==="attention",next=autonomous?petAttentionReaction(pet.kind,pet.seed,attentionCount.current++,listening):petReaction(pet.seed,++reactionCount.current,intent,listening);
-  if(!autonomous)lastEngagement.current=performance.now();
+  const autonomous=intent==="attention";let next;
+  if(autonomous){attentionCount.current++;const decision=choosePetMind(pet.kind,pet.seed,{surface:"dock",listening,snow:host.current?.dataset.snowPlay==="true"});next=decision.reaction;if(!next){setMindBeat(n=>n+1);return;}}
+  else{reactPetMind(pet.kind,pet.seed,intent);next=petReaction(pet.seed,++reactionCount.current,intent,listening);lastEngagement.current=performance.now();}
   clearTimeout(timer.current);setResting(false);setAttention(autonomous);setReaction(next);setPlay(true);setPlayTick(n=>n+1);
   timer.current=setTimeout(()=>{setPlay(false);setAttention(false);setReaction("none");},1320);
  };
@@ -232,6 +255,7 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
  // A brief occasional nap is reserved for several minutes without engagement.
  // Timers pause when hidden or being held; no polling or network I/O.
  const dockReady=!!runway;
+ useEffect(()=>{const node=host.current;if(!show||!dockReady||!pet||!node||typeof MutationObserver!=="function")return;const watch=new MutationObserver(()=>{const now=performance.now();if(node.dataset.snowPlay==="true"&&now-lastSnowMood.current>4000){lastSnowMood.current=now;reactPetMind(pet.kind,pet.seed,"snow");}});watch.observe(node,{attributes:true,attributeFilter:["data-snow-play"]});return()=>watch.disconnect();},[show,dockReady,pet?.seed]);
  useEffect(()=>{
   if(!show||!dockReady||play||gesture!=="idle"||!pet||document.hidden)return;
   const id=setTimeout(()=>{
@@ -240,9 +264,9 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
    const now=performance.now(),quiet=now-Math.max(lastEngagement.current,lastNap.current);
    if(!listening&&runway?.motion==="perch"&&quiet>=petRestDelay(pet.seed)){lastNap.current=now;setResting(true);}
    else interact("attention");
-  },resting?PET_BRIEF_NAP_MS:petAttentionDelay(pet.seed,attentionCount.current,listening));
+  },resting?PET_BRIEF_NAP_MS:petMindDelay(getPetMind(pet.kind,pet.seed),{surface:"dock",listening}));
   return()=>clearTimeout(id);
- },[show,dockReady,runway?.motion,listening,play,gesture,resting,pet?.seed]);
+ },[show,dockReady,runway?.motion,listening,play,gesture,resting,pet?.seed,mindBeat]);
  if(!show||!runway)return null;
  const flight=runway.motion==="fly"||runway.motion==="balloon",base=petPatrolSeconds(pet.kind,pet.seed),cycle=flight?petFlightSeconds(pet.kind,base,runway.motion):base;
  const placeFlight=(x,y)=>{host.current?.style.setProperty("--pet-grab-x",x+"px");host.current?.style.setProperty("--pet-grab-y",y+"px");};

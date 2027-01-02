@@ -65,8 +65,19 @@ body:has(.public-pet-world[data-state=open]) .public-pet-runway{display:none!imp
 
 /* Pick up the companion inside its own habitat, without moving the layout.
  * The actor springs on contact, stays briefly, then glides home. */
-.public-pet-minimal.public-pet-v2 .public-pet-stage-play{transform:translate3d(var(--habitat-x,0px),calc(var(--habitat-y,0px) - 5px),0);transition:transform .52s cubic-bezier(.21,.8,.38,1);touch-action:none;cursor:grab}
+.public-pet-minimal.public-pet-v2 .public-pet-stage-play{transform:translate3d(var(--habitat-x,0px),calc(var(--habitat-y,0px) - 5px),0);transition:transform var(--habitat-transition,.52s cubic-bezier(.21,.8,.38,1));touch-action:none;cursor:grab}
 .public-pet-minimal.public-pet-v2 .public-pet-stage-play[data-habitat-dragging=true]{transition:none;cursor:grabbing}
 .public-pet-stage-play[data-habitat-dragging=true] .public-pet-actor{transform:translateY(-5px) scale(1.035);transition:transform .12s ease-out}
 .public-pet-stage-play[data-reaction=land] .public-pet-actor{animation:public-pet-land-live .65s ease both}
 @media(prefers-reduced-motion:reduce){.public-pet-minimal.public-pet-v2 .public-pet-stage-play{transition:none!important}.public-pet-stage-play[data-habitat-dragging=true] .public-pet-actor{transform:none;transition:none}.public-pet-stage-play[data-reaction=land] .public-pet-actor{animation:none!important}}
+
+/* Self-directed habitat exploration. The pet chooses a bounded destination,
+ * then genuinely switches locomotion pose while traveling there. */
+.public-pet-stage-play[data-habitat-roaming=true] .public-digital-pose-idle{animation:public-pet-roam-idle .43s step-end infinite}
+.public-pet-stage-play[data-habitat-roaming=true] .public-digital-pose-walk{animation:public-pet-roam-step .43s step-end infinite}
+.public-pet-stage-play[data-habitat-roaming=true] .public-pet-actor{animation:public-pet-roam-body .43s ease-in-out infinite}
+@keyframes public-pet-roam-idle{0%,100%{visibility:visible}50%{visibility:hidden}}
+@keyframes public-pet-roam-step{0%,100%{visibility:hidden}50%{visibility:visible}}
+@keyframes public-pet-roam-body{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
+.public-pet-stage-play[data-habitat-roaming=true]:is([data-species=owl],[data-species=dragon],[data-species=bat],[data-species=songbird],[data-species=phoenix],[data-species=griffin],[data-species=butterfly],[data-species=pegasus],[data-species=celestialserpent]) .public-pet-actor{animation:public-pet-air-bob .75s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.public-pet-stage-play[data-habitat-roaming=true] .public-pet-actor{animation:none!important}.public-pet-stage-play[data-habitat-roaming=true] .public-digital-pose-idle{animation:none!important;visibility:visible!important}.public-pet-stage-play[data-habitat-roaming=true] .public-digital-pose-walk{animation:none!important;visibility:hidden!important}}
