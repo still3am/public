@@ -81,15 +81,15 @@ export function useNotifications(){
     cursor.current=page.next_cursor||null;paging.current={pages:reset?1:paging.current.pages+1,hasMore:more};setHasMore(more);
    }else setHasMore(paging.current.hasMore);if(!markingAll.current&&!readingIds.current.size){const valid=Number.isSafeInteger(count)&&count>=0;setCountKnown(valid);if(valid)setUnreadCount(count);}
   }catch{if(request===epoch.current&&account.current===uid){setOwner(uid);setError(true);}}
-  finally{if(request===epoch.current){setLoading(false);busy.current=false;if(refreshPending.current){refreshPending.current=false;if(mounted.current&&!document.hidden)queueMicrotask(()=>{if(mounted.current&&account.current===uid)load(true);});}}}
+  finally{if(request===epoch.current){setLoading(false);busy.current=false;if(refreshPending.current){refreshPending.current=false;if(mounted.current&&!document.hidden&&navigator.onLine!==false)queueMicrotask(()=>{if(mounted.current&&account.current===uid&&!document.hidden&&navigator.onLine!==false)load(true);});}}}
  },[user?.id]);
  useEffect(()=>{
   mounted.current=true;refreshPending.current=false;cursor.current=null;paging.current={pages:0,hasMore:false};epoch.current++;busy.current=false;readingIds.current.clear();markingAll.current=false;mutationVersion.current++;setOwner(null);setHasMore(false);setNotifications([]);setUnreadCount(0);setCountKnown(false);setBulkPending(false);load(true);
   if(!user?.id)return;
-  const reload=coalesce(()=>{if(!document.hidden)load(true);},1500);let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===user.id)reload();});}catch{}
-  const visible=()=>{if(!document.hidden)reload();};const timer=setInterval(visible,60000);
-  window.addEventListener("notifications:changed",visible);window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
-  return()=>{mounted.current=false;epoch.current++;clearInterval(timer);window.removeEventListener("notifications:changed",visible);window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);reload.cancel();unsub();};
+  const reload=coalesce(()=>{if(!document.hidden&&navigator.onLine!==false)load(true);},1500);let unsub=()=>{};try{unsub=base44.entities.Notification.subscribe(event=>{const recipient=event?.data?.user_id;if(!recipient||recipient===user.id)reload();});}catch{}
+  const visible=()=>{if(!document.hidden&&navigator.onLine!==false)reload();};const timer=setInterval(visible,60000);
+  window.addEventListener("notifications:changed",visible);window.addEventListener("focus",visible);window.addEventListener("online",visible);document.addEventListener("visibilitychange",visible);
+  return()=>{mounted.current=false;epoch.current++;clearInterval(timer);window.removeEventListener("notifications:changed",visible);window.removeEventListener("focus",visible);window.removeEventListener("online",visible);document.removeEventListener("visibilitychange",visible);reload.cancel();unsub();};
  },[load,user?.id]);
  async function markAllAsRead(){
   const uid=user?.id;if(!uid||account.current!==uid||owner!==uid||markingAll.current||readingIds.current.size)return;
