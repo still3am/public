@@ -71,3 +71,18 @@ html .public-app:has(.public-winter-snow) aside.public-mini-rail:is([data-edge=l
 @media(prefers-reduced-motion: reduce) {
   .public-app .public-nav-snowcap {display:none!important;}
 }
+
+/* Only an intentional switch-on starts the rise. Existing viewport/dock
+   gestures remain intact; the bank grows upward from where it rests. */
+@media(prefers-reduced-motion: no-preference) {
+  .public-app:has(.public-winter-snow[data-snow-rising]) .public-nav-snowcap {
+    transform-origin:50% 100%;
+    animation:public-snow-rise 2400ms cubic-bezier(.22,.61,.36,1) both;
+  }
+  @keyframes public-snow-rise {
+    0% {transform:translateY(4px) scaleY(.045) scaleX(.92);opacity:0;}
+    15% {opacity:.5;}
+    55% {transform:translateY(1px) scaleY(.70) scaleX(.98);opacity:.91;}
+    100% {transform:translateY(0) scaleY(1) scaleX(1);opacity:1;}
+  }
+}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -42,4 +42,29 @@ test("snowcap is decorative, follows the existing nav surfaces and respects coll
  assert.match(css,/data-collapsed=true/);assert.match(css,/data-dock-dragging=true/);
  assert.match(css,/prefers-reduced-motion: reduce/);
  assert.doesNotMatch(css,/\.mobile-nav-pill::before|\.mobile-nav-pill::after/);
+});
+test("finger movement pushes close snow and musical notes, not remote particles, with bounded velocity",()=>{
+ const close={...makeSnowflake(390,844,()=>.4),x:40,y:45},far={...close,x:300,y:500};
+ assert.equal(stirSnow([close,far],40,45,18,-12,70),1);
+ assert.ok(close.vx>0&&close.vy<0);assert.equal(far.vx,0);assert.equal(far.vy,0);
+ for(let i=0;i<100;i++)stirSnow([close],40,45,1000,-1000,70);
+ assert.ok(Math.abs(close.vx)<=145&&Math.abs(close.vy)<=145);
+ const before=Math.abs(close.vx);advanceSnowflake(close,.1,390,844);assert.ok(Math.abs(close.vx)<before);
+ assert.equal(stirSnow([close],NaN,0),0);
+});
+test("dock sends a bounded cluster upward, fades in then falls back naturally",()=>{
+ const flakes=Array.from({length:32},()=>makeSnowflake(390,600,()=>.5));
+ assert.equal(liftSnow(flakes,{x:30,y:530,width:250},50,()=>.5),16);
+ assert.equal(flakes.length,32);
+ const f=flakes.at(-1),y=f.y;assert.ok(f.x>=30&&f.x<=280&&f.reveal<.5);
+ advanceSnowflake(f,.1,390,600);assert.ok(f.y<y);
+ for(let i=0;i<20;i++)advanceSnowflake(f,.1,390,600);
+ assert.ok(f.reveal===1&&f.vy+f.speed>0);
+});
+test("interaction listeners are passive, clean up, and the intentional toggle triggers one rising bank",()=>{
+ const source=readFileSync(new URL("../src/components/home/WinterSnow.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("../src/components/home/winter-snow.css",import.meta.url),"utf8");
+ assert.match(source,/passive:true,capture:true/);assert.match(source,/addEventListener\("touchmove",onTouch,options\)/);
+ assert.match(source,/removeEventListener\("touchmove",onTouch,options\)/);assert.doesNotMatch(source,/preventDefault|setPointerCapture/);
+ assert.match(source,/clearTimeout\(riseTimer\)/);assert.match(source,/setRiseOnMount\(next\)/);
+ assert.match(css,/data-snow-rising/);assert.match(css,/public-snow-rise 2400ms/);assert.match(css,/transform-origin:50% 100%/);
 });
