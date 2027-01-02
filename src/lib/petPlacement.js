@@ -30,7 +30,7 @@ export function petDockPlacement(dock,edge,viewport,obstacles=[],kind){
   const motion=canFly(kind)?"fly":"balloon",balloon=motion==="balloon",area=petFlightArea(viewport,[dock,...obstacles],balloon);
   if(!area)return null;
   const inset=balloon?BALLOON_INSET:0,travelX=Math.max(0,width(area)-PET_SIZE),travelY=Math.max(0,height(area)-PET_SIZE-inset);
-  return {x:area.left,y:area.top+inset,travel:travelX,travelX,travelY,vertical:false,angle:0,dockEdge:edge,motion};
+  const roost=balloon?null:petRoostPlacement(dock,edge,area,viewport,obstacles,kind);return {x:area.left,y:area.top+inset,travel:travelX,travelX,travelY,vertical:false,angle:0,dockEdge:edge,motion,roost};
  }
  // Vertical navigation: feet on its top rim, not its side, and always upright.
  if(edge==="left"||edge==="right"){
@@ -94,4 +94,26 @@ export function petHabitatBounds(stage,pet,origin={x:0,y:0},margin=8){
 export function petHabitatOffset(origin,dx,dy,bounds){
  if(!bounds||![origin?.x,origin?.y,dx,dy,bounds.minX,bounds.maxX,bounds.minY,bounds.maxY].every(Number.isFinite))return {x:0,y:0};
  return {x:clamp(origin.x+dx,bounds.minX,bounds.maxX),y:clamp(origin.y+dy,bounds.minY,bounds.maxY)};
+}
+
+// Birds and other flyers may briefly perch on an exposed top rim. A bat
+// uniquely hangs under a top dock. Stay in the same clear flight rectangle
+// except for the 10px protective padding at the docking contact point.
+export function petRoostPlacement(dock,edge,area,viewport,obstacles=[],kind){
+ if(!canFly(kind)||!rect(dock)||!rect(area)||!viewport)return null;
+ const hang=kind==="bat"&&edge==="top",pose=hang?"hang":kind==="butterfly"?"alight":"perch";
+ const y=hang?Math.ceil(dock.bottom):Math.floor(dock.top-PET_SIZE);
+ if(y<Math.max(0,area.top-11)||y+PET_SIZE>Math.min(viewport.height,area.bottom+11))return null;
+ // The closest edge of the selected safe area must actually face this rim.
+ if(hang&&Math.abs(area.top-dock.bottom)>12)return null;
+ if(!hang&&Math.abs(area.bottom-dock.top)>12)return null;
+ const left=Math.ceil(Math.max(dock.left,area.left,2)),right=Math.floor(Math.min(dock.right-PET_SIZE,area.right-PET_SIZE,viewport.width-PET_SIZE-2));
+ if(left>right)return null;
+ const center=Math.round((left+right)/2),candidates=[center,left,right,Math.round((left+center)/2),Math.round((center+right)/2)];
+ for(const x of candidates){
+  const target={left:x,top:y,right:x+PET_SIZE,bottom:y+PET_SIZE};
+  if([dock,...obstacles].filter(rect).some(o=>overlap(o,target)))continue;
+  return {x:x-area.left,y:y-area.top,pose,worldX:x,worldY:y};
+ }
+ return null;
 }

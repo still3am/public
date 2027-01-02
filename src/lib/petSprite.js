@@ -65,3 +65,14 @@ export function colorizeSpriteFrame(data,pose,design,size=PET_CELL){
  }
  return data;
 }
+
+// Extra original roost atlas. Separate from the 96 hatch/play/sleep frames;
+// the hanging bat's top-aligned toes are real art, not an inverted emoji.
+export const PET_ROOST_ATLAS="https://media.base44.com/images/public/6a5676aa61ea8a51237aa4ee/7a578c3aad8a6a5002e8041b734c1c79_public-pixel-pets-roost-v1.png";
+const roostKinds={bat:0,owl:1,songbird:2,butterfly:3},roostBounds=[[[89,26,278,346],[407,43,677,323],[772,48,1043,317],[1158,40,1386,313]],[[8,395,354,678],[376,408,740,678],[776,405,1032,671],[1097,418,1437,664]],[[89,737,278,1065],[404,760,682,1043],[772,751,1043,1038],[1142,768,1386,1037]]],roostEyes=[[[[144,239,176,275],[200,242,232,275]],[[497,109,543,155],[585,107,628,155]],[[924,115,971,163],[1006,107,1029,138]],[[1206,215,1242,250],[1184,221,1203,249]]],[[[145,572,177,608],[201,574,233,608]],[[535,450,578,497],[610,445,650,492]],[[922,447,965,495]],[[1247,506,1276,541],[1284,509,1307,541]]]];
+export function spriteRoostPose(kind,row=0){
+ const col=roostKinds[kind];if(col===undefined||![0,1,2].includes(row))return null;
+ const [l,t,r,b]=roostBounds[row][col],x=Math.max(0,l-3),y=Math.max(0,t-3),right=Math.min(PET_ATLAS_WIDTH,r+3),bottom=Math.min(PET_ATLAS_HEIGHT,b+3);
+ const rects=row===2?[]:roostEyes[row][col].map(([a,c,d,e])=>({x:a,y:c,width:d-a,height:e-c}));
+ return {sheet:8,url:PET_ROOST_ATLAS,x,y,width:right-x,height:bottom-y,offsetX:Math.round(PET_CELL/2-(l+r)/2),offsetY:kind==="bat"?2-t:358-b,rects,marks:{x:Math.round(l+(r-l)*.4),y:Math.round(t+(b-t)*(kind==="bat"?.36:.7))}};
+}

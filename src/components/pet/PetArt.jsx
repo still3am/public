@@ -54,10 +54,10 @@ function VectorPetArt({kind="cat",seed=legacyPetSeed(kind),className=""}){
   </g>
  </svg>;
 }
-export function PetArt({kind="cat",seed=legacyPetSeed(kind),className=""}){
+export function PetArt({kind="cat",seed=legacyPetSeed(kind),roost=false,className=""}){
  const [failed,setFailed]=useState(false);
  if(failed||!supportedSprite(kind))return <VectorPetArt kind={kind} seed={seed} className={className}/>;
- return <DigitalPetSprite kind={kind} seed={seed} className={className} onError={()=>setFailed(true)}/>;
+ return <DigitalPetSprite kind={kind} seed={seed} roost={roost} className={className} onError={()=>setFailed(true)}/>;
 }
 export function EggArt({kind="cat",className=""}){
  const id=useId(),colors=kind==="rabbit"?["#fff4ef","#d3a3b5"]:kind==="fox"?["#ffead5","#d88961"]:kind==="orbit"?["#e6f8ff","#82b1ef"]:["#d9e9e3","#61717c"];

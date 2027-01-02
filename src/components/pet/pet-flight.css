@@ -112,3 +112,22 @@
 .public-pet-runway[data-motion=perch][data-reaction=land] .public-pet-actor{animation:public-pet-ground-settle .74s cubic-bezier(.18,.85,.3,1) both}
 @keyframes public-pet-ground-settle{0%{transform:translateY(-6px) scale(.94,1.06)}25%{transform:translateY(0) scale(1.11,.84)}48%{transform:translateY(-3px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.public-pet-runway[data-motion=perch][data-reaction=land] .public-pet-actor{animation:none!important}}
+
+/* An aligned roost touches glass at the feet, never covers controls.
+   Every special pose is an independent cropped bitmap. */
+.public-pet-runway[data-motion=fly][data-gesture=roost-approach] .public-pet-traveler{animation:none;transform:translate(var(--pet-return-x,0px),var(--pet-return-y,0px));transition:transform var(--pet-transition,.65s) cubic-bezier(.22,.74,.28,1)}
+.public-pet-runway[data-motion=fly]:is([data-gesture=roost-ready],[data-gesture=roost-approach]) .public-digital-pose-idle{animation:public-pet-flight-fold var(--pet-wing-cycle,.64s) step-end infinite!important}
+.public-pet-runway[data-motion=fly]:is([data-gesture=roost-ready],[data-gesture=roost-approach]) .public-digital-pose-walk{animation:public-pet-flight-open var(--pet-wing-cycle,.64s) step-end infinite!important}
+.public-pet-runway .public-roost-pose{visibility:hidden}
+.public-pet-runway[data-gesture=roosted] .public-pet-art{animation:none!important;transform:none}
+.public-pet-runway[data-gesture=roosted] .public-digital-pose-idle{visibility:visible}
+.public-pet-runway[data-gesture=roosted] .public-raster-pet[data-roost-art=ready] .public-digital-pose-idle{visibility:hidden}
+.public-pet-runway[data-gesture=roosted][data-roost-phase=settled] .public-raster-pet[data-roost-art=ready] .public-roost-pose-0{visibility:visible}
+.public-pet-runway[data-gesture=roosted][data-roost-phase=stretch] .public-raster-pet[data-roost-art=ready] .public-roost-pose-1{visibility:visible}
+.public-pet-runway[data-gesture=roosted][data-roost-pose=hang] .public-raster-pet[data-roost-art=fallback]{transform:rotate(180deg)}
+.public-pet-runway[data-gesture=roosted][data-roost-pose=hang] .public-pet-actor{transform-origin:50% 0;animation:public-pet-hanging-sway 2.6s ease-in-out infinite}
+.public-pet-runway[data-gesture=roosted]:is([data-roost-pose=perch],[data-roost-pose=alight]) .public-pet-actor{transform-origin:50% 100%;animation:public-pet-roost-breathe 1.9s ease-in-out infinite}
+@keyframes public-pet-hanging-sway{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.3deg)}}
+@keyframes public-pet-roost-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.966)}}
+.public-pet-roost-chirp{position:absolute;top:-8px;right:0;color:#aadfff;font:800 12px/1 system-ui;pointer-events:none;animation:public-pet-note .7s ease-out both}
+@media(prefers-reduced-motion:reduce){.public-pet-runway[data-gesture=roosted] .public-pet-actor{animation:none!important}.public-pet-runway[data-gesture=roost-approach] .public-pet-traveler{transition:none!important}.public-pet-roost-chirp{animation:none!important}}

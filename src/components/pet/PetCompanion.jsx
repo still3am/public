@@ -3,7 +3,7 @@ import {createPortal} from "react-dom";
 import {useAuth} from "@/lib/AuthContext";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogTrigger} from "@/components/ui/dialog";
 import {PetArt,EggArt} from "./PetArt";
-import {preloadDigitalPet} from "./PetSprite";
+import {preloadDigitalPet,preloadRoostPet} from "./PetSprite";
 import {getPetMind,reactPetMind,choosePetMind,petMindDelay} from "@/lib/petBrain";
 import {PET_DEFAULT,PET_KINDS,petTraits,hatchMysteryPet,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged,petPatrolSeconds,petRarity,petRevealPattern,PET_BRIEF_NAP_MS} from "@/lib/publicPet";
 import {petAccountStore,retainPetAccount} from "@/lib/petAccountClient";
@@ -14,7 +14,7 @@ import "./pet-minimal.css";
 import "./pet-motion.css";
 import "./pet-flight.css";
 import "./pet-signature.css";
-import {petDockPlacement,petFlightFreePosition,petFlightSeconds,petFlightReleasePlan,petHabitatBounds,petHabitatOffset} from "@/lib/petPlacement";
+import {petDockPlacement,petFlightFreePosition,petFlightSeconds,petFlightReleasePlan,petFlightProject,petHabitatBounds,petHabitatOffset} from "@/lib/petPlacement";
 
 function usePet(uid){
  const state=useSyncExternalStore(petAccountStore.subscribe,()=>petAccountStore.snapshot(uid),()=>petAccountStore.snapshot(null));
@@ -229,15 +229,15 @@ function useRunway(enabled,route,kind){
 export default function PetCompanion({uid,route,hidden=false,listening=false,trackId=null}){
  const {pet}=usePet(uid),show=!!(uid&&pet?.visible&&!hidden);
  const runway=useRunway(show,route,pet?.kind);
- const [play,setPlay]=useState(false),[playTick,setPlayTick]=useState(0),[reaction,setReaction]=useState("none"),[gesture,setGesture]=useState("idle"),[phase,setPhase]=useState(0),[resting,setResting]=useState(false),[attention,setAttention]=useState(false),[mindBeat,setMindBeat]=useState(0);
- const host=useRef(null),grab=useRef(null),timer=useRef(null),holdTimer=useRef(null),glideTimer=useRef(null),lastTap=useRef(0),reactionCount=useRef(0),previousPlayback=useRef({listening,trackId}),lastDance=useRef(-Infinity),lastEngagement=useRef(performance.now()),lastNap=useRef(-Infinity),attentionCount=useRef(0),lastSnowMood=useRef(-Infinity);
- const reset=()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);clearTimeout(glideTimer.current);grab.current=null;lastTap.current=0;setGesture("idle");setPlay(false);setReaction("none");setResting(false);setAttention(false);lastEngagement.current=performance.now();lastNap.current=-Infinity;attentionCount.current=0;setPhase(0);};
- useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);clearTimeout(glideTimer.current);},[]);
- useEffect(()=>{reset();},[show,route,runway?.dockEdge,runway?.motion,runway?.travelX,runway?.travelY,!!runway,uid,pet?.seed]);
+ const [play,setPlay]=useState(false),[playTick,setPlayTick]=useState(0),[reaction,setReaction]=useState("none"),[gesture,setGesture]=useState("idle"),[phase,setPhase]=useState(0),[resting,setResting]=useState(false),[attention,setAttention]=useState(false),[mindBeat,setMindBeat]=useState(0),[roostPhase,setRoostPhase]=useState("settled");
+ const host=useRef(null),grab=useRef(null),timer=useRef(null),holdTimer=useRef(null),glideTimer=useRef(null),lastTap=useRef(0),reactionCount=useRef(0),previousPlayback=useRef({listening,trackId}),lastDance=useRef(-Infinity),lastEngagement=useRef(performance.now()),lastNap=useRef(-Infinity),attentionCount=useRef(0),lastSnowMood=useRef(-Infinity),roostFrame=useRef(0),lastRoost=useRef(-Infinity);
+ const reset=()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);clearTimeout(glideTimer.current);cancelAnimationFrame(roostFrame.current);roostFrame.current=0;setRoostPhase("settled");lastRoost.current=-Infinity;grab.current=null;lastTap.current=0;setGesture("idle");setPlay(false);setReaction("none");setResting(false);setAttention(false);lastEngagement.current=performance.now();lastNap.current=-Infinity;attentionCount.current=0;setPhase(0);};
+ useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(holdTimer.current);clearTimeout(glideTimer.current);cancelAnimationFrame(roostFrame.current);},[]);
+ useEffect(()=>{reset();},[show,route,runway?.dockEdge,runway?.motion,runway?.travelX,runway?.travelY,runway?.roost?.x,runway?.roost?.y,runway?.roost?.pose,!!runway,uid,pet?.seed]);
  const interact=(intent="tap")=>{
   if(!pet)return;
   const autonomous=intent==="attention";let next;
-  if(autonomous){attentionCount.current++;const decision=choosePetMind(pet.kind,pet.seed,{surface:"dock",listening,snow:host.current?.dataset.snowPlay==="true"});next=decision.reaction;if(!next){setMindBeat(n=>n+1);return;}}
+  if(autonomous){attentionCount.current++;const decision=choosePetMind(pet.kind,pet.seed,{surface:"dock",listening,snow:host.current?.dataset.snowPlay==="true"});next=decision.reaction;const now=performance.now(),wantsRoost=runway?.roost&&now-lastRoost.current>43000&&(decision.action==="settle"||attentionCount.current%3===0||(pet.kind==="bat"&&runway.roost.pose==="hang"&&attentionCount.current%2===1));if(wantsRoost&&comeToRoost())return;if(!next){setMindBeat(n=>n+1);return;}}
   else{reactPetMind(pet.kind,pet.seed,intent);next=petReaction(pet.seed,++reactionCount.current,intent,listening);lastEngagement.current=performance.now();}
   clearTimeout(timer.current);setResting(false);setAttention(autonomous);setReaction(next);setPlay(true);setPlayTick(n=>n+1);
   timer.current=setTimeout(()=>{setPlay(false);setAttention(false);setReaction("none");},1320);
@@ -274,12 +274,41 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   host.current?.style.setProperty("--pet-grab-x",(vertical?0:position)+"px");
   host.current?.style.setProperty("--pet-grab-y",(vertical?position:0)+"px");
  };
+ function comeToRoost(){
+  const spot=runway?.roost,node=host.current,traveler=node?.querySelector(".public-pet-traveler");
+  if(!spot||!node||!traveler||gesture!=="idle"||grab.current||document.hidden||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return false;
+  lastRoost.current=performance.now();clearTimeout(timer.current);clearTimeout(glideTimer.current);cancelAnimationFrame(roostFrame.current);
+  setPlay(false);setAttention(false);setReaction("none");setRoostPhase("settled");
+  void preloadRoostPet(pet.kind,pet.seed).catch(()=>{});
+  const from=traveler.getBoundingClientRect(),root=node.getBoundingClientRect(),origin={x:from.left-root.left,y:from.top-root.top};
+  const target=(point,ms)=>{node.style.setProperty("--pet-return-x",point.x+"px");node.style.setProperty("--pet-return-y",point.y+"px");node.style.setProperty("--pet-transition",ms+"ms");};
+  placeFlight(origin.x,origin.y);setGesture("roost-ready");
+  const approach=Math.min(1000,Math.max(340,Math.round(280+Math.hypot(spot.x-origin.x,spot.y-origin.y)*1.7)));
+  const takeoff=()=>{
+   const point=petFlightProject(spot.x,spot.y,runway.travelX,runway.travelY,cycle);
+   if(!point){setGesture("idle");return;}
+   const ms=Math.min(850,Math.max(260,Math.round(250+Math.hypot(point.x-spot.x,point.y-spot.y)*2)));
+   target(point,ms);setRoostPhase("settled");setGesture("gliding");
+   glideTimer.current=setTimeout(()=>{setPhase(point.delay);setGesture("idle");},ms);
+  };
+  roostFrame.current=requestAnimationFrame(()=>{roostFrame.current=requestAnimationFrame(()=>{
+   if(grab.current||!host.current||document.hidden){setGesture("idle");return;}
+   target(spot,approach);setGesture("roost-approach");
+   glideTimer.current=setTimeout(()=>{
+    placeFlight(spot.x,spot.y);setGesture("roosted");setRoostPhase("settled");
+    // A bat opens its wings, a bird chirps, and a butterfly flutters before
+    // takeoff. No automatic sleep or zzz.
+    glideTimer.current=setTimeout(()=>{setRoostPhase("stretch");glideTimer.current=setTimeout(()=>{setRoostPhase("settled");glideTimer.current=setTimeout(takeoff,1450);},700);},2400);
+   },approach);
+  });});
+  return true;
+ }
  function begin(event){
   if(event.isPrimary===false||event.button!==0||grab.current||!host.current)return;
-  clearTimeout(glideTimer.current);
+  clearTimeout(glideTimer.current);cancelAnimationFrame(roostFrame.current);roostFrame.current=0;setRoostPhase("settled");
   const b=(event.currentTarget.closest(".public-pet-traveler")||event.currentTarget).getBoundingClientRect(),r=host.current.getBoundingClientRect();
   const position=petDragPosition(runway.vertical?b.top-r.top:b.left-r.left,0,runway.travel);
-  const origin=petFlightFreePosition(b.left-r.left,b.top-r.top,runway.travelX,runway.travelY),ox=origin.x,oy=origin.y;
+  const origin=gesture==="roosted"||gesture==="roost-approach"||gesture==="roost-ready"?{x:b.left-r.left,y:b.top-r.top}:petFlightFreePosition(b.left-r.left,b.top-r.top,runway.travelX,runway.travelY),ox=origin.x,oy=origin.y;
   grab.current={id:event.pointerId,x:event.clientX,y:event.clientY,origin:position,position,originX:ox,originY:oy,flight,flightX:ox,flightY:oy,travel:runway.travel,vertical:runway.vertical,moved:false,dir:1,started:performance.now()};
   try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
   clearTimeout(timer.current);setPlay(false);setAttention(false);lastEngagement.current=performance.now();setReaction("none");host.current.style.setProperty("--pet-grab-direction","1");setResting(false);place(position,runway.vertical);if(flight)placeFlight(ox,oy);setGesture("holding");
@@ -325,8 +354,8 @@ export default function PetCompanion({uid,route,hidden=false,listening=false,tra
   if(!cancel){const now=performance.now(),intent=g.moved?"drag":now-g.started>=330?"hold":petTapIntent(lastTap.current,now);lastTap.current=intent==="tap"?now:0;interact(intent);}
  }
  const click=event=>{if(event.detail===0){const now=performance.now(),intent=petTapIntent(lastTap.current,now);lastTap.current=intent==="tap"?now:0;interact(intent);}};
- return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge="bottom" data-dock-edge={runway.dockEdge} data-motion={runway.motion} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-reaction={reaction} data-resting={resting?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-travel-x":(runway.travelX||0)+"px","--pet-travel-y":(runway.travelY||0)+"px","--pet-angle":"0deg","--pet-forward":1,"--pet-phase-delay":phase+"s","--pet-cycle":cycle+"s"}}>
+ return createPortal(<div ref={host} className="public-pet-runway" data-pet-edge="bottom" data-dock-edge={runway.dockEdge} data-motion={runway.motion} data-vertical={runway.vertical?"true":"false"} data-reacting={play?"true":"false"} data-reaction={reaction} data-resting={resting?"true":"false"} data-listening={listening?"true":"false"} data-gesture={gesture} data-roost-pose={runway.roost?.pose||"none"} data-roost-phase={roostPhase} data-species={pet.kind} style={{left:runway.x,top:runway.y,"--pet-travel":runway.travel+"px","--pet-travel-x":(runway.travelX||0)+"px","--pet-travel-y":(runway.travelY||0)+"px","--pet-angle":"0deg","--pet-forward":1,"--pet-phase-delay":phase+"s","--pet-cycle":cycle+"s"}}>
   <div className="public-pet-traveler"><button type="button" className="public-pet-button" aria-label={"Play with "+pet.name} aria-description={runway.motion==="fly"?"Tap to play, double tap for a surprise, hold to pet or drag down and release to let your companion land.":flight?"Tap to play, double tap for a surprise, hold or drag the balloon anywhere within its clear flight area.":"Tap to wake or play, double tap for a surprise, hold to pet, or drag along the navigation bar."} title={pet.name} onClick={click} onDoubleClick={()=>{lastTap.current=0;interact("double");}} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={event=>end(event,true)} onLostPointerCapture={event=>end(event,true)}>
-   <span className="public-pet-orient">{(gesture==="landed"||(runway.motion==="perch"&&reaction==="land"))&&<span className="public-pet-touchdown" aria-hidden="true"/>}{runway.motion==="balloon"&&<PixelBalloon/>}<span className="public-pet-actor" key={playTick}><PetArt kind={pet.kind} seed={pet.seed}/></span>{runway.motion==="balloon"&&<PixelBasket/>}{play&&(attention?<PetAttentionBubble key={playTick} reaction={reaction}/>:<PetReactionBurst key={playTick} reaction={reaction}/>)}{gesture==="petting"&&<span className="public-pet-love" aria-hidden="true">♥</span>}{listening&&!play&&gesture==="idle"&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span>
+   <span className="public-pet-orient">{(gesture==="landed"||(runway.motion==="perch"&&reaction==="land"))&&<span className="public-pet-touchdown" aria-hidden="true"/>}{runway.motion==="balloon"&&<PixelBalloon/>}<span className="public-pet-actor" key={playTick}><PetArt kind={pet.kind} seed={pet.seed} roost={gesture==="roosted"}/></span>{gesture==="roosted"&&roostPhase==="stretch"&&(pet.kind==="songbird"||pet.kind==="owl")&&<span className="public-pet-roost-chirp" aria-hidden="true">♪</span>}{runway.motion==="balloon"&&<PixelBasket/>}{play&&(attention?<PetAttentionBubble key={playTick} reaction={reaction}/>:<PetReactionBurst key={playTick} reaction={reaction}/>)}{gesture==="petting"&&<span className="public-pet-love" aria-hidden="true">♥</span>}{listening&&!play&&gesture==="idle"&&<span className="public-pet-music" aria-hidden="true">♪</span>}</span>
   </button></div></div>,document.body);
 }
