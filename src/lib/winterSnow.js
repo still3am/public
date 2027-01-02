@@ -12,7 +12,7 @@ export function snowCount(width, height) {
 export function makeSnowflake(width, height, random = Math.random) {
   return { x: random() * width, y: random() * height, size: .80 + random() * 1.50,
     speed: 15 + random() * 27, sway: 3 + random() * 12, phase: random() * Math.PI * 2,
-    opacity: .28 + random() * .43, note: random() < .14, vx:0, vy:0, reveal:1 };
+    opacity: .28 + random() * .43, note: random() < .14, crystal:random()<.14, vx:0, vy:0, reveal:1 };
 }
 export function advanceSnowflake(flake, seconds, width, height) {
   const dt = Math.min(.1, Math.max(0, Number.isFinite(seconds) ? seconds : 0));
@@ -35,7 +35,14 @@ export function paintSnowflake(ctx, flake) {
   ctx.globalAlpha=flake.opacity*(flake.reveal??1);
   ctx.fillStyle="#9bc5eb";
   if(!flake.note){
-    ctx.beginPath();ctx.ellipse(flake.x,flake.y,flake.size,flake.size*1.28,flake.phase,0,Math.PI*2);ctx.fill();
+    if(flake.crystal&&flake.size>1.35){
+      ctx.save();ctx.translate(flake.x,flake.y);ctx.rotate(flake.phase*.6);
+      ctx.strokeStyle="#b8d8ef";ctx.lineWidth=.75;ctx.lineCap="round";
+      const r=flake.size*1.65;
+      ctx.beginPath();
+      for(let i=0;i<3;i++){const a=i*Math.PI/3,x=Math.cos(a)*r,y=Math.sin(a)*r;ctx.moveTo(-x,-y);ctx.lineTo(x,y);}
+      ctx.stroke();ctx.restore();
+    }else{ctx.beginPath();ctx.ellipse(flake.x,flake.y,flake.size,flake.size*1.28,flake.phase,0,Math.PI*2);ctx.fill();}
     return;
   }
   ctx.save();
@@ -141,10 +148,11 @@ export function createSnowBank(width,height){
     const wave=.72+.055*Math.sin(t*19)+.035*Math.sin(t*37+1);
     return Math.max(0,height*wave*edge);
   });
-  return {width,height,base,heights:base.slice(),touched:-Infinity};
+  return {width,height,base,heights:base.slice(),renderHeights:base.slice(),touched:-Infinity,riseStart:null};
 }
 export function pushSnowBank(bank,from,to,now){
   if(!bank||![from,to,now].every(Number.isFinite))return 0;
+  bank.riseStart=null;
   const {width,height,heights}=bank,n=heights.length,step=width/(n-1);
   const delta=to-from,dir=delta>=0?1:-1;
   const a=Math.max(0,Math.min(width,Math.min(from,to))),b=Math.max(0,Math.min(width,Math.max(from,to)));
@@ -170,22 +178,39 @@ export function pushSnowBank(bank,from,to,now){
   bank.touched=now;
   return displaced;
 }
+export function beginSnowBankRise(bank,now){
+  bank.riseStart=now;bank.heights.fill(0);bank.renderHeights.fill(0);
+}
 export function settleSnowBank(bank,seconds,now){
   const dt=Math.max(0,Math.min(.1,seconds||0));
+  if(bank.riseStart!==null){
+    const elapsed=now-bank.riseStart;
+    for(let i=0;i<bank.heights.length;i++){
+      const delay=160*(.5+.5*Math.sin(i*.65));
+      const t=Math.max(0,Math.min(1,(elapsed-delay)/2240));
+      const eased=t*t*(3-2*t);
+      bank.heights[i]=bank.renderHeights[i]=bank.base[i]*eased;
+    }
+    if(elapsed<2400)return true;
+    bank.riseStart=null;
+  }
   const recover=now-bank.touched>550;
-  const blend=recover?1-Math.exp(-dt*2):0;
+  const blend=recover?1-Math.exp(-dt*1.65):0,follow=1-Math.exp(-dt*22);
   let moving=false;
   for(let i=0;i<bank.heights.length;i++){
     const difference=bank.base[i]-bank.heights[i];
-    if(Math.abs(difference)>.035){
-      bank.heights[i]+=difference*blend;moving=true;
-    }else bank.heights[i]=bank.base[i];
+    if(Math.abs(difference)>.035){bank.heights[i]+=difference*blend;moving=true;}
+    else bank.heights[i]=bank.base[i];
+    const displayDifference=bank.heights[i]-bank.renderHeights[i];
+    if(Math.abs(displayDifference)>.035){bank.renderHeights[i]+=displayDifference*follow;moving=true;}
+    else bank.renderHeights[i]=bank.heights[i];
   }
   return moving;
 }
 export function drawSnowBank(ctx,bank){
-  const {width:w,height:h,heights}=bank,step=w/(heights.length-1),bottom=h*.90;
+  const {width:w,height:h}=bank,heights=bank.renderHeights,step=w/(heights.length-1),bottom=h*.90;
   ctx.clearRect(0,0,w,h);
+  if(!heights.some(h=>h>.04))return;
   ctx.save();
   ctx.beginPath();ctx.moveTo(0,bottom);
   const y=i=>Math.max(0,bottom-heights[i]);
@@ -209,4 +234,22 @@ export function drawSnowBank(ctx,bank){
     ctx.beginPath();ctx.arc(x,yy,.35+(i%3)*.17,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;
+}
+
+/** Previously loosened powder can be pushed again, rather than merely emitting new grains. */
+export function sweepPowder(grains,x0,y0,x1,y1){
+  if(![x0,y0,x1,y1].every(Number.isFinite))return 0;
+  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
+  if(len<.5)return 0;
+  let affected=0;
+  for(const g of grains){
+    const t=Math.max(0,Math.min(1,((g.x-x0)*dx+(g.y-y0)*dy)/(len*len)));
+    const ox=g.x-x0-t*dx,oy=g.y-y0-t*dy,d=Math.hypot(ox,oy);
+    if(d>=54)continue;
+    const weight=(1-d/54);
+    g.vx=bounded(g.vx*.7+(dx/len*95+ox*1.2)*weight,170);
+    g.vy=bounded(g.vy*.7+(dy/len*95+oy*1.2)*weight,170);
+    affected++;
+  }
+  return affected;
 }

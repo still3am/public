@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -95,7 +95,21 @@ test("snow mesh sweeps actual height to a leading pile and gradually rebuilds",(
  assert.ok(bank.heights.some((h,i)=>h<base[i]-.5));
  assert.ok(bank.heights.some((h,i)=>h>base[i]+.5));
  const difference=bank.heights.reduce((sum,h,i)=>sum+Math.abs(h-base[i]),0);
- for(let i=0;i<35;i++)settleSnowBank(bank,.1,700+i*100);
+ for(let i=0;i<45;i++)settleSnowBank(bank,.1,700+i*100);
  assert.ok(bank.heights.reduce((sum,h,i)=>sum+Math.abs(h-base[i]),0)<difference/20);
  assert.ok(bank.heights.every(h=>h>=0&&h<=25*.95));
+});
+
+test("snow grows into individual small drifts over 2.4 seconds, not a stretched strip",()=>{
+ const bank=createSnowBank(280,25);beginSnowBankRise(bank,1000);
+ assert.ok(bank.renderHeights.every(h=>h===0));
+ assert.equal(settleSnowBank(bank,.016,1600),true);
+ const middle=bank.renderHeights.reduce((a,b)=>a+b,0),full=bank.base.reduce((a,b)=>a+b,0);
+ assert.ok(middle>0&&middle<full*.5);
+ settleSnowBank(bank,.016,3500);
+ assert.ok(bank.renderHeights.every((h,i)=>Math.abs(h-bank.base[i])<.04));assert.equal(bank.riseStart,null);
+});
+test("existing powder is pushed again when a second swipe crosses it",()=>{
+ const grains=[{x:25,y:20,vx:0,vy:0},{x:300,y:300,vx:0,vy:0}];
+ assert.equal(sweepPowder(grains,0,20,100,20),1);assert.ok(grains[0].vx>0);assert.equal(grains[1].vx,0);
 });

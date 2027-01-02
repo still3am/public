@@ -1,6 +1,6 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank} from "@/lib/winterSnow";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -11,12 +11,12 @@ function reducedMotion(){return typeof window!=="undefined"&&window.matchMedia?.
 /** A single capped canvas; no per-particle React renders or integration requests. */
 function SnowCanvas({riseOnMount=false}){
   const ref=useRef(null);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const canvas=ref.current;
     const ctx=canvas?.getContext("2d",{alpha:true});
     if(!canvas||!ctx)return;
     let width=0,height=0,flakes=[],raf=0,last=0,previous=0,stopped=false;
-    let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0;
+    let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0,lastMotion=0;
     const powder=[],banks=new Map();
     function resize(){
       const rect=canvas.getBoundingClientRect();
@@ -49,6 +49,7 @@ function SnowCanvas({riseOnMount=false}){
       mesh.width=Math.round(w*scale);mesh.height=Math.round(h*scale);
       context.setTransform(scale,0,0,scale,0,0);
       state={bank:createSnowBank(w,h),context,dirty:false};
+      if(canvas.hasAttribute("data-snow-rising")){beginSnowBankRise(state.bank,performance.now());state.dirty=true;}
       banks.set(el,state);drawSnowBank(context,state.bank);
       el.setAttribute("data-snow-mesh-ready","");
       return state;
@@ -66,7 +67,7 @@ function SnowCanvas({riseOnMount=false}){
       const rect=canvas.getBoundingClientRect(),x=clientX-rect.left,y=clientY-rect.top;
       const startX=prior?prior.x-rect.left:x,startY=prior?prior.y-rect.top:y;
       const distance=Math.hypot(x-startX,y-startY);
-      if(distance>.5)sweepSnow(flakes,startX,startY,x,y,mouse?56:82);
+      if(distance>.5){sweepSnow(flakes,startX,startY,x,y,mouse?56:82);sweepPowder(powder,startX,startY,x,y);lastMotion=performance.now();}
       else stirSnow(flakes,x,y,0,0,mouse?48:70);
       if(!mouse||distance>3)addPowderTrail(powder,startX,startY,x,y,!mouse);
       const now=performance.now();
@@ -102,7 +103,8 @@ function SnowCanvas({riseOnMount=false}){
     function frame(now){
       raf=0;
       if(stopped||document.hidden)return;
-      if(!last||now-last>=33){
+      const interactive=now-lastMotion<450||powder.length>0||Array.from(banks.values()).some(s=>s.bank.riseStart!==null||s.dirty);
+      if(!last||now-last>=(interactive?15:32)){
         const elapsed=previous?(now-previous)/1000:0;
         last=previous=now;
         ctx.clearRect(0,0,width,height);
@@ -142,9 +144,9 @@ function SnowCanvas({riseOnMount=false}){
     window.addEventListener("touchmove",onTouch,options);
     window.addEventListener("touchend",resetTouch,options);
     window.addEventListener("touchcancel",resetTouch,options);
+    if(riseOnMount)canvas.setAttribute("data-snow-rising","");
     resume();syncBanks();
     if(riseOnMount){
-      canvas.setAttribute("data-snow-rising","");
       const dock=visibleCaps().sort((a,b)=>b.getBoundingClientRect().width-a.getBoundingClientRect().width)[0];
       if(dock)liftSnow(flakes,localBox(dock),12);
       riseTimer=window.setTimeout(()=>canvas.removeAttribute("data-snow-rising"),2600);
