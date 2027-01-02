@@ -38,3 +38,24 @@
 .public-pet-v2 :is(.public-pet-dock-toggle,.public-pet-name-save,.public-pet-primary,.public-pet-reset-link):focus-visible{outline:2px solid hsl(var(--foreground));outline-offset:2px}
 @media(max-height:580px){.public-pet-dialog.public-pet-v2{padding:15px!important;gap:7px!important}.public-pet-v2 .public-pet-stage{height:157px}.public-pet-v2 .public-pet-stage-play{width:140px;height:140px}.public-pet-header h2{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.public-pet-switch,.public-pet-switch i{transition:none}}
+
+/* Hatching: anticipation → split at the crack → a little dust → reveal.
+   The shell halves share the original egg design; the creature is never
+   visible in advance, and this does not change its persistent DNA. */
+.public-pet-v2 .public-pet-stage-play{transform:translateY(-9px)}
+.public-pet-hatch-shell{position:absolute;z-index:3;width:106px;height:126px;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;animation:public-pet-shell-anticipate 1.52s ease both}
+.public-pet-hatch-half{position:absolute;inset:0;transform-origin:50% 85%;display:block;filter:drop-shadow(0 3px 4px #0002)}
+.public-pet-hatch-half svg{width:100%;height:100%;display:block}
+.public-pet-hatch-half.first{clip-path:polygon(0 0,50% 0,49% 31%,58% 42%,49% 50%,56% 59%,48% 68%,53% 100%,0 100%);animation:public-pet-shell-left 1.52s cubic-bezier(.2,.7,.38,1) both}
+.public-pet-hatch-half.second{clip-path:polygon(50% 0,100% 0,100% 100%,53% 100%,48% 68%,56% 59%,49% 50%,58% 42%,49% 31%);animation:public-pet-shell-right 1.52s cubic-bezier(.2,.7,.38,1) both}
+.public-pet-hatch-glint{position:absolute;inset:30% 8% 30%;border-radius:50%;background:radial-gradient(ellipse,white 0%,color-mix(in srgb,var(--pet-accent) 60%,transparent) 36%,transparent 72%);opacity:0;animation:public-pet-hatch-glint 1.52s ease both}
+.public-pet-hatch-dust{position:absolute;top:47%;left:50%;width:0;height:0}
+.public-pet-hatch-dust i{position:absolute;opacity:0;font:900 15px/1 system-ui;color:color-mix(in srgb,var(--pet-accent) 70%,hsl(var(--foreground)));animation:public-pet-hatch-dust 1.52s cubic-bezier(.2,.72,.4,1) both;animation-delay:var(--hatch-wait)}
+.public-pet-v2 .public-pet-stage[data-hatching=true] .public-pet-stage-play{animation:public-pet-arrive 1.52s cubic-bezier(.2,.77,.3,1) both}
+@keyframes public-pet-shell-anticipate{0%,9%{transform:translate(-50%,-50%) rotate(0)}19%{transform:translate(-50%,-52%) rotate(-8deg)}27%{transform:translate(-50%,-51%) rotate(7deg)}34%{transform:translate(-50%,-54%) rotate(-4deg)}40%,100%{transform:translate(-50%,-50%) rotate(0)}}
+@keyframes public-pet-shell-left{0%,37%{transform:translate(0,0);opacity:1}51%{transform:translate(-17px,-14px) rotate(-22deg);opacity:1}76%{transform:translate(-32px,17px) rotate(-47deg);opacity:.78}100%{transform:translate(-34px,33px) rotate(-56deg);opacity:0}}
+@keyframes public-pet-shell-right{0%,37%{transform:translate(0,0);opacity:1}51%{transform:translate(18px,-16px) rotate(23deg);opacity:1}76%{transform:translate(32px,17px) rotate(47deg);opacity:.78}100%{transform:translate(35px,33px) rotate(56deg);opacity:0}}
+@keyframes public-pet-hatch-glint{0%,35%,90%,100%{opacity:0;transform:scale(.5)}44%{opacity:.9;transform:scale(1.55)}62%{opacity:.25;transform:scale(2)}}
+@keyframes public-pet-hatch-dust{0%,36%{opacity:0;transform:translate(0,0) scale(.4)}49%{opacity:1;transform:translate(calc(var(--hatch-x)*.75),calc(var(--hatch-y)*.75)) rotate(var(--hatch-spin)) scale(1.1)}76%{opacity:.7}100%{opacity:0;transform:translate(var(--hatch-x),var(--hatch-y)) rotate(calc(2*var(--hatch-spin))) scale(.65)}}
+@keyframes public-pet-arrive{0%,37%{opacity:0;transform:translateY(14px) scale(.42)}56%{opacity:1;transform:translateY(-18px) scale(1.04)}70%{opacity:1;transform:translateY(-6px) scale(1.05,.93)}86%,100%{opacity:1;transform:translateY(-9px) scale(1)}}
+@media(prefers-reduced-motion:reduce){.public-pet-hatch-shell{display:none}.public-pet-v2 .public-pet-stage[data-hatching=true] .public-pet-stage-play{animation:none!important;opacity:1}}

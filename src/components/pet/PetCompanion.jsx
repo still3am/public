@@ -6,6 +6,7 @@ import {PetArt,EggArt} from "./PetArt";
 import {PET_EVENT,PET_DEFAULT,PET_KINDS,legacyPetSeed,petTraits,petKey,normalizePet,hatchMysteryPet,petRunway,petDragPosition,petPatrolDelay,petReaction,petTapIntent,petRestDelay,petPlaybackChanged} from "@/lib/publicPet";
 import "./pet.css";
 import "./pet-panel.css";
+import "./pet-motion.css";
 
 const empty=()=>null;
 const volatile=new Map();
@@ -53,7 +54,7 @@ export function PetEggButton({uid}){
   if(pet||hatching)return;
   const next=hatchMysteryPet();
   if(!save(next)){setMessage("Your companion couldn't hatch. Reopen your profile after signing in.");return;}
-  setName(next.name);const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;setHatching(!reduced);clearTimeout(timer.current);if(!reduced)timer.current=setTimeout(()=>setHatching(false),1080);
+  setName(next.name);const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;setHatching(!reduced);clearTimeout(timer.current);if(!reduced)timer.current=setTimeout(()=>setHatching(false),1520);
  };
  const playOnStage=()=>{if(!pet||hatching)return;const now=performance.now(),intent=petTapIntent(stageLast.current,now);stageLast.current=intent==="tap"?now:0;const tick=++stageTaps.current;clearTimeout(stageTimer.current);setStageReaction({kind:petReaction(pet.seed,tick,intent),tick});stageTimer.current=setTimeout(()=>setStageReaction(null),1320);};
  const rename=()=>{if(pet&&save({...pet,name})){setMessage("Name saved.");}else setMessage("Your name couldn't be saved.");};
@@ -71,7 +72,10 @@ export function PetEggButton({uid}){
     {pet?<button type="button" className="public-pet-stage-play" aria-label={"Play with "+pet.name} disabled={hatching} onClick={playOnStage} data-reaction={stageReaction?.kind||"none"} data-species={pet.kind}>
       <PetArt key={stageReaction?.tick||0} kind={pet.kind} seed={pet.seed}/>{stageReaction&&<PetReactionBurst key={stageReaction.tick} reaction={stageReaction.kind}/>}
     </button>:<EggArt className="public-pet-large-egg"/>}
-    {hatching&&<EggArt className="public-pet-shell"/>}
+    {hatching&&<div className="public-pet-hatch-shell" aria-hidden="true">
+     <span className="public-pet-hatch-half first"><EggArt/></span><span className="public-pet-hatch-half second"><EggArt/></span>
+     <span className="public-pet-hatch-glint"/><span className="public-pet-hatch-dust">{["✦","·","✧","·","✦","·"].map((symbol,i)=><i key={i} style={{"--hatch-x":([0,-40,35,-60,58,15][i])+"px","--hatch-y":([-43,-31,-32,8,8,-56][i])+"px","--hatch-spin":(i%2?24:-24)+"deg","--hatch-wait":(i*34)+"ms"}}>{symbol}</i>)}</span>
+    </div>}
     <span className="public-pet-stage-caption" aria-hidden="true">{hatching?"Waking up…":pet?"Tap to play":"A surprise, just for you"}</span>
    </div>
    {hatching?<div className="public-pet-hatching-label" role="status"><span/>Hatching</div>:!pet?<button type="button" className="public-pet-primary" onClick={hatch}>Hatch egg <span aria-hidden="true">✦</span></button>:<>
