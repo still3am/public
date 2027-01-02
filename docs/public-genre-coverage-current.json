@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T09:20:46.990Z",
+  "asOf": "2027-01-02T09:52:01.749Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–158",
-    "corrected from in batches056–158",
-    "corrected to in batches056–158",
-    "inventory after batches056–158",
+    "unchanged verified in batches056–159",
+    "corrected from in batches056–159",
+    "corrected to in batches056–159",
+    "inventory after batches056–159",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–158 exact recording metadata verification. 1458 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–159 exact recording metadata verification. 1467 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -658,11 +658,11 @@
     [
       "R&B",
       1071,
-      150,
+      159,
       9,
       49,
       1111,
-      912
+      903
     ],
     [
       "Rage",
