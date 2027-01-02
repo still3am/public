@@ -145,7 +145,8 @@ export function createSnowBank(width,height){
   const count=Math.max(9,Math.min(100,Math.ceil(width/4)));
   const base=Array.from({length:count},(_,i)=>{
     const t=i/(count-1),u=Math.min(1,Math.min(t,1-t)*8),edge=u*u*(3-2*u);
-    const wave=.70+.040*Math.sin(t*12.6)+.025*Math.sin(t*23+1);
+    const compact=width<=90;
+    const wave=compact ? .60+.12*Math.sin(Math.PI*t)+.018*Math.sin(2*Math.PI*t+.7) : .70+.040*Math.sin(t*12.6)+.025*Math.sin(t*23+1);
     return Math.max(0,height*wave*edge);
   });
   return {width,height,base,heights:base.slice(),renderHeights:base.slice(),touched:-Infinity,riseStart:null};
@@ -211,9 +212,9 @@ export function settleSnowBank(bank,seconds,now){
     if(elapsed<2400)return true;
     bank.riseStart=null;
   }
-  const recover=now-bank.touched>550;
+  const recover=now-bank.touched>800;
   if(now-bank.touched<3000&&dt>0)smoothBank(bank,Math.min(.45,dt*6),1);
-  const blend=recover?1-Math.exp(-dt*1.65):0,follow=1-Math.exp(-dt*22);
+  const blend=recover?1-Math.exp(-dt*1.45):0,follow=1-Math.exp(-dt*22);
   let moving=false;
   for(let i=0;i<bank.heights.length;i++){
     const difference=bank.base[i]-bank.heights[i];
@@ -318,4 +319,27 @@ export function releaseSnowGather(hand,powder,now,random=Math.random){
   }
   if(powder.length>64)powder.splice(0,powder.length-64);
   return hand.grains.length;
+}
+
+/** Falling snow intersects a visible bank using its real local contour.
+ * Let physical grains refill the area a finger has cleared. */
+export function snowBankLanding(flake,oldY,bank,box){
+  if(!bank||bank.riseStart!==null||flake.note||!box||![oldY,flake.x,flake.y,box.x,box.y,box.width,box.height].every(Number.isFinite)||box.width<=0||box.height<=0||flake.y<=oldY)return -1;
+  const u=(flake.x-box.x)/box.width;
+  if(u<.025||u>.975)return -1;
+  const i=Math.max(0,Math.min(bank.heights.length-1,Math.round(u*(bank.heights.length-1))));
+  const surface=box.y+(.90-bank.renderHeights[i]/bank.height)*box.height;
+  return oldY<=surface&&flake.y>=surface?i:-1;
+}
+export function depositSnowGrain(bank,index,size){
+  if(!bank||!Number.isFinite(size)||index<1||index>=bank.heights.length-1)return false;
+  const before=bank.heights[index];
+  for(let d=-2;d<=2;d++){
+    const i=index+d;
+    if(i<1||i>=bank.heights.length-1)continue;
+    const target=Math.min(bank.height*.85,bank.base[i]+bank.height*.10);
+    const added=Math.max(0,Math.min(target-bank.heights[i],Math.max(.04,size*.16)*Math.exp(-d*d/2)));
+    bank.heights[i]+=added;
+  }
+  return bank.heights[index]>before;
 }

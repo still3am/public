@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather} from "../src/lib/winterSnow.js";
+import {winterDefault,snowPreference,snowCount,makeSnowflake,advanceSnowflake,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain} from "../src/lib/winterSnow.js";
 test("winter is enabled by default December and January, switch is available year round",()=>{
  assert.equal(winterDefault(new Date(2027,0,1)),true);assert.equal(winterDefault(new Date(2027,11,1)),true);
  assert.equal(winterDefault(new Date(2027,5,1)),false);
@@ -132,4 +132,16 @@ test("a deliberate hold gathers draggable snow; normal scrolling does not start 
  const loose=[];assert.equal(releaseSnowGather(hand,loose,550,()=>.5),18);assert.equal(loose.length,18);
  const swipe=startSnowGather(100,100,0);moveSnowGather(swipe,100,150,80);
  updateSnowGather(swipe,.016,350,()=>.5);assert.equal(swipe.mode,"swiping");assert.equal(swipe.grains.length,0);
+});
+
+test("top and side dock snow accepts falling grains only at its actual top contour",()=>{
+ const bank=createSnowBank(50,13);
+ const box={x:320,y:200,width:50,height:13},idx=Math.round((bank.heights.length-1)/2);
+ const surface=box.y+(.9-bank.renderHeights[idx]/bank.height)*box.height;
+ const flake={x:345,y:surface+1,note:false};
+ assert.equal(snowBankLanding(flake,surface-1,bank,box),idx);
+ assert.equal(snowBankLanding({...flake,x:300},surface-1,bank,box),-1);
+ assert.equal(snowBankLanding({...flake,note:true},surface-1,bank,box),-1);
+ assert.equal(snowBankLanding(flake,surface+2,bank,box),-1);
+ const before=bank.heights[idx];assert.equal(depositSnowGrain(bank,idx,2.2),true);assert.ok(bank.heights[idx]>before);
 });

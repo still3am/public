@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Snowflake} from "lucide-react";
-import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather} from "@/lib/winterSnow";
+import {advanceSnowflake,makeSnowflake,snowCount,snowPreference,paintSnowflake,stirSnow,liftSnow,sweepSnow,addPowderTrail,advancePowder,createSnowBank,pushSnowBank,settleSnowBank,drawSnowBank,beginSnowBankRise,sweepPowder,startSnowGather,moveSnowGather,updateSnowGather,releaseSnowGather,snowBankLanding,depositSnowGrain} from "@/lib/winterSnow";
 import "./winter-snow.css";
 
 const KEY="public:home-snow";
@@ -17,7 +17,7 @@ function SnowCanvas({riseOnMount=false}){
     if(!canvas||!ctx)return;
     let width=0,height=0,flakes=[],raf=0,last=0,previous=0,stopped=false;
     let lastPointer=null,lastTouch=null,lastBrush=0,riseTimer=0,lastMotion=0,hand=null;
-    const powder=[],banks=new Map();
+    const powder=[],banks=new Map();let collisionCaps=[],lastGeometry=0;
     function resize(){
       const rect=canvas.getBoundingClientRect();
       const w=Math.round(rect.width),h=Math.round(rect.height);
@@ -128,8 +128,21 @@ function SnowCanvas({riseOnMount=false}){
         const elapsed=previous?(now-previous)/1000:0;
         last=previous=now;
         ctx.clearRect(0,0,width,height);
+        if(now-lastGeometry>200||!lastGeometry){
+          lastGeometry=now;
+          collisionCaps=visibleCaps().map(el=>({el,state:ensureBank(el),box:localBox(el)})).filter(x=>x.state);
+        }
         for(const f of flakes){
+          const oldY=f.y;
           advanceSnowflake(f,elapsed,width,height);
+          for(const {state,box} of collisionCaps){
+            const index=snowBankLanding(f,oldY,state.bank,box);
+            if(index>=0&&depositSnowGrain(state.bank,index,f.size)){
+              state.dirty=true;
+              f.y=-6;f.x=Math.random()*width;f.vx=f.vy=0;f.reveal=.18;
+              break;
+            }
+          }
           paintSnowflake(ctx,f);
         }
         for(let i=powder.length-1;i>=0;i--){
@@ -156,7 +169,7 @@ function SnowCanvas({riseOnMount=false}){
       }
       raf=requestAnimationFrame(frame);
     }
-    const resume=()=>{resetPointer();resetTouch();powder.length=0;if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
+    const resume=()=>{resetPointer();resetTouch();powder.length=0;collisionCaps=[];lastGeometry=0;if(raf)cancelAnimationFrame(raf);raf=0;last=previous=0;if(!document.hidden&&!stopped){resize();raf=requestAnimationFrame(frame);}};
     const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();syncBanks();}):null;
     observer?.observe(canvas);
     for(const el of document.querySelectorAll(".public-app .public-nav-snowcap"))observer?.observe(el);
