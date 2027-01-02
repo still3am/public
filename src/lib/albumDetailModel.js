@@ -7,19 +7,24 @@ export function albumTitlePattern(title){
  // A narrow exact title match, allowing whitespace and case differences.
  return "^\\s*"+String(title).trim().split(/\s+/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s+")+"\\s*$";
 }
-export async function resolveCatalogAlbum(tracks,key,{linkedRecords,recordsByTitle}){
+export function albumViewScope(key,uid,blocked,revision=0){return JSON.stringify([key,uid??null,[...(blocked||[])].sort(),revision]);}
+export function assertAlbumReadCurrent(isCurrent=()=>true){if(!isCurrent())throw Error('Album changed');}
+export async function resolveCatalogAlbum(tracks,key,{linkedRecords,recordsByTitle,isCurrent=()=>true}){
+ assertAlbumReadCurrent(isCurrent);
  const route=readAlbumRouteKey(key);if(!route)return null;
  const matching=tracks.filter(track=>albumReferenceForTrack(track)?.key===key);
  const known=groupAlbums(matching).find(a=>a.key===key);
  let titleRecords=[];
- try{titleRecords=await recordsByTitle(route[1]);}catch(error){if(!known)throw error;}
+ try{titleRecords=await recordsByTitle(route[1],{isCurrent});}catch(error){assertAlbumReadCurrent(isCurrent);if(!known)throw error;}
+ assertAlbumReadCurrent(isCurrent);
  titleRecords=titleRecords.filter(record=>!record.artisan||artistKey(record.artisan)===route[0]);
  const ids=new Set(titleRecords.map(a=>a.id));
  for(const track of known?.tracks||[])if(track.album_id)ids.add(track.album_id);
  const knownTrackIds=new Set((known?.tracks||[]).map(t=>t.id));
  const relevant=tracks.filter(t=>knownTrackIds.has(t.id)||ids.has(t.album_id)||albumReferenceForTrack(t)?.key===key);
  let linked=[];
- try{linked=await linkedRecords(relevant);}catch(error){if(!known&&!titleRecords.length)throw error;}
+ try{linked=await linkedRecords(relevant,{isCurrent});}catch(error){assertAlbumReadCurrent(isCurrent);if(!known&&!titleRecords.length)throw error;}
+ assertAlbumReadCurrent(isCurrent);
  const unique=[...new Map([...titleRecords,...linked].map(row=>[row.id,row])).values()];
  return groupAlbums(relevant,unique).find(a=>a.key===key)||known||null;
 }

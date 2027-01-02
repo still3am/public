@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {albumKey} from '../src/lib/albumModel.js';
+import {albumViewScope,resolveCatalogAlbum} from '../src/lib/albumDetailModel.js';
+import {noteReadRetryDelay} from '../src/lib/noteReadRetry.js';
+const key=albumKey('NOVA Test','Test Album');
+const track={id:'one',title:'Original',artist:'NOVA Test',album_name:'Test Album',album_id:'one-album',is_published:true,approval_status:'approved',track_number:1,disc_number:1,duration_seconds:60};
+test('album scope is stable for set order but changes for account, blocks, route and revision',()=>{let scope=albumViewScope(key,'account',new Set(['a','b']),1);assert.equal(scope,albumViewScope(key,'account',new Set(['b','a']),1));for(const other of [albumViewScope(key,'other',new Set(['b','a']),1),albumViewScope(key,'account',new Set(['a']),1),albumViewScope('different','account',new Set(['a','b']),1),albumViewScope(key,'account',new Set(['a','b']),2)])assert.notEqual(scope,other);});
+test('invalid album route never looks up metadata',async()=>{let reads=0;assert.equal(await resolveCatalogAlbum([track],'invalid',{linkedRecords:()=>++reads,recordsByTitle:()=>++reads}),null);assert.equal(reads,0);});
+test('catalog invalidation during title lookup prevents linked metadata requests',async()=>{let active=true,finish,linked=0;const p=resolveCatalogAlbum([track],key,{recordsByTitle:()=>new Promise(r=>finish=r),linkedRecords:()=>{linked++;return []},isCurrent:()=>active});active=false;finish([]);await assert.rejects(p,/Album changed/);assert.equal(linked,0);});
+test('invalidated metadata failure cannot return a stale album fallback',async()=>{let active=true,fail;const p=resolveCatalogAlbum([track],key,{recordsByTitle:async()=>[],linkedRecords:()=>new Promise((_,r)=>fail=r),isCurrent:()=>active});await Promise.resolve();active=false;fail(Error('Network failed'));await assert.rejects(p,/Album changed/);});
+test('known approved current album still works without optional metadata',async()=>{const result=await resolveCatalogAlbum([track],key,{recordsByTitle:async()=>{throw Error('Metadata unavailable')},linkedRecords:async()=>{throw Error('Metadata unavailable')}});assert.equal(result.tracks[0].id,'one');});
+test('credit/auth denials do not trigger album recovery',()=>{for(const status of [401,402,403,404,429])assert.equal(noteReadRetryDelay({status},0),null);assert.equal(noteReadRetryDelay({status:503},0),3000);});
+test('album page wires generation, retry, queue transport and invalid route guards',async()=>{const v=await readFile(new URL('../src/pages/AlbumDetail.jsx',import.meta.url),'utf8');for(const ex of [/albumViewScope\(key,user\?\.id,blocked,revision\)/,/currentScope.current=null;setRevision/,/if\(!readAlbumRouteKey\(key\)\)/,/if\(!isCurrent\(\)\)return;/,/disabled=\{!data.retryable\}/,/disabled=\{!connected\|\|!albumQueue.length\}/,/currentScope.current!==scope/,/failedUrl===cover/])assert.match(v,ex);assert.doesNotMatch(v,/Album added to queue/);});
