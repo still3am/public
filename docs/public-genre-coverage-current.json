@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-02T00:21:45.595Z",
+  "asOf": "2027-01-02T01:20:04.105Z",
   "scope": "Approved published tracks only",
   "total": 8664,
   "populatedLabels": 96,
@@ -8,13 +8,13 @@
   "columns": [
     "genre",
     "inventory before batch056",
-    "unchanged verified in batches056–144",
-    "corrected from in batches056–144",
-    "corrected to in batches056–144",
-    "inventory after batches056–144",
+    "unchanged verified in batches056–147",
+    "corrected from in batches056–147",
+    "corrected to in batches056–147",
+    "inventory after batches056–147",
     "remaining independent checks in this pass"
   ],
-  "status": "Batches056–146 exact readback. 1390 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
+  "status": "Batches056–147 exact recording metadata verification. 1395 independent tracks verified, not all 8664; 4243 lack duration at baseline. 96 current labels.",
   "rows": [
     [
       "Afro House",
@@ -343,11 +343,11 @@
     [
       "Electronic",
       139,
-      21,
+      26,
       9,
       3,
       133,
-      109
+      104
     ],
     [
       "Emo Rap",

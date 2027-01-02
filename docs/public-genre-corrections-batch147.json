@@ -1,0 +1,81 @@
+{
+  "asOf": "2027-01-02T01:20:04.105Z",
+  "batch": 147,
+  "scope": "Five Electronic recordings verified against original release metadata and exact or one-second duration matches. Dance crossover is valid; no Track mutations.",
+  "decisions": [
+    {
+      "id": "6a69d7661728dec1d480335f",
+      "title": "Acceptable in the 80's",
+      "artist": "Calvin Harris",
+      "duration_seconds": 333,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Electronic",
+      "referenceSeconds": 333,
+      "source": "https://music.apple.com/us/album/i-created-disco/256277919",
+      "reason": "Sony BMG original electronic-dance album; Qobuz original album track matches 5:33.",
+      "durationSource": "https://www.qobuz.com/br-pt/album/i-created-disco-calvin-harris/0888880251350"
+    },
+    {
+      "id": "6a67f30ba0e8a666738954d8",
+      "title": "Beautiful Now",
+      "artist": "Zedd, Jon Bellion",
+      "duration_seconds": 218,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Electronic",
+      "referenceSeconds": 218,
+      "source": "https://music.apple.com/us/playlist/zedds-one-mix-playlist/pl.4b164458d5e04d6d9aacd6c4bb2aeb3e",
+      "reason": "Exact 3:38 Zedd and Jon Bellion True Colors recording; artist-curated EDM selection and Qobuz release confirm electronic dance.",
+      "durationSource": "https://www.qobuz.com/us-en/album/true-colors-zedd/0060254735179"
+    },
+    {
+      "id": "6a6ae03b2b9b90d0d930c639",
+      "title": "Chasing Colors",
+      "artist": "Marshmello, Ookay, Noah Cyrus",
+      "duration_seconds": 195,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Electronic",
+      "referenceSeconds": 195,
+      "source": "https://music.apple.com/us/album/chasing-colors-feat-noah-cyrus/6801524439",
+      "reason": "Joytime Collective original Dance single, all three artists, 3:15; Electronic is compatible."
+    },
+    {
+      "id": "6a6819414ea7ef331a830665",
+      "title": "See The Light (feat. Fridayy)",
+      "artist": "Swedish House Mafia, Fridayy",
+      "duration_seconds": 309,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Electronic",
+      "referenceSeconds": 308,
+      "source": "https://www.beatport.com/artist/swedish-house-mafia/117003/tracks?page=1&per_page=100",
+      "reason": "Original Mix with Fridayy on artist label, Dance/Pop, 5:08 vs stored 5:09; retain electronic dance crossover."
+    },
+    {
+      "id": "6a69d5bb5f624d001dabe92e",
+      "title": "Release The Pressure",
+      "artist": "Calvin Harris, Kasabian",
+      "duration_seconds": 204,
+      "genre": "Electronic",
+      "is_published": true,
+      "approval_status": "approved",
+      "rights_confirmed": true,
+      "target": "Electronic",
+      "referenceSeconds": 203,
+      "source": "https://music.apple.com/nl/playlist/dance-nation/pl.8cf5ae2b303642b1a43c8beda7c26d4f?l=en-GB",
+      "reason": "Ministry of Sound dance editorial verifies original Calvin Harris/Kasabian single 3:23 vs stored 3:24; Electronic fits."
+    }
+  ],
+  "remainingOther": 574,
+  "historicalCorrections": 1539
+}
